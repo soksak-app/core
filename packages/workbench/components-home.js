@@ -1,25 +1,8 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
-import { mark } from "./commands.js";
-import { cardButtonElement } from "./components-card.js";
-import { controlsButtonElement, controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
+import { controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
 import { designIcon, homeIcon, iconMarkup } from "./icons.js";
-import { badge, shortcutText } from "./settings-components.js";
-
-/** Creates an element with a class and a text. */
-function element(tag, className = "", text = null) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== null) el.textContent = text;
-  return el;
-}
-
-/** Runs command with params when the binder receives them; a command without params takes none. */
-function bindCommand(el, command, params) {
-  if (command === null) return;
-  if (params === null) mark(el, command);
-  else mark(el, command, params);
-}
+import { shortcutText } from "./settings-components.js";
 
 // generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Sets the class of root to the box of the project home search: the search icon, the field and the key hint in one frame of the launcher, a group labelled by label and returns root. */
@@ -268,60 +251,77 @@ export function homeCloneProgressElement(doc, { name = null, text } = {}) {
 }
 // generated:end homeCloneProgress
 
-/** One row of the list: a project in its group, with the selection and the open state as data attributes. */
-export function homeRow({ projectId, group, selected, open, pinned, confirming }) {
-  const row = element("div", "home-row");
-  row.id = `ln-${projectId}`;
-  row.dataset.projectId = projectId;
-  row.dataset.selected = String(selected);
-  row.setAttribute("aria-selected", String(selected));
-  row.dataset.open = String(open);
-  row.dataset.pinned = String(pinned);
-  row.setAttribute("role", "option");
-  row.dataset.group = group;
-  if (confirming) row.dataset.confirm = "";
-  return row;
+// generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer, on acc-soft while selected, with the rule line on its top edge while it follows another row in the document doc, sets its class and returns it. */
+export function homeRowElement(doc, { label = "", selected = false, separated = false } = {}) {
+  const root = doc.createElement("div");
+  root.className = "home-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  root.classList.toggle("home-row--selected", selected);
+  root.classList.toggle("home-row--separated", separated);
+  return root;
 }
+// generated:end homeRow
 
-/** The text of the removal confirmation of a row: the title and the note that the folder stays. */
-export function homeRowConfirmText(title) {
-  const text = element("p", "home-row__confirm");
-  text.append(element("strong", "", title), document.createTextNode(" — 목록에서 뺄까? 폴더는 그대로 둔다."));
-  return text;
+// generated:begin homeRowMain by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the column of a project row that holds its name, its path and the notes of a folder or a layout that fails in the document doc, sets its class and returns it. */
+export function homeRowMainElement(doc) {
+  const root = doc.createElement("div");
+  root.className = "home-row__main";
+  return root;
 }
+// generated:end homeRowMain
 
-/** The answer buttons of the removal confirmation of a row: cancel (no) and remove (yes). */
-export function homeRowConfirmButtons(projectId) {
-  const buttons = element("div", "home-row__buttons");
-  const cancel = controlsButtonElement(document, { name: "core.home.confirm", label: "취소" });
-  bindCommand(cancel, "core.home.confirm", { project: projectId, answer: "no" });
-  const yes = controlsButtonElement(document, { name: "core.home.confirm", label: "빼기", variant: "danger" });
-  bindCommand(yes, "core.home.confirm", { project: projectId, answer: "yes" });
-  buttons.append(cancel, yes);
-  return buttons;
+// generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open project after it in the document doc, showing label, exposed as the element name. */
+export function homeRowNameElement(doc, { name, label, item = "", badge = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-row__name";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "home-row__name__label";
+  labelEl.textContent = label;
+  const badgeEl = doc.createElement("span");
+  badgeEl.className = "home-row__name__badge";
+  badgeEl.append(...badge);
+  el.append(labelEl, badgeEl);
+  return el;
 }
+// generated:end homeRowName
 
-/** The main part of a row: the name, the path and the missing-folder note. */
-export function homeRowMain(children) {
-  const main = element("div", "home-row__main");
-  main.append(...children);
-  return main;
+// generated:begin homeRowConfirm by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line on its top edge while it follows another row in the document doc, sets its class and returns it. */
+export function homeRowConfirmElement(doc, { separated = false } = {}) {
+  const root = doc.createElement("div");
+  root.className = "home-row-confirm";
+  root.classList.toggle("home-row-confirm--separated", separated);
+  return root;
 }
+// generated:end homeRowConfirm
 
-/** The name button of a row: opens the project by its command. The open badge shows when the project is open. */
-export function homeRowName({ title, projectId, open }) {
-  const name = cardButtonElement(document, { name: "core.home.open", label: title });
-  bindCommand(name, "core.home.open", { project: projectId });
-  name.className = "home-row__name";
-  if (open) name.append(homeRowBadge());
-  return name;
+// generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis in the document doc, showing text. */
+export function homeRowQuestionElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home-row-confirm__question";
+  el.textContent = text;
+  return el;
 }
+// generated:end homeRowQuestion
 
-/** The badge that shows the project is open: the shared Badge component in the acc tone (design: UI.badge("Open", "acc")). */
-export function homeRowBadge() {
-  // The badge names no element: the open state is the status core.projects, and the badge is no badge of the settings tab.
-  return badge({ text: "열림", tone: "acc", expose: null });
+// generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the div of the answer buttons of the removal question of a project row, Cancel and Remove in the document doc, sets its class and returns it. */
+export function homeRowConfirmButtonsElement(doc) {
+  const root = doc.createElement("div");
+  root.className = "home-row-confirm__buttons";
+  return root;
 }
+// generated:end homeRowConfirmButtons
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its tooltip in the document doc, showing text, exposed as the element name. */

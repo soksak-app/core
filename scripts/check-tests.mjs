@@ -8431,7 +8431,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-10",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().MinHeight(m.homeRowMinH)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRow(c *ui.Context, children func(hovered bool), label string, selected, separated bool) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_row_box_test.go", id: "TestAHomeRowHasTheDesignBox" },

@@ -10,11 +10,8 @@ use std::rc::Rc;
 use gpui_kit::{
     Action, App, ElementId, Entity, FontWeight, Hsla, InteractiveElement, IntoElement, KeyBinding,
     KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window,
-    base::{Button, input::InputState},
-    div,
-    prelude::FluentBuilder,
-    px,
+    StatefulInteractiveElement, Styled, Window, base::input::InputState, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -22,7 +19,6 @@ use crate::{
     components::{FontStack, FrameLook, Look, StackFont, Tipped},
     components_binder::Bound,
     components_controls::{ControlsSearchKey, ControlsSearchKeyText, field_events, set_text},
-    components_sidebar::faded,
     declarations::declarations,
 };
 
@@ -1203,12 +1199,10 @@ pub struct HomeRowPress {
     pub remove: Press,
 }
 
-/// home_row draws a row of the list, the design `.ln-row`: the mark, the name button (element `core.home.open`) with the badge of an
-/// open project, the path, the space count and the day, and the pin (element `core.home.pin`) and remove (element
-/// `core.home.remove-ask`) buttons. The selected row takes the soft accent and an unselected row the fourth background under the
-/// pointer; a row after another row has the rule line on its top edge. The buttons keep their place while they are hidden: they show
-/// while the row is selected or under the pointer, and the pin of a pinned row stays.
-pub fn home_row(
+/// project_line draws a row of the list, homeRow of the spec (the design `.ln-row`): the mark, the name button homeRowName (element
+/// `core.home.open`) with the badge of an open project, the path, the space count and the day, and the pin (element `core.home.pin`)
+/// and remove (element `core.home.remove-ask`) buttons. The row is the group home-row, whose hover shows its buttons (homeRowActions).
+pub fn project_line(
     binder: &Rc<Binder>,
     project: &HomeProject,
     state: HomeRowState,
@@ -1220,58 +1214,18 @@ pub fn home_row(
         selected,
         separated,
     } = state;
-    let bg4 = look.bg4;
-    // Every row is the group home-row, whose hover shows its buttons (homeRowActions); the hover of a group is that of the row that
-    // holds the element.
-    let mut line = div()
-        .id(ElementId::Name(format!("home-row-{}", project.id).into()))
-        .group("home-row")
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .min_h(px(look.row_min_h))
-        .pt(px(look.row_pad_y))
-        .pb(px(look.row_pad_y))
-        .pr(px(look.row_pad_end))
-        .pl(px(look.row_pad_start))
-        .gap(px(look.row_gap));
-    if separated {
-        line = line.border_t(px(look.border_width)).border_color(look.rule);
-    }
-    line = if selected {
-        line.bg(look.acc_soft)
-    } else {
-        line.hover(move |style| style.bg(bg4))
-    };
-    let open = press.open.clone();
-    let name = Bound::new(
-        binder.clone(),
+    let name = HomeRowName::new(
+        binder,
         "core.home.open",
-        Button::new(ElementId::Name(format!("home-open-{}", project.id).into()))
-            .accessibility_label(project.title.clone())
-            .self_start()
-            .max_w_full()
-            .min_w_0()
-            .justify_start()
-            .gap(px(look.name_gap))
-            .on_click(move |_, window, cx| open(window, cx))
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(px(look.name_text))
-                    .line_height(px(look.name_text * look.line_height))
-                    .font_weight(FontWeight(600.))
-                    .text_color(look.fg)
-                    .child(project.title.clone()),
-            )
-            .children(badge),
+        project.title.clone(),
+        project.id.clone(),
+        look.frame,
     )
-    .role("button")
-    .text(project.title.clone())
-    .disabled(false)
     .on_press(press.open.clone());
+    let name = match badge {
+        Some(badge) => name.badge(badge),
+        None => name,
+    };
     let meta = HomeRowMeta::new(look.frame)
         .child(HomeRowMetaLine::new(
             format!("스페이스 {}", project.spaces),
@@ -1306,13 +1260,10 @@ pub fn home_row(
         look.frame,
     )
     .on_press(press.remove.clone());
-    line.child(mark(&project.id, &project.title, look))
+    HomeRow::new(project.title.clone(), selected, separated, look.frame)
+        .child(mark(&project.id, &project.title, look))
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_grow_1()
-                .min_w_0()
+            HomeRowMain::new(look.frame)
                 .child(name)
                 .child(HomeRowPath::new(
                     binder,
@@ -1400,6 +1351,416 @@ impl RenderOnce for HomeRowMissing {
 }
 
 // generated:end homeRowMissing
+
+// generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRow is one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer,
+/// on acc-soft while selected, with the rule line on its top edge while it follows another row: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct HomeRow {
+    label: SharedString,
+    selected: bool,
+    separated: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl HomeRow {
+    /// new returns one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer, on acc-soft while selected, with the rule line on its top edge while it follows another row.
+    pub fn new(
+        label: impl Into<SharedString>,
+        selected: bool,
+        separated: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            selected,
+            separated,
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for HomeRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());
+        let cols = [
+            gpui_kit::GridTrack::length(self.look.length("mark")),
+            gpui_kit::GridTrack::minmax(zero, gpui_kit::TrackSize::Fr(1.)),
+            gpui_kit::GridTrack::auto(),
+            gpui_kit::GridTrack::auto(),
+        ];
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .grid()
+            .items_center()
+            .cursor_pointer()
+            .group("home-row")
+            .min_h(self.look.length("home-row-min-h"))
+            .gap(self.look.step("u-6"))
+            .pt(self.look.length("home-row-pad-y"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.length("home-row-pad-y"))
+            .pl(self.look.step("u-6"))
+            .grid_template_cols(cols)
+            .when(self.selected, |row| row.bg(p.acc_soft))
+            .when(self.separated, |row| {
+                row.border_color(p.rule)
+                    .border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+            })
+            .when(!(self.selected), |row| {
+                row.hover(move |style| style.bg(p.bg4))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRow
+
+// generated:begin homeRowMain by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMain is the column of a project row that holds its name, its path and the notes of a folder or a layout that fails: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowMain {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowMain {
+    /// new returns the column of a project row that holds its name, its path and the notes of a folder or a layout that fails.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowMain {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowMain {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().min_w_0().children(self.children)
+    }
+}
+
+// generated:end homeRowMain
+
+// generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowName is the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open
+/// project after it, showing label in the color fg. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct HomeRowName {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+    badge: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowName {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+            badge: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
+    /// badge adds part as the next part of the badge of the item, after its text.
+    pub fn badge(mut self, part: impl IntoElement) -> Self {
+        self.badge.push(part.into_any_element());
+        self
+    }
+}
+
+impl HomeRowName {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg)
+            .self_start()
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_size(declarations().length("home-name-text"))
+                    .line_height(self.look.line(declarations().length("home-name-text")))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .child(self.label.clone()),
+            )
+            .child(div().ml_auto().flex().items_center().children(self.badge));
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for HomeRowName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowName
+
+// generated:begin homeRowConfirm by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowConfirm is a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line
+/// on its top edge while it follows another row: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowConfirm {
+    separated: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowConfirm {
+    /// new returns a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line on its top edge while it follows another row.
+    pub fn new(separated: bool, look: FrameLook) -> Self {
+        Self {
+            separated,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowConfirm {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowConfirm {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .min_h(self.look.length("home-row-min-h"))
+            .gap(self.look.step("u-6"))
+            .pt(self.look.length("home-row-pad-y"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.length("home-row-pad-y"))
+            .pl(self.look.step("u-6"))
+            .bg(crate::components::mix(
+                p.no,
+                declarations().share("home-confirm-mix"),
+                crate::components::transparent(),
+            ))
+            .when(self.separated, |row| {
+                row.border_color(p.rule)
+                    .border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowConfirm
+
+// generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowQuestion is the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis,
+/// showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct HomeRowQuestion {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeRowQuestion {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeRowQuestion {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeRowQuestion {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowQuestion
+
+// generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowConfirmButtons is the answer buttons of the removal question of a project row, Cancel and Remove: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowConfirmButtons {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowConfirmButtons {
+    /// new returns the answer buttons of the removal question of a project row, Cancel and Remove.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowConfirmButtons {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowConfirmButtons {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_none()
+            .gap(self.look.step("u-3"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowConfirmButtons
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -1856,41 +2217,20 @@ impl RenderOnce for HomeRowRemove {
 
 // generated:end homeRowRemove
 
-/// home_confirm_row draws the confirm state of the removal of a row: the question on the error color at the confirm share and the
+/// confirm_line draws the confirm state of the removal of a row, homeRowConfirm of the spec: the question homeRowQuestion and the
 /// cancel and remove buttons, the Button controls that record the elements `core.home.confirm`.
-pub fn home_confirm_row(
+pub fn confirm_line(
     title: &str,
     separated: bool,
     look: &HomeLook,
     buttons: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let mut row = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .bg(faded(look.no, look.confirm_mix))
-        .gap(px(look.row_pad_end))
-        .pt(px(look.row_pad_y))
-        .pb(px(look.row_pad_y))
-        .pr(px(look.row_pad_end))
-        .pl(px(look.row_pad_start));
-    if separated {
-        row = row.border_t(px(look.border_width)).border_color(look.rule);
-    }
-    row.child(
-        div()
-            .flex_grow_1()
-            .min_w_0()
-            .truncate()
-            .text_size(px(look.control_text))
-            .line_height(px(look.control_text * look.line_height))
-            .text_color(look.fg)
-            .child(SharedString::from(format!(
-                "{title} — 목록에서 뺄까? 폴더는 그대로 둔다."
-            ))),
-    )
-    .children(buttons)
+    HomeRowConfirm::new(separated, look.frame)
+        .child(HomeRowQuestion::new(
+            format!("{title} — 목록에서 뺄까? 폴더는 그대로 둔다."),
+            look.frame,
+        ))
+        .child(HomeRowConfirmButtons::new(look.frame).children(buttons))
 }
 
 /// mark draws the mark of a project or a plugin, the design `.p-ic`: the component ProjectMark of the capital first letter of the name

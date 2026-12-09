@@ -11,8 +11,8 @@ use crate::{
         HomeActionButton, HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint,
         HomeEntryValue, HomeFoot, HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle,
         HomeKeys, HomeList, HomeLogo, HomeLook, HomeNoResults, HomeProject, HomeQuestion,
-        HomeRowPress, HomeRowState, HomeSearch, home_confirm_row, home_frame, home_key_bindings,
-        home_row, is_git_address,
+        HomeRowPress, HomeRowState, HomeSearch, confirm_line, home_frame, home_key_bindings,
+        is_git_address, project_line,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -229,7 +229,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
             answer("취소", "no", Variant::Secondary),
             answer("빼기", "yes", Variant::Danger),
         ];
-        return home_confirm_row(&project.title, state.separated, look, buttons).into_any_element();
+        return confirm_line(&project.title, state.separated, look, buttons).into_any_element();
     }
     let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
     let shown = HomeProject {
@@ -251,6 +251,6 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
         ),
     };
     let open = draw.model.open.contains(&project.id);
-    let badge = open.then(|| Badge::new("열림", Tone::Neutral, draw.look));
-    home_row(draw.binder, &shown, state, look, &press, badge).into_any_element()
+    let badge = open.then(|| Badge::new("열림", Tone::Acc, draw.look));
+    project_line(draw.binder, &shown, state, look, &press, badge).into_any_element()
 }

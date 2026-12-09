@@ -358,7 +358,9 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
+// cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
+// row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
+const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -1962,6 +1964,12 @@ export function readSpec(spec, declaration) {
       if (value.focusWithin !== undefined && value.focusWithin !== true && value.focusWithin !== "field") refuse(name, "the look focusWithin is not true or field");
       if (value.focusWithin === "field" && value.border === undefined) refuse(name, "a row of the focusWithin field has no border");
       if (value.focusWithin !== undefined && bare) refuse(name, "a row of no element name takes no focus");
+      if (value.cursor !== undefined && value.cursor !== "pointer") refuse(name, `the look cursor ${value.cursor} is not pointer`);
+      if (value.group !== undefined) {
+        if (typeof value.group !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.group)) refuse(name, `the look group ${value.group} is no group name`);
+        if (component.targets?.page?.class !== value.group) refuse(name, "the look group is the page class of the row, which the hover of its reveal rows reads");
+        if (component.parts.children === undefined || rowChildren(component) !== undefined) refuse(name, "a row of a group gives its children parameter the hover");
+      }
       // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
       // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
       if (value.reveal !== undefined) {
@@ -2474,8 +2482,12 @@ export function readSpec(spec, declaration) {
       // The hover of a framed row draws the border of the frame, as the box of the value of a Slider draws the hover of a field
       // (.c-input:hover of the design around .c-num-w, F1987-7.84); a row of no element name keeps no hover.
       const rowHover = kind === "row" && state.state === "hover";
-      if (rowHover && (component.element === null || component.look.border === undefined || Object.keys(state.look).some((key) => key !== "border"))) {
-        refuse(name, "the state hover of a row draws only the border of a framed row of an element name");
+      // The hover of a row may also draw its background, which a modifier of a background draws over while its flag is set, as the row of
+      // the launcher is on bg4 under the pointer unless it is selected (.ln-row:hover:not(.hi), F1987-34.21).
+      const hoverFill = rowHover && Object.keys(state.look).length === 1 && state.look.background !== undefined;
+      if (hoverFill) color("the state hover background", state.look.background);
+      if (rowHover && !hoverFill && (component.element === null || component.look.border === undefined || Object.keys(state.look).some((key) => key !== "border"))) {
+        refuse(name, "the state hover of a row draws only the border of a framed row of an element name, or its background");
       }
       if (rowDim && Object.keys(state.look).some((key) => key !== "opacity")) refuse(name, "the state disabled of a row draws only opacity");
       if (rowFlag && !rowDim && Object.keys(state.look).some((key) => !["background", "border"].includes(key))) refuse(name, `the state ${state.state} of a row draws only background and border`);
@@ -2565,12 +2577,13 @@ export function readSpec(spec, declaration) {
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
         // The colors of a modifier of a row are theme tokens; the color and the style of the border recolor the border of the look.
-        for (const key of ["background", "border"]) {
-          if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
+        if (modifier.look.background !== undefined) color(`${where} background`, modifier.look.background);
+        if (modifier.look.border !== undefined && !tokens.has(modifier.look.border)) refuse(name, `${where} border ${modifier.look.border} is no theme token`);
+        for (const key of ["border", "dashed"]) {
+          if (modifier.look[key] !== undefined && component.look.border === undefined && modifier.look.sides === undefined) refuse(name, `${where} ${key} needs a border of the look`);
         }
-        for (const key of ["border", "dashed", "sides"]) {
-          if (modifier.look[key] !== undefined && component.look.border === undefined) refuse(name, `${where} ${key} needs a border of the look`);
-        }
+        // sides draws the line of the look on its sides, or on a row of no border the line of its own border color (F1987-34.21).
+        if (modifier.look.sides !== undefined && component.look.border === undefined && modifier.look.border === undefined) refuse(name, `${where} sides needs a border of the look or of the modifier`);
         if (modifier.look.sides !== undefined) {
           const { sides } = modifier.look;
           if (!Array.isArray(sides) || sides.length === 0) refuse(name, `${where} sides names no side`);
@@ -3085,7 +3098,7 @@ const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
 // A button of children of fixed keeps its size in a column that is too short, as an item of the menu does (F1987-7.38).
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["alignSelf", "padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -6813,6 +6826,7 @@ function pagePartRules(component) {
     if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
+    if (look.cursor === "pointer") out.push("cursor:pointer");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
@@ -6862,7 +6876,7 @@ function pagePartRules(component) {
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`, border: () => `border-color:${cssColor(value)}`,
       dashed: () => "border-style:dashed",
       // The sides of a modifier draw the line of the look on those sides alone.
-      sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border.style ?? "solid"};border-color:${cssColor(look.border.color)}`,
+      sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
@@ -6871,7 +6885,9 @@ function pagePartRules(component) {
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
     const rowHover = component.states.find((state) => state.state === "hover");
     const disabled = flagStates(component).some((state) => state.state === "disabled") ? `:not(${ROW_DISABLED.selector})` : "";
-    const hover = rowHover === undefined ? [] : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
+    // The hover of a row of a background fills it before the modifiers, whose backgrounds draw over it (F1987-34.21).
+    const hover = rowHover === undefined ? [] : rowHover.look.background !== undefined ? [`${selector}:hover${disabled}{background:${cssColor(rowHover.look.background)}}`]
+      : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
     // Each item of a row that wraps at a basis starts at the basis and grows into the rest of its line (F1987-7.15).
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
     const { branch } = look;
@@ -7813,7 +7829,8 @@ function goRow(component) {
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "item") params.push([param.name, "string"]);
-    else if (param.kind === "children") params.push([param.name, component.look.wrap?.basis === undefined ? "func()" : "...func()"]);
+    // The children of a row of a group draw with the hover of the row, which a row of reveal of the group reads (F1987-34.21).
+    else if (param.kind === "children") params.push([param.name, component.look.group !== undefined ? "func(hovered bool)" : component.look.wrap?.basis === undefined ? "func()" : "...func()"]);
     else if (param.kind === "text") params.push([param.name, "string"]);
     else if (param.kind === "scroll") params.push([param.name, "*ui.ScrollState"]);
   }
@@ -7862,6 +7879,7 @@ function goRow(component) {
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
   if (look.push === "end") chain += ".Margin(0, 0, 0, ui.Auto)";
   if (look.fillHeight === true) chain += ".FillHeight()";
+  if (look.cursor === "pointer") chain += ".Cursor(ui.CursorPointer)";
   // mygo stretches the lines of a row of wrap to its height, as WebKit does (align-content: normal), so its items stand in the middle.
   if (look.reverse === true) chain += ".Reverse()";
   if (look.wrap !== undefined) chain += look.reverse === true ? ".Wrap().AlignContent(ui.Start)" : ".Wrap().AlignContent(ui.Stretch)";
@@ -7967,11 +7985,15 @@ function goRow(component) {
   const rowHover = component.states.find((state) => state.state === "hover");
   // A flag modifier of a bound bounds the row while its flag is set; the window less a margin is the height of the window of c (F1987-8.67).
   const bounded = (component.modifiers ?? []).filter((modifier) => ROW_BOUND_KEYS.some((key) => modifier.look[key] !== undefined));
-  if ((focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || rowHover !== undefined || bounded.length > 0) && modified.length === 0) chain = `row := ${chain}`;
+  const grouped = look.group !== undefined;
+  if ((focused || framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || rowHover !== undefined || bounded.length > 0 || grouped) && modified.length === 0) chain = `row := ${chain}`;
   const rowRadius = radius ?? "0";
   if (rowHover !== undefined) {
     const off = flagStates(component).some((state) => state.state === "disabled") ? ` && !${flagOf(component, "disabled").name}` : "";
-    chain += `\n\tif row.Hovered()${off} {\n\t\trow.BorderColor(${goColor(component, rowHover.look.border)})\n\t}`;
+    // A hover of a background draws while no modifier of a background is set, as the modifier draws over it (F1987-34.21).
+    const filled = modified.filter((each) => each.look.background !== undefined).map((each) => ` && !(${each.go})`).join("");
+    chain += rowHover.look.background !== undefined ? `\n\tif row.Hovered()${off}${filled} {\n\t\trow.Background(${goColor(component, rowHover.look.background)})\n\t}`
+      : `\n\tif row.Hovered()${off} {\n\t\trow.BorderColor(${goColor(component, rowHover.look.border)})\n\t}`;
   }
   // The focus of a field draws the edge of the focus as the border of the row and its ring outside it (F1987-7.80).
   if (look.focusWithin === "field") {
@@ -8010,7 +8032,8 @@ function goRow(component) {
   // Each item of a row that wraps at a basis is a box that starts at the basis and grows into the rest of its line (F1987-7.15).
   const branchLine = look.branch === undefined ? undefined
     : `ui.Box(c).Absolute().Left(${goLength(look.branch.x)}).Top(-s.palette.BorderWidth).BottomPercent(50).Width(${goLength(look.branch.width)}).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(${goColor(component, look.branch.color)}).Radius(0, 0, 0, ${goLength(look.branch.radius)})`;
-  const children = branchLine !== undefined ? `func() {\n\t\t${branchLine}\n\t\t${component.parts.children}()\n\t}` : look.wrap?.basis === undefined ? component.parts.children
+  const children = grouped ? `func() {\n\t\t${component.parts.children}(row.Hovered())\n\t}`
+    : branchLine !== undefined ? `func() {\n\t\t${branchLine}\n\t\t${component.parts.children}()\n\t}` : look.wrap?.basis === undefined ? component.parts.children
     : `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n\t\tfor _, item := range ${component.parts.children} {\n\t\t\tui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)\n\t\t}\n\t}`;
   // A row that its caller places returns its element, which the caller sizes, reads the hover of and moves.
   const placed = component.parts.placed === true;
@@ -8026,7 +8049,7 @@ function goRow(component) {
       ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
       : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
     : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
-  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
+  if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || grouped || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
   else chain = `${end}${chain}.Children(${items})`;
   const drawer = list === undefined ? component.parts.children : "each nested part";
@@ -10834,6 +10857,9 @@ function rustRow(component) {
   if (look.push === "end") calls.push(".ml_auto()");
   // A row that clips holds an absolute part in its box.
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
+  if (look.cursor === "pointer") calls.push(".cursor_pointer()");
+  // A row of a group is the group of its name, whose hover shows the rows of reveal of that group inside it (F1987-34.21).
+  if (look.group !== undefined) calls.push(`.group(${JSON.stringify(look.group)})`);
   if (look.wrap !== undefined) calls.push(".flex_wrap()");
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
   if (look.scroll === true && scrolls.length === 0) {
@@ -10940,7 +10966,14 @@ function rustRow(component) {
     else calls.push(`.when(${flag}, |row| {`, `    row${framing.join("")}`, "})");
   }
   // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
-  const rowHover = component.states.find((state) => state.state === "hover");
+  const hoverState = component.states.find((state) => state.state === "hover");
+  // A hover of a background is a hover style of the div, which draws while no modifier of a background is set (F1987-34.21).
+  if (hoverState?.look.background !== undefined) {
+    const filled = modified.filter((each) => each.look.background !== undefined).map((each) => `!(${each.rust})`);
+    const fill = `row.hover(move |style| style.bg(${rustColor(component, hoverState.look.background, "p")}))`;
+    calls.push(filled.length === 0 ? `.${fill.slice(4)}` : `.when(${filled.join(" && ")}, |row| {`, ...(filled.length === 0 ? [] : [`    ${fill}`, "})"]));
+  }
+  const rowHover = hoverState?.look.background !== undefined ? undefined : hoverState;
   const hoverOff = flagStates(component).some((state) => state.state === "disabled") ? flagOf(component, "disabled").name : undefined;
   if (rowHover !== undefined) {
     // The formatter breaks the arguments of a mixed color, as the call is wider than a line of the closure.
@@ -12665,6 +12698,8 @@ export function goSpecArg(component, name, type) {
   if (type === `[]${component.name}Block`) return `${component.name}Blocks(n.Props[${prop}])`;
   // A row that wraps at a basis takes each item apart; a spec node gives its children as one item.
   if (type === "func()" || type === "...func()") return "children";
+  // The children of a spec node draw alike under the hover of the row of a group (F1987-34.21).
+  if (type === "func(hovered bool)") return "func(bool) { children() }";
   if (type === "[]RadioChoice") return `specChoices(n, ${prop})`;
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;

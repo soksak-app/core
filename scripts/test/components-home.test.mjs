@@ -621,7 +621,7 @@ test("the project row, its name and its confirm row are the components homeRow, 
   for (const name of ["homeRow", "homeRowMain", "homeRowName", "homeRowConfirm", "homeRowQuestion", "homeRowConfirmButtons"]) {
     for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
   }
-  assert.equal(read(CSS).includes(".home-row{"), false, "home.css keeps the hand rule .home-row");
+  assert.equal(read(CSS).includes(".home-row:first-child{"), false, "home.css keeps the hand rules of .home-row");
   assert.equal(read(CSS).includes("#home button"), false, "home.css keeps the hand rules of #home button");
   assert.equal(read(CSS).includes("#home [hidden]"), false, "home.css keeps the hand rule #home [hidden]");
   assert.equal(read(PAGE).includes("export function homeRow("), false, "the page keeps homeRow");

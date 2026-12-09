@@ -27,7 +27,7 @@ const NOT_ERRORS = new Set([
   ".set-input.set-input--invalid",
   ".set-input.set-input--invalid:focus",
   ".set-help--err",
-  ".home-row[data-confirm]",
+  ".home-row-confirm",
 ]);
 // The notice elements of the notification path, which may use the error color: the bell, the toasts, the status line and the center.
 const NOTICE_PATH = /#toasts|\.toast|\.notice-/;

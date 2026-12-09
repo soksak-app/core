@@ -10330,7 +10330,7 @@
       "name": "homeRow",
       "family": "home",
       "summary": "one project row: mark, name/path column, meta, row buttons; selected, hovered and separated states",
-      "spec": null,
+      "spec": "homeRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10359,40 +10359,20 @@
           "symbol": ".home-row"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row:first-child"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row[data-selected=true]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row:not([data-selected=true]):hover"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__main"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRow"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowMain"
+          "symbol": "homeRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRow"
         }
       ]
     },
@@ -10400,7 +10380,7 @@
       "name": "homeRowName",
       "family": "home",
       "summary": "the name button of a row with the Open badge of an open project",
-      "spec": null,
+      "spec": "homeRowName",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10421,27 +10401,23 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home-row__name"
+          "symbol": "button.home-row__name"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowName"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowBadge"
+          "symbol": "homeRowNameElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowName"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRowName"
         }
       ]
     },
@@ -10658,7 +10634,7 @@
       "name": "homeRowConfirm",
       "family": "home",
       "summary": "a row in its removal-confirm state: the question on a faded error fill with Cancel and Remove buttons",
-      "spec": null,
+      "spec": "homeRowConfirm",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10674,35 +10650,23 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home-row[data-confirm]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__confirm"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-row__buttons"
+          "symbol": ".home-row-confirm"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowConfirmText"
-        },
-        {
-          "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowConfirmButtons"
+          "symbol": "homeRowConfirmElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowConfirm"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_confirm_row"
+          "symbol": "HomeRowConfirm"
         }
       ]
     },
