@@ -166,14 +166,23 @@ pub fn check_params(command: &str, params: &Value) -> Result<(), String> {
     }
 }
 
-/// quiet returns whether a change of the setting key shows no toast: the sets, the links, the diagnostic settings and the orders of
-/// the sidebars of a plugin ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+/// quiet returns whether a change of the setting key shows no toast: the sets, the links and the diagnostic settings. A plugin order is
+/// a visible change that the person can undo, so it shows its toast ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 fn quiet(key: &str) -> bool {
     matches!(
         key,
         "sets" | "links" | "diagnostics.log" | "diagnostics.performance"
-    ) || key.ends_with(".win.order")
-        || key.ends_with(".card.order")
+    )
+}
+
+/// plugin_order_label returns the label of the toast of a plugin order, 창 사이드바 배치 순서 or 카드 사이드바 배치 순서, or None for
+/// another key ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+fn plugin_order_label(key: &str) -> Option<&'static str> {
+    match key {
+        key if key.ends_with(".win.order") => Some("창 사이드바 배치 순서"),
+        key if key.ends_with(".card.order") => Some("카드 사이드바 배치 순서"),
+        _ => None,
+    }
 }
 
 /// value_text returns the text of value in a toast: a switch shows On or Off, a declared choice of item its label, and any other
@@ -326,6 +335,17 @@ impl Model {
             .to_string();
         let old = value_text(item.as_ref(), &shown.value);
         let new = value_text(item.as_ref(), after);
+        let sides = |order: &Value| -> String {
+            order
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                // default: an order names only the window sides that side_name names.
+                .map(|side| side_name(side).unwrap_or(side))
+                .collect::<Vec<&str>>()
+                .join(" → ")
+        };
         let (label, text) = match (SIDES.contains(&key), key) {
             (true, _) => {
                 // default: the four keys of SIDES are the window sides that side_name names.
@@ -334,16 +354,12 @@ impl Model {
                 let text = format!("{label}: {old} → {new}");
                 (label, text)
             }
-            (false, "sidebarOrder") => {
-                let sides: Vec<&str> = after
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    // default: an order names only the window sides that side_name names.
-                    .map(|side| side_name(side).unwrap_or(side))
-                    .collect();
-                (label, format!("배치 순서: {}", sides.join(" → ")))
+            (false, "sidebarOrder") => (label, format!("배치 순서: {}", sides(after))),
+            (false, key) if plugin_order_label(key).is_some() => {
+                // default: the guard holds the label of the plugin order.
+                let label = plugin_order_label(key).unwrap_or_default().to_string();
+                let text = format!("{label}: {}", sides(after));
+                (label, text)
             }
             _ => {
                 let text = format!("{label}: {old} → {new}");

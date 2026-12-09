@@ -408,11 +408,11 @@ const orderNameOf = (key) => ORDER_KEYS.find((name) => ORDERS[name].includes(key
 
 /**
  * The toast of a change, or null when the change shows none (docs/spec/settings.md#saving-and-undo). A change of one setting shows
- * `<label>: <old> → <new>`; a side switch and a sidebar order have their own texts, and a theme names the theme. A change of the sets or of
- * the links shows no toast, because it has no value to show in one line.
+ * `<label>: <old> → <new>`; a side switch, a sidebar order and a plugin order have their own texts, and a theme names the theme. A change
+ * of the sets or of the links shows no toast, because it has no value to show in one line.
  */
 function toastOf(keys, before, after) {
-  const quiet = keys.filter((key) => !(STORED_KEYS.SetList.includes(key) || DEBUG_KEYS.includes(key)) && !key.endsWith(".win.order") && !key.endsWith(".card.order"));
+  const quiet = keys.filter((key) => !(STORED_KEYS.SetList.includes(key) || DEBUG_KEYS.includes(key)));
   if (quiet.includes("theme")) {
     return {
       text: `테마: ${before.theme.shown} → ${after.theme.shown}`,
@@ -423,12 +423,21 @@ function toastOf(keys, before, after) {
   }
   if (quiet.length !== 1) return null;
   const [key] = quiet;
+  // A plugin order is a visible change that the person can undo, so it shows its toast like any setting (docs/spec/settings.md#saving-and-undo).
+  const pluginOrder = PLUGIN_ORDER_KEY.exec(key);
+  const sides = () => after[key].shown.map((side) => SIDE_NAMES[side]).join(" → ");
   let text;
-  if (SIDE_KEYS.includes(key)) text = `${SIDE_NAMES[key]} 사이드바 보이기: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
-  else if (ORDER_KEYS.includes(key)) text = `배치 순서: ${after[key].shown.map((side) => SIDE_NAMES[side]).join(" → ")}`;
-  else text = `${labelOf(key)}: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
+  let label = labelOf(key);
+  if (SIDE_KEYS.includes(key)) {
+    label = `${SIDE_NAMES[key]} 사이드바 보이기`;
+    text = `${label}: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
+  } else if (ORDER_KEYS.includes(key)) text = `배치 순서: ${sides()}`;
+  else if (pluginOrder !== null) {
+    label = `${pluginOrder[2] === "win" ? "창" : "카드"} 사이드바 배치 순서`;
+    text = `${label}: ${sides()}`;
+  } else text = `${label}: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
   // The undo of a project value that did not exist before removes it; every other undo writes the old value to the scope the tab shows.
-  const detail = { key, label: SIDE_KEYS.includes(key) ? `${SIDE_NAMES[key]} 사이드바 보이기` : labelOf(key), old: before[key].shown, new: after[key].shown };
+  const detail = { key, label, old: before[key].shown, new: after[key].shown };
   if (state.scope === "project" && !before[key].overridden) return { text, command: "core.settings.reset", params: { keys: [key], scope: "project" }, detail };
   return { text, command: "core.settings.change", params: { key, value: before[key].shown, scope: state.scope }, detail };
 }

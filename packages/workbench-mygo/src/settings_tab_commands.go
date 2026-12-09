@@ -128,7 +128,7 @@ func (s *Shell) shownBefore() map[string]shownSetting {
 	}
 	scope := inScope(w.scope)
 	shown := map[string]shownSetting{}
-	for key := range s.settings.Defaults() {
+	for _, key := range s.settings.shownKeys() {
 		shown[key] = shownSetting{value: s.settings.Scoped(key, scope), overridden: s.settings.Overridden(key)}
 	}
 	return shown
@@ -189,6 +189,9 @@ func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool
 	if side, ok := sideNames[key]; ok {
 		label = side + " 사이드바 보이기"
 	}
+	if order, ok := pluginOrderLabel(key); ok {
+		label = order
+	}
 	toast := &settingsUndo{key: key, label: label, scope: scope, old: old, new: new, reset: scope == "project" && !wasOverridden}
 	toast.text = s.undoText(key, label, old, new)
 	s.showUndo(toast)
@@ -205,28 +208,44 @@ func (s *Shell) recordTheme(scope, oldName, oldMode, newName string) {
 	s.showUndo(toast)
 }
 
-// undoQuiet tells whether a change shows no toast: the sets, the links, the diagnostics switches and the orders of the windows and cards
-// (docs/spec/settings.md#saving-and-undo).
+// undoQuiet tells whether a change shows no toast: the sets, the links and the diagnostics switches. A plugin order is a visible change
+// that the person can undo, so it shows its toast (docs/spec/settings.md#saving-and-undo).
 func undoQuiet(key string) bool {
 	switch key {
 	case "sets", "links", "diagnostics.log", "diagnostics.performance":
 		return true
 	}
-	return strings.HasSuffix(key, ".win.order") || strings.HasSuffix(key, ".card.order")
+	return false
 }
 
-// undoText is the text of the toast of a change: a side switch names its side, a sidebar order lists its sides, and any other change
+// pluginOrderLabel is the label of the toast of a plugin order, 창 사이드바 배치 순서 or 카드 사이드바 배치 순서, and false for another key
+// (docs/spec/settings.md#saving-and-undo).
+func pluginOrderLabel(key string) (string, bool) {
+	switch {
+	case strings.HasSuffix(key, ".win.order"):
+		return "창 사이드바 배치 순서", true
+	case strings.HasSuffix(key, ".card.order"):
+		return "카드 사이드바 배치 순서", true
+	}
+	return "", false
+}
+
+// undoText is the text of the toast of a change: a side switch names its side, a sidebar order and a plugin order list its sides, and any other change
 // shows <label>: <old> → <new> with each value as a control shows it (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) undoText(key, label string, old, new any) string {
 	if side, ok := sideNames[key]; ok {
 		return fmt.Sprintf("%s 사이드바 보이기: %s → %s", side, s.undoValueText(key, old), s.undoValueText(key, new))
 	}
-	if key == "sidebarOrder" {
+	order, plugin := pluginOrderLabel(key)
+	if key == "sidebarOrder" || plugin {
 		names := []string{}
 		if list, ok := new.([]any); ok {
 			for _, item := range list {
 				names = append(names, sideNames[fmt.Sprint(item)])
 			}
+		}
+		if plugin {
+			return order + ": " + strings.Join(names, " → ")
 		}
 		return "배치 순서: " + strings.Join(names, " → ")
 	}

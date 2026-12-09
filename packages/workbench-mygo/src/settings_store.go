@@ -524,6 +524,19 @@ func (s *SettingsStore) pluginSetting(key string) *SettingDefinition {
 	return nil
 }
 
+// shownKeys returns the keys of the settings that the settings tab shows: every key with a default, and the window and the card order
+// of each loaded plugin, which take the default of sidebarOrder (docs/spec/settings.md#plugin-page). A plugin without a card sidebar has
+// no card order of its own, and its key reads as the default like any other.
+func (s *SettingsStore) shownKeys() []string {
+	keys := slices.Sorted(maps.Keys(s.defaults))
+	for _, id := range slices.Sorted(maps.Keys(s.loaded)) {
+		if s.loaded[id] {
+			keys = append(keys, id+".win.order", id+".card.order")
+		}
+	}
+	return keys
+}
+
 // isPluginOrder tells that key is the order of the sides of a loaded plugin's sidebar list: <plugin>.win.order for the window sidebars and
 // <plugin>.card.order for the card sidebars (docs/spec/settings.md#plugin-page).
 func (s *SettingsStore) isPluginOrder(key string) bool {
