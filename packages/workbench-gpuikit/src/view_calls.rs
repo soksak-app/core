@@ -77,6 +77,10 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
     }
 }
 
+/// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
+/// the window, which the features list tracks (F2092).
+pub const NOT_ROUTED: [&str; 0] = [];
+
 /// Route is what the window does with a call: run the core command that it names, or answer it in the window.
 #[derive(Debug, PartialEq)]
 pub enum Route {
