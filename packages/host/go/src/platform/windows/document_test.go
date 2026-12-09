@@ -160,7 +160,7 @@ func TestAClosedDocumentRegionHasNoWindowAndRefusesOperations(t *testing.T) {
 }
 
 // contract: platform.windows.document.loads-web-and-file-addresses
-func TestADocumentRegionLoadsWebAndFileAddressesOnly(t *testing.T) {
+func TestADocumentRegionLoadsWebFileAndSoksakAddressesOnly(t *testing.T) {
 	holdDesktop(t)
 	window := topLevelWindow(t)
 	host := testSurface(t, window)
@@ -175,11 +175,8 @@ func TestADocumentRegionLoadsWebAndFileAddressesOnly(t *testing.T) {
 			t.Fatalf("%s: loaded %v, %v", address, loaded, err)
 		}
 	}
-	if _, err := loadDocument(document, "soksak://test/index.html"); err == nil {
-		t.Fatal("a soksak address was not refused")
-	}
-	if (implementation{}).LoadDocument(document, "soksak://test/index.html") {
-		t.Fatal("the load of the interface loaded a soksak address")
+	if loaded, err := loadDocument(document, "soksak://test/index.html"); !loaded || err != nil {
+		t.Fatalf("a soksak address was not loaded: %v, %v", loaded, err)
 	}
 	if err := closeDocument(document); err != nil {
 		t.Fatal(err)
