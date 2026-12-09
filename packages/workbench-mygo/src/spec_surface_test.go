@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -330,6 +331,40 @@ func TestSpecSurfaceIsInertAfterTheServiceEnds(t *testing.T) {
 	}
 	if call, ok := surface.Press("room.bubble", "a", "press"); !ok || call.Command != "room.open" || call.Revision != 2 {
 		t.Fatalf("press %+v %v", call, ok)
+	}
+}
+
+// specEventLog records the events that a spec surface emits as "name field=value ...".
+type specEventLog []string
+
+func (l *specEventLog) Emit(level sok.Level, event string, fields func() map[string]any, _ []string) {
+	values := fields()
+	*l = append(*l, fmt.Sprintf("%s %s surface=%v revision=%v plugin=%v", level, event, values["surface"], values["revision"], values["plugin"]))
+}
+
+func TestSpecSurfaceEmitsTheUiEvents(t *testing.T) {
+	surface := newSpecRoom(t)
+	var log specEventLog
+	surface.SetEvents(&log)
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "", 1, entryRow("a", "kim", "hi")), &answers)
+	offer(surface, "ui.state", roomState(2, "", 1, entryRow("a", "kim", "hi")), &answers)
+	offer(surface, "ui.state", roomState(2, "", 1, entryRow("a", "kim", "hi")), &answers)
+	surface.Frame()
+	surface.Presented()
+	surface.Presented()
+	surface.ServiceEnded()
+	surface.Press("room.bubble", "a", "press")
+	surface.Commit("room.composer", "", "enter", false)
+	want := specEventLog{
+		"debug workbench.ui.applied surface=tab-1 revision=1 plugin=<nil>",
+		"debug workbench.ui.applied surface=tab-1 revision=2 plugin=<nil>",
+		"debug workbench.ui.presented surface=tab-1 revision=2 plugin=<nil>",
+		"info workbench.ui.inert surface=tab-1 revision=<nil> plugin=clubhouse",
+		"info workbench.ui.inert surface=tab-1 revision=<nil> plugin=clubhouse",
+	}
+	if !reflect.DeepEqual(log, want) {
+		t.Fatalf("events\n%s\nwant\n%s", strings.Join(log, "\n"), strings.Join(want, "\n"))
 	}
 }
 

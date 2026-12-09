@@ -387,6 +387,58 @@ fn a_spec_surface_keeps_drafts_and_commits_on_enter_outside_composition() {
 }
 
 #[test]
+fn a_spec_surface_emits_the_ui_events() {
+    let mut surface = room();
+    let answers = Rc::default();
+    for revision in [1, 2, 2] {
+        let state = room_state(revision, "", 1, vec![entry("a", "kim", "hi")]);
+        offer(&mut surface, "ui.state", state, &answers);
+    }
+    surface.frame();
+    surface.presented();
+    surface.presented();
+    surface.service_ended();
+    surface.press("room.bubble", "a", "press");
+    surface.commit("room.composer", "", "enter", false);
+    let events: Vec<(&str, &str, Value)> = surface
+        .take_events()
+        .into_iter()
+        .map(|event| (event.level, event.event, event.fields))
+        .collect();
+    assert_eq!(
+        events,
+        vec![
+            (
+                "debug",
+                "workbench.ui.applied",
+                json!({"surface": "tab-1", "revision": 1})
+            ),
+            (
+                "debug",
+                "workbench.ui.applied",
+                json!({"surface": "tab-1", "revision": 2})
+            ),
+            (
+                "debug",
+                "workbench.ui.presented",
+                json!({"surface": "tab-1", "revision": 2})
+            ),
+            (
+                "info",
+                "workbench.ui.inert",
+                json!({"surface": "tab-1", "plugin": "clubhouse"})
+            ),
+            (
+                "info",
+                "workbench.ui.inert",
+                json!({"surface": "tab-1", "plugin": "clubhouse"})
+            ),
+        ]
+    );
+    assert!(surface.take_events().is_empty());
+}
+
+#[test]
 fn a_spec_surface_is_inert_after_the_service_ends() {
     let mut surface = room();
     let answers = Rc::default();
