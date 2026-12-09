@@ -179,14 +179,131 @@ fn a_surface_host_is_a_hidden_child_of_the_window_of_its_main_web_view() {
 
 // contract: platform.windows.surface-host.hidden-child-of-the-holder
 #[test]
-fn a_window_without_a_main_web_view_has_no_surface_host() {
+fn a_window_without_a_main_web_view_or_a_native_view_has_no_surface_host() {
     let _desktop = hold_desktop();
     let window = TestWindow::new();
     let refused = create_surface(window.handle())
-        .expect_err("a window without a main web view has a surface host");
+        .expect_err("a window without a main web view or a native view has a surface host");
     assert!(
-        refused.contains("has no main web view"),
+        refused.contains("has no main web view and no native view"),
         "the creation answered {refused}"
+    );
+}
+
+/// The native view of window, which the test requires.
+fn view_of_window(window: &TestWindow) -> HWND {
+    hwnd(super::webview::native_view(window.handle()).expect("the window has no native view"))
+}
+
+// contract: platform.windows.surface-host.hidden-child-of-the-holder
+#[test]
+fn a_surface_host_of_a_window_without_a_main_web_view_is_in_its_native_view() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = view_of_window(&window);
+    let surface = TestSurface::new(&window);
+    assert_eq!(
+        unsafe { GetParent(surface.window()) }.ok(),
+        Some(view),
+        "the surface host is no child of the native view"
+    );
+    assert_eq!(
+        window_of_surface(surface.0, "the test").expect("the host has no window"),
+        window.handle(),
+        "the window of a host in the native view is not the top-level window"
+    );
+}
+
+// contract: platform.windows.surface-host.frame-in-pixels-of-the-window
+#[test]
+fn the_frame_of_a_surface_host_in_a_native_view_counts_from_the_view() {
+    use ::windows::Win32::Graphics::Gdi::MapWindowPoints;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = view_of_window(&window);
+    let surface = TestSurface::new(&window);
+    place_surface(surface.0, 5.0, 6.0, 50.0, 40.0).expect("the host was not placed");
+    let scale = scale_of(view).expect("the view has no scale");
+    let mut frame = window_rect(surface.window()).expect("the host has no frame");
+    let mut corners = [
+        POINT {
+            x: frame.left,
+            y: frame.top,
+        },
+        POINT {
+            x: frame.right,
+            y: frame.bottom,
+        },
+    ];
+    let _mapped = unsafe { MapWindowPoints(None, Some(view), &mut corners) };
+    frame = rect(corners[0].x, corners[0].y, corners[1].x, corners[1].y);
+    assert_eq!(
+        frame,
+        rect(
+            (5.0 * scale).round() as i32,
+            (6.0 * scale).round() as i32,
+            (55.0 * scale).round() as i32,
+            (46.0 * scale).round() as i32
+        ),
+        "the host does not lie at its frame in the client area of the native view"
+    );
+}
+
+// contract: platform.windows.native-view.region-is-its-shown-children
+#[test]
+fn the_region_of_a_native_view_is_its_shown_child_windows() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = view_of_window(&window);
+    require_region(view, "a new native view", NULLREGION, RECT::default());
+    let content = child(view, WS_CHILD | WS_VISIBLE, 10, 20, 100, 50);
+    require_region(view, "a shown child", SIMPLEREGION, rect(10, 20, 110, 70));
+    let _was_shown = unsafe { ShowWindow(content, SW_HIDE) };
+    require_region(view, "a hidden child", NULLREGION, RECT::default());
+    let _was_shown = unsafe { ShowWindow(content, SW_SHOWNA) };
+    require_region(view, "a child shown again", SIMPLEREGION, rect(10, 20, 110, 70));
+    unsafe {
+        SetWindowPos(
+            content,
+            None,
+            30,
+            40,
+            60,
+            20,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the child was not placed");
+    require_region(view, "a moved child", SIMPLEREGION, rect(30, 40, 90, 60));
+    let cut = Region::new(0, 0, 20, 10).expect("a region was not created");
+    cut.give(content).expect("the region of the child was not set");
+    require_region(view, "a child with a region", SIMPLEREGION, rect(30, 40, 50, 50));
+    let second = child(view, WS_CHILD | WS_VISIBLE, 200, 100, 10, 10);
+    require_region(view, "two shown children", COMPLEXREGION, rect(30, 40, 210, 110));
+    unsafe { DestroyWindow(second) }.expect("the second child was not destroyed");
+    unsafe { DestroyWindow(content) }.expect("the child was not destroyed");
+    require_region(view, "no child", NULLREGION, RECT::default());
+}
+
+// contract: platform.windows.native-view.region-is-its-shown-children
+#[test]
+fn the_region_of_a_native_view_follows_the_region_of_its_surface_hosts() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = view_of_window(&window);
+    let surface = TestSurface::new(&window);
+    place_surface(surface.0, 0.0, 0.0, 300.0, 200.0).expect("the host was not placed");
+    set_surface_hidden_handle(surface.0, false).expect("the host was not shown");
+    require_region(view, "a host without content", NULLREGION, RECT::default());
+    let _content = child(surface.window(), WS_CHILD | WS_VISIBLE, 10, 10, 40, 30);
+    let host = window_rect(surface.window()).expect("the host has no frame");
+    let origin = window_rect(view).expect("the view has no frame");
+    let (x, y) = (host.left - origin.left, host.top - origin.top);
+    require_region(
+        view,
+        "a host with content",
+        SIMPLEREGION,
+        rect(x + 10, y + 10, x + 50, y + 40),
     );
 }
 

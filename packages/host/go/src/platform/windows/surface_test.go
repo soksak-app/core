@@ -155,6 +155,52 @@ func TestAWindowWithoutAMainWebViewOrANativeViewHasNoSurfaceHost(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.native-view.region-is-its-shown-children
+func TestTheRegionOfANativeViewIsItsShownChildWindows(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	requireRegion(t, view, "a new native view", nullRegion, rect{})
+	content := testChild(t, view, wsChildShown, 10, 20, 100, 50)
+	requireRegion(t, view, "a shown child", simpleRegion, rect{10, 20, 110, 70})
+	procShowWindow.Call(content, swHide)
+	requireRegion(t, view, "a hidden child", nullRegion, rect{})
+	procShowWindow.Call(content, swShowNA)
+	requireRegion(t, view, "a child shown again", simpleRegion, rect{10, 20, 110, 70})
+	procSetWindowPos.Call(content, 0, 30, 40, 60, 20, swpNoZOrder|swpNoActivate)
+	requireRegion(t, view, "a moved child", simpleRegion, rect{30, 40, 90, 60})
+	cut, _, err := procCreateRectRgn.Call(0, 0, 20, 10)
+	if cut == 0 {
+		t.Fatalf("a region was not created: %v", err)
+	}
+	if done, _, err := procSetWindowRgn.Call(content, cut, 1); done == 0 {
+		t.Fatalf("the region of the child was not set: %v", err)
+	}
+	requireRegion(t, view, "a child with a region", simpleRegion, rect{30, 40, 50, 50})
+	second := testChild(t, view, wsChildShown, 200, 100, 10, 10)
+	requireRegion(t, view, "two shown children", complexRegion, rect{30, 40, 210, 110})
+	procDestroyWindow.Call(second)
+	procDestroyWindow.Call(content)
+	requireRegion(t, view, "no child", nullRegion, rect{})
+}
+
+// contract: platform.windows.native-view.region-is-its-shown-children
+func TestTheRegionOfANativeViewFollowsTheRegionOfItsSurfaceHosts(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	host := testSurface(t, window)
+	implementation{}.SetSurfaceBounds(windowPointer(host), 0, 0, 300, 200)
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	requireRegion(t, view, "a host without content", nullRegion, rect{})
+	testChild(t, host, wsChildShown, 10, 10, 40, 30)
+	var hostFrame, viewFrame rect
+	procGetWindowRect.Call(host, uintptr(unsafe.Pointer(&hostFrame)))
+	procGetWindowRect.Call(view, uintptr(unsafe.Pointer(&viewFrame)))
+	x, y := hostFrame.left-viewFrame.left, hostFrame.top-viewFrame.top
+	requireRegion(t, view, "a host with content", simpleRegion, rect{x + 10, y + 10, x + 50, y + 40})
+}
+
 // contract: surface-host.hosts-stand-in-the-order-of-their-layers
 func TestTheSurfaceHostsStandInTheOrderOfTheirLayers(t *testing.T) {
 	holdDesktop(t)

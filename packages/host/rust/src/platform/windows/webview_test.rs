@@ -243,3 +243,96 @@ fn the_appearance_of_the_main_web_view_draws_the_caption_of_its_window() {
         assert_eq!(dark_caption(window.0), i32::from(dark));
     }
 }
+
+/// The window of the native view of window, which the test requires.
+fn native_view_window(window: Handle) -> HWND {
+    HWND(native_view(window).expect("the window has no native view") as *mut c_void)
+}
+
+// contract: platform.windows.native-view.hidden-child-of-its-window
+#[test]
+fn the_native_view_is_a_hidden_child_of_its_window() {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GWL_STYLE, GetParent, GetWindowLongPtrW, WS_VISIBLE,
+    };
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = native_view_window(window.handle());
+    assert_eq!(
+        unsafe { GetParent(view) }.ok(),
+        Some(window.0),
+        "the native view {view:?} is no child of its window"
+    );
+    assert_eq!(
+        (unsafe { GetWindowLongPtrW(view, GWL_STYLE) }) as u32 & WS_VISIBLE.0,
+        0,
+        "the native view shows before the framework placed it"
+    );
+}
+
+// contract: platform.windows.native-view.one-view-for-each-window
+#[test]
+fn the_native_view_of_a_window_is_one_view() {
+    use ::windows::Win32::UI::WindowsAndMessaging::SetParent;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let first = native_view_window(window.handle());
+    assert_eq!(native_view_window(window.handle()), first);
+    // The framework moves the view into a child window of the window, its content, which the native view of another window that
+    // moves into the window stands for.
+    let other = TestWindow::new();
+    let content = native_view_window(other.handle());
+    unsafe { SetParent(content, Some(window.0)) }.expect("the content did not move");
+    unsafe { SetParent(first, Some(content)) }.expect("the native view did not move");
+    assert_eq!(
+        native_view_window(window.handle()),
+        first,
+        "the native view after the move is another view"
+    );
+}
+
+// contract: platform.windows.native-view.one-view-for-each-window
+#[test]
+fn a_destroyed_native_view_is_made_again() {
+    use ::windows::Win32::UI::WindowsAndMessaging::DestroyWindow;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let first = native_view_window(window.handle());
+    unsafe { DestroyWindow(first) }.expect("the native view was not destroyed");
+    let again = native_view_window(window.handle());
+    assert!(
+        unsafe { IsWindow(Some(again)) }.as_bool(),
+        "the native view {again:?} is a destroyed window"
+    );
+}
+
+// contract: platform.windows.native-view.takes-no-pointer
+#[test]
+fn the_native_view_leaves_the_pointer_to_the_window_under_it() {
+    use ::windows::Win32::Foundation::{LPARAM, WPARAM};
+    use ::windows::Win32::UI::WindowsAndMessaging::{HTTRANSPARENT, SendMessageW, WM_NCHITTEST};
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = native_view_window(window.handle());
+    let hit = unsafe { SendMessageW(view, WM_NCHITTEST, Some(WPARAM(0)), Some(LPARAM(0))) };
+    assert_eq!(
+        hit.0,
+        HTTRANSPARENT as isize,
+        "the hit test of the native view did not answer HTTRANSPARENT"
+    );
+}
+
+// contract: platform.windows.native-view.hidden-child-of-its-window
+#[test]
+fn a_destroyed_window_has_no_native_view() {
+    use ::windows::Win32::UI::WindowsAndMessaging::DestroyWindow;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let handle = window.handle();
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let refused = native_view(handle).expect_err("a destroyed window has a native view");
+    assert!(
+        refused.contains("names no window"),
+        "the native view answered {refused}"
+    );
+}
