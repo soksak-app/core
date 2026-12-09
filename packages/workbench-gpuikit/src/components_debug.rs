@@ -148,17 +148,13 @@ pub fn debug_head(
 
 /// debug_pane draws the pane of the card: the bar of a shown file or of the timeline, which stays at the top of the pane, and the body,
 /// which scrolls below it with the scrollbar of gpui_base. The pane is padded by dbg-pane-pad-x at each side, dbg-pane-pad-top above
-/// and dbg-pane-pad-bottom below. When tail holds, the pane shows the end of its body in this frame.
+/// and dbg-pane-pad-bottom below. The text of a shown file scrolls the pane to its end through the scroll handle it is given.
 pub fn debug_pane(
     style: &DebugStyle,
     scroll: &ScrollHandle,
-    tail: bool,
     bar: Option<impl IntoElement>,
     body: impl IntoElement,
 ) -> impl IntoElement {
-    if tail {
-        scroll.scroll_to_bottom();
-    }
     div()
         .flex()
         .flex_col()
@@ -1041,6 +1037,7 @@ pub struct DebugFileText {
     name: SharedString,
     text: SharedString,
     tail: bool,
+    scroll: Option<gpui_kit::ScrollHandle>,
     look: FrameLook,
 }
 
@@ -1057,6 +1054,7 @@ impl DebugFileText {
             name: name.into(),
             text: text.into(),
             tail,
+            scroll: None,
             look: look.unframed(),
         }
     }
@@ -1067,9 +1065,10 @@ impl DebugFileText {
         vec![control]
     }
 
-    /// follows reports whether the text shows its end in this frame, which the scroller that holds it reveals.
-    pub fn follows(&self) -> bool {
-        self.tail
+    /// scrolled_by gives the text the scroll handle of the scroller that holds it, which it scrolls to its end while it follows.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
+        self
     }
 }
 
@@ -1102,6 +1101,11 @@ impl DebugFileText {
 
 impl RenderOnce for DebugFileText {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.tail
+            && let Some(scroll) = &self.scroll
+        {
+            scroll.scroll_to_bottom();
+        }
         let shown = self.text.clone();
         gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }

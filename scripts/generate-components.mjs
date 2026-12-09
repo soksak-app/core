@@ -11498,6 +11498,8 @@ function rustTextComponent(component) {
     ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${rustSnake(name)}: bool`),
+    // A followed text keeps the scroll handle of its scroller, which it scrolls to the end while its flag is set (F1987-36.12).
+    ...(component.follow === undefined ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
     ...choices.map((name) => `${name}: SharedString`),
     ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
@@ -11527,6 +11529,7 @@ function rustTextComponent(component) {
     ...svgs,
     ...colors,
     ...flags.map(rustSnake),
+    ...(component.follow === undefined ? [] : ["scroll: None"]),
     ...choices.map((name) => `${name}: ${name}.into()`),
     ...depths,
     rustLookValue(look),
@@ -11562,11 +11565,11 @@ function rustTextComponent(component) {
   }
   if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named, behaviors: component.behaviors }));
   else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
-  // gpui scrolls through the scroll handle of the scroller that holds the text, so a followed text tells that scroller whether it shows its
-  // end in this frame (F1987-36.02).
+  // gpui scrolls through the scroll handle of the scroller that holds the text, which the caller gives the followed text; the text scrolls
+  // it to the end while its flag is set (F1987-36.02, F1987-36.12).
   if (component.follow !== undefined) {
-    lines.push("", `    /// follows reports whether the text shows its end in this frame, which the scroller that holds it reveals.`,
-      "    pub fn follows(&self) -> bool {", `        self.${rustSnake(component.follow)}`, "    }");
+    lines.push("", "    /// scrolled_by gives the text the scroll handle of the scroller that holds it, which it scrolls to its end while it follows.",
+      "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }");
   }
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   for (const slot of slots) {
@@ -12012,7 +12015,9 @@ function rustTextComponent(component) {
   const renderAt = lines.indexOf(`impl RenderOnce for ${type} {`);
   lines[renderAt] = `impl ${type} {`;
   lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
-  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+  const follow = component.follow === undefined ? [] : [`        if self.${rustSnake(component.follow)}`, "            && let Some(scroll) = &self.scroll", "        {",
+    "            scroll.scroll_to_bottom();", "        }"];
+  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {", ...follow,
     `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
   return lines.join("\n");
 }
@@ -12706,6 +12711,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "on_value") return null;
   // A spin button of a spec node runs no step of its keys: a spec node has no command for it (F1987-7.83).
   if (method === "on_step") return null;
+  // A spec node holds no scroller of its own, so a followed text of a spec node takes no scroll handle (F1987-36.12).
+  if (method === "scrolled_by") return null;
   // A slot child names its builder after its children parameter, which takes one part (F1987-7.38).
   const param = component.params.find((each) => each.name === rustCamel(name)) ?? component.params.find((each) => each.kind === "children" && rustSnake(each.name) === method);
   // A slot of children takes the children of the node in one box, as the count of the bell.

@@ -685,6 +685,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     shown.tail,
                     style.look.unframed(),
                 )
+                .scrolled_by(&draw.fields.debug_scroll)
                 .into_any_element(),
                 Content::Image(image) => DebugImage::new(
                     binder,
@@ -803,7 +804,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             (None, debug_rows(rows).into_any_element())
         }
     };
-    let pane = debug_pane(&style, &draw.fields.debug_scroll, shown.tail, bar, body);
+    let pane = debug_pane(&style, &draw.fields.debug_scroll, bar, body);
     debug_view(
         window,
         cx,
