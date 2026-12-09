@@ -130,10 +130,11 @@ const warnPage = (warnIf) => ({
 test("a choice whose shown value equals warnIf draws its warning line under the control", () => {
   const shown = shownValue("mode");
   const other = shown === "dark" ? "light" : "dark";
-  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help--warn");
+  // The line is the generated controlsHelpLine, whose text part takes the warn tone (set-help__text--warn).
+  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help__text--warn");
   assert.equal(warned.length, 1, `the shown value ${shown} draws ${warned.length} warning lines`);
   assert.equal(warned[0].textContent, "모든 member가 확인 없이 명령을 실행한다.");
-  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help--warn").length, 0, "another value draws a warning line");
+  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help__text--warn").length, 0, "another value draws a warning line");
 });
 
 // A Text item of kind secret draws the secret row of its plugin: the masked field, the buttons and the stored state of its key
