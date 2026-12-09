@@ -605,6 +605,9 @@ export function readSpec(spec, declaration) {
   });
 }
 
+/** The class of the page of a child of a button: the class of the button, two underscores and the kebab name of its text. */
+const childClass = (component, child) => `${component.targets.page.class}__${child.text.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+
 /** The text children of a button part, or undefined for a part of one label. */
 const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
 
@@ -759,6 +762,13 @@ function pageTextFactory(component, kit = false) {
     // A text cut at its start runs left to right in a run of its own inside the box that runs right to left, so the box cuts the start
     // of the text and keeps its order; the whole text is the title (F1987-6.7).
     lines.push(`  el.title = ${text.name};`, `  const run = doc.createElement("bdi");`, `  run.dir = "ltr";`, `  run.textContent = ${text.name};`, "  el.append(run);");
+  } else if (childrenOf(component) !== undefined) {
+    // A button of children holds a span of the class <class>__<text> for each child, in the order of the spec.
+    for (const child of childrenOf(component)) {
+      lines.push(`  const ${child.text}El = doc.createElement("span");`, `  ${child.text}El.className = ${JSON.stringify(childClass(component, child))};`,
+        `  ${child.text}El.textContent = ${child.text};`);
+    }
+    lines.push(`  el.append(${childrenOf(component).map((child) => `${child.text}El`).join(", ")});`);
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
@@ -889,7 +899,10 @@ const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) s
 function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
-  const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
+  // A button of children lays them in a row at its center, its gap apart.
+  const children = childrenOf(component);
+  const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`])];
+  const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border");
@@ -900,6 +913,12 @@ function pageTextRules(component) {
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
   const rules = [`${selector}{${declarations.join(";")}}`];
+  // Each child draws its text in its own look, its color or that of the button, and a child placed at the end takes the free space before it.
+  for (const child of children ?? []) {
+    const own = [...pageDeclarations(component, child.look), ...(pageColor(component, child.look.color) === null ? [] : [`color:${pageColor(component, child.look.color)}`]),
+      ...(child.place === "end" ? ["margin-inline-start:auto"] : [])];
+    if (own.length > 0) rules.push(`.${childClass(component, child)}{${own.join(";")}}`);
+  }
   // The declarations that a state or a modifier draws over the look.
   const over = (look) => {
     const out = [];
