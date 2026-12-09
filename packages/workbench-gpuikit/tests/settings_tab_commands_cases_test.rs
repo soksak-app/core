@@ -304,6 +304,21 @@ fn each_shared_behind_case_runs_the_command_and_the_status_reports_it() {
     }
 }
 
+/// The members of `core.settings-tab` that list the elements of the page list them while the tab stands behind the project home as
+/// the page shows them in front: `controls` comes from the state of the tab, not from the frame of the home
+/// ([status](../../../docs/spec/settings.md#status)).
+#[test]
+fn the_tab_behind_the_home_reports_the_controls_that_it_shows_in_front() {
+    let cases = cases();
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app, &cases);
+    window.apply("core.settings.open", json!({}));
+    let front = window.status()["controls"].clone();
+    assert_ne!(front, json!([]), "the page in front shows controls");
+    window.apply("core.projects.browse", json!({}));
+    assert_eq!(window.status()["controls"], front);
+}
+
 // contract: settings-tab.undo.follows-the-shown-values
 #[test]
 fn each_shared_toasts_case_shows_the_toast_of_a_change_by_any_command() {
