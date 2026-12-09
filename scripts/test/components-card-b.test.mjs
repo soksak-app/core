@@ -286,3 +286,13 @@ test("the close mark of a card tab is the generated cardTabClose in the three wo
   assert.doesNotMatch(read("packages/workbench/app.css"), /^\.tab__x\b/m);
   assert.doesNotMatch(read("packages/workbench/components-card.js"), /function closeTab\(/);
 });
+
+test("the close mark names itself by its close label and a press on it stops at the mark in gpuikit", () => {
+  // The accessible name of the close mark is its close label, not the visible mark (cardButton's accessible into label), and a press
+  // stops its propagation, as the hand mark of the tab did, so the tab does not select (docs/spec/host-parity.md#components-from-one-spec).
+  const component = card.components.find((item) => item.name === "cardTabClose");
+  assert.ok(component.params.some((param) => param.name === "accessible" && param.into?.includes("label")), "the accessible parameter names the label");
+  const rust = read("packages/workbench-gpuikit/src/components_cards.rs");
+  const block = rust.slice(rust.indexOf("generated:begin cardTabClose"), rust.indexOf("generated:end cardTabClose"));
+  assert.match(block, /cx\.stop_propagation\(\);/);
+});
