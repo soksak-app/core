@@ -225,7 +225,7 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let press = counted(&presses);
     let rail = hsla(0.6, 0.5, 0.5, 1.);
     let (binder, mut cx) = draw(move |binder| {
-        Tabs::new("tabs")
+        div()
             .flex()
             .flex_col()
             .w(px(160.))
