@@ -41,6 +41,12 @@ void *sp_window_native_view(void *window);
 // (composition_view.h): a point inside a window overlay or outside every shown surface host passes to the view below it. Returns
 // false and changes nothing for any other view. Call it on the main thread.
 bool sp_window_native_view_lies_above(void *view);
+// Makes view, a native view that lies above the view of the framework (sp_window_native_view_lies_above), pass every drag to target,
+// the view of the framework below it: a drop forward view at the top of view registers the dragged types of target, returns no view
+// from hit testing and passes each dragging message unchanged to target. AppKit gives a drag to the topmost view under the pointer
+// that registered its types, so without it a web view of a surface host would take the drag. A second call keeps one forward view
+// and registers the current types of target. Returns false and changes nothing for any other view. Call it on the main thread.
+bool sp_window_native_view_forward_drops(void *view, void *target);
 // Receives files dropped on the window. event receives {"urls":[file URL...],"x":..,"y":..} (page coordinates).
 // When release is not NULL, it is called once on the main thread when the drop view no longer uses context (when the next
 // registration replaces the receiver, or when the view is released together with the window). When the function returns false, release is not called and context belongs to the caller.

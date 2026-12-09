@@ -202,6 +202,47 @@ static void configureWebViewTransparency(WKWebView *view) {
 }
 @end
 
+// The drag destination at the top of a composition that lies above the view of the framework (sp_window_native_view_forward_drops).
+// It registers the dragged types of that view and passes each dragging message with its information to it, so the framework takes
+// every drag over the window as if the composition were absent. It returns no view from hit testing. It does not retain the view of
+// the framework, which holds the composition as a subview.
+@interface SPDropForwardView : NSView
+@property(nonatomic, assign) NSView *target;
+@end
+
+@implementation SPDropForwardView
+- (NSView *)hitTest:(NSPoint)point { return nil; }
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    return [target respondsToSelector:@selector(draggingEntered:)] ? [target draggingEntered:sender] : NSDragOperationNone;
+}
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    return [target respondsToSelector:@selector(draggingUpdated:)] ? [target draggingUpdated:sender] : NSDragOperationNone;
+}
+- (void)draggingExited:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    if ([target respondsToSelector:@selector(draggingExited:)]) [target draggingExited:sender];
+}
+- (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    // AppKit takes YES from a destination that does not implement the preparation.
+    return [target respondsToSelector:@selector(prepareForDragOperation:)] ? [target prepareForDragOperation:sender] : YES;
+}
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    return [target respondsToSelector:@selector(performDragOperation:)] ? [target performDragOperation:sender] : NO;
+}
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    if ([target respondsToSelector:@selector(concludeDragOperation:)]) [target concludeDragOperation:sender];
+}
+- (void)draggingEnded:(id<NSDraggingInfo>)sender {
+    id target = self.target;
+    if ([target respondsToSelector:@selector(draggingEnded:)]) [target draggingEnded:sender];
+}
+@end
+
 // Selects the input ownership of one app DOM and the native plane below it. The native view of a window without a main web view
 // (sp_window_native_view) is a composition without a main web view: its overlays and cuts are in the coordinates of its container of
 // the surface hosts, which are the page coordinates of the window.
@@ -216,6 +257,7 @@ static void configureWebViewTransparency(WKWebView *view) {
 // toasts of the page, which are the topmost layer of the window (docs/spec/native-modals.md#toast-overlay).
 @property(nonatomic, retain) NSArray<NSValue *> *cuts;
 @property(nonatomic, assign) SPFileDropView *fileDrop;
+@property(nonatomic, assign) SPDropForwardView *dropForward;
 - (void)applyCuts;
 @end
 
@@ -259,13 +301,15 @@ static void configureWebViewTransparency(WKWebView *view) {
     container.layer.mask = mask;
 }
 // The file drop view is placed at the top of the composite view. The page receives a dropped file even when a view was added later.
+// The drop forward view of a composition above the view of the framework stays at the top in the same way.
 - (void)didAddSubview:(NSView *)subview {
     [super didAddSubview:subview];
-    if (self.fileDrop && subview != self.fileDrop && self.subviews.lastObject != self.fileDrop) {
-        [self.fileDrop retain];
-        [self.fileDrop removeFromSuperview];
-        [super addSubview:self.fileDrop positioned:NSWindowAbove relativeTo:nil];
-        [self.fileDrop release];
+    NSView *top = self.fileDrop ?: self.dropForward;
+    if (top && subview != top && self.subviews.lastObject != top) {
+        [top retain];
+        [top removeFromSuperview];
+        [super addSubview:top positioned:NSWindowAbove relativeTo:nil];
+        [top release];
     }
 }
 - (void)cursorUpdate:(NSEvent *)event { sendPointerMove(self); }
@@ -638,6 +682,28 @@ bool sp_window_native_view_lies_above(void *view) {
     SPWindowComposition *composition = (SPWindowComposition *)view;
     if (![composition isKindOfClass:SPWindowComposition.class] || composition.mainWebview) return false;
     composition.aboveFramework = YES;
+    return true;
+}
+
+bool sp_window_native_view_forward_drops(void *view, void *target) {
+    NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
+    SPWindowComposition *composition = (SPWindowComposition *)view;
+    NSView *framework = (NSView *)target;
+    if (![composition isKindOfClass:SPWindowComposition.class] || !composition.aboveFramework || composition.mainWebview
+        || ![framework isKindOfClass:NSView.class]) {
+        return false;
+    }
+    SPDropForwardView *forward = composition.dropForward;
+    if (!forward) {
+        forward = [[[SPDropForwardView alloc] initWithFrame:composition.bounds] autorelease];
+        forward.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        composition.dropForward = forward;
+        [composition addSubview:forward positioned:NSWindowAbove relativeTo:nil];
+    }
+    forward.target = framework;
+    [forward unregisterDraggedTypes];
+    NSArray<NSPasteboardType> *types = framework.registeredDraggedTypes;
+    if (types.count > 0) [forward registerForDraggedTypes:types];
     return true;
 }
 

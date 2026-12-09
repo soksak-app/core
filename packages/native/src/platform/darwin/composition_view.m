@@ -36,6 +36,11 @@ void *sp_composition_view_open(void *handle, char **error) {
         [composition removeFromSuperview];
         [content addSubview:composition positioned:NSWindowAbove relativeTo:nil];
     }
+    // AppKit gives a drag to the topmost view that registered its types, so the composition passes every drag to the view of the
+    // framework (docs/spec/native-surfaces.md#input-over-native-views).
+    if (!sp_window_native_view_forward_drops(composition, content)) {
+        return refused(error, "the window composition does not pass its drags to the view of the framework");
+    }
     composition.frame = content.bounds;
     composition.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     // The window moves only through its declared drag regions, as a window with a main web view does
