@@ -1,0 +1,46 @@
+# Spec surface renderer
+
+[English](spec-renderer.md)
+
+이 명세는 workbench가 spec plugin의 surface를 그리는 방법을 정한다. spec plugin의 surface는 composition이 `{"kind": "spec"}`이고, 그 내용은 plugin이 데이터로 선언한 vocabulary kind의 tree다. workbench는 그 tree를 자기 renderer로, workbench를 그리는 것과 같은 generated component로 그린다([하나의 spec에서 만드는 component](host-parity.ko.md#하나의-spec에서-만드는-component)). web view, plugin code, plugin native code는 관여하지 않는다. plugin의 logic은 그 service에서 실행되고([service](plugins.ko.md#services)) renderer에는 state만 준다. state를 나르는 message는 spec surface protocol의 것이고, 이 문서는 renderer가 그 값으로 하는 일을 정한다. mygo와 gpuikit workbench가 먼저 구현하고 page workbench가 뒤따른다.
+
+## Shadow tree
+
+mount된 각 spec surface는 shadow tree 하나를 가진다. 그것은 surface spec, plugin UI protocol(`plugin-ui.ko.md`)의 surface state(`revision`, `state`, `lists`, `inert`), 로컬 입력 상태, 그린 tree다. 그린 tree는 spec, surface state, 로컬 입력 상태의 순수 함수다. 같은 세 값은 재시작, 다시 읽기, 복원 뒤에도 같은 tree를 그린다.
+
+- renderer는 surface에 온 service의 message를 다음 host frame까지 들고 있다가, 도착한 순서대로 protocol의 reader로 적용하며, reader가 각 message의 reply를 준다. message가 몇 개든 renderer는 그 frame에 tree를 한 번 만든다.
+- renderer는 두 tree를 diff하지 않는다. row는 적용을 거쳐도 그 key를 유지하므로 host는 그 key의 element를 유지한다.
+
+## Node 해석
+
+node는 그려지기 전에 state에 대해 해석된다.
+
+- `/`로 시작하는 문자열 prop 값은 `state`를 가리키는 JSON Pointer이고, `item:/`로 시작하면 list의 현재 row의 `value`를 가리키는 pointer다. 아무것도 가리키지 않는 pointer는 값이 없다. 객체 `{"text": "..."}`는 그 글자 그대로다. 그 밖의 값은 literal이다.
+- `when`은 그 test가 성립하는 동안만 node를 남기고, `Switch`는 `on` 값의 글자인 case를 그리며, 값은 state, row, literal 글자, `format`을 읽는다. 모두 [surface spec](plugin-ui.ko.md#surface-스펙)이 정한 대로다. renderer는 node에 다른 member가 있거나, `when`이 test 하나가 아니거나, `format`이 없는 값을 부르거나 짝 없는 중괄호를 가진 spec을 그 절의 글자로 surface가 mount될 때 거부한다.
+- `Switch`는 `on`의 값이 이름 붙인 case를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다.
+- 그릴 때 값이 배열이나 객체인 `format`은 그 절의 글자로 한 번 보고되고, format은 마지막 글자를 유지한다.
+- event slot의 params도 node를 그릴 때 같은 방식으로 해석된다.
+
+## Dispatcher
+
+dispatcher는 해석된 각 node를 그 kind의 generated component, 곧 workbench가 그리는 code로 그린다. kind는 두 출처 중 하나가 dispatcher에 등록한다. 앱의 generated code(core kind와 번들 plugin의 kind), 또는 실행 중 설치된 plugin이면 plan interpreter다. 두 출처는 dispatcher에 같은 해석된 node를 주므로, kind는 어느 출처에서든 같게 그려진다. 어느 출처도 등록하지 않은 kind는 아무것도 그리지 않는다. dispatcher는 그것을 surface의 gap으로 기록하고 error `ui <surface>: kind <kind> has no component in <host>`를 kind마다 한 번 보고하며, surface는 다른 node를 계속 그린다. 어떤 workbench도 kind를 손으로 그리지 않는다. node가 빠뜨린 prop은 spec에 있는 component param의 default를 읽는다. 예를 들어 status bar의 윗선은 theme 길이 `bw`를, status button의 색은 token `fg2`를 읽는다. default가 없는 param은 flag(false), element, row의 item, optional param을 빼면 필수다. mount는 그것을 빠뜨린 node를 JSON pointer와 함께 `ui <surface>: node <kind> at <pointer> misses the prop <name>`로 거부하고, 어떤 reader도 값을 대신 채우지 않는다. color prop은 theme token을 가리킨다. mount는 token이 아닌 literal을 `ui <surface>: color <token> at <pointer> is no theme token`으로 거부하고, state나 row에서 읽은 token이 token이 아니면 apply를 같은 글과 reason `shape`로 거부하므로 surface는 마지막 tree를 지킨다. 모르는 token 대신 쓰이는 색은 없다. generator는 각 kind의 필수 prop과 color prop을 그 drawer와 함께 쓴다.
+
+## Spec surface의 element
+
+renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mount될 때 그 surface에 등록하고 unmount될 때 지운다. service는 아무것도 등록하지 않는다([service](plugins.ko.md#services)). spec surface의 element는 그 event slot의 선언된 command를 해석된 params로 command registry를 통해 실행한다. window snapshot은 spec surface의 element를 surface마다 한 group으로, 그려진 element만 나열한다. list의 window 밖 row는 item이 없다.
+
+## 로컬 입력
+
+`Field`나 `TextArea` node는 host 자체의 글자 widget이다. 그래서 조합, 선택, 클립보드, 되돌리기는 설정 field처럼 host에 남는다. widget의 draft는 shadow tree 안에 surface, element 이름, row key로 있고, state 적용은 그것을 유지한다. draft는 node의 `commit {command, valueName, on}`으로만 plugin에 보내진다. `on`에 `enter`가 있으면 Enter가 commit하고, `blur`가 있으면 focus를 잃을 때 commit하며, 입력기 조합 중의 Enter는 아무것도 commit하지 않는다. `valueName`이 없으면 draft는 `value` 아래로 가고, `on`이 없으면 `enter`와 `blur`에서 commit한다. commit은 slot의 params와 `valueName` 아래의 draft로 command를 실행하고, 요청은 tree의 event처럼 그린 revision을 담으며(`plugin-ui.ko.md`), draft는 plugin이나 agent가 `core.ui.field.set`으로 다시 정할 때까지 남는다.
+
+## Windowed list
+
+`id`가 있는 모든 `List`는 windowed다. 짧은 list와 긴 list에 mechanism은 하나다. surface state는 list마다 window `{length, from, rows}` 하나를 가지고, 각 row `{key, value}`는 list의 `item`으로 그려지며 그 key가 row key다. renderer는 보이는 row 둘레의 window를 그린다. host가 처음 보이는 row와 보이는 row 수를 알리면, window는 보이는 row와 양쪽에 한 화면씩의 overscan이며, 길이 안이고 최대 512 row다. 마지막 화면 너머의 처음 보이는 row는 마지막 화면의 첫 row로 본다. host가 보기를 알리기 전에는 renderer는 들고 있는 window를 그린다. surface state가 갖지 않은 window의 row는 추정 높이의 빈 row로 그리며 spinner도 timer도 없다. 들고 있는 row가 window를 덮지 않으면 renderer는 `ui.rows`로 service에 그 window를 한 번 요청하고, 그 list의 reply가 적용된 뒤에만 다시 요청한다. renderer는 list마다 최근 요청 하나만 유지하고, `from`과 row 수가 그것과 다른 reply는, list 끝의 더 짧은 꼬리를 빼고, reader에 주기 전에 `stale`로 답한다.
+
+## 한도와 부하
+
+한도는 protocol의 것이다(`plugin-ui.json`). reader는 state byte, patch op, window row 한도를 넘는 message를 거부하고, renderer는 tree의 node가 한도 `nodes`보다 많은 frame을 거부한다: `ui <surface>: <n> nodes exceed the cap 5000`. 그러면 renderer는 reader가 message마다 돌려준 undo로 그 frame의 message를 역순으로 되돌려 frame 이전의 surface state와 tree를 유지하고, 그 frame의 각 message에 그 거부로 답한다. 각 거부는 `core.ui.load`에 한도 이름으로, reader의 다른 거부는 `shape`, `revision`, `op`로 세며, plugin마다 받은 message, 적용한 message, 그린 node, state byte와 함께 보인다. 받아들인 frame에서 적용한 각 message는 현재 revision으로 `workbench.ui.applied`를, 그린 revision이 처음 표시된 frame은 `workbench.ui.presented`를, inert surface에서 받은 press나 commit은 `workbench.ui.inert`를 기록한다(`events.json`).
+
+## Service 종료
+
+plugin의 service가 끝나면 그 surface의 tree는 그려진 채로 inert가 된다. 어떤 element도 command를 실행하지 않고, commit은 아무것도 실행하지 않으며, 그린 모든 node가 inert로 표시되어 그 element는 window snapshot에서 `inert: true`를 보고한다. error 표시는 `the service of <plugin> ended; its screens wait for it to start again`을 위치 `ui <plugin>`으로 보여 준다. tree는 다음에 적용되는 `ui.state`로 다시 살아난다.

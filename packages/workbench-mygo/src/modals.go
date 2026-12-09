@@ -100,6 +100,9 @@ func (s *Shell) openModal(value layoutOpenParam, caller json.RawMessage) (any, e
 	}
 	if unit := s.units[plugin]; unit == nil || !unit.Modal || len(unit.Composition) == 0 {
 		return nil, fmt.Errorf("plugin %s does not declare the presentation modal", plugin)
+	} else if unit.Declaration.Kind == "spec" {
+		// A modal is a dialog surface, and a dialog stays a view until the top layer draws spec dialogs (docs/spec/plugin-ui.md#declaration).
+		return nil, fmt.Errorf("plugin %s draws its surface from a spec, and a modal is a view", plugin)
 	}
 	checked, err := checkTabParams(known, value.Params)
 	if err != nil {

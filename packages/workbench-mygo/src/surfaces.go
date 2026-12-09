@@ -88,6 +88,10 @@ type installedUnit struct {
 	// Icon is the icon of plugin.json, which the view of a tab of the plugin receives as its start value icon, and empty for a plugin
 	// without one (docs/spec/native-surfaces.md#view-surfaces).
 	Icon string
+	// Folder is the folder of the installed plugin release, and UI the entries of ui.surfaces, whose spec files a spec surface reads
+	// (docs/spec/plugin-ui.md#declaration).
+	Folder string
+	UI     map[string]specUIDeclaration
 }
 
 // serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
@@ -115,7 +119,11 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 			ID          string          `json:"id"`
 			Package     string          `json:"package"`
 			Diagnostics json.RawMessage `json:"diagnostics"`
+			Folder      string          `json:"folder"`
 			Manifest    struct {
+				UI *struct {
+					Surfaces map[string]specUIDeclaration `json:"surfaces"`
+				} `json:"ui"`
 				Surface *struct {
 					Composition json.RawMessage `json:"composition"`
 					Menu        json.RawMessage `json:"menu"`
@@ -165,6 +173,10 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Accounts = plugin.Manifest.Accounts
 		unit.Service = plugin.Manifest.Service
 		unit.Icon = plugin.Manifest.Icon
+		unit.Folder = plugin.Folder
+		if plugin.Manifest.UI != nil {
+			unit.UI = plugin.Manifest.UI.Surfaces
+		}
 		for name, dialog := range plugin.Manifest.Dialogs {
 			if unit.Dialogs == nil {
 				unit.Dialogs = map[string]dialogDeclaration{}
@@ -220,7 +232,8 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		if err := json.Unmarshal(plugin.Manifest.Surface.Composition, &unit.Declaration); err != nil {
 			return nil, fmt.Errorf("plugin %s composition: %w", plugin.ID, err)
 		}
-		if unit.Declaration.Kind == "view" {
+		// A spec composition is held as the composition of its tabs too: the host draws no view for it, and the window draws its tree.
+		if unit.Declaration.Kind == "view" || unit.Declaration.Kind == "spec" {
 			unit.Composition = plugin.Manifest.Surface.Composition
 		}
 		unit.Menu = len(plugin.Manifest.Surface.Menu) > 0
@@ -504,6 +517,7 @@ func (s *Shell) holdSurface(surface *heldSurface) {
 	}
 	s.surfaces.held[id] = surface
 	s.surfaces.order = append(s.surfaces.order, id)
+	s.mountSpec(surface)
 }
 
 // standSurface seats a surface in the frame at box, in window coordinates, and draws its native view. The host holds a new surface
@@ -525,6 +539,10 @@ func (s *Shell) standSurface(c *ui.Context, surface *heldSurface, box layout.Rec
 	s.surfaces.drawn[id] = box
 	s.holdSurface(surface)
 	surfaceSlot(c, id, func() {
+		// A spec surface is drawn by the window from its tree with the generated components, and has no view.
+		if s.drawSpec(c, id) {
+			return
+		}
 		if view, key, ok := s.options.Element(id); ok {
 			// The framework rounds each edge of a native view to the nearest device pixel, as it does for an edge that it paints, so a
 			// view and the lines beside it share their device pixels at any place of the plane.
@@ -630,6 +648,7 @@ func (s *Shell) forgetSurfaces(tabs []string) {
 			view.end()
 		}
 		s.processes.forgetView(id)
+		s.unmountSpec(id)
 		delete(s.surfaces.held, id)
 		s.answerMounts(id, fmt.Errorf("surface %s closed before its view mounted", id))
 		delete(s.surfaces.failed, id)
