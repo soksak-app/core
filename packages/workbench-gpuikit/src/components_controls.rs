@@ -2087,6 +2087,7 @@ pub fn controls_overlay_toggle_title(label: &str, pressed: bool) -> String {
 
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsValue is a read-only value of a row, showing text in the color fg. It is the element of its name.
 #[derive(IntoElement)]
 pub struct ControlsValue {
@@ -2123,11 +2124,11 @@ impl ControlsValue {
 
 impl ControlsValue {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
             .id(ElementId::Name(self.name.clone()))
             .tipped(self.text.clone(), self.look.look())
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2154,6 +2155,9 @@ impl RenderOnce for ControlsValue {
 
 // generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use gpui_kit::base::TestTextExt as _;
+use crate::components_controls::MapPress as _;
 /// ControlsSegmented draws the segments of a choice in one box of the field height: the box of the role radiogroup under the element name
 /// name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of one group apart,
 /// and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and
@@ -2328,7 +2332,7 @@ impl RenderOnce for ControlsSegmented {
                 .gap(d.length("set-seg-b-gap"))
                 .px(d.length("set-seg-b-pad"))
                 .rounded(d.length("set-r-in"))
-                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -2384,6 +2388,8 @@ impl RenderOnce for ControlsSegmented {
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use gpui_kit::ElementExt as _;
 /// ControlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
 /// under it: the box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list
 /// of an option per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose
@@ -2609,7 +2615,7 @@ impl RenderOnce for ControlsSelect {
             .rounded(d.length("set-r"))
             .bg(p.bg)
             .text_color(p.fg)
-            .stack_font(&FontStack::declared(d.token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .when(open, |face| {
                 face.shadow(vec![BoxShadow {
@@ -2734,7 +2740,7 @@ impl RenderOnce for ControlsSelect {
                                 .ml_auto()
                                 .pl(d.length("set-opt-hint-gap"))
                                 .text_color(p.muted)
-                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
+                                .stack_font(&crate::components::FontStack::declared(d.token("ui-mono-font")))
                                 .text_size(d.length("set-text-xs"))
                                 .child(hint),
                         )
@@ -2765,7 +2771,7 @@ impl RenderOnce for ControlsSelect {
                     spread_radius: px(0.),
                     inset: false,
                 }])
-                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text"))
                 .on_mouse_down_out({
                     let set_open = set_open.clone();
@@ -3233,6 +3239,7 @@ impl RenderOnce for ControlsCaption {
 
 // generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsPath is a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
 /// color muted. It is no element.
 #[derive(IntoElement)]
@@ -3255,7 +3262,7 @@ impl ControlsPath {
 impl ControlsPath {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
             .text_color(self.look.palette.muted)
@@ -3280,6 +3287,7 @@ impl RenderOnce for ControlsPath {
 
 // generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsTextInput is the field of a text in one line or several lines, a text input of the state that the caller keeps, which holds the
 /// typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
 #[derive(IntoElement)]
@@ -3376,7 +3384,7 @@ impl RenderOnce for ControlsTextInput {
             state.set_disabled(disabled, cx);
             state.set_disabled_dim(false, cx);
         });
-        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
         let field = div()
             .id(gpui_kit::ElementId::Name(
                 format!("{}/{}", self.name, self.key).into(),
@@ -3384,7 +3392,7 @@ impl RenderOnce for ControlsTextInput {
             .flex()
             .items_center()
             .h(declarations().length("field-h"))
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
@@ -3524,6 +3532,7 @@ impl RenderOnce for ControlsNumber {
 
 // generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsStepButton is the − or + button of a number stepper, disabled at its bound, showing label in the color fg2, which the hover
 /// draws in fg and the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -3599,7 +3608,7 @@ impl ControlsStepButton {
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-step-text"))
@@ -3691,6 +3700,7 @@ impl RenderOnce for ControlsStepRule {
 
 // generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsStepValue is the number of a stepper, bare in its box, at the end of its line, a text input of the state that the caller keeps,
 /// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
 /// keys Up and Down run.
@@ -3764,7 +3774,7 @@ impl RenderOnce for ControlsStepValue {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-sm"))
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-1"))
@@ -3841,6 +3851,7 @@ impl RenderOnce for ControlsStepUnit {
 
 // generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsStepUnitText is the text of the unit of a stepper, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsStepUnitText {
@@ -3860,7 +3871,7 @@ impl ControlsStepUnitText {
 impl ControlsStepUnitText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
@@ -3989,6 +4000,7 @@ impl RenderOnce for ControlsSliderValueBox {
 
 // generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSliderValue is the number of a slider, bare in its box, at the end of its line, a text input of the state that the caller keeps,
 /// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
 /// keys Up and Down run.
@@ -4062,7 +4074,7 @@ impl RenderOnce for ControlsSliderValue {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-sm"))
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-3"))
@@ -4094,6 +4106,7 @@ impl RenderOnce for ControlsSliderValue {
 
 // generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSliderUnit is the unit of a slider after its number, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsSliderUnit {
@@ -4113,7 +4126,7 @@ impl ControlsSliderUnit {
 impl ControlsSliderUnit {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
@@ -4259,6 +4272,7 @@ impl RenderOnce for ControlsSearchIcon {
 
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSearchField is the text of a search, bare in its box between the icon and the key hint, a text input of the state that the
 /// caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
 #[derive(IntoElement)]
@@ -4317,7 +4331,7 @@ impl RenderOnce for ControlsSearchField {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .w_full()
             .min_w_0()
@@ -4392,6 +4406,7 @@ impl RenderOnce for ControlsSearchKey {
 
 // generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSearchKeyText is the key text of the hint of a search box, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsSearchKeyText {
@@ -4411,7 +4426,7 @@ impl ControlsSearchKeyText {
 impl ControlsSearchKeyText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
@@ -4431,6 +4446,7 @@ impl RenderOnce for ControlsSearchKeyText {
 
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsButton is the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and
 /// danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg, which the hover draws the background in
 /// bg4. It is the element of its name with the role button.
@@ -4637,7 +4653,7 @@ impl ControlsButton {
             .when(!self.icon_only, |button| {
                 button.child(
                     div()
-                        .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                        .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
                         .flex_none()
                         .whitespace_nowrap()
                         .text_size(text_size)

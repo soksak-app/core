@@ -29,6 +29,7 @@ type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// GenericText is one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in the
 /// color fg. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -83,9 +84,9 @@ impl GenericText {
 
 impl GenericText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -174,6 +175,7 @@ impl RenderOnce for GenericDivider {
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form
 /// time, the clock time of the start after its first hour, showing label in the color fg. A named item is the element of its name, whose
 /// text the commands read; an item without a name is no element.
@@ -221,7 +223,7 @@ impl GenericElapsedText {
 impl GenericElapsedText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -503,6 +505,9 @@ impl RenderOnce for GenericButton {
 
 // generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use gpui_kit::base::TestTextExt as _;
+use crate::components_controls::MapPress as _;
 /// GenericChoiceGroup draws a row of buttons of a spec surface, one per option, which runs its select with the pressed option: the box of
 /// the role radiogroup under the element name name and a radio under the element name choice per choice of options, the one of now checked;
 /// item tells the radios of one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose
@@ -677,7 +682,7 @@ impl RenderOnce for GenericChoiceGroup {
                 .gap(d.length("set-seg-b-gap"))
                 .px(d.length("set-seg-b-pad"))
                 .rounded(d.length("set-r-in"))
-                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -733,6 +738,8 @@ impl RenderOnce for GenericChoiceGroup {
 
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use gpui_kit::ElementExt as _;
 /// GenericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
 /// box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list of an option
 /// per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose gives the
@@ -958,7 +965,7 @@ impl RenderOnce for GenericSelect {
             .rounded(d.length("set-r"))
             .bg(p.bg)
             .text_color(p.fg)
-            .stack_font(&FontStack::declared(d.token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .when(open, |face| {
                 face.shadow(vec![BoxShadow {
@@ -1083,7 +1090,7 @@ impl RenderOnce for GenericSelect {
                                 .ml_auto()
                                 .pl(d.length("set-opt-hint-gap"))
                                 .text_color(p.muted)
-                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
+                                .stack_font(&crate::components::FontStack::declared(d.token("ui-mono-font")))
                                 .text_size(d.length("set-text-xs"))
                                 .child(hint),
                         )
@@ -1114,7 +1121,7 @@ impl RenderOnce for GenericSelect {
                     spread_radius: px(0.),
                     inset: false,
                 }])
-                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text"))
                 .on_mouse_down_out({
                     let set_open = set_open.clone();
@@ -1160,6 +1167,7 @@ impl RenderOnce for GenericSelect {
 
 // generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// GenericTextArea is a text field of several lines of a spec surface, at least its rows high, which commits its draft, a text input of the
 /// state that the caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the
 /// role textbox.
@@ -1228,7 +1236,7 @@ impl RenderOnce for GenericTextArea {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
@@ -1393,6 +1401,7 @@ impl RenderOnce for GenericAvatar {
 
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
 /// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
 #[derive(Clone, Default)]
@@ -1505,7 +1514,7 @@ impl RenderOnce for GenericRichText {
         let gap = self.look.step("u-2");
         let strong = self.look.weight("weight-strong");
         let heavy = self.look.weight("weight-strong");
-        let mono = FontStack::declared(declarations().token("ui-mono-font"));
+        let mono = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
         let id = self.id.clone();
         let boxes = self
             .blocks
@@ -1745,6 +1754,7 @@ impl RenderOnce for GenericListScroll {
 
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// GenericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
 /// marked row highlighted, above the field where it fits and else below: deferred above the bounds anchor of the text area, or below them
 /// where above has no room, at no distance from the window edge, a row of the content of each (key, content) of rows, the row of mark
@@ -1883,7 +1893,7 @@ impl RenderOnce for GenericSuggest {
                 spread_radius: px(0.),
                 inset: false,
             }])
-            .stack_font(&FontStack::declared(d.token("ui-font")))
+            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .children(rows);
         deferred(

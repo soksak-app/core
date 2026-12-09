@@ -500,9 +500,9 @@ pub struct Model {
     /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub packages: BTreeMap<String, String>,
-    /// folders holds the folder of the release of each loaded plugin by its id, under which the spec of a spec surface of the plugin
-    /// lies ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
-    pub folders: BTreeMap<String, String>,
+    /// plugin_folders holds the folder of the release of each loaded plugin by its id, under which the spec of a spec surface of the
+    /// plugin lies ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
+    pub plugin_folders: BTreeMap<String, String>,
     /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
     /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
     pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
@@ -664,7 +664,7 @@ impl Model {
                 ))
             })
             .collect();
-        model.folders = accepted
+        model.plugin_folders = accepted
             .entries
             .iter()
             .filter_map(|entry| {
@@ -807,7 +807,7 @@ impl Model {
             tab_roles: HashMap::new(),
             roles_reading: HashSet::new(),
             packages: BTreeMap::new(),
-            folders: BTreeMap::new(),
+            plugin_folders: BTreeMap::new(),
             spec_surfaces: BTreeMap::new(),
             spec_load: json!({"plugins": []}),
             answers: HashMap::new(),
@@ -7965,6 +7965,8 @@ impl Shell {
             params: fields.get("params").cloned().unwrap_or(Value::Null),
             caller: json!({"kind": "surface", "surface": call.surface}),
             cids: call.cids.as_ref().map(|cids| json!(cids)),
+            // ui is set only by a run of a spec event; a view call of a plugin runs no event of a surface.
+            ui: None,
         };
         let asked = call.clone();
         let surface = surface.to_string();
@@ -11439,7 +11441,7 @@ impl Shell {
         let model = &self.model;
         let pushes = self.spec.sync(wanted, |mount| {
             let declared = model.spec_ui(&mount.plugin, &mount.ui)?;
-            let folder = model.folders.get(&mount.plugin).ok_or_else(|| {
+            let folder = model.plugin_folders.get(&mount.plugin).ok_or_else(|| {
                 format!(
                     "ui {}: plugin {} has no release folder",
                     mount.surface, mount.plugin
@@ -11509,7 +11511,7 @@ impl Shell {
     /// binder, the binder of the window or of its top layer; a press of a drawn element runs through [Shell::spec_press], and a kind
     /// without a component is reported to the next frame of the window.
     fn spec_draw(
-        &self,
+        &mut self,
         binder: Rc<Binder>,
         look: FrameLook,
         ids: Vec<String>,

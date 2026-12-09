@@ -12,12 +12,12 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, ElementId, Entity, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, Window,
+    AnyElement, App, AppContext, Bounds, ElementId, Entity, Focusable, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Rgba, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window,
     base::{
         ElementExt,
-        input::{InputEvent, InputState},
+        input::{InputEvent, TextareaState},
     },
     div, point, px,
 };
@@ -2132,7 +2132,7 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
 /// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
 /// that reports its events.
 pub struct SpecInput {
-    state: Entity<InputState>,
+    state: Entity<TextareaState>,
     seen: Rc<RefCell<String>>,
     /// open tells whether the suggestion list of the widget shows, so its keys go to the list.
     open: Rc<Cell<bool>>,
@@ -2151,7 +2151,7 @@ pub fn spec_input(
     placeholder: &str,
     window: &mut Window,
     cx: &mut App,
-) -> Entity<InputState> {
+) -> Entity<TextareaState> {
     let rows = spec_count(n, "rows").unwrap_or(1).max(1) as usize;
     let most = spec_count(n, "maxRows").map_or(rows, |most| (most as usize).max(rows));
     let hint = spec_text(n, placeholder);
@@ -2162,7 +2162,7 @@ pub fn spec_input(
         cx,
         move |window, cx| {
             let state = cx.new(|cx| {
-                let mut state = InputState::new(window, cx)
+                let mut state = TextareaState::new(window, cx)
                     .auto_grow(rows, most)
                     .submit_on_enter(true)
                     .placeholder(hint);
@@ -2177,7 +2177,7 @@ pub fn spec_input(
             let keys = {
                 let (press, expose, item, open) =
                     (press.clone(), expose.clone(), item.clone(), open.clone());
-                let (focus, input) = (state.read(cx).focus_handle().clone(), state.downgrade());
+                let (focus, input) = (state.read(cx).focus_handle(cx), state.downgrade());
                 cx.intercept_keystrokes(move |event, window, cx| {
                     let Some(name) = SPEC_SUGGEST_KEYS
                         .iter()
@@ -2471,12 +2471,14 @@ pub fn spec_press(press: &SpecPress, n: &SpecDrawn, event: &'static str) -> Pres
 }
 
 /// spec_choose is the handler of a chosen value of n, which runs its select event through press with the value.
-pub fn spec_choose(
-    press: &SpecPress,
-    n: &SpecDrawn,
-) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
+/// It is the on_choose of a select: each chosen value gives the press that runs with the window and the app.
+pub fn spec_choose(press: &SpecPress, n: &SpecDrawn) -> impl Fn(&SharedString) -> Press + 'static {
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
-    Rc::new(move |value, window, cx| press(&expose, &item, "select", Some(value), window, cx))
+    move |value: &SharedString| -> Press {
+        let (press, expose, item, value) =
+            (press.clone(), expose.clone(), item.clone(), value.clone());
+        Rc::new(move |window, cx| press(&expose, &item, "select", Some(value.clone()), window, cx))
+    }
 }
 
 /// spec_elapsed is the label of the time ms since a start: 5s, 1m 5s, 1h 2m

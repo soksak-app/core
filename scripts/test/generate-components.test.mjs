@@ -721,7 +721,8 @@ impl RenderOnce for ${type} {
     noticeQuietLabel: ["NoticeQuietLabel", "", [...line, caption, color("fg2")]],
   };
   for (const [name, [type, render, calls]] of Object.entries(hand)) {
-    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name);
+    // The block imports the traits of its methods at its head (rustNamedUses), and names FontStack by its path, which the chain of the hand-written helper did not need.
+    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name).replace(/^use [\w:]+ as _;\n/gm, "").replaceAll("crate::components::FontStack::", "FontStack::");
     assert.equal(rustTokens(block), rustTokens(named(type, render, calls)), `${type} draws another chain`);
   }
 });

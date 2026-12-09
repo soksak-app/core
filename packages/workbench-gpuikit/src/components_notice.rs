@@ -460,6 +460,7 @@ impl RenderOnce for NoticeEntryText {
 
 // generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// NoticeTime is the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -500,7 +501,7 @@ impl NoticeTime {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
-            .stack_font(&FontStack::declared(
+            .stack_font(&crate::components::FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -525,6 +526,7 @@ impl RenderOnce for NoticeTime {
 
 // generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// NoticeSource is the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in the
 /// color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -565,7 +567,7 @@ impl NoticeSource {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
-            .stack_font(&FontStack::declared(
+            .stack_font(&crate::components::FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)
