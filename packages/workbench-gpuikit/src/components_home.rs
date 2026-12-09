@@ -644,6 +644,7 @@ impl RenderOnce for HomeEntryHint {
 
 // generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// HomeEntryValue is the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
 /// whole value stays readable, showing text in the color fg2. It is no element.
 #[derive(IntoElement)]
@@ -684,6 +685,7 @@ impl RenderOnce for HomeEntryValue {
 
 // generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// HomeCloneProgress is the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an
 /// ellipsis, showing text in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name
 /// is no element.
@@ -992,6 +994,7 @@ impl RenderOnce for HomeRowMissing {
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// HomeRowPath is the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its
 /// tooltip, showing text in the color fg3. It is the element of its name.
 #[derive(IntoElement)]
@@ -1627,6 +1630,7 @@ impl RenderOnce for HomeFootKey {
 
 // generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// HomeFootCap is the key cap of a key hint of the home footer, in the mono font in a box of the edge line, showing text in the color fg2.
 /// It is no element.
 #[derive(IntoElement)]
@@ -1820,6 +1824,7 @@ impl RenderOnce for HomeSearchIcon {
 
 // generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// HomeSearchField is the text of the project home search, bare in its box between the icon and the key hint, a text input of the state
 /// that the caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role
 /// textbox.

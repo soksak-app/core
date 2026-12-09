@@ -720,7 +720,8 @@ impl RenderOnce for ${type} {
     noticeQuietLabel: ["NoticeQuietLabel", "", [...line, caption, color("fg2")]],
   };
   for (const [name, [type, render, calls]] of Object.entries(hand)) {
-    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name);
+    // A block imports the traits of its methods as _ at its head (rustNamedUses), which the hand chain does not compare.
+    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name).replace(/^use [\w:]+ as _;\n/gm, "");
     assert.equal(rustTokens(block), rustTokens(named(type, render, calls)), `${type} draws another chain`);
   }
 });

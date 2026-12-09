@@ -263,7 +263,7 @@ impl RenderOnce for Button {
 
 /// MapPress gives the binder element the press handler of a control that has one, and states the control disabled while it has
 /// none.
-trait MapPress {
+pub(crate) trait MapPress {
     fn map_press(self, press: Option<Press>) -> Self;
 }
 
@@ -2067,6 +2067,7 @@ pub fn controls_overlay_toggle_title(label: &str, pressed: bool) -> String {
 
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsValue is a read-only value of a row, showing text in the color fg. It is the element of its name.
 #[derive(IntoElement)]
 pub struct ControlsValue {
@@ -2134,6 +2135,9 @@ impl RenderOnce for ControlsValue {
 
 // generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use crate::components_controls::MapPress as _;
+use gpui_kit::base::TestTextExt as _;
 /// ControlsSegmented draws the segments of a choice in one box of the field height: the box of the role radiogroup under the element name
 /// name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of one group apart,
 /// and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and
@@ -2364,6 +2368,8 @@ impl RenderOnce for ControlsSegmented {
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use gpui_kit::base::ElementExt as _;
 /// ControlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
 /// under it: the box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list
 /// of an option per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose
@@ -3213,6 +3219,7 @@ impl RenderOnce for ControlsCaption {
 
 // generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsPath is a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
 /// color muted. It is no element.
 #[derive(IntoElement)]
@@ -3260,6 +3267,7 @@ impl RenderOnce for ControlsPath {
 
 // generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsTextInput is the field of a text in one line or several lines, a text input of the state that the caller keeps, which holds the
 /// typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
 #[derive(IntoElement)]
@@ -3505,6 +3513,7 @@ impl RenderOnce for ControlsNumber {
 
 // generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsStepButton is the − or + button of a number stepper, disabled at its bound, showing label in the color fg2, which the hover
 /// draws in fg and the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -3673,6 +3682,7 @@ impl RenderOnce for ControlsStepRule {
 
 // generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsStepValue is the number of a stepper, bare in its box, at the end of its line, a text input of the state that the caller keeps,
 /// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
 /// keys Up and Down run.
@@ -3823,6 +3833,7 @@ impl RenderOnce for ControlsStepUnit {
 
 // generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsStepUnitText is the text of the unit of a stepper, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsStepUnitText {
@@ -3972,6 +3983,7 @@ impl RenderOnce for ControlsSliderValueBox {
 
 // generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSliderValue is the number of a slider, bare in its box, at the end of its line, a text input of the state that the caller keeps,
 /// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
 /// keys Up and Down run.
@@ -4077,6 +4089,7 @@ impl RenderOnce for ControlsSliderValue {
 
 // generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSliderUnit is the unit of a slider after its number, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsSliderUnit {
@@ -4242,6 +4255,7 @@ impl RenderOnce for ControlsSearchIcon {
 
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSearchField is the text of a search, bare in its box between the icon and the key hint, a text input of the state that the
 /// caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
 #[derive(IntoElement)]
@@ -4375,6 +4389,7 @@ impl RenderOnce for ControlsSearchKey {
 
 // generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ControlsSearchKeyText is the key text of the hint of a search box, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsSearchKeyText {

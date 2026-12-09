@@ -16,7 +16,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FrameLook, Look, Palette},
+    components::{FontStack, FrameLook, Look, Palette},
     components_binder::Bound,
     components_cards::CardButton,
     components_controls::{ControlsTextInput, FieldState, field_events},
@@ -123,7 +123,7 @@ pub fn debug_view(
     let card = DebugCard::new(binder, "core.debug.card", label.clone(), look)
         .part(head)
         .part(pane);
-    let card = TopShape::new(layer, "debug.card", style.radius, card);
+    let card = TopShape::new(layer, "debug.card", look.radius_ratio("r-sm-ratio"), card);
     let scrim = DebugScrim::new(binder, "core.debug.scrim", label.clone(), look).part(card);
     Dialog::new(cx)
         .focus_handle(focus)
@@ -1031,6 +1031,7 @@ fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> Div 
 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
 /// color fg. It is the element of its name.
 #[derive(IntoElement)]
@@ -1318,8 +1319,8 @@ impl RenderOnce for DebugFilterRow {
             .children(self.children.into_iter().map(|child| {
                 div()
                     .flex_basis(basis)
-                    .flex_grow()
-                    .flex_shrink()
+                    .flex_grow(1.)
+                    .flex_shrink(1.)
                     .min_w_0()
                     .child(child)
             }))
