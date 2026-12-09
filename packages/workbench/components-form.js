@@ -307,29 +307,19 @@ export function formCaption(doc, { text, help = false, regular = false }) {
  * The badges stand after the label on its line, a lead element stands before the label, and the extras follow the control.
  */
 export function formRow(doc, { label = "", description = null, meta = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
-  const el = part(doc, "div", "set-row");
-  if (wide) el.classList.add("set-row--wide");
-  const head = part(doc, "div", "set-row__label");
-  // The name line is the text controlsRowName of the spec.
-  head.append(controlsRowNameElement(doc, { text: label }), ...badges);
-  // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
-  if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
-  if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
-  if (lead === null) el.append(head);
-  else {
-    const wrap = part(doc, "div", "set-row__lead");
-    wrap.append(lead, head);
-    el.append(wrap);
-  }
-  if (control || extras.length) {
-    const column = part(doc, "div", "set-row__control");
-    if (control) column.append(control);
-    column.append(...extras);
-    el.append(column);
-  }
-  // A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start (.c-row.sub).
-  if (!indent) return el;
-  const line = settingsRowBranchElement(doc.createElement("div"));
+  // The name line is the text controlsRowName of the spec; a text description is the paragraph controlsRowDescription and an element
+  // stands as it is.
+  const head = [controlsRowNameElement(doc, { text: label }), ...badges];
+  if (description) head.push(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
+  if (meta) head.push(part(doc, "p", "set-plugin-meta", meta));
+  // A lead, such as the Mark of a plugin, stands before the name in settingsRowLead (.c-l).
+  const labelParts = lead === null ? head : [settingsRowLeadElement(doc.createElement("div"), { lead: [lead], label: head })];
+  const controls = [...(control ? [control] : []), ...extras];
+  // A wide row is settingsRowWide: the control takes the whole row and the scope marks wrap after it; another row is settingsRow.
+  const el = wide ? settingsRowWideElement(doc.createElement("div"), { label: labelParts, control: control ? [control] : [], marks: extras })
+    : settingsRowElement(doc.createElement("div"), { label: labelParts, control: controls });
+  // The row stands in its line: settingsRowBranch for a sub row (.c-row.sub), settingsRowPad for another (.c-row in .c-card).
+  const line = indent ? settingsRowBranchElement(doc.createElement("div")) : settingsRowPadElement(doc.createElement("div"));
   line.append(el);
   return line;
 }
@@ -937,6 +927,65 @@ export function controlsToggleElement(doc, { name, label, now = false, disabled 
   return el;
 }
 // generated:end controlsToggle
+
+// generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller and returns root. */
+export function settingsRowPadElement(root) {
+  root.className = "set-row-pad";
+  return root;
+}
+// generated:end settingsRowPad
+
+// generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them and returns root. */
+export function settingsRowElement(root, { label = [], control = [], children = [] } = {}) {
+  root.className = "set-row";
+  const doc = root.ownerDocument;
+  const labelEl = doc.createElement("div");
+  labelEl.className = "set-row__label";
+  labelEl.append(...label);
+  const controlEl = doc.createElement("div");
+  controlEl.className = "set-row__control";
+  controlEl.append(...control);
+  root.append(labelEl, controlEl, ...children);
+  return root;
+}
+// generated:end settingsRow
+
+// generated:begin settingsRowLead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the label area of a row that leads with a mark (.c-l): the mark, then the name with its description, set-lead-gap apart and returns root. */
+export function settingsRowLeadElement(root, { lead = [], label = [], children = [] } = {}) {
+  root.className = "set-row-lead";
+  const doc = root.ownerDocument;
+  const markEl = doc.createElement("div");
+  markEl.className = "set-row-lead__mark";
+  markEl.append(...lead);
+  const headEl = doc.createElement("div");
+  headEl.className = "set-row-lead__head";
+  headEl.append(...label);
+  root.append(markEl, headEl, ...children);
+  return root;
+}
+// generated:end settingsRowLead
+
+// generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it and returns root. */
+export function settingsRowWideElement(root, { label = [], control = [], marks = [], children = [] } = {}) {
+  root.className = "set-row-wide";
+  const doc = root.ownerDocument;
+  const labelEl = doc.createElement("div");
+  labelEl.className = "set-row-wide__label";
+  labelEl.append(...label);
+  const controlEl = doc.createElement("div");
+  controlEl.className = "set-row-wide__control";
+  const mainEl = doc.createElement("div");
+  mainEl.className = "set-row-wide__main";
+  mainEl.append(...control);
+  controlEl.append(mainEl, ...marks);
+  root.append(labelEl, controlEl, ...children);
+  return root;
+}
+// generated:end settingsRowWide
 
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row and returns root. */

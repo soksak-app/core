@@ -123,7 +123,7 @@ test("the sections of a plugin page are the chips of settingsPluginSections in m
 test("the row 필요 of an installed plugin warns with settingsPluginWarn, the warn mark and text, in mygo and gpuikit", () => {
   for (const name of ["settingsPluginWarn", "settingsPluginWarnMark", "settingsPluginWarnText"]) hosts(name);
   assert.match(handOf(GO), /s\.settingsPluginWarnMark\(c, "badge-warn"\)/);
-  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", warn: true,/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", pluginWarn: true,/);
   assert.match(handOf(RUST), /SettingsPluginWarnMark::new\("badge-warn", look\)/);
   assert.match(read("packages/workbench-gpuikit/src/settings_tab_view.rs"), /warn_row\(\n\s+look,\n\s+"필요",/);
 });
@@ -202,9 +202,9 @@ test("the rows of a box are settingsRowPad around settingsRow or settingsRowWide
   assert.match(handOf(RUST), /SettingsRow::new\(/);
   assert.match(handOf(RUST), /SettingsRowWide::new\(/);
   assert.match(handOf(RUST), /SettingsTab::new\(/);
-  // No hand row, wide row or tab is left.
-  assert.doesNotMatch(handOf(GO), /func \(s \*Shell\) drawWideRow\(/);
-  assert.doesNotMatch(handOf(RUST), /pub fn (settings_row|wide_row|settings_tab)\(/);
+  // The functions that are left place the generated parts and draw no box of their own.
+  assert.match(handOf(GO), /func \(s \*Shell\) drawWideRow\([^\n]*\n\ts\.settingsRowWide\(/);
+  assert.match(handOf(RUST), /pub fn settings_tab\([^)]*\) -> impl IntoElement \{\n\s+SettingsTab::new\(/);
 });
 
 test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in every host", async () => {

@@ -2860,7 +2860,13 @@ impl RenderOnce for ControlsBox {
             .border_l(p.bw)
             .border_color(p.rule)
             .rounded(self.look.length("set-box-r"))
-            .children(self.children)
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
     }
 }
 

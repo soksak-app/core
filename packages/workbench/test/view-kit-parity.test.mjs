@@ -171,7 +171,9 @@ test("the surface of the kit takes the text of the settings tab: its color, font
     return Object.fromEntries(body.split(";").map((line) => line.trim()).filter(Boolean).map((line) => line.split(/:\s*/)));
   };
   const surface = declarations(UI_STYLE, ".set-surface");
-  const tab = declarations(settings, ".settings-tab");
+  // The tab is settingsTab, whose generated rule stands on one line.
+  const tabRule = settings.match(/\n\.settings-tab\{([^}]*)\}/)[1];
+  const tab = Object.fromEntries(tabRule.split(";").filter(Boolean).map((line) => line.split(/:\s*/)));
   for (const property of ["color", "font-family", "font-size"]) assert.equal(surface[property], tab[property], `the surface ${property}`);
   const body = app.match(/\nbody\{margin:0;([^}]*)\}/)[1];
   assert.match(body, /word-break:keep-all/);

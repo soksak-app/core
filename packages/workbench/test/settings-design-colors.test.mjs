@@ -131,10 +131,9 @@ const RULES = [
   { css: "button.set-fold:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
   { css: ".set-fold__summary", why: "the design draws no fold of a section; its summary is the muted text of .c-desc" },
   { css: ".set-box", design: ".c-card" },
-  { css: ".set-box>.set-row", design: ".c-row" },
+  // The box draws the line between two of its rows, the border-top of the design's .c-row (controlsBox between).
+  { css: ".set-box>*+*", design: ".c-row", only: ["border-top"] },
   { css: ".set-row-branch::before", design: ".c-row.sub::before" },
-  { css: ".set-box>.set-row-branch", design: ".c-row", only: ["border-top"] },
-  { css: ".set-box>.set-choice", design: ".c-row" },
   { css: ".set-choice__text", design: ".c-lab", inherit: true },
   { css: ".set-row__name", design: ".c-lab", inherit: true },
   { css: ".set-set", design: ".set-row" },

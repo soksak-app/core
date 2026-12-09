@@ -24432,7 +24432,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "e2e/kit-row-layout.test.mjs", id: "rows of the kit lay out by the width of their box at 280, 400 and 760" },
       { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit keeps a container query with the rules of the kit inside it and the values that they read, and leaves out another at-rule" },
-      { file: "packages/workbench/test/chrome-metrics.test.mjs", id: "the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css" },
+      { file: "packages/workbench/test/chrome-metrics.test.mjs", id: "the rules of a narrow Choice take their widths from the chrome metrics, and the page installs them after settings.css" },
     ],
     expected: "A Row of the view component kit lays out by the width of its box: every label is drawn and no value reaches past its box at 280, 400 and 760 points.",
     levels: ["unit", "application"],
@@ -26347,7 +26347,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/go/src/manifest.go", symbol: `warnIf, hasWarnIf := item["warnIf"]` },
       { file: "packages/sok/rust/src/manifest.rs", symbol: 'let has_warn_if = item.get("warnIf").is_some();' },
       { file: "packages/workbench/settings-declared.js", symbol: "function warnMarks(item) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.warn)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, help)" },
     ],
     tests: [
       { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation ${testCase.id}" },
@@ -26391,7 +26391,7 @@ const FEATURE_LINKS = [
   {
     id: "F1239",
     implementation: [
-      { file: "packages/workbench/settings.css", symbol: ".settings-tab {" },
+      { file: "packages/workbench/settings.css", symbol: ".settings-tab{" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-tab-layout.test.mjs", id: "the settings tab places the menu and the content in two columns" },

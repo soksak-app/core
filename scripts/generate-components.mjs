@@ -3084,6 +3084,9 @@ function breakpointRanges(look) {
   return ranges.reverse();
 }
 
+/** Whether a line of a text look is a chrome ratio, such as line-height, which the texts of a surface inherit (F1987-31.10). */
+const surfaceLine = (name) => /^\d*\.?\d+$/.test(CHROME_METRICS[name] ?? "");
+
 /** Whether a chrome metric is a share of its holder, such as set-row-label-max 45%. */
 const shareMetric = (name) => /%$/.test(CHROME_METRICS[name] ?? "");
 
@@ -6891,8 +6894,9 @@ function pagePartRules(component) {
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
     const { branch } = look;
     const branchRule = branch === undefined ? [] : [`${selector}::before{content:"";position:absolute;left:var(--${branch.x});top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--${branch.width});border-left:var(--bw) solid ${cssColor(branch.color)};border-bottom:var(--bw) solid ${cssColor(branch.color)};border-bottom-left-radius:var(--${branch.radius});pointer-events:none}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
-      ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
+    return [...root, `${selector}{${out.join(";")}}`, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...overlay, ...modified,
+      // The breakpoints follow the rules of the nested rows, whose looks they change at the same specificity (F1987-31.10).
+      ...pageChildRules(component, rowChildren(component) ?? [], selector, true), ...breakpoints].join("\n");
   }
   return pageTextRules(component);
 }
@@ -7922,6 +7926,14 @@ function goRow(component) {
   if (look.level !== undefined) chain += `.ZIndex(${LAYERS[look.level]})`;
   // mygo draws the line between two items in a gap as wide as the line, which the line covers.
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
+  // A surface that names the font of its texts gives them that font, its size, its line and its color, as the settings tab does
+  // (F1987-31.10).
+  if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
+    chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.text.font)}))`;
+    if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
+    if (look.text.line !== undefined) chain += `.LineHeight(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.text.line)}, "")))`;
+    if (look.text.color !== undefined) chain += `.TextColor(${goColor(component, look.text.color)})`;
+  }
   // The texts of a dialog card inherit its line height.
   if (look.line !== undefined) chain += `.LineHeight(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.line)}, "")))`;
   // A layer keeps every word of its texts whole and is the modal focus scope of the window; mygo has no dialog of its own, so the card
@@ -10740,6 +10752,9 @@ function rustRow(component) {
   const label = component.parts.label;
   const bareLabel = bare && label !== undefined ? rustSnake(label) : null;
   const labelled = (items) => (bareLabel === null ? [] : items);
+  // GPUI keys the measured width of a row of breakpoints by the ids of its stateful ancestors, so two sibling rows of no element name
+  // would share one width; such a row takes the place of its caller, which tells it apart from its siblings (F1987-31.10).
+  const placed = (items) => (bare && (look.breakpoints ?? []).length > 0 ? items : []);
   const item = paramsOf(component, "item")[0]?.name;
   // A row of nested parts keeps their texts and icons, and a list of the parts of each slot of the caller but children, which its children
   // field keeps (F1987-18.00).
@@ -10758,13 +10773,13 @@ function rustRow(component) {
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
-    ...labelled(["key: Option<SharedString>"])];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
+    ...labelled(["key: Option<SharedString>"]), ...placed(["place: SharedString"])];
+  const args = [...placed(["place: impl Into<SharedString>"]), ...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
-    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"])];
+    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"]), ...placed(["place: place.into()"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   // A row reads each chrome length through its look, so a look that a modifier scales, as a toast behind the front one of the deck, scales
   // the row; a look at the frame factor 1 reads the declared length.
@@ -10873,6 +10888,13 @@ function rustRow(component) {
   calls.push(...placing);
   // The texts of a dialog card inherit its line height.
   if (look.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.line)})))`);
+  // A surface that names the font of its texts gives them its size, its line and its color too, as the settings tab does (F1987-31.10);
+  // each text of gpuikit takes its font stack itself, which a div does not pass on.
+  if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
+    if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
+    if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.text.line)})))`);
+    if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
+  }
   // The declared shadow: black at its opacity, its y below the row and blurred by its blur, as the list of a select casts it.
   // A shadow of steps reads its steps from the look, at the frame factor of a row of the frame (F1987-8.65).
   if (typeof look.shadow === "object") {
@@ -11025,7 +11047,7 @@ function rustRow(component) {
           : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
       // The formatter breaks an array onto one line for each element when it is wider than 60 columns.
       ...(breakpoints.length > 0 ? [...rustSteps(breakpoints.map((breakpoint) => `self.look.step(${JSON.stringify(breakpoint.below)})`)),
-        "        let measured = window.use_keyed_state(", (element === null ? `            ElementId::Name(${JSON.stringify(`${component.name}.below`)}.into()),` : `            ElementId::Name(format!("{}.below", self.${element}).into()),`), "            cx,",
+        "        let measured = window.use_keyed_state(", (element === null ? `            ElementId::Name(format!("${component.name}.below.{}", self.place).into()),` : `            ElementId::Name(format!("{}.below", self.${element}).into()),`), "            cx,",
         "            |_, _| 0,", "        );", "        let below = *measured.read(cx);"] : []),
       // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",

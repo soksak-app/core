@@ -50,7 +50,8 @@ export const ROOM_RULES = "packages/workbench/room.css";
  */
 export const KIT_CLASSES = Object.freeze([
   "set-surface", "set-icon", "set-group", "set-group__name", "set-group__desc", "set-box", "set-fold", "set-fold__label",
-  "set-fold__end", "set-fold__summary", "set-fold-title", "set-fold-box", "set-row", "set-row--wide", "set-row-branch", "set-row__label", "set-row__name", "set-row__control",
+  "set-fold__end", "set-fold__summary", "set-fold-title", "set-fold-box", "set-row-pad", "set-row", "set-row-wide", "set-row-lead", "set-row-branch", "set-row__label", "set-row__name", "set-row__control",
+  "set-row-lead__mark", "set-row-lead__head", "set-row-wide__label", "set-row-wide__control", "set-row-wide__main",
   "set-caption", "set-caption--help", "set-btn", "set-btn__label", "set-btn--iconOnly", "set-btn--selected", "set-overlay-toggle", "set-overlay-toggle__label", "set-toggle", "set-segmented", "set-segmented__b", "set-badge",
   "set-chip", "set-chip--removable", "set-chip__text", "set-chip__x", "set-chip--missing", "set-input", "set-input--invalid", "set-input--mono",
   "set-text-w", "set-select-w", "set-select", "set-select__v", "set-pop", "set-opt", "set-opt--hi", "set-opt__check", "set-opt__hint", "set-help",

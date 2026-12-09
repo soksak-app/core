@@ -630,7 +630,8 @@
         },
         "radius": "set-box-r",
         "background": "card",
-        "container": true
+        "container": true,
+        "between": "rule"
       },
       "states": [],
       "behaviors": [],
