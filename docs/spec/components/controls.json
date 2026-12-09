@@ -398,6 +398,7 @@
         }
       },
       "look": {
+        "reset": "font",
         "height": "field-h",
         "padding": [
           "u-0",

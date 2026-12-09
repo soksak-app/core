@@ -638,8 +638,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 .set-overlay-toggle,
 .set-toggle,
 .set-segmented__b,
-.set-chip__x,
-.set-select {
+.set-chip__x {
   font: inherit;
   letter-spacing: inherit;
 }
@@ -1028,7 +1027,7 @@ input.set-search-input:focus{outline:none}
 
 /* generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-select-w{position:relative;width:var(--fill)}
-.set-select{display:flex;align-items:center;gap:var(--u-4);box-sizing:border-box;width:var(--fill);height:var(--field-h);padding-top:0;padding-right:var(--u-4);padding-bottom:0;padding-left:var(--set-input-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg);color:var(--fg);font-family:var(--ui-font);font-size:var(--set-text);text-align:left;cursor:pointer}
+.set-select{font:inherit;letter-spacing:inherit;display:flex;align-items:center;gap:var(--u-4);box-sizing:border-box;width:var(--fill);height:var(--field-h);padding-top:0;padding-right:var(--u-4);padding-bottom:0;padding-left:var(--set-input-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg);color:var(--fg);font-family:var(--ui-font);font-size:var(--set-text);text-align:left;cursor:pointer}
 .set-select__v{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set-select > svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--muted)}
 .set-select:hover:not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))}

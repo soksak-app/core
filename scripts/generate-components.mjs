@@ -1338,8 +1338,10 @@ export function readSpec(spec, declaration) {
         color(where, value.color);
       };
       // The box: the look of a field box and the text look.
-      const { height: boxHeight, gap, radius, border, background, ...text } = component.look;
-      onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, "height", "gap", "radius", "border", "background"]);
+      const { height: boxHeight, gap, radius, border, background, reset, ...text } = component.look;
+      onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, "height", "gap", "radius", "border", "background", "reset"]);
+      // The reset of a select is the font of its place, which the box takes before its own font (F1987-24).
+      if (reset !== undefined && reset !== "font") refuse(name, `the look reset ${reset} is not font`);
       look("the look", text);
       height("the look height", boxHeight);
       length("the look gap", gap, "u");
@@ -3132,7 +3134,7 @@ function pageSelectRules(component) {
   const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
   const rules = [
     `${box}-w{position:relative;width:var(--fill)}`,
-    `${box}{${["display:flex", "align-items:center", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", "width:var(--fill)", height(look.height),
+    `${box}{${[...(look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", "align-items:center", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", "width:var(--fill)", height(look.height),
       ...longPadding(look.padding ?? ["u-0"]), `border:var(--bw) solid ${cssColor(look.border)}`, `border-radius:${pageLength(look.radius)}`,
       `background:${cssColor(look.background)}`, ...(look.color === undefined ? [] : [`color:${cssColor(look.color)}`]), ...text(look),
       ...(look.weight === undefined ? [] : [`font-weight:${pageWeight(look.weight)}`]), "text-align:left", "cursor:pointer"].join(";")}}`,
