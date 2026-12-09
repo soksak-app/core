@@ -354,3 +354,50 @@ fn the_audit_status_reports_the_unbound_elements_of_the_last_frame() {
         "{audit:?}"
     );
 }
+
+/// `core.verify` verifies the plane that the last frame drew: its rows and the checks that have nothing to measure, listed apart
+/// ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)).
+#[test]
+fn the_verification_status_reports_the_rows_of_the_drawn_plane() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(Some("p")));
+    let verify = status(&shell, cx, "core.verify").expect("the verification");
+    let names = |member: &str| -> Vec<String> {
+        verify[member]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|row| row["name"].as_str())
+            .map(str::to_string)
+            .collect()
+    };
+    let row = verify["rows"].as_array().and_then(|rows| {
+        rows.iter()
+            .find(|row| row["name"] == "V2 판이 빈틈없이 덮임")
+    });
+    assert_eq!(row.map(|row| &row["ok"]), Some(&json!(true)), "{verify}");
+    for name in [
+        "V7c 미리 게시한 자리 == 그려진 자리",
+        "V8 뷰가 transform 을 안 쓴다",
+    ] {
+        assert!(
+            names("skipped").contains(&name.to_string()),
+            "{name} in {verify}"
+        );
+    }
+}
+
+/// The project home draws no plane, so `core.verify` holds no row of a plane there.
+#[test]
+fn the_verification_status_of_the_home_holds_no_row_of_a_plane() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(None));
+    let home = status(&shell, cx, "core.verify").expect("the verification of the home");
+    assert!(
+        home["rows"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().all(|row| row["name"] == "Surface presentation")),
+        "{home}"
+    );
+    assert_eq!(home["skipped"], json!([]), "{home}");
+}
