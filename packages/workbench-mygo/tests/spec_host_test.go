@@ -263,7 +263,7 @@ func TestASpecSurfaceIsOneSnapshotGroupInertAfterItsService(t *testing.T) {
 	if _, ok := drawnText(w, "boxprobe.go"); !ok {
 		t.Fatal("the window draws no element boxprobe.go of the spec surface")
 	}
-	inertOf := func(id uint64) []any {
+	inertOf := func(id int) []any {
 		w.ask(id, "exposure.snapshot", `{}`)
 		reply := w.answer(id)
 		result, _ := reply["result"].(map[string]any)
