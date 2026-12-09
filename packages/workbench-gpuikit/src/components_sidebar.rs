@@ -1016,7 +1016,9 @@ impl RenderOnce for SidebarSectionHeader {
 /// its padding, which a layout reads.
 pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
     let look = look.unframed();
-    look.line_up(look.text("sidebar-section-at-base"), "sidebar-section-line") + look.length("sidebar-section-mt") + look.length("sidebar-section-mb")
+    look.line_up(look.text("sidebar-section-at-base"), "sidebar-section-line")
+        + look.length("sidebar-section-mt")
+        + look.length("sidebar-section-mb")
 }
 
 // generated:end sidebarSectionHeader
@@ -1141,7 +1143,10 @@ impl SidebarSectionName {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.text("sidebar-section-at-base"))
-            .line_height(self.look.line_up(self.look.text("sidebar-section-at-base"), "sidebar-section-line"))
+            .line_height(self.look.line_up(
+                self.look.text("sidebar-section-at-base"),
+                "sidebar-section-line",
+            ))
             .font_weight(FontWeight(declarations().number("sidebar-section-weight")))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),

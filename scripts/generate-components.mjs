@@ -8586,6 +8586,9 @@ function rustCallLines(call, indent) {
   // A call of a path whose arguments are too wide for a line breaks them one a line, as the formatter does (F1987-7.106).
   const path = /^\.(\w+)\(([\w:]+)\((.*)\)\)$/.exec(call);
   if (line.length > 100 && path !== null && path[2].includes("::")) return [`${indent}.${path[1]}(${path[2]}(`, ...rustArgs(path[3]).map((arg) => `${indent}    ${arg},`), `${indent}))`];
+  // A product wider than its line breaks after the opening of the call, its second factor under the first (F1987).
+  const product = /^\.(\w+)\(([^,]*?) \* ([^,]*)\)$/.exec(call);
+  if (line.length > 100 && mixed === null && product !== null) return [`${indent}.${product[1]}(`, `${indent}    ${product[2]}`, `${indent}        * ${product[3]},`, `${indent})`];
   if (line.length <= 100 || mixed === null) return [line];
   return [`${indent}.${mixed[1]}(self.look.${mixed[2]}(`, ...mixed[3].split(", ").map((arg) => `${indent}    ${arg},`), `${indent}))`];
 }
@@ -9970,12 +9973,83 @@ function withoutRepeatedTraits(body, seen) {
 /** The traits that a Rust block imports as `_`, which the module of its file imports once. */
 const BLOCK_TRAITS = ["StackFont", "TestTextExt", "MapPress", "ElementExt"];
 
+/** The parts of text split at each top-level occurrence of sep, outside every parenthesis, bracket and quote. */
+function rustTopSplit(text, sep) {
+  const out = [];
+  let depth = 0;
+  let quoted = false;
+  let start = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const ch = text[at];
+    if (ch === "\"" && text[at - 1] !== "\\") quoted = !quoted;
+    else if (!quoted && "([{".includes(ch)) depth += 1;
+    else if (!quoted && ")]}".includes(ch)) depth -= 1;
+    else if (!quoted && depth === 0 && text.startsWith(sep, at)) {
+      out.push(text.slice(start, at));
+      start = at + sep.length;
+      at += sep.length - 1;
+    }
+  }
+  out.push(text.slice(start));
+  return out;
+}
+
+/**
+ * The lines of an expression at indent as the formatter writes it when it is wider than its line: a sum or a product breaks before each
+ * operator, a call breaks its arguments one a line, a tuple its members one a line; an expression that fits stays on its line.
+ */
+function rustWideExpr(expr, indent, tail) {
+  if (`${indent}${expr}${tail}`.length <= 100) return [`${indent}${expr}${tail}`];
+  for (const op of [" + ", " * "]) {
+    const terms = rustTopSplit(expr, op);
+    if (terms.length > 1) return [`${indent}${terms[0]}`, ...terms.slice(1).map((term, at) => `${indent}    ${op.trim()} ${term}${at === terms.length - 2 ? tail : ""}`)];
+  }
+  if (expr.startsWith("(") && expr.endsWith(")")) {
+    const members = rustTopSplit(expr.slice(1, -1), ", ");
+    return [`${indent}(`, ...members.flatMap((member) => rustWideExpr(member, `${indent}    `, ",")), `${indent})${tail}`];
+  }
+  const call = /^([\w:.&]+(?:\(\))?(?:\.[\w:]+)*)\((.*)\)$/.exec(expr);
+  if (call !== null) {
+    const args = rustTopSplit(call[2], ", ");
+    return [`${indent}${call[1]}(`, ...args.flatMap((arg) => rustWideExpr(arg, `${indent}    `, ",")), `${indent})${tail}`];
+  }
+  return [`${indent}${expr}${tail}`];
+}
+
+/**
+ * The text of a gpuikit block with each line wider than 100 columns written as the formatter writes it (F1987): a method call of a chain
+ * whose argument is a product breaks after its opening, one whose argument is a call breaks the arguments of that call, an arm of a match
+ * that returns a tuple breaks its tuple, and an expression of a body that is a sum breaks before each term.
+ */
+function rustWideLines(text) {
+  return text.split("\n").flatMap((line) => {
+    if (line.length <= 100 || /^\s*\/\//.test(line)) return [line];
+    const indent = /^\s*/.exec(line)[0];
+    const body = line.slice(indent.length);
+    const method = /^\.(\w+)\((.*)\)$/.exec(body);
+    if (method !== null && rustTopSplit(method[2], ", ").length === 1) {
+      const arg = method[2];
+      if (rustTopSplit(arg, " * ").length > 1 || rustTopSplit(arg, " + ").length > 1) return [`${indent}.${method[1]}(`, ...rustWideExpr(arg, `${indent}    `, ","), `${indent})`];
+      const inner = /^([\w:.&]+(?:\(\))?(?:\.[\w:]+)*)\((.*)\)$/.exec(arg);
+      if (inner !== null) return [`${indent}.${method[1]}(${inner[1]}(`, ...rustTopSplit(inner[2], ", ").flatMap((each) => rustWideExpr(each, `${indent}    `, ",")), `${indent}))`];
+    }
+    const arm = /^("[^"]*"|_) => (\(.*\)),$/.exec(body);
+    if (arm !== null) {
+      const members = rustTopSplit(arm[2].slice(1, -1), ", ");
+      return [`${indent}${arm[1]} => (`, ...members.flatMap((member) => rustWideExpr(member, `${indent}    `, ",")), `${indent}),`];
+    }
+    if (!body.endsWith(";") && !body.endsWith(",") && !body.endsWith("{") && rustTopSplit(body, " + ").length > 1) return rustWideExpr(body, indent, "");
+    return [line];
+  }).join("\n");
+}
+
 /**
  * The text of a gpuikit component with the names it uses made reachable inside its own block: the
  * traits of its methods (StackFont, TestTextExt, MapPress, ElementExt) are imported as `_` at the head of the block, so a file that
  * holds several blocks needs no import of its own for them (the same as the `use` of AnimationExt in a block).
  */
-function rustNamedUses(text) {
+function rustNamedUses(written) {
+  const text = rustWideLines(written);
   // Only the code of a block names a trait: a line of a comment that mentions a method does not need its import.
   const code = text.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n");
   const uses = [
@@ -11531,7 +11605,13 @@ function rustTextComponent(component) {
   const off = quiet.length === 0 ? undefined : quiet.length === 1 ? quiet[0] : `(${quiet.join(" || ")})`;
   // The hover of calls in a when of condition, or alone with no condition.
   const hoverOf = (condition, calls) => {
-    if (condition === undefined) return [`            .hover(move |style| style${calls.join("")})`];
+    // The formatter keeps the closure on the line of the hover while the line fits in 100 columns and the style chain in 60, and else
+    // gives the closure a block with the chain in it.
+    if (condition === undefined) {
+      const one = `            .hover(move |style| style${calls.join("")})`;
+      if (one.length <= 100 && (calls.length <= 1 || `style${calls.join("")}`.length <= 60)) return [one];
+      return ["            .hover(move |style| {", ...rustChainLines("style", calls, "                "), "            })"];
+    }
     // The formatter keeps a style chain of 60 columns in the closure without a block, and else gives it a block.
     const style = `style${calls.join("")}`;
     const short = `                ${local}.hover(move |style| ${style})`;
