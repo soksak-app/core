@@ -1954,3 +1954,27 @@ test("mygo closes the select list on Tab, not when the focus leaves the box", ()
   assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
   assert.doesNotMatch(block, /trigger\.Focused\(\)/);
 });
+
+// The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
+// row-gap, Go GapX and GapY, Rust gap_x and gap_y (F1987-25.34).
+test("a row with a gapY writes its column gap and its row gap on every host", () => {
+  const [row] = readSpec({ components: [{ name: "sampleGapRow", family: "controls", summary: "a row with a column gap and a row gap",
+    element: null, role: null, params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { gap: "set-keys-gap-x", gapY: "set-keys-gap-y" }, states: [], behaviors: [], targets: { page: { class: "sample-gap-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /column-gap:var\(--set-keys-gap-x\)/);
+  assert.match(css, /row-gap:var\(--set-keys-gap-y\)/);
+  assert.match(writerOf("mygo")(row), /\.GapX\(.*\)\.GapY\(/);
+  assert.match(writerOf("gpuikit")(row), /\.gap_x\(.*\)\s*\n?\s*\.gap_y\(/);
+});
+
+// The top line of a choice row is no line of the first row of its holder when skipFirst is set, as the box of the design draws its
+// rows, the first one without a top line (docs/spec/settings.md#controls); the page writes the rule of the first child (F1987-25.36).
+test("a top line with skipFirst is no line of the first child on the page", () => {
+  const [row] = readSpec({ components: [{ name: "sampleTopRow", family: "controls", summary: "a row with a top line but its first child",
+    element: null, role: null, params: [{ name: "topLine", kind: "length", default: "bw" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" }, look: { borderTop: { width: "topLine", color: "rule", skipFirst: true } },
+    states: [], behaviors: [], targets: { page: { class: "sample-top-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /\.sample-top-row:first-child\{border-top-style:none\}/);
+});

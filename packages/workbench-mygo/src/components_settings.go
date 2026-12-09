@@ -196,10 +196,11 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 			// token, as the design's .c-help.err (docs/spec/settings.md#controls).
 			ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
 				drawControls()
-				ui.Row(s.binder.Name(c, "core.settings-tab.text-error", row.helpKey)).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleStatus).Label(row.help).Children(func() {
-					ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.fieldErrorColor())
-					ui.Text(c, row.help).FontSize(s.settingsText("set-text-help")).TextColor(s.fieldErrorColor())
-				})
+				// The line is the generated controlsHelpLine: its warn icon and its message in the error token.
+				s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
+					s.controlsHelpIcon(c, "badge-warn", "no")
+					s.controlsHelpText(c, row.help, false)
+				}, true)
 			})
 			return
 		}
@@ -370,8 +371,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			s.controlsCaption(c, control.Label, control.helpText, false)
 		})
 	case controlFolder:
-		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		// The folder control is controlsFolder of the spec: the path controlsPath, which wraps anywhere, and the browse button
+		// core.settings-tab.choose-folder after it.
+		s.controlsFolder(c, control.Label, func() {
 			s.controlsPath(c, control.Label, false)
 			s.drawControl(c, control.browse, pane)
 		})
@@ -389,13 +391,14 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 				s.controlsChipRemove(c, remove.Name, remove.Command.Name, remove.item(), remove.Label, "settings-close", remove.Command.Params)
 			}
 		}, control.missingTip != "", control.remove != nil)
-	case controlBadge:
-		s.drawBadge(c, s.exposedBox(c, control.Name, "", control.item()), control.Label, control.tone, control.Icon, pane)
-	case controlMark:
-		// The mark that the project value applies, the .set-applied of packages/workbench/app.css (docs/spec/settings.md#scope-of-a-control).
-		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Focus)
-		})
+	case controlBadge, controlMark:
+		// A badge of a command is the mark that the project value applies, controlsAppliedMark of the spec, whose press opens the
+		// project scope (docs/spec/settings.md#scope-of-a-control); every other badge is controlsBadge.
+		if command := control.Command; command != nil {
+			s.controlsAppliedMark(c, control.Name, command.Name, control.item(), control.Label, command.Params)
+			return
+		}
+		s.controlsBadge(c, control.Name, control.item(), control.Label, control.Icon, control.tone, "", false)
 	}
 }
 
@@ -508,7 +511,8 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		for key, param := range control.Command.Params {
 			params[key] = param
 		}
-		params[control.param] = on
+		// The switch turned over in this frame, so its new state is the other one of the state that it was drawn with.
+		params[control.param] = !on
 		run(params)
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
@@ -1134,11 +1138,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		switch {
 		case control.Badge != "" && control.tone != "":
 			// A count with a tone is the Badge of the component set, titled with its count (docs/spec/settings.md#menu).
-			box := s.exposedBox(c, "core.settings-tab.badge", "", "")
-			if control.Title != "" {
-				box = box.Tooltip(control.Title)
-			}
-			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
+			s.controlsBadge(c, "core.settings-tab.badge", "", control.Badge, "", control.tone, control.Title, false)
 		case control.Badge != "":
 			// A count without a tone is the plain count settingsMenuCount (docs/spec/settings.md#menu).
 			s.settingsMenuCount(c, control.Badge)
@@ -1387,9 +1387,9 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		// The line under the box of a side list is the design's .lay-cap: the shortcuts of the workspace group, then the badge of the
 		// project order and its reset, in one wrapping line (docs/spec/settings.md#order-rows).
 		if len(group.keys) > 0 || len(group.caption) > 0 {
-			ui.Row(c).FillWidth().Wrap().GapX(pane.keysGapX).GapY(pane.keysGapY).AlignItems(ui.Center).Margin(pane.keysTop, 0, 0, 0).Children(func() {
+			s.controlsKeyLine(c, func() {
 				for _, pair := range group.keys {
-					s.drawKeyPair(c, pair, pane)
+					s.drawKeyPair(c, pair)
 				}
 				for _, control := range group.caption {
 					s.drawControl(c, control, pane)
@@ -1658,52 +1658,30 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 	if drag != nil {
 		value = drag.value
 	}
-	ui.Row(c).Grow(1).Gap(pane.sliderGap).AlignItems(ui.Center).Children(func() {
+	s.controlsSlider(c, control.item(), func() {
 		s.binder.Control(c, "core.settings-tab.set", control.Command.Name, control.item())
-		// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
-		reach := (pane.thumb - pane.rangeH) / 2
-		slider := s.binder.Bound(ui.SliderBase(c, &value, control.lo, control.hi), "core.settings-tab.set").Label(control.item()).Grow(1).
-			MinWidth(pane.rangeMinW).Height(pane.rangeH).HitOutset(reach).PaddingX(pane.thumb / 2)
-		switch {
-		case slider.Pressed():
-			if slider.Changed() || drag == nil {
-				s.sliderDrag = &sliderDrag{item: control.item(), value: snapStep(value, control.step)}
+		// The range is the generated controlsSliderRange of the spec: its track, its thumb, its focus ring and its disabled look.
+		// Its change keeps the value of a drag, which the box shows, and runs the setting once at the release or a change of the keys
+		// with a value that differs from the stored one.
+		slider := s.controlsSliderRange(c, "core.settings-tab.set", &value, control.lo, control.hi, control.step, control.item(), control.Disabled, func(moved float64, done bool) {
+			moved = snapStep(moved, control.step)
+			if !done {
+				s.sliderDrag = &sliderDrag{item: control.item(), value: moved}
+				return
 			}
-		case drag != nil:
 			s.sliderDrag = nil
-			if !slider.PressCanceled() && valueText(drag.value) != *control.Value {
-				s.runControl(control, drag.value)
+			if valueText(moved) != *control.Value {
+				s.runControl(control, moved)
 			}
-		case slider.Changed():
-			s.runControl(control, snapStep(value, control.step))
+		})
+		// A canceled press runs no change, so the drag ends with the press.
+		if drag := s.sliderDrag; drag != nil && drag.item == control.item() && !slider.Pressed() {
+			s.sliderDrag = nil
 		}
 		shown := *control.Value
 		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {
 			shown = valueText(drag.value)
 		}
-		share := float32((value - control.lo) / (control.hi - control.lo))
-		edge, rail, bg1, bw := s.palette.Edge, s.palette.Rail, s.palette.Bg1, s.palette.BorderWidth
-		slider.Draw(func(p *ui.Painter, r ui.Rect) {
-			// The track in edge and its part up to the value in rail (background-size var(--fill-to) of .set-range).
-			p.Fill(r, edge, pane.rangeR)
-			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, rail, pane.rangeR)
-			// The thumb: rail inside a ring of bg1, the surface of the tab, and a line of rail around it (border and box-shadow of the thumb).
-			cx, cy := r.X+(r.W-pane.thumb)*share+pane.thumb/2, r.Y+r.H/2
-			circle := func(d float32, color ui.Color) {
-				p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
-			}
-			circle(pane.thumb+2*bw, rail)
-			circle(pane.thumb, bg1)
-			circle(pane.thumb-2*pane.thumbRing, rail)
-		})
-		// The browser rings the range around its track and the thumb that stands out of it.
-		plain, ringed := s.settingsPlain(), slider.FocusVisible()
-		ring := plain.ringColor(c)
-		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if ringed {
-				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
-			}
-		})
 		s.drawSliderBox(c, control, shown)
 	})
 }
@@ -2046,10 +2024,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		}
 		// An invalid value draws the field with the error border and its line in the error token, as .set-input--invalid and
 		// .set-help--err of the design do (docs/spec/settings.md#controls).
+		// The error line of the field is the generated controlsHelpLine, shown while the validate line gives a message.
 		if control.validate != nil {
-			if message := control.validate(value); message != "" {
-				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
-			}
+			message := control.validate(value)
+			s.controlsHelpLine(c, "core.settings-tab.text-error", key, func() {
+				s.controlsHelpIcon(c, "badge-warn", "no")
+				s.controlsHelpText(c, message, false)
+			}, message != "")
 		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
@@ -2116,7 +2097,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 					label, tone = "오류", "err"
 				}
 				if label != "" {
-					s.drawBadge(c, ui.Box(c), label, tone, "", pane)
+					s.controlsBadge(c, "", "", label, "", tone, "", false)
 				}
 				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
@@ -2226,33 +2207,12 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 	})
 }
 
-// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
-// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding u-2, then a space and the label at
-// set-text-help in fg3, as the design's .lay-cap.
-func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
-	ui.Row(c).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, pair.key).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(pane.lineHeight).
-			Padding(0, pane.kbdPadX, 0, pane.kbdPadX).Radius(pane.kbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
-		ui.Text(c, " "+pair.label).NoWrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
-	})
-}
-
-// drawBadge draws a badge into the box: the pill of .set-badge with set-badge-h high, set-badge-pad at each side, the tone at set-badge-mix
-// of its fill, and the label, with the icon in front of it when the icon is named (docs/spec/settings.md#controls).
-func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon string, pane settingsPane) {
-	// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
-	color := s.badgeColor(tone)
-	box.Shrink(0).Role(ui.RoleGroup).Label(label).Height(pane.badgeH).
-		Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).Row().AlignItems(ui.Center).Children(func() {
-		if icon == "" {
-			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-			return
-		}
-		// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
-		ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
-			ui.Icon(c, s.designIcon(icon)).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
-			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-		})
+// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): controlsKeyItem of the spec, which holds the key
+// box controlsKeyBox and its label controlsKeyText.
+func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair) {
+	s.controlsKeyItem(c, func() {
+		s.controlsKeyBox(c, pair.key)
+		s.controlsKeyText(c, " "+pair.label)
 	})
 }
 
@@ -2265,22 +2225,6 @@ func (s *Shell) designIcon(name string) *ui.SVG {
 // badgeTones are the tones of the Badge, one table for every badge that the window draws: those of the Badge of the view component kit
 // (docs/spec/plugins.md#view-component-kit) and of the form component set (docs/spec/settings.md#controls).
 var badgeTones = []string{"ok", "warn", "err", "acc", "neutral"}
-
-// badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc
-// uses rail, warn uses warn, err uses no and neutral uses fg2. An unknown tone is rejected by the caller that builds the badge.
-func (s *Shell) badgeColor(tone string) ui.Color {
-	switch tone {
-	case "ok":
-		return s.palette.Ok
-	case "acc":
-		return s.palette.Rail
-	case "warn":
-		return s.palette.Warn
-	case "err":
-		return s.palette.No
-	}
-	return s.palette.Fg2
-}
 
 // cutAtLength returns the first most characters of text, Unicode scalar values (docs/spec/text-limits.md#unit), or text when it has
 // no more.

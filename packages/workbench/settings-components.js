@@ -8,6 +8,7 @@ import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
+  controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
 import { setupStatusElement } from "./components-home.js";
@@ -258,10 +259,8 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.applied";
-  el.dataset.key = key;
+  // The mark is controlsAppliedMark of the spec (docs/spec/components/controls.json), the warn badge that opens the project scope.
+  const el = controlsAppliedMarkElement(document, { name: "core.settings-tab.applied", item: key, label: text });
   mark(el, "core.settings-tab.scope", { scope: "project" });
   return el;
 }
@@ -515,24 +514,24 @@ export function number({ key, now, min, max, step = 1, unit = "", label = "", di
  */
 export function slider({ key, now, min, max, step, unit, label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
   if (!(min < max)) throw new Error(`the slider ${key} has min ${min}, which is not below max ${max}`);
-  const wrap = element("div", "set-slider");
-  const range = element("input", "set-range");
-  range.type = "range";
-  Object.assign(range, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  range.setAttribute("aria-label", label);
-  range.dataset.expose = "core.settings-tab.set";
-  range.dataset.set = key;
-  mark(range, command, { key, scope });
-  // The value box is the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
-  // docs/spec/components/controls.json; this function only composes them and marks their commands.
+  // The wrap, the range and the value box are the components controlsSlider, controlsSliderRange, controlsSliderValueBox and their parts
+  // of docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const wrap = controlsSliderElement(document.createElement("div"), { label });
   const box = controlsSliderValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label: `${label} 값`.trim(), disabled });
   Object.assign(box, { min: String(min), max: String(max), step: String(step) });
   box.dataset.set = key;
   mark(box, command, { key, scope });
-  const fill = () => range.style.setProperty("--fill-to", `${((Number(range.value) - min) / (max - min)) * 100}%`);
-  fill();
-  range.addEventListener("input", () => { box.value = range.value; fill(); });
-  box.addEventListener("change", () => { if (inRange(box.value, min, max)) { range.value = box.value; fill(); } });
+  // The box follows the drag through the change of the generated range, which runs with the value at each move.
+  const range = controlsSliderRangeElement(document, { name: "core.settings-tab.set", value: String(now), min: String(min), max: String(max),
+    step: String(step), label, disabled, change: (value) => { box.value = String(value); } });
+  range.dataset.set = key;
+  mark(range, command, { key, scope });
+  box.addEventListener("change", () => {
+    if (inRange(box.value, min, max)) {
+      range.value = box.value;
+      range.dispatchEvent(new Event("input"));
+    }
+  });
   const boxWrap = controlsSliderValueBoxElement(document.createElement("div"), { disabled, label });
   boxWrap.dataset.expose = "core.settings-tab.number-box";
   boxWrap.dataset.key = key;

@@ -506,6 +506,153 @@ func (s *Shell) controlsChipRemove(c *ui.Context, name, command, item, label, ic
 }
 
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyText draws the label after the key of a shortcut line, in the help size in muted, showing text in the color muted. It is no
+// element.
+func (s *Shell) controlsKeyText(c *ui.Context, text string) {
+	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyItem draws one key of a shortcut line: the key box and its label, in a row: a row of no element name, and children draws its
+// items.
+func (s *Shell) controlsKeyItem(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).Children(children)
+}
+
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyLine draws a wrapping line of key items, each key box followed by its label, then the controls: a row of no element name, and
+// children draws its items.
+func (s *Shell) controlsKeyLine(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(s.step("u-4"), 0, 0, 0).FillWidth().GapX(s.metrics.setKeysGapX).GapY(s.metrics.setKeysGapY).Children(children)
+}
+
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChoiceText draws the text of a choice, in the row label weight, which wraps between words and inside a long word, showing text in
+// the color fg. It is no element.
+func (s *Shell) controlsChoiceText(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-medium")).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChoiceBody draws the body of a choice: its text and the help caption under it, in a column that takes the rest of the row: a row
+// of no element name, and children draws its items.
+func (s *Shell) controlsChoiceBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChoiceRow draws one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the
+// end, primary for the current choice: a row of no element name, and children draws its items.
+func (s *Shell) controlsChoiceRow(c *ui.Context, topLine float32, children func()) {
+	ui.Row(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsFolder draws the folder control: the folder path, which wraps, and the small Browse button after it: a row of no element name,
+// and children draws its items.
+func (s *Shell) controlsFolder(c *ui.Context, label string, children func()) {
+	ui.Row(c).Shrink(0).Wrap().AlignContent(ui.Stretch).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsBadge draws Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err,
+// neutral; smaller inside a chip, showing text in the color tone, in the tone of tone. A nonempty name exposes the item as the element of
+// that name, whose text the commands read.
+func (s *Shell) controlsBadge(c *ui.Context, name, item, text, icon, tone, tip string, chip bool) {
+	size, pad := s.metrics.setTextXs, [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
+	if chip {
+		size, pad = float32(s.options.Declared.ChromeNumber("set-text-chip-badge", "px")), [4]float32{0, float32(s.options.Declared.ChromeNumber("set-chip-badge-pad", "px")), 0, float32(s.options.Declared.ChromeNumber("set-chip-badge-pad", "px"))}
+	}
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, item)
+	}
+	fill := faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	switch tone {
+	case "ok":
+		fill = faded(s.palette.Ok, s.chromePercent("set-badge-mix"))
+	case "acc":
+		fill = faded(s.palette.Rail, s.chromePercent("set-badge-mix"))
+	case "warn":
+		fill = faded(s.palette.Warn, s.chromePercent("set-badge-mix"))
+	case "err":
+		fill = faded(s.palette.No, s.chromePercent("set-badge-mix"))
+	case "neutral":
+		fill = faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	}
+	color := s.palette.Fg2
+	switch tone {
+	case "ok":
+		color = s.palette.Ok
+	case "acc":
+		color = s.palette.Rail
+	case "warn":
+		color = s.palette.Warn
+	case "err":
+		color = s.palette.No
+	case "neutral":
+		color = s.palette.Fg2
+	}
+	height := s.metrics.setBadgeH
+	if chip {
+		height = float32(s.options.Declared.ChromeNumber("set-chip-badge-h", "px"))
+	}
+	ui.Box(at).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Tooltip(tip).Role(ui.RoleGroup).Label(text).Row().AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
+		if icon != "" {
+			ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
+		}
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(size).FontWeight(s.weight("weight-strong")).TextColor(color)
+	})
+}
+
+// generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsAppliedMark draws the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press
+// opens the project scope, showing label in the color warn. It presses the command command with params under the element name name.
+func (s *Shell) controlsAppliedMark(c *ui.Context, name, command, item, label string, params any) ui.Element {
+	background := faded(s.palette.Warn, s.chromePercent("set-badge-mix"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Shrink(0).AlignItems(ui.Center).Padding(0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad).Radius(s.metrics.setRPill)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setRPill)
+	button.Height(s.metrics.setBadgeH)
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Warn)
+	})
+	return button
+}
+
+// generated:end controlsAppliedMark
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyBox draws the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2.
+// It is no element.
+func (s *Shell) controlsKeyBox(c *ui.Context, text string) {
+	pad := [4]float32{0, s.step("u-2"), 0, s.step("u-2")}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRIn).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).TextColor(s.palette.Fg2)
+	})
+}
+
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
@@ -810,3 +957,120 @@ func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled b
 }
 
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsTextBox draws Text: the field and its error line under it, in one column of the width of the field as the element name labelled
+// by label: a row, and children draws its items.
+func (s *Shell) controlsTextBox(c *ui.Context, name, label string, children func()) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Column(at).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsHelpLine draws the help line under a control: its warn icon and its message at the error or the warn color, hidden while no
+// message is shown as the element name, which is also its label of the item item: a row, and children draws its items.
+func (s *Shell) controlsHelpLine(c *ui.Context, name, item string, children func(), shown bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Padding(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleStatus).Label(name)
+	if !(shown) {
+		row.Hidden(true)
+	}
+	row.Children(children)
+}
+
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsHelpIcon draws the warn icon at the start of a help line, drawing the declared icon icon in the tone of tone, and returns it.
+func (s *Shell) controlsHelpIcon(c *ui.Context, icon, tone string) ui.Element {
+	color := s.palette.No
+	switch tone {
+	case "warn":
+		color = s.palette.Warn
+	}
+	size := s.metrics.setMenuIcon
+	mark := ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).Shrink(0).TextColor(color)
+	return mark
+}
+
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsHelpText draws the message of a help line, in the error or the warn color, showing text in the color no. It is no element.
+func (s *Shell) controlsHelpText(c *ui.Context, text string, warn bool) {
+	color := s.palette.No
+	if warn {
+		color = s.palette.Warn
+	}
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).TextColor(color)
+}
+
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSlider draws Slider: the range filled in rail up to the value with a round thumb, followed by the value box: a row of no element
+// name, and children draws its items.
+func (s *Shell) controlsSlider(c *ui.Context, label string, children func()) {
+	ui.Row(c).FillWidth().MinWidth(0).AlignItems(ui.Center).Gap(s.metrics.setSliderGap).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderRange draws the range of a Slider: a track in edge filled in rail up to the value, with a round thumb, a range of value
+// from min to max on a track in edge filled in rail up to the value, with a thumb in rail. It is the element name; the caller keeps value
+// and reads the range that it returns.
+func (s *Shell) controlsSliderRange(c *ui.Context, name string, value *float64, min, max, step float64, label string, disabled bool, change func(value float64, done bool)) ui.Element {
+	height, radius, thumb, ring := s.metrics.setRangeH, s.metrics.setRangeR, s.metrics.setRangeThumb, s.metrics.setRangeThumbRing
+	// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
+	reach := (thumb - height) / 2
+	slider := s.binder.Bound(ui.SliderBase(c, value, min, max), name).Step(step).Label(label).Grow(1).MinWidth(s.metrics.setRangeMinW).Height(height).HitOutset(reach).PaddingX(thumb / 2).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false)
+	share := float32((*value - min) / (max - min))
+	slider.Draw(func(p *ui.Painter, r ui.Rect) {
+		// The track, and its part up to the value.
+		p.Fill(r, s.palette.Edge, radius)
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, s.palette.Rail, radius)
+		// The thumb moves inside the track: its center runs from half its diameter after the start to half its diameter before the end.
+		cx, cy := r.X+(r.W-thumb)*share+thumb/2, r.Y+r.H/2
+		circle := func(d float32, color ui.Color) {
+			p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
+		}
+		circle(thumb+2*s.palette.BorderWidth, s.palette.Rail)
+		circle(thumb, s.palette.Bg1)
+		circle(thumb-2*ring, s.palette.Rail)
+	})
+	if disabled {
+		slider.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	s.partFocus(slider, slider.FocusVisible(), radius)
+	if change != nil {
+		pressed := ui.Local(slider, "pressed", func() bool { return false })
+		switch {
+		case slider.Pressed():
+			*pressed = true
+			if slider.Changed() {
+				change(*value, false)
+			}
+		case *pressed:
+			*pressed = false
+			if !slider.PressCanceled() {
+				change(*value, true)
+			}
+		case slider.Changed():
+			change(*value, true)
+		}
+	}
+	return slider
+}
+
+// generated:end controlsSliderRange

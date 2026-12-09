@@ -424,7 +424,7 @@ func glideStrip(state *ui.ScrollState, to float32) {
 }
 
 // badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
-// at each side, as drawBadge draws it.
+// at each side, as controlsBadge draws it.
 func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
 	badge := s.CardBadgeOf(id)
 	if badge == nil {
@@ -440,7 +440,7 @@ func (s *Shell) drawCardBadge(c *ui.Context, id string) {
 	if badge == nil {
 		return
 	}
-	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
+	s.controlsBadge(c.Key("card-badge-"+id), "", "", badge.Text, "", badge.Tone, "", false)
 }
 
 // generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
@@ -464,7 +464,7 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	if accessible != "" {
 		spoken = accessible
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Tooltip(title).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
 	if title != "" {
 		button.Tooltip(title)
 	}

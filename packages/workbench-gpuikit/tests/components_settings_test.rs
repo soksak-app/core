@@ -2095,7 +2095,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, ControlsSelect, ControlsToggle,
+    Button, Chip, Choice, ControlsButton, ControlsSegmented, ControlsSelect, ControlsToggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2144,13 +2144,32 @@ fn sheet_drawn() -> SheetDrawn {
             .w(px(600.))
             .child(button("버튼"))
             .child(button("작은 버튼").small())
-            .child(button("추가").icon("settings-plus").icon_only())
-            .child(
-                button("작은 추가")
-                    .small()
-                    .icon("settings-plus")
-                    .icon_only(),
-            )
+            .child(ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "추가",
+                "",
+                Some("settings-plus".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "md",
+                look.unframed(),
+            ))
+            .child(ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "작은 추가",
+                "",
+                Some("settings-plus".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look.unframed(),
+            ))
             .child(ControlsToggle::new(
                 binder,
                 "core.settings-tab.set",
@@ -2893,6 +2912,7 @@ fn a_row_draws_its_scope_marks_after_its_control() {
             ScopeMark::Applied {
                 project: "alpha".into(),
                 value: "forest".into(),
+                key: "theme".into(),
                 press: applied.clone(),
             },
         ]

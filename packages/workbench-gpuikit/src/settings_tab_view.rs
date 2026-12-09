@@ -13,9 +13,9 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect,
-        ControlsToggle, Folder, Number, Search, SelectOption, Slider, Text, Tone, Variant,
-        choosing,
+        Badge, Button, Caption, Choice, ControlsButton, ControlsFolder, ControlsPath,
+        ControlsSegmented, ControlsSelect, ControlsToggle, Number, Search, SelectOption, Slider,
+        Text, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -1447,16 +1447,25 @@ fn item_row(
         "Folder" => {
             let path = value.as_str()?.to_string();
             let command = item["command"].as_str()?;
-            Folder::new(
+            // The folder control is controlsFolder of the spec: the path controlsPath, then the Browse button, which runs the command.
+            let button = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.choose-folder",
-                path,
-                draw.look,
+                "찾아보기",
+                key.clone(),
+                None,
+                false,
+                disabled,
+                false,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .disabled(disabled)
-            .on_press(draw.press(command, json!({"key": key, "scope": scope})))
-            .into_any_element()
+            .on_press(draw.press(command, json!({"key": key, "scope": scope})));
+            ControlsFolder::new("", draw.look.unframed())
+                .part(ControlsPath::new(path, false, draw.look.unframed()))
+                .part(button)
+                .into_any_element()
         }
         // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
         // is not an accepted address, the field shows the line Starts with http:// or https:// and stores nothing
@@ -1474,6 +1483,10 @@ fn item_row(
                 ));
             if let Some(placeholder) = item["placeholder"].as_str() {
                 text = text.placeholder(placeholder.to_string());
+            }
+            // The label of the field is its accessible name (controlsTextBox).
+            if let Some(label) = item["label"].as_str() {
+                text = text.label(label.to_string());
             }
             // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
             if let Some(most) = item["maxLength"].as_u64() {
@@ -1936,6 +1949,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
             (Some(sets), "common") => vec![ScopeMark::Applied {
                 project: title,
                 value: format!("세트 {}개", sets.as_array().map_or(0, Vec::len)).into(),
+                key: "sets".into(),
                 press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
             }],
             (Some(_), _) => vec![
@@ -2526,6 +2540,7 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
                         ScopeMark::Applied {
                             project: title,
                             value: value.into(),
+                            key: side.to_string().into(),
                             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
                         },
                     ));
@@ -2687,6 +2702,7 @@ fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl In
         ("common", false, Some(value)) => vec![ScopeMark::Applied {
             project: title,
             value: value_label(item, value).into(),
+            key: key.to_string().into(),
             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
         }],
         // default: a setting that the project does not override in the project scope, and a global setting in the common scope,
