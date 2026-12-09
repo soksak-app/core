@@ -1219,3 +1219,12 @@ test("a textAs label modifier draws no text and names the button on every host",
   assert.match(block(text(".go")), /\.Label\(label\)/);
   assert.match(block(text(".rs")), /accessible\(/);
 });
+
+// A long let of a mix splits its arguments at the commas outside the quotes, so a quoted argument with a comma stays one argument
+// (F1987-7.108).
+test("a long mix let keeps a quoted argument with a comma whole", async () => {
+  const { rustLet } = await import("../generate-components.mjs");
+  const lines = rustLet("n".repeat(80), 'crate::components::mix(self.look.palette.no, "a, b", self.look.palette.edge)');
+  assert.equal(lines.length, 5, JSON.stringify(lines));
+  assert.equal(lines[2], '            "a, b",');
+});

@@ -152,7 +152,7 @@ const hiddenText = (component, lines, indent) => {
   return lines.flatMap((line) => (line.startsWith(`${indent}ui.Text(`) ? [`${indent}if !${flag} {`, `${indent}\t${line.slice(indent.length)}`, `${indent}}`] : [line]));
 };
 // A let of a color that is longer than a line breaks the arguments of its mix one a line, as rustfmt does (F1987-7.105).
-const rustLet = (name, expr) => {
+export const rustLet = (name, expr) => {
   const line = `        let ${name} = ${expr};`;
   const mix = /^crate::components::mix\((.*)\)$/.exec(expr);
   if (line.length <= 100 || mix === null) return [line];
