@@ -649,12 +649,12 @@ test("the page draws the look of a field, its placeholder, its hover under its m
 
 test("mygo draws a field as a text input of the value that the caller keeps and returns it", () => {
   assert.equal(go(read(field())), [
-    "// sampleField draws a sample field, a text input of value in the color fg. It is the element name; the caller keeps value and reads",
-    "// the field that it returns.",
+    "// sampleField draws a sample field, a text input of value in the color fg. It is the element name; the caller keeps value and reads the",
+    "// field that it returns.",
     "func (s *Shell) sampleField(c *ui.Context, name string, value *string, hint string, disabled, invalid bool) ui.Element {",
     "\tfield := s.binder.Bound(ui.TextInputBase(c, value), name)",
     "\tcolor, edge := s.palette.Fg, s.palette.Edge",
-    "\t// The hover draws the border in mix-3 of fg and edge while no focus, no modifier and no state of a flag holds.",
+    "\t// The hover draws the border in fg mixed with edge at mix-3 while no focus, no modifier and no state of a flag holds.",
     "\tif field.Hovered() && !field.Focused() && !invalid && !disabled {",
     '\t\tedge = s.mix(s.palette.Fg, "mix-3", s.palette.Edge)',
     "\t}",
@@ -664,7 +664,7 @@ test("mygo draws a field as a text input of the value that the caller keeps and 
     "\tif disabled {",
     "\t\tcolor = s.palette.Muted",
     "\t}",
-    '\tfield.Height(s.step("line-base") + 2*s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).FontSize(s.step("size-control"))'
+    '\tfield.Height(s.step("line-base")+2*s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).FontSize(s.step("size-control"))'
       + '.TextColor(color).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.step("r-2"))'
       + ".Placeholder(hint).Disabled(disabled)",
     '\ts.partFocus(field, field.Focused(), s.step("r-2"))',
