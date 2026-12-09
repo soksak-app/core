@@ -4523,7 +4523,9 @@ const goWidth = (look, key, frame) => {
   return `.${call}(${goLength(look[key], frame)})`;
 };
 
-function goStructure(look, frame = false, depth = "depth", box = isBox(look)) {
+// The padding of a box is drawn by its box (a text or a button of a box), and a field or a row draws its own padding inside its border, so a
+// caller names box (F1987-9.02).
+function goStructure(look, frame = false, depth = "depth", box = false) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
   const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
@@ -5315,7 +5317,7 @@ function goTextMethod(component) {
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : text.name;
-  const textLine = (at) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -5893,7 +5895,8 @@ function rustFieldComponent(component) {
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
     lines.push(`            .h(${step(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : ` + ${step(look.height.space)} * 2.`})`);
   }
-  const { color: _color, ...text } = look;
+  // The frame of the field draws its height, background, border and radius below, and its text look the rest.
+  const { color: _color, height: _height, background: _background, border: _border, radius: _radius, ...text } = look;
   lines.push(...rustLook(component, text, "            "));
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
