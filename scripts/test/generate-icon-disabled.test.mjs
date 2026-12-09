@@ -34,6 +34,6 @@ test("the state disabled of a button of an icon draws its opacity and its cursor
   const mygo = writerOf("mygo")(component);
   assert.match(mygo, /\tif disabled \{\n\t\tbutton\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("button-disabled-opacity", ""\)\)\)\.Cursor\(ui\.CursorNotAllowed\)\n\t\}/);
   const gpuikit = writerOf("gpuikit")(component);
-  assert.match(gpuikit, /\.when\(self\.disabled, \|button\| \{\n {16}button\n {20}\.opacity\(self\.look\.opacity\("button-disabled-opacity"\)\)\n {20}\.cursor_not_allowed\(\)\n {12}\}\)/);
+  assert.match(gpuikit, /\.when\(self\.disabled, \|button\| \{\n {16}button\n {20}\.opacity\(declarations\(\)\.number\("button-disabled-opacity"\)\)\n {20}\.cursor_not_allowed\(\)\n {12}\}\)/);
   assert.throws(() => readSpec({ components: [sampleButton({ opacity: "notice-glyph" })] }, DECLARATION), /the state disabled opacity notice-glyph is no chrome ratio/);
 });

@@ -10501,7 +10501,7 @@ function rustIconComponent(component) {
     // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
     ...flagStates(component).filter((state) => state.look.opacity !== undefined || state.look.cursor !== undefined)
       .flatMap((state) => [`            .when(self.${flagOf(component, state.state).name}, |button| {`, "                button",
-        ...(state.look.opacity === undefined ? [] : [`                    .opacity(self.look.opacity(${JSON.stringify(state.look.opacity)}))`]),
+        ...(state.look.opacity === undefined ? [] : [`                    .opacity(declarations().number(${JSON.stringify(state.look.opacity)}))`]),
         ...(state.look.cursor === undefined ? [] : [state.look.cursor === "default" ? "                    .cursor_default()" : "                    .cursor_not_allowed()"]),
         "            })"]),
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),

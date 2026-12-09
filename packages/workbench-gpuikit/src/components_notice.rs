@@ -1341,7 +1341,7 @@ impl RenderOnce for NoticeHeadButton {
             .tipped(self.text.clone(), self.look.look())
             .when(self.disabled, |button| {
                 button
-                    .opacity(self.look.opacity("button-disabled-opacity"))
+                    .opacity(declarations().number("button-disabled-opacity"))
                     .cursor_not_allowed()
             })
             .when(hover, |button| button.bg(background))
