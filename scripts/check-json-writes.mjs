@@ -37,13 +37,16 @@ export const RULES = [
 /** The Rust files whose json! members the float rule reads: the product code of every crate. */
 const RUST_FILES = /^(?:packages|apps)\/.*\.rs$/;
 
-/** A float a json! member makes: a conversion to f32 or f64, a float duration, or arithmetic with a float literal. json! turns NaN,
- * Infinity and -Infinity into `null` while it builds the value, before any writer walks it, so such a member takes its number
- * through json_number of json_write.rs, which refuses it with its path. */
-const FLOAT = /\b(?:f32|f64)::from\s*\(|\bas\s+f(?:32|64)\b|\.as_secs_f(?:32|64)\s*\(|[-+*/]\s*\d+\.\d*(?![\w.])|(?<![\w.])\d+\.\d*\s*[-+*/](?![/*])/;
+/** A declared float type: f32 or f64, by reference or in an Option. json! turns NaN, Infinity and -Infinity of such a value into
+ * `null` while it builds the value, before any writer walks it, so a member holds Finite of json_write.rs, made where the number
+ * entered the system, or takes the number through json_number, which refuses it with its path. */
+const FLOAT_TYPE = /^&?(?:mut\s+)?(?:Option<\s*)?f(?:32|64)\s*>?$/;
 
-/** A call whose text holds no float of the built value: json_number(...), and a parenthesized float cast back to an integer. */
-const SETTLED = [/\bjson_number\s*\(/g, /\((?=[^()]*(?:\([^()]*\)[^()]*)*\)(?:\.\w+\(\))*\s+as\s+[ui](?:8|16|32|64|128|size)\b)/g];
+/** A float named by its type inside a member: a conversion to f32 or f64, a cast to them, or a float duration. */
+const FLOAT_NAMED = /\b(?:f32|f64)\b|\.as_secs_f(?:32|64)\s*\(/;
+
+/** A call whose text holds no float of the built value: json_number(...), which refuses the number with its path. */
+const SETTLED = [/\bjson_number\s*\(/g];
 
 /** The text of source from the `(` at open to its matching `)`, or to the end. */
 function balanced(source, open) {
@@ -68,19 +71,83 @@ function unsettled(body) {
   return text;
 }
 
-/** The json! members of Rust product code that make a float without json_number, one finding `<file>:<line>: ...` each. */
+/** The fields of every struct of the files: struct name -> field name -> declared type. */
+function structFields(sources) {
+  const structs = new Map();
+  for (const source of sources) {
+    for (const item of source.matchAll(/\bstruct\s+(\w+)[^{;(]*\{([^}]*)\}/g)) {
+      const fields = new Map();
+      for (const field of item[2].matchAll(/(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*([^,\n]+)/g)) fields.set(field[1], field[2].trim());
+      structs.set(item[1], fields);
+    }
+  }
+  return structs;
+}
+
+/** The type of a field read where the struct of the receiver is unknown: the field's type when every struct that declares a field of
+ * that name declares the same float type, or undefined. */
+function fieldTypeByName(structs) {
+  const named = new Map();
+  for (const fields of structs.values()) {
+    for (const [name, type] of fields) named.set(name, [...(named.get(name) ?? []), type]);
+  }
+  return (name) => {
+    const types = named.get(name) ?? [];
+    return types.length > 0 && types.every((type) => FLOAT_TYPE.test(type)) ? types[0] : undefined;
+  };
+}
+
+/** The declared types of the bindings and parameters of the function that holds offset: `name: Type`, and `let name = ...` whose
+ * value names a float type or a float binding. `self` is the type of the enclosing impl. */
+function bindingsAt(source, offset) {
+  const fn = source.lastIndexOf("fn ", offset);
+  const scope = source.slice(Math.max(0, fn), offset);
+  const bindings = new Map();
+  for (const declared of scope.matchAll(/\b(\w+)\s*:\s*(&?\s*(?:mut\s+)?[\w:]+(?:<[^<>]*>)?)/g)) bindings.set(declared[1], declared[2].trim());
+  for (const bound of scope.matchAll(/\blet\s+(?:mut\s+)?(\w+)\s*=\s*([^;]*);/g)) {
+    const floats = FLOAT_NAMED.test(bound[2]) || [...bound[2].matchAll(/(?<![\w.])([a-z_]\w*)(?![\w.(!:])/g)].some((name) => FLOAT_TYPE.test(bindings.get(name[1]) ?? ""));
+    if (floats) bindings.set(bound[1], "f64");
+    else bindings.delete(bound[1]);
+  }
+  const impl = [...source.slice(0, offset).matchAll(/\bimpl\b(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?(\w+)/g)].pop();
+  if (impl) bindings.set("self", impl[1]);
+  return bindings;
+}
+
+/** The member of body whose declared type is a float, or a float named by its type, or undefined. */
+function floatMember(body, bindings, structs, byName) {
+  if (FLOAT_NAMED.test(body)) return FLOAT_NAMED.exec(body);
+  for (const path of body.matchAll(/(?<![\w.:])([a-z_]\w*)((?:\.[a-z_]\w*)*)(?![\w(!:]|\s*[(!]|\s*::)/g)) {
+    const [head, ...fields] = [path[1], ...(path[2] ? path[2].slice(1).split(".") : [])];
+    let type = bindings.get(head);
+    if (fields.length === 0) {
+      if (FLOAT_TYPE.test(type ?? "")) return path;
+      continue;
+    }
+    for (const field of fields) {
+      const struct = structs.get((type ?? "").replace(/^&\s*(?:mut\s+)?/, ""));
+      type = struct ? struct.get(field) : byName(field);
+    }
+    if (FLOAT_TYPE.test(type ?? "")) return path;
+  }
+  return undefined;
+}
+
+/** The json! members of Rust product code that hold a value declared f32 or f64, one finding `<file>:<line>: ...` each. */
 export function jsonFloatMembers(files, read) {
   const findings = [];
-  for (const file of files) {
-    if (EXCLUDED.test(file) || !RUST_FILES.test(file) || /(^|\/)json_write\.rs$/.test(file)) continue;
-    const source = read(file).split("\n").map(codeOf).join("\n");
+  const product = files.filter((file) => !EXCLUDED.test(file) && RUST_FILES.test(file) && !/(^|\/)json_write\.rs$/.test(file));
+  const sources = new Map(product.map((file) => [file, read(file).split("\n").map(codeOf).join("\n")]));
+  const structs = structFields(sources.values());
+  const byName = fieldTypeByName(structs);
+  for (const [file, source] of sources) {
     for (const macro of source.matchAll(/\bjson!\s*\(/g)) {
       const open = macro.index + macro[0].length - 1;
-      const body = unsettled(balanced(source, open));
-      const float = FLOAT.exec(body);
+      const body = unsettled(balanced(source, open)).replace(/"(?:[^"\\]|\\.)*"/g, (text) => " ".repeat(text.length));
+      const float = floatMember(body, bindingsAt(source, open), structs, byName);
       if (!float) continue;
       const line = source.slice(0, open + float.index).split("\n").length;
-      findings.push(`${file}:${line}: a json! member makes a float; take it through json_number of json_write.rs, which refuses a number JSON cannot carry with its path`);
+      findings.push(`${file}:${line}: a json! member holds a value declared f32 or f64; make it Finite of json_write.rs where the number enters, or take it through json_number, which refuses a number JSON cannot carry with its path`);
     }
   }
   return findings;
