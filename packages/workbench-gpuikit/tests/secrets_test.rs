@@ -1,7 +1,8 @@
 //! The secret settings of a loaded plugin ([secret settings](../../../docs/spec/settings.md#secret-settings)): when the settings
 //! page opens the window reads the stored state of every declared secret key with `secretGet`, `core.settings.secret.set` and
-//! `core.settings.secret.clear` write and remove the keychain item with `secretSet` and `secretDelete`, and the status
-//! `core.settings.secret` reports `set` or `unset` for each key with a state, never the value.
+//! `core.settings.secret.clear` write and remove the keychain item with `secretSet` and `secretDelete`, `core.settings.secret.read`
+//! answers `{value}` to the consumer, and the status `core.settings.secret` reports `set` or `unset` for each key with a state, never
+//! the value. The fixture keychain answers `secretGet` with `{found, value}`, as the host does.
 
 use std::{
     collections::BTreeMap,
@@ -98,10 +99,12 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         return Err("locked".to_string());
     }
     match name {
-        "secretGet" => Ok(host
-            .keychain
-            .get(&item)
-            .map_or(Value::Null, |value| json!(value))),
+        // The host answers secretGet with {found, value}, and found false with the empty text without an item
+        // (`settings.secret.host-calls`).
+        "secretGet" => Ok(host.keychain.get(&item).map_or(
+            json!({"found": false, "value": ""}),
+            |value| json!({"found": true, "value": value}),
+        )),
         "secretSet" => {
             let value = argument["value"].as_str().ok_or("no value")?.to_string();
             host.keychain.insert(item, value);
@@ -419,7 +422,7 @@ fn view_call(
     }
 }
 
-/// core.settings.secret.read answers the value only to its consumer: a view of notes reads the stored value of token and null for
+/// core.settings.secret.read answers {value} only to its consumer: a view of notes reads the stored value of token and null for
 /// spare, which has none, and another plugin and the workbench itself are refused with `secret <plugin>.<key> is read by <consumer>
 /// only`; a write whose keychain call fails answers the error that the window shows at the place of the key.
 #[test]
@@ -441,7 +444,7 @@ fn only_the_consumer_reads_a_secret() {
             "core.settings.secret.read",
             read("token")
         ),
-        Ok(json!("s3cret"))
+        Ok(json!({"value": "s3cret"}))
     );
     assert_eq!(
         view_call(
@@ -452,7 +455,7 @@ fn only_the_consumer_reads_a_secret() {
             "core.settings.secret.read",
             read("spare")
         ),
-        Ok(Value::Null)
+        Ok(json!({"value": null}))
     );
     assert_eq!(
         view_call(
@@ -577,7 +580,7 @@ fn a_forwarded_read_answers_the_consumer_of_its_surface_only() {
             "core.settings.secret.read",
             read.clone()
         ),
-        Ok(json!("s3cret"))
+        Ok(json!({"value": "s3cret"}))
     );
     assert_eq!(
         request(

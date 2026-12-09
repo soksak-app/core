@@ -1,7 +1,9 @@
-// core.session.secrets of the main page against the page-wire case owned-sessions-secrets (docs/spec/plugins.md#owned-sessions,
-// docs/spec/settings.md#secret-settings, docs/spec/persistent-services.md#owned-session-messages): a consumer adds its secret settings to
-// a deferred session that another surface owns. The refusals come in their order before any keychain read and any sidecar request, the
-// core reads each value itself and sends the variables in one env message under the owner surface, and no reply or record holds a value.
+// core.session.secrets of the main page (docs/spec/plugins.md#owned-sessions, docs/spec/settings.md#secret-settings,
+// docs/spec/persistent-services.md#owned-session-messages) against the shared cases of docs/spec/cases/session-secrets.json, the workbench
+// case session.secrets.refusals-and-env, and the page-wire case owned-sessions-secrets, which records the calls of the page: a consumer adds
+// its secret settings to a deferred session that another surface owns. The refusals come in their order before any keychain read and any
+// sidecar request, the core reads each value itself and sends the variables in one env message under the owner surface, and no reply or
+// record holds a value.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -9,14 +11,16 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMarkup } from "./support/page-markup.mjs";
 
-const SESSION = "fixture-session";
-const CONSUMER = "fixture-consumer";
+// The shared cases: the settings of the plugin keys, the answers of the keychain and the requests with their answers.
+const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/session-secrets.json", import.meta.url), "utf8"));
+const SESSION = "term";
+const CONSUMER = "keys";
 const SIDECAR = "@scope/fixture-sidecar";
 const OWNER = "tab-aaaaa1";
 const CONSUMER_SURFACE = "tab-consumer";
-// The stored value of the fixture keychain. It is a fixture text, and the case checks that no reply or record other than the env message
+// The stored value of the fixture keychain. It is a fixture text, and the test checks that no reply or record other than the env message
 // of the sidecar holds it.
-const VALUE = "fixture-stored-value";
+const VALUE = CASES.keychain["keys.token"].value;
 const wire = selectPageWire("owned-sessions-secrets");
 wire.declareReply("sidecarSessions", { result: { sessions: [] } });
 // The sidecar answers an open with the session ses-1 for a deferred open and ses-plain for any other, and every other message with its session.
@@ -69,83 +73,68 @@ begin({ common: { "diagnostics.log": { lifecycle: "info" } }, open: [], projects
     root: { card: "main", data: { tabs: [{ id: OWNER, plugin: SESSION, title: SESSION, origin: { directory: null }, role: null }], activeId: OWNER } } } } },
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
 
-// The secret settings of the case: fixture-consumer.token, whose consumer is fixture-consumer, holds VALUE; fixture-consumer.empty holds
-// no value; fixture-consumer.broken fails in the keychain; fixture-session.token is read by fixture-session only. Each keychain call is
-// recorded by its name and setting.
-const definitions = {
-  "fixture-consumer.token": { type: "secret", plugin: CONSUMER, consumer: CONSUMER },
-  "fixture-consumer.empty": { type: "secret", plugin: CONSUMER, consumer: CONSUMER },
-  "fixture-consumer.broken": { type: "secret", plugin: CONSUMER, consumer: CONSUMER },
-  "fixture-consumer.name": { type: "string", plugin: CONSUMER },
-  "fixture-session.token": { type: "secret", plugin: SESSION, consumer: SESSION },
-};
+// The secret settings of the shared cases: the settings of keys, each secret one with its consumer. Each keychain call is answered with the
+// entry of the case for its setting and recorded by its setting.
+const definitions = Object.fromEntries(CASES.settings.map(({ key, kind, consumer }) =>
+  [`${CONSUMER}.${key}`, kind === "secret" ? { type: "secret", plugin: CONSUMER, consumer } : { type: "string", plugin: CONSUMER }]));
 const keychainCalls = [];
 const secrets = createSecretSettings({
   call: async (name, { plugin, key }) => {
-    keychainCalls.push(`${name} ${plugin}.${key}`);
-    if (key === "broken") throw new Error("keychain is locked");
-    return key === "token" ? { found: true, value: VALUE } : { found: false, value: "" };
+    assert.equal(name, "secretGet");
+    keychainCalls.push(`${plugin}.${key}`);
+    const answer = CASES.keychain[`${plugin}.${key}`] ?? { found: false, value: "" };
+    if (answer.error !== undefined) throw new Error(answer.error);
+    return answer;
   },
   definitions: () => definitions,
   surfacePlugin: (surface) => ({ [OWNER]: SESSION, [CONSUMER_SURFACE]: CONSUMER })[surface] ?? null,
   changed: () => {},
 });
-const add = (params, surface = CONSUMER_SURFACE) => owned.addSessionSecrets(params, surface, secrets);
-const TOKEN = { name: "API_TOKEN", plugin: CONSUMER, key: "token" };
+const CALLERS = { owner: OWNER, consumer: CONSUMER_SURFACE };
+const SIZE = { width: 640, height: 384, scale: 2 };
+let started = false;
+let sentBefore = 0;
 
-test("core.session.secrets refuses, in its order, before any keychain read and any sidecar request, and sends the read values in one env message under the owner", async () => {
+test("the owner opens ses-plain, which starts at its open, and the deferred session ses-1", async () => {
   await owned.startOwnedSessions();
-  assert.deepEqual(await owned.openOwnedSession({ plugin: SESSION, params: {}, size: { width: 640, height: 384, scale: 2 } }, OWNER), { session: "ses-plain" });
-  assert.deepEqual(await owned.openOwnedSession({ plugin: SESSION, params: {}, size: { width: 640, height: 384, scale: 2 }, deferred: true,
+  assert.deepEqual(await owned.openOwnedSession({ plugin: SESSION, params: {}, size: SIZE }, OWNER), { session: "ses-plain" });
+  assert.deepEqual(await owned.openOwnedSession({ plugin: SESSION, params: {}, size: SIZE, deferred: true,
     env: [{ name: "API_TOKEN", value: "open-value" }] }, OWNER), { session: "ses-1" });
-  const sent = wire.calls.length;
-  // The form of secrets, before the session: the session of these requests is not open.
-  for (const [given, refusal] of [
-    [undefined, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"],
-    [[], "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"],
-    [{ name: "A" }, "core.session.secrets secrets must be a non-empty array of {name, plugin, key}"],
-    [[null], "core.session.secrets secrets[0] name must be a non-empty text without = or NUL"],
-    [[{ ...TOKEN, name: "" }], "core.session.secrets secrets[0] name must be a non-empty text without = or NUL"],
-    [[TOKEN, { ...TOKEN, name: "A=B" }], "core.session.secrets secrets[1] name must be a non-empty text without = or NUL"],
-    [[{ ...TOKEN, name: "A\0B" }], "core.session.secrets secrets[0] name must be a non-empty text without = or NUL"],
-    [[{ ...TOKEN, value: "x" }], "core.session.secrets secrets[0] has unknown member value"],
-    [[{ name: "A", plugin: CONSUMER }], "core.session.secrets secrets[0] plugin and key must be non-empty texts"],
-    [[{ name: "A", plugin: "", key: "token" }], "core.session.secrets secrets[0] plugin and key must be non-empty texts"],
-    [[TOKEN, { ...TOKEN, key: "empty" }], "core.session.secrets secret API_TOKEN is given twice"],
-  ]) {
-    await assert.rejects(add({ session: "ses-missing", secrets: given }), { message: refusal }, JSON.stringify(given));
-  }
-  // The session, before the settings: the caller of these requests is no consumer.
-  await assert.rejects(add({ session: "ses-missing", secrets: [TOKEN] }, OWNER), { message: "session ses-missing is not open" });
-  await assert.rejects(add({ session: "ses-plain", secrets: [TOKEN] }, OWNER), { message: "session ses-plain is not deferred" });
-  // Each setting in its order, before any read.
-  await assert.rejects(add({ session: "ses-1", secrets: [{ name: "A", plugin: CONSUMER, key: "name" }, TOKEN] }),
-    { message: "secret fixture-consumer.name is not a declared secret setting" });
-  await assert.rejects(add({ session: "ses-1", secrets: [TOKEN] }, OWNER), { message: "secret fixture-consumer.token is read by fixture-consumer only" });
-  await assert.rejects(add({ session: "ses-1", secrets: [TOKEN, { name: "B", plugin: SESSION, key: "token" }] }),
-    { message: "secret fixture-session.token is read by fixture-session only" });
-  assert.deepEqual(keychainCalls, []);
-  // After the reads: a setting without a stored value and a keychain failure send nothing.
-  await assert.rejects(add({ session: "ses-1", secrets: [TOKEN, { name: "EMPTY", plugin: CONSUMER, key: "empty" }] }),
-    { message: "secret fixture-consumer.empty has no stored value for variable EMPTY" });
-  await assert.rejects(add({ session: "ses-1", secrets: [{ name: "BROKEN", plugin: CONSUMER, key: "broken" }] }),
-    { message: "secret fixture-consumer.broken: keychain is locked" });
-  // The page may flush its log meanwhile; no sidecar message is sent.
-  assert.deepEqual(wire.calls.slice(sent).filter(({ name }) => name !== "log").map(({ name }) => name), [], "a refused core.session.secrets sent a call");
-  // The consumer adds the variable; the core sends one env message under the owner surface and answers {}.
-  keychainCalls.length = 0;
-  assert.deepEqual(await add({ session: "ses-1", secrets: [TOKEN] }), {});
-  assert.deepEqual(keychainCalls, ["secretGet fixture-consumer.token"]);
-  const envCalls = wire.calls.slice(sent).filter(({ payload }) => payload?.body?.operation === "env");
-  assert.equal(envCalls.length, 1);
-  assert.equal(envCalls[0].payload.surface, OWNER);
-  assert.deepEqual(envCalls[0].payload.body, { operation: "env", session: "ses-1", env: [{ name: "API_TOKEN", value: VALUE }] });
-  // The owner starts the session as before; a later request is refused as started.
-  assert.deepEqual(await owned.startOwnedSession({ session: "ses-1" }, OWNER), { session: "ses-1" });
-  await assert.rejects(add({ session: "ses-1", secrets: [TOKEN] }), { message: "session ses-1 has started" });
+});
+
+// The page holds one window for the file, so the cases run in the order of the file, which starts ses-1 only for its last cases.
+for (const kase of CASES.cases) {
+  // contract: session.secrets.refusals-and-env
+  test(`session-secrets.json: ${kase.name}`, async () => {
+    if (kase.started && !started) {
+      assert.deepEqual(await owned.startOwnedSession({ session: "ses-1" }, OWNER), { session: "ses-1" });
+      started = true;
+    }
+    assert.equal(started, kase.started, "a case without started follows a case that started ses-1");
+    keychainCalls.length = 0;
+    sentBefore = wire.calls.length;
+    const answer = owned.addSessionSecrets(kase.params, CALLERS[kase.caller], secrets);
+    if (kase.error === null) assert.deepEqual(await answer, {});
+    else await assert.rejects(answer, { message: kase.error });
+    assert.deepEqual(keychainCalls, kase.reads);
+    // The page may flush its log meanwhile; no other call than the env message is sent.
+    const sent = wire.calls.slice(sentBefore).filter(({ name }) => name !== "log");
+    if (kase.env === null) {
+      assert.deepEqual(sent.map(({ name }) => name), [], "the case sent a call");
+      return;
+    }
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].name, "sidecarSend");
+    assert.equal(sent[0].payload.surface, OWNER);
+    assert.deepEqual(sent[0].payload.body, { operation: "env", session: "ses-1", env: kase.env });
+  });
+}
+
+test("no call of the page other than the env message holds the value", async () => {
   await flushEvents();
-  // No call of the page other than the env message holds the value: not the status, not an event, not a log record.
-  const holders = wire.calls.filter((call) => call !== envCalls[0] && JSON.stringify(call).includes(VALUE));
+  // Not the status, not an event, not a log record.
+  const holders = wire.calls.filter((call) => !(call.name === "sidecarSend" && call.payload?.body?.operation === "env") &&
+    JSON.stringify(call).includes(VALUE));
   assert.deepEqual(holders.map(({ name }) => name), []);
   assert.equal(JSON.stringify(owned.ownedSessionsState()).includes(VALUE), false);
   await wire.finish();
