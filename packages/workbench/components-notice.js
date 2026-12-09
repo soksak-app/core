@@ -1,6 +1,5 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
-import { bind } from "./commands.js";
 import { designIcon } from "./icons.js";
 
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
@@ -145,12 +144,6 @@ export function noticeHeadingElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeHeading
 
-/** The row of the filter buttons of the notice center. */
-export function noticeCenterFilters(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__filters";
-  return node;
-}
 
 // generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the label of the quiet switch of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -425,6 +418,62 @@ export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {
 }
 // generated:end noticeHeadGear
 
+// generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the filter row of the notice center above a rule: its filters, a space, the quiet label and switch and returns root. */
+export function noticeFiltersElement(root) {
+  root.className = "notice-center__filters";
+  return root;
+}
+// generated:end noticeFilters
+
+// generated:begin noticeFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the filters of the notice center, a radio for each filter with the count of its entries in the document doc: a radio per choice {value, text, icon?, disabled?} of options, now checked. */
+export function noticeFilterElement(doc, { name, choice, label, options, now, report }) {
+  const box = doc.createElement("span");
+  box.className = "notice-center__filter-group";
+  box.setAttribute("role", "radiogroup");
+  box.dataset.expose = name;
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  // A now that is no value of the choices and an empty list are reported once, and the group is then disabled with no radio checked.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "noticeFilter: the options are empty"
+    : now !== undefined && !known ? `noticeFilter: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  const off = error !== null;
+  // A choice of its own field disabled is drawn disabled and takes no stop of the keys (F1987-17.01).
+  const stop = known && error === null ? now : options.find((choice) => choice.disabled !== true)?.value;
+  const segments = options.map(({ value, text, icon, disabled }) => {
+    const el = doc.createElement("button");
+    el.type = "button";
+    el.className = "notice-center__filter-group__b";
+    el.setAttribute("role", "radio");
+    el.setAttribute("aria-checked", String(error === null && value === now));
+    el.tabIndex = value === stop ? 0 : -1;
+    el.disabled = off || disabled === true;
+    el.dataset.expose = choice;
+    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
+    el.append(text);
+    box.append(el);
+    return { value, el };
+  });
+  // The arrows move the focus to the previous or the next radio, round at the ends, and Home and End to the first and the last; the
+  // moved focus chooses its radio by its press.
+  box.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const live = segments.filter(({ el }) => !el.disabled);
+    const at = live.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = live[(to + live.length) % live.length].el;
+    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+    if (next.getAttribute("aria-checked") !== "true") next.click();
+  });
+  return { box, segments };
+}
+// generated:end noticeFilter
+
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */
 export function noticeClearAllButtonElement(doc, { name, text } = {}) {
@@ -473,17 +522,6 @@ export function noticeCardTextElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeCardText
-
-/** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
-export function noticeButton(document, className, label, name, command, params) {
-  const node = document.createElement("button");
-  node.type = "button";
-  if (className) node.className = className;
-  if (label !== undefined) node.textContent = label;
-  node.dataset.expose = name;
-  bind(node, command, params);
-  return node;
-}
 
 // generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */

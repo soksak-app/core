@@ -1022,6 +1022,120 @@
           "class": "notice-center__gear"
         }
       }
+    },
+    {
+      "name": "noticeFilters",
+      "family": "notice",
+      "summary": "the filter row of the notice center above a rule: its filters, a space, the quiet label and switch",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "gap": "toast-gap",
+        "height": "notice-seg-h",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "notice-bar-pad-right",
+          "notice-bar-pad-bottom",
+          "notice-bar-pad-left"
+        ],
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__filters"
+        }
+      }
+    },
+    {
+      "name": "noticeFilter",
+      "family": "notice",
+      "summary": "the filters of the notice center, a radio for each filter with the count of its entries",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "size": "size-caption",
+            "wrap": "none",
+            "color": "muted",
+            "padding": [
+              "u-0",
+              "notice-filter-pad-x"
+            ],
+            "height": "notice-seg-h"
+          },
+          "states": [
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong"
+              }
+            }
+          ]
+        }
+      },
+      "look": {
+        "align": "center",
+        "gap": "toast-gap"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__filter-group"
+        }
+      }
     }
   ]
 }

@@ -585,7 +585,7 @@
       "name": "noticeFilters",
       "family": "notice",
       "summary": "filter row of the center: radio group of filters, spacer, quiet label and switch, rule below",
-      "spec": null,
+      "spec": "noticeFilters",
       "design": [],
       "page": [
         {
@@ -593,36 +593,20 @@
           "symbol": ".notice-center__filters"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__spacer"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterFilters"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeSpacerElement"
+          "symbol": "noticeFiltersElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeFilterRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeFilters"
+          "symbol": "noticeFilters"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_bar"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_filters"
+          "symbol": "NoticeFilters"
         }
       ]
     },
@@ -630,36 +614,28 @@
       "name": "noticeFilter",
       "family": "notice",
       "summary": "one filter choice (전체 n, 오류·경고 n, 진행 중 n) as a text radio",
-      "spec": null,
+      "spec": "noticeFilter",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button[aria-checked=\"true\"]"
+          "symbol": ".notice-center__filter-group"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeFilterElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeFilterChoice"
+          "symbol": "noticeFilter"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_filters"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_filter_look"
+          "symbol": "NoticeFilter"
         }
       ]
     },

@@ -454,6 +454,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeHeadGear"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeadGear(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specTextOr(n, "icon", "settings"), specParams(n, "press"))
 	}
+	kinds["noticeFilters"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeFilters(c, children)
+	}
+	kinds["noticeFilter"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeFilter(c, n.Expose, specName(n, "choice"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specCommand(n, "select"), specSelect(n))
+	}
 	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.roomStateDot(c, specText(n, "state"))
 	}
@@ -793,6 +799,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeCardTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeHeadButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["noticeHeadGear"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeFilter"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

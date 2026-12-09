@@ -95,13 +95,14 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
-	noticeFilterRow(c, s, func() {
-		// The filters draw as the text buttons of the page (.notice-center__filters button); no design file draws them.
+	s.noticeFilters(c, func() {
+		options := make([]RadioChoice, 0, len(noticeFilters))
 		for _, filter := range noticeFilters {
-			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
-			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter}).Role(ui.RoleRadio)
-			noticeFilterChoice(c, s, button, label, filter == s.errors.noticeFilter)
+			options = append(options, RadioChoice{Value: filter, Text: fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])})
 		}
+		now := s.errors.noticeFilter
+		s.noticeFilter(c, "core.notices.filters", "core.notices.filter", "거르기", "filter", options, &now, "core.notices.filter",
+			func(value string) map[string]any { return map[string]any{"filter": value} })
 		noticeSpacer(c)
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.

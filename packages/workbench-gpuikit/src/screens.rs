@@ -13,10 +13,10 @@ use jiff::ZonedDateTime;
 use serde_json::json;
 
 use crate::{
-    binder::Text,
+    binder::{Press, Text},
     components::{FrameLook, Hold},
     components_cards::CardButton,
-    components_controls::{ControlsSelect, ControlsToggle, SelectOption, choosing},
+    components_controls::{Choice, ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
         DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
         DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
@@ -28,13 +28,12 @@ use crate::{
         ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText, ToastTitle,
     },
     components_notice::{
-        FilterChoice, NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyBell,
-        NoticeEmptyText, NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle,
-        NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
+        NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyBell, NoticeEmptyText,
+        NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle, NoticeFilter,
+        NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
         NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeMeta, NoticeProgressBar,
         NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
-        Section, notice_bar, notice_column, notice_entry, notice_entry_parts, notice_filters,
-        notice_panel, notice_scroll,
+        notice_column, notice_entry, notice_entry_parts, notice_panel, notice_scroll,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -311,10 +310,12 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 Filter::Problems => "오류·경고",
                 Filter::Progress => "진행 중",
             };
-            FilterChoice {
-                filter: filter.name().into(),
+            Choice {
+                value: filter.name().into(),
                 text: format!("{label} {}", counted(filter)).into(),
-                press: draw.press("core.notices.filter", json!({"filter": filter.name()})),
+                icon: None,
+                count: None,
+                disabled: false,
             }
         })
         .collect();
@@ -323,14 +324,32 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         "core.settings.set",
         json!({"patch": {"quietToasts": !quiet}}),
     );
-    let bar = notice_bar(
-        &draw.look,
-        Section::Bar,
-        [
-            notice_filters(draw.binder, &draw.look, choices, center.filter.name())
-                .into_any_element(),
-            NoticeSpacer.into_any_element(),
-            NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
+    let presses: HashMap<SharedString, Press> = Filter::FILTERS
+        .into_iter()
+        .map(|filter| {
+            (
+                filter.name().into(),
+                draw.press("core.notices.filter", json!({"filter": filter.name()})),
+            )
+        })
+        .collect();
+    let bar = NoticeFilters::new(draw.frame)
+        .part(
+            NoticeFilter::new(
+                draw.binder,
+                "core.notices.filters",
+                "core.notices.filter",
+                choices,
+                draw.frame,
+            )
+            .label("거르기")
+            .item("filter")
+            .now(center.filter.name())
+            .on_choose(move |value| presses[value].clone()),
+        )
+        .part(NoticeSpacer)
+        .part(NoticeQuietLabel::new("조용히", draw.frame))
+        .part(
             ControlsToggle::new(
                 draw.binder,
                 "core.notices.quiet",
@@ -338,10 +357,8 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 quiet,
                 draw.look.unframed(),
             )
-            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
-            .into_any_element(),
-        ],
-    );
+            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx))),
+        );
     let now = model.now();
     let mut parts = vec![head.into_any_element(), bar.into_any_element()];
     let shown: Vec<&Notice> = center

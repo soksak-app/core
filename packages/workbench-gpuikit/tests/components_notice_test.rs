@@ -10,12 +10,12 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
+    components_controls::Choice,
     components_notice::{
-        FilterChoice, NoticeButtonLook, NoticeClearButton, NoticeEntryMark, NoticeEntryTitle,
-        NoticeFilterLook, NoticeHead, NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeLine,
-        NoticeMeta, NoticeSource, NoticeUnreadDot, notice_button_look, notice_card_line,
-        notice_column, notice_entry, notice_filter_look, notice_filters, notice_icon, notice_line,
-        notice_panel, notice_scroll,
+        NoticeButtonLook, NoticeClearButton, NoticeEntryMark, NoticeEntryTitle, NoticeFilter,
+        NoticeHead, NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeLine, NoticeMeta,
+        NoticeSource, NoticeUnreadDot, notice_button_look, notice_card_line, notice_column,
+        notice_entry, notice_icon, notice_line, notice_panel, notice_scroll,
     },
     declarations::declarations,
 };
@@ -174,18 +174,32 @@ impl Render for Bar {
             let log = self.log.clone();
             Rc::new(move |_: &mut Window, _: &mut App| log.borrow_mut().push(entry))
         };
-        let choice = |filter: &'static str, text: &'static str| FilterChoice {
-            filter: filter.into(),
+        let choice = |value: &'static str, text: &'static str| Choice {
+            value: value.into(),
             text: text.into(),
-            press: press(filter),
+            icon: None,
+            count: None,
+            disabled: false,
         };
+        let log = self.log.clone();
         Root::new(binder.clone())
-            .child(notice_filters(
-                binder,
-                &look,
-                vec![choice("all", "All 2"), choice("problems", "Problems 1")],
-                "problems",
-            ))
+            .child(
+                NoticeFilter::new(
+                    binder,
+                    "core.notices.filters",
+                    "core.notices.filter",
+                    vec![choice("all", "All 2"), choice("problems", "Problems 1")],
+                    frame(&look),
+                )
+                .label("거르기")
+                .item("filter")
+                .now("problems")
+                .on_choose(move |value| {
+                    let (log, entry) =
+                        (log.clone(), if value == "all" { "all" } else { "problems" });
+                    Rc::new(move |_: &mut Window, _: &mut App| log.borrow_mut().push(entry))
+                }),
+            )
             .child(
                 NoticeClearButton::new(
                     binder,
@@ -234,28 +248,20 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
         .collect();
     let facts: Vec<_> = filters
         .iter()
-        .map(|element| {
-            (
-                element.role,
-                element.facts.text.clone(),
-                element.facts.params.clone(),
-            )
-        })
+        .map(|element| (element.role, element.facts.text.clone()))
         .collect();
     assert_eq!(
         facts,
         [
-            (
-                Some("radio"),
-                Some("All 2".to_string()),
-                Some(json!({"filter": "all"}))
-            ),
-            (
-                Some("radio"),
-                Some("Problems 1".to_string()),
-                Some(json!({"filter": "problems"}))
-            ),
+            (Some("radio"), Some("All 2".to_string())),
+            (Some("radio"), Some("Problems 1".to_string())),
         ]
+    );
+    assert_eq!(
+        tree.iter()
+            .find(|element| element.name == "core.notices.filters")
+            .map(|element| element.role),
+        Some(Some("radiogroup"))
     );
     let find = |name: &str| {
         tree.iter()
@@ -300,28 +306,6 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
             notice_icon(name, size, look.palette.muted),
             Icon::new(name, size, look.palette.muted).drawn("icon"),
             "{name}"
-        );
-    }
-}
-
-/// The filters of the center draw the look of the page rule `.notice-center__filters button` (`packages/workbench/app.css`): no box
-/// around the group, no fill and no inset, and each choice without a fill, muted, the checked one in fg at weight 600. No design file
-/// draws the notice filters, so the page is the reference (F2011-3).
-#[test]
-fn the_notice_filters_draw_the_look_of_the_page() {
-    let look = look();
-    let p = look.palette;
-    for (on, ink, weight) in [(true, p.fg, Some(600.)), (false, p.muted, None)] {
-        assert_eq!(
-            notice_filter_look(&look, on),
-            NoticeFilterLook {
-                group_fill: None,
-                group_inset: px(0.),
-                fill: None,
-                ink,
-                weight,
-            },
-            "on {on}"
         );
     }
 }
