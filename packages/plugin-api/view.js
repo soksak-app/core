@@ -662,9 +662,12 @@ export function createViewBridge({ handler, report }) {
   // exposure ends only the local request listener, bindings and declarations. Each value of a watched status goes to the page as
   // changed {name, value, version} (docs/spec/exposure.md#relay).
   const exposure = {
-    register: (kind, name) => calls.request("runtime.native.call", { name: "registered", payload: { kind, name } }),
+    // A service registers a status on a spec surface of its plugin and sends its values with that surface (docs/spec/plugin-ui.md).
+    register: (kind, name, options) => calls.request("runtime.native.call",
+      { name: "registered", payload: options?.surface === undefined ? { kind, name } : { kind, name, surface: options.surface } }),
     reply: (id, payload) => calls.request("runtime.native.call", { name: "exposureReply", payload: { id, ...payload } }),
-    changed: (name, value, version) => calls.request("runtime.native.call", { name: "changed", payload: { name, value, version } }),
+    changed: (name, value, version, surface) => calls.request("runtime.native.call",
+      { name: "changed", payload: surface === undefined ? { name, value, version } : { name, value, version, surface } }),
   };
   channel.onMessage((message) => {
     if (typeof message.event === "string") {

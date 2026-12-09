@@ -2929,6 +2929,11 @@ export function applyTheme(root, theme) {
  *
  * A watch is an event subscription: after a forwarded status.watch, this document sends the current value and each later different
  * value with its version through port.changed(name, value, version) until the forwarded status.unwatch.
+ *
+ * A service registers a status on a spec surface of its plugin with status(name, read, subscribe, {surface}), which registers through
+ * port.register("status", name, {surface}) once per surface. A forwarded request that carries `served` is answered from the
+ * registrations of that surface, and each value of its watch goes through port.changed(name, value, version, served)
+ * (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
  */
 export function createExpose(port, load) {
   // A reply that the host refuses is reported through port.report, so a port without it would leave that failure nowhere.
@@ -2957,6 +2962,11 @@ export function createExpose(port, load) {
     }
   };
   // A change that the port refuses is reported; the next change still carries a newer version.
+  const changedOn = (name, value, version, surface) => {
+    Promise.resolve().then(() => port.changed(name, value, version, surface)).catch((error) =>
+      // default: a rejection that is not an Error carries its value as the diagnostic reason.
+      reportFailure(`exposure change ${name} on ${surface} version ${version}: ${String(error?.message ?? error)}`));
+  };
   const changed = (name, value, version) => {
     Promise.resolve().then(() => port.changed(name, value, version)).catch((error) =>
       // default: a rejection that is not an Error carries its value as the diagnostic reason.
@@ -2964,6 +2974,12 @@ export function createExpose(port, load) {
   };
   let entries = null;
   let loaded = null;
+  // The entries of each spec surface that a service registers statuses on, by surface.
+  const served = new Map();
+  const servedOf = (made, surface) => {
+    if (!served.has(surface)) served.set(surface, exposureEntries(made.declared));
+    return served.get(surface);
+  };
   // The remover of the request listener that the port returns. Dispose calls it, so no request is answered after dispose.
   let stopRequests = null;
   // Set by dispose. A disposed exposure registers nothing, so a request listener is never added after dispose.
@@ -2980,8 +2996,14 @@ export function createExpose(port, load) {
       const declared = declarations instanceof Map ? declarations : declarationMap(declarations);
       const made = exposureEntries(declared);
       loaded = made;
-      stopRequests = await port.onRequest(({ id, method, params }) => {
-        replyPayload(() => made.answer(method, params, changed)).then(async (payload) => {
+      stopRequests = await port.onRequest(({ id, method, params, served: surface }) => {
+        const answer = () => {
+          if (surface === undefined) return made.answer(method, params, changed);
+          const own = served.get(surface);
+          if (!own) throw new ExposureError(EXPOSURE_ERRORS.unregistered, `status ${params?.name} is not registered on ${surface}`);
+          return own.answer(method, params, (name, value, version) => changedOn(name, value, version, surface));
+        };
+        replyPayload(answer).then(async (payload) => {
           try {
             await port.reply(id, payload);
           } catch (error) {
@@ -2997,12 +3019,13 @@ export function createExpose(port, load) {
     return entries;
   };
   const registered = new Set();
-  const register = async (kind, name, add) => {
+  const register = async (kind, name, add, surface) => {
     add(await ready());
-    const key = declarationKey(kind, name);
+    const key = surface === undefined ? declarationKey(kind, name) : `${declarationKey(kind, name)} ${surface}`;
     if (registered.has(key)) return;
     registered.add(key);
-    await port.register(kind, name);
+    if (surface === undefined) await port.register(kind, name);
+    else await port.register(kind, name, { surface });
   };
   const bindings = new Set();
   const binder = createBinder((name, params) => ready().then((e) => e.answer("command.run", { name, params, caller: pressCaller() })), {
@@ -3030,7 +3053,17 @@ export function createExpose(port, load) {
       bindings.add(fn);
       return () => bindings.delete(fn);
     },
-    status: (name, read, subscribe) => register("status", name, (e) => e.status(name, read, subscribe)),
+    // options.surface names a spec surface of the plugin of a service, which holds the status (docs/spec/plugin-ui.md).
+    status: (name, read, subscribe, options) => {
+      const surface = options?.surface;
+      if (surface === undefined) return register("status", name, (e) => e.status(name, read, subscribe));
+      if (typeof surface !== "string" || surface === "") return Promise.reject(new TypeError(`status ${name} surface must be a non-empty text`));
+      return register("status", name, (e) => {
+        const own = servedOf(e, surface);
+        // The same status of a surface registers once; a second registration keeps the first, as a document status does.
+        if (!own.registered("status", name)) own.status(name, read, subscribe);
+      }, surface);
+    },
     command: (name, run) => register("command", name, (e) => e.command(name, run)),
     // target is one element, which the exposure marks with the name, or a function that returns the current elements of an element
     // entry of many, which each request reads again, so a list that replaces its row elements keeps no element it removed. The page
@@ -3052,6 +3085,8 @@ export function createExpose(port, load) {
       stopRequests?.();
       stopRequests = null;
       loaded?.clear();
+      for (const own of served.values()) own.clear();
+      served.clear();
       registered.clear();
       // default: only a surface inside the main page unregisters. The port of a separate document has no unregister, and its registration ends with the document.
       await port.unregister?.();

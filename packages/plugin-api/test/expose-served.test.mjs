@@ -35,7 +35,7 @@ test("a service registers a status per spec surface and answers a request with s
   request({ id: 4, method: "status.watch", params: { name: "room.view" }, served: "tab-b" });
   await new Promise((resolve) => setImmediate(resolve));
   values["tab-b"] = { n: 3 };
-  listeners.get("tab-b")();
+  listeners.get("tab-b")(values["tab-b"]);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(replies.sort((a, b) => a[0] - b[0]).slice(0, 3), [
     [1, { result: { n: 2 } }],
