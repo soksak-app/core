@@ -46,3 +46,27 @@ test("the row of the overlay toggles of a card head is the generated cardOverlay
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardOverlayRow::new\(head_dot_look\(look\)\)\.children\(toggles\)/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) overlayToggleRow/);
 });
+
+test("the focus mark of a card is the generated planeFocusMark corners in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeFocusMark");
+  // Two arms of focus-mark-len and focus-mark-t in the focus color at each corner of the rectangle that the caller gives
+  // (docs/spec/groups.md#drawing).
+  assert.equal(component.parts.kind, "corners");
+  assert.deepEqual(component.look, { color: "focus", length: "focus-mark-len", thick: "focus-mark-t" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-shell.js"), /planeFocusMarkElement\(part\("div", "focusMark", null/);
+  assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeFocusMark\(p, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /const length, thick = 14, 1/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneFocusMark::new\(mark, head_dot_look\(draw\.look\)\)/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn focus_mark/);
+});
+
+test("corners refuse an element, a parameter and a look of no metric", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const mark = card.components.find((item) => item.name === "planeFocusMark");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...mark, ...change }] }, declaration), pattern);
+  refused({ element: "name" }, /corners have no element name/);
+  refused({ look: { ...mark.look, thick: "no-such-metric" } }, /the look thick no-such-metric is no chrome metric/);
+  refused({ look: { color: "focus", length: "focus-mark-len" } }, /the look of corners needs color, length, thick/);
+});
