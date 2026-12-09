@@ -1235,7 +1235,7 @@ func (s *Shell) debugScreen() DebugView {
 	// between the chrome and the status bar.
 	share := s.options.Declared.ChromeNumber("set-card-max-h", "vh") / 100
 	view := DebugView{CardWidth: float32(width), CardMaxHeight: s.drawnSize[1] * float32(share), Entries: d.entries,
-		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll, Style: s.debugStyle()}
+		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll}
 	if operation := d.operation; operation != nil {
 		view.Operation = &DebugOperation{Action: operation.Action, State: operation.State, Writing: operation.Total != nil}
 		if operation.Path != nil {
@@ -1274,7 +1274,7 @@ func (s *Shell) drawDebug(c *ui.Context, width float32) {
 	}
 	overlayLayer(c, func() {
 		target := d.tail
-		DrawDebugView(c, s.binder, s.debugScreen(), s.errors).Children(func() {
+		s.DrawDebugView(c, s.debugScreen(), s.errors).Children(func() {
 			s.drawErrorToasts(c, width)
 		})
 		if target != nil && d.viewing == target {
