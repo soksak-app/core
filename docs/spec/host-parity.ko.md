@@ -80,6 +80,8 @@ look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme toke
 
 - button part의 state, 즉 hover나 flag의 state는 look 위에 각각 theme 색인 `background`와 `border`를 그릴 수 있다. look 자체는 둘 다 받지 않고, 글 part도 받지 않는다. border를 그리는 state가 있는 part는 모든 state에서 `bw` 너비의 투명한 선을 유지해서, state가 주위를 움직이지 않는다. page는 state의 rule에 `background`와 `border-color`를 쓰고 look에 `border:var(--bw) solid transparent`를 쓴다. mygo는 두 색을 처음에 투명한 변수 `background`와 `edge`에 두고, state와 hover가 그것을 정하며, 누르는 요소가 hover 뒤에 `Background`와 `Border`로 그린다. gpuikit은 hover와 각 flag의 `when` 안에서 `bg`와 `border_color`를 그리고, 선은 `border`와 `border_color(transparent())`로 그린다.
 
+- design이 `on`이라 부르는 state(설정 chip의 `.tchip.on` 등)는 flag state `active`이다. spec은 같은 뜻의 state를 둘로 두지 않는다.
+
 - press part와 look `focusWithin: true`인 row는 부품의 focus 하나를 그린다. `docs/spec/cases/part-focus.json`이 설정 칸의 focus와 같은 값으로 그것을 적는다: 상자 둘레의 `bw` 너비 `rail` 선과 그 밖의 `set-focus-ring` 너비 `acc-soft` ring이다. press part는 키가 focus한 동안, row는 항목이 focus를 가진 동안 그것을 그리고, element name이 없는 row는 focus를 받지 않는다. page는 `:focus-visible`과 `:focus-within`으로 그리며, 선과 ring을 합한 너비의 shadow 위에 outline을 그린다. mygo는 누르는 요소(`FocusVisible`)와 row(`FocusWithin`)에 shell의 `partFocus`를 부르고, 이것은 system의 ring을 끄고 두 선을 부품의 radius로 그린다. gpuikit은 부품의 id로 window의 focus handle(`part_focus_handle`)을 두고, div가 그것을 track하고 `Bound`가 기록하며, press part에는 `focus_visible`로 `part_focus`의 shadow를 그린다. row는 자기 handle이 항목의 focus를 가진 동안 그리고 자기 focus를 가진 동안은 그리지 않는다. gpuikit에서는 row를 누르면 row가 focus를 받지만 page에서는 어떤 요소도 받지 않기 때문이다. 꺼진 press part는 키가 멈추는 자리가 아니다.
 
 coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
