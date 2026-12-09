@@ -501,7 +501,8 @@ test("gpuikit keeps a flag modifier and a choice and draws each modifier while t
   assert.ok(drawn.includes("sm:bool,variant:SharedString,look:FrameLook,"), drawn);
   assert.ok(drawn.includes("sm:bool,variant:implInto<SharedString>,look:FrameLook,"), drawn);
   assert.ok(drawn.includes("sm,variant:variant.into(),look,"), drawn);
-  assert.ok(drawn.includes(".when(self.sm,|button|{button.text_color(self.look.palette.fg)})"), drawn);
+  // The formatter keeps a short closure on the line of the call, without a block.
+  assert.ok(drawn.includes(".when(self.sm,|button|button.text_color(self.look.palette.fg))"), drawn);
   assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
   assert.ok(drawn.includes(".border(self.look.palette.bw).border_color(crate::components::transparent())"), drawn);
 });
