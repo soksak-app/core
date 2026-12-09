@@ -152,3 +152,15 @@ test("a generic choice group and a generic select key their radios, box, value a
   assert.match(surface, /box\.dataset\.key = n\.item;/);
   assert.match(surface, /shown\.dataset\.key = n\.item;/);
 });
+
+test("the sidebar notice line exposes core.card.notice keyed by its sidebar on every host", () => {
+  const goSource = mygo("components_sidebar.go");
+  const goLine = goSource.slice(goSource.indexOf("func sidebarNoticeLine("), goSource.indexOf("\n}\n", goSource.indexOf("func sidebarNoticeLine(")));
+  mygoKeyed(goLine, "core.card.notice", "mygo sidebarNoticeLine");
+  assert.match(goLine, /binder\.Name\(c, "core\.card\.notice", sidebar\)/);
+  const rsSource = gpuikit("components_sidebar.rs");
+  const rsLine = rsSource.slice(rsSource.indexOf("pub fn sidebar_notice_line("), rsSource.indexOf("\n}\n", rsSource.indexOf("pub fn sidebar_notice_line(")));
+  keyedIn(rsLine, '"core.card.notice"', "gpuikit sidebar_notice_line");
+  // The page keys the notice line of a sidebar by the sidebar, the item that mygo and gpuikit give it.
+  assert.match(page("sidebar-sections.js"), /shown\.dataset\.key = sidebar;/);
+});
