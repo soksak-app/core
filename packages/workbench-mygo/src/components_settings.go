@@ -1969,3 +1969,14 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 	}
 	return s.palette.Fg2
 }
+
+// generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuDot draws the ok dot at the end of a menu item of an enabled plugin, and returns it.
+func (s *Shell) settingsMenuDot(c *ui.Context) ui.Element {
+	fill := s.palette.Ok
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end settingsMenuDot

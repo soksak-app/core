@@ -58,3 +58,20 @@ func statusSpacer(c *ui.Context) {
 }
 
 // generated:end statusSpacer
+
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusDot draws the round run-state dot of a member or a work item, in the tone of state, and returns it.
+func (s *Shell) statusDot(c *ui.Context, state string) ui.Element {
+	fill := s.palette.Edge
+	switch state {
+	case "work":
+		fill = s.palette.Rail
+	case "wait":
+		fill = s.palette.Warn
+	}
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end statusDot

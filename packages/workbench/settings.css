@@ -855,12 +855,9 @@
   overflow-wrap: anywhere;
 }
 
-.set-dot {
-  width: var(--set-dot);
-  height: var(--set-dot);
-  border-radius: var(--circle);
-  background: var(--ok);
-}
+/* generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}
+/* generated:end settingsMenuDot */
 
 /* A plain count of the menu: the description text of the design (.c-desc). */
 .set-count {

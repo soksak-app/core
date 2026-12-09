@@ -97,9 +97,11 @@ export const paddingSides = (padding) => {
   return [top, right, bottom, left];
 };
 
-// A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag"]);
-const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
+// A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
+// which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone"]);
+// A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 /** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
 const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
@@ -120,6 +122,8 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
+// The look of a dot: its diameter, a space step, and its fill.
+const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted"]);
 
@@ -190,8 +194,22 @@ export function readSpec(spec, declaration) {
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
     for (const param of component.params) {
-      onlyKeys(name, `the parameter ${param.name}`, param, ["name", "kind", "optional", "default"]);
+      onlyKeys(name, `the parameter ${param.name}`, param, param.kind === "tone" ? ["name", "kind", "tones", "default"] : ["name", "kind", "optional", "default"]);
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
+      if (param.kind === "tone") {
+        // Each value of a tone names a theme token, and so does its default, which draws every other value.
+        if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
+          refuse(name, `the tone parameter ${param.name} names no tones`);
+        }
+        for (const [value, token] of Object.entries(param.tones)) {
+          if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the tone parameter ${param.name} has the value ${value}`);
+          if (!tokens.has(token)) refuse(name, `the tone ${value} of ${param.name} is ${token}, which is no theme token`);
+        }
+        if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
+      }
+      if (param.kind === "tone" && !tokens.has(param.default)) {
+        refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
+      }
       if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
         refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
       }
@@ -202,8 +220,9 @@ export function readSpec(spec, declaration) {
     // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
     // button is the element of a parameter of the kind element, as every other named part.
     const bare = component.element === null && (kind === "row" || kind === "text");
-    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
+    const mark = kind === "space" || kind === "dot";
+    if (mark ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, mark ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
       onlyKeys(name, "the part", component.parts, ["kind", "text"]);
@@ -342,7 +361,19 @@ export function readSpec(spec, declaration) {
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
+    } else if (kind === "dot") {
+      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no role and no state.
+      onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
+      const { diameter, fill } = component.look;
+      if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
+      if (params.get(fill)?.kind !== "tone") color("the look", fill);
+      if (component.role !== null) refuse(name, "a dot has no role");
+      if (component.states.length > 0) refuse(name, "a dot has no state");
     } else look("the look", component.look, kind === "text");
+    // A tone is read by the fill of a dot.
+    for (const param of paramsOf(component, "tone")) {
+      if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+    }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
@@ -395,6 +426,7 @@ function lookOf(component, target) {
 function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
+  if (component.parts.kind === "dot") return pageDotFactory(component);
   return pageTextFactory(component);
 }
 
@@ -410,6 +442,40 @@ function pageRowFactory(component) {
     "  return root;",
     "}",
   ].join("\n");
+}
+
+/** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
+const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
+
+/** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
+const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
+
+/** The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). */
+function pageDotFactory(component) {
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const args = ["doc", ...(tone === undefined ? [] : [tone.name]), ...colors];
+  return [
+    `/** Creates ${component.summary} in the document doc${toneWords(component)}. */`,
+    `export function ${component.name}Element(${args.join(", ")}) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
+    ...colors.map((name) => `  el.style.background = ${name};`),
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a dot on the page: its diameter, its round corners and its default fill, then a rule for each value of its tone. */
+function pageDotRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const tone = toneOf(component);
+  const { diameter, fill } = component.look;
+  const base = tone === undefined ? pageColor(component, fill) : cssColor(tone.default);
+  const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
+  const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+  return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
 }
 
 /** The factory of a space on the page: an empty span of its class. */
@@ -449,7 +515,12 @@ function pageTextFactory(component) {
   if (element !== undefined) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
-  lines.push(`  el.textContent = ${text.name};`, "  return el;", "}");
+  if (component.look.wrap === "elide-start") {
+    // A text cut at its start runs left to right in a run of its own inside the box that runs right to left, so the box cuts the start
+    // of the text and keeps its order; the whole text is the title (F1987-6.7).
+    lines.push(`  el.title = ${text.name};`, `  const run = doc.createElement("bdi");`, `  run.dir = "ltr";`, `  run.textContent = ${text.name};`, "  el.append(run);");
+  } else lines.push(`  el.textContent = ${text.name};`);
+  lines.push("  return el;", "}");
   return lines.join("\n");
 }
 
@@ -466,7 +537,8 @@ function pageDeclarations(component, look) {
   if (look.weight !== undefined) out.push(`font-weight:${isStep(look.weight) ? `var(--${look.weight})` : look.weight}`);
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
-  if (look.wrap === "ellipsis") out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
+  if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
+  if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
   out.push(...pageStructure(look));
   return out;
 }
@@ -520,6 +592,7 @@ function pageColor(component, value) {
 function pageRules(component) {
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
+  if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
@@ -636,6 +709,7 @@ function goText(component, look, weight = undefined) {
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
+  if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   if (look.size !== undefined) chain += `.FontSize(${goLength(look.size)})`;
@@ -676,6 +750,7 @@ function goParams(params) {
 function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
+  if (component.parts.kind === "dot") return goDot(component);
   return goTextMethod(component);
 }
 
@@ -727,6 +802,28 @@ function goRow(component) {
     `	${chain}`,
     "}",
   ].join("\n");
+}
+
+/**
+ * The draw method of a dot on the Shell of mygo: a box of its diameter with half of it as its radius, filled by its tone, a token or a
+ * color parameter; it returns the box, so a caller places it (F1987-6.8).
+ */
+function goDot(component) {
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const params = goParams([["c", "*ui.Context"], ...(tone === undefined ? [] : [[tone.name, "string"]]), ...colors.map((name) => [name, "ui.Color"])]);
+  const lines = [
+    `// ${component.name} draws ${component.summary}${toneWords(component)}, and returns it.`,
+    `func (s *Shell) ${component.name}(${params}) ui.Element {`,
+  ];
+  if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
+  else {
+    lines.push(`\tfill := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
+    lines.push("\t}");
+  }
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)", "}");
+  return lines.join("\n");
 }
 
 /** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
@@ -876,6 +973,7 @@ function rustLook(component, look, indent) {
   const calls = [];
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
+  if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
   const size = rustLength(look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
   if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(`text-${look.scale}-at-base`)}))`);
@@ -919,6 +1017,7 @@ const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
+  if (component.parts.kind === "dot") return rustDot(component);
   return rustTextComponent(component);
 }
 
@@ -1024,6 +1123,47 @@ function rustRow(component) {
     "    }",
     "}",
   ].join("\n");
+}
+
+/**
+ * The component of a dot in gpuikit: a struct that keeps the value of its tone and the frame look, and renders a div of its diameter,
+ * rounded in full, that a match on the tone fills, or its token or color parameter (F1987-6.8).
+ */
+function rustDot(component) {
+  const type = rustType(component.name);
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
+    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", "look"]];
+  const values = fields.map(([, , , value]) => value);
+  // rustfmt keeps a struct literal of at most 18 columns on one line.
+  const literal = `Self { ${values.join(", ")} }`;
+  const body = literal.length <= 18 ? [`        ${literal}`] : ["        Self {", ...values.map((value) => `            ${value},`), "        }"];
+  const lines = [
+    `/// ${type} is ${component.summary}${toneWords(component)}.`,
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(fields.map(([name, , arg]) => `${name}: ${arg}`)),
+    ...body,
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+  ];
+  if (tone === undefined) lines.push(`        let fill = ${rustColor(component, component.look.fill)};`);
+  else {
+    lines.push(`        let fill = match self.${tone.name}.as_ref() {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
+    lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
+  }
+  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`,
+    "        div().flex_none().size(diameter).rounded_full().bg(fill)", "    }", "}");
+  return lines.join("\n");
 }
 
 /** The component of a space: a unit struct that renders a div that grows. */

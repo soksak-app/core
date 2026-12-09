@@ -198,6 +198,11 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__spacer{flex:1 1 auto}
 /* generated:end statusSpacer */
+/* generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.status-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--edge)}
+.status-dot[data-state="work"]{background:var(--rail)}
+.status-dot[data-state="wait"]{background:var(--warn)}
+/* generated:end statusDot */
 /* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap}
 /* generated:end statusText */
@@ -318,7 +323,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* Card head */
 .chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;
   border-bottom:var(--bw) solid var(--line)}
-.chrome__dot{flex:none;width:var(--card-head-dot);height:var(--card-head-dot);border-radius:var(--card-head-dot-radius);background:var(--rail)}
+/* generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
+/* generated:end cardHeadDot */
 /* The tab list scrolls horizontally when it overflows. Tabs are not removed or shrunk. The header height is
    32px, so a scrollbar would be thicker than the tabs and is not shown. */
 .chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;
@@ -775,6 +782,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__foot-text{font-size:var(--text-caption);color:var(--muted)}
 /* generated:end noticeFootText */
+/* generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
+.notice-center__dot[data-kind="error"]{background:var(--no)}
+/* generated:end noticeUnreadDot */
 .notice-center__foot button { border: 0; background: none; color: var(--rail); font: inherit; white-space: nowrap; cursor: pointer; padding: 0; }
 /* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
 .notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);

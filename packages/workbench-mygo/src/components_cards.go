@@ -438,3 +438,14 @@ func glideStrip(state *ui.ScrollState, to float32) {
 func groupNameLabel(label ui.Element, padX, start float32, name string) {
 	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeadDot draws the accent dot at the start of a card head, and returns it.
+func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
+	fill := s.palette.Rail
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end cardHeadDot
