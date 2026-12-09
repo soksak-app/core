@@ -36,7 +36,7 @@ export function debugCard(name) {
     '<header class="set-card__head">' +
       `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
     '</header>' +
-    '<div class="dbg-card__pane">' +
+    '<div data-part="pane">' +
       '<div class="dbg-card__actions"></div>' +
       '<div data-part="progress" hidden></div>' +
       '<div class="dbg-card__list"></div>' +
@@ -57,6 +57,9 @@ export function debugCard(name) {
       '</div>' +
     '</div>';
   debugHeadElement(el.querySelector(".set-card__head")).prepend(debugTitleElement(document, { text: name }));
+  const pane = el.querySelector('[data-part="pane"]');
+  pane.removeAttribute("data-part");
+  debugPaneElement(pane);
   debugActionsElement(el.querySelector(".dbg-card__actions"));
   // The progress of a save of the logs folder is the generated debugProgress; its bar and its text are drawn while a save runs.
   const progress = el.querySelector('[data-part="progress"]');
@@ -207,6 +210,13 @@ export function debugProgressTextElement(doc, { text } = {}) {
   return el;
 }
 // generated:end debugProgressText
+// generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and scrolls them and returns root. */
+export function debugPaneElement(root) {
+  root.className = "dbg-card__pane";
+  return root;
+}
+// generated:end debugPane
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons and returns root. */

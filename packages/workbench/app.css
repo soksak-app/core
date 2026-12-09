@@ -648,8 +648,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
 /* generated:end debugCaption */
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
-.dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
-.dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 /* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__bar{display:flex;align-items:center;gap:var(--dbg-bar-gap);position:sticky;top:0;z-index:1;min-height:var(--dbg-row-h);padding:var(--u-2) 0 var(--u-8) 0;width:var(--fill);background:var(--card)}
@@ -677,6 +675,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__progress-text{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugProgressText */
+/* generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__pane{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;padding:var(--dbg-pane-pad-top) var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom) var(--dbg-pane-pad-x);overflow:auto}
+/* generated:end debugPane */
 /* generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__choice{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
 /* generated:end debugChoiceRow */

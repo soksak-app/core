@@ -109,3 +109,17 @@ test("a progress bar of grow takes the free width of its row on every host", () 
   assert.match(writerOf("gpuikit")(bar(true)), /\.w_full\(\)\n\s*\.flex_1\(\)\n\s*\.min_w_0\(\)/);
   assert.throws(() => bar(1), /the look grow of a progress bar is not true/);
 });
+
+// The head of a column of scroll draws before its items: the page and mygo scroll it with them, and gpuikit, which has no sticky
+// position, holds it above the scrolling box in the top and side padding of the column (F1987-35.10).
+test("a column of scroll draws its head before its items, above the scrolling box in gpuikit", () => {
+  const pane = (head) => readOne({ name: "samplePane", family: "debug", summary: "a sample pane", element: null, role: null,
+    params: [{ name: "head", kind: "children" }, { name: "children", kind: "children" }, { name: "position", kind: "scroll" }],
+    parts: { kind: "row", children: "children", head }, look: { direction: "column", grow: true, scroll: true, padding: ["u-8", "u-4"] },
+    states: [], behaviors: [], targets: { page: { class: "sample-pane" } } });
+  assert.match(writerOf("mygo")(pane("head")), /\.Children\(func\(\) \{\n\t\thead\(\)\n\t\tchildren\(\)\n\t\}\)/);
+  const rust = writerOf("gpuikit")(pane("head")).replace(/\s+/g, "");
+  assert.match(rust, /\.when\(!empty,\|pane\|\{pane\.child\(div\(\)\.flex\(\)\.flex_col\(\)\.pt\([^)]*\)\)\.pr\([^)]*\)\)\.pl\([^)]*\)\)\.children\(self\.head\),?\)\}\)/);
+  assert.match(rust, /\.when\(empty,\|items\|\{?items\.pt\(/);
+  assert.throws(() => pane("children"), /its head children is no other children parameter/);
+});

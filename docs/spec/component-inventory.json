@@ -11221,7 +11221,7 @@
       "name": "debugPane",
       "family": "debug",
       "summary": "scrolling pane of the card that holds the caption, actions and the list, file, state or timeline view",
-      "spec": null,
+      "spec": "debugPane",
       "design": [],
       "page": [
         {
@@ -11229,24 +11229,20 @@
           "symbol": ".dbg-card__pane"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__pane > :first-child"
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugPaneElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugScroll"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugBody"
+          "symbol": "debugPane"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_pane"
+          "symbol": "DebugPane"
         }
       ]
     },

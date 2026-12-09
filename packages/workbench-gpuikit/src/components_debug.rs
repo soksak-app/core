@@ -7,11 +7,7 @@ use std::{rc::Rc, sync::Arc};
 use gpui_kit::{
     App, ElementId, Hsla, Image, ImageFormat, ImageSource, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Window,
-    base::{Dialog, Scrollbar},
-    div, img,
-    prelude::FluentBuilder,
-    px,
+    Styled, Window, base::Dialog, div, img, prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -145,9 +141,8 @@ pub fn debug_head(
         .child(close)
 }
 
-/// debug_pane draws the pane of the card: the bar of a shown file or of the timeline, which stays at the top of the pane, and the body,
-/// which scrolls below it with the scrollbar of gpui_base. The pane is padded by dbg-pane-pad-x at each side, dbg-pane-pad-top above
-/// and dbg-pane-pad-bottom below. When tail holds, the pane shows the end of its body in this frame.
+/// debug_pane composes the pane of the debug card: the generated DebugPane of the scroll position, whose head is the bar of the shown
+/// file or of the timeline, when there is one, above the body that scrolls, and which keeps its end in view while tail is set.
 pub fn debug_pane(
     style: &DebugStyle,
     scroll: &ScrollHandle,
@@ -158,41 +153,11 @@ pub fn debug_pane(
     if tail {
         scroll.scroll_to_bottom();
     }
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_h(px(0.))
-        .pt(style.pane_top)
-        .when_some(bar, |pane, bar| {
-            pane.child(div().px(style.pane_pad_x).child(bar))
-        })
-        .child(
-            div()
-                .relative()
-                .w_full()
-                .flex_grow(1.)
-                .min_h(px(0.))
-                .child(
-                    div()
-                        .id("debug-pane")
-                        .size_full()
-                        .overflow_y_scroll()
-                        .track_scroll(scroll)
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .w_full()
-                                .px(style.pane_pad_x)
-                                .pb(style.pane_bottom)
-                                .child(body),
-                        ),
-                )
-                .child(Scrollbar::vertical(scroll)),
-        )
+    let pane = DebugPane::new(scroll, style.look.unframed()).child(body);
+    match bar {
+        Some(bar) => pane.head(bar),
+        None => pane,
+    }
 }
 
 // generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
@@ -1298,6 +1263,97 @@ impl RenderOnce for DebugProgressText {
 }
 
 // generated:end debugProgressText
+// generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugPane is the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and
+/// scrolls them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugPane {
+    position: gpui_kit::ScrollHandle,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    head: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugPane {
+    /// new returns the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and scrolls them.
+    pub fn new(position: &gpui_kit::ScrollHandle, look: FrameLook) -> Self {
+        Self {
+            position: position.clone(),
+            look: look.unframed(),
+            children: Vec::new(),
+            head: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// head adds part as the next part of the head of the row.
+    pub fn head(mut self, part: impl IntoElement) -> Self {
+        self.head.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugPane {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugPane {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let empty = self.head.is_empty();
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .when(!empty, |pane| {
+                pane.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .pt(self.look.length("dbg-pane-pad-top"))
+                        .pr(self.look.length("dbg-pane-pad-x"))
+                        .pl(self.look.length("dbg-pane-pad-x"))
+                        .children(self.head),
+                )
+            })
+            .child(
+                div()
+                    .relative()
+                    .flex_grow(1.)
+                    .min_h_0()
+                    .child(
+                        div()
+                            .id("debugPane")
+                            .size_full()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.position)
+                            .flex()
+                            .flex_col()
+                            .when(empty, |items| {
+                                items.pt(self.look.length("dbg-pane-pad-top"))
+                            })
+                            .pr(self.look.length("dbg-pane-pad-x"))
+                            .pb(self.look.length("dbg-pane-pad-bottom"))
+                            .pl(self.look.length("dbg-pane-pad-x"))
+                            .children(self.children),
+                    )
+                    .child(gpui_kit::base::Scrollbar::vertical(&self.position)),
+            )
+    }
+}
+
+// generated:end debugPane
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 

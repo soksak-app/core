@@ -688,6 +688,50 @@
       }
     },
     {
+      "name": "debugPane",
+      "family": "debug",
+      "summary": "the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and scrolls them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "head",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "position",
+          "kind": "scroll"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "head": "head"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "scroll": true,
+        "padding": [
+          "dbg-pane-pad-top",
+          "dbg-pane-pad-x",
+          "dbg-pane-pad-bottom",
+          "dbg-pane-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__pane"
+        }
+      }
+    },
+    {
       "name": "debugTimelineRow",
       "family": "debug",
       "summary": "a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons",

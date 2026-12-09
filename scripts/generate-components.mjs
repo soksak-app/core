@@ -991,7 +991,14 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll", "head"]);
+      // The head of a column of scroll is a children parameter drawn before its items: the page and mygo scroll it with them, where a
+      // sticky row of it stays at the top, and gpuikit, which has no sticky position, holds it above the scrolling box in the padding of
+      // the column (F1987-35.10).
+      if (component.parts.head !== undefined) {
+        if (params.get(component.parts.head)?.kind !== "children" || component.parts.head === component.parts.children) refuse(name, `its head ${component.parts.head} is no other children parameter`);
+        if (component.look?.scroll !== true || !paramsOf(component, "scroll").length || !bare) refuse(name, "a head needs a bare column of a scroll parameter");
+      }
       // A row holds a children parameter, or a list of nested parts whose slots draw each children parameter (F1987-18.00).
       const list = rowChildren(component);
       if (list === undefined && params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -7907,7 +7914,9 @@ function goRow(component) {
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
   const basisBox = "ui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0)";
-  const items = list === undefined ? children
+  // The head of a column of scroll draws before its items, in the box that scrolls (F1987-35.10).
+  const head = component.parts.head;
+  const items = list === undefined ? (head === undefined ? children : `func() {\n\t\t${head}()\n\t\t${children}()\n\t}`)
     : look.wrap?.basis !== undefined ? `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n${list.flatMap((child) => (child.kind === "slot"
       ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
       : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
@@ -10615,7 +10624,9 @@ function rustRow(component) {
     || (component.element !== null && param.into?.includes("title")))) || param.kind === "item"
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
   const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
-  const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
+  // The head of a column of scroll is a slot of its own, which the render holds above the scrolling box (F1987-35.10).
+  const slots = list === undefined ? (component.parts.head === undefined ? [] : [rustSnake(component.parts.head)])
+    : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
@@ -10911,6 +10922,7 @@ function rustRow(component) {
       ...rustLayer(look, rustOuter(outer, bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
         ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
           .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
+        : bare && scrolls.length > 0 && component.parts.head !== undefined ? rustHeadPane(component, box, calls, scrolls[0])
         : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
           ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
           `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
@@ -11034,6 +11046,46 @@ function rustPlace(look, length) {
   if (sides.y !== null && !zero(place.y)) outer.push(`.${pad[sides.y]}(${length(place.y)})`);
   if (sides.x !== null && !zero(place.x)) outer.push(`.${pad[sides.x]}(${length(place.x)})`);
   return { own: [], outer };
+}
+
+/**
+ * The render of a column of scroll of a head in gpuikit, which has no sticky position (F1987-35.10): a column in the box of the row that
+ * holds the head in the top and the side padding of the column while it has parts, and below it the box that scrolls the items in the
+ * rest of the padding, the top padding too while the head is empty, with the bar of gpui_base over it.
+ */
+function rustHeadPane(component, box, calls, scroll) {
+  const head = rustSnake(component.parts.head);
+  const top = calls.find((call) => call.startsWith(".pt("));
+  const sides = calls.filter((call) => call.startsWith(".pl(") || call.startsWith(".pr("));
+  const scrolled = calls.flatMap((call) => (call === top ? [`.when(empty, |items| items${call})`] : call.startsWith(".children(") ? [] : [call]));
+  return [
+    `        let empty = self.${head}.is_empty();`,
+    "        div()",
+    "            .flex()",
+    "            .flex_col()",
+    ...box.map((call) => `            ${call}`),
+    "            .when(!empty, |pane| {",
+    "                pane.child(",
+    "                    div()",
+    "                        .flex()",
+    "                        .flex_col()",
+    ...[top, ...sides].filter(Boolean).map((call) => `                        ${call}`),
+    `                        .children(self.${head}),`,
+    "                )",
+    "            })",
+    "            .child(",
+    "                div()",
+    "                    .relative()",
+    "                    .flex_grow(1.)",
+    "                    .min_h_0()",
+    "                    .child(",
+    "                        div()",
+    ...scrolled.map((call) => `                            ${call}`),
+    "                            .children(self.children),",
+    "                    )",
+    `                    .child(gpui_kit::base::Scrollbar::vertical(&self.${scroll})),`,
+    "            )",
+  ];
 }
 
 /**

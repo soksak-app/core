@@ -30,20 +30,6 @@ func (s *Shell) debugCard(c *ui.Context, name, label string, parts func()) {
 
 // generated:end debugCard
 
-// drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
-func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
-	pane := ui.Scroll(c).Grow(1).FillWidth()
-	if view.Scroll != nil {
-		pane = pane.TrackScroll(view.Scroll)
-	}
-	pane.Children(children)
-}
-
-// drawDebugBody draws the padded column of the scroll area.
-func (s *Shell) drawDebugBody(c *ui.Context, st DebugStyle, children func()) {
-	ui.Column(c).FillWidth().Padding(st.PaneTop, st.PanePadX, st.PaneBottom, st.PanePadX).Children(children)
-}
-
 // generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 // debugCaption draws the caption that describes the list of the diagnostic files, showing text in the color muted. It is no element.
@@ -262,6 +248,18 @@ func (s *Shell) debugProgressText(c *ui.Context, text string) {
 }
 
 // generated:end debugProgressText
+// generated:begin debugPane by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugPane draws the pane of the debug card under its head: the parts of the shown view in one column that takes the room of the card and
+// scrolls them: a row of no element name, and children draws its items.
+func (s *Shell) debugPane(c *ui.Context, head, children func(), position *ui.ScrollState) {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(float32(s.options.Declared.ChromeNumber("dbg-pane-pad-top", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("dbg-pane-pad-x", "px"))).Children(func() {
+		head()
+		children()
+	})
+}
+
+// generated:end debugPane
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
