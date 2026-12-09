@@ -54,6 +54,21 @@ test("a hook of another checkout runs the hook of the checkout that it acts in, 
   assert.equal(readFileSync(marker, "utf8"), "pre-commit\ncommit-msg\n");
 });
 
+test("the commit-msg hook refuses a subject line over 60 characters before it runs pnpm", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  const subject = "feat(scripts): Judge a subject that runs past the limit (#F2107)";
+  assert.equal(subject.length, 64);
+  const message = join(holder, "message");
+  writeFileSync(message, `# comment line\n${subject}\n\nBody.\n`);
+  const done = spawnSync("sh", [join(ROOT, ".githooks", "commit-msg"), message], { cwd: repository, encoding: "utf8" });
+  assert.notEqual(done.status, 0, "commit-msg passes a 64 character subject");
+  assert.ok((done.stderr ?? "").includes(`subject line is 64 characters, above 60: ${subject}`),
+    `commit-msg names the length, but answered ${JSON.stringify(done.stderr ?? done.stdout)}`);
+});
+
 test("no git hook runs at a push, so a push starts no check and no build", () => {
   assert.equal(existsSync(join(ROOT, ".githooks", "pre-push")), false, "a pre-push hook runs checks at a push (docs/spec/installation.md#release-checks)");
 });
