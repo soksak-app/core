@@ -271,3 +271,116 @@ mod regions {
         close_document(document).expect("the region was not closed");
     }
 }
+
+mod state {
+    use serde_json::json;
+
+    use super::super::{DocumentState, failed_state};
+
+    /// The state of a region follows the navigation events of its WebView2, counted by navigation id.
+    // contract: platform.windows.document.state-follows-the-navigation-events
+    #[test]
+    fn the_state_of_a_region_follows_the_navigation_events() {
+        let mut state = DocumentState::new();
+        let first = state.json();
+        assert_eq!(first["navigations"], json!(0));
+        assert_eq!(first["loading"], json!(false));
+        assert_eq!(first["error"], json!(null));
+        assert_eq!(first["scroll"], json!({"x": 0, "y": 0}));
+        assert_eq!(first["link"], json!(""));
+
+        assert!(state.started(7));
+        let loading = state.json();
+        assert_eq!(loading["navigations"], json!(1));
+        assert_eq!(loading["loading"], json!(true));
+        assert_eq!(loading["progress"], json!(0.1));
+        assert!(!state.started(7), "a redirect started a navigation");
+        assert_eq!(state.json()["navigations"], json!(1));
+        state.content_loading();
+        assert_eq!(state.json()["progress"], json!(0.5));
+        state.source("https://example.com/");
+        state.titled("Example");
+        assert!(state.completed(7, None));
+        let done = state.json();
+        assert_eq!(done["loading"], json!(false));
+        assert_eq!(done["progress"], json!(1.0));
+        assert_eq!(done["url"], json!("https://example.com/"));
+        assert_eq!(done["title"], json!("Example"));
+        assert_eq!(done["error"], json!(null));
+
+        assert!(state.started(8));
+        assert!(state.started(9));
+        assert!(
+            !state.completed(8, Some(14)),
+            "the completion of an earlier navigation changed the state"
+        );
+        assert_eq!(state.json()["loading"], json!(true));
+        assert_eq!(state.json()["navigations"], json!(3));
+        assert!(state.completed(9, Some(13)));
+        let failed = state.json();
+        assert_eq!(failed["loading"], json!(false));
+        assert_eq!(
+            failed["error"],
+            json!("navigation failed: web error status 13")
+        );
+        assert!(state.started(10));
+        assert_eq!(state.json()["error"], json!(null), "a start kept the error");
+    }
+
+    /// The host keeps the history of a region from its history events, as the back-forward list of a web view moves.
+    // contract: platform.windows.document.history-is-kept-by-the-host
+    #[test]
+    fn the_host_keeps_the_history_of_a_region() {
+        let mut state = DocumentState::new();
+        assert_eq!(state.json()["history"], json!({"entries": [], "index": -1}));
+        let entries = |state: &DocumentState| state.json()["history"].clone();
+        state.history("https://a/", "A", false, false);
+        state.history("https://b/", "B", true, false);
+        state.history("https://c/", "C", true, false);
+        assert_eq!(
+            entries(&state),
+            json!({"entries": [{"url": "https://a/", "title": "A"}, {"url": "https://b/", "title": "B"},
+                {"url": "https://c/", "title": "C"}], "index": 2})
+        );
+        assert_eq!(state.json()["canGoBack"], json!(true));
+        state.history("https://b/", "B", true, true);
+        assert_eq!(
+            entries(&state)["index"],
+            json!(1),
+            "a step back did not move back"
+        );
+        assert_eq!(state.json()["canGoForward"], json!(true));
+        state.history("https://c/", "C", true, false);
+        assert_eq!(
+            entries(&state)["index"],
+            json!(2),
+            "a step forward did not move forward"
+        );
+        state.history("https://c/", "C", true, false);
+        assert_eq!(
+            entries(&state)["index"],
+            json!(2),
+            "the current address moved"
+        );
+        state.history("https://b/", "B", true, true);
+        state.history("https://d/", "D", true, false);
+        assert_eq!(
+            entries(&state),
+            json!({"entries": [{"url": "https://a/", "title": "A"}, {"url": "https://b/", "title": "B"},
+                {"url": "https://d/", "title": "D"}], "index": 2}),
+            "a new address kept the entries after the current one"
+        );
+        state.titled("D2");
+        assert_eq!(entries(&state)["entries"][2]["title"], json!("D2"));
+    }
+
+    /// The state of a failed creation has the shape of a state, an empty history and its error.
+    #[test]
+    fn the_state_of_a_failed_creation_has_an_empty_history_and_its_error() {
+        let state: serde_json::Value =
+            serde_json::from_str(&failed_state("no runtime")).expect("the state is JSON");
+        assert_eq!(state["history"], json!({"entries": [], "index": -1}));
+        assert_eq!(state["error"], json!("no runtime"));
+        assert_eq!(state["navigations"], json!(0));
+    }
+}
