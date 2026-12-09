@@ -63,7 +63,7 @@ pub struct SettingsPane {
     pub border: Pixels,
     /// The line height of the text, a share of its size (line-height).
     pub line_height: f32,
-    /// The text sizes at the size setting: set-text, set-text-sm, set-text-help.
+    /// The text sizes, chrome metrics: set-text, set-text-sm, set-text-help.
     pub text: Pixels,
     pub text_sm: Pixels,
     pub text_help: Pixels,
@@ -101,7 +101,7 @@ pub struct SettingsPane {
     pub back_pad_y: Pixels,
     pub back_gap: Pixels,
     pub back_space: Pixels,
-    /// The title size and the extra small text size at the size setting (set-head-title, set-text-xs).
+    /// The title size and the extra small text size, chrome metrics (set-head-title, set-text-xs).
     pub head_title: Pixels,
     pub text_xs: Pixels,
     /// The space under the page in the pane (set-pane-pad-b).
@@ -113,7 +113,7 @@ pub struct SettingsPane {
     pub toast_h: Pixels,
     pub toast_pad_l: Pixels,
     pub toast_pad_r: Pixels,
-    /// The key line: its gaps, the corner of a key box and the key text size at the size setting (set-keys-gap-x, set-keys-gap-y,
+    /// The key line: its gaps, the corner of a key box and the key text size (set-keys-gap-x, set-keys-gap-y,
     /// set-r-in, set-text-kbd).
     pub keys_gap_x: Pixels,
     pub keys_gap_y: Pixels,
@@ -141,8 +141,9 @@ impl SettingsPane {
     pub fn declared(theme: &str, mode: &str, size: f32) -> Result<Self, String> {
         let declared = declarations();
         let palette = Palette::declared(theme, mode)?;
+        // A text at the base size follows the size setting, and a chrome metric is the same length at every size
+        // ([rendering](../../../docs/spec/text-size.md#rendering)).
         let scale = size / declared.number("text-base");
-        let text = |name: &str| declared.length(name) * scale;
         Ok(Self {
             control_w: declared.length("set-control-w"),
             row_h: declared.length("set-row-h"),
@@ -164,9 +165,9 @@ impl SettingsPane {
             section_indent: declared.length("set-grp-indent"),
             border: px(f32::from(palette.bw)),
             line_height: declared.number("line-height"),
-            text: text("set-text"),
-            text_sm: text("set-text-sm"),
-            text_help: text("set-text-help"),
+            text: declared.length("set-text"),
+            text_sm: declared.length("set-text-sm"),
+            text_help: declared.length("set-text-help"),
             pane_bottom: declared.length("set-pane-pad-b"),
             foot_h: declared.length("set-foot-h"),
             foot_pad_x: declared.length("u-8"),
@@ -176,7 +177,7 @@ impl SettingsPane {
             keys_gap_x: declared.length("set-keys-gap-x"),
             keys_gap_y: declared.length("set-keys-gap-y"),
             kbd_r: declared.length("set-r-in"),
-            text_kbd: text("set-text-kbd"),
+            text_kbd: declared.length("set-text-kbd"),
             line2: palette.line2.into(),
             bg4: palette.bg4.into(),
             pane_top: declared.length("u-8"),
@@ -187,8 +188,8 @@ impl SettingsPane {
             back_pad_y: declared.length("set-back-pad-y"),
             back_gap: declared.length("set-back-gap"),
             back_space: declared.length("set-back-space"),
-            head_title: text("set-head-title"),
-            text_xs: text("set-text-xs"),
+            head_title: declared.length("set-head-title"),
+            text_xs: declared.length("set-text-xs"),
             menu_w: declared.length("set-menu-w"),
             menu_gap: declared.length("set-menu-gap"),
             menu_pad_y: declared.length("set-menu-pad-y"),
