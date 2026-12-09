@@ -10,12 +10,12 @@
 
 - `core.settings.open`은 프로젝트 탭 옆에 설정 탭을 연다. 열린 탭이 있으면 그 탭을 앞으로 가져온다. 탭에는 칩 `⚙ 설정`과 닫기 컨트롤이 있다. 칩의 ⚙는 제목줄 ⚙와 같은 크기와 굵기의 설정 icon이다. 크롬 버튼(요소 `core.chrome.settings`), 앱 메뉴 항목 설정…, `cmd+,`가 이 명령을 실행한다.
 - 프로젝트 창마다 설정 탭이 하나 있다. 탭은 `projectTabs`의 모든 위치에서 프로젝트 탭 뒤에 놓인다. 탭의 범위는 창의 프로젝트다. 창이 프로젝트 홈을 보이면 선택된 프로젝트가 없으며, 페이지 머리에 범위 컨트롤이 없다([페이지 머리](#페이지-머리)).
-- 칩의 닫기 컨트롤(요소 `core.settings-tab.close`)은 `core.settings.close`를 실행한다. 이 명령은 탭을 닫고 창의 작업 화면을 앞으로 가져온다. 이 컨트롤은 디자인의 `.tchip-x`다: 한 변이 `title-bar-chip-x`이고 모서리가 `set-r-in`인 정사각형으로, 칩 바로 뒤에 간격 없이 서고 묶음 끝 앞에 `title-bar-chip-x-end`를 두며, `set-menu-icon` 크기의 아이콘 `settings-close`를 `fg3`로 그린다. pointer가 위에 있는 동안 `line2`로 채우고 아이콘은 `fg`가 된다.
+- 칩의 닫기 컨트롤(요소 `core.settings-tab.close`)은 `core.settings.close`를 실행한다. 이 명령은 탭을 닫고 창의 작업 화면을 앞으로 가져온다. 이 컨트롤은 디자인의 `.tchip-x`다: 한 변이 `size-control`과 `u-2` 두 번의 아이콘 상자이고 모서리가 `set-r-in`인 정사각형으로, 칩 바로 뒤에 간격 없이 서고 묶음 끝 앞에 `u-1`을 두며, `set-menu-icon` 크기의 아이콘 `settings-close`를 `fg3`로 그린다. pointer가 위에 있는 동안 `line2`로 채우고 아이콘은 `fg`가 된다.
 - 칩은 설정 탭이 앞에 있을 때 아이콘과 글자를 fg token으로 그리고, 탭이 다른 화면 뒤에 있을 때 fg2 token으로 그린다. 디자인의 `.tgroup.on .tchip`과 `.tchip`이 그렇게 그린다(docs/design/settings-projects-plugins.html).
 - 설정 탭이 앞에 있는 동안 창의 표면은 그려지지 않는다. 표면은 숨겨진 탭이 세션을 유지하듯 세션을 유지한다.
 - 설정 탭이 열린 동안 프로젝트 탭을 누르면 작업 화면이 앞으로 오고 설정 탭은 열린 채 뒤에 남는다. `core.projects.browse`와 `core.home.show`도 같은 방식으로 project home을 앞으로 가져온다. 그때 칩은 디자인 `.tchip`의 비활성 모양을 보인다. 글자와 ⚙는 `fg2`, 테두리는 투명하다. 칩을 누르면(`core.settings.open`) 탭이 다시 앞으로 오고, 칩은 활성 모양을 보인다. 글자와 ⚙는 `fg`, 그룹 표면은 `bg4`, 테두리는 `line2`다.
 - 제목줄은 앞에 있는 화면의 도구만 보여 준다. 작업 화면은 사이드바 토글 네 개, 구분선, ⚙ 버튼을 보여 준다. 프로젝트 홈은 ⚙ 버튼을 보여 준다. 앞에 있는 설정 탭은 도구를 보여 주지 않는다. ⚙ 버튼은 `core.settings.open`을 실행하므로 화면마다 설정 입구가 하나다.
-- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `u-8`, status bar 위에 선다. 위아래에 `closed-hint-pad-y`, 글자 앞에 `closed-hint-pad-start`, 버튼 뒤에 `closed-hint-pad-end`를 두고, 테두리 `line2`, 반지름 `closed-hint-radius`, 바탕 `bg2`, 그림자 `closed-hint-shadow-y`, `closed-hint-shadow-blur`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `u-4` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
+- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `u-8`, status bar 위에 선다. 위아래에 `u-4`, 글자 앞에 `u-8`, 버튼 뒤에 `u-6`을 두고, 테두리 `line2`, 반지름 `r-1`, 바탕 `bg2`, 그림자 `u-4`, `u-12`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `u-4` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
 - 설정 탭은 자기 드래그와 자기 사각형이 없다. 내용은 메인 창의 내용이다.
 
 ## 메뉴

@@ -10,7 +10,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::FrameLook,
+    components::{FrameLook, part_focus, part_focus_handle},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -172,23 +172,27 @@ impl StatusButton {
 }
 
 impl RenderOnce for StatusButton {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = part_focus_handle(id.clone(), true, window, cx);
+        let ring = part_focus(&self.look);
         let fg = self.look.palette.fg;
         let button = div()
-            .id(ElementId::Name(
-                format!("{}/{}", self.name, self.label).into(),
-            ))
+            .id(id)
+            .track_focus(&focus)
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
             .line_height(self.look.line(declarations().length("statusbar-text")))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
+            .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
             .role("button")
             .text(self.label)
             .disabled(self.press.is_none());

@@ -34,6 +34,7 @@
 - 어떤 layout이나 placement도 이 zoom subtree 안 요소의 rectangle을 읽지 않는다. 첫 줄 높이는 배율에서 나오고, 네이티브 배치는 슬롯을 읽는다. WebKit 7624 이전은 그런 요소의 rectangle을 zoom으로 나누어 보고하고 WebKit 7624 이후는 zoom을 적용해 보고하므로, subtree 안을 읽으면 지원하는 macOS 버전 사이에서 값이 달라진다.
 - 그려진 sidebar가 쥔 section의 view는 frame 배율을 읽는다. section은 어느 card에도 속하지 않기 때문이다. sidebar를 떠난 section은 view의 마지막 배율을 유지한다.
 - 열린 dialog 표면의 view는, 보이는 [모달](plugins.ko.md#presentations)을 포함해 frame 배율을 읽는다. dialog는 창을 덮고 어느 card에도 속하지 않기 때문이다.
+- 제목줄, card 머리, sidebar가 여는 메뉴 층인 picker는 frame 배율을 읽는다. picker는 chrome이고 어느 card에도 속하지 않기 때문이다. picker의 길이와 글자는 모두 scale 단계에 frame 배율을 곱한 값이고, 그 값은 case `docs/spec/cases/picker-lengths.json`이 준다. page는 각 값에 층이 자기 요소에 지닌 `--frame-text`를 곱하고 층을 zoom하지 않는다. 배치가 층의 rectangle을 읽고, [menu 모달](native-modals.ko.md)이 그 요소의 사본을 그리기 때문이다.
 - 현재 plane 밖에서 retained tab으로 처음 mount되는 view는 현재 frame 배율에 저장된 owning card 배율을 곱한 값으로 시작한다. 이미 mount된 채 plane 밖에 있는 view는 마지막 배율을 유지하고, 현재 plane에 들어오면 live card 배율을 따른다.
 - 터미널 카드는 글꼴 크기를 13포인트에 실제 배율을 곱한 값으로 정한다. 사이드카는 그 크기로 칸 크기와 열, 행을 다시 계산한다.
 - 브라우저 문서 영역은 페이지 확대를 실제 배율로 정한다. 호스트는 영역을 배치하거나 표면 배율이 바뀔 때도 그 배율을 유지한다.

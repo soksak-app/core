@@ -74,7 +74,13 @@ look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme toke
 - `columns`는 row의 항목을 각각 한 track에 놓는다. track은 `fr`(너비 0까지 늘고 준다), `auto`(내용에 맞춘다), 또는 폭 단계 `w-`이다. page는 grid로 쓴다. mygo는 `ColumnTracks`를 가진 `ui.Grid`로 쓴다. gpuikit의 grid는 같은 폭의 열만 가지므로, gpuikit은 flex row 안에 track마다 칸 하나를 쓴다. reader는 `columns`를 `direction`과 함께 거부한다.
 - row의 `border`는 `{sides, color, style?}`이다. `sides`는 `top`, `right`, `bottom`, `left` 중 일부이다. `color`는 color parameter나 theme token이다. `style`은 `dashed`이고, 없으면 실선이다. 선의 폭은 theme의 `bw`이다. row의 `radius`는 radius 단계 `r-`이다.
 - 글과 row의 `width`, `minWidth`, `maxWidth`는 폭 단계 `w-`이다. reader는 size parameter를 가진 row의 `width`를 거부한다.
-- 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`과 그 level을 binder element의 facts에 기록한다. 문단은 mygo와 gpuikit에서 글이다.
+- 글의 role `heading`은 1에서 6까지의 `level`이 필요하고, role `paragraph`는 문단이다. 둘 다 `page.tag`를 받지 않는다. page는 `h<level>`과 `p`로 그린다. mygo는 `RoleHeading`과 그 level을 기록한다. gpuikit은 role `heading`과 그 level을 binder element의 facts에 기록한다. mygo는 문단을 `RoleParagraph`로, gpuikit은 role `paragraph`로 기록하고, page는 `p`에서 role `paragraph`를 읽는다. 문단의 의미는 접근성 tree의 몫이다. page는 그것을 DOM에, mygo는 system의 접근성 tree에 가지고, window snapshot은 이름이 등록된 element에서만 그것을 보인다. gpuikit에는 system의 접근성 tree가 없으므로 binder tree가 role의 유일한 자리이다. writer는 element name이 있는 문단에 `Bound`로 role `paragraph`를 주고, snapshot item이 그것을 보인다. element name이 없는 문단은 gpuikit에서 `Bound`를 갖지 않으므로 그 role을 보이는 관측값이 없고, page와 mygo는 그것을 각자의 접근성 tree에 가진다.
+
+- flag의 state(`checked`, `expanded`, `disabled`, `active`, `highlighted`)는 같은 이름의 flag parameter가 켜진 동안 자기 `color`와 `weight`를 그린다. reader는 그 flag가 없는 state와 어떤 state도 읽지 않는 flag를 거부한다. `expanded`와 `disabled`는 button part가 필요하고, `checked`는 role `radio`가 필요하다. page는 요소에 `aria-checked`, `aria-expanded`, `disabled`, `data-active`, `data-highlighted`를 표시하고 그 표시로 state를 그린다. mygo는 누르는 요소에 `Checked`, `Expanded`, `Disabled`를 표시한다. gpuikit은 flag가 켜진 동안 state를 그리고, `checked`와 `expanded`를 binder element의 facts에 기록한다. 꺼진 button은 누름을 실행하지 않고 `disabled`를 기록한다.
+
+- button part의 state, 즉 hover나 flag의 state는 look 위에 각각 theme 색인 `background`와 `border`를 그릴 수 있다. look 자체는 둘 다 받지 않고, 글 part도 받지 않는다. border를 그리는 state가 있는 part는 모든 state에서 `bw` 너비의 투명한 선을 유지해서, state가 주위를 움직이지 않는다. page는 state의 rule에 `background`와 `border-color`를 쓰고 look에 `border:var(--bw) solid transparent`를 쓴다. mygo는 두 색을 처음에 투명한 변수 `background`와 `edge`에 두고, state와 hover가 그것을 정하며, 누르는 요소가 hover 뒤에 `Background`와 `Border`로 그린다. gpuikit은 hover와 각 flag의 `when` 안에서 `bg`와 `border_color`를 그리고, 선은 `border`와 `border_color(transparent())`로 그린다.
+
+- press part와 look `focusWithin: true`인 row는 부품의 focus 하나를 그린다. `docs/spec/cases/part-focus.json`이 설정 칸의 focus와 같은 값으로 그것을 적는다: 상자 둘레의 `bw` 너비 `rail` 선과 그 밖의 `set-focus-ring` 너비 `acc-soft` ring이다. press part는 키가 focus한 동안, row는 항목이 focus를 가진 동안 그것을 그리고, element name이 없는 row는 focus를 받지 않는다. page는 `:focus-visible`과 `:focus-within`으로 그리며, 선과 ring을 합한 너비의 shadow 위에 outline을 그린다. mygo는 누르는 요소(`FocusVisible`)와 row(`FocusWithin`)에 shell의 `partFocus`를 부르고, 이것은 system의 ring을 끄고 두 선을 부품의 radius로 그린다. gpuikit은 부품의 id로 window의 focus handle(`part_focus_handle`)을 두고, div가 그것을 track하고 `Bound`가 기록하며, press part에는 `focus_visible`로 `part_focus`의 shadow를 그린다. row는 자기 handle이 항목의 focus를 가진 동안 그리고 자기 focus를 가진 동안은 그리지 않는다. gpuikit에서는 row를 누르면 row가 focus를 받지만 page에서는 어떤 요소도 받지 않기 때문이다. 꺼진 press part는 키가 멈추는 자리가 아니다.
 
 coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
 
@@ -84,6 +90,7 @@ target은 그리는 engine이다. core에는 셋이 있다: page(Wails v3, Tauri
 
 - design token을 CSS custom property로 내보내고, host가 실행 중에 view의 theme token 경로(F1867)로 각 view의 root에 값을 넣는다. component가 읽는 shape와 metric token도 함께 넣는다.
 - 각 component를 custom element로 쓰고, 그 attribute, property, event의 TypeScript 선언을 함께 쓴다. 그래서 모든 framework가 같은 element를 쓴다.
+  `@soksak/plugin-api/ui-elements`가 각 component의 element `sok-<name>`을 정의한다. 이 element는 kit의 stylesheet 하나를 adopt한 open shadow root에 page factory의 모양을 그린다. plugin의 CSS는 component의 모양을 바꾸지 않으므로 component는 모든 host에서 같게 보인다. plugin이 바꿀 수 있는 것은 shadow 경계를 넘는 테마 token, 곧 CSS custom property뿐이다.
 - element가 type을 실을 수 없는 framework에만 얇은 wrapper를 같은 spec에서 쓴다. 예를 들면 React의 props와 event type이다.
 
 plugin이 그리는 sidebar section은 plugin binding을 쓰고, core가 그리는 sidebar 틀은 core target이다. clubhouse plugin의 view가 그리는 묶음 `room`은 plugin target만 갖는다.

@@ -4,10 +4,11 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 
 import { fillPicker } from "../picker-layer.js";
+import { scaleOf } from "../scale.js";
 
 // In the title and the items of a grouped list (the space app), the x of the icon column equals the x of the name (docs/spec/example-model.md).
-// jsdom does not compute var(), so the test reads the declarations of app.css and the chrome metrics of workbench.json, which the page sets on
-// the root, and computes the x of the column itself.
+// jsdom does not compute var(), so the test reads the declarations of app.css, the chrome metrics of workbench.json and the steps of the
+// scale at the text size 13 and the radius 10, which the page sets on the root, and computes the x of the column itself.
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
 
@@ -35,13 +36,23 @@ function px(value, vars, depth) {
       throw new Error(`undefined variable ${name} in ${value}`);
     });
   }
-  const expr = text.replace(/^calc\(/, "(").replace(/(\d+(?:\.\d+)?)px/g, "$1");
+  const expr = text.replace(/calc\(/g, "(").replace(/(\d+(?:\.\d+)?)px/g, "$1");
   if (!/^[\d\s+*().-]+$/.test(expr)) throw new Error(`cannot compute ${value}`);
   return Function(`return (${expr})`)();
 }
 
+/** The values of a box shorthand: the parts that a space outside every parenthesis separates. */
 function sides(value) {
-  return value.split(/\s+(?![^()]*\))/);
+  const out = [""];
+  let depth = 0;
+  for (const char of value.trim()) {
+    if (char === "(") depth += 1;
+    if (char === ")") depth -= 1;
+    if (/\s/.test(char) && depth === 0) {
+      if (out[out.length - 1] !== "") out.push("");
+    } else out[out.length - 1] += char;
+  }
+  return out;
 }
 
 function columns(depth) {
@@ -50,7 +61,8 @@ function columns(depth) {
   fillPicker(el, "스페이스 앱 2개", [{ heading: { id: "a", name: "카드 1", depth, map: "" },
     items: [{ key: "a:t1", name: "터미널", mark: ">", svg: "<path/>" }, { key: "a:t2", name: "없는 플러그인", mark: "?", svg: "" }] }],
   () => {});
-  const vars = new Map([...Object.entries(chrome).map(([name, value]) => [`--${name}`, value]),
+  const steps = Object.entries(scaleOf({ size: 13, radius: 10 })).map(([name, value]) => [`--${name}`, `${value}px`]);
+  const vars = new Map([...Object.entries(chrome).map(([name, value]) => [`--${name}`, value]), ...steps,
     ...[...declarations(".picker"), ...declarations(".picker--grouped")].filter(([k]) => k.startsWith("--"))]);
   const x = (node, rule, iconRule, override) => {
     const own = declarations(rule);

@@ -62,22 +62,56 @@ type picker struct {
 	keyedItem *int
 }
 
-// pickerMetrics are the chrome metrics of the layer.
+// pickerMetrics are the lengths of the layer, the texts of its question, its headings and its items, and the opacity of its shadow and
+// the stroke of its maps.
 type pickerMetrics struct {
 	anchorGap, minW, maxW, maxH, outerPad, pad, icon, iconH, gap, itemPadY, headTop, headX, headBottom, noteGap, shadowY, shadowBlur, shadowAlpha float32
 	indent, groupedMaxW, groupedMaxH, groupedMargin, groupedIcon, groupTop, groupBottom, groupStroke                                              float32
+	caption, control                                                                                                                              float32
+}
+
+// pickerSteps names the step of the scale of each length of the layer by its name in the case docs/spec/cases/picker-lengths.json, and
+// pickerHeights the chrome metric of each height limit, which stays a metric until the scale has height roles.
+var (
+	pickerSteps = map[string]string{"minW": "w-picker-min", "maxW": "w-picker", "groupedMaxW": "w-picker-grouped", "groupedMargin": "u-12",
+		"anchorGap": "u-3", "outerPad": "u-2", "shadowY": "u-6", "shadowBlur": "u-16", "headTop": "u-2", "headX": "u-4", "headBottom": "u-3",
+		"gap": "u-4", "groupTop": "u-3", "groupBottom": "u-2", "pad": "u-4", "indent": "u-6", "icon": "size-lead", "iconH": "size-lead",
+		"groupedIcon": "u-12", "itemPadY": "u-3", "noteGap": "u-4"}
+	pickerHeights = map[string]string{"maxH": "picker-max-h", "groupedMaxH": "picker-grouped-max-h"}
+)
+
+// pickerLengths returns the lengths and the texts of the layer by their names in the case docs/spec/cases/picker-lengths.json at the
+// text size size, the radius radius and the frame factor frame: the picker is chrome in no card, so each is its step of the scale, its
+// chrome metric or the size setting times the chrome ratio of its text, times the frame factor (docs/spec/text-size.md#rendering).
+func pickerLengths(declared *Declarations, size, radius, frame float64) map[string]float32 {
+	steps := declared.Scale.Steps(size, radius)
+	out := map[string]float32{}
+	for name, step := range pickerSteps {
+		value, ok := steps[step]
+		if !ok {
+			panic(fmt.Sprintf("the scale has no step %s of the picker length %s", step, name))
+		}
+		out[name] = float32(value * frame)
+	}
+	for name, metric := range pickerHeights {
+		out[name] = float32(declared.ChromeNumber(metric, "px") * frame)
+	}
+	base := declared.ChromeNumber("text-base", "")
+	out["caption"] = float32(size * declared.ChromeNumber("text-caption-at-base", "") / base * frame)
+	out["control"] = float32(size * declared.ChromeNumber("text-control-at-base", "") / base * frame)
+	return out
 }
 
 func (s *Shell) readPickerMetrics() pickerMetrics {
-	metric := func(name string) float32 {
-		return float32(s.options.Declared.ChromeNumber("picker-"+name, "px"))
-	}
-	return pickerMetrics{anchorGap: metric("anchor-gap"), minW: metric("min-w"), maxW: metric("max-w"), maxH: metric("max-h"), outerPad: metric("outer-pad"), pad: metric("pad"),
-		icon: metric("icon"), iconH: metric("icon-h"), gap: metric("gap"), itemPadY: metric("item-pad-y"), headTop: metric("head-pad-top"),
-		headX: metric("head-pad-x"), headBottom: metric("head-pad-bottom"), noteGap: metric("item-note-gap"), shadowY: metric("shadow-y"),
-		shadowBlur: metric("shadow-blur"), shadowAlpha: metric("shadow-alpha"), indent: metric("indent"), groupedMaxW: metric("grouped-max-w"),
-		groupedMaxH: metric("grouped-max-h"), groupedMargin: metric("grouped-margin"), groupedIcon: metric("grouped-icon"),
-		groupTop: metric("group-pad-top"), groupBottom: metric("group-pad-bottom"), groupStroke: metric("group-stroke")}
+	declared := s.options.Declared
+	l := pickerLengths(declared, s.settings.Value("size").(float64), s.settings.Value("radius").(float64), s.text.Frame())
+	return pickerMetrics{anchorGap: l["anchorGap"], minW: l["minW"], maxW: l["maxW"], maxH: l["maxH"], outerPad: l["outerPad"], pad: l["pad"],
+		icon: l["icon"], iconH: l["iconH"], gap: l["gap"], itemPadY: l["itemPadY"], headTop: l["headTop"], headX: l["headX"],
+		headBottom: l["headBottom"], noteGap: l["noteGap"], shadowY: l["shadowY"], shadowBlur: l["shadowBlur"],
+		shadowAlpha: float32(declared.ChromeNumber("picker-shadow-alpha", "")), indent: l["indent"], groupedMaxW: l["groupedMaxW"],
+		groupedMaxH: l["groupedMaxH"], groupedMargin: l["groupedMargin"], groupedIcon: l["groupedIcon"], groupTop: l["groupTop"],
+		groupBottom: l["groupBottom"], groupStroke: float32(declared.ChromeNumber("picker-group-stroke", "")), caption: l["caption"],
+		control: l["control"]}
 }
 
 // anchored records element as the anchor key of this frame.

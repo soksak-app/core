@@ -702,7 +702,8 @@ fn the_space_apps_list_the_tabs_of_the_space_by_card_and_their_pick_moves_fullsc
         3,
         "a map for each card"
     );
-    let indent = f64::from(f32::from(declarations().length("picker-indent")));
+    // The indent of a level is the step u-6 of the scale at the frame factor 1; a space step is the same at every text size.
+    let indent = f64::from(declarations().scale_steps(13., 10.)["u-6"]);
     let columns = &picker["columns"]["groups"];
     assert_eq!(
         columns[0]["icon"].as_f64().map(|icon| icon - indent),

@@ -378,9 +378,10 @@ impl RenderOnce for SettingsChip {
             .flex()
             .items_center()
             .flex_none()
-            .h(look.length("title-bar-chip-h"))
-            .px(look.length("title-bar-chip-pad"))
-            .gap(look.length("title-bar-chip-gap"))
+            // A line of the base text with u-1 above and below it (heightOf of scale.js).
+            .h(look.step("line-base") + look.step("u-1") * 2.)
+            .px(look.step("u-6"))
+            .gap(look.step("u-3"))
             .rounded(look.radius_small())
             .border(p.bw)
             .border_color(transparent())
@@ -398,7 +399,8 @@ impl RenderOnce for SettingsChip {
             window,
             cx,
         );
-        let side = look.length("title-bar-chip-x");
+        // The icon box of size-control with u-2 on each side (iconBoxOf of scale.js).
+        let side = look.step("size-control") + look.step("u-2") * 2.;
         let closing = div()
             .id(ElementId::Name(close_name.clone()))
             .flex()
@@ -406,7 +408,7 @@ impl RenderOnce for SettingsChip {
             .justify_center()
             .flex_none()
             .size(side)
-            .mr(look.length("title-bar-chip-x-end"))
+            .mr(look.step("u-1"))
             .aria_label(self.close_label.clone())
             .rounded(look.length("set-r-in"))
             .when(hover, |closing| closing.bg(p.line2))
@@ -487,9 +489,9 @@ impl RenderOnce for BarAdd {
             .items_center()
             .flex_none()
             .h(high)
-            .px(look.length("bar-tab-add-pad"))
+            .px(look.step("u-4"))
             .rounded(look.radius_small())
-            .text_size(look.length("bar-tab-add-text"))
+            .text_size(look.step("size-title"))
             .text_color(p.muted)
             .hover(move |style| {
                 style.bg(mix(
@@ -544,15 +546,15 @@ impl RenderOnce for Brand {
         let brand = div()
             .id(ElementId::Name(self.name.clone()))
             .flex_none()
-            .mr(look.length("brand-gap"))
+            .mr(look.step("u-1"))
             .on_click(pressed(self.press.clone()))
             .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
         bound(self.binder, self.name, brand, "", self.press)
     }
 }
 
-/// ToolSeparator is the separator of the tools of the title bar: one point wide, title-bar-sep-h high in line2, with
-/// title-bar-sep-mx on both sides.
+/// ToolSeparator is the separator of the tools of the title bar: one point wide, the step u-8 high in line2, with u-2 on both
+/// sides.
 #[derive(IntoElement)]
 pub struct ToolSeparator {
     look: FrameLook,
@@ -570,8 +572,8 @@ impl RenderOnce for ToolSeparator {
         div()
             .flex_none()
             .w(px(look.frame))
-            .h(look.length("title-bar-sep-h"))
-            .mx(look.length("title-bar-sep-mx"))
+            .h(look.step("u-8"))
+            .mx(look.step("u-2"))
             .bg(look.palette.line2)
     }
 }
@@ -646,8 +648,8 @@ impl RenderOnce for ChromeBar {
             .w(self.width)
             .h(chrome_height(&look))
             .pl(d.length("u-6") + self.controls_width)
-            .pr(d.length("title-bar-pad-r"))
-            .gap(d.length("title-bar-gap"))
+            .pr(d.length("u-4"))
+            .gap(d.length("u-6"))
             .bg(p.card)
             .border_b(p.bw)
             .border_color(p.edge)
@@ -834,7 +836,7 @@ impl RenderOnce for ChromeTools {
             .flex()
             .items_center()
             .flex_none()
-            .gap(self.look.length("title-bar-tools-gap"))
+            .gap(self.look.step("u-1"))
             .children(self.children)
     }
 }

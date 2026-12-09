@@ -17,8 +17,11 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
 
@@ -28,6 +31,9 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const stepNames = (scale) => new Set(scale === undefined ? [] : Object.keys(scaleOf({ size: 13, radius: 10 }, scale)));
 /** The steps of the scale of the workbench, which the writers tell from the chrome metrics. */
 const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).scale);
+// The one focus of a part (docs/spec/cases/part-focus.json): the theme tokens of its edge and its ring, the width of the edge and the
+// chrome length of the ring, which a focused press part and a row of the look focusWithin draw.
+const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
@@ -46,9 +52,10 @@ export const specFile = (family) => `${SPEC_DIR}/${family}.json`;
 /**
  * The families of the components, the families of docs/spec/component-inventory.json, and the file of each family that each writer
  * fills: the page factories (page) and rules (css), the draw methods of mygo and the components of gpuikit. A new family adds its row
- * here and its spec file. The plugin kit of @soksak/plugin-api is no writer of its own: scripts/generate-view-ui.mjs copies the page files
+ * here and its spec file. The plugin kit of @soksak/plugin-api copies the page files: scripts/generate-view-ui.mjs copies the page files
  * of the family controls into ui-shapes.js (components-form.js, byte for byte) and ui-style.js (the kit rules of settings.css), and this
- * script writes them after the blocks, so a view draws the controls that core draws.
+ * script writes them after the blocks, so a view draws the controls that core draws. The plugin target writes the custom element of each
+ * component of controls and room into ui-elements.js and ui-elements.d.ts, which draw those copied factories.
  */
 const workbench = (page, css, go, rust) => Object.freeze({
   page: `packages/workbench/${page}`,
@@ -115,12 +122,29 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+// A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+  ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
-const STATES = Object.freeze(["hover", "checked"]);
+const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted"]);
+
+// The states of a flag: each draws its look while the flag parameter of its name is set. page is how the page marks the element by the
+// flag and the selector of that mark, mygo the mark of the pressed element, and button whether the state needs a button part. checked
+// and expanded are heard as aria-checked and aria-expanded, disabled is a button that takes no press, and active and highlighted are an
+// item that the person sees chosen or under the keys.
+const FLAG_STATES = Object.freeze({
+  checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: ".Checked(checked)", button: true },
+  expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: ".Expanded(expanded)", button: true },
+  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: ".Disabled(disabled)", button: true },
+  active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: "", button: false },
+  highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: "", button: false },
+});
+
+/** The states of a component that a flag sets, in the order of the spec. */
+const flagStates = (component) => component.states.filter((state) => Object.hasOwn(FLAG_STATES, state.state));
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4).
 // image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8).
@@ -352,6 +376,9 @@ export function readSpec(spec, declaration) {
         color("the look borderTop", value.borderTop.color);
       }
       if (value.text !== undefined) look("the look text", value.text);
+      // The focus of a row is that of its element, so a row of no element name takes none.
+      if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
+      if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -370,7 +397,14 @@ export function readSpec(spec, declaration) {
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
-      look(`the state ${state.state}`, state.look);
+      // A state draws a background and a border color over the look of a button part, which the look itself does not take.
+      const { background, border, ...rest } = state.look;
+      look(`the state ${state.state}`, rest);
+      if (background !== undefined) color(`the state ${state.state} background`, background);
+      if (border !== undefined) color(`the state ${state.state} border`, border);
+      if ((background !== undefined || border !== undefined) && kind !== "button") {
+        refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
+      }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
     const pressed = component.role === "button" || component.role === "radio";
@@ -379,9 +413,17 @@ export function readSpec(spec, declaration) {
     const checked = component.states.some((state) => state.state === "checked");
     if (component.role === "radio" && !checked) refuse(name, "a radio needs the state checked");
     if (checked && component.role !== "radio") refuse(name, "the state checked needs the role radio");
-    if (checked && params.get("checked")?.kind !== "flag") refuse(name, "the state checked needs the flag parameter checked");
+    for (const state of flagStates(component)) {
+      if (params.get(state.state)?.kind !== "flag") refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
+      if (FLAG_STATES[state.state].button && kind !== "button") refuse(name, `the state ${state.state} needs a button part`);
+      for (const key of Object.keys(state.look)) {
+        if (!["color", "weight", "background", "border"].includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
+      }
+    }
     for (const param of paramsOf(component, "flag")) {
-      if (param.name !== "checked" || !checked) refuse(name, `the flag parameter ${param.name} is read by no state`);
+      if (!component.states.some((state) => state.state === param.name && Object.hasOwn(FLAG_STATES, state.state))) {
+        refuse(name, `the flag parameter ${param.name} is read by no state`);
+      }
     }
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
@@ -508,7 +550,8 @@ function pageTextFactory(component) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   ];
   if (tag === "button") lines.push(`  el.type = "button";`);
-  if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`, `  el.setAttribute("aria-checked", String(checked));`);
+  if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`);
+  for (const state of flagStates(component)) lines.push(`  ${FLAG_STATES[state.state].mark(state.state)}`);
   if (element !== undefined) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
@@ -622,18 +665,28 @@ function pageRules(component) {
     }
     // A row of the frame zooms by the frame text factor while the root holds it.
     const frame = look.frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
-    return [`${selector}{${out.join(";")}}`, ...frame].join("\n");
+    const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)] : [];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus].join("\n");
   }
   return pageTextRules(component);
 }
+
+/**
+ * The rule of the focus of a part at selector: the edge as the outline around the box, which the page draws over the ring, a shadow as
+ * wide as the edge and the ring together, as the focus of a settings slider draws them.
+ */
+const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
+  + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
 
 /** The rules of a text or a button on the page. */
 function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
-  // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer.
-  if (component.parts.kind === "button") declarations.push("border:0", "background:none", "padding:0");
+  // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
+  // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  const edged = component.states.some((state) => state.look.border !== undefined);
+  if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", "padding:0");
   const color = pageColor(component, component.look.color);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
@@ -644,9 +697,13 @@ function pageTextRules(component) {
     if (stateColor !== null) stateDeclarations.push(`color:${stateColor}`);
     if (state.look.weight !== undefined) stateDeclarations.push(`font-weight:${isStep(state.look.weight) ? `var(--${state.look.weight})` : state.look.weight}`);
     if (state.look.underline === true) stateDeclarations.push("text-decoration:underline");
-    const stateSelector = state.state === "checked" ? `${selector}[aria-checked="true"]` : `${selector}:${state.state}`;
+    if (state.look.background !== undefined) stateDeclarations.push(`background:${pageColor(component, state.look.background)}`);
+    if (state.look.border !== undefined) stateDeclarations.push(`border-color:${pageColor(component, state.look.border)}`);
+    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}` : `${selector}:${state.state}`;
     rules.push(`${stateSelector}{${stateDeclarations.join(";")}}`);
   }
+  // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
+  if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
 }
 
@@ -777,6 +834,9 @@ function goRow(component) {
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
+  const focused = look.focusWithin === true;
+  if (focused) chain = `row := ${chain}\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   chain += `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
@@ -836,7 +896,7 @@ function goTextMethod(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "mygo");
   const hover = component.states.find((state) => state.state === "hover");
-  const checked = component.states.find((state) => state.state === "checked");
+  const flagged = flagStates(component);
   const exposed = element === undefined ? "It is no element."
     : element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
       : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
@@ -845,33 +905,39 @@ function goTextMethod(component) {
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
   ];
-  // A checked radio draws the color and the weight of the state checked: the label reads them from the variables color and weight.
+  // A state of a flag draws its color and its weight while its flag is set: the label reads them from the variables color and weight,
+  // which hold the look and take the look of each state whose flag is set, in the order of the spec.
   let colorValue = goColor(component, look.color);
   let weightValue;
-  if (checked !== undefined) {
+  const colorParam = component.params.some((item) => item.name === look.color && item.kind === "color");
+  const colorVariable = colorParam ? look.color : "color";
+  const declared = [];
+  const bases = [];
+  if (flagged.some((state) => state.look.color !== undefined)) {
+    if (!colorParam) declared.push(colorVariable), bases.push(colorValue);
+    colorValue = colorVariable;
+  }
+  if (flagged.some((state) => state.look.weight !== undefined)) {
+    declared.push("weight");
+    bases.push(look.weight === undefined ? 's.weight("weight-regular")' : goWeight(look.weight));
+    weightValue = "weight";
+  }
+  // The background and the border of the states start transparent, and the pressed element draws them after the hover sets its own.
+  const filled = component.states.some((state) => state.look.background !== undefined);
+  const edged = component.states.some((state) => state.look.border !== undefined);
+  if (filled) declared.push("background"), bases.push("ui.Color{}");
+  if (edged) declared.push("edge"), bases.push("ui.Color{}");
+  if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
+  for (const state of flagged) {
     const names = [];
     const values = [];
-    const declared = [];
-    const bases = [];
-    if (checked.look.color !== undefined) {
-      const param = component.params.some((item) => item.name === look.color && item.kind === "color");
-      const variable = param ? look.color : "color";
-      if (!param) declared.push(variable), bases.push(colorValue);
-      names.push(variable);
-      values.push(goColor(component, checked.look.color));
-      colorValue = variable;
-    }
-    if (checked.look.weight !== undefined) {
-      declared.push("weight");
-      bases.push(look.weight === undefined ? 's.weight("weight-regular")' : goWeight(look.weight));
-      names.push("weight");
-      values.push(goWeight(checked.look.weight));
-      weightValue = "weight";
-    }
-    if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
-    lines.push("\tif checked {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+    if (state.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, state.look.color));
+    if (state.look.weight !== undefined) names.push("weight"), values.push(goWeight(state.look.weight));
+    if (state.look.background !== undefined) names.push("background"), values.push(goColor(component, state.look.background));
+    if (state.look.border !== undefined) names.push("edge"), values.push(goColor(component, state.look.border));
+    lines.push(`\tif ${state.state} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
@@ -880,15 +946,24 @@ function goTextMethod(component) {
     if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
-    const marked = component.role === "radio" ? ".Checked(checked)" : "";
+    const marked = flagged.map((state) => FLAG_STATES[state.state].mygo).join("");
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
+    // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
+    lines.push("\ts.partFocus(button, button.FocusVisible(), 0)");
+    const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
+    const boxLine = box.length > 0 ? [`\tbutton${box.join("")}`] : [];
     if (hover === undefined) {
-      lines.push(`\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+      lines.push(...boxLine, `\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
     } else {
       lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)} (${hover.design}).`));
       lines.push("\thovered := button.Hovered()");
-      if (hover.look.color !== undefined) lines.push("\tif hovered {", `\t\t${look.color} = ${goColor(component, hover.look.color)}`, "\t}");
-      lines.push("\tbutton.Children(func() {");
+      const names = [];
+      const values = [];
+      if (hover.look.color !== undefined) names.push(look.color), values.push(goColor(component, hover.look.color));
+      if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
+      if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
+      if (names.length > 0) lines.push("\tif hovered {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+      lines.push(...boxLine, "\tbutton.Children(func() {");
       if (hover.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
       else lines.push(`\t\t${textLine("c")}`);
       lines.push("\t})");
@@ -1028,7 +1103,9 @@ function rustRow(component) {
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, "look",
     "children: Vec::new()"];
-  const calls = [".flex()"];
+  // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
+  const focused = look.focusWithin === true;
+  const calls = [...(focused ? [`.id(ElementId::Name(self.${element}.clone()))`, ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
@@ -1049,6 +1126,9 @@ function rustRow(component) {
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
   if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
+  // focus to the row in gpuikit and to no element on the page.
+  if (focused) calls.push(".when(within, |row| row.shadow(part_focus(&self.look)))");
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
@@ -1093,7 +1173,9 @@ function rustRow(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    ...(focused ? [`        let focus = part_focus_handle(ElementId::Name(self.${element}.clone()), false, window, cx);`,
+      "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
@@ -1188,7 +1270,8 @@ function rustTextComponent(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
-  const checked = component.states.find((state) => state.state === "checked");
+  const flagged = flagStates(component);
+  const disabled = flagged.some((state) => state.state === "disabled");
   // A text of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === undefined;
   const named = element?.optional === true;
@@ -1241,52 +1324,255 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
-  lines.push("}", "", `impl RenderOnce for ${type} {`, "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  lines.push("}", "", `impl RenderOnce for ${type} {`,
+    press ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  // A press part keeps a focus handle of the window under its id, so the keys stop at it, and draws the focus of a part while they focus
+  // it; a disabled part is no stop of the keys, as the page and mygo pass over a disabled button.
+  if (press) {
+    const id = `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
+    const one = `        let id = ElementId::Name(${id});`;
+    lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
+      `        let focus = part_focus_handle(id.clone(), ${disabled ? "!self.disabled" : "true"}, window, cx);`,
+      "        let ring = part_focus(&self.look);");
+  }
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
+  // The hover takes its background and its border into its closure as values.
+  if (hover?.look.background !== undefined) lines.push(`        let hover_background = ${rustColor(component, hover.look.background)};`);
+  if (hover?.look.border !== undefined) lines.push(`        let hover_border = ${rustColor(component, hover.look.border)};`);
   const local = press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
-  if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
+  if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   lines.push(...rustLook(component, look, "            "));
+  // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  if (component.states.some((state) => state.look.border !== undefined)) lines.push("            .border(self.look.palette.bw)", "            .border_color(transparent())");
   if (hover !== undefined) {
-    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : [])];
+    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
+      ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
     lines.push(`            .hover(move |style| style${style.join("")})`);
   }
-  // A checked radio draws the color and the weight of the state checked over its look.
-  if (checked !== undefined) {
+  // A state of a flag draws its color and its weight over the look while its flag is set.
+  for (const state of flagged) {
     const calls = [];
-    if (checked.look.color !== undefined) calls.push(`.text_color(${rustColor(component, checked.look.color)})`);
-    if (checked.look.weight !== undefined) {
-      calls.push(isStep(checked.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(checked.look.weight)}))` : `.font_weight(FontWeight(${checked.look.weight}.))`);
+    if (state.look.color !== undefined) calls.push(`.text_color(${rustColor(component, state.look.color)})`);
+    if (state.look.background !== undefined) calls.push(`.bg(${rustColor(component, state.look.background)})`);
+    if (state.look.border !== undefined) calls.push(`.border_color(${rustColor(component, state.look.border)})`);
+    if (state.look.weight !== undefined) {
+      calls.push(isStep(state.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(state.look.weight)}))` : `.font_weight(FontWeight(${state.look.weight}.))`);
     }
     // The formatter keeps the chain on one line within 100 columns and breaks it into one call per line beyond.
     const one = `                ${local}${calls.join("")}`;
     const body = one.length <= 100 ? [one] : [`                ${local}`, ...calls.map((call) => `                    ${call}`)];
-    lines.push(`            .when(self.checked, |${local}| {`, ...body, "            })");
+    lines.push(`            .when(self.${state.state}, |${local}| {`, ...body, "            })");
   }
-  if (press) {
+  if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
+  // A disabled button takes no press, as the page and mygo give a disabled button none.
+  if (press && disabled) {
+    // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
+    lines.push("            .when_some(", "                self.press.clone().filter(|_| !self.disabled),",
+      "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )");
+  } else if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
   }
   lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (named) {
-    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
-      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []), `                .text(self.${text.name})`,
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...(press ? ["                .focus(&focus)"] : []),
+      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []),
+      ...(component.role === "paragraph" ? ['                .role("paragraph")'] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else if (!bare) {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
-    // A paragraph is a text of the element tree, which records no role for it.
-    if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
+    if (press) lines.push("            .focus(&focus)");
+    if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
     if (component.role === "radio") lines.push("            .checked(self.checked)");
+    if (component.states.some((state) => state.state === "expanded")) lines.push("            .expanded(self.expanded)");
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
-      lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
+      if (disabled) {
+        lines.push("            .disabled(self.disabled || self.press.is_none());", "        match self.press {", "            Some(press) if !self.disabled => bound.on_press(press),",
+          "            _ => bound,", "        }");
+      } else {
+        lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
+      }
     } else {
       lines.push("        bound");
     }
   }
   lines.push("    }", "}");
+  return lines.join("\n");
+}
+
+// ---- plugin --------------------------------------------------------------------------------------------------------------------------
+
+// The families that a plugin draws, each with the module of packages/plugin-api/ui-elements.js that holds its page factories: ui-shapes.js
+// copies components-form.js and ui-room.js copies components-room.js (scripts/generate-view-ui.mjs).
+const PLUGIN_SHAPES = Object.freeze({ controls: "shapes", room: "room" });
+/** The file of the plugin binding of a family, or null for a family that only core draws. */
+const pluginFile = (name) => (family) => (Object.hasOwn(PLUGIN_SHAPES, family) ? `packages/plugin-api/${name}` : null);
+const kebab = (name) => name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+/** The name of the custom element of a component: sok- and the kebab name of the component. */
+const elementTag = (component) => `sok-${kebab(component.name)}`;
+const elementType = (component) => `Sok${rustType(component.name)}`;
+const pressed = (component) => component.parts.kind === "button" && component.behaviors.includes("press");
+
+/** The tsc of the dependencies of packages/soksak under root, the TypeScript that the repository builds with. */
+export function typescriptCompiler(root = ROOT) {
+  const tscPackage = createRequire(join(root, "packages/soksak/package.json")).resolve("typescript/package.json");
+  return join(tscPackage, "..", JSON.parse(readFileSync(tscPackage, "utf8")).bin.tsc);
+}
+
+/**
+ * The names of the members of an interface of a declaration file of TypeScript and of the interfaces that it extends, through every
+ * declaration of each: a member is a line of the body at one indent that starts with its name, after readonly, get or set.
+ */
+export function interfaceMembers(text, name) {
+  const interfaces = new Map();
+  for (const [, own, bases = "", body] of text.matchAll(/^interface (\w+)(?:<[^>{]*>)? (?:extends ([^{]+) )?\{\n([\s\S]*?)^\}/gm)) {
+    const entry = interfaces.get(own) ?? { bases: [], members: [] };
+    entry.bases.push(...bases.replace(/<[^<>]*>/g, "").split(",").map((base) => base.trim()).filter((base) => base !== ""));
+    for (const line of body.split("\n")) {
+      const member = /^ {4}(?:readonly )?(?:get |set )?([A-Za-z_$][\w$]*)\??\s*[(<:]/.exec(line);
+      if (member !== null) entry.members.push(member[1]);
+    }
+    interfaces.set(own, entry);
+  }
+  if (!interfaces.has(name)) throw new Error(`the declarations declare no interface ${name}`);
+  const members = new Set();
+  const seen = new Set();
+  const visit = (each) => {
+    if (seen.has(each) || !interfaces.has(each)) return;
+    seen.add(each);
+    for (const member of interfaces.get(each).members) members.add(member);
+    for (const base of interfaces.get(each).bases) visit(base);
+  };
+  visit(name);
+  return members;
+}
+
+/** The text of lib.dom.d.ts, as the tsc of the repository lists it for the library DOM. */
+function domLibrary(root) {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-dom-library-"));
+  try {
+    writeFileSync(join(folder, "empty.ts"), "export {};\n");
+    const listed = execFileSync(process.execPath, [typescriptCompiler(root), "--noEmit", "--lib", "DOM", "--listFilesOnly", "empty.ts"],
+      { cwd: folder, encoding: "utf8" });
+    const path = listed.split("\n").map((line) => line.trim()).find((line) => basename(line) === "lib.dom.d.ts");
+    if (path === undefined) throw new Error("the tsc of packages/soksak lists no lib.dom.d.ts for the library DOM");
+    return readFileSync(path, "utf8");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The members that every custom element of the binding has: the members of HTMLElement and of the interfaces that it extends (Element,
+ * Node, EventTarget and their mixins) in lib.dom.d.ts of the TypeScript of the repository, and the members of the base class that
+ * ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it. Read once,
+ * when a writer first needs it.
+ */
+const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "draw"]);
+let elementMembers = null;
+function everyElementHas(name) {
+  elementMembers ??= new Set([...interfaceMembers(domLibrary(ROOT), "HTMLElement"), ...ELEMENT_RUNTIME]);
+  return elementMembers.has(name);
+}
+
+/**
+ * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts and the flags.
+ * A size or a length is no attribute, since the element takes the size of its box. A color parameter is refused until the binding names
+ * how its attribute names a theme token.
+ */
+function pluginParams(component) {
+  const color = component.params.find((param) => param.kind === "color");
+  if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
+  const taken = component.params.find((param) => everyElementHas(param.name));
+  if (taken !== undefined) {
+    throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
+  }
+  return component.params.filter((param) => ["element", "text", "flag", "tone"].includes(param.kind));
+}
+
+/** The property of a parameter on the element: its getter and setter over the attribute of the same name. */
+function pluginProperty(param) {
+  const attr = JSON.stringify(kebab(param.name));
+  if (param.kind === "flag") {
+    return `  get ${param.name}() { return this.hasAttribute(${attr}); }\n  set ${param.name}(value) { this.toggleAttribute(${attr}, Boolean(value)); }`;
+  }
+  // An element name, a tone and an optional text are null without their attribute; a dot without its tone keeps its default fill.
+  if (param.kind === "element" || param.kind === "tone" || param.optional) {
+    return `  get ${param.name}() { return this.getAttribute(${attr}); }\n`
+      + `  set ${param.name}(value) { if (value === null) this.removeAttribute(${attr}); else this.setAttribute(${attr}, value); }`;
+  }
+  return `  get ${param.name}() { return this.getAttribute(${attr}) ?? ${JSON.stringify(param.default ?? "")}; }\n`
+    + `  set ${param.name}(value) { this.setAttribute(${attr}, value); }`;
+}
+
+/** The statements of the draw method of an element: the part of the page factory, with the press of a button. */
+function pluginDraw(component) {
+  const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
+  if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
+  if (component.parts.kind === "dot") {
+    const tone = toneOf(component);
+    return [`    return ${factory}(doc${tone === undefined ? "" : `, this.${tone.name}`});`];
+  }
+  if (component.parts.kind === "row") {
+    // A row holds the children of the element in its slot.
+    return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
+  }
+  const element = component.params.find((param) => param.name === component.element);
+  const text = component.params.find((param) => param.name === component.parts.text);
+  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map((param) => `this.${param.name}`);
+  const call = `${factory}(doc, ${args.join(", ")})`;
+  return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
+}
+
+/**
+ * The custom element of a component in ui-elements.js: a function of the base class of the file to the class of the element, which the
+ * file defines under the element name. The element draws its part with the page factory, so the plugin draws the shape of the page.
+ */
+function pluginElement(component) {
+  const params = pluginParams(component);
+  const list = (names) => `[${names.map((name) => JSON.stringify(name)).join(", ")}]`;
+  const required = params.filter((param) => param.kind === "element" && !param.optional);
+  return [
+    `/** <${elementTag(component)}>: ${component.summary}. */`,
+    `ELEMENTS.set(${JSON.stringify(elementTag(component))}, (Base) => class extends Base {`,
+    `  static observedAttributes = ${list(params.map((param) => kebab(param.name)))};`,
+    `  static required = ${list(required.map((param) => kebab(param.name)))};`,
+    ...params.map(pluginProperty),
+    "  draw(doc) {",
+    ...pluginDraw(component),
+    "  }",
+    "});",
+  ].join("\n");
+}
+
+/** The TypeScript declarations of the element of a component: its properties, its events and its entry of the tag names. */
+function pluginTypes(component) {
+  const type = elementType(component);
+  const tag = elementTag(component);
+  const typeOf = (param) => {
+    if (param.kind === "flag") return "boolean";
+    if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
+    return param.kind === "element" || param.optional ? "string | null" : "string";
+  };
+  const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
+    ...pluginParams(component).map((param) => `  ${param.name}: ${typeOf(param)};`)];
+  const events = pressed(component);
+  if (events) {
+    lines.push(
+      `  addEventListener<K extends keyof ${type}EventMap>(type: K, listener: (this: ${type}Element, event: ${type}EventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;`,
+      "  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;",
+    );
+  }
+  lines.push("}");
+  if (events) {
+    lines.push(`/** The events of <${tag}>: press, when the person presses it. */`, `export interface ${type}EventMap extends HTMLElementEventMap {`,
+      "  press: CustomEvent<null>;", "}");
+  }
+  lines.push("declare global {", "  interface HTMLElementTagNameMap {", `    ${JSON.stringify(tag)}: ${type}Element;`, "  }", "}");
   return lines.join("\n");
 }
 
@@ -1304,6 +1590,8 @@ export const TARGETS = Object.freeze([
   { target: "page", file: (family) => FAMILIES[family].css, comment: "css", write: pageRules },
   { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: goMethod },
   { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: rustComponent },
+  { target: "plugin", file: pluginFile("ui-elements.js"), comment: "js", write: pluginElement },
+  { target: "plugin", file: pluginFile("ui-elements.d.ts"), comment: "js", write: pluginTypes },
 ]);
 
 const BEGIN = "generated:begin";
