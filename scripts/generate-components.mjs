@@ -135,11 +135,11 @@ const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "activ
 // and expanded are heard as aria-checked and aria-expanded, disabled is a button that takes no press, and active and highlighted are an
 // item that the person sees chosen or under the keys.
 const FLAG_STATES = Object.freeze({
-  checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: ".Checked(checked)", button: true },
-  expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: ".Expanded(expanded)", button: true },
-  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: ".Disabled(disabled)", button: true },
-  active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: "", button: false },
-  highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: "", button: false },
+  checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: (flag) => `.Checked(${flag})`, button: true },
+  expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: (flag) => `.Expanded(${flag})`, button: true },
+  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true },
+  active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: () => "", button: false },
+  highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: () => "", button: false },
 });
 
 /** The flag parameter of a component that sets a state: the flag whose field state names it, else the flag of the name of the state. */
@@ -205,6 +205,9 @@ export function readSpec(spec, declaration) {
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
+      if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
+        refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
+      }
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
       if (param.kind === "tone") {
         // Each value of a tone names a theme token, and so does its default, which draws every other value.
@@ -405,6 +408,8 @@ export function readSpec(spec, declaration) {
     if (checked && component.role !== "radio") refuse(name, "the state checked needs the role radio");
     for (const state of flagStates(component)) {
       if (flagOf(component, state.state) === undefined) refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
+      const setters = paramsOf(component, "flag").filter((param) => (param.state ?? param.name) === state.state);
+      if (setters.length > 1) refuse(name, `the state ${state.state} has the two flag parameters ${setters.map((param) => param.name).join(" and ")}`);
       if (FLAG_STATES[state.state].button && kind !== "button") refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
         if (!["color", "weight", "background", "border"].includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
@@ -557,7 +562,7 @@ function pageTextFactory(component, kit = false) {
   );
   if (tag === "button") lines.push(`  el.type = "button";`);
   if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`);
-  for (const state of flagStates(component)) lines.push(`  ${FLAG_STATES[state.state].mark(state.state)}`);
+  for (const state of flagStates(component)) lines.push(`  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name)}`);
   if (element !== undefined && !kit) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
@@ -936,7 +941,7 @@ function goTextMethod(component) {
     if (state.look.weight !== undefined) names.push("weight"), values.push(goWeight(state.look.weight));
     if (state.look.background !== undefined) names.push("background"), values.push(goColor(component, state.look.background));
     if (state.look.border !== undefined) names.push("edge"), values.push(goColor(component, state.look.border));
-    lines.push(`\tif ${state.state} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+    lines.push(`\tif ${flagOf(component, state.state).name} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
@@ -947,7 +952,7 @@ function goTextMethod(component) {
     if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
-    const marked = flagged.map((state) => FLAG_STATES[state.state].mygo).join("");
+    const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
     lines.push("\ts.partFocus(button, button.FocusVisible(), 0)");
@@ -1263,6 +1268,8 @@ function rustTextComponent(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const flagged = flagStates(component);
   const disabled = flagged.some((state) => state.state === "disabled");
+  // The field of the flag that sets a state, by the name of the flag.
+  const flagName = (state) => flagOf(component, state).name;
   // A text of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === undefined;
   const named = element?.optional === true;
@@ -1323,7 +1330,7 @@ function rustTextComponent(component) {
     const id = `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
     const one = `        let id = ElementId::Name(${id});`;
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
-      `        let focus = part_focus_handle(id.clone(), ${disabled ? "!self.disabled" : "true"}, window, cx);`,
+      `        let focus = part_focus_handle(id.clone(), ${disabled ? `!self.${flagName("disabled")}` : "true"}, window, cx);`,
       "        let ring = part_focus(&self.look);");
   }
   const hoverColor = hover?.look.color;
@@ -1355,13 +1362,13 @@ function rustTextComponent(component) {
     // The formatter keeps the chain on one line within 100 columns and breaks it into one call per line beyond.
     const one = `                ${local}${calls.join("")}`;
     const body = one.length <= 100 ? [one] : [`                ${local}`, ...calls.map((call) => `                    ${call}`)];
-    lines.push(`            .when(self.${state.state}, |${local}| {`, ...body, "            })");
+    lines.push(`            .when(self.${flagName(state.state)}, |${local}| {`, ...body, "            })");
   }
   if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
   // A disabled button takes no press, as the page and mygo give a disabled button none.
   if (press && disabled) {
     // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
-    lines.push("            .when_some(", "                self.press.clone().filter(|_| !self.disabled),",
+    lines.push("            .when_some(", `                self.press.clone().filter(|_| !self.${flagName("disabled")}),`,
       "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )");
   } else if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
@@ -1377,12 +1384,12 @@ function rustTextComponent(component) {
     if (press) lines.push("            .focus(&focus)");
     if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
-    if (component.role === "radio") lines.push("            .checked(self.checked)");
-    if (component.states.some((state) => state.state === "expanded")) lines.push("            .expanded(self.expanded)");
+    if (component.role === "radio") lines.push(`            .checked(self.${flagName("checked")})`);
+    if (component.states.some((state) => state.state === "expanded")) lines.push(`            .expanded(self.${flagName("expanded")})`);
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
       if (disabled) {
-        lines.push("            .disabled(self.disabled || self.press.is_none());", "        match self.press {", "            Some(press) if !self.disabled => bound.on_press(press),",
+        lines.push(`            .disabled(self.${flagName("disabled")} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${flagName("disabled")} => bound.on_press(press),`,
           "            _ => bound,", "        }");
       } else {
         lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
