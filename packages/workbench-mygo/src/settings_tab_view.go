@@ -911,18 +911,27 @@ func joinedOr(names []string, separator, none string) string {
 	return strings.Join(names, separator)
 }
 
-// setOptions are the choices of a sidebar: not used and every set, each with its layout and its number of sections as the hint
-// (docs/spec/settings.md#pages).
+// setOptions are the choices of a sidebar: not used and every set by its title (docs/spec/settings.md#pages).
 func (s *Shell) setOptions(sets []StoredSet) [][2]string {
 	options := [][2]string{{"off", "사용 안 함"}}
+	for _, set := range sets {
+		options = append(options, [2]string{set.ID, set.Title})
+	}
+	return options
+}
+
+// setHints are the hints of the set options: the layout of each set and its number of sections, `목록 · n` or `탭 · n`, keyed by the
+// set id (docs/spec/settings.md#order-rows).
+func setHints(sets []StoredSet) map[string]string {
+	hints := make(map[string]string, len(sets))
 	for _, set := range sets {
 		layout := "목록"
 		if set.Layout == "tabs" {
 			layout = "탭"
 		}
-		options = append(options, [2]string{set.ID, fmt.Sprintf("%s (%s · %d)", set.Title, layout, len(set.Sections))})
+		hints[set.ID] = fmt.Sprintf("%s · %d", layout, len(set.Sections))
 	}
-	return options
+	return hints
 }
 
 // linked is the choice of a place: a set id, or off.
@@ -941,6 +950,7 @@ func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets 
 	if err != nil {
 		return settingsRow{}, err
 	}
+	control.hints = setHints(sets)
 	return s.row(b, name, control), nil
 }
 

@@ -91,6 +91,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		}
 		// A side that is off keeps its stored link and shows the select disabled (docs/spec/settings.md#pages).
 		link.Name, link.kind, link.Disabled = "core.settings-tab.link", controlSelect, list.switches && !on
+		link.hints = setHints(sets)
 		row.controls = append(row.controls, link)
 		if list.switches {
 			label := name + " 사이드바 보이기"

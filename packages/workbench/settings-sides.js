@@ -17,7 +17,7 @@ export function choiceOf(links, place, plugin) {
 }
 
 /** The options of a set select: every set with its layout and its section count as the hint. */
-const setOptions = (sets) => sets.map((set) => [set.id, `${set.title} (${set.layout === "tabs" ? "탭" : "목록"} · ${set.sections.length})`]);
+const setOptions = (sets) => sets.map((set) => [set.id, set.title, `${set.layout === "tabs" ? "탭" : "목록"} · ${set.sections.length}`]);
 
 /**
  * The set select of one place (docs/spec/settings.md#pages). It runs core.settings.link with place, plugin, the chosen set as set, and the scope,
