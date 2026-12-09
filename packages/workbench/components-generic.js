@@ -292,6 +292,55 @@ export function genericAvatarElement(doc, { text = "" } = {}) {
 }
 // generated:end genericAvatar
 
+// generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and idle in the edge color in the document doc, in the tone of state. */
+export function genericDotElement(doc, { state = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-dot";
+  if (state !== null) el.dataset.state = state;
+  return el;
+}
+// generated:end genericDot
+
+// generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a value chip of a spec surface: its text in a small bordered box on bg4 in the document doc, showing text. */
+export function genericChipElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-chip";
+  el.textContent = text;
+  return el;
+}
+// generated:end genericChip
+
+// generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a progress bar of a spec surface: its fraction filled in the rail color on the line2 track in the document doc, filled by the share fraction of 0 to 1, or empty while fraction is null. */
+export function genericProgressElement(doc, fraction) {
+  const el = doc.createElement("div");
+  el.className = "spec-progress";
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", "1");
+  const share = fraction === null ? 0 : Math.min(Math.max(fraction, 0), 1);
+  if (fraction !== null) el.setAttribute("aria-valuenow", String(share));
+  const fill = doc.createElement("span");
+  fill.className = "spec-progress-fill";
+  fill.style.width = `${share * 100}%`;
+  el.append(fill);
+  return el;
+}
+// generated:end genericProgress
+
+// generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and neutral in the document doc, showing text, in the tone of tone. */
+export function genericBadgeElement(doc, { text = "", tone = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-badge";
+  if (tone !== null) el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end genericBadge
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code, a mention or a link in the document doc: the blocks of blocks, each a paragraph, an item of a list or a block of code of its runs. */
 export function genericRichTextElement(doc, { blocks = [], onAccent = false } = {}) {

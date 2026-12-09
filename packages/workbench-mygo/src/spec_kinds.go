@@ -220,6 +220,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["List"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(c *ui.Context, row func()) ui.Element { return s.genericListRow(c, row) })
 	}
+	kinds["Dot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericDot(c, specTextOr(n, "state", "edge"))
+	}
+	kinds["Chip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericChip(c, specText(n, "text"))
+	}
+	kinds["Progress"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericProgress(c, specFraction(n, "fraction"))
+	}
+	kinds["Badge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericBadge(c, specText(n, "text"), specText(n, "tone"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}
@@ -663,6 +675,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["ChoiceGroup"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["Select"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["RichText"] = []SpecProp{{Name: "blocks", Kind: "blocks", Required: true}}
+	props["Progress"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["homeEntryHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

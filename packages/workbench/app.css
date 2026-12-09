@@ -1094,6 +1094,30 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .spec-avatar{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--set-badge-pad);min-width:var(--set-badge-h);display:inline-block;height:var(--set-badge-h);line-height:var(--set-badge-h);text-align:center;border-radius:var(--set-r-pill);background:var(--bg4);color:var(--fg)}
 /* generated:end genericAvatar */
 
+/* generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--edge)}
+.spec-dot[data-state="work"]{background:var(--rail)}
+.spec-dot[data-state="wait"]{background:var(--warn)}
+/* generated:end genericDot */
+
+/* generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-chip{font-size:var(--set-text-help);flex:none;white-space:nowrap;padding:0 var(--u-4);display:inline-block;height:var(--set-chip-h);line-height:var(--set-chip-h);text-align:center;border-radius:var(--set-r-chip);background:var(--bg4);border:var(--bw) solid var(--rule);color:var(--fg)}
+/* generated:end genericChip */
+
+/* generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-progress{display:flex;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
+.spec-progress-fill{border-radius:inherit;background:var(--rail)}
+/* generated:end genericProgress */
+
+/* generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-badge{font-size:var(--set-text-xs);flex:none;white-space:nowrap;padding:0 var(--set-badge-pad);display:inline-block;height:var(--set-badge-h);line-height:var(--set-badge-h);text-align:center;border-radius:var(--set-r-pill);background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);color:var(--fg2)}
+.spec-badge[data-tone="ok"]{background:color-mix(in srgb, var(--ok) var(--set-badge-mix), transparent);color:var(--ok)}
+.spec-badge[data-tone="acc"]{background:color-mix(in srgb, var(--rail) var(--set-badge-mix), transparent);color:var(--rail)}
+.spec-badge[data-tone="warn"]{background:color-mix(in srgb, var(--warn) var(--set-badge-mix), transparent);color:var(--warn)}
+.spec-badge[data-tone="err"]{background:color-mix(in srgb, var(--no) var(--set-badge-mix), transparent);color:var(--no)}
+.spec-badge[data-tone="neutral"]{background:color-mix(in srgb, var(--fg2) var(--set-badge-mix), transparent);color:var(--fg2)}
+/* generated:end genericBadge */
+
 /* generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-rich{display:flex;flex-direction:column;min-width:0;gap:var(--u-2);font-size:var(--text-small);color:var(--fg)}
 .spec-rich-p{margin:0;min-width:0;white-space:pre-line;overflow-wrap:anywhere}

@@ -258,6 +258,7 @@ type metrics struct {
 	setStatusR float32
 	// The height and the side padding of a badge, and the corner of a pill (set-badge-h, set-badge-pad and set-r-pill).
 	setBadgeH, setBadgePad, setRPill float32
+	setChipH                         float32
 	// The height of an item of the settings menu (set-menu-item-h).
 	setMenuItemH float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
@@ -452,6 +453,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-pop-shadow-blur", &m.setPopShadowBlur)
 	read("set-btn-gap", &m.setBtnGap)
 	read("set-r-chip", &m.setRChip)
+	read("set-chip-h", &m.setChipH)
 	read("set-opt-pad-start", &m.setOptPadStart)
 	read("set-opt-hint-gap", &m.setOptHintGap)
 	read("set-unit-in-pad-start", &m.setUnitInPadStart)
