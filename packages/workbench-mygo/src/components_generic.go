@@ -419,7 +419,7 @@ func (s *Shell) genericChip(c *ui.Context, text string) {
 	height := s.metrics.setChipH
 	pad := [4]float32{0, s.step("u-4"), 0, s.step("u-4")}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRChip).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Rule).Height(height).Center().Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.step("size-small")).FixedLineHeight(height).TextColor(s.palette.Fg)
+		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).FixedLineHeight(height).TextColor(s.palette.Fg)
 	})
 }
 
@@ -481,7 +481,7 @@ func (s *Shell) genericBadge(c *ui.Context, text, tone string) {
 	height := s.metrics.setBadgeH
 	pad := [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
 	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Center().Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FixedLineHeight(height).TextColor(color)
+		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextXs).FixedLineHeight(height).TextColor(color)
 	})
 }
 

@@ -1295,7 +1295,7 @@
         "text": "text"
       },
       "look": {
-        "size": "size-small",
+        "size": "set-text-help",
         "wrap": "none",
         "color": "fg",
         "height": "set-chip-h",
@@ -1396,7 +1396,7 @@
         "text": "text"
       },
       "look": {
-        "scale": "text-caption-at-base",
+        "size": "set-text-xs",
         "wrap": "none",
         "height": "set-badge-h",
         "padding": [
