@@ -48,7 +48,7 @@ test("mygo draws debugBar and debugChoiceRow", () => {
 test("gpuikit draws DebugBar and DebugChoiceRow with no hand wrapper", () => {
   const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   assert.match(rust, /pub struct DebugBar \{/);
-  assert.match(rust, /\.min_h\(d\.length\("dbg-row-h"\)\)/);
+  assert.match(rust, /\.min_h\(self\.look\.length\("dbg-row-h"\)\)/);
   assert.match(rust, /pub struct DebugChoiceRow \{/);
   assert.doesNotMatch(rust, /pub fn debug_(bar|choice_row)\(/);
   assert.doesNotMatch(rust, /flex_1\(\)\.min_w_0\(\)\.child\(field\)/);

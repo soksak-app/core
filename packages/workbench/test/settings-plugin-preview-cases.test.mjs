@@ -1,6 +1,6 @@
-// The shared cases of 찾아보기 and of the page before installation (docs/spec/cases/settings-plugin-preview.json, docs/spec/settings.md#browse,
+// The shared cases of Browse and of the page before installation (docs/spec/cases/settings-plugin-preview.json, docs/spec/settings.md#browse,
 // docs/spec/settings.md#plugin-page) run against the settings tab of the page: the window reads the plugin state of the file, each case of
-// rows compares the row of 찾아보기 at its position, each case of pages the page that core.settings-tab.plugin opens, and the refusal the
+// rows compares the row of Browse at its position, each case of pages the page that core.settings-tab.plugin opens, and the refusal the
 // answer of core.settings-tab.plugin for a plugin that the state does not list. The host calls are answered by the page-wire case
 // settings-plugin-preview-cases.
 import assert from "node:assert/strict";

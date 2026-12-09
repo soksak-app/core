@@ -2604,8 +2604,8 @@ fn spec_days(year: i64) -> i64 {
 }
 
 /// spec_time_label is the label of a clock time at, in the local time of offset, against the clock now (C199 of the room): HH:mm on the
-/// day of now, the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2,
-/// 2025 08:00, 2025년 1월 2일 08:00), in Korean for a lang of ko; and the clock of the next change of the label, none for none.
+/// day of now, the date before it on another day of its year (Dec 7 23:59, month 12 day 7 23:59) and with the year on another year (Jan 2,
+/// 2025 08:00, year 2025 month 1 day 2 08:00), in Korean for a lang of ko; and the clock of the next change of the label, none for none.
 fn spec_time_label(
     at: i64,
     now: i64,

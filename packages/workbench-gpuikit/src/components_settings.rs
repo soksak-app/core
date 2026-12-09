@@ -250,7 +250,7 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> gpui_kit::D
 }
 
 /// warn_row draws a row of a section whose description is a warning, SettingsPluginWarn of the spec: under the name the warn mark and
-/// the text in the warn color, u-2 apart, and the control at the end of the row, as the row 필요 of an installed plugin that lacks a
+/// the text in the warn color, u-2 apart, and the control at the end of the row, as the row Requires of an installed plugin that lacks a
 /// required plugin ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn warn_row(
     pane: &SettingsPane,
@@ -1236,15 +1236,15 @@ impl RenderOnce for SettingsBrowseHead {
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsHeadScope is the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
-/// start with no space between them: a row of no element name. Its children are its items.
+/// SettingsHeadScope is the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at
+/// its start with no space between them: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsHeadScope {
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsHeadScope {
-    /// new returns the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them.
+    /// new returns the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them.
     pub fn new(_look: FrameLook) -> Self {
         Self {
             children: Vec::new(),
@@ -1501,8 +1501,8 @@ impl RenderOnce for SettingsBrowseText {
 
 // generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginWarnText is the text of the warning of the row 필요, at set-text-help in the warn color, which wraps, showing text in the
-/// color warn. It is no element.
+/// SettingsPluginWarnText is the text of the warning of the row Requires, at set-text-help in the warn color, which wraps, showing text in
+/// the color warn. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsPluginWarnText {
     text: SharedString,
@@ -1539,8 +1539,8 @@ impl RenderOnce for SettingsPluginWarnText {
 
 // generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginWarnMark is the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token, drawing the
-/// declared icon icon in warn.
+/// SettingsPluginWarnMark is the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token,
+/// drawing the declared icon icon in warn.
 #[derive(IntoElement)]
 pub struct SettingsPluginWarnMark {
     icon: SharedString,
@@ -1569,8 +1569,8 @@ impl RenderOnce for SettingsPluginWarnMark {
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginWarn is the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line: a row of no
-/// element name. Its children are its items.
+/// SettingsPluginWarn is the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line: a row of
+/// no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginWarn {
     look: FrameLook,
@@ -1578,7 +1578,7 @@ pub struct SettingsPluginWarn {
 }
 
 impl SettingsPluginWarn {
-    /// new returns the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line.
+    /// new returns the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2090,8 +2090,8 @@ impl RenderOnce for SettingsThemeGrid {
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginRemoval is the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소
-/// and 제거, u-4 apart on one line: a row of no element name. Its children are its items.
+/// SettingsPluginRemoval is the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons
+/// Cancel and Remove, u-4 apart on one line: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginRemoval {
     look: FrameLook,
@@ -2099,7 +2099,7 @@ pub struct SettingsPluginRemoval {
 }
 
 impl SettingsPluginRemoval {
-    /// new returns the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line.
+    /// new returns the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2135,8 +2135,8 @@ impl RenderOnce for SettingsPluginRemoval {
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginNeedName is the name of a required plugin in the row 필요, or the text 없음, at set-text-sm, showing text in the color fg2. It
-/// is no element.
+/// SettingsPluginNeedName is the name of a required plugin in the row Requires, or the text None, at set-text-sm, showing text in the color
+/// fg2. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsPluginNeedName {
     text: SharedString,
@@ -2172,8 +2172,8 @@ impl RenderOnce for SettingsPluginNeedName {
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginNeed is one required plugin of the row 필요, its name and after it its badge u-2 apart on one line: a row of no element
-/// name. Its children are its items.
+/// SettingsPluginNeed is one required plugin of the row Requires, its name and after it its badge u-2 apart on one line: a row of no
+/// element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginNeed {
     look: FrameLook,
@@ -2181,7 +2181,7 @@ pub struct SettingsPluginNeed {
 }
 
 impl SettingsPluginNeed {
-    /// new returns one required plugin of the row 필요, its name and after it its badge u-2 apart on one line.
+    /// new returns one required plugin of the row Requires, its name and after it its badge u-2 apart on one line.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -2217,8 +2217,8 @@ impl RenderOnce for SettingsPluginNeed {
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsPluginNeeds is the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on
-/// one line that wraps, or the name 없음 of a plugin without dependencies: a row of no element name. Its children are its items.
+/// SettingsPluginNeeds is the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart
+/// on one line that wraps, or the name None of a plugin without dependencies: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginNeeds {
     look: FrameLook,
@@ -2226,7 +2226,7 @@ pub struct SettingsPluginNeeds {
 }
 
 impl SettingsPluginNeeds {
-    /// new returns the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies.
+    /// new returns the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies.
     pub fn new(look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
@@ -4204,7 +4204,7 @@ enum PluginAction {
     AppUpdate(Press),
     /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
     Replace(SharedString, Press),
-    /// The install button of a catalog plugin that is not installed: Install, or `<names>와 함께 설치` on the page before installation.
+    /// The install button of a catalog plugin that is not installed: Install, or `Install with <names>` on the page before installation.
     Add(SharedString, Press),
     /// The badge of the install state of a catalog plugin that is installed.
     State(AnyElement),
@@ -5748,7 +5748,7 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
 }
 
 /// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen: the generated ClosedHint of the spec
-/// with the text `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
+/// with the text `Settings are closed` in `fg2` at `set-text-sm` and the primary small Button Open settings with the settings icon, the element
 /// `core.settings-tab.reopen`, whose press is open. The box is placed `u-8` from the right and `u-8` above bottom, the top of the status
 /// bar ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
 pub fn closed_hint(

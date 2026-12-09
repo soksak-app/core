@@ -15,7 +15,8 @@ import { setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
-import shortcutTable from "./shortcuts.json" with { type: "json" };
+import { keyText, MAC_KEYS, shortcutText, shortcutTextOf } from "./key-text.js";
+export { keyText, MAC_KEYS, shortcutText, shortcutTextOf };
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -539,70 +540,6 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   return wrap;
 }
 
-// The key text of each platform (docs/spec/exposure.md#keyboard-shortcuts): the modifiers in their display order with their text, the
-// text after each modifier, and the text of the named keys of shortcuts.json. The key text is a fixed table of the keys that shortcuts.json
-// uses; a key outside it is an error. On Linux and Windows cmd and ctrl are both the Control key.
-const MAC_KEY_TEXT = {
-  modifiers: [["ctrl", "⌃"], ["opt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]],
-  after: "",
-  keys: { Backspace: "⌫", Enter: "↩", Escape: "⎋", Tab: "⇥", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
-};
-const NAMED_KEY_TEXT = {
-  modifiers: [["cmd", "Ctrl"], ["ctrl", "Ctrl"], ["opt", "Alt"], ["shift", "Shift"]],
-  after: "+",
-  keys: { Backspace: "Backspace", Enter: "Enter", Escape: "Escape", Tab: "Tab", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
-};
-
-/**
- * Whether the page shows the macOS key text. navigator.platform names the platform of the web view or the browser that delivers the keys of
- * the page, and a value that begins with Mac is macOS; the page receives no other fact of its platform (docs/spec/exposure.md#keyboard-shortcuts).
- */
-export const MAC_KEYS = navigator.platform.startsWith("Mac");
-
-/**
- * The key text of the shortcuts.json entry whose command is name, such as ⌘F on macOS and Ctrl+F elsewhere, or null while its key is empty
- * (docs/spec/settings.md#controls). table is the shortcut declaration, shortcuts.json by default, and mac selects the macOS key text.
- */
-export function shortcutText(name, table = shortcutTable, mac = MAC_KEYS) {
-  const entries = table.shortcuts.filter((entry) => entry.command === name);
-  if (entries.length === 0) throw new Error(`the shortcut ${name} has no entry in shortcuts.json`);
-  const keys = [...new Set(entries.map((entry) => entry.key))];
-  if (keys.length > 1) throw new Error(`the shortcut ${name} has ${keys.length} keys in shortcuts.json: ${keys.join(", ")}`);
-  return keyText(name, keys[0], mac);
-}
-
-/**
- * The key text of the shortcuts.json entry whose command is name and whose params hold param with value, such as ⌘B for core.sidebar.toggle
- * with side left on macOS, or null while its key is empty. table is the shortcut declaration, shortcuts.json by default, and mac selects
- * the macOS key text.
- */
-export function shortcutTextOf(name, param, value, table = shortcutTable, mac = MAC_KEYS) {
-  const entries = table.shortcuts.filter((entry) => entry.command === name && entry.params?.[param] === value);
-  if (entries.length !== 1) throw new Error(`the shortcut ${name} with ${param} ${value} has ${entries.length} entries in shortcuts.json, not one`);
-  return keyText(name, entries[0].key, mac);
-}
-
-/**
- * The key text of shortcut, a key in the form of shortcuts.json that name names in errors, or null when shortcut is empty. mac selects the
- * macOS key text, and the Linux and Windows key text otherwise.
- */
-export function keyText(name, shortcut, mac = MAC_KEYS) {
-  if (shortcut === "") return null;
-  const table = mac ? MAC_KEY_TEXT : NAMED_KEY_TEXT;
-  const parts = shortcut.split("+");
-  const key = parts.pop();
-  for (const part of parts) {
-    if (!table.modifiers.some(([modifier]) => modifier === part)) throw new Error(`the shortcut ${name} has the modifier ${part}, which has no key text`);
-  }
-  if (!mac && parts.includes("cmd") && parts.includes("ctrl")) {
-    throw new Error(`the shortcut ${name} has cmd and ctrl, which are both the Control key on Linux and Windows`);
-  }
-  const modifiers = table.modifiers.filter(([modifier]) => parts.includes(modifier)).map(([, text]) => `${text}${table.after}`).join("");
-  if (key.length === 1) return `${modifiers}${key.toUpperCase()}`;
-  if (!Object.hasOwn(table.keys, key)) throw new Error(`the shortcut ${name} has the key ${key}, which has no key text`);
-  return `${modifiers}${table.keys[key]}`;
-}
-
 /**
  * KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls, as the design's
  * .lay-cap (docs/spec/settings.md#order-rows).
@@ -1001,7 +938,7 @@ export function settingsBrowseHeadElement(root) {
 // generated:end settingsBrowseHead
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them and returns root. */
+/** Sets the class of root to the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them and returns root. */
 export function settingsHeadScopeElement(root) {
   root.className = "set-head__scope";
   return root;
@@ -1056,7 +993,7 @@ export function settingsBrowseTextElement(root) {
 // generated:end settingsBrowseText
 
 // generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the text of the warning of the row 필요, at set-text-help in the warn color, which wraps in the document doc, showing text. */
+/** Creates the text of the warning of the row Requires, at set-text-help in the warn color, which wraps in the document doc, showing text. */
 export function settingsPluginWarnTextElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-plugin-warn__text";
@@ -1066,7 +1003,7 @@ export function settingsPluginWarnTextElement(doc, { text } = {}) {
 // generated:end settingsPluginWarnText
 
 // generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
+/** Creates the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
 export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
   const el = doc.createElement("span");
   el.className = "set-plugin-warn__mark";
@@ -1076,7 +1013,7 @@ export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
 // generated:end settingsPluginWarnMark
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line and returns root. */
+/** Sets the class of root to the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line and returns root. */
 export function settingsPluginWarnElement(root) {
   root.className = "set-plugin-warn";
   return root;
@@ -1177,7 +1114,7 @@ export function settingsThemeGridElement(root) {
 // generated:end settingsThemeGrid
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line and returns root. */
+/** Sets the class of root to the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line and returns root. */
 export function settingsPluginRemovalElement(root) {
   root.className = "set-removal";
   return root;
@@ -1185,7 +1122,7 @@ export function settingsPluginRemovalElement(root) {
 // generated:end settingsPluginRemoval
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the name of a required plugin in the row 필요, or the text 없음, at set-text-sm in the document doc, showing text. */
+/** Creates the name of a required plugin in the row Requires, or the text None, at set-text-sm in the document doc, showing text. */
 export function settingsPluginNeedNameElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-need__name";
@@ -1195,7 +1132,7 @@ export function settingsPluginNeedNameElement(doc, { text } = {}) {
 // generated:end settingsPluginNeedName
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to one required plugin of the row 필요, its name and after it its badge u-2 apart on one line and returns root. */
+/** Sets the class of root to one required plugin of the row Requires, its name and after it its badge u-2 apart on one line and returns root. */
 export function settingsPluginNeedElement(root) {
   root.className = "set-need";
   return root;
@@ -1203,7 +1140,7 @@ export function settingsPluginNeedElement(root) {
 // generated:end settingsPluginNeed
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies and returns root. */
+/** Sets the class of root to the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies and returns root. */
 export function settingsPluginNeedsElement(root) {
   root.className = "set-needs";
   return root;

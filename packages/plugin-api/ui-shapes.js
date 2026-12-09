@@ -285,7 +285,7 @@ export function toastUndoElement(root, { name, text = "" } = {}) {
   root.className = "set-toast";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "status");
-  root.setAttribute("aria-label", text);
+  if (text !== "") root.setAttribute("aria-label", text);
   return root;
 }
 // generated:end toastUndo
@@ -394,7 +394,7 @@ export function controlsChipElement(root, { name, label = "", tip = "", missing 
   root.className = "set-chip";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   if (tip !== "") root.title = tip;
   root.classList.toggle("set-chip--missing", missing);
   root.classList.toggle("set-chip--removable", removable);
@@ -534,7 +534,7 @@ export function controlsNumberElement(root, { name, label = "", disabled = false
   root.className = "set-stepper";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
@@ -602,7 +602,7 @@ export function controlsSliderValueBoxElement(root, { name, label = "", disabled
   root.className = "set-num-w";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
@@ -640,7 +640,7 @@ export function controlsSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "set-search-c";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end controlsSearchBox
@@ -991,7 +991,7 @@ export function controlsTextBoxElement(root, { name, label = "" } = {}) {
   root.className = "set-text-w";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end controlsTextBox

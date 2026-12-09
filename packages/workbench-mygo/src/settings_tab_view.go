@@ -228,14 +228,14 @@ type settingsRow struct {
 	// holder is the generated part that holds this row and the holds-1 rows after it, as setupStatus holds the rows of the setup group.
 	holder func(c *ui.Context, children func())
 	holds  int
-	// needs says that the row is the row 필요 of a plugin page before installation: its controls are pairs of the name of a required
+	// needs says that the row is the row Requires of a plugin page before installation: its controls are pairs of the name of a required
 	// plugin and its badge, drawn as the line settingsPluginNeeds of the spec, and a row without controls shows its description there
 	// (docs/spec/settings.md#plugin-page).
 	needs bool
 	// sections says that the controls of the row are the read-only chips of the sections of a plugin, drawn as settingsPluginSections
 	// of the spec (docs/spec/settings.md#plugin-page).
 	sections bool
-	// pluginWarn says that the description of the row is a warning, drawn as settingsPluginWarn of the spec under its name, as the row 필요
+	// pluginWarn says that the description of the row is a warning, drawn as settingsPluginWarn of the spec under its name, as the row Requires
 	// of an installed plugin that lacks a required plugin (docs/spec/settings.md#plugin-page).
 	pluginWarn bool
 	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the

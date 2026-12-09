@@ -3850,7 +3850,7 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
     assert_eq!(groups, 2);
 }
 
-/// The row 필요 of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design
+/// The row Requires of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design
 /// (`pluginPreviewC`): each name has its badge after it, and the next plugin stands after that badge on the same line, not under it
 /// (docs/spec/settings.md#plugin-page).
 #[test]

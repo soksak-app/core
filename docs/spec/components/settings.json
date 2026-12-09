@@ -902,7 +902,7 @@
     {
       "name": "settingsPluginNeeds",
       "family": "settings",
-      "summary": "the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies",
+      "summary": "the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies",
       "element": null,
       "role": null,
       "params": [
@@ -931,7 +931,7 @@
     {
       "name": "settingsPluginNeed",
       "family": "settings",
-      "summary": "one required plugin of the row 필요, its name and after it its badge u-2 apart on one line",
+      "summary": "one required plugin of the row Requires, its name and after it its badge u-2 apart on one line",
       "element": null,
       "role": null,
       "params": [
@@ -959,7 +959,7 @@
     {
       "name": "settingsPluginNeedName",
       "family": "settings",
-      "summary": "the name of a required plugin in the row 필요, or the text 없음, at set-text-sm",
+      "summary": "the name of a required plugin in the row Requires, or the text None, at set-text-sm",
       "element": null,
       "role": "paragraph",
       "params": [
@@ -987,7 +987,7 @@
     {
       "name": "settingsPluginRemoval",
       "family": "settings",
-      "summary": "the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line",
+      "summary": "the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line",
       "element": null,
       "role": null,
       "params": [
@@ -1214,7 +1214,7 @@
     {
       "name": "settingsHeadScope",
       "family": "settings",
-      "summary": "the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them",
+      "summary": "the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them",
       "element": null,
       "role": null,
       "params": [
@@ -1849,7 +1849,7 @@
     {
       "name": "settingsPluginWarn",
       "family": "settings",
-      "summary": "the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line",
+      "summary": "the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line",
       "element": null,
       "role": null,
       "params": [
@@ -1877,7 +1877,7 @@
     {
       "name": "settingsPluginWarnMark",
       "family": "settings",
-      "summary": "the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token",
+      "summary": "the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token",
       "element": null,
       "role": null,
       "params": [
@@ -1906,7 +1906,7 @@
     {
       "name": "settingsPluginWarnText",
       "family": "settings",
-      "summary": "the text of the warning of the row 필요, at set-text-help in the warn color, which wraps",
+      "summary": "the text of the warning of the row Requires, at set-text-help in the warn color, which wraps",
       "element": null,
       "role": "paragraph",
       "params": [

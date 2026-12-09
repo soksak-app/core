@@ -14,7 +14,7 @@ pub const NOTE: &str =
     "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.";
 
 /// CatalogPage is the page before installation of a catalog plugin: the name of the card row, its badges as (text, tone), its meta line
-/// `<package or key> · v<latest>`, the description of the registry entry, the text of its install button, the info rows as (label, value), the row 필요 as (name, badge) for
+/// `<package or key> · v<latest>`, the description of the registry entry, the text of its install button, the info rows as (label, value), the row Requires as (name, badge) for
 /// each dependency in id order or None for a plugin without dependencies, and the note under the box.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CatalogPage {
@@ -46,7 +46,7 @@ pub(crate) fn category_labels(row: &Value) -> Vec<String> {
         .collect()
 }
 
-/// sidecar_text returns the sidecars of the registry entry of row, each `<name>` or `<name> <range>`, joined by commas, or 없음.
+/// sidecar_text returns the sidecars of the registry entry of row, each `<name>` or `<name> <range>`, joined by commas, or None.
 pub(crate) fn sidecar_text(row: &Value) -> String {
     let sidecars: Vec<String> = row["sidecars"]
         .as_array()

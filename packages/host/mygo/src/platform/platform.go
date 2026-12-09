@@ -58,3 +58,21 @@ func DrawsWindowButtons() bool {
 	defer mu.Unlock()
 	return drawsWindowButtons
 }
+
+// shapesWindowInMemory is whether the surface on this system shapes the window of its drawing area when the frames are drawn in memory.
+var shapesWindowInMemory bool
+
+// RegisterShapesWindowInMemory records that the surface on this system shapes the window of its drawing area when mygo draws the
+// frames in memory, so the covers of the top layer show opaque instead of blended (docs/spec/native-surfaces.md#top-layer).
+func RegisterShapesWindowInMemory() {
+	mu.Lock()
+	defer mu.Unlock()
+	shapesWindowInMemory = true
+}
+
+// ShapesWindowInMemory reports whether the layer of this system registered that its surface shapes the window drawn in memory.
+func ShapesWindowInMemory() bool {
+	mu.Lock()
+	defer mu.Unlock()
+	return shapesWindowInMemory
+}
