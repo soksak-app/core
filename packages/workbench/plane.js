@@ -2839,13 +2839,21 @@ function askModified(cardId, t, words) {
   return askSurface(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, t.id, plugin(t.plugin).save, "tab", words);
 }
 
-/** Shows the sidebar sidebar that holds the section surface surfaceId: a hidden window sidebar by its switch, a folded card sidebar by its fold. */
+/**
+ * Shows the sidebar sidebar that holds the section surface surfaceId: a fullscreen card that hides it restores the arrangement, a hidden
+ * window sidebar shows by its switch and a folded card sidebar by its fold.
+ */
 async function showSection(sidebar, surfaceId) {
   const split = sidebar.lastIndexOf(":");
-  if (split < 0) {
+  const card = split < 0 ? null : sidebar.slice(0, split);
+  // A fullscreen card covers the window sidebars and every card outside it.
+  const full = fullscreenCard();
+  if (full !== null && (card === null || (card !== full && !(tree.isGroup(full) && tree.contents(tree.node(full)).includes(card))))) {
+    restoreFullscreen();
+  }
+  if (card === null) {
     if (!grid.card(sidebar)) await registry.run("core.sidebar.toggle", { side: sidebar });
   } else {
-    const card = sidebar.slice(0, split);
     const side = sidebar.slice(split + 1);
     if (cardSidebars(grid.card(card), presentedCardRect(card))[side]?.collapsed) foldSidebar(card, side);
   }
