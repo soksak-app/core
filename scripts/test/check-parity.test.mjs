@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { cssRules, javascriptRawFacts } from "../parity/facts-js.mjs";
 import { generatedBlocks, workbenchFacts, workbenchMentions } from "../parity/facts.mjs";
 import {
-  auditCaseFiles, auditCaseReads, contractCaseFiles, unnamedCaseFiles, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
+  auditCaseFiles, auditCaseReads, auditContractCaseReads, contractCaseFiles, contractCaseReads, unnamedCaseFiles, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
   endpointMethods, gapReport, specManifestMembers, specWindowEvents, specWorkbenchRequests,
 } from "../check-parity.mjs";
 import { collectGaps, workbenchExemptions } from "../workbench-exemptions.mjs";
@@ -144,6 +144,28 @@ test("a listener outside a binder element, a case read without a row naming its 
       ["docs/spec/host-contract.md: the contract case c.one names the case file docs/spec/cases/d.json, which does not exist"]);
   } finally {
     rmSync(cases, { recursive: true, force: true });
+  }
+  const tests = mkdtempSync(join(tmpdir(), "parity-contract-reads-"));
+  try {
+    const write = (path, text) => { mkdirSync(dirname(join(tests, path)), { recursive: true }); writeFileSync(join(tests, path), text); };
+    for (const name of ["a.json", "b.json"]) write(`docs/spec/cases/${name}`, "{}\n");
+    write("packages/host/go/tests/a_test.go", "// contract: c.one\nfunc TestA(t *testing.T) { os.ReadFile(filepath.Join(\"docs\", \"spec\", \"cases\", \"a.json\")) }\n");
+    write("packages/host/rust/tests/b.rs", "// contract: c.one, c.two\nfn b() { read(\"/../../docs/spec/cases/b.json\"); read(\"other.json\"); }\n");
+    write("packages/sok/rust/src/c_test.rs", "fn c() { read(\"../docs/spec/cases/a.json\"); }\n");
+    write("packages/sok/go/src/d.go", "var file = \"a.json\"\n");
+    write("packages/host/rust/target/debug/e_test.rs", "fn e() { read(\"a.json\"); }\n");
+    const reads = contractCaseReads(tests);
+    assert.deepEqual(reads, [
+      { test: "packages/host/go/tests/a_test.go", file: "a.json", contracts: ["c.one"] },
+      { test: "packages/host/rust/tests/b.rs", file: "b.json", contracts: ["c.one", "c.two"] },
+      { test: "packages/sok/rust/src/c_test.rs", file: "a.json", contracts: [] },
+    ]);
+    assert.deepEqual(auditContractCaseReads(reads, contractCaseFiles(contract)), [
+      "packages/host/rust/tests/b.rs: reads the case file b.json in a test that declares no row of the contract cases table that names it in Files",
+      "packages/sok/rust/src/c_test.rs: reads the case file a.json in a test that declares no row of the contract cases table that names it in Files",
+    ]);
+  } finally {
+    rmSync(tests, { recursive: true, force: true });
   }
   const root = mkdtempSync(join(tmpdir(), "parity-mentions-"));
   try {
