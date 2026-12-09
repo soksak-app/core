@@ -606,9 +606,24 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.fraction)?.kind !== "fraction") refuse(name, `its bar fills ${component.parts.fraction}, which is no fraction parameter`);
       if (component.role !== "progressbar") refuse(name, "a progress bar needs the role progressbar");
     } else if (kind === "icon") {
-      // The icon of an icon part is fixed by its look, so it takes no parameter.
-      onlyKeys(name, "the part", component.parts, ["kind"]);
-      if (component.params.length > 0) refuse(name, "an icon has no parameter");
+      // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
+      // choice parameter, the same table on every host, as the mark of a notice draws notice-<kind> (F1987-12.18).
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons"]);
+      const { icon: choice, icons } = component.parts;
+      if (choice === undefined) {
+        if (icons !== undefined) refuse(name, "an icon table needs the choice parameter icon that reads it");
+        if (component.params.length > 0) refuse(name, "an icon has no parameter");
+      } else {
+        const param = params.get(choice);
+        if (param?.kind !== "choice") refuse(name, `its icon table reads ${choice}, which is no choice parameter`);
+        if (component.params.length > 1) refuse(name, "an icon of a table has no parameter but its choice");
+        if (icons === null || typeof icons !== "object" || Array.isArray(icons)) refuse(name, "an icon of a choice needs the table icons");
+        for (const value of param.values) if (!Object.hasOwn(icons, value)) refuse(name, `the icon table has no icon for the value ${value} of ${choice}`);
+        for (const [value, icon] of Object.entries(icons)) {
+          if (!param.values.includes(value)) refuse(name, `the icon table has the value ${value}, which is no value of ${choice}`);
+          if (!Object.hasOwn(declaration.icons ?? {}, icon)) refuse(name, `the icon table names ${icon} for ${value}, which is no declared icon`);
+        }
+      }
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -961,13 +976,19 @@ export function readSpec(spec, declaration) {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
       onlyKeys(name, "the look", component.look, ICON_PART_LOOK_KEYS);
       const { icon, stroke, size } = component.look;
-      if (!Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
+      const table = component.parts.icon !== undefined;
+      if (table && icon !== undefined) refuse(name, "an icon of a table has no look icon");
+      if (!table && !Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
       if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
       if (typeof size !== "string") refuse(name, "the look of an icon needs a size");
       metric(name, "size", size, "the look");
       color("the look", component.look.color);
       if (component.states.length > 0) refuse(name, "an icon has no state");
-      if ((component.modifiers ?? []).length > 0) refuse(name, "an icon has no modifier");
+      // A modifier of the choice of a table colors the icon of a value, as the token of the kind of a notice (F1987-12.18).
+      for (const modifier of component.modifiers ?? []) {
+        if (!table || modifier.modifier !== component.parts.icon) refuse(name, "an icon has no modifier but one of the choice of its table");
+        if (Object.keys(modifier.look ?? {}).some((key) => key !== "color") || modifier.hover !== undefined) refuse(name, "a modifier of an icon draws only its color");
+      }
     } else if (kind === "field") {
       // A field draws its text look, its height, its border, its background, its radius and the color of its placeholder.
       const { height, border, background, radius, placeholder, align, ...rest } = component.look;
@@ -1318,7 +1339,7 @@ export function readSpec(spec, declaration) {
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
       if (!stated && !modified(param)) refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
@@ -2239,6 +2260,26 @@ function rustProgress(component) {
  */
 function pageIconPartFactory(component) {
   const { icon, stroke } = component.look;
+  const choice = component.parts.icon;
+  // The icon of a table is the icon of the value of its choice; the caller passes iconOf, which draws a declared icon at a stroke, and the
+  // value marks the span for the rules of its modifiers (F1987-12.18).
+  if (choice !== undefined) {
+    return [
+      `/** The declared icon of each value of ${choice} of ${component.name}, the table of the spec. */`,
+      `const ${component.name}Icons = Object.freeze(${JSON.stringify(component.parts.icons)});`,
+      "",
+      `/** Creates ${component.summary} in the document doc: the icon of ${choice} of the table ${component.name}Icons, which iconOf draws at the stroke ${stroke}. */`,
+      `export function ${component.name}Element(doc, { ${choice}, iconOf }) {`,
+      `  const el = doc.createElement("span");`,
+      `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+      `  el.setAttribute("aria-hidden", "true");`,
+      `  el.dataset.${choice} = ${choice};`,
+      `  const icon = ${component.name}Icons[${choice}];`,
+      `  el.innerHTML = iconOf(icon, ${JSON.stringify(stroke)});`,
+      "  return el;",
+      "}",
+    ].join("\n");
+  }
   return [
     `/** Creates ${component.summary} in the document doc: icon is the markup of the declared icon ${icon} at the stroke ${stroke}. */`,
     `export function ${component.name}Element(doc, { icon }) {`,
@@ -2256,7 +2297,9 @@ function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { size, color } = component.look;
   return [`${selector}{display:flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
-    `${selector} > svg{width:100%;height:100%}`].join("\n");
+    `${selector} > svg{width:100%;height:100%}`,
+    // A modifier of the choice of a table colors the icon of its value (F1987-12.18).
+    ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
 }
 
 function pageSpaceFactory(component) {
@@ -3485,6 +3528,24 @@ function goRule(component) {
  */
 function goIconPart(component) {
   const { icon, stroke, size, color } = component.look;
+  const choice = component.parts.icon;
+  if (choice !== undefined) {
+    // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
+    const values = Object.entries(component.parts.icons);
+    const [first] = values;
+    return [
+      ...commentLines("//", `${component.name} draws ${component.summary}: the icon of ${choice} of the table of the spec, and returns it.`),
+      `func (s *Shell) ${component.name}(c *ui.Context, ${choice} string) ui.Element {`,
+      `	icon := ${JSON.stringify(first[1])}`,
+      `	switch ${choice} {`,
+      ...values.slice(1).flatMap(([value, name]) => [`	case ${JSON.stringify(value)}:`, `		icon = ${JSON.stringify(name)}`]),
+      "	}",
+      `	color := ${goColor(component, color)}`,
+      ...overLooks(component).flatMap((each) => [`	if ${each.go} {`, `		color = ${goColor(component, each.look.color)}`, "	}"]),
+      `	return ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(color)`,
+      "}",
+    ].join("\n");
+  }
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}, and returns it.`),
     `func (s *Shell) ${component.name}(c *ui.Context) ui.Element {`,
@@ -5277,6 +5338,43 @@ function rustIconPart(component) {
   const { icon, stroke, size, color } = component.look;
   // A chrome metric is the length of the declaration, as the chevron of a select is.
   const length = rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`);
+  const choice = component.parts.icon;
+  if (choice !== undefined) {
+    // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
+    const values = Object.entries(component.parts.icons);
+    const field = rustSnake(choice);
+    return [
+      ...rustDoc("", `${type} is ${component.summary}: the icon of ${choice} of the table of the spec.`),
+      "#[derive(IntoElement)]",
+      `pub struct ${type} {`,
+      "    look: FrameLook,",
+      `    ${field}: SharedString,`,
+      "}",
+      "",
+      `impl ${type} {`,
+      `    pub fn new(look: FrameLook, ${field}: impl Into<SharedString>) -> Self {`,
+      "        Self {",
+      "            look,",
+      `            ${field}: ${field}.into(),`,
+      "        }",
+      "    }",
+      "}",
+      "",
+      `impl RenderOnce for ${type} {`,
+      "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+      `        let size = ${length};`,
+      `        let icon = match &*self.${field} {`,
+      ...values.slice(1).map(([value, name]) => `            ${JSON.stringify(value)} => ${JSON.stringify(name)},`),
+      `            _ => ${JSON.stringify(values[0][1])},`,
+      "        };",
+      `        let ${overLooks(component).length > 0 ? "mut " : ""}color = ${rustColor(component, color)};`,
+      ...overLooks(component).flatMap((each) => [`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }"]),
+      "        let icon = crate::components::Icon::new(icon, size, color);",
+      `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
+      "    }",
+      "}",
+    ].join("\n");
+  }
   const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size, color)`;
   return [
     ...rustDoc("", `${type} is ${component.summary}.`),
@@ -5809,6 +5907,9 @@ function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
   // An icon passes the markup of its declared icon at its stroke, which the runtime reads (F1987-7.87).
+  if (component.parts.kind === "icon" && component.parts.icon !== undefined) {
+    return [`    return ${factory}(doc, { ${component.parts.icon}: this.${component.parts.icon}, iconOf: (name, stroke) => this.iconOf(name, stroke) });`];
+  }
   if (component.parts.kind === "icon") return [`    return ${factory}(doc, { icon: this.iconOf(${JSON.stringify(component.look.icon)}, ${JSON.stringify(component.look.stroke)}) });`];
   // A dot passes every parameter by its name in one object, as its page factory takes them: a tone, or an element name, a label and an
   // item.
