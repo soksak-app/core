@@ -34,7 +34,7 @@ const installErrors = installEnvironment({
   sidebars: { sets: [], links: [] },
 }, { plugins: stored.plugins.map((plugin) => ({ id: plugin.id, package: `@fixture/${plugin.id}`, version: "0.0.1", folder: "/installed/plugin", manifest: manifestOf(plugin) })) });
 assert.deepEqual(installErrors, [], "the plugins of the cases are not loaded");
-const { checkStoredLayout } = await import("../stored-layout.js");
+const { checkStoredLayout, checkStoredLayers } = await import("../stored-layout.js");
 const { restoreWindowSidebars } = await import("../window-sidebars.js");
 const spaces = await import("../spaces.js");
 const { fitHead } = await import("../head-fit.js");
@@ -43,6 +43,7 @@ const cardSidebars = await import("../card-sidebars.js");
 
 const CHECKS = {
   storedLayout: (kase) => checkStoredLayout(kase.layout),
+  storedLayers: (kase) => checkStoredLayers(kase.layers, kase.layout),
   windowSidebars: (kase) => restoreWindowSidebars(kase.records),
 };
 

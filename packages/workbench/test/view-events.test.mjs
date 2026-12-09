@@ -29,8 +29,7 @@ const { notifyTextSize, onTextSize, setSurfaceTextSize, surfaceTextSize } = awai
 const { connectSettings, onSettingsChange, pluginSettings, setPluginSettings } = await import("../settings.js");
 const { compareProjectData, onDataChange } = await import("../plugin-data.js");
 const { logGate } = await import("../log-gate.js");
-const { hideSectionSurface, showSectionSurface } = await import("../section-surfaces.js");
-const { surfaceLeftOut } = await import("../surface-modules.js");
+const { hideSectionSurface, sectionSurfaceShown, showSectionSurface } = await import("../section-surfaces.js");
 const { pluginNativeGate } = await import("@soksak/plugin-api/view-answer");
 await imports.finish();
 
@@ -204,7 +203,9 @@ test("a sidecar message subscription adds the host route of the view once, a res
 });
 
 test("an event for a view whose surface is left out is canceled without a push, and pushes resume when it is drawn again", async () => {
-  const { subs, canceled } = open("left-out", () => ({ leftOut: () => surfaceLeftOut(SECTION) }), SECTION);
+  // The view of the case is the section surface SECTION, which the mounts of surface-modules.js do not hold here, so the case leaves it
+  // out by the rule of a section: no drawn sidebar holds its section (docs/spec/plugins.md#sections).
+  const { subs, canceled } = open("left-out", () => ({ leftOut: () => !sectionSurfaceShown(SECTION) }), SECTION);
   await subs.native("exposure-request");
   // The section leaves the drawing, as the case records before its first notice
   const left = playChange("leftOut", { value: true });

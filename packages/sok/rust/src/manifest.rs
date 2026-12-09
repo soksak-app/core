@@ -2856,9 +2856,12 @@ fn check_setting_component(
         }
         "Badge" => {
             if let Some(tone) = item.get("tone")
-                && !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral"))
+                && !matches!(
+                    tone.as_str(),
+                    Some("ok" | "warn" | "err" | "acc" | "neutral")
+                )
             {
-                return Err(at("tone must be ok, warn, acc or neutral"));
+                return Err(at("tone must be ok, warn, err, acc or neutral"));
             }
         }
         _ => {}

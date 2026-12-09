@@ -369,7 +369,7 @@ export class GroupTree {
       return;
     }
     parent.leader = id;
-    this.grid.setData(parent.card, { name: parent.name, leader: id });
+    this.grid.setData(parent.card, { name: parent.name, leader: id, ...parent.owned });
   }
 
   /**
@@ -750,10 +750,15 @@ export class GroupTree {
 
   /**
    * Replaces each group card that holds one member with that member, which takes its place and its leader mark, and its box gives its
-   * place to the member by unwrap of the library (docs/spec/groups.md#closing).
+   * place to the member by unwrap of the library (docs/spec/groups.md#closing). An owned group keeps its one member
+   * (docs/spec/groups.md#owned-groups).
    */
   collapse() {
-    for (let single = this.nodes().find((node) => node.members.length === 1); single; single = this.nodes().find((node) => node.members.length === 1)) {
+    const lone = () => {
+      const root = this.grid.toJSON().root;
+      return this.nodes().find((node) => node.members.length === 1 && boxOwner(root, node.card) === undefined);
+    };
+    for (let single = lone(); single; single = lone()) {
       const parent = this.parentOf(single.card);
       const [only] = single.members;
       const members = parent ? parent.members : this.groups;
@@ -998,7 +1003,7 @@ export class GroupTree {
     const node = this.requireGroup(id);
     const trimmed = groupName(name);
     node.name = trimmed;
-    this.grid.setData(id, { name: trimmed, leader: node.leader });
+    this.grid.setData(id, { name: trimmed, leader: node.leader, ...node.owned });
     return trimmed;
   }
 
@@ -1440,19 +1445,65 @@ function readLevel(node, seen) {
   const id = node.box;
   seen.add(id);
   const { data } = node;
-  if (!isObject(data) || Object.keys(data).sort().join(",") !== "leader,name") {
+  if (!isObject(data) || !Object.hasOwn(data, "name") || !Object.hasOwn(data, "leader") ||
+      !Object.keys(data).every((key) => BOX_DATA_MEMBERS.includes(key))) {
     // default: JSON.stringify gives undefined for absent data, which the refusal names as undefined.
-    throw new Error(`layout stores the group ${id} with the data ${JSON.stringify(data) ?? "undefined"}, which is not {name, leader}`);
+    throw new Error(`layout stores the group ${id} with the data ${JSON.stringify(data) ?? "undefined"}, which is not {name, leader, owner?, tools?, choices?, choice?}`);
   }
-  const { name } = data;
-  if (typeof name !== "string" || !fitsGroupName(name) || name.trim() !== name) {
-    throw new Error(`group ${id} stores the name ${JSON.stringify(name)}, which is not 1 to ${GROUP_NAME_LIMIT} characters`);
-  }
+  const { name, leader: _leader, ...owned } = data;
+  if (!storedGroupName(name)) throw new Error(`group ${id} stores the name ${JSON.stringify(name)}, which is not 1 to ${GROUP_NAME_LIMIT} characters`);
+  checkOwned(id, owned);
   const members = readLevel(node.inner, seen);
   const side = members.find((member) => typeof member === "string" && isPlace(member));
   if (side !== undefined) throw new Error(`group ${id} holds the window sidebar ${side}`);
-  if (!node.inner.cut) throw new Error(`group ${id} holds fewer than two cards`);
-  return [{ card: id, name, leader: readLeader(`group ${id}`, members.map(memberId), data.leader, false), members }];
+  // An owned group may hold one member (docs/spec/groups.md#owned-groups).
+  if (!node.inner.cut && !Object.hasOwn(owned, "owner")) throw new Error(`group ${id} holds fewer than two cards`);
+  return [{ card: id, name, leader: readLeader(`group ${id}`, members.map(memberId), data.leader, false), members, owned }];
+}
+
+/** The owner that the box id of the stored tree node records, or undefined for a group of the person or no such box. */
+function boxOwner(node, id) {
+  if (node.box === id) return node.data?.owner;
+  if (node.box !== undefined) return boxOwner(node.inner, id);
+  // default: a card holds no box, so it records no owner.
+  return node.cut ? node.kids.map((kid) => boxOwner(kid.node, id)).find((owner) => owner !== undefined) : undefined;
+}
+
+/** The members of the data of a group box (docs/spec/groups.md#storage). */
+const BOX_DATA_MEMBERS = ["name", "leader", "owner", "tools", "choices", "choice"];
+
+/** The card tools that the owner of a group may show, the actions of the tool row (docs/spec/groups.md#storage). */
+const CARD_TOOLS = ["add", "x", "y", "gx", "gy", "leader", "fullscreen", "close"];
+
+/** Whether value is a group name as stored: 1 to GROUP_NAME_LIMIT characters without white space at either end. */
+const storedGroupName = (value) => typeof value === "string" && fitsGroupName(value) && value.trim() === value;
+
+/** Whether value is a list of different items of which each passes item. */
+const differentList = (value, item) => Array.isArray(value) && value.every(item) && new Set(value).size === value.length;
+
+/**
+ * Checks the members of a group that a plugin owns, {owner?, tools?, choices?, choice?}, with the refusals of
+ * docs/spec/groups.md#storage: tools, choices and choice are held only with owner, and choice only as one of choices.
+ */
+function checkOwned(id, owned) {
+  const text = (value) => JSON.stringify(value);
+  if (Object.hasOwn(owned, "owner") && !(typeof owned.owner === "string" && owned.owner.length > 0)) {
+    throw new Error(`group ${id} stores the owner ${text(owned.owner)}, which is not a tab identifier`);
+  }
+  if (!Object.hasOwn(owned, "owner")) {
+    const member = ["tools", "choices", "choice"].find((key) => Object.hasOwn(owned, key));
+    if (member !== undefined) throw new Error(`group ${id} stores ${member} without an owner`);
+  }
+  if (Object.hasOwn(owned, "tools") && !differentList(owned.tools, (tool) => CARD_TOOLS.includes(tool))) {
+    throw new Error(`group ${id} stores the tools ${text(owned.tools)}, which is not a list of different card tools`);
+  }
+  if (Object.hasOwn(owned, "choices") && !(differentList(owned.choices, storedGroupName) && owned.choices.length >= 2)) {
+    throw new Error(`group ${id} stores the choices ${text(owned.choices)}, which is not a list of two or more different names of 1 to ${GROUP_NAME_LIMIT} characters`);
+  }
+  // default: a choice without choices is one of no choices.
+  if (Object.hasOwn(owned, "choice") && !(owned.choices ?? []).includes(owned.choice)) {
+    throw new Error(`group ${id} stores the choice ${text(owned.choice)}, which is not one of its choices`);
+  }
 }
 
 /** Reads the stored leader of a level, named label in a refusal, among the identifiers of its members. */

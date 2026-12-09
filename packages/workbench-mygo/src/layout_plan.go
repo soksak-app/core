@@ -28,6 +28,18 @@ type planNode struct {
 	Active    int
 	// Group is set for a group node {group: {name?}, tree}, which has no Direction; its split is Group.Tree.
 	Group *planGroup
+	// Weight is the weight of the node in the request, nil without one: a finite number above 0, which gives a child of a split its share
+	// of the split in the ratio of the weights of its children (docs/spec/cli.md#planning-an-arrangement).
+	Weight *float64
+}
+
+// weight is the weight of a node; default: a node without a weight has the weight 1, so the children of a split without weights take
+// equal shares.
+func (n *planNode) weight() float64 {
+	if n.Weight == nil {
+		return 1
+	}
+	return *n.Weight
 }
 
 // planGroup is a group node: Name is the name of its group card (empty in a request without a name), Card the identifier of the kept group
@@ -53,21 +65,24 @@ func (n *planNode) MarshalJSON() ([]byte, error) {
 			Group struct {
 				Name string `json:"name"`
 			} `json:"group"`
-			Tree *planNode `json:"tree"`
+			Tree   *planNode `json:"tree"`
+			Weight *float64  `json:"weight,omitempty"`
 		}{Group: struct {
 			Name string `json:"name"`
-		}{n.Group.Name}, Tree: n.Group.Tree})
+		}{n.Group.Name}, Tree: n.Group.Tree, Weight: n.Weight})
 	}
 	if n.Direction != "" {
 		return json.Marshal(struct {
 			Direction string      `json:"direction"`
 			Children  []*planNode `json:"children"`
-		}{n.Direction, n.Children})
+			Weight    *float64    `json:"weight,omitempty"`
+		}{n.Direction, n.Children, n.Weight})
 	}
 	return json.Marshal(struct {
 		Tabs   []planEntry `json:"tabs"`
 		Active int         `json:"active"`
-	}{n.Tabs, n.Active})
+		Weight *float64    `json:"weight,omitempty"`
+	}{n.Tabs, n.Active, n.Weight})
 }
 
 // MarshalJSON writes an existing tab as {tab} and a new tab as {plugin, params}.
@@ -104,20 +119,48 @@ func unknownMember(value map[string]any, known ...string) string {
 	return extra[0]
 }
 
-// readPlanTree reads a request tree, or fails with the reason in the form `tree<path>: <reason>`.
+// readPlanWeight reads the weight of a node of a request tree, nil without one; a weight that is no finite number above 0 fails.
+func readPlanWeight(object map[string]any, path string) (*float64, error) {
+	raw, present := object["weight"]
+	if !present {
+		return nil, nil
+	}
+	number, ok := raw.(json.Number)
+	value, err := number.Float64()
+	if !ok || err != nil || math.IsInf(value, 0) || math.IsNaN(value) || value <= 0 {
+		return nil, fmt.Errorf("tree%s.weight must be a finite number above 0", path)
+	}
+	return &value, nil
+}
+
+// readPlanTree reads a request tree, or fails with the reason in the form `tree<path>: <reason>`. Every node may hold a weight.
 func readPlanTree(value any, path string) (*planNode, error) {
 	object, ok := value.(map[string]any)
 	if !ok {
 		return nil, fmt.Errorf("tree%s must be an object", path)
 	}
+	weight, err := readPlanWeight(object, path)
+	if err != nil {
+		return nil, err
+	}
+	node, err := readPlanNode(object, path)
+	if err != nil {
+		return nil, err
+	}
+	node.Weight = weight
+	return node, nil
+}
+
+// readPlanNode reads a node of a request tree without its weight.
+func readPlanNode(object map[string]any, path string) (*planNode, error) {
 	if raw, grouped := object["group"]; grouped {
-		if extra := unknownMember(object, "group", "tree"); extra != "" {
+		if extra := unknownMember(object, "group", "tree", "weight"); extra != "" {
 			return nil, fmt.Errorf("tree%s has the unknown member %s", path, extra)
 		}
 		return readPlanGroup(raw, object["tree"], path)
 	}
 	if _, split := object["direction"]; split {
-		if extra := unknownMember(object, "direction", "children"); extra != "" {
+		if extra := unknownMember(object, "direction", "children", "weight"); extra != "" {
 			return nil, fmt.Errorf("tree%s has the unknown member %s", path, extra)
 		}
 		direction, _ := object["direction"].(string) // silent: a direction that is no string is none of the two, refused below.
@@ -141,7 +184,7 @@ func readPlanTree(value any, path string) (*planNode, error) {
 		}
 		return node, nil
 	}
-	if extra := unknownMember(object, "tabs", "active"); extra != "" {
+	if extra := unknownMember(object, "tabs", "active", "weight"); extra != "" {
 		return nil, fmt.Errorf("tree%s has the unknown member %s", path, extra)
 	}
 	tabs, ok := object["tabs"].([]any)
@@ -426,9 +469,9 @@ func sameParams(a, b json.RawMessage) (bool, error) {
 
 // resolvePlanCards resolves the cards of a tree, in reading order, against the tabs of the plane in reading order
 // (docs/spec/cli.md#planning-an-arrangement). It answers each card with its kept card and its tabs, and the tabs that no entry names
-// or takes, kept at the end of the first card or closed with close. It fails for an entry {tab} that names no tab of the plane or a tab
-// that an earlier entry names.
-func resolvePlanCards(cards []*planNode, plane []planTab, close bool) ([]*resolvedCard, []string, []string, error) {
+// or takes, kept at the end of the first card or closed with close. It fails for an entry {tab} that names no tab of the plane, with the
+// text of outside, or a tab that an earlier entry names.
+func resolvePlanCards(cards []*planNode, plane []planTab, close bool, outside func(tab string) string) ([]*resolvedCard, []string, []string, error) {
 	byID := map[string]planTab{}
 	for _, tab := range plane {
 		byID[tab.Tab] = tab
@@ -440,7 +483,7 @@ func resolvePlanCards(cards []*planNode, plane []planTab, close bool) ([]*resolv
 				continue
 			}
 			if _, ok := byID[entry.Tab]; !ok {
-				return nil, nil, nil, fmt.Errorf("tab %s is not a tab of the active space", entry.Tab)
+				return nil, nil, nil, errors.New(outside(entry.Tab))
 			}
 			if named[entry.Tab] {
 				return nil, nil, nil, fmt.Errorf("tab %s stands twice in the tree", entry.Tab)
@@ -519,18 +562,23 @@ func resolvePlanCards(cards []*planNode, plane []planTab, close bool) ([]*resolv
 }
 
 // planOperations are the operations of the size rule of the layout library on the content cards of the space, as buildPlanTree uses
-// them: the content card ids, withdraw, insert, even and the frame of a card.
+// them: the content card ids, withdraw, insert, even, weigh and the frame of a card.
 type planOperations struct {
 	cards    func() []string
 	withdraw func(id string) (*layout.Node, error)
 	insert   func(target, side string, node *layout.Node) error
 	even     func() error
+	weigh    func(weights map[string]any) error
 	frame    func(id string) planFrame
 	// boxes are the group cards of the space, unwrap ends one of them, and group wraps the card target in the box of a group card whose
 	// inner node is node beside target toward side.
 	boxes  func() []string
 	unwrap func(id string) error
 	group  func(target, side string, node *layout.Node, box string) error
+	// wrap puts the box of a group card around the card target alone (docs/spec/groups.md#owned-groups).
+	wrap func(target, box string) error
+	// inside is the content cards and the boxes inside the box id of the grid at every depth, each box before the boxes inside it.
+	inside func(id string) (cards, boxes []string)
 }
 
 // buildPlanTree builds tree through ops. ids[k] is the card of the k-th card of the tree in tree order: an id of the plane that the card
@@ -550,7 +598,83 @@ func buildPlanTree(ops planOperations, tree *planNode, ids []string) ([]planFram
 			return nil, err
 		}
 	}
-	plane := ops.cards()
+	if err := placePlanCards(ops, tree, ids, ops.cards()); err != nil {
+		return nil, err
+	}
+	if err := ops.even(); err != nil {
+		return nil, err
+	}
+	if err := weighPlanSplits(ops, tree, ids); err != nil {
+		return nil, err
+	}
+	frames := make([]planFrame, len(ids))
+	for k, id := range ids {
+		frames[k] = ops.frame(id)
+	}
+	return frames, nil
+}
+
+// buildGroupPlanTree builds tree, a group node whose box is tree.Group.Box, through ops and changes only the members of that box
+// (docs/spec/cli.md#a-group-of-the-plane). With place, the content card in whose place a new group card is made, the box is made first
+// around place and another card of the tree, so it takes the place and the share of that card. The group cards inside the box are
+// unwrapped, so its cards stand in one cut tree, and its members are placed as buildPlanTree places the cards of the plane. The cuts inside
+// the box are built from one card by inserts, so they are even without an even of the grid, which would change the cuts outside the box.
+// It returns the frames of the cards of the tree in tree order.
+func buildGroupPlanTree(ops planOperations, tree *planNode, ids []string, place string) ([]planFrame, error) {
+	leaves := planLeaves(tree)
+	if len(ids) != len(leaves) {
+		return nil, fmt.Errorf("the tree holds %d cards and %d identifiers were given", len(leaves), len(ids))
+	}
+	box, inner := tree.Group.Box, tree.Group.Tree
+	// A new owned group card of one card is a box around the card of the place (docs/spec/groups.md#owned-groups).
+	if place != "" && inner.Direction == "" && inner.Group == nil {
+		if err := ops.wrap(place, box); err != nil {
+			return nil, err
+		}
+	} else if place != "" {
+		other := ""
+		for _, id := range ids {
+			if id != place {
+				other = id
+				break
+			}
+		}
+		side := "bottom"
+		if inner.Direction == "row" {
+			side = "right"
+		}
+		if err := ops.group(place, side, &layout.Node{Card: other}, box); err != nil {
+			return nil, err
+		}
+	}
+	_, boxes := ops.inside(box)
+	for _, id := range boxes {
+		if err := ops.unwrap(id); err != nil {
+			return nil, err
+		}
+	}
+	// silent: the group cards inside the box were unwrapped above, so only its content cards take the cards of the tree.
+	cards, _ := ops.inside(box)
+	if err := placePlanCards(ops, inner, ids, cards); err != nil {
+		return nil, err
+	}
+	if err := weighPlanSplits(ops, tree, ids); err != nil {
+		return nil, err
+	}
+	frames := make([]planFrame, len(ids))
+	for k, id := range ids {
+		frames[k] = ops.frame(id)
+	}
+	return frames, nil
+}
+
+// placePlanCards places the cards of tree, whose k-th card in tree order is ids[k], over plane, the content cards that it replaces, which
+// stand in one cut tree. One card of plane stays and every other card is withdrawn; the first card of the tree takes its place, and each
+// split inserts its other children beside its first card toward right or bottom, from the root inward. A group wraps the first card of its
+// tree in its box when its first split is made, so the box covers exactly the cards of the group. A withdrawn card that the tree keeps
+// arrives with its data.
+func placePlanCards(ops planOperations, tree *planNode, ids []string, plane []string) error {
+	leaves := planLeaves(tree)
 	stay := plane[0]
 	if index := slices.IndexFunc(ids, func(id string) bool { return slices.Contains(plane, id) }); index >= 0 {
 		stay = ids[index]
@@ -562,7 +686,7 @@ func buildPlanTree(ops planOperations, tree *planNode, ids []string) ([]planFram
 		}
 		piece, err := ops.withdraw(id)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		left[id] = piece
 	}
@@ -574,11 +698,11 @@ func buildPlanTree(ops planOperations, tree *planNode, ids []string) ([]planFram
 	}
 	if ids[0] != stay {
 		if err := ops.insert(stay, "left", arriving(ids[0])); err != nil {
-			return nil, err
+			return err
 		}
 		piece, err := ops.withdraw(stay)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		left[stay] = piece
 	}
@@ -634,37 +758,79 @@ func buildPlanTree(ops planOperations, tree *planNode, ids []string) ([]planFram
 		}
 		return split(node, "")
 	}
-	if err := place(tree); err != nil {
-		return nil, err
-	}
-	if err := ops.even(); err != nil {
-		return nil, err
-	}
-	frames := make([]planFrame, len(ids))
-	for k, id := range ids {
-		frames[k] = ops.frame(id)
-	}
-	return frames, nil
+	return place(tree)
 }
 
-// planShares is the number of cards of an equal share along each axis for every card of a tree in tree order: a split multiplies the
-// count of its children along its own axis by the number of its children.
-func planShares(tree *planNode, width, height int) [][2]int {
+// weighPlanSplits gives each split of tree whose children have unequal weights shares in the ratio of their weights (ops.weigh), where
+// ids[k] is the card of the k-th card of the tree in tree order. A child is named by the member of its level that holds its top left: the
+// box of a group, else its first card.
+func weighPlanSplits(ops planOperations, tree *planNode, ids []string) error {
+	idOf := map[*planNode]string{}
+	for index, leaf := range planLeaves(tree) {
+		idOf[leaf] = ids[index]
+	}
+	var leader func(node *planNode) string
+	leader = func(node *planNode) string {
+		switch {
+		case node.Group != nil:
+			return node.Group.Box
+		case node.Direction != "":
+			return leader(node.Children[0])
+		}
+		return idOf[node]
+	}
+	var walk func(node *planNode) error
+	walk = func(node *planNode) error {
+		if node.Group != nil {
+			return walk(node.Group.Tree)
+		}
+		if node.Direction == "" {
+			return nil
+		}
+		weights := map[string]any{}
+		unequal := false
+		for _, child := range node.Children {
+			weights[leader(child)] = child.weight()
+			unequal = unequal || child.weight() != node.Children[0].weight()
+		}
+		if unequal {
+			if err := ops.weigh(weights); err != nil {
+				return err
+			}
+		}
+		for _, child := range node.Children {
+			if err := walk(child); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return walk(tree)
+}
+
+// planShares is the inverse of the share of the plane along each axis for every card of a tree in tree order: a split multiplies it for
+// each child along its own axis by the sum of the weights of its children over the weight of that child, the number of its children for
+// equal weights.
+func planShares(tree *planNode, width, height float64) [][2]float64 {
 	if tree.Group != nil {
 		return planShares(tree.Group.Tree, width, height)
 	}
 	if tree.Direction == "" {
-		return [][2]int{{width, height}}
+		return [][2]float64{{width, height}}
 	}
-	n := len(tree.Children)
-	if tree.Direction == "row" {
-		width *= n
-	} else {
-		height *= n
-	}
-	var out [][2]int
+	total := 0.0
 	for _, child := range tree.Children {
-		out = append(out, planShares(child, width, height)...)
+		total += child.weight()
+	}
+	var out [][2]float64
+	for _, child := range tree.Children {
+		w, h := width, height
+		if tree.Direction == "row" {
+			w = width * total / child.weight()
+		} else {
+			h = height * total / child.weight()
+		}
+		out = append(out, planShares(child, w, h)...)
 	}
 	return out
 }
@@ -675,14 +841,16 @@ func withPlanCards(tree *planNode, cards []*planNode) *planNode {
 	var walk func(node *planNode) *planNode
 	walk = func(node *planNode) *planNode {
 		if node.Group != nil {
-			return &planNode{Group: &planGroup{Name: node.Group.Name, Card: node.Group.Card, Box: node.Group.Box, Tree: walk(node.Group.Tree)}}
+			return &planNode{Group: &planGroup{Name: node.Group.Name, Card: node.Group.Card, Box: node.Group.Box, Tree: walk(node.Group.Tree)},
+				Weight: node.Weight}
 		}
 		if node.Direction == "" {
-			card := cards[k]
+			card := *cards[k]
 			k++
-			return card
+			card.Weight = node.Weight
+			return &card
 		}
-		out := &planNode{Direction: node.Direction}
+		out := &planNode{Direction: node.Direction, Weight: node.Weight}
 		for _, child := range node.Children {
 			out.Children = append(out.Children, walk(child))
 		}
@@ -727,7 +895,9 @@ type planAnswer struct {
 	Reason   *string       `json:"reason"`
 	Needed   *planSize     `json:"needed"`
 	Proposal *planProposal `json:"proposal"`
-	ids      []string
+	// Group is the identifier of the group card of a plan of one group card, null for a new group card, and absent otherwise.
+	Group json.RawMessage `json:"group,omitempty"`
+	ids   []string
 }
 
 // planSpace is the active space as planArrangement reads it: refusal, the text of a cause that refuses every arrangement, or ""; the
@@ -747,25 +917,64 @@ type planSpace struct {
 	parent    func(card string) string
 	groupName func(group string) string
 	taken     []string
+	// scope is set for a plan of one group card (docs/spec/cli.md#a-group-of-the-plane): the plane and the tabs are those of that group
+	// card, or of the card in whose place a new group card is made.
+	scope *planScopeSpace
+}
+
+// planScopeSpace is the group card of a plan of one group card: group, its identifier or "" for a new group card, and outside, the
+// refusal of an entry {tab} that names no tab of the group.
+type planScopeSpace struct {
+	group string
+	// owned tells that the group card is owned after the request, so its tree may be one card (docs/spec/groups.md#owned-groups).
+	owned   bool
+	outside func(tab string) string
+}
+
+// answerGroup is the member group of the answer of a plan: the identifier of the group card of a plan of one group card or null for a
+// new group card, and nothing for a plan of the whole plane.
+func (space planSpace) answerGroup() json.RawMessage {
+	if space.scope == nil {
+		return nil
+	}
+	if space.scope.group == "" {
+		return json.RawMessage("null")
+	}
+	text, _ := json.Marshal(space.scope.group) // silent: a string always marshals.
+	return text
+}
+
+// outside is the refusal of an entry {tab} that names no tab of the plane.
+func (space planSpace) outside(tab string) string {
+	if space.scope != nil {
+		return space.scope.outside(tab)
+	}
+	return fmt.Sprintf("tab %s is not a tab of the active space", tab)
 }
 
 // planRequest is the parameters of core.layout.plan.
 type planRequest struct {
 	Tree   json.RawMessage `json:"tree,omitempty"`
+	Group  json.RawMessage `json:"group,omitempty"`
 	Count  *float64        `json:"count,omitempty"`
 	Plugin *string         `json:"plugin,omitempty"`
 	Params json.RawMessage `json:"params,omitempty"`
 	Close  bool            `json:"close,omitempty"`
+	Owner  json.RawMessage `json:"owner,omitempty"`
 }
 
 // refusedPlan is a plan that is not feasible for reason, without a tree.
 func refusedPlan(space planSpace, reason string) planAnswer {
-	return planAnswer{Cards: []plannedCard{}, Plane: space.plane, Minimum: space.minimum, Kept: []string{}, Closed: []string{}, Reason: &reason}
+	return planAnswer{Cards: []plannedCard{}, Plane: space.plane, Minimum: space.minimum, Kept: []string{}, Closed: []string{}, Reason: &reason,
+		Group: space.answerGroup()}
 }
 
 // planArrangement is the plan of an arrangement (docs/spec/cli.md#planning-an-arrangement), as planArrangement of
 // packages/workbench/layout-plan.js answers it.
 func planArrangement(request planRequest, space planSpace) (planAnswer, error) {
+	if request.Group != nil && (request.Count != nil || request.Plugin != nil || request.Params != nil) {
+		return planAnswer{}, fmt.Errorf("core.layout.plan takes group with tree, not count")
+	}
 	if request.Tree != nil && (request.Count != nil || request.Plugin != nil || request.Params != nil) {
 		return planAnswer{}, fmt.Errorf("core.layout.plan takes tree or count with plugin, not both")
 	}
@@ -787,6 +996,13 @@ func planArrangement(request planRequest, space planSpace) (planAnswer, error) {
 		var value any
 		if err := decoder.Decode(&value); err != nil {
 			return planAnswer{}, fmt.Errorf("tree: %w", err)
+		}
+		// The tree of a group holds its members, so it is a split, unless the group card is owned (docs/spec/groups.md#owned-groups).
+		if space.scope != nil && !space.scope.owned {
+			object, ok := value.(map[string]any)
+			if _, split := object["direction"]; !ok || !split {
+				return refusedPlan(space, "a group of the tree holds at least two cards"), nil
+			}
 		}
 		read, err := readPlanTree(value, "")
 		if err != nil {
@@ -833,6 +1049,11 @@ func (space planSpace) sizing() planSizing {
 		// no extent, or is drawn with an empty card; the plan states the plane for both. Every other error of the measure is returned, so
 		// a fault of the operations is not taken for a plane that is too small.
 		measure: func(tree *planNode) ([]planFrame, error) {
+			// The members of a group card are at least two cards, so a grid of one card does not hold them, unless the group card is
+			// owned after the request (docs/spec/groups.md#owned-groups).
+			if space.scope != nil && !space.scope.owned && tree.Direction == "" {
+				return nil, nil
+			}
 			frames, err := space.measure(tree)
 			if err != nil {
 				if planSizeRefusal.MatchString(err.Error()) {
@@ -873,7 +1094,7 @@ func judgedPlan(tree *planNode, frames []planFrame, close bool, space planSpace,
 	for n, index := range order {
 		reading[n] = leaves[index]
 	}
-	resolved, kept, closed, err := resolvePlanCards(reading, space.tabs, close)
+	resolved, kept, closed, err := resolvePlanCards(reading, space.tabs, close, space.outside)
 	if err != nil {
 		return refusedPlan(space, err.Error()), nil
 	}
@@ -883,6 +1104,15 @@ func judgedPlan(tree *planNode, frames []planFrame, close bool, space planSpace,
 		inTreeOrder[index] = resolved[n]
 	}
 	groupOf := resolveGroups(tree, inTreeOrder, order, space)
+	// A card of the tree of a group card that no group of that tree holds is a member of the group card of the request.
+	if space.scope != nil && space.scope.group != "" {
+		for k, path := range leafGroups(tree) {
+			if len(path) == 0 {
+				group := space.scope.group
+				groupOf[k] = &group
+			}
+		}
+	}
 	requestCards := make([]*planNode, len(inTreeOrder))
 	ids := make([]string, len(inTreeOrder))
 	for k, card := range inTreeOrder {
@@ -905,7 +1135,7 @@ func judgedPlan(tree *planNode, frames []planFrame, close bool, space planSpace,
 		}
 	}
 	answer := planAnswer{Feasible: true, Tree: withPlanCards(tree, requestCards), Cards: cards, Plane: space.plane, Minimum: space.minimum,
-		Kept: kept, Closed: closed, ids: ids}
+		Kept: kept, Closed: closed, Group: space.answerGroup(), ids: ids}
 	for _, tab := range closed {
 		if space.unsaved(tab) {
 			reason := fmt.Sprintf("tab %s has unsaved changes; core.layout.close asks the person", tab)
@@ -935,7 +1165,7 @@ func judgedPlan(tree *planNode, frames []planFrame, close bool, space planSpace,
 	if small < 0 {
 		return answer, nil
 	}
-	// A card of an equal share is drawn at (plane - corridors) / count on each axis, so the plane at which it meets the minimum is the
+	// A card of the share 1 / count is drawn at (plane - corridors) / count on each axis, so the plane at which it meets the minimum is the
 	// plane less count times what it lacks.
 	counts := planShares(tree, 1, 1)
 	need := func(axis int) float64 {
@@ -945,7 +1175,7 @@ func judgedPlan(tree *planNode, frames []planFrame, close bool, space planSpace,
 			if axis == 1 {
 				size, plane, minimum = frame.Height, space.plane.Height, space.minimum.Height
 			}
-			most = max(most, plane-float64(counts[k][axis])*(size-minimum))
+			most = max(most, plane-counts[k][axis]*(size-minimum))
 		}
 		// The need is rounded up to a whole point after a rounding to a millionth, so a sum of equal shares stays its whole number.
 		return math.Ceil(math.Round(most*1e6) / 1e6)

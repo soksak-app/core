@@ -635,6 +635,9 @@ type Shell struct {
 	columnsChanged bool
 	// fullscreen is the card that covers the plane, or "" while the cards stand in their arrangement.
 	fullscreen string
+	// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
+	// (docs/spec/groups.md#owned-groups).
+	badges map[string]cardBadge
 	// strips holds the scroll of the tab strip of each card.
 	strips map[string]*stripPlace
 	// heads holds the fit of the head that the last frame drew for each card.

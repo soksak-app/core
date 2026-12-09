@@ -201,6 +201,80 @@ fn box_data(name: &str, leader: &str) -> Value {
     json!({"name": name, "leader": leader})
 }
 
+/// The optional members of the data of a group box, which a group that a plugin owns holds (docs/spec/groups.md#storage).
+const OWNED_MEMBERS: [&str; 4] = ["owner", "tools", "choices", "choice"];
+
+/// The card tools that the owner of a group may show, the actions of the tool row (docs/spec/groups.md#storage).
+const CARD_TOOLS: [&str; 8] = ["add", "x", "y", "gx", "gy", "leader", "fullscreen", "close"];
+
+/// Whether `name` is a group name as stored: 1 to [GROUP_NAME_LIMIT] characters without white space at either end.
+fn stored_group_name(name: &str) -> bool {
+    fits_group_name(name) && name.trim() == name
+}
+
+/// The texts of `value` when it is a list of different texts of which each passes `holds`.
+fn different_texts(value: &Value, holds: impl Fn(&str) -> bool) -> Option<Vec<&str>> {
+    let texts = value
+        .as_array()?
+        .iter()
+        .map(Value::as_str)
+        .collect::<Option<Vec<&str>>>()?;
+    let distinct = texts
+        .iter()
+        .enumerate()
+        .all(|(i, text)| holds(text) && !texts[..i].contains(text));
+    distinct.then_some(texts)
+}
+
+/// Checks the members of a group that a plugin owns with the refusals of [storage](../../../../docs/spec/groups.md#storage):
+/// `tools`, `choices` and `choice` are held only with `owner`, and `choice` only as one of `choices`.
+fn check_owned(id: &str, fields: &serde_json::Map<String, Value>) -> Result<(), String> {
+    match fields.get("owner") {
+        Some(owner) if !owner.as_str().is_some_and(|owner| !owner.is_empty()) => {
+            return Err(format!(
+                "group {id} stores the owner {owner}, which is not a tab identifier"
+            ));
+        }
+        Some(_) => {}
+        None => {
+            if let Some(member) = OWNED_MEMBERS[1..]
+                .iter()
+                .find(|key| fields.contains_key(**key))
+            {
+                return Err(format!("group {id} stores {member} without an owner"));
+            }
+        }
+    }
+    if let Some(tools) = fields.get("tools")
+        && different_texts(tools, |tool| CARD_TOOLS.contains(&tool)).is_none()
+    {
+        return Err(format!(
+            "group {id} stores the tools {tools}, which is not a list of different card tools"
+        ));
+    }
+    let choices = match fields.get("choices") {
+        None => Vec::new(),
+        Some(choices) => match different_texts(choices, stored_group_name) {
+            Some(list) if list.len() >= 2 => list,
+            _ => {
+                return Err(format!(
+                    "group {id} stores the choices {choices}, which is not a list of two or more different names of 1 to {GROUP_NAME_LIMIT} characters"
+                ));
+            }
+        },
+    };
+    if let Some(choice) = fields.get("choice")
+        && !choice
+            .as_str()
+            .is_some_and(|choice| choices.contains(&choice))
+    {
+        return Err(format!(
+            "group {id} stores the choice {choice}, which is not one of its choices"
+        ));
+    }
+    Ok(())
+}
+
 /// A member of the data of a box as a string.
 fn data_text<'a>(node: &'a Node, member: &str) -> &'a str {
     match node {
@@ -268,28 +342,31 @@ fn read_level(node: &Node, seen: &mut Vec<String>) -> Result<(), String> {
             seen.push(id.clone());
             let fields = data.as_ref().and_then(Value::as_object);
             let Some(fields) = fields.filter(|fields| {
-                fields.len() == 2 && fields.contains_key("name") && fields.contains_key("leader")
+                fields.contains_key("name")
+                    && fields.contains_key("leader")
+                    && fields.keys().all(|key| {
+                        key == "name" || key == "leader" || OWNED_MEMBERS.contains(&key.as_str())
+                    })
             }) else {
                 return Err(format!(
-                    "layout stores the group {id} with the data {}, which is not {{name, leader}}",
+                    "layout stores the group {id} with the data {}, which is not {{name, leader, owner?, tools?, choices?, choice?}}",
                     compact(data.as_ref())
                 ));
             };
-            let name = fields["name"]
-                .as_str()
-                .filter(|name| fits_group_name(name) && name.trim() == *name);
-            if name.is_none() {
+            if !fields["name"].as_str().is_some_and(stored_group_name) {
                 return Err(format!(
                     "group {id} stores the name {}, which is not 1 to {GROUP_NAME_LIMIT} characters",
                     compact(fields.get("name"))
                 ));
             }
+            check_owned(id, fields)?;
             read_level(inner, seen)?;
             let members = level_ids(inner);
             if let Some(side) = members.iter().find(|member| is_place(member)) {
                 return Err(format!("group {id} holds the window sidebar {side}"));
             }
-            if !matches!(**inner, Node::Cut { .. }) {
+            // An owned group may hold one member ([owned groups](../../../../docs/spec/groups.md#owned-groups)).
+            if !matches!(**inner, Node::Cut { .. }) && !fields.contains_key("owner") {
                 return Err(format!("group {id} holds fewer than two cards"));
             }
             read_leader(&format!("group {id}"), fields.get("leader"), &members)?;
@@ -372,6 +449,30 @@ impl GroupTree {
         Some(path.iter().map(|node| node_id(node).to_string()).collect())
     }
 
+    /// The owned members that the cards of the nearest group of the card `id` that a plugin owns read: `Some(tools)`, the tools that
+    /// its owner shows or `None` when it stores none, or `None` for a card of the person
+    /// ([card tools](../../../../docs/spec/example-model.md#card-tools)).
+    pub fn owned_tools(&self, id: &str) -> Option<Option<Vec<String>>> {
+        let root = self.root();
+        self.groups(id)?.iter().rev().find_map(|group| {
+            let Some(Node::Box {
+                data: Some(Value::Object(data)),
+                ..
+            }) = box_in(&root, group)
+            else {
+                return None;
+            };
+            data.contains_key("owner").then(|| {
+                data.get("tools").and_then(Value::as_array).map(|tools| {
+                    tools
+                        .iter()
+                        .filter_map(|tool| tool.as_str().map(str::to_string))
+                        .collect()
+                })
+            })
+        })
+    }
+
     /// The group card that holds the card `id`, or `None` for a member of the root level or an id that is no card.
     pub fn parent(&self, id: &str) -> Option<String> {
         self.groups(id).and_then(|mut path| path.pop())
@@ -435,15 +536,36 @@ impl GroupTree {
         }
     }
 
+    /// The data of the box `key` with `name` and `leader`, which keeps the members of its owner (docs/spec/groups.md#storage).
+    fn kept_data(&self, key: &str, name: &str, leader: &str) -> Value {
+        let mut data = box_data(name, leader);
+        let root = self.root();
+        if let (
+            Some(Node::Box {
+                data: Some(Value::Object(held)),
+                ..
+            }),
+            Value::Object(fields),
+        ) = (box_in(&root, key), &mut data)
+        {
+            for (member, value) in held {
+                if OWNED_MEMBERS.contains(&member.as_str()) {
+                    fields.insert(member.clone(), value.clone());
+                }
+            }
+        }
+        data
+    }
+
     /// Sets the leader of the level `key`.
     fn set_leader(&mut self, key: Option<&str>, id: Option<&str>) {
         match key {
             None => self.leader = id.map(str::to_string),
             Some(key) => {
                 if let Some(name) = self.name(key) {
-                    self.grid
-                        // default: a level without a leader stores the empty leader.
-                        .set_data(key, box_data(&name, id.unwrap_or_default()));
+                    // default: a level without a leader stores the empty leader.
+                    let data = self.kept_data(key, &name, id.unwrap_or_default());
+                    self.grid.set_data(key, data);
                 }
             }
         }
@@ -530,7 +652,7 @@ impl GroupTree {
 
     /// How far one header moves the boxes below it down: the header and the corridor below it, and the header alone
     /// at the seam, where its bottom line is the line between them.
-    fn head_step(&self) -> f64 {
+    pub(crate) fn head_step(&self) -> f64 {
         if self.seam {
             self.head
         } else {
@@ -783,11 +905,21 @@ impl GroupTree {
     }
 
     /// Replaces the group card `key`, when it holds one member, with that member, which takes its place and its leader
-    /// mark ([closing](../../../../docs/spec/groups.md#closing)).
+    /// mark ([closing](../../../../docs/spec/groups.md#closing)). An owned group keeps its one member
+    /// ([owned groups](../../../../docs/spec/groups.md#owned-groups)).
     fn collapse(&mut self, key: Option<&str>) -> Result<(), String> {
         let Some(key) = key else { return Ok(()) };
         let members = self.members(Some(key));
-        if !self.is_group(key) || members.len() != 1 {
+        // The group card key is owned when its own data records an owner; owned_tools reads the group cards around key, not key.
+        let root = self.root();
+        let owned = matches!(
+            box_in(&root, key),
+            Some(Node::Box {
+                data: Some(Value::Object(data)),
+                ..
+            }) if data.contains_key("owner")
+        );
+        if !self.is_group(key) || members.len() != 1 || owned {
             return Ok(());
         }
         let outer = self.parent(key);
@@ -939,7 +1071,8 @@ impl GroupTree {
         let trimmed = group_name(name)?;
         // default: a group without a leader stores the empty leader.
         let leader = self.leader(Some(id)).unwrap_or_default();
-        self.grid.set_data(id, box_data(&trimmed, &leader));
+        let data = self.kept_data(id, &trimmed, &leader);
+        self.grid.set_data(id, data);
         Ok(trimmed)
     }
 
@@ -1136,6 +1269,22 @@ impl GroupTree {
             // The group card that the card leaves is replaced by its one member after the insert, so a move beside it
             // lands beside it and the member takes its place.
             tree.collapse(level.as_deref())
+        })
+    }
+
+    /// WEIGH of the layout library on the grid of the space: the kids of one cut that hold the ids of `weights` share their
+    /// fractions in the ratio of the weights ([weights](../../../../packages/soksak/docs/layout.md#weights)). It is judged without
+    /// the minimum, as a plan builds its tree on a copy of the plane, and the plan judges every card by the minimum
+    /// ([planning an arrangement](../../../../docs/spec/cli.md#planning-an-arrangement)).
+    pub fn weigh(&mut self, weights: &serde_json::Map<String, Value>) -> Result<(), String> {
+        let (width, height) = (self.grid.min_width(), self.grid.min_height());
+        self.attempt(|tree| {
+            tree.grid.set_min_width(0.)?;
+            tree.grid.set_min_height(0.)?;
+            let weighed = tree.grid.weigh(weights);
+            tree.grid.set_min_width(width)?;
+            tree.grid.set_min_height(height)?;
+            weighed
         })
     }
 

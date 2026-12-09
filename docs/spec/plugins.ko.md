@@ -130,7 +130,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 
 `window` 매핑은 `left`, `right`, `top`, `bottom` 로컬 세트 ID를 받고 표면을 요구하지 않는다. `card`와 독립적이며 잘못된 매핑과 없는 로컬 세트는 명시적으로 실패한다.
 
-코어는 로컬 세트 ID를 `<plugin>.<local>`로, 카드 매핑을 `{place: "card-<side>", plugin, set}`으로, 창 매핑을 `{place: "window-<side>", plugin, set}`으로 정규화한다. 환경의 `sidebars`가 없으면 정규화한 기본값을 사용한다. 명시적 환경 `sidebars`는 `sets`와 `links`를 모두 제공하고 두 목록 전체를 교체한다. 저장된 공통·프로젝트 목록은 [설정](settings.ko.md#저장되는-세트와-연결)의 규칙으로 각 유효 목록을 덮어쓴다. 덮어쓰기가 제거한 기본값은 복원하지 않는다. 환경이 출력을 덮어써도 플러그인 선언은 검증한다.
+코어는 로컬 세트 ID를 `<plugin>.<local>`로, 카드 매핑을 `{place: "card-<side>", plugin, set}`으로, 창 매핑을 `{place: "window-<side>", plugin, set}`으로 정규화한다. 환경의 `sidebars`가 없으면 정규화한 기본값을 사용한다. 명시적 환경 `sidebars`는 `sets`와 `links`를 모두 제공하며, 애플리케이션이 선언한 사이드바와 플러그인이 선언한 사이드바는 공존한다. 환경 세트는 같은 id의 기본 세트만, 환경 연결은 같은 `{place, plugin}`의 기본 연결만 교체하고, 나머지 기본 세트와 연결은 그대로 남는다. 유효 목록은 환경 항목을 그 순서로 두고, 이어서 어떤 환경 항목도 교체하지 않은 기본값을 그 순서로 두며, where `environment.json`으로 한 목록으로 검사한다. 그래서 `sets`와 `links`가 빈 환경은 모든 플러그인 기본값을 유지하고, 방의 멤버 섹션처럼 섹션 세트를 선언한 플러그인은 애플리케이션의 창 사이드바 곁에 그것을 유지한다. 저장된 공통·프로젝트 목록은 [설정](settings.ko.md#저장되는-세트와-연결)의 규칙으로 각 유효 목록을 덮어쓴다. 덮어쓰기가 제거한 기본값은 복원하지 않는다. 환경이 출력을 덮어써도 플러그인 선언은 검증한다.
 
 창 연결은 등록된 플러그인을 요구하지만 표면은 요구하지 않고, 카드 연결은 표면을 요구한다. 변(`left`, `right`, `top`, `bottom`) 연결은 일반 선택이며 `plugin: null`을 요구한다. 플러그인별 창 연결은 `window-left`, `window-right`, `window-top`, `window-bottom`을 쓴다.
 

@@ -442,7 +442,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 플러그인 항목의 `default`가 테마 토큰 `{ "theme": "<token>" }`인 경우. 테마 토큰은 핵심 선언만 이름을 붙이며 플러그인은 테마 토큰을 선언하지 않는다;
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
 - 카테고리 셀렉트에 `key`, `label`, `description`, `category`, `scope`, `dependsOn`, `validate` 밖의 필드가 있는 경우(`default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder`, `command` 포함). 각각 알 수 없는 필드로 거부한다;
-- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖이거나, `iconOnly`가 불리언이 아니거나, `iconOnly`가 참인데 `icon`이 없는 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
+- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖이거나, `iconOnly`가 불리언이 아니거나, `iconOnly`가 참인데 `icon`이 없는 Button; `tone`이 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
 - 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented, Select, 그리고 `values`의 Chip; `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
 - 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
 - 항목의 `dependsOn`이 같은 페이지 Toggle의 `key`가 아닌 경우. `dependsOn must name the key of a Toggle of the page`로 거부한다;
@@ -518,7 +518,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 Number와 Slider 상자의 입력은 입력한 그대로 `core.settings.change`에 보낸다. 저장소는 범위 안의 정수가 아닌 값을 거부하고, 거부 문구를 탭의 오류로 보여 준다. 상자는 값을 범위 안으로 옮기지 않는다.
 
-plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, plugin이 선언하고 그 surface나 state module이 보내는 status를 읽는다. 아무것도 status를 보내지 않으면 컴포넌트는 값을 그리지 않고, 값이 올 때마다 다시 그린다. 형식은 다음과 같다. Badge는 `[{label, tone}]`, `source`가 있는 Chip은 `[{value, label}]`이며 value는 text나 숫자다. Status는 text로 된 `[{id, label, path, state}]`이고, `state`는 `ok`, `diff`, `missing`, `error` 중 하나이며 배지 `설치됨`(ok), `다름`, `없음`, `오류`(warn)로 그린다. state가 `ok`가 아닌 Status 행은 버튼 `고치기`를 가지며, 이 버튼은 item `commands`의 첫 명령을 `{id}`로 실행한다. 각 Status 행은 key가 `<source>:<id>`인 element `core.settings-tab.status-row`다. 형식이 이름 짓지 않은 member를 가진 항목은 형식 밖이다. 형식 밖의 값은 오류 `plugin <id> status <name>: the <component> reads <form>, it has <value>`를 오류 표시 경로로 보이고 값 없음으로 그리며, 형식에 맞는 값이 오면 오류를 거둔다. 두 host는 `<form>`을 같은 text로 쓴다. Badge는 `[{label, tone}] with a tone of ok, warn, acc or neutral`, Chip은 `[{value, label}] with a text or number value and a text label`, Status는 `[{id, label, path, state}] of texts with a state of ok, diff, missing or error`다. `<value>`는 보낸 값에 JSON.stringify가 주는 text다. member는 surface가 보낸 순서를 지키고, 공백이 없으며, JSON.stringify가 쓰는 것 외의 escape가 없고, 숫자마다 가장 짧은 text를 쓴다. 두 host는 `docs/spec/cases/source-refusals.json`의 case를 실행한다. control이 보이거나, element의 key로 쓰거나, 선택지의 이름으로 쓰는 숫자는 JavaScript의 String이 쓰는 text로 쓴다. 예를 들어 `1e+21`, `1e-7`, `-0`의 `0`이다. 두 host는 `docs/spec/cases/number-texts.json`의 case를 실행한다.
+plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, plugin이 선언하고 그 surface나 state module이 보내는 status를 읽는다. 아무것도 status를 보내지 않으면 컴포넌트는 값을 그리지 않고, 값이 올 때마다 다시 그린다. 형식은 다음과 같다. Badge는 `[{label, tone}]`, `source`가 있는 Chip은 `[{value, label}]`이며 value는 text나 숫자다. Status는 text로 된 `[{id, label, path, state}]`이고, `state`는 `ok`, `diff`, `missing`, `error` 중 하나이며 배지 `설치됨`(ok), `다름`, `없음`, `오류`(warn)로 그린다. state가 `ok`가 아닌 Status 행은 버튼 `고치기`를 가지며, 이 버튼은 item `commands`의 첫 명령을 `{id}`로 실행한다. 각 Status 행은 key가 `<source>:<id>`인 element `core.settings-tab.status-row`다. 형식이 이름 짓지 않은 member를 가진 항목은 형식 밖이다. 형식 밖의 값은 오류 `plugin <id> status <name>: the <component> reads <form>, it has <value>`를 오류 표시 경로로 보이고 값 없음으로 그리며, 형식에 맞는 값이 오면 오류를 거둔다. 두 host는 `<form>`을 같은 text로 쓴다. Badge는 `[{label, tone}] with a tone of ok, warn, err, acc or neutral`, Chip은 `[{value, label}] with a text or number value and a text label`, Status는 `[{id, label, path, state}] of texts with a state of ok, diff, missing or error`다. `<value>`는 보낸 값에 JSON.stringify가 주는 text다. member는 surface가 보낸 순서를 지키고, 공백이 없으며, JSON.stringify가 쓰는 것 외의 escape가 없고, 숫자마다 가장 짧은 text를 쓴다. 두 host는 `docs/spec/cases/source-refusals.json`의 case를 실행한다. control이 보이거나, element의 key로 쓰거나, 선택지의 이름으로 쓰는 숫자는 JavaScript의 String이 쓰는 text로 쓴다. 예를 들어 `1e+21`, `1e-7`, `-0`의 `0`이다. 두 host는 `docs/spec/cases/number-texts.json`의 case를 실행한다.
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.
 
@@ -589,7 +589,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 
 `source`가 주는 값은 다음처럼 읽는다. `null`을 주는 `source`는 그 컴포넌트의 빈 상태를 그린다. 행도 배지도 없고 오류도 없다.
 
-- Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 `ok`, `warn`, `acc`, `neutral`이다.
+- Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 모든 Badge의 tone인 `ok`, `warn`, `err`, `acc`, `neutral`이다.
 - `source`를 가진 Chip: `{value, label}`의 목록이며, Segmented와 Select의 `values`와 같은 형태다. 항목마다 칩 하나다.
 - Status: `core.setup` 값의 `parts` 목록이다. 각 part는 `{part, file, state, reason?, error?}`이며, `state`는 `ok`, `missing`, `error`이고, `reason`은 `absent`, `differs`, `codex absent`, `codex differs`다. `differs` 사유의 `missing` part는 `다름`을, `absent` 사유의 `missing` part는 `없음`을 보이며, `error`인 part는 배지 `오류`(톤 warn)와 함께 그 `error` 문구를 오류 표시 경로로 보인다.
 - AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, kind, login, until, usage}`다.
@@ -785,7 +785,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 
 ## 저장되는 세트와 연결
 
-`sets`와 `links`는 설정이다. 기본값은 정규화된 플러그인 사이드바 선언에서 온다. `environment.json`의 명시적 `sidebars`가 있으면 그것이 기본값을 대신한다. 변경은 다른 설정처럼 [범위 규칙](#컨트롤의-범위)이 주는 범위에 목록 전체를 쓴다. 프로젝트가 `sets`나 `links`를 덮어쓰면 전역 목록을 대체한다.
+`sets`와 `links`는 설정이다. 기본값은 정규화된 플러그인 사이드바 선언에서 온다. `environment.json`의 명시적 `sidebars`가 있으면 그 곁에 함께 선다. 환경 세트는 같은 id의 기본 세트만, 환경 연결은 같은 `{place, plugin}`의 기본 연결만 교체하고, 나머지 기본값은 남는다([기본 사이드바 세트](plugins.ko.md#기본-사이드바-세트)). 변경은 다른 설정처럼 [범위 규칙](#컨트롤의-범위)이 주는 범위에 목록 전체를 쓴다. 프로젝트가 `sets`나 `links`를 덮어쓰면 전역 목록을 대체한다.
 
 세트는 `{id, title, sections, layout}`이다.
 

@@ -13838,7 +13838,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, acc or neutral"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, err, acc or neutral"
     },
     {
       "id": "settings-props.badge-tone-err",
@@ -13878,12 +13878,11 @@
           }
         ]
       },
-      "accepted": false,
+      "accepted": true,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, acc or neutral"
+      ]
     },
     {
       "id": "settings-props.chip-accepts",

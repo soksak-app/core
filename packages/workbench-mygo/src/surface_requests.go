@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 )
 
 // The requests for the names that surfaces register (docs/spec/exposure.md#relay). The registry of the page holds the declarations
@@ -19,6 +18,10 @@ type SurfaceLinks struct {
 	// surface that a frame left out is not held from that frame on, while its registrations stand until the host ends its view, so
 	// the choices that compare the plugin of a surface skip it (docs/spec/plugins.md#sections).
 	Plugin func(surface string) string
+	// Kind returns the kind of a surface as core.surfaces reports it, `tab`, `section`, `dialog`, `overlay` or `service`, from what
+	// the window holds of it and not from the form of its id, and an empty string for a surface that the window does not hold
+	// (docs/spec/exposure.md#surface-ids).
+	Kind func(surface string) string
 	// Preferred returns the order in which the surfaces answer a request that names none (docs/spec/exposure.md#choosing-a-surface).
 	Preferred func() []string
 	// Unloaded tells whether the memory saver released the tab of a surface.
@@ -114,11 +117,13 @@ func registeredBySurface(kind, name string) bool {
 	return ownerOf(name) != "core" || surfaceNames[name] || (kind == "element" && frameElements[name])
 }
 
-// sectionSurface tells whether a surface id names a section, `<space id>/<sidebar id>/<section id>`. A tab id has no "/", and a tab
-// overlay starts with overlay/, which no space id is.
-func sectionSurface(surface string) bool {
-	return strings.Contains(surface, "/") && !overlaySurface(surface)
-}
+// chosenKinds are the kinds of the surfaces that a request without a surface chooses among after the service: the tabs and the tab
+// overlays (docs/spec/exposure.md#choosing-a-surface).
+var chosenKinds = map[string]bool{"tab": true, "overlay": true}
+
+// kindOf returns the kind of a surface from what the window holds of it, never from the form of its id
+// (docs/spec/exposure.md#surface-ids).
+func (r *Registry) kindOf(surface string) string { return r.surfaces.links.Kind(surface) }
 
 // sectionOf returns the section surface of the plugin owner that registered the entry first among owners, the surfaces that hold its
 // registration in registration order, or "" when none did: a view of another plugin reaches it while no tab surface of owner registered
@@ -126,7 +131,7 @@ func sectionSurface(surface string) bool {
 // the plugin link gives it no plugin, as the frame that leaves it out no longer holds it (docs/spec/exposure.md#choosing-a-surface).
 func (r *Registry) sectionOf(owners []string, owner string) string {
 	for _, candidate := range owners {
-		if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
+		if r.kindOf(candidate) == "section" && r.surfaces.links.Plugin(candidate) == owner {
 			return candidate
 		}
 	}
@@ -138,7 +143,7 @@ func (r *Registry) sectionOf(owners []string, owner string) string {
 // (docs/spec/exposure.md#choosing-a-surface). The plugin link gives a service that the window no longer holds no plugin.
 func (r *Registry) serviceOf(owners []string, owner string) string {
 	for _, candidate := range owners {
-		if serviceSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
+		if r.kindOf(candidate) == "service" && r.surfaces.links.Plugin(candidate) == owner {
 			return candidate
 		}
 	}
@@ -564,7 +569,7 @@ func (r *Registry) target(observer *surfaceObserver) *string {
 	if service := r.serviceOf(owners, ownerOf(observer.name)); service != "" {
 		return &service
 	}
-	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })
+	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return !chosenKinds[r.kindOf(surface)] || !held(surface) })
 	if len(choices) == 0 {
 		if section := r.sectionOf(owners, observer.sections); observer.sections != "" && section != "" {
 			return &section
@@ -730,7 +735,7 @@ func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, su
 	case r.serviceOf(owners, owner) != "":
 		chosen = r.serviceOf(owners, owner)
 	default:
-		choices := slices.DeleteFunc(slices.Clone(owners), func(candidate string) bool { return sectionSurface(candidate) || !held(candidate) })
+		choices := slices.DeleteFunc(slices.Clone(owners), func(candidate string) bool { return !chosenKinds[r.kindOf(candidate)] || !held(candidate) })
 		for _, candidate := range links.Preferred() {
 			if slices.Contains(choices, candidate) {
 				chosen = candidate

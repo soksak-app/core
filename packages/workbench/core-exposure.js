@@ -31,7 +31,7 @@ import {
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
-  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
+  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -50,7 +50,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -362,10 +362,13 @@ const planeOrigin = () => {
 const shift = (rect, origin) => ({ x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h });
 
 /**
- * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, the plugin that
- * declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
+ * Finds the plugin of a surface: the plugin of its mount, then the plugin of its section, the plugin of the open dialog, the plugin of a
+ * service, the plugin that declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
  */
 function surfacePlugin(surface) {
+  // A mounted surface names its plugin, whatever its id holds (docs/spec/exposure.md#surface-ids).
+  const mount = mountedSurface(surface);
+  if (mount !== null) return mount.pluginId;
   // default: a surface that is no section is looked up as the page of the open dialog, then as a service, then as a tab overlay.
   const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);
   if (owner !== null) return owner;
@@ -439,6 +442,8 @@ function gridState() {
       active: tabs.length ? activeTab(card).id : null,
       acts: drawn ? cardActs(card.id) : null,
       sidebars: cardSidebars(card, presentedCardRect(card.id)),
+      // The badge that the owner of its group put on its head (docs/spec/groups.md#owned-groups).
+      badge: cardBadge(card.id),
       ...levelMembers(tree, card.id),
     };
   }).filter(Boolean);
@@ -1033,6 +1038,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.card.focus", ({ card }) => { trace("action", { kind: "card.focus", card }); focusCard(card); });
   registry.command("core.card.sidebar.set", ({ card, side, set }) => { assignSidebar(card, side, set); });
   registry.command("core.card.sidebar.toggle", ({ card, side }) => { foldSidebar(card, side); });
+  registry.command("core.card.sidebar.show", ({ card, side, shown }) => { showSidebar(card, side, shown); });
   registry.command("core.card.sidebar.size", ({ card, side, size }) => { resizeSidebar(card, side, size); });
   // A section choice hides a section and gives its room to the others, so the plane is laid out again and the compositor publishes the
   // new seats of the section surfaces (docs/spec/plugins.md#sections).
@@ -1041,6 +1047,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.text.smaller", async () => { await changeTextSize(-1, "core.text.smaller"); });
   registry.command("core.text.reset", async () => { await changeTextSize(0, "core.text.reset"); });
   registry.command("core.card.fullscreen", ({ card }) => { toggleCardFullscreen(card); });
+  registry.command("core.card.badge", (params, { caller }) => { setCardBadge(params, caller); });
   registry.command("core.card.menu", ({ card, menu }) => { openCardMenu(card, menu); });
   registry.command("core.card.empty-add", ({ card }) => { openEmptyCardMenu(card); });
   registry.command("core.card.tab-list", ({ card }) => { openCardTabs(card); });
@@ -1126,8 +1133,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.layout.move", (params) => moveInLayout(params));
   registry.command("core.layout.close", (params) => closeInLayout(params));
   // The plan and the apply of a whole arrangement (docs/spec/cli.md#planning-an-arrangement).
-  registry.command("core.layout.plan", (params) => planInLayout(params));
-  registry.command("core.layout.apply", (params) => applyInLayout(params, applySessionCheck, applySessionShow));
+  // owner true records the calling tab as the owner of the group card (docs/spec/groups.md#owned-groups).
+  registry.command("core.layout.plan", (params, { caller }) => planInLayout(params, caller));
+  registry.command("core.layout.apply", (params, { caller }) => applyInLayout(params, applySessionCheck, applySessionShow, caller));
   registry.command("core.tab.select", ({ tab }) => { trace("action", { kind: "tab.select", tab }); selectTab(tab); });
   // The role handshake of a tab (docs/spec/agent-roles.md#change-of-a-running-agent): the ordered change and the confirmation run
   // in the host store; the confirmation names no tab, because it runs on the surface of its caller.
@@ -1284,7 +1292,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   onModalState(coreChanged);
   onSaved(coreChanged);
 
-  await connectExposure({ surfacePlugin, preferred, registrationChanged: coreChanged,
+  await connectExposure({ surfacePlugin, surfaceKind: mountedSurfaceKind, preferred, registrationChanged: coreChanged,
     // The owned session that a surface shows, for the record of a status read (workbench.status.read).
     sessionOf: (surface) => ownedSessionsState().find((entry) => entry.shownBy === surface)?.session ?? null, // default: null when the surface shows no owned session, as docs/spec/events.json states for workbench.status.read: "(null when it shows none)".
     // A modal that the command opened holds the input of the window once the host answered its show

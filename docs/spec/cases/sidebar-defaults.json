@@ -1,0 +1,407 @@
+{
+ "description": "The effective default sidebar sets and links of a window (docs/spec/plugins.md#default-sidebar-sets). The window loaded the plugins of plugins, the plugin.json of each, in this order, and its environment declaration holds sidebars when the case holds the member, else no sidebars. sets and links are the effective lists: the environment entries in their order, then the normalized plugin defaults that no environment entry replaces, in their order; an environment set replaces the default set of the same id and an environment link the default link of the same {place, plugin}. A runner compares the lists in this order.",
+ "plugins": [
+  {
+   "maker": "acme",
+   "id": "acme",
+   "name": "Acme",
+   "description": "A plugin with a surface, the section acme.tree and default sidebars.",
+   "surface": {
+    "composition": {
+     "kind": "view",
+     "page": "ui/page.html"
+    }
+   },
+   "sections": [
+    {
+     "id": "acme.tree",
+     "name": "Tree",
+     "composition": {
+      "kind": "view",
+      "page": "ui/tree.html"
+     },
+     "height": "fill"
+    }
+   ],
+   "mark": "A",
+   "icon": "<path d=\"M1 1h14\"/>",
+   "sidebars": {
+    "sets": [
+     {
+      "id": "main",
+      "title": "Tree",
+      "sections": [
+       "acme.tree"
+      ],
+      "layout": "list"
+     }
+    ],
+    "card": {
+     "left": "main"
+    },
+    "window": {
+     "right": "main"
+    }
+   }
+  },
+  {
+   "maker": "acme",
+   "id": "room",
+   "name": "Room",
+   "description": "A plugin without a surface whose window default is its member section.",
+   "sections": [
+    {
+     "id": "room.members",
+     "name": "Members",
+     "composition": {
+      "kind": "view",
+      "page": "ui/members.html"
+     },
+     "height": "fill"
+    }
+   ],
+   "mark": "R",
+   "icon": "<path d=\"M1 1h14\"/>",
+   "sidebars": {
+    "sets": [
+     {
+      "id": "members",
+      "title": "Members",
+      "sections": [
+       "room.members"
+      ],
+      "layout": "list"
+     }
+    ],
+    "window": {
+     "left": "members"
+    }
+   }
+  }
+ ],
+ "cases": [
+  {
+   "name": "without environment sidebars the plugin defaults are the lists",
+   "sets": [
+    {
+     "id": "acme.main",
+     "title": "Tree",
+     "sections": [
+      "acme.tree"
+     ],
+     "layout": "list"
+    },
+    {
+     "id": "room.members",
+     "title": "Members",
+     "sections": [
+      "room.members"
+     ],
+     "layout": "list"
+    }
+   ],
+   "links": [
+    {
+     "place": "card-left",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-right",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-left",
+     "plugin": "room",
+     "set": "room.members"
+    }
+   ]
+  },
+  {
+   "name": "an environment with empty lists keeps every plugin default",
+   "sidebars": {
+    "sets": [],
+    "links": []
+   },
+   "sets": [
+    {
+     "id": "acme.main",
+     "title": "Tree",
+     "sections": [
+      "acme.tree"
+     ],
+     "layout": "list"
+    },
+    {
+     "id": "room.members",
+     "title": "Members",
+     "sections": [
+      "room.members"
+     ],
+     "layout": "list"
+    }
+   ],
+   "links": [
+    {
+     "place": "card-left",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-right",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-left",
+     "plugin": "room",
+     "set": "room.members"
+    }
+   ]
+  },
+  {
+   "name": "an environment set and a side link stand before the plugin defaults",
+   "sidebars": {
+    "sets": [
+     {
+      "id": "app",
+      "title": "App",
+      "sections": [
+       "acme.tree",
+       "room.members"
+      ],
+      "layout": "tabs"
+     }
+    ],
+    "links": [
+     {
+      "place": "right",
+      "plugin": null,
+      "set": "app"
+     }
+    ]
+   },
+   "sets": [
+    {
+     "id": "app",
+     "title": "App",
+     "sections": [
+      "acme.tree",
+      "room.members"
+     ],
+     "layout": "tabs"
+    },
+    {
+     "id": "acme.main",
+     "title": "Tree",
+     "sections": [
+      "acme.tree"
+     ],
+     "layout": "list"
+    },
+    {
+     "id": "room.members",
+     "title": "Members",
+     "sections": [
+      "room.members"
+     ],
+     "layout": "list"
+    }
+   ],
+   "links": [
+    {
+     "place": "right",
+     "plugin": null,
+     "set": "app"
+    },
+    {
+     "place": "card-left",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-right",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-left",
+     "plugin": "room",
+     "set": "room.members"
+    }
+   ]
+  },
+  {
+   "name": "an environment set replaces only the default set of the same id",
+   "sidebars": {
+    "sets": [
+     {
+      "id": "acme.main",
+      "title": "Files",
+      "sections": [
+       "acme.tree"
+      ],
+      "layout": "tabs"
+     }
+    ],
+    "links": []
+   },
+   "sets": [
+    {
+     "id": "acme.main",
+     "title": "Files",
+     "sections": [
+      "acme.tree"
+     ],
+     "layout": "tabs"
+    },
+    {
+     "id": "room.members",
+     "title": "Members",
+     "sections": [
+      "room.members"
+     ],
+     "layout": "list"
+    }
+   ],
+   "links": [
+    {
+     "place": "card-left",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-right",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-left",
+     "plugin": "room",
+     "set": "room.members"
+    }
+   ]
+  },
+  {
+   "name": "an environment link replaces only the default link of the same place and plugin",
+   "sidebars": {
+    "sets": [
+     {
+      "id": "app",
+      "title": "App",
+      "sections": [
+       "acme.tree",
+       "room.members"
+      ],
+      "layout": "tabs"
+     }
+    ],
+    "links": [
+     {
+      "place": "window-right",
+      "plugin": "acme",
+      "set": "app"
+     }
+    ]
+   },
+   "sets": [
+    {
+     "id": "app",
+     "title": "App",
+     "sections": [
+      "acme.tree",
+      "room.members"
+     ],
+     "layout": "tabs"
+    },
+    {
+     "id": "acme.main",
+     "title": "Tree",
+     "sections": [
+      "acme.tree"
+     ],
+     "layout": "list"
+    },
+    {
+     "id": "room.members",
+     "title": "Members",
+     "sections": [
+      "room.members"
+     ],
+     "layout": "list"
+    }
+   ],
+   "links": [
+    {
+     "place": "window-right",
+     "plugin": "acme",
+     "set": "app"
+    },
+    {
+     "place": "card-left",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-left",
+     "plugin": "room",
+     "set": "room.members"
+    }
+   ]
+  },
+  {
+   "name": "an environment link may name a default set",
+   "sidebars": {
+    "sets": [],
+    "links": [
+     {
+      "place": "left",
+      "plugin": null,
+      "set": "room.members"
+     }
+    ]
+   },
+   "sets": [
+    {
+     "id": "acme.main",
+     "title": "Tree",
+     "sections": [
+      "acme.tree"
+     ],
+     "layout": "list"
+    },
+    {
+     "id": "room.members",
+     "title": "Members",
+     "sections": [
+      "room.members"
+     ],
+     "layout": "list"
+    }
+   ],
+   "links": [
+    {
+     "place": "left",
+     "plugin": null,
+     "set": "room.members"
+    },
+    {
+     "place": "card-left",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-right",
+     "plugin": "acme",
+     "set": "acme.main"
+    },
+    {
+     "place": "window-left",
+     "plugin": "room",
+     "set": "room.members"
+    }
+   ]
+  }
+ ]
+}

@@ -2620,8 +2620,8 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 	case "Badge":
 		if tone, has := item["tone"]; has {
 			// silent: a tone that is not text is none of the listed values, so it is refused.
-			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "acc" && t != "neutral" {
-				return at("tone must be ok, warn, acc or neutral")
+			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "err" && t != "acc" && t != "neutral" {
+				return at("tone must be ok, warn, err, acc or neutral")
 			}
 		}
 	}

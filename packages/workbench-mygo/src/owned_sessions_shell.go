@@ -138,7 +138,8 @@ func (s *Shell) ownedPorts() OwnedPorts {
 			}
 		},
 		Elsewhere: func(surface string) bool {
-			return serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
+			// Only an id that the window does not hold is read by its form (docs/spec/exposure.md#surface-ids).
+			return s.surfaceKind(surface) == "" && serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
 		},
 	}
 }

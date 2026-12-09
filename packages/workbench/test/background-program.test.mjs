@@ -159,7 +159,7 @@ test("a background session gives the program and the screen of a hidden tab, and
     projects.begin({ common: COMMON, projects: [layoutOf("prj-session")], open: [] });
     const [shown, hidden] = ["tab-aaaaaa", "tab-bbbbbb"];
     await settled();
-    wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": { lifecycle: "info" } }, projects: { format: 4, projects: [layoutOf("prj-session")] }, open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
+    wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": { lifecycle: "info" } }, projects: { format: 5, projects: [layoutOf("prj-session")] }, open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
     wire.declareReply("projectFolder", { result: { root: "/work/session", identity: "id" } });
     wire.declareReply("projectOpen", { result: { local: true, staged: true } });
     wire.declareReply("workspace:tabSessions", { result: [] });

@@ -128,6 +128,11 @@ path = "tests/group_close_menu_cases_test.rs"
 harness = false
 
 [[test]]
+name = "card_tools_cases_test"
+path = "tests/card_tools_cases_test.rs"
+harness = false
+
+[[test]]
 name = "look_settings_cases_test"
 path = "tests/look_settings_cases_test.rs"
 harness = false
