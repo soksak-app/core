@@ -1169,3 +1169,22 @@ test("StatusButton lists the control of its name and label with its command, dis
     }`));
   assert.ok(rustTokens(rust).includes("ifself.press.is_none(){self.press=self.command.as_ref().and_then(|command|self.binder.press(command));}"));
 });
+
+// F2083: the status walk lists every named element of a settings page, so a named text part of gpuikit lists its control too: its element
+// name and its text, with no command; an item of an optional element name and no name lists none.
+test("every named gpuikit text part lists the control of its name and its text", () => {
+  const missing = [];
+  for (const component of repositorySpec()) {
+    const rust = writerOf("gpuikit")(component);
+    if (!rust.includes("gpui_kit::base::TestTextExt::test_text(self.drawn(")) continue;
+    if (!rust.includes("    binder: Rc<Binder>,") && !rust.includes("    named: Option<(Rc<Binder>, SharedString)>,")) continue;
+    if (!rust.includes("    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {")) missing.push(component.name);
+  }
+  assert.deepEqual(missing, []);
+  const title = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsPageTitle"));
+  const controls = title.slice(title.indexOf("    pub fn controls("), title.indexOf("\n    }\n", title.indexOf("    pub fn controls(")) + 6);
+  assert.equal(rustTokens(controls), rustTokens(`    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
+    }`));
+});
