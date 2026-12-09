@@ -352,3 +352,67 @@ fn a_service_scrolls_only_a_drawn_list_of_its_spec_surface() {
         );
     }
 }
+
+// The text widget of a spec surface reports its text and keys through the press of the surface: "draft" sets the draft, an Enter of
+// no modifier commits it, "Shift+Enter" and "Mod+Enter" commit nothing, and "blur" commits on blur
+// ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+#[test]
+fn the_text_widget_reports_set_the_draft_and_commit_it() {
+    let model = model(None);
+    let mut host = SpecHost::default();
+    let spec = r#"{"kind": "TextArea", "expose": "boxprobe.note", "commit": {"command": "boxprobe.save", "on": ["enter", "blur"]}}"#;
+    host.sync(model.spec_mounts(&[]), |mount| {
+        let declared = model.spec_ui(&mount.plugin, &mount.ui)?;
+        Ok((spec.to_string(), declared.max_bytes))
+    });
+    host.offer(
+        "boxprobe",
+        "ui.state",
+        json!({"surface": "tab-one", "revision": 1, "state": {}}),
+        Box::new(|_| {}),
+    )
+    .expect("the offer");
+    host.frame();
+    assert_eq!(
+        host.input("tab-one", "boxprobe.note", "", "draft", Some("메모")),
+        Some(SpecInput::Drafted)
+    );
+    for key in ["Shift+Enter", "Mod+Enter"] {
+        assert_eq!(
+            host.input("tab-one", "boxprobe.note", "", key, None),
+            Some(SpecInput::Kept),
+            "{key} commits nothing"
+        );
+    }
+    let commit = |host: &mut SpecHost, event: &str| match host.input(
+        "tab-one",
+        "boxprobe.note",
+        "",
+        event,
+        None,
+    ) {
+        Some(SpecInput::Commit(call, clear)) => (call.command, call.params["value"].clone(), clear),
+        other => panic!("{event} gave {other:?}"),
+    };
+    assert_eq!(
+        commit(&mut host, "blur"),
+        ("boxprobe.save".to_string(), json!("메모"), false)
+    );
+    assert_eq!(
+        commit(&mut host, "Enter"),
+        ("boxprobe.save".to_string(), json!("메모"), true),
+        "an Enter clears the draft once its commit ran"
+    );
+    host.committed("tab-one", "boxprobe.note", "");
+    assert_eq!(
+        host.input("tab-one", "boxprobe.title", "", "press", None),
+        None,
+        "another event is no report of a text widget"
+    );
+    assert_eq!(
+        host.surface_of_id("tab-one")
+            .unwrap()
+            .draft("boxprobe.note", ""),
+        ""
+    );
+}
