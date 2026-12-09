@@ -18,7 +18,9 @@ func TestTheGroupCaptionIsInsetFromTheListBorder(t *testing.T) {
 	var walk func(nodes []ui.ElementNode)
 	walk = func(nodes []ui.ElementNode) {
 		for _, node := range nodes {
-			if node.Role == ui.RoleListBox && node.Label == "프로젝트" && !found {
+			// The element tree reports a listbox as the platform list it is drawn as (ui/access.go: RoleListBox maps to
+			// platform.RoleList with the selectable state), so the list is found by that role and its label.
+			if node.Role == ui.RoleList && node.Label == "프로젝트" && !found {
 				list, found = node, true
 			}
 			walk(node.Children)
