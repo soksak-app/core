@@ -49,6 +49,7 @@ import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
+import { sidebarFoldElement, sidebarFoldHoldElement, sidebarHeadElement } from "./components-sidebar.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -344,6 +345,9 @@ function updateCard(el, card, rect) {
     // The head row shows the position of the side in sidebarOrder counted from 1, the name and the layout badge of its set, and the ×
     // that turns the sidebar off (docs/spec/external-sidebars.md#sidebar-head-and-edge).
     const head = el.querySelector(":scope > .sidebar-head");
+    // The head is named by its side in every host (sidebarHead of docs/spec/components/sidebar.json).
+    const headLabel = `${SIDE_NAMES[side]} 창 사이드바`;
+    if (head.getAttribute("aria-label") !== headLabel) sidebarHeadElement(head, { name: "core.sidebar.head", label: headLabel });
     if (!head.querySelector(".sidebar-head__order")) {
       head.replaceChildren(...parts.sidebarHeadParts());
     }
@@ -351,13 +355,16 @@ function updateCard(el, card, rect) {
     setText(head.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
     setText(head.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
     // The × of the head turns this sidebar off. It is shown while the pointer is over the sidebar or the sidebar has focus (CSS).
-    let fold = head.querySelector(":scope > .sidebar-head__fold");
-    if (!fold || fold.dataset.side !== side) {
-      fold?.remove();
-      fold = parts.sidebarFold({ side, title: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, iconName: FOLD_ICONS[side] });
+    // The × is sidebarFold of the spec in sidebarFoldHold, which shows it while the pointer is over the card or the focus is in it.
+    let fold = head.querySelector(":scope > .sidebar-head__fold-hold > .sidebar-head__fold");
+    if (!fold || fold.dataset.key !== side) {
+      fold?.parentElement.remove();
+      fold = sidebarFoldElement(document, { name: "core.sidebar.fold", label: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, icon: FOLD_ICONS[side], item: side });
       // The fold writes the scope that the applied value of the side comes from (docs/spec/settings.md#scope-of-a-control).
       bind(fold, "core.settings.change", () => ({ key: side, value: false, scope: appliedPatch(side, false).scope }));
-      head.appendChild(fold);
+      const hold = sidebarFoldHoldElement(document);
+      hold.appendChild(fold);
+      head.appendChild(hold);
     }
     return;
   }

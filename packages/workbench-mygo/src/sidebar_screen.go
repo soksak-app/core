@@ -434,7 +434,6 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 // name of its set (the side name without a set), the layout badge Tab or List of the set, and the × that turns the side off. shown tells
 // whether the pointer is over the sidebar or the sidebar has focus: the × is absent otherwise, as the page keeps it hidden.
 func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, shown bool) {
-	theme := c.Theme()
 	name, badge := sideNames[frame.Side], ""
 	if frame.Set != "" {
 		name, badge = frame.SetTitle, "목록"
@@ -444,7 +443,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 	}
 	// The element core.sidebar.head is the head row: the place, the name and the badge stand in it, as in the page (sidebarHead of
 	// packages/workbench/components-card.js).
-	s.sidebarHead(c, "core.sidebar.head", frame.Label, frame.Sidebar, func() {
+	s.sidebarHead(c, "core.sidebar.head", sideNames[frame.Side]+" 창 사이드바", frame.Sidebar, func() {
 		s.sidebarHeadOrder(c, strconv.Itoa(frame.Number))
 		s.sidebarHeadTitle(c, name)
 		if badge != "" {
@@ -452,17 +451,17 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 		}
 		// The spacer takes the free space of the head before the hide button, as the design's .sp does (docs/design/settings-projects-plugins.html).
 		statusSpacer(c)
-		icon, title := foldIcon(metrics.HideIcon), sideNames[frame.Side]+" 창 사이드바 숨기기"
+		// The × is sidebarFold of the spec in sidebarFoldHold, which shows it while the pointer is over the sidebar or the sidebar has
+		// the focus.
+		title := sideNames[frame.Side] + " 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}
+		// The element of a fold that does not show stays without an area, so a command reaches it, as the page keeps its button.
 		if !shown {
 			binder.Absent(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title)
 			return
 		}
-		fold := binder.Press(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title).Size(metrics.FoldButton, metrics.FoldButton).
-			Radius(metrics.FoldRadius(theme.Radius))
-		color := styleFoldHover(fold, theme, metrics)
-		fold.Children(func() {
-			headFoldIcon(c, icon, metrics, color)
-		})
+		s.sidebarFoldHold(c, func() {
+			s.sidebarFold(c, "core.sidebar.fold", "core.settings.change", title, "card-close", frame.Side, params)
+		}, shown)
 	})
 }

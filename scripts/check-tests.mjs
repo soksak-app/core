@@ -4716,7 +4716,7 @@ const FEATURE_LINKS = [
     id: "F1290-12-10",
     implementation: [
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarTab(" },
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleFoldHover(" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarFold(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },

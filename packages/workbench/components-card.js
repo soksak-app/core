@@ -124,19 +124,6 @@ export function sidebarHeadParts() {
   ];
 }
 
-/** The fold button of a window sidebar: it turns the sidebar off, and names its side. */
-export function sidebarFold({ side, title, iconName }) {
-  const fold = element("button", "sidebar-head__fold");
-  fold.type = "button";
-  fold.dataset.side = side;
-  fold.dataset.expose = "core.sidebar.fold";
-  fold.title = title;
-  fold.setAttribute("aria-label", title);
-  fold.innerHTML = designIcon(iconName);
-  return fold;
-}
-
-
 /** The body of a sidebar of a card: its section and its status line. */
 export function cardSidebarBody(side) {
   const body = element("aside", "card-sidebar");

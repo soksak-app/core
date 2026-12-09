@@ -17,9 +17,9 @@ use soksak_workbench_gpuikit::{
     components_bars::StatusSpacer,
     components_cards::CardStatusText,
     components_sidebar::{
-        SetInsets, SidebarHead, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab,
-        SidebarTabStrip, head_fold, head_fold_absent, hidden_section_header, hidden_set,
+        SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
+        SidebarHeadTitle, SidebarLook, SidebarNotice, SidebarSectionHeader, SidebarSectionName,
+        SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header, hidden_set,
         hidden_status, section_column, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
         sidebar_notice_line,
     },
@@ -48,7 +48,6 @@ fn counted(count: &Rc<Cell<usize>>) -> Press {
 
 #[test]
 fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold_button() {
-    let look = look();
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
@@ -60,15 +59,19 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     StatusSpacer.into_any_element(),
-                    head_fold(
-                        binder,
-                        "fold-left",
-                        "왼쪽 창 사이드바 숨기기",
-                        &look,
-                        press.clone(),
-                        div(),
-                    )
-                    .into_any_element(),
+                    SidebarFoldHold::new(true, frame_look())
+                        .part(
+                            SidebarFold::new(
+                                binder,
+                                "core.sidebar.fold",
+                                "왼쪽 창 사이드바 숨기기",
+                                "card-close",
+                                "left",
+                                frame_look(),
+                            )
+                            .on_press(press.clone()),
+                        )
+                        .into_any_element(),
                 ]),
             )
             .into_any_element()
@@ -83,8 +86,8 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
         (fold.facts.text.as_deref(), fold.facts.disabled),
-        (Some(""), Some(false)),
-        "the fold control draws an icon and no text"
+        (Some("왼쪽 창 사이드바 숨기기"), Some(false)),
+        "the fold control is named by its label and draws an icon"
     );
     // The fold control stands at the end of the head, inside its side padding, and is centered in the head height.
     assert_eq!(
@@ -96,18 +99,37 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
 }
 
 #[test]
-fn a_hidden_fold_control_is_recorded_without_bounds_and_keeps_its_press() {
+fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
+        // The hold of a fold outside a hovered card takes no place (sidebarFoldHold of the spec), and its fold keeps its element.
         div()
-            .child(head_fold_absent(binder, press.clone()))
+            .child(
+                SidebarFoldHold::new(false, frame_look()).part(
+                    SidebarFold::new(
+                        binder,
+                        "core.sidebar.fold",
+                        "왼쪽 창 사이드바 숨기기",
+                        "card-close",
+                        "left",
+                        frame_look(),
+                    )
+                    .on_press(press.clone()),
+                ),
+            )
             .child(sidebar_edge_absent(binder, press.clone()))
             .into_any_element()
     });
     for name in ["core.sidebar.fold", "core.sidebar.edge"] {
         let element = find(&binder, name, 0);
-        assert_eq!(element.bounds, None, "{name} has bounds");
+        assert!(
+            element
+                .bounds
+                .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
+            "{name} has an area: {:?}",
+            element.bounds
+        );
         assert_eq!(element.role, Some("button"));
         cx.press(&element);
     }

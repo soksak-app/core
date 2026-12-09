@@ -26,9 +26,9 @@ use crate::{
     },
     components_plane::plane_element,
     components_sidebar::{
-        SetCalls, SidebarHead, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarNoSet, SidebarNotice, card_surface, head_fold_absent, sidebar_notice_line,
-        sidebar_set,
+        SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, SidebarNotice, card_surface,
+        sidebar_notice_line, sidebar_set,
     },
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
@@ -417,16 +417,35 @@ fn window_sidebar(
             .map(IntoElement::into_any_element)
         });
     let scope = draw.model.applied(side).1;
-    let fold = head_fold_absent(
-        draw.binder,
-        draw.press(
-            "core.settings.change",
-            json!({"key": side, "value": false, "scope": scope}),
-        ),
-    );
-    let head = match draw.model.window_sidebar_head(side) {
+    let head = match (
+        draw.model.window_sidebar_head(side),
+        crate::settings_sets::side_name(side),
+    ) {
         // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
-        Ok(head) => SidebarHead::new(draw.binder, "core.sidebar.head", "", side, draw.frame)
+        (Ok(head), Ok(name)) => {
+            // The × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card shows; gpui keeps no focus of a group, so the
+            // hold takes the focus of the card as false until the card tells it.
+            let fold = SidebarFoldHold::new(false, draw.frame).part(
+                SidebarFold::new(
+                    draw.binder,
+                    "core.sidebar.fold",
+                    format!("{name} 창 사이드바 숨기기"),
+                    "card-close",
+                    side,
+                    draw.frame,
+                )
+                .on_press(draw.press(
+                    "core.settings.change",
+                    json!({"key": side, "value": false, "scope": scope}),
+                )),
+            );
+            SidebarHead::new(
+                draw.binder,
+                "core.sidebar.head",
+                format!("{name} 창 사이드바"),
+                side,
+                draw.frame,
+            )
             .children(
                 [
                     Some(
@@ -442,8 +461,11 @@ fn window_sidebar(
                 .into_iter()
                 .flatten(),
             )
-            .into_any_element(),
-        Err(error) => CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element(),
+            .into_any_element()
+        }
+        (Err(error), _) | (_, Err(error)) => {
+            CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element()
+        }
     };
     card_surface(
         draw.binder,

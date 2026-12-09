@@ -60,11 +60,11 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
     assert.equal(head.querySelector(".sidebar-head__name").textContent, "Fixture", "the head shows the name of the set");
     assert.equal(head.querySelector(".sidebar-head__layout").textContent, "목록", "the head shows the layout badge of the set");
     assert.equal(side.querySelector(":scope > .status"), null, "the sidebar keeps its status line below the head");
-    const fold = head.querySelector(":scope > .sidebar-head__fold");
+    const fold = head.querySelector(":scope > .sidebar-head__fold-hold > .sidebar-head__fold");
     assert.ok(fold, "the head has the × control");
     assert.equal(fold.dataset.expose, "core.sidebar.fold");
     assert.equal(fold.dataset.command, "core.settings.change");
-    assert.equal(fold.dataset.side, "left");
+    assert.equal(fold.dataset.key, "left");
     assert.match(fold.innerHTML, /<svg width="16" height="16" viewBox="0 0 16 16"/, "the × of the head is the design icon on the 16 viewBox");
     assert.match(fold.innerHTML, /M4\.5 4\.5l7 7M11\.5 4\.5l-7 7/, "the × of the head is the design close path");
   } finally {
