@@ -226,11 +226,15 @@ pub(crate) fn status<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) 
 /// The point is in window coordinates, and the platform names the origin of the items in them.
 pub(crate) fn owner<P: TopLayerPlatform + ?Sized>(
     layer: &Layer,
-    _platform: &P,
+    platform: &P,
     x: f64,
     y: f64,
 ) -> Option<serde_json::Value> {
-    hit(&layer.held().state.items, x, y)
+    let held = layer.held();
+    let (left, top) = held
+        .native
+        .map_or((0.0, 0.0), |native| platform.top_layer_origin(native));
+    hit(&held.state.items, x - left, y - top)
         .then(|| serde_json::json!({"kind": "workbench", "topLayer": true}))
 }
 

@@ -180,6 +180,13 @@ impl TopLayerPlatform for LinuxTopLayer {
         }
     }
 
+    /// The items lie the top inset of the composition lower than the top of the GPUI window, the inset that place gives the
+    /// region of the layer, so host.hit reads them from the same origin.
+    fn top_layer_origin(&self, layer: Handle) -> (f64, f64) {
+        let gpui = layers().1.get(&layer).map(|held| held.gpui);
+        gpui.map_or((0.0, 0.0), |gpui| (0.0, inset_of(gpui)))
+    }
+
     fn top_layer_blended(&self, layer: Handle) -> bool {
         layers().1.get(&layer).is_some_and(|held| held.composited)
     }
