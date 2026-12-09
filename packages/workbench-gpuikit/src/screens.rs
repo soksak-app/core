@@ -7,8 +7,9 @@ use std::{collections::HashMap, rc::Rc};
 use std::time::Instant;
 
 use gpui_kit::{
-    App, Bounds, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Point, SharedString, Size, StatefulInteractiveElement, Styled, Window, div, px,
+    App, Bounds, ElementId, FocusHandle, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Pixels, Point, SharedString, Size, StatefulInteractiveElement, Styled, Window,
+    div, px,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
@@ -164,6 +165,9 @@ pub fn error_toasts(
     let holder = |toast: &Toast| {
         let held = div()
             .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            // A press on the toast outside its controls moves no keyboard focus into it, as on the page, where the toast takes no
+            // focus; its close control and its action keep their own focus.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_hover(hold(toast));
         match focus.get(&toast.id) {
             Some(handle) => held.track_focus(handle),
