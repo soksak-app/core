@@ -104,7 +104,7 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
             json!({
                 "surface": id,
                 "plugin": placed["plugin"],
-                "kind": SurfaceKind::of(id).name(),
+                "kind": model.surface_kind(id).name(),
                 "sidebar": null,
                 "dialog": null,
                 "composition": placed["composition"]["kind"],
@@ -246,7 +246,7 @@ impl Model {
                 .or_else(|| {
                     owners
                         .iter()
-                        .rfind(|owner| SurfaceKind::of(owner) != SurfaceKind::Service)
+                        .rfind(|owner| self.surface_kind(owner) != SurfaceKind::Service)
                         .map(|surface| surface.to_string())
                 })
                 .ok_or_else(|| unregistered(format!("{kind} {name} is not registered")))?,

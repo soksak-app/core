@@ -4,6 +4,7 @@
 import { mark } from "./commands.js";
 import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
+import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -127,15 +128,11 @@ export function chromeOverlays() {
 }
 
 /**
- * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): a workbench button whose text and
- * accessible name are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
+ * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): the OverlayToggle of the view kit,
+ * which the head of a layer draws too.
  */
 export function overlayToggle(label, shown) {
-  const button = element("button", "ui-button chrome__overlay", label);
-  button.type = "button";
-  button.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
-  button.setAttribute("aria-label", label);
-  button.setAttribute("aria-pressed", String(shown));
+  const button = formOverlayToggle(document, { label, pressed: shown });
   button.dataset.expose = "core.tab.overlay";
   return button;
 }

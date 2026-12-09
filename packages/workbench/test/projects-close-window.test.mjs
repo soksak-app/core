@@ -59,7 +59,7 @@ async function start(name, { project = null } = {}) {
   wire = selectPageWire(name);
   // The stored workspace of the window: the project that the window shows, and the replies of its window calls.
   // The stored settings give the log policy of the window, as the page reads it at start: every class it names stores its level.
-  wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": COMMON["diagnostics.log"] }, projects: { format: 4, projects: [PROJECT] } });
+  wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": COMMON["diagnostics.log"] }, projects: { format: 5, projects: [PROJECT] } });
   for (const call of ["windowReady", "windowState", "windowCloseKept", "windowClose", "windowNew", "projectShown", "projectRelease", "projectRemoveAnswer"]) wire.declareReply(call, { result: null });
   wire.declareReply("workspace:patch", { result: true });
   openDocument();
@@ -227,7 +227,7 @@ test("opening a project, removing it, opening a window and closing it are operat
   await projects.newWindow();
   await projects.close(PROJECT.id);
   // Another window adds the project again: the host announces the registry change and the window reads the registry.
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [structuredClone(PROJECT)] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [structuredClone(PROJECT)] } } });
   wire.deliverNotice({ event: "workspace-changed" });
   await projects.idle();
   await projects.activate(PROJECT.id);
@@ -304,7 +304,7 @@ test("a close request that follows a registry change without the shown project a
   asks.length = 0;
   // The host answers the read of the registry that the change started after the close request arrived.
   wire.holdNext("workspace:snapshot");
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [] } } });
   wire.deliverNotice({ event: "workspace-changed" });
   wire.deliverNotice({ event: "project-close-request" });
   await drained();

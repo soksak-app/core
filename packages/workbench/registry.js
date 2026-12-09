@@ -45,6 +45,7 @@ export function registerPlugin(plugin) {
  * @param {object} section
  * @param {string} section.id    a set refers to the section by this id
  * @param {string} section.name  name shown in the sidebar
+ * @param {boolean} [section.caption]  a list set draws the caption row with the name
  * @param {object} section.surface  the surface that draws the section
  */
 export function registerSection(section) {

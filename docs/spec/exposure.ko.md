@@ -241,6 +241,10 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 
 모달 문서의 응답은 그 모달이 열린 모달일 때만 메인 페이지에 전달된다. host는 모달 id와 instance가 열린 모달의 것이 아닌 응답을 버리고 `host.overlay.dropped` `{id, instance, key, open}`을 기록한다. 메인 페이지는 보이지 않는 모달이나 받는 곳이 없는 모달의 응답을 버리고 `workbench.overlay.dropped` `{id, shown, key}`를 기록한다. 닫히는 모달도 마지막 상태 보고를 보내므로 버림은 오류가 아니라 `info` event이며, 기록 없이 버리는 응답은 없다.
 
+### 표면 id
+
+표면 id는 불투명하다. host와 워크벤치 page는 표면의 종류 `tab`, `section`, `dialog`, `service`, `overlay`를 창이 가진 표면으로 가르고, id의 모양으로 가르지 않는다. [section](plugins.ko.md#섹션), [dialog](plugins.ko.md#dialogs), [service](plugins.ko.md#services), [탭 오버레이](plugins.ko.md#탭-오버레이)의 id는 각 종류가 정한 모양을 가지지만, 탭 id를 제한하는 모양은 없다. id에 `/`가 있거나, `service/`, `overlay/`, `dialog/`로 시작하거나, section 표면 id의 모양인 탭도 탭이다. `core.surfaces`는 그것을 `kind` `tab`으로 보고하고, `surface` 없는 요청의 선택은 그것을 탭으로 고르며([표면 선택](#표면-선택)), 그 view는 탭의 view call을 받는다. 창이 가지지 않은 id만 모양으로 읽는다. 예를 들어 sidecar 세션을 소유한 다른 창의 service가 그렇다([소유 세션](persistent-services.ko.md#소유-세션)). 오버레이 id `overlay/<tab id>/<overlay>`는 `/`가 없는 오버레이 이름 `<plugin>.<id>`로 끝나므로, 마지막 `/`가 탭 id를 끝낸다.
+
 ### 표면 선택
 
 여러 표면 페이지가 같은 이름을 등록할 수 있다. 이런 이름에 대한 `status.get`, `status.watch`, `status.unwatch`, `command.run`, `element.rect`, `element.act` 요청은 `core.surfaces`의 식별자인 `surface`를 포함할 수 있다. `surface`가 없으면 워크벤치가 포커스된 카드의 활성 탭의 보이는 [탭 오버레이](plugins.ko.md#탭-오버레이), 그 탭, 최근 배치의 보이는 표면, 마지막 등록 순서로 고른다. 그 이름을 등록하지 않은 `surface`는 1002를 반환한다. [service](plugins.ko.md#services)는 자기 plugin의 이름에 대한 `surface` 없는 요청에 먼저 답한다. 그 이름을 선언한 plugin의 service가 그 이름을 등록했으면 service를 고르고, 그다음 위의 표면을 고르므로 service가 있는 plugin의 command와 status는 layout에 기대지 않는다. plugin 자신의 view가 실행하는 view call은 여전히 호출한 view가 등록한 이름을 호출한 view에서 실행한다. service를 빼면 `surface` 없이 고르는 경우는 탭 표면과 탭 오버레이만 고른다. section 표면은 그 이름을 적은 요청과 자기 view가 실행하는 명령([view call](native-surfaces.ko.md#view-표면))에만 답한다. 한 plugin의 여러 section이 같은 이름을 등록하고, section은 `core.sidebars`가 알리는 탭을 따르기 때문이다. `surface` 없이 section을 고르는 경우는 하나다. 다른 plugin의 view가 의존 plugin과 같이 다루는 plugin([view call](native-surfaces.ko.md#view-표면))의 선언된 command를 `runtime.command`로 실행하거나 선언된 status를 `runtime.status.watch`로 따를 때, 그 주인의 service도 탭 표면도 그 이름을 등록하지 않은 동안에는 그 이름을 가장 먼저 등록한 주인의 section 표면을 고른다. plugin은 command와 status를 section만으로 제공할 수 있고, section은 숨겨져도 계속 실행되므로([section](plugins.ko.md#섹션)) 숨겨진 section도 고른다. drawing이나 place가 빼 놓은 section은 고르지 않는다. 주인의 탭 표면이 그 이름을 등록하면 watch는 `surface` 없는 다른 watch처럼 그 탭으로 옮겨 간다. 워크벤치가 자기 자신이나 view를 위해 따르는 status는 창이 더 이상 갖지 않는 표면을 고르지 않는다. 닫힌 탭은 drawing이나 place가 빼 놓은 section처럼 host가 그 view를 끝낼 때까지 등록을 유지하므로, 그동안 등록이 바뀌면 창이 갖는 표면 가운데서 다시 고르고, 그런 표면을 적은 watch는 아무 표면도 따르지 않는다.
@@ -277,8 +281,8 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 플러그인이 선언한 [탭 오버레이](plugins.ko.md#탭-오버레이)는 메인 페이지와 mygo workbench에 다음 항목을 가진다.
 
 - Command `core.tab.overlay {tab, overlay, shown}`은 `shown`이 true면 탭 위에 오버레이 `<plugin>.<id>`를 보이고 false면 숨기며, 카드의 active 탭과 focus 카드를 지키고, 오버레이 표면 id `overlay/<tab id>/<overlay>`로 `{tab, overlay, shown, surface}`를 답한다. 아무것도 바꾸지 않는 적용도 같은 것을 답한다. 탭의 오버레이가 아닌 오버레이는 `tab overlay <overlay> does not match tab <tab>`으로 거부한다.
-- Element `core.tab.overlay`: 각 카드 머리에서 보이는 탭의 오버레이 토글이며, tab strip 뒤, 카드 도구 앞에 카드 순서와 오버레이 순서로 선다. 각각 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)이고, 자기가 실행하는 명령의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다.
-- Status `core.grid`는 content card의 각 탭에 대해 `overlays` `[{overlay, label, shown}]`을 알린다.
+- Element `core.tab.overlay`: 각 카드 머리에서 보이는 탭의 오버레이 토글이며, tab strip 뒤, 카드 도구 앞에 카드 순서와 오버레이 순서로 선다. 각각 오버레이가 보이는 동안 눌린 상태(`aria-pressed`)이고, 자기가 실행하는 명령의 parameter `{tab, overlay, shown}`을 가진다. `shown`은 보이는 상태의 반대다. 레이어의 머리줄은 레이어의 자리를 가진 view에서 그 탭의 오버레이 토글을 그 문서의 core 항목으로 그린다([레이어 머리줄](plugins.ko.md#layer-head)).
+- Status `core.grid`는 content card의 각 탭과 home 없는 레이어의 각 탭에 대해 `overlays` `[{overlay, label, shown}]`을 알린다.
 
 ## Modals
 
@@ -290,6 +294,15 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - Status `core.modals`: `[{tab, plugin, params, title, place: {card, side, neighbour}, opener, shown}]`. 보이는 모달이 먼저, 그 다음 기다리는 모달이 열린 순서로 오며, 없으면 `[]`이다.
 - Element `core.modal.place`, `core.modal.places`(여럿), `core.modal.close`: 보이는 모달 틀의 탭으로 열기, 다른 자리 줄의 버튼, 닫기이며 view bridge가 모달 문서에 등록한다. 요청은 `surface`로 모달을 지정한다.
 - Status `core.surfaces`는 보이는 모달을 `kind` `modal`로 나열한다.
+
+## Layers
+
+창의 [레이어](plugins.ko.md#layers)는 main page, mygo workbench, gpuikit workbench에서 다음 항목을 가진다.
+
+- Command `core.layer.place {tab, home?, frame?, shown?}`은 보이는 space의 content card의 탭 `tab`을 `frame`에, 없으면 `{x: 80, y: 80, width: 640, height: 420}`에 보이는 레이어로, `shown`이 `false`면 닫힌 레이어로 바꾸며 `home`은 자기 카드이거나, 같은 단계에서 탭이 마지막 탭으로 들어가는 content card `home`이다. 레이어에 대해서는 틀과 `shown`만 바꾸고, 다른 `home`이 있으면 home도 바꾼다. 답은 `{tab, frame}`이다. presentation `layer`가 없는 plugin은 `plugin <plugin> does not declare the presentation layer`로, 200×120보다 작거나 좌표가 유한한 수가 아닌 틀은 `frame needs finite x and y and a size of at least 200 by 120`로 거부된다.
+- Command `core.layer.show {tab}`와 `core.layer.hide {tab}`은 레이어 `tab`을 보이고 숨기며 `{tab, shown}`으로 답한다. `core.layer.off {tab}`은 레이어와 그 탭을 끝내고 `{closed: true}`로 답하며, 저장하지 않은 변경이 있는 탭은 `tab <tab> holds changes that are not saved`로 거부한다. 보이는 space의 레이어가 아닌 `tab`은 `tab <tab> is no layer of window <name>`으로 거부된다.
+- Command `core.layer.drag {tab, x, y, phase}`는 `phase` `start`, `move`, `drop`, `cancel`과 창 내용 좌표의 점으로 레이어 칩의 끌기를 하고 `{tab, card}`로 답한다. 끄는 동안 `core.drag`는 `layer` `true`로 그것을 보고한다. content card 위의 `drop`은 탭을 그 카드로 옮기고, 그 밖의 `drop`과 `cancel`은 레이어를 남긴다.
+- Status `core.layers`: `[{tab, plugin, title, frame, shown, home, activity, note}]`. 보이는 space의 레이어를 `core.grid`가 그 탭을 나열하는 순서로 나열하며 없으면 `[]`이다([레이어](plugins.ko.md#layers)).
 
 ## Plugin processes
 
@@ -473,8 +486,8 @@ group의 status 항목은 snapshot 시점의 값 `value`, 또는 읽기 실패�
 | 방향 | 메시지 | 내용 |
 | --- | --- | --- |
 | 호스트 → 메인 페이지 | 이벤트 `exposure-request` | 코어와 플러그인 이름에 대한 `exposure.list`, `exposure.snapshot`, `status.*`, `command.run`, `element.*`의 `{id, method, params}`. 요청에는 시간 제한이 없다. 메인 페이지가 명령을 전달하든 스스로 답하든 그 답으로 끝난다. 준비되지 않은 메인 페이지는 1003을 반환하고, 메인 페이지의 끝(다시 읽기, 닫기, WebContent 프로세스의 끝)은 그 끝의 turn 안에 페이지로 보낸 요청을 모두 1003으로 끝내며([page 끝](hosts.ko.md#프로세스-생명주기)), 요청을 보낸 endpoint 연결의 끝은 호스트에서 그 요청을 끝내고 호스트는 아무것도 답하지 않는다 |
-| 메인 페이지 → 호스트 | 호출 `exposureReply` | `{id, result}` 또는 `{id, error: {code, message}}` |
-| 메인 페이지 → 호스트 | 호출 `exposureChanged` | 감시 중인 상태의 `{name, surface?, value}`. 감시가 표면을 지정했으면 `surface`가 있다. 호스트는 `host.`로 시작하는 이름을 `the page cannot change host status <name>`으로 거부한다. host 상태는 호스트만 바꾼다 |
+| 메인 페이지 → 호스트 | 호출 `exposureReply` | `{id, result}` 또는 `{id, error: {code, message}}`를 JSON.stringify가 주는 글로 보낸다. native workbench도 같은 글을 쓰며, 각 숫자를 JSON.stringify가 쓰는 대로 `190.0`이 아니라 `190`으로 쓴다([값 글의 형식](program-state.md#form-of-the-value-text)) |
+| 메인 페이지 → 호스트 | 호출 `exposureChanged` | 감시 중인 상태의 `{name, surface?, value}`. 감시가 표면을 지정했으면 `surface`가 있다. native workbench는 `value`의 글을 `exposureReply`처럼 각 숫자를 JSON.stringify가 쓰는 대로 쓴다. 호스트는 `host.`로 시작하는 이름을 `the page cannot change host status <name>`으로 거부한다. host 상태는 호스트만 바꾼다 |
 | 표면 페이지 → 호스트 | 호출 `exposureRegister` | `{surface, kind, name}`. `kind`는 `status`, `command`, `element` 중 하나다. view의 페이지는 surface 브리지가 없다. view 채널을 통해 `runtime.native.call`에 `{name: "registered", payload: {kind, name}}`로 호출하고([view surfaces](native-surfaces.ko.md#view-표면)), 메인 페이지가 이 호출로 전달한다. 메인 페이지가 전달한 등록은 view를 가진 surface에만 허용된다. 메인 페이지는 surface를 닫는 중에도 그 view의 등록을 전달할 수 있다. layout이 제거한 surface에 대한 전달은 오류 없이 버리고 reason `surface-removed`와 함께 `host.exposure.discarded`로 저장하며, view를 가진 적이 없는 surface에 대한 전달은 거부한다 |
 | 호스트 → 메인 페이지 | 이벤트 `exposure-registered` | `{surface, kind, name}`. 표면이 제거되면 `{surface, closed: true}`. 표면은 메인 페이지를 다시 읽어도 남으므로 메인 페이지가 준비를 알린 뒤 호스트가 살아 있는 등록을 모두 다시 보낸다 |
 | 메인 페이지 → 호스트 | 호출 `exposureForward` | 표면 페이지가 등록한 이름에 대한 `{id, origin?, surface, method, params}`, 그리고 [창 snapshot](#창-snapshot)에서 surface의 부분에 대한 method `exposure.snapshot`의 같은 값. `id`는 메인 페이지의 counter이고, `origin`은 메인 페이지가 전달할 때 처리 중인 `exposure-request`의 `id`이며, 메인 페이지가 스스로 시작한 전달에는 없다. 요청에는 시간 제한이 없고 표면 문서의 답으로 끝난다. `origin`이 있는 전달은 호스트에서 그 origin 요청이 열려 있는 동안만 산다. origin 요청이 어떤 이유로든, 곧 메인 페이지의 답, 1003으로 끝남, 그것을 보낸 endpoint 연결의 끝으로 끝나면 그 origin의 기다리는 전달은 모두 그때 결과 없이 끝난다. 도착했을 때 `origin`이 열린 요청을 가리키지 않는 전달은 표면에 보내지 않고 곧바로 1003 `the origin request <origin> has ended`로 거절하므로, 호스트는 열린 origin만 추적하고 끝난 origin은 기록하지 않는다. 메인 페이지가 스스로 시작한 `origin` 없는 전달은 표면 문서의 답이나 아래 이벤트로만 끝난다. 표면 문서가 닫히거나, 표면 페이지의 WebContent 프로세스가 끝나거나, 창의 페이지가 다시 로드되면 그 뒤에는 답이 올 수 없으므로 요청은 그 이벤트의 turn에 1003으로 끝난다 |

@@ -66,7 +66,8 @@ impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let row = div()
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
             .flex()
             .items_center()
             .flex_none()
@@ -177,9 +178,9 @@ impl RenderOnce for StatusButton {
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))

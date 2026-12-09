@@ -29,6 +29,26 @@ declare global {
 }
 // generated:end controlsLink
 
+// generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-overlay-toggle>: the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown. */
+export interface SokControlsOverlayToggleElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  pressed: boolean;
+  addEventListener<K extends keyof SokControlsOverlayToggleEventMap>(type: K, listener: (this: SokControlsOverlayToggleElement, event: SokControlsOverlayToggleEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-overlay-toggle>: press, when the person presses it. */
+export interface SokControlsOverlayToggleEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-overlay-toggle": SokControlsOverlayToggleElement;
+  }
+}
+// generated:end controlsOverlayToggle
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-value>: a read-only value of a row. */
 export interface SokControlsValueElement extends HTMLElement {

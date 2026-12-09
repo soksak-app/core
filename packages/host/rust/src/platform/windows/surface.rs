@@ -6,7 +6,7 @@
 //! destroyed. The Rust host has no native view and no clip, which only the mygo host of the Go host library uses. Call every function on
 //! the UI thread, which owns the windows.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -52,8 +52,13 @@ enum Content {
 struct SurfaceHost {
     /// The window that holds the hosts of its window, which is that top-level window.
     parent: HWND,
-    /// Whether the host is the dialog host of its parent.
-    dialog: bool,
+    /// The layer of the seat of its surface, 0 before the host gives one, and the turn in which the host took it: the hosts of a parent
+    /// stand in the order of their layers and the hosts of one layer in the order of their turns.
+    layer: u8,
+    turn: u64,
+    /// The shadow host of a host of layer 20, and the size in pixels of the shadow that it draws (surface_shadow.rs).
+    shadow: Option<HWND>,
+    shadow_size: (i32, i32),
     /// The placed frame in device-independent pixels.
     frame: [f64; 4],
     /// The DOM overlays of the page of the surface, as insets of the frame in device-independent pixels; the region leaves out each
@@ -138,7 +143,12 @@ unsafe extern "system" fn host_procedure(
             set_region_reported(window, HWND::default(), Content::Unchanged);
         }
         WM_NCDESTROY => {
-            HOSTS.with(|hosts| hosts.borrow_mut().remove(&(window.0 as Handle)));
+            let host = HOSTS.with(|hosts| hosts.borrow_mut().remove(&(window.0 as Handle)));
+            // The shadow host is a sibling of the host, so the destruction of the host does not destroy it.
+            if let Some(shadow) = host.and_then(|host| host.shadow) {
+                // DestroyWindow of a shadow host that the destruction of its parent destroyed already fails, and it needs nothing more.
+                let _destroyed = unsafe { DestroyWindow(shadow) };
+            }
             image_region::close_all(window);
         }
         _ => {}
@@ -295,14 +305,23 @@ fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String>
         // default: GetWindow fails after the last child window, which ends the walk.
         child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
     }
-    cut(
-        window,
-        &region,
-        (origin.right - origin.left, origin.bottom - origin.top),
-    )?;
+    let size = (origin.right - origin.left, origin.bottom - origin.top);
+    cut(window, &region, size)?;
+    surface_shadow::round(window, &region, size)?;
     region.give(window)?;
-    // The image views of the host lie beside it, so they take its place, its show and its cut here (image_region.rs).
-    image_region::carry_all(window)
+    carry_beside(window)
+}
+
+/// Places the image views and the shadow host of the host window, which lie beside it, at its place, its show and its cut
+/// (image_region.rs, surface_shadow.rs).
+fn carry_beside(window: HWND) -> Result<(), String> {
+    let images = image_region::carry_all(window);
+    let shadow = surface_shadow::carry(window);
+    match (images, shadow) {
+        (Ok(()), Ok(())) => Ok(()),
+        (Err(failure), Ok(())) | (Ok(()), Err(failure)) => Err(failure),
+        (Err(images), Err(shadow)) => Err(format!("{images}; {shadow}")),
+    }
 }
 
 /// Leaves out the visible DOM overlays of the host window and the visible window overlays of its parent from region, in the pixels of
@@ -464,7 +483,7 @@ pub fn set_surface_overlays(surface: Handle, overlays: &[DOMOverlay]) -> Result<
 }
 
 /// Creates a hidden surface host in window, the top-level window of a registered main web view. The host lies above every child window
-/// of window but its window buttons, or directly below its dialog host while it has one.
+/// of window but its window buttons until it takes its layer (set_surface_layer).
 pub fn create_surface(window: Handle) -> Result<Handle, String> {
     let parent = hwnd(window);
     if !unsafe { IsWindow(Some(parent)) }.as_bool() {
@@ -493,25 +512,21 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
     }
     .map_err(|e| error("surface host creation", e))?;
     let handle = created.0 as Handle;
-    let above = HOSTS.with(|hosts| {
-        let mut hosts = hosts.borrow_mut();
-        let above = hosts
-            .iter()
-            .find(|(_, host)| host.parent == parent && host.dialog)
-            .map(|(dialog, _)| hwnd(*dialog))
-            // default: without a dialog host the new host lies above every child window, below the window buttons of the parent.
-            .unwrap_or_else(|| super::window_buttons::top_place(parent));
-        hosts.insert(
+    HOSTS.with(|hosts| {
+        hosts.borrow_mut().insert(
             handle,
             SurfaceHost {
                 parent,
-                dialog: false,
+                layer: 0,
+                turn: 0,
+                shadow: None,
+                shadow_size: (0, 0),
                 frame: [0.0; 4],
                 overlays: Vec::new(),
             },
         );
-        above
     });
+    let above = super::window_buttons::top_place(parent);
     let placed = unsafe {
         SetWindowPos(
             created,
@@ -533,15 +548,59 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
     Ok(handle)
 }
 
-/// Marks surface as the dialog host of its parent and raises it above every child window of the parent but its window buttons, so the hosts
-/// created after it stand below it.
-pub fn mark_dialog_surface(surface: Handle) -> Result<(), String> {
-    let window = host_of(surface, "the dialog mark")?;
-    let parent = HOSTS.with(|hosts| hosts.borrow()[&surface].parent);
+thread_local! {
+    /// The number of layers that the surface hosts took, which orders the hosts of one layer.
+    static LAYER_TURNS: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Gives surface the layer of the seat of its surface and places it at the top of that layer: directly below the lowest host of a
+/// higher layer of its parent and below its shadow host, or below the window buttons when no host has a higher layer, with its image
+/// views directly above it and its shadow host directly below it. A host of layer 20 has a shadow host and a rounded region, and a host
+/// of another layer has neither. The layer that the host holds moves nothing (docs/spec/native-surfaces.md#surface-host-container).
+pub fn set_surface_layer(surface: Handle, layer: u8) -> Result<(), String> {
+    let window = host_of(surface, "the layer")?;
+    if HOSTS.with(|hosts| hosts.borrow()[&surface].layer) == layer {
+        return Ok(());
+    }
+    stand_at_top_of(surface, window, layer)?;
+    surface_shadow::frame_layer(window)?;
+    image_region::raise_all(window)?;
+    surface_shadow::carry(window)
+}
+
+/// Places surface at the top of its layer, as a new layer does, with its image views and its shadow host
+/// (docs/spec/native-surfaces.md#surface-host-container).
+pub fn raise_surface(surface: Handle) -> Result<(), String> {
+    let window = host_of(surface, "the raise")?;
+    let layer = HOSTS.with(|hosts| hosts.borrow()[&surface].layer);
+    stand_at_top_of(surface, window, layer)?;
+    image_region::raise_all(window)?;
+    surface_shadow::carry(window)
+}
+
+/// Places the host window of surface at the top of layer among the hosts of its parent and gives it the next turn: directly below the
+/// lowest host of a higher layer, or below the shadow host of that host when it has one, or below the window buttons when no host has a
+/// higher layer.
+fn stand_at_top_of(surface: Handle, window: HWND, layer: u8) -> Result<(), String> {
+    let (parent, lowest) = HOSTS.with(|hosts| {
+        let hosts = hosts.borrow();
+        let host = &hosts[&surface];
+        // The hosts of a higher layer stand in the order of their layers and turns, so the lowest of them is the first by that order.
+        let lowest = hosts
+            .iter()
+            .filter(|(other, entry)| {
+                **other != surface && entry.parent == host.parent && entry.layer > layer
+            })
+            .min_by_key(|(_, entry)| (entry.layer, entry.turn))
+            .map(|(other, entry)| entry.shadow.unwrap_or(hwnd(*other)));
+        (host.parent, lowest)
+    });
+    // default: without a host of a higher layer the host stands at the top, below the window buttons of the parent.
+    let after = lowest.unwrap_or_else(|| super::window_buttons::top_place(parent));
     unsafe {
         SetWindowPos(
             window,
-            Some(super::window_buttons::top_place(parent)),
+            Some(after),
             0,
             0,
             0,
@@ -550,12 +609,17 @@ pub fn mark_dialog_surface(surface: Handle) -> Result<(), String> {
         )
     }
     .map_err(|e| error("surface host order", e))?;
+    let turn = LAYER_TURNS.with(|turns| {
+        turns.set(turns.get() + 1);
+        turns.get()
+    });
     HOSTS.with(|hosts| {
         if let Some(host) = hosts.borrow_mut().get_mut(&surface) {
-            host.dialog = true;
+            host.layer = layer;
+            host.turn = turn;
         }
     });
-    image_region::raise_all(window)
+    Ok(())
 }
 
 /// Destroys surface and with it its content.
@@ -655,8 +719,8 @@ pub fn set_surface_hidden_handle(surface: Handle, hidden: bool) -> Result<(), St
     let window = host_of(surface, "the visibility")?;
     // ShowWindow answers whether the window was visible before, not a failure.
     let _was_shown = unsafe { ShowWindow(window, if hidden { SW_HIDE } else { SW_SHOWNA }) };
-    // A hidden host sets no region, so its image views take its hide here.
-    image_region::carry_all(window)
+    // A hidden host sets no region, so its image views and its shadow host take its hide here.
+    carry_beside(window)
 }
 
 #[cfg(test)]
@@ -665,6 +729,9 @@ pub(super) mod tests;
 
 #[path = "image_region.rs"]
 pub(super) mod image_region;
+
+#[path = "surface_shadow.rs"]
+mod surface_shadow;
 
 /// Sets the opacity of surface, from 0 to 1: a host below 1 is a layered child window whose constant alpha is the opacity rounded to 255
 /// steps, and a host at 1 is no layered window, so the system composes it without the cost of a layered window

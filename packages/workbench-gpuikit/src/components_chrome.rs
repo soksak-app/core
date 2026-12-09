@@ -216,7 +216,6 @@ impl Bell {
 impl RenderOnce for Bell {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let look = self.look;
-        let p = look.palette;
         let title = match self.unread {
             0 => "알림 센터".to_string(),
             unread => format!("알림 센터, 읽지 않음 {unread}개"),
@@ -231,23 +230,16 @@ impl RenderOnce for Bell {
         if self.unread == 0 {
             return act;
         }
-        let high = look.length("notice-glyph");
+        // The count is the badge ChromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; its
+        // place over the corner of the bell stays here.
         let count = SharedString::from(self.unread.to_string());
+        let tone = if self.problems { "problem" } else { "" };
         act.badge(
             div()
                 .absolute()
                 .top_0()
                 .right_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .min_w(high)
-                .h(high)
-                .px(look.length("toast-more-pad-x"))
-                .rounded(high / 2.)
-                .bg(if self.problems { p.no } else { p.focus })
-                .text_color(p.card)
-                .child(count.clone()),
+                .child(ChromeBellCount::new(tone, count.clone(), look)),
             count,
         )
     }
@@ -684,9 +676,9 @@ impl RenderOnce for ChromeAct {
         );
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .flex_none()
             .items_center()
@@ -780,9 +772,10 @@ impl RenderOnce for ChromeSwitch {
         );
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .flex_none()
             .items_center()
@@ -857,6 +850,57 @@ impl RenderOnce for ChromeTools {
 }
 
 // generated:end chromeTools
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBellCount is the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an
+/// error is unread, showing text in the color bg, in the tone of tone. It is no element.
+#[derive(IntoElement)]
+pub struct ChromeBellCount {
+    tone: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ChromeBellCount {
+    pub fn new(
+        tone: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            tone: tone.into(),
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for ChromeBellCount {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.tone.as_ref() {
+            "problem" => self.look.palette.no,
+            _ => self.look.palette.focus,
+        };
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.bg)
+            .pr(self.look.length("toast-more-pad-x"))
+            .pl(self.look.length("toast-more-pad-x"))
+            .min_w(self.look.length("notice-badge-min"))
+            .h(self.look.length("notice-badge-min"))
+            .line_height(self.look.length("notice-badge-min"))
+            .flex()
+            .justify_center()
+            .rounded(self.look.length("notice-badge-radius"))
+            .bg(fill)
+            .child(self.text)
+    }
+}
+
+// generated:end chromeBellCount
 // generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeSettingsChip is the group of the settings tab chip beside the project tabs, framed while the settings tab is in front: a row of no
@@ -959,9 +1003,9 @@ impl RenderOnce for ChromeSettingsChipOpen {
         if self.active {
             color = self.look.palette.fg;
         }
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .items_center()
             .gap(self.look.step("u-3"))
@@ -1065,9 +1109,9 @@ impl RenderOnce for ChromeSettingsChipClose {
         let background = self.look.palette.line2;
         let size = self.look.length("set-menu-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .flex_none()
             .items_center()
@@ -1141,9 +1185,9 @@ impl RenderOnce for ChromeBarAdd {
         let ring = crate::components::part_focus(&self.look);
         let p = self.look.palette;
         let hover_background = self.look.alpha(p.fg, "alpha-2");
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-title"))

@@ -1008,11 +1008,17 @@
       ]
     },
     {
-      "name": "noticeProgress",
+      "name": "noticeProgressBar",
       "family": "notice",
       "summary": "progress bar of a progress entry",
-      "spec": null,
-      "design": [],
+      "spec": "noticeProgressBar",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 392,
+          "selector": ".vs-prog"
+        }
+      ],
       "page": [
         {
           "file": "packages/workbench/app.css",
@@ -1020,27 +1026,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterProgress"
+          "symbol": "noticeProgressBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticeProgressBar"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeProgressFill"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_progress"
+          "symbol": "NoticeProgressBar"
         }
       ]
     },
@@ -2496,36 +2494,28 @@
       "name": "cardOverlayToggle",
       "family": "card",
       "summary": "a text toggle of a tab overlay in the card head (workbench button look at card-button height)",
-      "spec": null,
+      "spec": "controlsOverlayToggle",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__overlays > .chrome__overlay"
+          "file": "packages/workbench/settings.css",
+          "symbol": "button.set-overlay-toggle"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".ui-button"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "overlayToggle"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formOverlayToggle"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "overlayToggle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "overlayToggleLook"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsOverlayToggle"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "OverlayToggle"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsOverlayToggle"
         }
       ]
     },
@@ -4708,7 +4698,7 @@
       "name": "chromeBellCount",
       "family": "menu",
       "summary": "The unread count badge over the bell corner, in focus, or in the error color while a warning or error is unread.",
-      "spec": null,
+      "spec": "chromeBellCount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4722,20 +4712,20 @@
           "symbol": ".notice-bell__count"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-bell[data-tone=\"problem\"] .notice-bell__count"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBellCountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBell"
+          "symbol": "chromeBellCount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Bell"
+          "symbol": "ChromeBellCount"
         }
       ]
     },

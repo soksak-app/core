@@ -134,6 +134,11 @@ export function dialogSeat() {
   return element("div", "dialog-seat slot");
 }
 
+/** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
+export function layerSeat() {
+  return element("div", "layer-seat slot");
+}
+
 /** The question of a picker, shown above its groups; a layer with no question has no head. */
 export function pickerHead(ask, doc) {
   return element("div", "picker__head", ask, doc);
@@ -258,6 +263,17 @@ export function chromeToolsElement(root) {
   return root;
 }
 // generated:end chromeTools
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */
+export function chromeBellCountElement(doc, { tone = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-bell__count";
+  if (tone !== null) el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBellCount
 // generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Sets the class of root to the group of the settings tab chip beside the project tabs, framed while the settings tab is in front and returns root. */
 export function chromeSettingsChipElement(root, { active = false } = {}) {

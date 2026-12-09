@@ -144,6 +144,10 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
+	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
+	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
+	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
 	// padding, the gap before the label and the icon of a segment.
@@ -162,9 +166,7 @@ type metrics struct {
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
-	// noticeProgH and noticeProgRadius are the height and the radius of the progress bar of an entry (notice-prog-h and notice-prog-radius).
-	noticeProgH, noticeProgRadius float32
+	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -330,6 +332,11 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-range-h", &m.setRangeH)
+	read("set-range-r", &m.setRangeR)
+	read("set-range-min-w", &m.setRangeMinW)
+	read("set-range-thumb", &m.setRangeThumb)
+	read("set-range-thumb-ring", &m.setRangeThumbRing)
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)
@@ -405,8 +412,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
-	read("notice-prog-h", &m.noticeProgH)
-	read("notice-prog-radius", &m.noticeProgRadius)
+	read("notice-badge-min", &m.noticeBadgeMin)
+	read("notice-badge-radius", &m.noticeBadgeRadius)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)
@@ -636,6 +643,9 @@ type Shell struct {
 	columnsChanged bool
 	// fullscreen is the card that covers the plane, or "" while the cards stand in their arrangement.
 	fullscreen string
+	// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
+	// (docs/spec/groups.md#owned-groups).
+	badges map[string]cardBadge
 	// strips holds the scroll of the tab strip of each card.
 	strips map[string]*stripPlace
 	// heads holds the fit of the head that the last frame drew for each card.
@@ -669,12 +679,28 @@ type Shell struct {
 	modals       []*modalEntry
 	modalCount   int
 	modalsOpened map[string]bool
-	debugView    debugViewState
+	// adoptedSpaces holds the keys of the spaces whose stored layout the plane adopted, so a space shown again keeps its layers shown
+	// (docs/spec/projects.md#owned-members).
+	adoptedSpaces map[string]bool
+	// looseLayers are the tab records of the layers without a home of the shown space in their order, each with the mark layer
+	// {frame, shown}: the list of the space that holds the tabs that no card holds (docs/spec/plugins.md#layers).
+	looseLayers []layout.Tab
+	// layerOrder is the order of the layers of the window by the id of their tab, state of the window and not of the stored layout
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	layerOrder map[string]layerTurn
+	// layerTurns is the last number that a place, a first seat or a raise of a layer of the window took.
+	layerTurns int
+	// layerDrag is the drag of the chip of the head of a layer, or nil.
+	layerDrag *layerDragging
+	debugView debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
 	menuLanguage        string
-	plugins             []LoadedPlugin
+	// theme is the theme of the views that the shell sent last, the setTheme calls that the host has not answered and the refusal
+	// of the latest answered one (docs/spec/native-surfaces.md#view-surfaces).
+	theme   viewTheme
+	plugins []LoadedPlugin
 	// refused holds the ids of the installed plugins whose manifest the window refused.
 	refused map[string]bool
 	// requirers holds the category that each enabled plugin requires and no loaded plugin serves, by plugin id; such a plugin is not loaded
@@ -1393,6 +1419,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.drawClosedSettingsHint(c)
 		s.drawStatusBar(c, width)
 	})
+	s.drawLayerSeats(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

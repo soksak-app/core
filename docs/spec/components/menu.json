@@ -151,6 +151,57 @@
       }
     },
     {
+      "name": "chromeBellCount",
+      "family": "menu",
+      "summary": "the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "tone",
+          "kind": "tone",
+          "tones": {
+            "problem": "no"
+          },
+          "default": "focus"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "bg",
+        "fill": "tone",
+        "padding": [
+          "u-0",
+          "toast-more-pad-x"
+        ],
+        "radius": "notice-badge-radius",
+        "height": "notice-badge-min",
+        "minWidth": "notice-badge-min",
+        "align": "center",
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-bell__count",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the bell zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
       "name": "chromeSettingsChip",
       "family": "menu",
       "summary": "the group of the settings tab chip beside the project tabs, framed while the settings tab is in front",

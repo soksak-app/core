@@ -42,7 +42,12 @@ func (s *Shell) layoutOpenWithRole(value layoutOpenParam, answer func(any, error
 		return
 	}
 	if role == "" {
-		answer(s.layoutOpenWithSession(value))
+		result, err := s.layoutOpenWithSession(value)
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		answer(openAnswer(result), nil)
 		return
 	}
 	s.calls.CallInOrder("role", "workspace", map[string]any{"kind": "roles"}, func(definitions any, err error) {
@@ -72,7 +77,7 @@ func (s *Shell) layoutOpenWithRole(value layoutOpenParam, answer func(any, error
 		}
 		tab := result["tab"]
 		if before[tab] {
-			answer(result, nil)
+			answer(openAnswer(result), nil)
 			return
 		}
 		// The tab stays and shows the failure as its error, so the person sees on the tab that it has no role.
@@ -101,13 +106,22 @@ func (s *Shell) layoutOpenWithRole(value layoutOpenParam, answer func(any, error
 				}
 				s.clearRoleFailure(tab)
 				s.roleAnswered(tab, status)
-				answer(result, nil)
+				answer(openAnswer(result), nil)
 			})
 		})
 	})
 }
 
-// shownTabIDs names the tabs of the content cards of the shown plane.
+// openAnswer is the answer of core.layout.open for the result of an open: a layer without a home names no card, so its card is null
+// (docs/spec/plugins.md#layers).
+func openAnswer(result map[string]string) any {
+	if _, carded := result["card"]; carded {
+		return result
+	}
+	return map[string]any{"card": nil, "tab": result["tab"]}
+}
+
+// shownTabIDs names the tabs of the content cards of the shown plane and of the layers without a home.
 func (s *Shell) shownTabIDs() map[string]bool {
 	ids := map[string]bool{}
 	if s.plane == nil {
@@ -121,6 +135,9 @@ func (s *Shell) shownTabIDs() map[string]bool {
 		for _, tab := range data.TabList() {
 			ids[tab.ID] = true
 		}
+	}
+	for _, tab := range s.looseLayers {
+		ids[tab.ID] = true
 	}
 	return ids
 }

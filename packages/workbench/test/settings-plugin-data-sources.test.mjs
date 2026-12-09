@@ -72,10 +72,11 @@ test("a plugin data component draws nothing while no surface of the plugin sends
 
 test("the values that a surface of the plugin sends draw the badges, the chips and the status rows", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
-  await send("probe.badges", [{ label: "설치됨", tone: "ok" }, { label: "다름", tone: "warn" }]);
+  // A Badge takes the five tones of every Badge, err among them (docs/spec/settings.md#special-components).
+  await send("probe.badges", [{ label: "설치됨", tone: "ok" }, { label: "다름", tone: "warn" }, { label: "오류", tone: "err" }]);
   await send("probe.chips", [{ value: "dom", label: "DOM" }]);
   await send("probe.rows", [{ id: "mcp", label: "MCP 등록", path: "~/.claude.json", state: "diff" }, { id: "hook", label: "훅", path: "~/h.json", state: "ok" }]);
-  assert.deepEqual([...rowOf("Badge").querySelectorAll(".set-badge")].map((el) => el.textContent.trim()), ["설치됨", "다름"]);
+  assert.deepEqual([...rowOf("Badge").querySelectorAll(".set-badge")].map((el) => el.textContent.trim()), ["설치됨", "다름", "오류"]);
   assert.deepEqual([...rowOf("Chip").querySelectorAll(".set-chip")].map((el) => el.textContent.trim()), ["DOM"]);
   const rows = [...rowOf("Status").querySelectorAll(".set-status__row")];
   assert.deepEqual(rows.map((el) => el.dataset.key), ["probe.rows:mcp", "probe.rows:hook"]);

@@ -19,7 +19,7 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		"size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
 		"line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
 		"mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
-		"alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.7,
+		"alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7,
 		"weight-regular": 400, "weight-strong": 600,
 		"ratio-sidebar-edge": 0.3, "ratio-activity-icon": 1.2, "ratio-activity-gap": 0.5,
 		"w-action": 56, "w-control": 264, "w-debug-card": 640, "w-launcher": 664, "w-project-column": 64,

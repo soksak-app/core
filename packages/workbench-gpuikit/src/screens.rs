@@ -23,10 +23,10 @@ use crate::{
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
-        NoticeGroupName, NoticeHeading, NoticeQuietLabel, NoticeSource, NoticeTime,
-        NoticeUnreadDot, Section, notice_action, notice_bar, notice_column, notice_empty,
-        notice_entry, notice_entry_parts, notice_filters, notice_head_button, notice_icon,
-        notice_meta_row, notice_panel, notice_progress, notice_ring, notice_scroll, notice_spacer,
+        NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
+        NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
+        notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
+        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_spacer,
         notice_text_button,
     },
     debug::{Content, megabytes, size_text},
@@ -380,10 +380,9 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     if !entry.text.is_empty() {
         body.push(NoticeEntryText::new(entry.text.clone(), draw.frame).into_any_element());
     }
-    if entry.kind == "progress"
-        && let Some(progress) = entry.progress
-    {
-        body.push(notice_progress(&draw.look, progress as f32).into_any_element());
+    if entry.kind == "progress" {
+        let share = entry.progress.map(|progress| progress as f32);
+        body.push(NoticeProgressBar::new(share, draw.frame).into_any_element());
     }
     let card = draw.model.notice_card(entry);
     let mut meta =

@@ -1736,15 +1736,12 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
     })
 }
 
-/// badge_tone returns the Badge tone of the tone name of a setup part: ok, warn, err or neutral. A setup part has only these tones,
-/// so another name is a defect of the caller and stops the frame with the name.
+/// badge_tone returns the Badge tone of the tone name of a setup part, one of the tones of a Badge ([controls::Tone::NAMED]). A setup
+/// part has only ok, warn, err or neutral, so another name is a defect of the caller and stops the frame with the name.
 fn badge_tone(tone: &str) -> controls::Tone {
-    match tone {
-        "ok" => controls::Tone::Ok,
-        "warn" => controls::Tone::Warn,
-        "err" => controls::Tone::Err,
-        "neutral" => controls::Tone::Neutral,
-        other => panic!("a setup badge has no tone {other:?}"),
+    match controls::Tone::named(tone) {
+        Some(named) => named,
+        None => panic!("a setup badge has no tone {tone:?}"),
     }
 }
 
@@ -3939,8 +3936,8 @@ impl RenderOnce for SettingsMenuDot {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let fill = self.look.palette.ok;
         let diameter = self.look.step("u-3");
-        let dot = div()
-            .id(ElementId::Name(self.name.clone()))
+        let id = ElementId::Name(self.name.clone());
+        let dot = crate::components::accessible(div().id(id), "img", self.label.clone())
             .flex_none()
             .size(diameter)
             .rounded_full()

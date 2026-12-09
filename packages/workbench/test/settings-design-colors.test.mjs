@@ -106,6 +106,11 @@ const RULES = [
   // The link is a generated part, whose focus is the one focus of a part (docs/spec/cases/part-focus.json): the line of the link of the
   // design and the ring of a field of the design (.c-input:focus), so the line is compared with the link.
   { css: ".set-link:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
+  // The toggle of a tab overlay is the generated part controlsOverlayToggle (docs/spec/components/controls.json), which the design draws nowhere.
+  { css: "button.set-overlay-toggle", why: "the design draws no toggle of a tab overlay; it is filled bg and framed edge, as the button of the workbench (docs/spec/plugins.md#tab-overlays)" },
+  { css: "button.set-overlay-toggle:hover", why: "the design draws no toggle of a tab overlay; its hover draws the border rail (docs/spec/plugins.md#tab-overlays)" },
+  { css: 'button.set-overlay-toggle[aria-pressed="true"]', why: "the design draws no toggle of a tab overlay; the shown state fills rail mixed into bg at mix-3 with the border rail (docs/spec/plugins.md#tab-overlays)" },
+  { css: "button.set-overlay-toggle:focus-visible", why: "the focus of the toggle is the one focus of a part (docs/spec/cases/part-focus.json)" },
   { css: ".set-back", design: ".vs-link" },
   { css: ".set-back:focus-visible", design: ".vs-link:focus-visible" },
   { css: ".set-head__desc", design: ".c-head p" },

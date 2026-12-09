@@ -90,6 +90,9 @@ pub struct Declarations {
     /// activities holds the names of the activities (`activities`), which an activity icon carries as its label and its tooltip.
     activities: Map<String, Value>,
     fonts: HashMap<String, String>,
+    /// theme_tokens are the names of the theme tokens that core sends to every view, in their order (`themeTokens`,
+    /// [theme tokens](../../../docs/spec/settings.md#theme-tokens)).
+    theme_tokens: Vec<String>,
     defaults: Map<String, Value>,
     /// settings holds the tables of the setting forms (`settings` without `defaults`): the choices, the switches, the orders, the
     /// ranges and the text size steps.
@@ -280,6 +283,15 @@ impl Declarations {
                 ))
             })
             .collect::<Result<_, String>>()?;
+        let theme_tokens = list("workbench.json", &mut workbench, "themeTokens")?
+            .into_iter()
+            .map(|name| match name {
+                Value::String(name) => Ok(name),
+                other => Err(format!(
+                    "workbench.json: themeTokens holds {other}, not a text"
+                )),
+            })
+            .collect::<Result<_, String>>()?;
         let mut chrome = object("workbench.json", &mut workbench, "chrome")?;
         let scale = object("workbench.json", &mut workbench, "scale")?;
         Self::steps_of_scale(&scale, 13., 10.)?;
@@ -385,6 +397,7 @@ impl Declarations {
             card_tools,
             activities,
             fonts,
+            theme_tokens,
             defaults,
             settings,
             languages,
@@ -851,6 +864,23 @@ impl Declarations {
             Some(Value::String(stroke)) => stroke,
             _ => panic!("workbench.json declares no icon stroke {name}"),
         }
+    }
+
+    /// theme_tokens returns the names of the theme tokens that core sends to every view, in the order of `themeTokens`.
+    pub fn theme_tokens(&self) -> &[String] {
+        &self.theme_tokens
+    }
+
+    /// theme_text returns the declared text of the color token of the theme theme in the color scheme mode, `dark` or `light`, as
+    /// `workbench.json` writes it, the value that the page workbench sends as a theme token.
+    pub fn theme_text(&self, theme: &str, mode: &str, token: &str) -> Result<&str, String> {
+        self.theme(theme)?
+            .get(mode)
+            .and_then(|colors| colors.get(token))
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                format!("workbench.json: theme {theme} has no color {token} in {mode} mode")
+            })
     }
 
     /// icon returns the SVG elements of the declared icon name.

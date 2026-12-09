@@ -75,7 +75,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "run-ended",
     "sidecar-failure",
     "surface-input",
-    "surface-pressed",
     "theme",
     "view-reply",
     "view-responsiveness",
@@ -228,6 +227,17 @@ impl App {
             }
             "window-active" => {
                 shell.window_active(cx);
+                Ok(())
+            }
+            // A press on the view of a surface, `[surface]`, raises a shown layer below another shown layer
+            // ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+            "surface-pressed" => {
+                let surface = payload
+                    .get(0)
+                    .and_then(Value::as_str)
+                    .or_else(|| payload.as_str())
+                    .ok_or_else(|| format!("surface-pressed carries no surface: {payload}"))?;
+                shell.press_surface(surface, cx);
                 Ok(())
             }
             "project-activity" => {

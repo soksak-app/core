@@ -206,7 +206,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
     statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).FontSize(s.metrics.statusbarText)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
 	if hovered {
@@ -323,9 +323,9 @@ impl RenderOnce for StatusButton {
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
@@ -457,7 +457,7 @@ impl RenderOnce for StatusBar {
             .children(self.children);
         Bound::new(self.binder, self.name, bar).role("group")
     }
-}`.replace("let bar = div()", "let row = div()").replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
+}`.replace("let bar = div()", 'let id = ElementId::Name(self.name.clone());\n        let row = crate::components::accessible(div().id(id), "group", self.name.clone())').replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
   assert.equal(rustTokens(block("statusBar")), rustTokens(hand));
   assert.equal(rustTokens(block("statusSpacer")), rustTokens(`#[derive(IntoElement)]
 pub struct StatusSpacer;

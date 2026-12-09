@@ -10,10 +10,12 @@ use std::{
 };
 
 use gpui_kit::{
-    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FocusHandle, FontFallbacks,
-    FontWeight, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Window,
-    base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
+    App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
+    FontWeight, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, Role,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window,
+    base::{
+        ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
+    },
     img, point, px, svg,
 };
 use svgtypes::FontFamily;
@@ -226,6 +228,50 @@ impl Look {
     }
 }
 
+/// accessible gives element, the div of a generated part of an element name, the role of the accessibility tree that `Bound` records
+/// as role and label as its accessible name, and observes it for the accessibility queries of the tests, as a `Button` of gpui-base
+/// sets its role and its label on its div: GPUI reads the accessibility tree from the div and not from `Bound`
+/// ([accessibility](../../../docs/spec/host-parity.md#components-from-one-spec)). The reader of the spec takes no other role, so another
+/// is the unknown role of the tree.
+pub fn accessible(
+    element: Stateful<Div>,
+    role: &str,
+    label: impl Into<SharedString>,
+) -> ObservedElement<Stateful<Div>> {
+    let role = match role {
+        "button" => Role::Button,
+        "link" => Role::Link,
+        "radio" => Role::RadioButton,
+        "radiogroup" => Role::RadioGroup,
+        "group" => Role::Group,
+        "img" => Role::Image,
+        "heading" => Role::Heading,
+        "paragraph" => Role::Paragraph,
+        _ => Role::Unknown,
+    };
+    element.test_support().role(role).aria_label(label)
+}
+
+/// progressbar gives element, the div of a generated progress bar, the role `ProgressIndicator` with the range 0 to 1 and share as its
+/// numeric value, none while the share is not known, and observes it for the accessibility queries of the tests, as `Progress` of
+/// gpui-base does on its div ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn progressbar(element: Stateful<Div>, share: Option<f32>) -> ObservedElement<Stateful<Div>> {
+    let bar = element
+        .test_support()
+        .role(Role::ProgressIndicator)
+        .aria_min_numeric_value(0.)
+        .aria_max_numeric_value(1.);
+    match share {
+        Some(share) => bar.aria_numeric_value(f64::from(share)),
+        None => bar,
+    }
+}
+
+/// toggled returns the toggled state of the accessibility tree of a pressed or a checked flag of a generated part.
+pub fn toggled(on: bool) -> Toggled {
+    if on { Toggled::True } else { Toggled::False }
+}
+
 /// part_focus returns the one focus of a generated part in look (`docs/spec/cases/part-focus.json`), the values of the focus of a
 /// settings field: the ring acc-soft set-focus-ring wide outside the edge, and the edge rail as wide as the line of the theme around the
 /// box, drawn over the ring as the page draws its outline over its shadow.
@@ -242,6 +288,18 @@ pub fn part_focus(look: &FrameLook) -> Vec<BoxShadow> {
             inset: false,
         })
         .collect()
+}
+
+/// edge_ring returns a line of the color color as wide as width around a box, drawn as a shadow, as the page draws
+/// `box-shadow: 0 0 0 width color`: the line around the thumb of a generated range.
+pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: color.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: width,
+        inset: false,
+    }]
 }
 
 /// part_focus_handle returns the focus handle of the generated part of the id id, which the window keeps while it draws the part in
@@ -330,6 +388,11 @@ impl FrameLook {
             scale_step(self.size, f32::from(self.palette.r), name),
             transparent(),
         )
+    }
+
+    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-5`, the opacity of a disabled control.
+    pub fn opacity(&self, name: &str) -> f32 {
+        scale_step(self.size, f32::from(self.palette.r), name)
     }
 
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
@@ -590,6 +653,20 @@ pub trait StackFont: Styled + Sized {
 
 impl<E: Styled> StackFont for E {}
 
+/// INPUT_DIM is the alpha at which the input of gpui-base draws its text and its placeholder while it is disabled (gpui-base 0.12.0
+/// src/input/base/element.rs:3792 and :4004): a generated field draws its frame at the opacity of its disabled state over this half
+/// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub const INPUT_DIM: f32 = 0.5;
+
+/// input_dim returns color at INPUT_DIM of its alpha, the background and the border of the frame of a disabled field, so they show at
+/// the opacity of the state as its text does.
+pub fn input_dim(color: Rgba) -> Rgba {
+    Rgba {
+        a: color.a * INPUT_DIM,
+        ..color
+    }
+}
+
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
     Rgba {
@@ -619,6 +696,18 @@ pub fn mix(a: Rgba, share: f32, b: Rgba) -> Rgba {
 /// accent_foreground returns the text color on the accent accent: the chrome color acc-fg-on-light when the WCAG relative luminance
 /// of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark ([controls](../../../docs/spec/settings.md#controls)).
 pub fn accent_foreground(accent: Rgba) -> Rgba {
+    gpui_kit::rgba(declarations().rgba(accent_foreground_name(accent)))
+}
+
+/// accent_foreground_text returns the text of the chrome color of the text on the accent accent, as `workbench.json` writes it: the
+/// value of the theme token `--acc-fg` that the page workbench sends ([theme tokens](../../../docs/spec/settings.md#theme-tokens)).
+pub fn accent_foreground_text(accent: Rgba) -> &'static str {
+    declarations().token(accent_foreground_name(accent))
+}
+
+/// accent_foreground_name returns the name of the chrome color of the text on the accent accent: acc-fg-on-light when the WCAG
+/// relative luminance of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark.
+fn accent_foreground_name(accent: Rgba) -> &'static str {
     let linear = |channel: f32| {
         // The channel in eight bits, as the page workbench reads it from the hexadecimal notation.
         let channel = (channel * 255.).round() / 255.;
@@ -630,11 +719,10 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
     };
     let luminance =
         0.2126 * linear(accent.r) + 0.7152 * linear(accent.g) + 0.0722 * linear(accent.b);
-    let declarations = declarations();
-    if luminance > declarations.number("acc-fg-threshold") {
-        gpui_kit::rgba(declarations.rgba("acc-fg-on-light"))
+    if luminance > declarations().number("acc-fg-threshold") {
+        "acc-fg-on-light"
     } else {
-        gpui_kit::rgba(declarations.rgba("acc-fg-on-dark"))
+        "acc-fg-on-dark"
     }
 }
 

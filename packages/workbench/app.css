@@ -147,6 +147,11 @@ button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2),
 button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBarAdd */
 
+/* generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.notice-bell__count{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);min-width:var(--notice-badge-min);display:inline-block;height:var(--notice-badge-min);line-height:var(--notice-badge-min);text-align:center;border-radius:var(--notice-badge-radius);background:var(--focus);color:var(--bg)}
+.notice-bell__count[data-tone="problem"]{background:var(--no)}
+/* generated:end chromeBellCount */
+
 /* Project tab row. Its height is set by --chrome-row-h. */
 .tabs{display:flex;align-items:stretch;gap:var(--tabs-gap);flex:1 1 auto;min-width:0;
   height:var(--chrome-row-h);padding-block:var(--tabs-pad);overflow:hidden}
@@ -427,18 +432,17 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
   font-size:var(--text-small);border-radius:var(--r-2);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
-/* The overlay toggles of the shown tab stand after the tab strip and before the card tools, with the frame and the fill of the workbench
-   button at the height of a card button; the shown overlay fills its toggle with chip-on over bg (docs/spec/plugins.md#tab-overlays). */
+/* The overlay toggles of the shown tab stand after the tab strip and before the card tools; each is the OverlayToggle of the view kit,
+   which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
 .chrome[data-overlays=menu] > .chrome__overlays{display:none}
 .chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
-/* The toggle takes the frame and fill of .ui-button, which this rule follows in the cascade, and the size of a card button: it overrides
-   the field padding of .ui-button with its own and centres its label. */
-.chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);
-  padding:0 var(--u-4);font-size:var(--text-small);line-height:var(--line-height-tight);white-space:nowrap;flex:0 0 auto}
-.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--mix-3),var(--bg));border-color:var(--rail)}
+/* The badge of the owner stands at the end of the head, after the tabs and before the tools: the room after the tabs pushes it to
+   the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
+.chrome__badge{margin-left:auto}
+.chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
 .chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-2);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons
@@ -459,6 +463,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .slot{position:relative}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
 .slot.dialog-seat{position:fixed;left:0;right:0;bottom:0;z-index:30}
+.slot.layer-seat{position:fixed;z-index:20}
 /* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
 .card:has(> .card-sidebar){
   grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);
@@ -745,9 +750,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 .notice-bell { position: relative; }
 .notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
-.notice-bell__count { position: absolute; top: 0; right: 0; min-width: var(--notice-badge-min); height: var(--notice-badge-min); padding: 0 var(--toast-more-pad-x);
-  border-radius: var(--toast-line-h); background: var(--focus); color: var(--bg); font-size: var(--text-caption); line-height: var(--notice-badge-min); text-align: center; }
-.notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
+/* The count is the badge chromeBellCount of the spec; its place over the corner of the bell stays here. */
+.notice-bell > .notice-bell__count { position: absolute; top: 0; right: 0; }
 .notice-bell__count[hidden] { display: none; }
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
@@ -804,7 +808,12 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .notice-center__entry:hover .notice-center__remove, .notice-center__remove:focus-visible { opacity: var(--notice-remove-shown-opacity); }
 .notice-center__remove svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 .notice-center__actions { display: flex; gap: var(--notice-act-gap); margin-top: var(--notice-act-top); }
-.notice-center__progress { display: block; width: var(--notice-prog-width); height: var(--notice-prog-h); border-radius: var(--notice-prog-radius); margin-top: var(--notice-act-top); accent-color: var(--rail); }
+/* generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__progress{display:flex;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
+.notice-center__progress-fill{border-radius:inherit;background:var(--rail)}
+/* generated:end noticeProgressBar */
+/* The place of the bar in the body of an entry stays by hand: the body is a block of the page and a column of mygo and gpuikit. */
+.notice-center__body > .notice-center__progress { margin-top: var(--notice-act-top); }
 .notice-center__empty { display: flex; flex-direction: column; align-items: center; gap: var(--toast-gap); padding: var(--notice-empty-pad); color: var(--muted); text-align: center; }
 /* generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__empty-text{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--muted)}
@@ -891,8 +900,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    that no overflow clips (docs/spec/plugins.md#sections). */
 .set__section:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
 .set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
-/* Fill sections share the height that the other sections leave, and keep their head and the minimum section height. When collapsed, only the head remains. */
-.set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h));display:flex;flex-direction:column}
+/* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
+.set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
+.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}

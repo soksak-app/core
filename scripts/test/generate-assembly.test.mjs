@@ -1,0 +1,81 @@
+// Tests of the assembly of a stepper and of the value box of a slider from the kinds of scripts/generate-components.mjs (F1987-6.12), as
+// the Stepper and the Slider of the settings draw them (packages/workbench/settings.css .set-stepper and .set-num-w). The assembly spec
+// itself belongs to the controls spec; these pieces only show that the kinds can draw it in the three hosts.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { readSpec, TARGETS } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
+const css = (component) => write("page", "css")(component).split("\n");
+const go = (component) => write("mygo", "go")(component);
+const rust = (component) => write("gpuikit", "rust")(component);
+
+const part = (name, kind, extra) => ({ name, family: "settings", summary: `a sample ${kind}`, behaviors: [], states: [],
+  targets: { page: { class: name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`) } }, ...extra });
+const ELEMENT = { name: "name", kind: "element" };
+const ALL = ["top", "right", "bottom", "left"];
+// The box of a value: a row of a border, a radius, a background and a height that draws the focus of a part while its field holds it.
+const box = (name, look) => part(name, "row", { element: "name", role: "group", params: [ELEMENT, { name: "children", kind: "children" }],
+  parts: { kind: "row", children: "children" },
+  look: { height: { text: "base", space: "u-2" }, border: { sides: ALL, color: "edge" }, radius: "r-2", background: "bg", focusWithin: true, ...look } });
+// The number of a box: a field of no border whose text keeps to the end of its line in the mono font.
+const number = part("sampleNumber", "field", { element: "name", role: "textbox",
+  params: [ELEMENT, { name: "value", kind: "text" }, { name: "disabled", kind: "flag" }], parts: { kind: "field", value: "value", type: "number" },
+  look: { mono: true, size: "size-control", color: "fg", padding: ["u-0", "u-1"], align: "end" }, states: [{ state: "disabled", look: { opacity: "alpha-5" } }] });
+// The unit after the number.
+const unit = part("sampleUnit", "text", { element: null, role: null, params: [{ name: "text", kind: "text" }], parts: { kind: "text", text: "text" },
+  look: { wrap: "none", size: "size-small", color: "muted", padding: ["u-0", "u-4", "u-0", "u-1"] } });
+// A step button of a stepper: its hover and its disabled state of the design (.c-step).
+const step = part("sampleStep", "button", { element: "name", role: "button", behaviors: ["press"],
+  params: [ELEMENT, { name: "label", kind: "text" }, { name: "disabled", kind: "flag" }], parts: { kind: "button", text: "label" },
+  look: { wrap: "none", size: "size-lead", color: "fg2", padding: ["u-0", "u-6"] },
+  states: [{ state: "hover", look: { color: "fg", background: "bg4" } }, { state: "disabled", look: { opacity: "alpha-4", cursor: "not-allowed" } }] });
+// The sides around the number and the unit of a stepper (.set-num border-left and .set-unit-in border-right).
+const sides = part("sampleSides", "row", { element: null, role: null, params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+  look: { border: { sides: ["left", "right"], color: "rule" } } });
+const range = part("sampleRange", "range", { element: "name", role: "slider",
+  params: [ELEMENT, { name: "value", kind: "number" }, { name: "min", kind: "number" }, { name: "max", kind: "number" }, { name: "label", kind: "text" }],
+  parts: { kind: "range", value: "value", min: "min", max: "max", label: "label" },
+  look: { height: "u-2", radius: "r-4", cursor: "pointer", track: "edge", fill: "rail", thumb: { diameter: "u-6", ring: "u-1", color: "rail", ringColor: "bg1", edge: "rail" } } });
+const slider = part("sampleSlider", "row", { element: null, role: null, params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+  look: { align: "center", gap: "u-6" } });
+
+const read = () => Object.fromEntries(readSpec({ components: [box("sampleBox", { width: "w-action" }), box("sampleStepper", {}), number, unit, step, sides, range, slider] },
+  DECLARATION).map((component) => [component.name, component]));
+
+test("the kinds hold the pieces of a stepper and of the box of a slider", () => {
+  assert.deepEqual(Object.keys(read()), ["sampleBox", "sampleStepper", "sampleNumber", "sampleUnit", "sampleStep", "sampleSides", "sampleRange", "sampleSlider"]);
+});
+
+test("the page draws the number of a box at the end of its line, bare in its row, which draws the focus", () => {
+  const pieces = read();
+  const rules = css(pieces.sampleNumber);
+  assert.ok(rules[0].startsWith("input.sample-number{box-sizing:border-box;font-family:var(--font-mono);font-size:var(--size-control);padding:0 var(--u-1);")
+    && rules[0].includes(";text-align:right;border:0;background:none;color:var(--fg)}"), rules.join("\n"));
+  assert.ok(rules.includes("input.sample-number:focus{outline:none}") && !rules.some((rule) => rule.includes("box-shadow")), rules.join("\n"));
+  assert.ok(css(pieces.sampleBox).some((rule) => rule.startsWith(".sample-box:focus-within{")), css(pieces.sampleBox).join("\n"));
+  assert.ok(css(pieces.sampleSides).includes(".sample-sides{display:flex;border-right:var(--bw) solid var(--rule);border-left:var(--bw) solid var(--rule)}"),
+    css(pieces.sampleSides).join("\n"));
+  assert.ok(css(pieces.sampleStep).includes("button.sample-step:disabled{opacity:var(--alpha-4);cursor:not-allowed}"), css(pieces.sampleStep).join("\n"));
+});
+
+test("mygo draws the number of a box at the end of its line with no focus of its own", () => {
+  const drawn = go(read().sampleNumber);
+  assert.ok(drawn.includes(".TextAlign(ui.End)") && drawn.includes(".FocusRing(false)"), drawn);
+  assert.ok(!drawn.includes("s.partFocus(field"), drawn);
+  assert.ok(go(read().sampleBox).includes("partFocus"), go(read().sampleBox));
+});
+
+test("gpuikit draws the number of a box at the end of its line with no focus of its own", () => {
+  const drawn = rust(read().sampleNumber);
+  assert.ok(drawn.split("\n").includes("            state.set_text_align(gpui_kit::TextAlign::Right, cx);"), drawn);
+  assert.ok(!drawn.includes("shadow(ring)") && !drawn.includes("part_focus(") && !drawn.includes("let focused"), drawn);
+  // A bare field of no hover reads nothing of the window, so the render names it unused.
+  assert.ok(drawn.includes("    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {"), drawn);
+});

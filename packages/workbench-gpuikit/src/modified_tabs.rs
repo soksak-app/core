@@ -85,24 +85,34 @@ impl Model {
                 }
                 let root = read_state(&space["layout"]["state"])
                     .map_err(|error| format!("project {id} space {space_id}: {error}"))?;
-                for card in root.cards() {
-                    let tabs = card
-                        .data
-                        .as_ref()
-                        .map(card_data::tabs_of)
-                        // default: a card without data holds no tabs.
-                        .unwrap_or_default();
-                    for tab in tabs {
-                        let Some(tab) = tab["id"].as_str().filter(|tab| self.is_modified(tab))
-                        else {
-                            continue;
-                        };
-                        found.push(Unsettled {
-                            project: id.to_string(),
-                            space: space_id.to_string(),
-                            tab: tab.to_string(),
-                        });
-                    }
+                // The tabs of the cards, then the layers of the space without a home
+                // ([layers](../../../docs/spec/plugins.md#layers)).
+                let loose = space["layout"]["layers"]
+                    .as_array()
+                    .cloned()
+                    // default: a layout without layers without a home stores no member layers.
+                    .unwrap_or_default();
+                let held = root
+                    .cards()
+                    .iter()
+                    .flat_map(|card| {
+                        card.data
+                            .as_ref()
+                            .map(card_data::tabs_of)
+                            // default: a card without data holds no tabs.
+                            .unwrap_or_default()
+                    })
+                    .chain(loose)
+                    .collect::<Vec<_>>();
+                for tab in held {
+                    let Some(tab) = tab["id"].as_str().filter(|tab| self.is_modified(tab)) else {
+                        continue;
+                    };
+                    found.push(Unsettled {
+                        project: id.to_string(),
+                        space: space_id.to_string(),
+                        tab: tab.to_string(),
+                    });
                 }
             }
         }
@@ -158,6 +168,13 @@ impl Model {
         plane: Option<Size<Pixels>>,
     ) -> Result<bool, String> {
         let tree = self.plane_tree(plane)?;
+        // A layer without a home has no card, so its question stands at the plane ([layers](../../../docs/spec/plugins.md#layers)).
+        let loose = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .and_then(|space| space["layout"]["layers"].as_array())
+            .and_then(|layers| layers.iter().find(|held| held["id"] == at.tab.as_str()))
+            .map(|held| (String::new(), held.clone()));
         let (card, tab) = tree
             .cards()
             .into_iter()
@@ -167,6 +184,7 @@ impl Model {
                     .find(|held| held["id"] == at.tab.as_str())
                     .map(|held| (card, held))
             })
+            .or(loose)
             .ok_or_else(|| format!("no tab {} in the shown space", at.tab))?;
         self.settled = None;
         match self.ask_unsaved(&tree, &card, &tab, then, binder) {

@@ -210,6 +210,89 @@
           "kit": "formSegmented"
         }
       }
+    },
+    {
+      "name": "controlsOverlayToggle",
+      "family": "controls",
+      "summary": "the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-small-at-base",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "card-button",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "r-2",
+        "color": "fg",
+        "background": "bg",
+        "border": "edge",
+        "edge": true
+      },
+      "title": "{label} 보기",
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": "rail"
+          },
+          "design": "packages/workbench/settings.css .set-overlay-toggle:hover (layers 21cd8797c6)"
+        },
+        {
+          "state": "pressed",
+          "look": {
+            "background": {
+              "mix": "mix-3",
+              "of": "rail",
+              "with": "bg"
+            },
+            "border": "rail"
+          },
+          "title": "{label} 닫고 탭 보기",
+          "design": "packages/workbench/settings.css .set-overlay-toggle[aria-pressed=\"true\"] (layers 21cd8797c6)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-overlay-toggle",
+          "kit": "formOverlayToggle"
+        }
+      }
     }
   ]
 }

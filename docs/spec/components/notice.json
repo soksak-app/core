@@ -349,6 +349,35 @@
           "class": "notice-center__dot"
         }
       }
+    },
+    {
+      "name": "noticeProgressBar",
+      "family": "notice",
+      "summary": "the progress bar of a progress entry",
+      "element": null,
+      "role": "progressbar",
+      "params": [
+        {
+          "name": "fraction",
+          "kind": "fraction"
+        }
+      ],
+      "parts": {
+        "kind": "progress",
+        "fraction": "fraction"
+      },
+      "look": {
+        "height": "u-2",
+        "track": "line2",
+        "fill": "rail"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__progress"
+        }
+      }
     }
   ]
 }

@@ -38,7 +38,11 @@ typedef struct {
 // The record of a surface host.
 typedef struct {
     GtkWidget *plane;
-    bool dialog;
+    // The layer of the seat of the surface, 0 before the host gives one, and the turn in which the host took it.
+    int layer;
+    unsigned long long layerTurn;
+    // The shadow host of a host of layer 20, which stands directly below it in the container, or NULL.
+    GtkWidget *shadow;
     bool clipped;
     cairo_rectangle_int_t clip;
     double alpha;
@@ -76,15 +80,38 @@ G_DECLARE_FINAL_TYPE(SPClipFixed, sp_clip_fixed, SP, CLIP_FIXED, GtkFixed)
 struct _SPClipFixed {
     GtkFixed parent;
     cairo_region_t *shown;
+    // The radius of the rounded corners of its drawing, 0 for square corners.
+    double corner;
 };
 
 G_DEFINE_TYPE(SPClipFixed, sp_clip_fixed, GTK_TYPE_FIXED)
+
+// The radius of the corners of the host of a layer, and the reach of its shadow around the host, in logical pixels: the blur of 40
+// moved down by the offset of 14 (docs/spec/native-surfaces.md#surface-host-container).
+enum { layerCorner = 10, shadowSide = 40, shadowTop = 26, shadowBottom = 54, shadowOffset = 14, shadowBlur = 40 };
+// The layer of a layer seat, whose host draws the frame of a layer.
+enum { layerSeat = 20 };
+
+// Adds the rounded rectangle x, y, width, height with the corner radius to the path of cr.
+static void roundedRectangle(cairo_t *cr, double x, double y, double width, double height, double radius) {
+    radius = fmin(radius, fmin(width, height) / 2);
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x + width - radius, y + radius, radius, -G_PI / 2, 0);
+    cairo_arc(cr, x + width - radius, y + height - radius, radius, 0, G_PI / 2);
+    cairo_arc(cr, x + radius, y + height - radius, radius, G_PI / 2, G_PI);
+    cairo_arc(cr, x + radius, y + radius, radius, G_PI, 3 * G_PI / 2);
+    cairo_close_path(cr);
+}
 
 static gboolean clipFixedDraw(GtkWidget *widget, cairo_t *cr) {
     SPClipFixed *fixed = SP_CLIP_FIXED(widget);
     cairo_save(cr);
     if (fixed->shown) {
         gdk_cairo_region(cr, fixed->shown);
+        cairo_clip(cr);
+    }
+    if (fixed->corner > 0) {
+        roundedRectangle(cr, 0, 0, gtk_widget_get_allocated_width(widget), gtk_widget_get_allocated_height(widget), fixed->corner);
         cairo_clip(cr);
     }
     // GtkFixed draws its children in the order of its list; GtkContainer draws the children that have a GdkWindow in the order in
@@ -105,7 +132,10 @@ static void sp_clip_fixed_class_init(SPClipFixedClass *class) {
     G_OBJECT_CLASS(class)->finalize = clipFixedFinalize;
 }
 
-static void sp_clip_fixed_init(SPClipFixed *fixed) { fixed->shown = NULL; }
+static void sp_clip_fixed_init(SPClipFixed *fixed) {
+    fixed->shown = NULL;
+    fixed->corner = 0;
+}
 
 static void applyNativeShape(GtkWidget *composition);
 
@@ -374,25 +404,65 @@ GtkWidget *sp_window_composition(GtkWindow *window) {
 // The container of the surface hosts that holds host.
 static GtkWidget *containerOf(GtkWidget *host) { return gtk_widget_get_parent(host); }
 
-// The GdkWindows of the hosts of container stand in the order of the container, the dialog hosts above the others: GDK puts a
-// window on top of its siblings when it makes the window, at the realize of its host, and when it shows the window
-// (gdk_window_show), at each map of its host, so the order is set again after each of them.
+static const char *const shadowKey = "soksak-surface-shadow";
+
+// The record of the host that orders widget in the container: its own, or that of the host of a shadow host.
+static const surfaceHost *orderingHost(GtkWidget *widget) {
+    GtkWidget *owner = g_object_get_data(G_OBJECT(widget), shadowKey);
+    return g_object_get_data(G_OBJECT(owner ? owner : widget), hostKey);
+}
+
+// The order of two widgets of the container, the lower first: by layer, in one layer by the turn in which the host took it or was
+// raised, and a shadow host directly below its host.
+static gint compareLayers(gconstpointer first, gconstpointer second) {
+    GtkWidget *one = *(GtkWidget *const *)first, *other = *(GtkWidget *const *)second;
+    const surfaceHost *a = orderingHost(one), *b = orderingHost(other);
+    if (a->layer != b->layer) return a->layer < b->layer ? -1 : 1;
+    if (a->layerTurn != b->layerTurn) return a->layerTurn < b->layerTurn ? -1 : 1;
+    bool oneShadow = g_object_get_data(G_OBJECT(one), shadowKey) != NULL;
+    bool otherShadow = g_object_get_data(G_OBJECT(other), shadowKey) != NULL;
+    if (oneShadow != otherShadow) return oneShadow ? -1 : 1;
+    return 0;
+}
+
+// The GdkWindows of the hosts of container stand in the order of their layers (docs/spec/native-surfaces.md#surface-host-container):
+// GDK puts a window on top of its siblings when it makes the window, at the realize of its host, and when it shows the window
+// (gdk_window_show), at each map of its host, so the order is set again after each of them and after each new layer.
 static void restackHosts(GtkWidget *container) {
     GList *children = gtk_container_get_children(GTK_CONTAINER(container));
-    for (int pass = 0; pass < 2; pass++) {
-        for (GList *child = children; child; child = child->next) {
-            surfaceHost *host = g_object_get_data(G_OBJECT(child->data), hostKey);
-            if (host && host->dialog == (pass == 1) && gtk_widget_get_realized(child->data))
-                gdk_window_raise(gtk_widget_get_window(child->data));
-        }
+    GPtrArray *hosts = g_ptr_array_new();
+    for (GList *child = children; child; child = child->next) {
+        bool ordered = g_object_get_data(G_OBJECT(child->data), hostKey) || g_object_get_data(G_OBJECT(child->data), shadowKey);
+        if (ordered && gtk_widget_get_realized(child->data)) g_ptr_array_add(hosts, child->data);
     }
+    g_ptr_array_sort(hosts, compareLayers);
+    for (guint index = 0; index < hosts->len; index++) gdk_window_raise(gtk_widget_get_window(g_ptr_array_index(hosts, index)));
+    g_ptr_array_unref(hosts);
     g_list_free(children);
 }
 
-// The clip limits what the host draws and where it takes the pointer, and a host of opacity 0 takes no pointer.
+// The region of the rectangle width by height without its rounded corners of radius, as rows of whole pixels: a pixel row of a corner
+// keeps the pixels whose centre lies inside the arc.
+static cairo_region_t *roundedRegion(int width, int height, int radius) {
+    cairo_rectangle_int_t whole = {0, 0, width, height};
+    cairo_region_t *region = cairo_region_create_rectangle(&whole);
+    for (int row = 0; row < radius && row < height; row++) {
+        double rise = radius - row - 0.5;
+        int cut = (int)lround(radius - sqrt(fmax(radius * radius - rise * rise, 0)));
+        if (cut <= 0) continue;
+        cairo_rectangle_int_t corners[] = {{0, row, cut, 1}, {width - cut, row, cut, 1}, {0, height - 1 - row, cut, 1},
+            {width - cut, height - 1 - row, cut, 1}};
+        for (size_t index = 0; index < 4; index++) cairo_region_subtract_rectangle(region, &corners[index]);
+    }
+    return region;
+}
+
+// The clip limits what the host draws and where it takes the pointer, a host of layer 20 takes no pointer in its rounded corners, and
+// a host of opacity 0 takes no pointer.
 static void applyHostClip(GtkWidget *widget, surfaceHost *host) {
     cairo_region_t *input = host->alpha > 0 ? NULL : cairo_region_create();
     if (!input && host->clipped) input = cairo_region_create_rectangle(&host->clip);
+    if (!input && host->layer == layerSeat) input = roundedRegion(host->frame.width, host->frame.height, layerCorner);
     sp_widget_set_input(widget, gtk_widget_get_window(widget), input);
     if (input) cairo_region_destroy(input);
     setShown(widget, host->clipped ? cairo_region_create_rectangle(&host->clip) : NULL);
@@ -472,6 +542,67 @@ static GtkWidget *windowedFixed(void) {
     return fixed;
 }
 
+// Draws the shadow of the frame of a layer of canvas 9 of Main.dc.html, 0 14px 40px rgba(20, 24, 40, 0.28), around the rounded
+// rectangle of the host, which lies inside the shadow host at the reach of the shadow. Cairo has no blur, so the shadow is the sum of
+// rounded rectangles that grow by one step from half the blur inside the rectangle to half the blur outside it, each of an equal part
+// of the opacity, which falls off over the width of the blur as the Gaussian of CSS does.
+static gboolean shadowDraw(GtkWidget *widget, cairo_t *cr, gpointer data) {
+    (void)data;
+    double width = gtk_widget_get_allocated_width(widget) - 2 * shadowSide;
+    double height = gtk_widget_get_allocated_height(widget) - shadowTop - shadowBottom;
+    if (width <= 0 || height <= 0) return FALSE;
+    enum { steps = 20 };
+    for (int step = 0; step < steps; step++) {
+        double spread = -shadowBlur / 2.0 + shadowBlur * (step + 0.5) / steps;
+        cairo_set_source_rgba(cr, 20 / 255.0, 24 / 255.0, 40 / 255.0, 0.28 / steps);
+        roundedRectangle(cr, shadowSide - spread, shadowTop + shadowOffset - spread, width + 2 * spread, height + 2 * spread,
+            fmax(layerCorner + spread, 0));
+        cairo_fill(cr);
+    }
+    return FALSE;
+}
+
+// The shadow host passes the pointer through and takes no input anywhere.
+static void shadowRealized(GtkWidget *widget, gpointer data) {
+    (void)data;
+    gdk_window_set_pass_through(gtk_widget_get_window(widget), TRUE);
+    cairo_region_t *none = cairo_region_create();
+    sp_widget_set_input(widget, gtk_widget_get_window(widget), none);
+    cairo_region_destroy(none);
+    restackHosts(containerOf(widget));
+}
+
+// The shadow host follows the frame, the visibility and the opacity of its host.
+static void placeShadow(GtkWidget *widget, surfaceHost *host) {
+    if (!host->shadow) return;
+    gtk_fixed_move(GTK_FIXED(containerOf(widget)), host->shadow, host->frame.x - shadowSide, host->frame.y - shadowTop);
+    gtk_widget_set_size_request(host->shadow, host->frame.width + 2 * shadowSide, host->frame.height + shadowTop + shadowBottom);
+    gtk_widget_set_opacity(host->shadow, host->alpha);
+    gtk_widget_set_visible(host->shadow, gtk_widget_get_visible(widget));
+}
+
+// Gives a host of layer 20 its rounded corners and its shadow host, and takes both from a host of another layer.
+static void frameLayerHost(GtkWidget *widget, surfaceHost *host) {
+    bool framed = host->layer == layerSeat;
+    SP_CLIP_FIXED(widget)->corner = framed ? layerCorner : 0;
+    if (framed && !host->shadow) {
+        // The shadow host draws with its own GdkWindow, so the order of the windows puts it directly below its host.
+        GtkWidget *shadow = gtk_drawing_area_new();
+        gtk_widget_set_has_window(shadow, TRUE);
+        g_object_set_data(G_OBJECT(shadow), shadowKey, widget);
+        g_signal_connect(shadow, "draw", G_CALLBACK(shadowDraw), NULL);
+        g_signal_connect_after(shadow, "realize", G_CALLBACK(shadowRealized), NULL);
+        gtk_fixed_put(GTK_FIXED(containerOf(widget)), shadow, 0, 0);
+        host->shadow = shadow;
+        if (gtk_widget_get_realized(containerOf(widget))) gtk_widget_realize(shadow);
+        placeShadow(widget, host);
+    } else if (!framed && host->shadow) {
+        gtk_widget_destroy(host->shadow);
+        host->shadow = NULL;
+    }
+    applyHostClip(widget, host);
+}
+
 GtkWidget *sp_surface_create(GtkWidget *view) {
     composition *record = compositionOf(view);
     if (!record || !GTK_IS_WINDOW(gtk_widget_get_toplevel(view))) {
@@ -507,10 +638,22 @@ GtkWidget *sp_composition_shapes(GtkWidget *view) {
     return record ? record->shapes : NULL;
 }
 
-void sp_surface_mark_dialog(void *surface) {
-    surfaceHost *host = hostOf(surface, "the dialog mark");
+// The last turn that a host took with its layer or a raise; each takes the next one.
+static unsigned long long layerTurns;
+
+void sp_surface_set_layer(void *surface, int layer) {
+    surfaceHost *host = hostOf(surface, "the layer");
+    if (!host || host->layer == layer) return;
+    host->layer = layer;
+    host->layerTurn = ++layerTurns;
+    frameLayerHost(surface, host);
+    restackHosts(containerOf(surface));
+}
+
+void sp_surface_raise(void *surface) {
+    surfaceHost *host = hostOf(surface, "the raise");
     if (!host) return;
-    host->dialog = true;
+    host->layerTurn = ++layerTurns;
     restackHosts(containerOf(surface));
 }
 
@@ -536,6 +679,8 @@ void sp_surface_close(void *surface) {
     unsigned dropped = host->keptKeys.length + (host->droppedKeys ? host->droppedKeys - 1 : 0);
     if (dropped) recordKeys("native.surface.keys_dropped", SP_EVENT_WARN, dropped, "closed");
     sp_window_surface_closing(surface);
+    if (host->shadow) gtk_widget_destroy(host->shadow);
+    host->shadow = NULL;
     gtk_widget_destroy(surface);
 }
 
@@ -735,6 +880,8 @@ void webviewSetFrame(void *surface, double x, double y, double width, double hei
     gtk_widget_set_size_request(surface, host->frame.width, host->frame.height);
     gtk_widget_set_size_request(host->plane, host->frame.width, host->frame.height);
     applyPlaneMask(host);
+    if (host->layer == layerSeat) applyHostClip(surface, host);
+    placeShadow(surface, host);
     for (guint index = 0; index < host->regions->len; index++) sp_region_surface_resized(g_ptr_array_index(host->regions, index));
 }
 
@@ -748,8 +895,10 @@ void webviewGetFrame(void *surface, double *out) {
 }
 
 void webviewSetSurfaceHidden(void *surface, bool hidden) {
-    if (!hostOf(surface, "the visibility")) return;
+    surfaceHost *host = hostOf(surface, "the visibility");
+    if (!host) return;
     gtk_widget_set_visible(surface, !hidden);
+    placeShadow(surface, host);
 }
 
 void webviewSetSurfaceAlpha(void *surface, double alpha) {
@@ -762,6 +911,7 @@ void webviewSetSurfaceAlpha(void *surface, double alpha) {
     host->alpha = alpha;
     gtk_widget_set_opacity(surface, alpha);
     applyHostClip(surface, host);
+    placeShadow(surface, host);
 }
 
 void webviewSetSurfaceOverlays(void *surface, const double *values, size_t count) {
