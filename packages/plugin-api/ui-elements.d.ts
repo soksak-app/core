@@ -28,3 +28,17 @@ declare global {
   }
 }
 // generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-value>: a read-only value of a row. */
+export interface SokControlsValueElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  mono: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-value": SokControlsValueElement;
+  }
+}
+// generated:end controlsValue

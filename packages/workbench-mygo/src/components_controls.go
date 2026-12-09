@@ -98,3 +98,16 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 }
 
 // generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsValue draws a read-only value of a row, showing text in the color fg. It is the element name.
+func (s *Shell) controlsValue(c *ui.Context, name, text string, mono bool) {
+	font, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText
+	if mono {
+		font, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm
+	}
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).TextColor(s.palette.Fg).Tooltip(text)
+}
+
+// generated:end controlsValue

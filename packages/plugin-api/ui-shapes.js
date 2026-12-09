@@ -268,15 +268,17 @@ export function formChoice(doc, { text, current, label, description = null }) {
   return { el, button };
 }
 
-/**
- * Value: a read-only value in one line, in the text color at the size of the rows, or in the mono font with mono; a value longer than
- * its place ends in an ellipsis, and the whole value is its title.
- */
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates a read-only value of a row in the document doc, showing text; the kit binds its element name and its command. */
 export function formValue(doc, { text, mono = false }) {
-  const el = part(doc, "span", mono ? "set-value set-value--mono" : "set-value", text);
+  const el = doc.createElement("span");
+  el.className = "set-value";
+  el.classList.toggle("set-value--mono", mono);
   el.title = text;
+  el.textContent = text;
   return el;
 }
+// generated:end controlsValue
 
 /** Path: a path in one line that elides its front, so the end of the path stays; the whole path is its title. */
 export function formPath(doc, text) {
