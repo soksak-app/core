@@ -529,6 +529,42 @@ func TestAPluginSystemNoticeIsPostedUnderItsPlugin(t *testing.T) {
 	}
 }
 
+// page.notify gives the plugin of the view a notice with the plugin as its source and answers its id, keeps a system notice under the
+// plugin while no surface of the plugin is visible, and page.progress and page.done run the progress and the end of the notice
+// (docs/spec/notifications.md#plugin-notices).
+func TestAPageNoticeIsANoticeOfThePluginOfItsView(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := terminalSurface(t, stored)
+	f.run("core.card.split", map[string]string{"card": f.tabbedCards()[0], "side": "right", "plugin": "boxprobe"})
+	f.run("core.card.focus", map[string]string{"card": f.tabbedCards()[1]})
+	f.settle()
+	reply := viewCall(t, f, stored, surface, "page.notify", map[string]any{"kind": "progress", "title": "sync", "system": true})
+	id, ok := reply["result"].(string)
+	if !ok || id == "" {
+		t.Fatalf("the reply of page.notify is %v, want the id of the notice", reply)
+	}
+	if entry := entryTitled(t, f, "sync"); entry.ID != id || entry.Source["kind"] != "plugin" || entry.Source["plugin"] != "textprobe" {
+		t.Fatalf("the entry is %+v, want the notice %s of the plugin textprobe", entry, id)
+	}
+	posted := hostCalls(stored, "notify")
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"textprobe"`) || !strings.Contains(posted[0], `"title":"터미널"`) ||
+		!strings.Contains(posted[0], `"body":"sync"`) {
+		t.Fatalf("the host took %v", posted)
+	}
+	if reply := viewCall(t, f, stored, surface, "page.progress", map[string]any{"id": id, "progress": 0.5}); reply["error"] != nil {
+		t.Fatalf("the reply of page.progress is %v", reply)
+	}
+	if got := entryTitled(t, f, "sync").Progress; got == nil || *got != 0.5 {
+		t.Fatalf("the progress is %v, want 0.5", got)
+	}
+	if reply := viewCall(t, f, stored, surface, "page.done", map[string]any{"id": id, "kind": "success", "title": "synced"}); reply["error"] != nil {
+		t.Fatalf("the reply of page.done is %v", reply)
+	}
+	if entry := entryTitled(t, f, "synced"); entry.ID != id || entry.Kind != "success" {
+		t.Fatalf("the entry is %+v, want the ended notice %s as success", entry, id)
+	}
+}
+
 func TestAPressOfTheHostFocusesTheCardOfItsView(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := otherCard(t, f, stored)

@@ -407,6 +407,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2082",
+    implementation: [
+      { file: "packages/workbench-mygo/src/tab_notifications.go", symbol: "func (s *Shell) pageNotify(plugin string, raw json.RawMessage) (any, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestAPageNoticeIsANoticeOfThePluginOfItsView" },
+    ],
+    expected: "mygo serves page.notify as core.notices.add {plugin} for the plugin of the view, with its system notice kept under the plugin, and page.progress and page.done as the progress and the end of the notice.",
+    levels: ["unit"],
+  },
+  {
     id: "F2081",
     implementation: [
       { file: "packages/workbench/system-notifications.js", symbol: "    tipOf: (key, text) =>" },
