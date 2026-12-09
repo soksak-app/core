@@ -287,3 +287,18 @@ test("gpuikit tracks the focus handle of the caller, draws the highlighted state
   assert.ok(!component.includes("focus_visible"), component);
   assert.ok(!component.includes("let ring"), component);
 });
+
+test("the spec of the menu declares the item of the picker, whose active fill stays under the hover and whose name takes the control text", () => {
+  const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
+  const entry = readSpec({ components: spec.components.filter((each) => each.name === "pickerItem") }, DECLARATION)[0];
+  assert.ok(entry !== undefined, "menu.json has no pickerItem");
+  assert.deepEqual(entry.behaviors, ["press", "focus"]);
+  assert.deepEqual(entry.states.map((state) => [state.state, state.look.background]), [["hover", "bg4"], ["highlighted", "bg4"], ["active", "acc-soft"]]);
+  assert.deepEqual(entry.parts.children.map((child) => child.name ?? null), ["core.picker.item-icon", "core.picker.item-name", null]);
+  assert.deepEqual(entry.parts.children.slice(1).map((child) => child.look.scale), ["text-control-at-base", "text-caption-at-base"]);
+  assert.deepEqual(entry.modifiers.map((modifier) => [modifier.modifier, modifier.look]), [["grouped", { slot: "u-12" }]]);
+  assert.deepEqual(entry.targets, { page: { class: "picker__item", frame: "carried" } });
+  const rules = writerOf("page", 1)(entry);
+  assert.ok(rules.includes(".picker__item__label{font-size:calc(var(--text-control) * var(--frame-text));"), rules);
+  assert.ok(writerOf("mygo")(entry).includes(".FontSize(s.frameLength(s.textControl()))"), writerOf("mygo")(entry));
+});
