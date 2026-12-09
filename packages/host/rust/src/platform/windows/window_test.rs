@@ -895,6 +895,58 @@ fn the_window_itself_is_the_workbench_of_a_window_without_a_main_web_view() {
     );
 }
 
+// In a window with a main web view the point is on the workbench exactly when the visible controller holds it in its bounds and no
+// window of the host lies over it there.
+// contract: platform.windows.hit.workbench-is-the-main-web-view
+#[test]
+fn the_main_web_view_is_the_workbench_of_its_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    let scale = pixels_per_point(window.0);
+    let point = |pixels: i32| f64::from(pixels) / scale;
+    let mut client = RECT::default();
+    unsafe { GetClientRect(window.0, &mut client) }.expect("the client area");
+    let half = RECT {
+        right: client.right / 2,
+        ..client
+    };
+    unsafe { main.0.SetBounds(half) }.expect("the bounds of the web view");
+    unsafe { main.0.SetIsVisible(true) }.expect("the web view was not shown");
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    let view = HWND(
+        super::super::webview::fill_native_view(window.handle())
+            .expect("the native view was not placed") as *mut c_void,
+    );
+    let _surface = shown_static(view, w!("surface"), 40, 30, 60, 40);
+    let inside = (half.right / 2, client.bottom / 2 + 30);
+    assert!(
+        hit(window.handle(), point(inside.0), point(inside.1))
+            .expect("the hit failed")
+            .workbench,
+        "a point of the main web view is not the workbench"
+    );
+    assert!(
+        !hit(window.handle(), point(50), point(40))
+            .expect("the hit failed")
+            .workbench,
+        "a point of a surface host over the main web view is the workbench"
+    );
+    assert!(
+        !hit(window.handle(), point(half.right + 20), point(inside.1))
+            .expect("the hit failed")
+            .workbench,
+        "a point outside the bounds of the main web view is the workbench"
+    );
+    unsafe { main.0.SetIsVisible(false) }.expect("the web view was not hidden");
+    assert!(
+        !hit(window.handle(), point(inside.0), point(inside.1))
+            .expect("the hit failed")
+            .workbench,
+        "a point of a hidden main web view is the workbench"
+    );
+}
+
 // A handle that names no window and a point that is not finite have no hit.
 // contract: platform.windows.hit.deepest-shown-window
 #[test]
