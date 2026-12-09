@@ -8736,6 +8736,9 @@ function rustRowBlock(over) {
   })];
 }
 
+/** The opacity of a look: a step of the scale reads the scale, and a chrome number such as set-disabled-opacity reads its number (F1987-29.05). */
+const rustOpacity = (name) => (isStep(name) ? `self.look.opacity(${JSON.stringify(name)})` : `declarations().number(${JSON.stringify(name)})`);
+
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
   const calls = [];
   const step = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
@@ -8941,7 +8944,7 @@ function rustFieldComponent(component) {
     // The input reads the font and the text size from the text style of the frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
     if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
@@ -8999,7 +9002,7 @@ function rustRange(component) {
     return `${indent}${call}`.length <= 100 ? [`${indent}${call}`]
       : [`${indent}.shadow(crate::components::edge_ring(`, `${indent}    ${color(thumb.edge)},`, `${indent}    self.look.palette.bw,`, `${indent}))`];
   })();
-  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(disabled.look.opacity)}))`]),
+  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(${rustOpacity(disabled.look.opacity)})`]),
     ...(disabled?.look.cursor === undefined ? [] : [rustCursor(disabled.look.cursor)])];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a range of the state that the caller keeps, which holds the bounds, the step and the value, on a track in ${colorWords(track)} filled in ${colorWords(fill)} up to the value, with a thumb in ${colorWords(thumb.color)}. It is the element of its ${element.name} with the role slider.`),
@@ -10375,7 +10378,7 @@ function rustIconComponent(component) {
     "            .focus(&focus)",
     '            .role("button")',
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
-    `            .text(self.${text.name})`,
+    `            .text(${iconOnlyText(component, text.name)})`,
     ...(component.parts.command === undefined ? [] : [`            .command(${JSON.stringify(component.parts.command)})`]),
     ...(off === undefined ? ["            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"]
       : [`            .disabled(self.${off.name} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${off.name} => bound.on_press(press),`,
@@ -10395,11 +10398,17 @@ function rustSteps(items) {
  * The lines that record a named row through Bound: its element name and its role, and its label as its text when it has one; the formatter
  * breaks the chain one call a line when it is wider than a line.
  */
+/** The text of a bound part: its label, which an icon-only part (a flag iconOnly) keeps out of the text it draws (F1987-29.06). */
+const iconOnlyText = (component, label) => (component.params.some((param) => param.name === "iconOnly" && param.kind === "flag")
+  ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`);
+
 function rustBoundRow(component, element, label) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
   // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
   const item = paramsOf(component, "item")[0];
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
+  const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
+  const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   const fits = one.length <= 100 && (calls.length < 2 || `${head}${calls.join("")}`.length <= 60);
@@ -10690,7 +10699,7 @@ function rustRow(component) {
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
-    const framing = [...(state.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(state.look.opacity)}))`]),
+    const framing = [...(state.look.opacity === undefined ? [] : [`.opacity(${rustOpacity(state.look.opacity)})`]),
       ...(state.look.background === undefined ? [] : [`.bg(${rustColor(component, state.look.background, "p")})`]),
       ...(state.look.border === undefined ? [] : [".border(p.bw)", `.border_color(${rustColor(component, state.look.border, "p")})`])];
     const flag = `self.${rustSnake(flagOf(component, state.state).name)}`;
@@ -11686,7 +11695,7 @@ function rustTextComponent(component) {
     if (each.look.width === "fill") calls.push(".w_full()");
     else if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     calls.push(...rustSelf(each.look));
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
@@ -11835,7 +11844,7 @@ function rustTextComponent(component) {
     const calls = [...itemCall, ...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
       ...(component.parts.command === undefined ? [] : [`.command(${JSON.stringify(component.parts.command)})`]),
       ...(component.role === "heading" ? [`.level(${component.level})`] : []), ...(component.role === "radio" ? [`.checked(self.${flagName("checked")})`] : []),
-      ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(self.${text.name})`];
+      ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(${iconOnlyText(component, text.name)})`];
     // A text returns its Bound, whose chain the formatter keeps on one line while it fits in 60 columns; a press part keeps it to give it
     // the press.
     if (!press) lines.push(...rustChainLines(bound, calls, "        "));

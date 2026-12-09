@@ -4742,7 +4742,7 @@ impl ControlsButton {
             })
             .when(self.disabled, |button| {
                 button
-                    .opacity(self.look.opacity("set-disabled-opacity"))
+                    .opacity(declarations().number("set-disabled-opacity"))
                     .cursor(gpui_kit::CursorStyle::Arrow)
             })
             .focus_visible(move |style| style.shadow(ring))
@@ -4780,7 +4780,7 @@ impl ControlsButton {
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
-            .text(self.label)
+            .text(if self.icon_only { SharedString::default() } else { self.label.clone() })
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
