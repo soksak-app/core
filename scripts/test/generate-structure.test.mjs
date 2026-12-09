@@ -464,7 +464,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
   refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
   refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
   refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
-  refused(modified([{ modifier: "sm", look: { padding: ["u-2"] } }], [SMALL]), /the modifier sm draws only color, weight, background and border/);
+  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width and square/);
   refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
   refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
   refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);

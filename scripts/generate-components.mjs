@@ -167,6 +167,11 @@ const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "r
   "targets"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
+// A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
+// scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
+const SIZE_KEYS = Object.freeze(["size", "height", "padding", "width", "square"]);
+/** The fields that a modifier draws over the hover of the part while the caller chooses it. */
+const HOVER_KEYS = Object.freeze(["color", "background", "border"]);
 
 /** Fails with the component and what is wrong. */
 const refuse = (component, text) => {
@@ -431,18 +436,41 @@ export function readSpec(spec, declaration) {
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
-      onlyKeys(name, where, modifier, ["modifier", "value", "look", "design"]);
+      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
       const param = params.get(modifier.modifier);
       if (param?.kind !== "flag" && param?.kind !== "choice") refuse(name, `${where} names no flag and no choice parameter`);
       if (param.kind === "flag" && modifier.value !== undefined) refuse(name, `${where} of a flag takes no value`);
       if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
       if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
-      for (const key of Object.keys(modifier.look)) if (!OVER_KEYS.includes(key)) refuse(name, `${where} draws only color, weight, background and border`);
-      const { background, border, ...rest } = modifier.look;
+      for (const key of Object.keys(modifier.look)) {
+        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key)) refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
+      }
+      const { background, border, size, height, square, ...rest } = modifier.look;
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
       if ((background !== undefined || border !== undefined) && kind !== "button") refuse(name, `${where} draws a background or a border only on a button part`);
+      // The sizes of a modifier are steps of the scale only: a text size step, a height of a text step and a space step, the space steps
+      // of the padding and a width step.
+      if (SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a size only on a button part`);
+      if (size !== undefined) {
+        if (!(typeof size === "string" && steps.has(size) && size.startsWith("size-"))) refuse(name, `${where} size ${size} is no step size- of the scale`);
+        // The line of the part follows the size of the modifier, so it is a multiple of the size and no step of its own.
+        if (component.look.size === undefined) refuse(name, `${where} size needs a size in the look`);
+        if (isStep(component.look.line)) refuse(name, `${where} size needs a line of the look that is a multiple of the size`);
+      }
+      if (height !== undefined) {
+        if (height === null || typeof height !== "object") refuse(name, `${where} height is no text step and space step of the scale`);
+        onlyKeys(name, `${where} height`, height, ["text", "space"]);
+        if (!steps.has(`line-${height.text}`)) refuse(name, `${where} height text ${height.text} is no text step of the scale`);
+        if (height.space !== "u-0" && !(steps.has(height.space) && height.space.startsWith("u-"))) refuse(name, `${where} height ${height.space} is no step u- of the scale`);
+      }
+      if (square !== undefined && square !== true) refuse(name, `${where} square is not true`);
+      if (modifier.hover !== undefined) {
+        if (kind !== "button") refuse(name, `${where} draws a hover only on a button part`);
+        onlyKeys(name, `${where} hover`, modifier.hover, HOVER_KEYS);
+        for (const key of HOVER_KEYS) if (modifier.hover[key] !== undefined) color(`${where} hover ${key}`, modifier.hover[key]);
+      }
     }
     const modified = (param) => (component.modifiers ?? []).some((modifier) => modifier.modifier === param.name);
     for (const param of paramsOf(component, "flag")) {
