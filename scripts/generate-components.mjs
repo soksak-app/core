@@ -40,6 +40,8 @@ const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/wo
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
+// rustOpacity reads an opacity: a step of the scale through the look, any other token as its declared number.
+const rustOpacity = (name) => (isStep(name) ? `self.look.opacity(${JSON.stringify(name)})` : `declarations().number(${JSON.stringify(name)})`);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
 const STEP_KINDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
 
@@ -9024,7 +9026,7 @@ function rustFieldComponent(component) {
     // The input reads the font and the text size from the text style of the frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
     if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
@@ -9082,7 +9084,7 @@ function rustRange(component) {
     return `${indent}${call}`.length <= 100 ? [`${indent}${call}`]
       : [`${indent}.shadow(crate::components::edge_ring(`, `${indent}    ${color(thumb.edge)},`, `${indent}    self.look.palette.bw,`, `${indent}))`];
   })();
-  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(disabled.look.opacity)}))`]),
+  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(${rustOpacity(disabled.look.opacity)})`]),
     ...(disabled?.look.cursor === undefined ? [] : [rustCursor(disabled.look.cursor)])];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a range of the state that the caller keeps, which holds the bounds, the step and the value, on a track in ${colorWords(track)} filled in ${colorWords(fill)} up to the value, with a thumb in ${colorWords(thumb.color)}. It is the element of its ${element.name} with the role slider.`),
@@ -10775,7 +10777,7 @@ function rustRow(component) {
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
-    const framing = [...(state.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(state.look.opacity)}))`]),
+    const framing = [...(state.look.opacity === undefined ? [] : [`.opacity(${rustOpacity(state.look.opacity)})`]),
       ...(state.look.background === undefined ? [] : [`.bg(${rustColor(component, state.look.background, "p")})`]),
       ...(state.look.border === undefined ? [] : [".border(p.bw)", `.border_color(${rustColor(component, state.look.border, "p")})`])];
     const flag = `self.${rustSnake(flagOf(component, state.state).name)}`;
@@ -11812,7 +11814,7 @@ function rustTextComponent(component) {
     if (each.look.width === "fill") calls.push(".w_full()");
     else if (each.look.width !== undefined) calls.push(`.w(${isStep(each.look.width) ? step(each.look.width) : metric(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (each.look.strike === true) calls.push(".line_through()");
     if (each.look.ring !== undefined) {

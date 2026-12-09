@@ -430,7 +430,8 @@
             "look": {
               "wrap": "none",
               "font": "ui-mono-font",
-              "size": "sidebar-tab-text"
+              "size": "sidebar-tab-text",
+              "line": "sidebar-section-line"
             }
           }
         ]

@@ -4765,7 +4765,7 @@ impl ControlsButton {
             })
             .when(self.disabled, |button| {
                 button
-                    .opacity(self.look.opacity("set-disabled-opacity"))
+                    .opacity(declarations().number("set-disabled-opacity"))
                     .cursor(gpui_kit::CursorStyle::Arrow)
             })
             .focus_visible(move |style| style.shadow(ring))

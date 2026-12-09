@@ -1215,7 +1215,7 @@ impl SidebarTab {
             })
             .when(self.missing, |button| {
                 button
-                    .opacity(self.look.opacity("sidebar-tab-miss-opacity"))
+                    .opacity(declarations().number("sidebar-tab-miss-opacity"))
                     .line_through()
             })
             .focus_visible(move |style| style.shadow(ring))
@@ -1231,6 +1231,10 @@ impl SidebarTab {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
+                    .line_height(self.look.line_up(
+                        declarations().length("sidebar-tab-text"),
+                        "sidebar-section-line",
+                    ))
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
