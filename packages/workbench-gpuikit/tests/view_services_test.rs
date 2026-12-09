@@ -3,11 +3,12 @@
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
+    shell::Model,
     view_calls::{Call, Route, route},
     view_services::{
         clipboard_persist, clipboard_persisted, clipboard_read, clipboard_read_answer,
-        Follows, clipboard_text, error_line, failure_id, files_watch, link, screen_watched,
-        session_of, sidecar_route, sidecar_send,
+        Dialog, Follows, clipboard_text, command_run, dialog_close, error_line, failure_id,
+        files_watch, link, program_run, screen_watched, session_of, sidecar_route, sidecar_send,
     },
 };
 
@@ -302,4 +303,132 @@ fn a_screen_watch_registers_once_for_its_session() {
         screen_watched(&json!({"session": "s1", "watching": true}), "s1", false),
         Err("runtime.session.watch: the sidecar reply names another watching for session s1".to_string())
     );
+}
+
+/// model returns a window that loads notes, which declares the dialog pick and depends on the package of tasks, tasks, which declares
+/// the command tasks.add, and mail, which notes does not reach.
+fn model() -> Model {
+    let surface = json!({"composition": {"kind": "view", "page": "index.html"}});
+    let notes = json!({
+        "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": surface,
+        "dependencies": {"@soksak/tasks": "^1.0.0", "notes-sync": "^1.0.0"},
+        "dialogs": {"pick": {"page": "pick.html"}},
+    });
+    let tasks = json!({
+        "id": "tasks", "name": "Tasks", "mark": "T", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": surface,
+        "exposes": {"commands": [{"name": "tasks.add"}]},
+    });
+    let mail = json!({
+        "id": "mail", "name": "Mail", "mark": "M", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": surface,
+        "exposes": {"commands": [{"name": "mail.send"}]},
+    });
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model =
+        Model::declared("main", &environment, &[notes, tasks, mail]).expect("the declared model");
+    for (id, package) in [("notes", "@soksak/notes"), ("tasks", "@soksak/tasks"), ("mail", "@soksak/mail")] {
+        model.packages.insert(id.to_string(), package.to_string());
+    }
+    model
+}
+
+#[test]
+fn the_command_the_program_and_the_dialog_calls_are_routed() {
+    assert_eq!(route("runtime.command.run"), Route::RuntimeCommandRun);
+    assert_eq!(route("runtime.program.run"), Route::RuntimeProgramRun);
+    assert_eq!(route("runtime.dialog.open"), Route::RuntimeDialogOpen);
+    assert_eq!(route("runtime.dialog.close"), Route::RuntimeDialogClose);
+}
+
+/// A sidecar of a plugin is a dependency that names no package of a plugin of the window.
+#[test]
+fn the_sidecars_of_a_plugin_are_its_dependencies_that_name_no_plugin() {
+    assert_eq!(model().plugin_sidecars("notes"), vec!["notes-sync".to_string()]);
+    assert!(model().plugin_sidecars("tasks").is_empty());
+}
+
+/// `runtime.command.run {name, surface, params}` runs a command of the plugin of the view, or a declared command of a plugin that
+/// it reaches, on a named surface of the owner of the command.
+#[test]
+fn a_command_run_names_a_command_that_the_view_reaches() {
+    let model = model();
+    let run = |params: Value| command_run(&model, &call("runtime.command.run", params));
+    assert_eq!(
+        run(json!({"name": "notes.save", "surface": "a1", "params": {"x": 1}})),
+        Ok(("notes".to_string(), "notes.save".to_string(), "a1".to_string(), json!({"x": 1})))
+    );
+    assert_eq!(
+        run(json!({"name": "tasks.add", "surface": "t1"})),
+        Ok(("tasks".to_string(), "tasks.add".to_string(), "t1".to_string(), Value::Null))
+    );
+    assert_eq!(
+        run(json!({"name": "tasks.remove", "surface": "t1"})),
+        Err("view call runtime.command.run tasks.remove is not a declared command".to_string())
+    );
+    assert_eq!(
+        run(json!({"name": "mail.send", "surface": "m1"})),
+        Err("view call runtime.command.run mail.send is not a command of notes".to_string())
+    );
+    assert_eq!(
+        run(json!([])),
+        Err("view call runtime.command.run requires an object".to_string())
+    );
+}
+
+/// `runtime.program.run {name, args?}` runs a declared program of the plugin with the argument texts, an empty list when absent.
+#[test]
+fn a_program_run_names_a_program_and_its_arguments() {
+    assert_eq!(
+        program_run(&call("runtime.program.run", json!({"name": "git", "args": ["status"]}))),
+        Ok(json!({"surface": "a1", "id": 7, "name": "git", "args": ["status"]}))
+    );
+    assert_eq!(
+        program_run(&call("runtime.program.run", json!({"name": "git"}))),
+        Ok(json!({"surface": "a1", "id": 7, "name": "git", "args": []}))
+    );
+    assert_eq!(
+        program_run(&call("runtime.program.run", json!({"name": ""}))),
+        Err("view call runtime.program.run requires a non-empty name".to_string())
+    );
+    assert_eq!(
+        program_run(&call("runtime.program.run", json!({"name": "git", "args": [1]}))),
+        Err("view call runtime.program.run args must be an array of texts".to_string())
+    );
+}
+
+/// `runtime.dialog.open {name, params}` opens a declared dialog of the plugin of the view, one at a time, as the surface
+/// `dialog/<window>/<plugin>/<name>` whose start values name the dialog and its opener; only that dialog view closes it with
+/// `runtime.dialog.close {result}` ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+#[test]
+fn a_dialog_opens_once_and_only_its_view_closes_it() {
+    let mut model = model();
+    let open = call("runtime.dialog.open", json!({"name": "pick", "params": {"file": "a"}}));
+    assert_eq!(
+        model.open_dialog(&open),
+        Ok(Dialog {
+            id: "dialog/main/notes/pick".to_string(),
+            plugin: "notes".to_string(),
+            name: "pick".to_string(),
+            composition: json!({"kind": "view", "page": "pick.html"}),
+            params: json!({"file": "a"}),
+            opener: "a1".to_string(),
+        })
+    );
+    assert_eq!(
+        model.open_dialog(&open),
+        Err("view call runtime.dialog.open: the window shows the dialog pick of notes".to_string())
+    );
+    assert_eq!(
+        model.open_dialog(&call("runtime.dialog.open", json!({"name": "other"}))),
+        Err("view call runtime.dialog.open other is not a dialog of notes".to_string())
+    );
+    assert_eq!(
+        dialog_close(model.dialog.as_ref(), &call("runtime.dialog.close", json!({"result": 1}))),
+        Err("view call runtime.dialog.close is served only to a dialog".to_string())
+    );
+    let mut close = call("runtime.dialog.close", json!({"result": {"file": "b"}}));
+    close.surface = "dialog/main/notes/pick".to_string();
+    assert_eq!(dialog_close(model.dialog.as_ref(), &close), Ok(json!({"file": "b"})));
+    close.params = json!({});
+    assert_eq!(dialog_close(model.dialog.as_ref(), &close), Ok(Value::Null));
 }
