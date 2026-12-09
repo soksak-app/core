@@ -170,3 +170,13 @@ export function setHeader(name, item) {
   return header;
 }
 
+// generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar, a group labelled by label and returns root. */
+export function sidebarHeadElement(root, { name, label = "" } = {}) {
+  root.className = "sidebar-head";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "status");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end sidebarHead

@@ -935,7 +935,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 .sidebar-head__fold{display:none}
 .card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold{display:grid}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
-.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
 /* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__order{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:0 var(--u-2);min-width:var(--order-badge-min);display:inline-block;height:var(--order-badge-min);line-height:var(--order-badge-min);text-align:center;border-radius:var(--r-3);background:var(--acc-soft);color:var(--fg)}
 /* generated:end sidebarHeadOrder */
@@ -1160,3 +1159,7 @@ button.tab__x{display:flex;align-items:center;padding:0 var(--tab-x-pad);opacity
 button.tab__x:hover{background:color-mix(in srgb, var(--no) var(--tab-x-hover-mix), transparent);opacity:var(--opaque)}
 button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end cardTabClose */
+
+/* generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--head-h);padding:0 var(--card-head-pad);width:var(--fill);color:var(--fg2)}
+/* generated:end sidebarHead */

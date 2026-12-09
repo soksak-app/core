@@ -432,7 +432,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 	}
 	// The element core.sidebar.head is the head row: the place, the name and the badge stand in it, as in the page (sidebarHead of
 	// packages/workbench/components-card.js).
-	setHeader(c, binder, frame, metrics, func() {
+	s.sidebarHead(c, "core.sidebar.head", frame.Label, frame.Sidebar, func() {
 		s.sidebarHeadOrder(c, strconv.Itoa(frame.Number))
 		s.sidebarHeadTitle(c, name)
 		if badge != "" {

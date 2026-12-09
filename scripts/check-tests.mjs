@@ -3206,7 +3206,7 @@ const FEATURE_LINKS = [
     expected: "A window sidebar is a card, so its head is the head of a card, head-h high with no space below it, on the web and mygo hosts.",
     implementation: [
       { file: "packages/workbench/app.css", symbol: ".card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}" },
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "FillWidth().Height(metrics.HeadH)" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap)" },
     ],
     tests: [
       { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head is the height of a card head, with the design gap between its items" },
@@ -7666,7 +7666,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1383",
-    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func setHeader" }, { file: "packages/workbench/app.css", symbol: ".sidebar-head{" }],
+    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarHead" }, { file: "packages/workbench/app.css", symbol: ".sidebar-head{" }],
     tests: [{ file: "packages/workbench-mygo/tests/sidebar_head_height_test.go", id: "TestTheWindowSidebarHeadDrawsNoLineBelowIt" }, { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head draws no border line, as the design .sb-h" }],
     expected: "The head of a window sidebar draws no line below it in web and mygo.",
     levels: ["unit"],

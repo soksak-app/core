@@ -6,7 +6,7 @@ import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
-import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
+import { sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -42,8 +42,8 @@ export function cardArticle(place) {
 
 /** The head of a window sidebar card. */
 export function sidebarHead() {
-  const head = element("header", "chrome sidebar-head");
-  head.dataset.expose = "core.sidebar.head";
+  const head = sidebarHeadElement(element("header"), { name: "core.sidebar.head" });
+  head.classList.add("chrome");
   return head;
 }
 

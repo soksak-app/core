@@ -157,6 +157,8 @@ type metrics struct {
 	// The padding of a button of the component set and of its small size, and the opacity of a disabled button (set-btn-pad,
 	// set-btn-sm-pad and set-disabled-opacity), which the generated controlsButton reads.
 	setBtnPad, setBtnSmPad, setDisabledOpacity float32
+	// The gap between the items of the head of the sidebar (sidebar-head-gap), which the generated sidebarHead reads.
+	sidebarHeadGap float32
 	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
 	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
 	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
@@ -424,6 +426,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-btn-pad", &m.setBtnPad)
 	read("set-btn-sm-pad", &m.setBtnSmPad)
 	read("set-disabled-opacity", &m.setDisabledOpacity)
+	read("sidebar-head-gap", &m.sidebarHeadGap)
 	read("set-range-h", &m.setRangeH)
 	read("set-range-r", &m.setRangeR)
 	read("set-range-min-w", &m.setRangeMinW)

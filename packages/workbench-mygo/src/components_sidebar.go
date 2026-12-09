@@ -223,14 +223,6 @@ func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics
 		FontWeight(weight).TextColor(color)
 }
 
-// setHeader draws the head row of a window sidebar, the design .sb-h, as the element core.sidebar.head of the sidebar.
-func setHeader(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, children func()) {
-	// A window sidebar is a card, so the row is the head of a card, head-h high, and the set that follows starts below it. It draws no line
-	// below it, as the design .sb-h has no border (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).Role(ui.RoleStatus).Label(frame.Label).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, 0, metrics.CardHeadPad).
-		Children(children)
-}
-
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHeadOrder draws the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
@@ -565,3 +557,14 @@ func gripCursor(side layout.Side, collapsed bool) ui.Cursor {
 	}
 	return ui.CursorResizeEW
 }
+
+// generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHead draws the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
+// set and the fold control in one line that is cut at its end, named by its sidebar as the element name labelled by label of the item item:
+// a row, and children draws its items.
+func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.headH).Shrink(0).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap).Clip().Role(ui.RoleStatus).Label(label).Children(children)
+}
+
+// generated:end sidebarHead
