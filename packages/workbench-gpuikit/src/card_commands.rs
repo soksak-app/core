@@ -25,7 +25,8 @@ use crate::{
         PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
     },
     declarations::declarations,
-    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, state::Axis, tree::is_place},
+    memory_saver::{KEEP_ITEM, NEVER},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
@@ -34,7 +35,7 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 18] = [
+pub const CARD_COMMANDS: [&str; 19] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.empty-add",
@@ -53,14 +54,29 @@ pub const CARD_COMMANDS: [&str; 18] = [
     "core.card.add-tab",
     "core.card.split",
     "core.group.create",
+    "core.grid.size",
 ];
 
 /// GroupRequests holds by space id the answer of each request of `core.group.create` that the space answered while the window is
 /// open; none of them is stored ([idempotency](../../../docs/spec/groups.md#idempotency)).
 pub type GroupRequests = HashMap<String, HashMap<String, Value>>;
 
-/// The refusal of a `request` of `core.group.create` that is no text of 1 to 128 characters.
-const REQUEST_REFUSAL: &str = "core.group.create: request must be a string of 1 to 128 characters";
+/// GROUP_REQUEST_LIMIT is the most characters of a `request` of `core.group.create`
+/// ([idempotency](../../../docs/spec/groups.md#idempotency)).
+pub const GROUP_REQUEST_LIMIT: usize = 128;
+
+/// group_request reads the `request` of `core.group.create`: None without one, the request when it is a text of 1 to
+/// [GROUP_REQUEST_LIMIT] characters, and otherwise its refusal.
+pub fn group_request(request: Option<&Value>) -> Option<Result<String, String>> {
+    match request? {
+        Value::String(request) if (1..=GROUP_REQUEST_LIMIT).contains(&request.chars().count()) => {
+            Some(Ok(request.clone()))
+        }
+        _ => Some(Err(format!(
+            "core.group.create: request must be a string of 1 to {GROUP_REQUEST_LIMIT} characters"
+        ))),
+    }
+}
 
 /// The question of the add menu of a card, which asks the plugin of a new tab.
 const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
@@ -141,6 +157,7 @@ pub enum Pick {
     SpaceTab,
     Group,
     Surface(String),
+    TabMenu { tab: String, keep: bool },
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -243,6 +260,7 @@ impl Model {
                 );
             }
             "core.group.create" => return self.create_group(params, plane),
+            "core.grid.size" => return self.grid_size(&text("card")?, params, plane),
             "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
             _ => {}
         }
@@ -368,7 +386,7 @@ impl Model {
         match &picker.pick {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
             // The context menu of a surface stands at the point of the right click.
-            Pick::Surface(_) => Some(picker.opened_at),
+            Pick::Surface(_) | Pick::TabMenu { .. } => Some(picker.opened_at),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
     }
@@ -420,6 +438,7 @@ impl Model {
             return Err(format!("card {id} cannot {menu}"));
         }
         if !self.toggled(name, id) {
+            self.refuse_modal()?;
             self.plugin_menu(id, key, name, at);
         }
         Ok(Value::Null)
@@ -449,6 +468,7 @@ impl Model {
             .anchor(binder, tree, NAME, id)
             .ok_or_else(|| format!("card {id} has no empty state"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.focus_card(Some((tree, id)))?;
             self.plugin_menu(id, "add", NAME, at);
         }
@@ -552,6 +572,7 @@ impl Model {
                     group: None,
                 }),
         );
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: CARD_TOOLS.to_string(),
             items,
@@ -600,6 +621,7 @@ impl Model {
                 group: None,
             })
             .collect();
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("탭 {}개", items.len()),
             items,
@@ -670,6 +692,7 @@ impl Model {
                 });
             }
         }
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("스페이스 앱 {}개", items.len()),
             items,
@@ -778,6 +801,7 @@ impl Model {
             self.modified.remove(&tab);
             self.directories.remove(&tab);
             self.labels.remove(&tab);
+            self.footers.remove(&tab);
             self.tab_errors.remove(&tab);
             self.closed_tabs.insert(tab);
         }
@@ -801,6 +825,7 @@ impl Model {
         let at = self
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!(
                 "{} {UNSAVED_ASK}",
@@ -909,6 +934,7 @@ impl Model {
         self.modified.remove(tab);
         self.directories.remove(tab);
         self.labels.remove(tab);
+        self.footers.remove(tab);
         self.tab_errors.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         self.withdraw_tab_notices(tab);
@@ -919,6 +945,28 @@ impl Model {
             }
         }
         Ok(json!({"closed": true}))
+    }
+
+    /// grid_size runs `core.grid.size {card, axis, size}`: it sets the size in points of the card id on the axis, its width on x and
+    /// its height on y, and stores the layout. A card that the grid does not hold and a size that is no finite number from zero are
+    /// refused with `cannot size <card> on <axis>` and change nothing, as page and mygo refuse them.
+    fn grid_size(
+        &mut self,
+        id: &str,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        // default: the declared schema takes x or y, so another axis is no axis and the grid refuses it.
+        let axis = params["axis"].as_str().unwrap_or_default();
+        let size = params["size"]
+            .as_f64()
+            .ok_or_else(|| "core.grid.size: the parameter size is no number".to_string())?;
+        if !tree.set_size(id, Axis::parse(axis), Some(size)) {
+            return Err(format!("cannot size {id} on {axis}"));
+        }
+        self.store_layout(&tree, &[])?;
+        Ok(Value::Null)
     }
 
     /// lead runs `core.group.leader {card}`: it makes the card id the leader of its level, stores the layout when the leader
@@ -966,6 +1014,7 @@ impl Model {
             .anchor(binder, &tree, NAME, id)
             .ok_or_else(|| format!("group {id} has no close button"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.close_menu(id, NAME, at, items);
         }
         Ok(Value::Null)
@@ -1268,7 +1317,50 @@ impl Model {
                 self.surface_pick = Some((surface, key.to_string()));
                 Ok(Value::Null)
             }
+            // The keep item runs `core.tab.keep` with the mark that it toggles to.
+            Pick::TabMenu { tab, keep } => self.keep_tab(&tab, keep).map(|()| Value::Null),
         }
+    }
+
+    /// tab_menu runs `core.tab.menu {tab, x, y}`: it opens the context menu of the tab tab in the selection layer at the point at of
+    /// the window, titled with the tab name, with the item [KEEP_ITEM], active while the tab is kept, whose pick runs `core.tab.keep`
+    /// with the toggled mark. A tab that can never be unloaded has no menu items and is refused
+    /// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn tab_menu(&mut self, tab: &str, at: Bounds<Pixels>) -> Result<(), String> {
+        let reasons = self.memory_reasons(tab)?;
+        if reasons.iter().any(|reason| NEVER.contains(reason)) {
+            return Err(format!("tab {tab} has no menu items"));
+        }
+        let kept = reasons.contains(&"kept");
+        let title = self
+            .held_tabs()
+            .iter()
+            .find(|held| held["id"] == tab)
+            .map(|held| card_data::tab_name(held, None, false))
+            // default: memory_reasons refused a tab that no space holds, so the tab is held.
+            .unwrap_or_default();
+        self.picker = Some(Picker {
+            title,
+            items: vec![LayerItem {
+                key: "keep".to_string(),
+                name: KEEP_ITEM.to_string(),
+                icon: None,
+                mark: String::new(),
+                active: kept,
+                group: None,
+            }],
+            groups: Vec::new(),
+            card: tab.to_string(),
+            anchor: "core.tab.menu",
+            start: true,
+            opened_at: at,
+            pick: Pick::TabMenu {
+                tab: tab.to_string(),
+                keep: !kept,
+            },
+            focus: None,
+        });
+        Ok(())
     }
 
     /// open_surface_menu opens the context menu of the surface surface of the plugin named name in the selection layer at the point
@@ -1395,13 +1487,7 @@ impl Model {
         };
         // A request that is no text of 1 to 128 characters is refused after the layout and the drawn minimum, and no answer is kept
         // under it.
-        let request = match params.get("request") {
-            None => None,
-            Some(Value::String(request)) if (1..=128).contains(&request.chars().count()) => {
-                Some(Ok(request.clone()))
-            }
-            Some(_) => Some(Err(REQUEST_REFUSAL.to_string())),
-        };
+        let request = group_request(params.get("request"));
         let space = self.shown_space_id()?;
         if let Some(Ok(request)) = &request
             && let Some(answer) = self
@@ -1669,7 +1755,12 @@ pub fn layer(
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
             PickerEntry {
-                expose: "core.picker.item".into(),
+                // The keep item of the context menu of a tab is the element that core declares for it.
+                expose: match (&picker.pick, item.key.as_str()) {
+                    (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
+                    _ => "core.picker.item",
+                }
+                .into(),
                 key: item.key.clone().into(),
                 name: item.name.clone().into(),
                 icon: item.icon.clone().map(Into::into),
@@ -1870,7 +1961,7 @@ fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
 }
 
 /// node_ids returns the ids of the cards and the group cards under the stored node.
-fn node_ids(node: &Value) -> Vec<String> {
+pub(crate) fn node_ids(node: &Value) -> Vec<String> {
     let own = node["card"]
         .as_str()
         .or(node["box"].as_str())

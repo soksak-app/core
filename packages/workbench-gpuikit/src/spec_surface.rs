@@ -11,7 +11,10 @@ use std::{
     sync::LazyLock,
 };
 
-use gpui_kit::{AnyElement, App, Pixels, Rgba, SharedString, Window, px};
+use gpui_kit::{
+    AnyElement, App, ElementId, Entity, Pixels, Rgba, SharedString, Window,
+    base::input::InputState, px,
+};
 
 use crate::binder::Press;
 use crate::components::FrameLook;
@@ -554,6 +557,33 @@ impl SpecSurface {
                 ),
                 None => Vec::new(),
             };
+        }
+        if node.kind == "Each" {
+            // Each draws its item once per element of its array, with the element as the row item:
+            // (docs/spec/spec-renderer.md#generic-kinds).
+            let items_at = format!("{at}/props/items");
+            let items = node
+                .props
+                .get("items")
+                .map_or(Value::Null, |items| self.value(items, row, &items_at, path));
+            let (Value::Array(elements), Some(template)) = (items, &node.item) else {
+                return Vec::new();
+            };
+            let item_at = format!("{at}/item");
+            return elements
+                .iter()
+                .enumerate()
+                .flat_map(|(i, element)| {
+                    self.resolve(
+                        template,
+                        element,
+                        item,
+                        &format!("{path}/{i}"),
+                        &item_at,
+                        nodes,
+                    )
+                })
+                .collect();
         }
         *nodes += 1;
         let mut drawn = SpecDrawn {
@@ -1324,7 +1354,12 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                     .and_then(word)
                     .unwrap_or_default()
                     .into(),
-                text: object.get("text").and_then(word).unwrap_or_default().into(),
+                text: object
+                    .get("text")
+                    .or_else(|| object.get("label"))
+                    .and_then(word)
+                    .unwrap_or_default()
+                    .into(),
                 icon: object.get("icon").and_then(word).map(SharedString::from),
             },
             None => {
@@ -1353,6 +1388,39 @@ pub fn spec_fraction(n: &SpecDrawn, prop: &str) -> Option<f32> {
         .get(prop)
         .and_then(Value::as_f64)
         .map(|fraction| fraction as f32)
+}
+
+/// spec_count is the whole number prop of n, none while the prop is missing or no whole number of 0 or more.
+pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
+    n.props
+        .get(prop)
+        .and_then(Value::as_u64)
+        .and_then(|count| u32::try_from(count).ok())
+}
+
+/// spec_input is the input state of the text widget of n, which the window keeps under the drawn path of n: it shows the text prop
+/// placeholder while it is empty and grows from the rows of n to its maxRows (docs/spec/spec-renderer.md#generic-kinds).
+pub fn spec_input(
+    n: &SpecDrawn,
+    placeholder: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<InputState> {
+    let rows = spec_count(n, "rows").unwrap_or(1).max(1) as usize;
+    let most = spec_count(n, "maxRows").map_or(rows, |most| (most as usize).max(rows));
+    let hint = spec_text(n, placeholder);
+    let draft = n.draft.clone();
+    window.use_keyed_state(
+        ElementId::Name(format!("spec-input/{}", n.path).into()),
+        cx,
+        move |window, cx| {
+            let mut state = InputState::new(window, cx)
+                .auto_grow(rows, most)
+                .placeholder(hint);
+            state.set_value(draft, window, cx);
+            state
+        },
+    )
 }
 
 /// spec_length is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.
@@ -1404,7 +1472,12 @@ pub fn spec_select_options(n: &SpecDrawn, prop: &str) -> Vec<SelectOption> {
                     .and_then(word)
                     .unwrap_or_default()
                     .into(),
-                text: object.get("text").and_then(word).unwrap_or_default().into(),
+                text: object
+                    .get("text")
+                    .or_else(|| object.get("label"))
+                    .and_then(word)
+                    .unwrap_or_default()
+                    .into(),
                 hint: object.get("hint").and_then(word).map(SharedString::from),
             },
             None => {

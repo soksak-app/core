@@ -7,8 +7,8 @@ use serde_json::json;
 use crate::{
     components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
     components_chrome::{
-        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, ChromeToolSeparator,
-        SettingsChip,
+        ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
+        ChromeToolSeparator, SettingsChip,
     },
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
@@ -140,16 +140,36 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             .on_press(draw.press("core.settings.open", json!({}))),
         );
     }
-    bar.tool(
-        Bell::new(
-            draw.binder,
-            "core.chrome.notices",
-            (model.notices.unread(), model.notices.problems()),
-            look,
-        )
-        .open(model.notices.open)
-        .on_press(draw.press("core.notices.toggle", json!({}))),
+    // The bell is the last element of the title bar, ChromeBell of docs/spec/components/menu.json, pressed while the notice center is
+    // open; its badge is the count ChromeBellCount of the unread notices, in the tone problem while one is a warning or an error, and
+    // none while every notice is read (docs/spec/notifications.md#bell).
+    let unread = model.notices.unread();
+    let bell = ChromeBell::new(
+        draw.binder,
+        "core.chrome.notices",
+        bell_title(unread),
+        "bell",
+        model.notices.open,
+        look,
     )
+    .on_press(draw.press("core.notices.toggle", json!({})));
+    let tone = if model.notices.problems() {
+        "problem"
+    } else {
+        ""
+    };
+    bar.tool(match unread {
+        0 => bell,
+        unread => bell.count(ChromeBellCount::new(tone, unread.to_string(), look)),
+    })
+}
+
+/// bell_title is the name and the tooltip of the bell: the notice center, with the number of the unread notices while there are some.
+pub fn bell_title(unread: usize) -> String {
+    match unread {
+        0 => "알림 센터".to_string(),
+        unread => format!("알림 센터, 읽지 않음 {unread}개"),
+    }
 }
 
 /// renamed returns whether the rename in progress renames the target kind id.

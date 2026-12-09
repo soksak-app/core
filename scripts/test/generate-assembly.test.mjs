@@ -90,7 +90,82 @@ test("a field takes a chrome metric for its height and its radius, which each ho
   const [field] = readSpec({ components: [input] }, DECLARATION);
   assert.ok(css(field).some((line) => line.includes("height:var(--field-h)") && line.includes("border-radius:var(--set-r)")), css(field).join("\n"));
   assert.ok(go(field).includes(".Height(s.metrics.fieldH)") && go(field).includes(".Radius(s.metrics.setR)"), go(field));
-  assert.ok(go(field).includes("s.partFocus(field, field.Focused(), s.metrics.setR)"), go(field));
+  assert.ok(go(field).includes("s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)"), go(field));
   const drawn = rust(field).split("\n").map((line) => line.trim());
   assert.ok(drawn.includes('.h(declarations().length("field-h"))') && drawn.includes('.rounded(declarations().length("set-r"))'), rust(field));
+});
+
+// The field of a text of the settings focused and invalid (.c-input:focus, .c-input.invalid:focus of the design): the focus draws its line
+// as the border of the field and its ring outside it, and an invalid field keeps the border no and rings in no at set-err-ring-mix
+// (F1987-6.38).
+const invalid = { ...input, name: "sampleInvalid", targets: { page: { class: "sample-invalid" } },
+  params: [...input.params, { name: "invalid", kind: "flag" }],
+  modifiers: [{ modifier: "invalid", look: { border: "no", ring: { alpha: "set-err-ring-mix", of: "no" } } }],
+  states: [{ state: "hover", look: { border: { mix: "set-hover-edge-mix", of: "fg", with: "edge" } } }] };
+
+test("a field draws the line of its focus as its border, and a modifier keeps its border and colors the ring", () => {
+  const [field] = readSpec({ components: [invalid] }, DECLARATION);
+  const rules = css(field);
+  const focus = rules.indexOf("input.sample-invalid:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}");
+  const modifier = rules.findIndex((line) => line.startsWith("input.sample-invalid.sample-invalid--invalid{"));
+  assert.ok(focus >= 0 && modifier > focus, rules.join("\n"));
+  assert.ok(rules.includes("input.sample-invalid.sample-invalid--invalid:focus{box-shadow:0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent)}"), rules.join("\n"));
+  const drawn = go(field);
+  const focused = drawn.indexOf("\tif field.Focused() {\n\t\tedge = s.palette.Rail\n\t}");
+  assert.ok(focused >= 0 && drawn.indexOf("\tif invalid {") > focused, drawn);
+  assert.ok(drawn.includes("s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)"), drawn);
+  const lines = rust(field).split("\n").map((line) => line.trim());
+  assert.ok(lines.includes('let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));'), rust(field));
+  assert.ok(lines.includes(".when(focused, |field| field.border_color(self.look.palette.rail))") || rust(field).includes("border_color(self.look.palette.rail)"), rust(field));
+});
+
+// The field of the view component kit (formField of components-form.js): one line or several lines of rows, a secret that masks one line,
+// a maximum length and an accessible name, with no spell check and no autocomplete of the browser (F1987-6.39).
+const kitField = { ...input, name: "sampleKitField", targets: { page: { class: "sample-kit-field", kit: "sampleKit" } }, family: "controls",
+  params: [ELEMENT, { name: "now", kind: "text" }, { name: "secret", kind: "flag" }, { name: "rows", kind: "number", optional: true },
+    { name: "placeholder", kind: "text", optional: true }, { name: "maxLength", kind: "number", optional: true }, { name: "label", kind: "text", optional: true }],
+  parts: { kind: "field", value: "now", type: "text", placeholder: "placeholder", secret: "secret", lines: { rows: "rows", padding: "u-2" }, maxLength: "maxLength", label: "label" } };
+
+test("a field of the kit takes a secret, lines, a maximum length and a label in each host", () => {
+  const [field] = readSpec({ components: [kitField] }, DECLARATION);
+  const page = write("page", "js")(field);
+  for (const line of ['export function sampleKit(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, label = null } = {}) {',
+    '  const el = doc.createElement(rows === null ? "input" : "textarea");', "    el.rows = rows;", "    fitLines(doc, el);",
+    '  } else el.type = secret ? "password" : "text";', "  el.spellcheck = false;", '  el.autocomplete = "off";',
+    "  if (maxLength !== null) el.maxLength = maxLength;", '  if (label !== null) el.setAttribute("aria-label", label);']) {
+    assert.ok(page.split("\n").includes(line), `${line}\n${page}`);
+  }
+  assert.ok(!page.includes("dataset.expose"), page);
+  const rules = css(field);
+  assert.ok(rules.some((line) => line.startsWith(".sample-kit-field{")), rules.join("\n"));
+  assert.ok(rules.includes("textarea.sample-kit-field{display:block;height:auto;padding-top:var(--u-2);padding-bottom:var(--u-2);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}"), rules.join("\n"));
+  const drawn = go(field);
+  assert.ok(drawn.includes("secret bool, rows, maxLength int"), drawn);
+  assert.ok(drawn.includes("\tbase := ui.TextInputBase\n\tif rows >= 2 {\n\t\tbase = ui.TextAreaBase\n\t}\n\tfield := s.binder.Bound(base(c, now), name)"), drawn);
+  assert.ok(drawn.includes("\tif secret {\n\t\tfield.Password()\n\t}") && drawn.includes("\tif maxLength > 0 {\n\t\tfield.MaxLength(maxLength)\n\t}") && drawn.includes("\tif label != \"\" {\n\t\tfield.Label(label)\n\t}"), drawn);
+  const native = rust(field);
+  assert.ok(native.includes("state.set_masked(true, window, cx)") && native.includes("secret: bool,"), native);
+});
+
+// The field of Text fills the width of its container (.c-input of the design: width 100%), and an input in a row of the page keeps its own
+// width unless its minimum width is 0. The hover draws its border under the modifiers that draw a border and under each state of a flag; a
+// modifier of the font alone keeps the hover, as a mono field of the settings shows it (F1987-7.73).
+const filled = { ...invalid, name: "sampleFilled", targets: { page: { class: "sample-filled" } },
+  params: [...invalid.params, { name: "mono", kind: "flag" }, { name: "disabled", kind: "flag" }],
+  look: { ...invalid.look, width: "fill" },
+  modifiers: [{ modifier: "mono", look: { font: "ui-mono-font", size: "set-text-sm" } }, ...invalid.modifiers],
+  states: [...invalid.states, { state: "disabled", look: { opacity: "alpha-5", cursor: "not-allowed" } }] };
+
+test("a field fills its container, and a modifier of the font alone keeps its hover", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const rules = css(field);
+  const own = rules.find((line) => line.startsWith("input.sample-filled{")) ?? "";
+  assert.ok(own.includes("width:var(--fill)") && own.includes("min-width:0"), rules.join("\n"));
+  assert.ok(rules.some((line) => line.startsWith("input.sample-filled:hover:not(:focus):not(.sample-filled--invalid):not(:disabled){")), rules.join("\n"));
+  const drawn = go(field);
+  assert.ok(drawn.includes("\tif field.Hovered() && !field.Focused() && !invalid && !disabled {"), drawn);
+  assert.ok(drawn.includes(".FillWidth()"), drawn);
+  const native = rust(field);
+  assert.ok(native.includes("let hover = hovered && !focused && !self.invalid && !self.disabled;"), native);
+  assert.ok(native.includes(".w_full()"), native);
 });

@@ -37,6 +37,12 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 
 `Field`나 `TextArea` node는 host 자체의 글자 widget이다. 그래서 조합, 선택, 클립보드, 되돌리기는 설정 field처럼 host에 남는다. widget의 draft는 shadow tree 안에 surface, element 이름, row key로 있고, state 적용은 그것을 유지한다. draft는 node의 `commit {command, valueName, on}`으로만 plugin에 보내진다. `on`에 `enter`가 있으면 Enter가 commit하고, `blur`가 있으면 focus를 잃을 때 commit하며, 입력기 조합 중의 Enter는 아무것도 commit하지 않는다. `valueName`이 없으면 draft는 `value` 아래로 가고, `on`이 없으면 `enter`와 `blur`에서 commit한다. commit은 slot의 params와 `valueName` 아래의 draft로 command를 실행하고, 요청은 tree의 event처럼 그린 revision을 담으며(`plugin-ui.ko.md`), draft는 plugin이나 agent가 `core.ui.field.set`으로 다시 정할 때까지 남는다.
 
+## Generic kind
+
+Generic kind는 모든 host에서 family `generic`(`docs/spec/components/generic.json`)의 generated component가 그리고, plugin kit은 kind 이름의 함수(`@soksak/plugin-api/ui-kinds`)로 각 kind를 만듭니다. 공유 case는 `docs/spec/cases/spec-kinds.json`입니다. `Card`(props `tone`, `color`), `Avatar`(`text`), `Text`(`text`, `size`, `tone`, `weight`, `mono`, `wrap`), `Divider`(`label`), `ElapsedText`(`start`, `prefix`, `tone`), `ChoiceGroup`(`options`, member `select`), `Button`(`label`, `tone`, `disabled`, member `press`), `Select`(`options`, `now`, `disabled`, member `select`), `TextArea`(`hint`, `rows`, `maxRows`, `disabled`, member `commit`, `suggest`, `autoFocus`), `Column`(`align`, `scroll`, `fill`), `Row`, `List`(`layout`, member `id`, `item`, `virtual`, `stick`)는 element를 그립니다. `Each`(`items`, member `item`)는 배열의 원소마다 그 원소를 row `item:`으로 하여 item으로 한 번씩 해석되고, 자기 element는 그리지 않습니다. kind가 정하지 않은 prop 값은 그 prop의 기본값으로 그립니다.
+
+`ElapsedText`는 prefix와 `start` 이후의 시간(`5s`, `1m 5s`, `1h 2m`)을 그리고, start가 null이면 prefix만 그립니다. Host는 node를 그릴 때 frame clock을 읽고 label이 다음에 바뀌는 때에 다음 frame을 요청합니다. 어떤 node도 timer를 갖지 않고, service의 patch로 다시 그리지 않습니다. `select`와 `press`는 고른 값을 slot의 `valueName`(기본 `value`) 아래에 넣습니다. `TextArea`의 제안 목록은 caret 앞 단어가 `@`로 시작하는 동안 보입니다. 목록 `list`의 row 중 `name`이 단어의 나머지로 시작하는 것(대소문자 무시)을 `item`으로 그립니다. caret과 window 시작 가장자리 사이에 들어가면 caret 위에, 아니면 아래가 더 넓을 때 아래에, 그 밖에는 위에 둡니다. window와의 여백은 0입니다. `stick: "end"`인 `List`는 view가 끝에 있는 동안 목록이 늘어나도 view를 끝에 둡니다.
+
 ## Windowed list
 
 `id`가 있는 모든 `List`는 windowed다. 짧은 list와 긴 list에 mechanism은 하나다. surface state는 list마다 window `{length, from, rows}` 하나를 가지고, 각 row `{key, value}`는 list의 `item`으로 그려지며 그 key가 row key다. renderer는 보이는 row 둘레의 window를 그린다. host가 처음 보이는 row와 보이는 row 수를 알리면, window는 보이는 row와 양쪽에 한 화면씩의 overscan이며, 길이 안이고 최대 512 row다. 마지막 화면 너머의 처음 보이는 row는 마지막 화면의 첫 row로 본다. host가 보기를 알리기 전에는 renderer는 들고 있는 window를 그린다. surface state가 갖지 않은 window의 row는 추정 높이의 빈 row로 그리며 spinner도 timer도 없다. 들고 있는 row가 window를 덮지 않으면 renderer는 `ui.rows`로 service에 그 window를 한 번 요청하고, 그 list의 reply가 적용된 뒤에만 다시 요청한다. renderer는 list마다 최근 요청 하나만 유지하고, `from`과 row 수가 그것과 다른 reply는, list 끝의 더 짧은 꼬리를 빼고, reader에 주기 전에 `stale`로 답한다.
@@ -48,3 +54,12 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 ## Service 종료
 
 plugin의 service가 끝나면 그 surface의 tree는 그려진 채로 inert가 된다. 어떤 element도 command를 실행하지 않고, commit은 아무것도 실행하지 않으며, 그린 모든 node가 inert로 표시되어 그 element는 window snapshot에서 `inert: true`를 보고한다. error 표시는 `the service of <plugin> ended; its screens wait for it to start again`을 위치 `ui <plugin>`으로 보여 준다. tree는 다음에 적용되는 `ui.state`로 다시 살아난다.
+
+## Page workbench
+
+wailsv3와 tauriv2 workbench는 spec surface를 workbench 문서 안, 그 tab이나 section의 slot에 그린다. slot에는 native view가 없다. page가 mygo, gpuikit와 다른 점은 다음과 같다:
+
+- spec은 mount할 때 page가 제공하는 plugin release의 주소, 곧 plugin module과 같은 곳에서 읽는다.
+- host frame은 문서의 다음 animation frame이다. surface의 message는 그 frame을 기다리고, page에는 표시된 frame의 callback이 없으므로 `workbench.ui.presented`는 revision을 그린 frame 다음의 animation frame에서 기록한다.
+- page는 tree를 생성된 factory(`spec-kinds.js`)의 element로 그리고, 적용된 frame마다 surface의 tree 전체를 다시 그리며 두 tree를 비교하지 않는다. focus를 가진 element는 element 이름과 row key로 다시 focus되므로, key가 있는 row는 적용 사이에 focus를 유지한다.
+- element의 press는 page의 command registry를 거쳐 plugin의 service에서 그 event를 실행하고, 요청에 `ui {surface, revision}`을 싣는다. service의 view process가 끝나면 surface는 inert가 된다.

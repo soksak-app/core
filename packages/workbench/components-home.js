@@ -1,8 +1,9 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
+import { cardButtonElement } from "./components-card.js";
 import { drawBrandLogo } from "./components-shell.js";
-import { homeIcon } from "./icons.js";
+import { designIcon, homeIcon } from "./icons.js";
 import { badge, shortcutText } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -66,21 +67,41 @@ export function homeSearch() {
   return label;
 }
 
-/**
- * The line of the keys that the launcher answers. The keys of core.home.confirm and core.settings.open are in the key text of the platform,
- * and a pair whose key is empty is left out (docs/spec/projects.md#project-home).
- */
-export function homeHint() {
-  const hint = element("p", "home__hint");
-  const pairs = [["↑↓", "이동"], ["Enter", "열기"], [shortcutText("core.home.confirm"), "목록에서 빼기"], [shortcutText("core.settings.open"), "설정 · 플러그인"]];
-  for (const [key, text] of pairs) {
-    if (key === null) continue;
-    const item = element("span");
-    item.append(element("kbd", "", key), document.createTextNode(text));
-    hint.append(item);
-  }
-  return hint;
+// generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit and returns root. */
+export function homeFootElement(root) {
+  root.className = "home__hint";
+  return root;
 }
+// generated:end homeFoot
+
+// generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to a key hint of the home footer, its key cap and then its label and returns root. */
+export function homeFootKeyElement(root) {
+  root.className = "home__hint-pair";
+  return root;
+}
+// generated:end homeFootKey
+
+// generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the key cap of a key hint of the home footer, in the mono font in a box of the edge line in the document doc, showing text. */
+export function homeFootCapElement(doc, { text } = {}) {
+  const el = doc.createElement("kbd");
+  el.className = "home__hint-key";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeFootCap
+
+// generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the label of a key hint of the home footer, on one line in the document doc, showing text. */
+export function homeFootLabelElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home__hint-label";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeFootLabel
 
 /** A region of the launcher that holds drawn children: the actions, the form and the list. */
 export function homeRegion(className, { role = null, hidden = false } = {}) {
@@ -90,41 +111,85 @@ export function homeRegion(className, { role = null, hidden = false } = {}) {
   return region;
 }
 
-/** A button of the launcher: a ui-button with an optional tone class, its expose name and its declared command. */
+/** A button of the launcher: the workbench button with an optional tone class, its expose name and its declared command. */
 export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {
-  const button = element("button", tone === null ? "ui-button" : `ui-button ${tone}`, label);
-  button.type = "button";
+  const button = cardButtonElement(document, { name: expose, label });
+  if (tone !== null) button.classList.add(...tone.split(" "));
   if (icon !== null) button.insertAdjacentHTML("afterbegin", homeIcon(icon));
-  button.dataset.expose = expose;
   bindCommand(button, command, params);
   return button;
 }
 
-/** A group title of the list: the pinned group or the recent group. */
-export function homeGroupTitle(text) {
-  return element("p", "home-group__title", text);
+// generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows, the list box of the element name and the label and returns root. */
+export function homeListElement(root, { name, label } = {}) {
+  root.className = "home__list";
+  root.dataset.expose = name;
+  root.setAttribute("role", "listbox");
+  root.setAttribute("aria-label", label);
+  return root;
 }
+// generated:end homeList
 
-/** The path row of a search that is a folder path: the path and the open button that opens it as a project. */
-export function homePath(query, open) {
-  const path = element("div", "home-path");
-  path.append(element("span", "home-path__text", "이 경로를 프로젝트로 연다: "), element("code", "home-path__value", query), open);
-  return path;
+// generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the title of a group of rows in the project list, Pinned or Recent in the document doc, showing text. */
+export function homeGroupTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-group__title";
+  el.textContent = text;
+  return el;
 }
+// generated:end homeGroupTitle
 
-/** The note of a search that matches no project. */
-export function homeNoResults(query) {
-  const note = element("p", "home-no-results", `“${query}”와 맞는 프로젝트가 없다.`);
-  note.dataset.expose = "core.home.no-results";
-  return note;
+// generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it and returns root. */
+export function homeEntryElement(root) {
+  root.className = "home-entry";
+  return root;
 }
+// generated:end homeEntry
 
-/** The progress line of a clone: the last output line of git in mono while the clone runs (docs/spec/projects.md#project-folder). */
-export function homeCloneProgress(line) {
-  const progress = element("p", "home-clone-progress", line);
-  progress.dataset.expose = "core.home.clone-progress";
-  return progress;
+// generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the hint of the row of a typed path, on one line in the document doc, showing text. */
+export function homeEntryHintElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-entry__hint";
+  el.textContent = text;
+  return el;
 }
+// generated:end homeEntryHint
+
+// generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the whole value stays readable in the document doc, showing text. */
+export function homeEntryValueElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-entry__value";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeEntryValue
+
+// generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the line that stands in for the rows of a query that matches no project, which wraps in the document doc, showing text, exposed when name is a string. */
+export function homeNoResultsElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-no-results";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end homeNoResults
+
+// generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an ellipsis in the document doc, showing text, exposed when name is a string. */
+export function homeCloneProgressElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-clone-progress";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end homeCloneProgress
 
 /** One row of the list: a project in its group, with the selection and the open state as data attributes. */
 export function homeRow({ projectId, group, selected, open, pinned, confirming }) {
@@ -157,13 +222,6 @@ export function homeRowConfirmButtons(projectId) {
   return buttons;
 }
 
-/** The actions of a row: the pin and the removal, which show on hover or selection. */
-export function homeRowActions(buttons) {
-  const actions = element("div", "home-row__actions");
-  actions.append(...buttons);
-  return actions;
-}
-
 /** The main part of a row: the name, the path and the missing-folder note. */
 export function homeRowMain(children) {
   const main = element("div", "home-row__main");
@@ -185,41 +243,80 @@ export function homeRowBadge() {
   return badge({ text: "열림", tone: "acc", expose: null });
 }
 
-/** The path line of a row, with the full path as its title. */
-export function homeRowPath(root) {
-  const path = element("p", "home-row__path", root);
-  path.title = root;
-  return path;
+// generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its tooltip in the document doc, showing text, exposed as the element name. */
+export function homeRowPathElement(doc, { name, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-row__path";
+  el.dataset.expose = name;
+  el.title = text;
+  el.textContent = text;
+  return el;
 }
+// generated:end homeRowPath
 
-/** The note of a row whose folder cannot be opened. */
-export function homeRowMissing(text = "폴더를 열 수 없음") {
-  return element("p", "home-row__missing", text);
+// generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps in the document doc, showing text, exposed when name is a string. */
+export function homeRowMissingElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-row__missing";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end homeRowMissing
 
-/** The meta line of a row: the space count and the day of the last opening. */
-export function homeRowMeta(spaces, day) {
-  const meta = element("p", "home-row__meta", `스페이스 ${spaces}`);
-  meta.append(document.createElement("br"), document.createTextNode(day));
-  return meta;
+// generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink and returns root. */
+export function homeRowMetaElement(root) {
+  root.className = "home-row__meta";
+  return root;
 }
+// generated:end homeRowMeta
 
-/** A row action button with an icon: the pin and the removal of a row. */
-export function homeRowAction({ className, iconName, pressed = null, title, label, expose, command = null, params = null }) {
-  const button = element("button", className);
-  button.type = "button";
-  button.dataset.expose = expose;
-  if (pressed !== null) button.setAttribute("aria-pressed", String(pressed));
-  button.innerHTML = homeIcon(iconName);
-  button.title = title;
-  button.setAttribute("aria-label", label);
-  bindCommand(button, command, params);
-  return button;
+// generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates a line of the meta of a project row, the space count or the day of the last opening, on one line in the document doc, showing text. */
+export function homeRowMetaLineElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-row__meta-line";
+  el.textContent = text;
+  return el;
 }
+// generated:end homeRowMetaLine
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer and returns root. */
+export function homeRowActionsElement(root, { selected = false, pinned = false } = {}) {
+  root.className = "home-row__actions";
+  root.dataset.selected = String(selected);
+  root.dataset.pinned = String(pinned);
+  return root;
+}
+// generated:end homeRowActions
+// generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the pin button of a project row, pressed while the project is pinned in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function homeRowPinElement(doc, { name, label, icon, pressed = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-row__pin";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "home");
+  return el;
+}
+// generated:end homeRowPin
+// generated:begin homeRowRemove by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the remove button of a project row, which asks before the project leaves the list in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function homeRowRemoveElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-row__remove";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "home");
+  return el;
+}
+// generated:end homeRowRemove
 
-/** The empty state of a git address typed into the search field: the address in mono and the button that clones it. */
-export function homeGitRow(address, button) {
-  const row = element("div", "home-git");
-  row.append(element("code", "home-git__address", address), button);
-  return row;
-}

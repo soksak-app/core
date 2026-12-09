@@ -14,6 +14,7 @@
 #include <math.h>
 #include <stdlib.h>
 #import "application_log.h"
+#import "json_write.h"
 #import "input_virtual.h"
 #import "input_inject.h"
 #import "declared_color_space.h"
@@ -793,11 +794,11 @@ static void spEnsurePressOriginMonitor(void) {
         @"errors": self.inputErrors ?: @[],
         @"cids": @[self.activeCid],
     };
-    NSError *error = nil;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:transaction options:0 error:&error];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(transaction, 0, &reason);
     if (!data) {
         sp_log_error("input transaction", [NSString stringWithFormat:
-            @"the native input transaction could not be serialized: %@", error.localizedDescription ?: @"serialization failed"].UTF8String);
+            @"the native input transaction could not be serialized: %@", reason].UTF8String);
         return;
     }
     NSString *json = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
@@ -815,16 +816,19 @@ static void spEnsurePressOriginMonitor(void) {
     }
     NSMutableDictionary *payload = [parsed mutableCopy];
     if (cid && !payload[@"cids"]) [payload setObject:@[cid] forKey:@"cids"];
-    NSData *payloadData = [NSJSONSerialization dataWithJSONObject:payload options:0 error:&error];
+    NSString *reason = nil;
+    NSData *payloadData = sp_json_data(payload, 0, &reason);
     [payload release];
     if (!payloadData) {
         sp_log_error("input transaction", [NSString stringWithFormat:
-            @"native input report cannot be serialized: %@", error.localizedDescription ?: @"serialization failed"].UTF8String);
+            @"native input report cannot be serialized: %@", reason].UTF8String);
         return;
     }
     NSString *report = [[[NSString alloc] initWithData:payloadData encoding:NSUTF8StringEncoding] autorelease];
     NSDictionary *record = @{ @"report": report, @"dropped": @((BOOL)(self.closed || !self.event)) };
-    NSData *recorded = [NSJSONSerialization dataWithJSONObject:record options:0 error:NULL];
+    NSString *refusal = nil;
+    NSData *recorded = sp_json_data(record, 0, &refusal);
+    if (!recorded) recorded = sp_json_data(@{ @"error": [NSString stringWithFormat:@"the input report is not JSON: %@", refusal] }, 0, NULL);
     NSString *fields = [[[NSString alloc] initWithData:recorded encoding:NSUTF8StringEncoding] autorelease];
     sp_event_cids(SP_CLASS_INPUT, SP_EVENT_INFO, "native.input.report", cid.UTF8String ?: "", fields.UTF8String);
     if (self.closed || !self.event) return;
@@ -925,10 +929,10 @@ static void spEnsurePressOriginMonitor(void) {
 // chain of the input ends at the error (docs/spec/logging.md#catalog), and reports the reason to the page as an error.
 - (void)failInput:(NSString *)reason where:(const char *)where text:(NSString *)text {
     NSString *cid = [self currentCid];
-    NSData *recorded = [NSJSONSerialization dataWithJSONObject:@{ @"where": @(where), @"text": text } options:0 error:NULL];
+    NSData *recorded = sp_json_data(@{ @"where": @(where), @"text": text ?: @"" }, 0, NULL);
     NSString *fields = [[[NSString alloc] initWithData:recorded encoding:NSUTF8StringEncoding] autorelease];
     sp_event_cids(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.record.error", cid.UTF8String ?: "", fields.UTF8String);
-    NSData *data = [NSJSONSerialization dataWithJSONObject:@{ @"type": @"error", @"reason": reason } options:0 error:NULL];
+    NSData *data = sp_json_data(@{ @"type": @"error", @"reason": reason ?: @"" }, 0, NULL);
     [self report:[[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease].UTF8String];
 }
 

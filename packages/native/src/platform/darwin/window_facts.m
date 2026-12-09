@@ -12,6 +12,7 @@
 #import "observe_objc.h"
 #import "activity_observers.h"
 #import "application_log.h"
+#import "json_write.h"
 #import "event_ring.h"
 #import "webview_geometry.h"
 #import "private/webkit.h"
@@ -101,9 +102,10 @@ static BOOL webviewFocused(NSView *view) {
 // The JSON text of value, which the caller frees with free, or NULL with *error set to the reason, which the caller frees with free.
 static char *serializedJSON(id value, char **error) {
     *error = NULL;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:nil];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(value, 0, &reason);
     if (!data) {
-        *error = strdup("the facts could not be serialized");
+        *error = strdup([@"the facts could not be serialized: " stringByAppendingString:reason].UTF8String);
         return NULL;
     }
     char *text = malloc(data.length + 1);
@@ -747,10 +749,10 @@ static void emitResponderChange(NSInteger windowNumber, id from, id to) {
     if (!sp_event_gate(SP_CLASS_INPUT, SP_EVENT_INFO)) return;
     NSDictionary *fields = @{@"window": @(windowNumber), @"from": responderClassName(from), @"to": responderClassName(to),
         @"callers": sp_log_callers(1, 12)};
-    NSError *error = nil;
-    NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&error];
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(fields, 0, &refusal);
     if (!json) {
-        NSLog(@"window facts event native.window.first_responder cannot be serialized: %@", error);
+        sp_log_error("window facts", [NSString stringWithFormat:@"native.window.first_responder is not JSON: %@", refusal].UTF8String);
         return;
     }
     NSString *text = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];

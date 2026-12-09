@@ -72,12 +72,10 @@ func (s *Shell) askModified(card string, tab layout.Tab, words modifiedAnswers, 
 	layer.dismiss = func() { answered(false) }
 }
 
-// tabErrorLimit is the longest text of a tab error in UTF-16 code units, which the page counts (docs/spec/plugins.md#tab-reports).
-const tabErrorLimit = 1024
-
 // saveRefusal is the shown text of a save that the surface refused and the detail that the log adds to it. The shown text names the
-// operation and keeps the cause within tabErrorLimit, cut by characters with an ellipsis; a cut cause is written in full as the detail.
-// Each control character of the cause is written as a space, as reportSaveError of packages/workbench/plane.js does.
+// operation and keeps the cause within the text limit of a notice, noticeTextLimit, cut by characters with an ellipsis; a cut cause is
+// written in full as the detail. Each control character of the cause is written as a space, as reportSaveError of
+// packages/workbench/plane.js does.
 func saveRefusal(save, cause string) (string, string) {
 	return tabRefusal("저장하지 못했습니다 · "+save+": ", cause)
 }
@@ -91,18 +89,20 @@ func tabRefusal(prefix, cause string) (string, string) {
 		}
 		return r
 	}, cause)
-	if shown := prefix + cause; utf16Length(shown) <= tabErrorLimit {
+	if shown := prefix + cause; scalarLength(shown) <= noticeTextLimit {
 		return shown, ""
 	}
-	const ellipsis = "…"
-	kept := ""
+	// The ellipsis takes one character of the limit; the cause keeps whole scalar values.
+	room := noticeTextLimit - scalarLength(prefix) - 1
+	var kept strings.Builder
 	for _, r := range cause {
-		if utf16Length(prefix+kept+string(r)+ellipsis) > tabErrorLimit {
+		if room <= 0 {
 			break
 		}
-		kept += string(r)
+		kept.WriteRune(r)
+		room--
 	}
-	return prefix + kept + ellipsis, "; full cause: " + cause
+	return prefix + kept.String() + "…", "; full cause: " + cause
 }
 
 // saveTab runs the save command of a surface. The answer is true when the command succeeds and the tab is no longer modified.

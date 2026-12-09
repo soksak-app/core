@@ -720,7 +720,6 @@ fn an_icon_document_follows_the_named_stroke_and_the_declared_box_and_shape() {
         ("activity", "1.6"),
         ("home", "1.6"),
         ("design", "1.6"),
-        ("select", "1.1"),
     ] {
         assert_eq!(declared.icon_stroke(name), value, "{name}");
     }

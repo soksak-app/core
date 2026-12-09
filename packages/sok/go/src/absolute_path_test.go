@@ -60,7 +60,7 @@ func TestAnInstalledPluginTakesTheFolderOfAHostOnAPOSIXSystemOrOnWindows(t *test
 // contract: cli.paths.folder-setting-is-absolute-or-under-the-home
 func TestAFolderSettingValueIsAnAbsolutePathOfEitherSystemOrStartsWithTheHome(t *testing.T) {
 	for _, value := range append(slices.Clone(absolutePaths), "~/Work") {
-		if !isSettingFolder(value) {
+		if !IsSettingFolder(value) {
 			t.Errorf("%q was refused", value)
 		}
 	}
@@ -71,7 +71,7 @@ func TestAFolderSettingValueIsAnAbsolutePathOfEitherSystemOrStartsWithTheHome(t 
 		}
 	}
 	for _, value := range refused {
-		if isSettingFolder(value) {
+		if IsSettingFolder(value) {
 			t.Errorf("%q was accepted", value)
 		}
 	}

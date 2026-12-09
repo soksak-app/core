@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -168,7 +169,7 @@ export function workingTreeFiles(list) {
   return list("--cached", "--others", "--exclude-standard").filter((file) => !deleted.has(file));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const files = workingTreeFiles((...args) =>
     execFileSync("git", ["ls-files", ...args], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean));
   const found = findKoreanComments(files, (file) => readFileSync(join(ROOT, file), "utf8"));

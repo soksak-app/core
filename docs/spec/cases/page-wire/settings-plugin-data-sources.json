@@ -348,17 +348,17 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
+              "id": "notice-4",
               "kind": "error",
               "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
+              "at": "$notice-at-4",
+              "count": 2,
+              "read": false
             },
             {
               "id": "notice-2",
@@ -385,19 +385,6 @@
               "at": "$notice-at-3",
               "count": 1,
               "read": true
-            },
-            {
-              "id": "notice-4",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-4",
-              "count": 1,
-              "read": false
             }
           ]
         }
@@ -441,16 +428,16 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
+              "id": "notice-4",
               "kind": "error",
               "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
+              "at": "$notice-at-4",
+              "count": 2,
               "read": true
             },
             {
@@ -476,19 +463,6 @@
               },
               "actions": [],
               "at": "$notice-at-3",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-4",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-4",
               "count": 1,
               "read": true
             }
@@ -508,30 +482,30 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
+              "id": "notice-4",
               "kind": "error",
               "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
+              "at": "$notice-at-4",
+              "count": 2,
               "read": true
             },
             {
-              "id": "notice-2",
+              "id": "notice-5",
               "kind": "error",
               "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-2",
-              "count": 1,
-              "read": true
+              "at": "$notice-at-5",
+              "count": 2,
+              "read": false
             },
             {
               "id": "notice-3",
@@ -545,32 +519,6 @@
               "at": "$notice-at-3",
               "count": 1,
               "read": true
-            },
-            {
-              "id": "notice-4",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-4",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-5",
-              "kind": "error",
-              "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"label\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-5",
-              "count": 1,
-              "read": false
             }
           ]
         }
@@ -614,45 +562,6 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-2",
-              "kind": "error",
-              "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-2",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-3",
-              "kind": "error",
-              "title": "plugin probe status probe.chips",
-              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-3",
-              "count": 1,
-              "read": true
-            },
-            {
               "id": "notice-4",
               "kind": "error",
               "title": "plugin probe status probe.rows",
@@ -662,7 +571,7 @@
               },
               "actions": [],
               "at": "$notice-at-4",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -675,6 +584,19 @@
               },
               "actions": [],
               "at": "$notice-at-5",
+              "count": 2,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips",
+              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
               "count": 1,
               "read": true
             }
@@ -694,45 +616,6 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-2",
-              "kind": "error",
-              "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-2",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-3",
-              "kind": "error",
-              "title": "plugin probe status probe.chips",
-              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-3",
-              "count": 1,
-              "read": true
-            },
-            {
               "id": "notice-4",
               "kind": "error",
               "title": "plugin probe status probe.rows",
@@ -742,7 +625,7 @@
               },
               "actions": [],
               "at": "$notice-at-4",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -755,7 +638,7 @@
               },
               "actions": [],
               "at": "$notice-at-5",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -768,7 +651,7 @@
               },
               "actions": [],
               "at": "$notice-at-6",
-              "count": 1,
+              "count": 2,
               "read": false
             }
           ]
@@ -813,45 +696,6 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-2",
-              "kind": "error",
-              "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-2",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-3",
-              "kind": "error",
-              "title": "plugin probe status probe.chips",
-              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-3",
-              "count": 1,
-              "read": true
-            },
-            {
               "id": "notice-4",
               "kind": "error",
               "title": "plugin probe status probe.rows",
@@ -861,7 +705,7 @@
               },
               "actions": [],
               "at": "$notice-at-4",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -874,7 +718,7 @@
               },
               "actions": [],
               "at": "$notice-at-5",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -887,7 +731,7 @@
               },
               "actions": [],
               "at": "$notice-at-6",
-              "count": 1,
+              "count": 2,
               "read": true
             }
           ]
@@ -906,56 +750,17 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
+              "id": "notice-7",
               "kind": "error",
               "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-2",
-              "kind": "error",
-              "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-2",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-3",
-              "kind": "error",
-              "title": "plugin probe status probe.chips",
-              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-3",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-4",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-4",
-              "count": 1,
-              "read": true
+              "at": "$notice-at-7",
+              "count": 3,
+              "read": false
             },
             {
               "id": "notice-5",
@@ -967,7 +772,7 @@
               },
               "actions": [],
               "at": "$notice-at-5",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -980,21 +785,8 @@
               },
               "actions": [],
               "at": "$notice-at-6",
-              "count": 1,
+              "count": 2,
               "read": true
-            },
-            {
-              "id": "notice-7",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-7",
-              "count": 1,
-              "read": false
             }
           ]
         }
@@ -1038,55 +830,16 @@
           "kind": "noticesPut",
           "notices": [
             {
-              "id": "notice-1",
+              "id": "notice-7",
               "kind": "error",
               "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-2",
-              "kind": "error",
-              "title": "plugin probe status probe.badges",
-              "text": "the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{\"tone\":\"red\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-2",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-3",
-              "kind": "error",
-              "title": "plugin probe status probe.chips",
-              "text": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-3",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-4",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-4",
-              "count": 1,
+              "at": "$notice-at-7",
+              "count": 3,
               "read": true
             },
             {
@@ -1099,7 +852,7 @@
               },
               "actions": [],
               "at": "$notice-at-5",
-              "count": 1,
+              "count": 2,
               "read": true
             },
             {
@@ -1112,20 +865,7 @@
               },
               "actions": [],
               "at": "$notice-at-6",
-              "count": 1,
-              "read": true
-            },
-            {
-              "id": "notice-7",
-              "kind": "error",
-              "title": "plugin probe status probe.rows",
-              "text": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-7",
-              "count": 1,
+              "count": 2,
               "read": true
             }
           ]
@@ -1168,42 +908,42 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "60335ea2-44dd-4a70-8341-87dd2bf9f27e",
+      "example": "197533b9-2afa-4076-9818-442a57634236",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-09T04:50:07.811+09:00",
+      "example": "2026-12-09T15:22:46.069+09:00",
       "source": "page"
     },
     "notice-at-2": {
       "type": "string",
-      "example": "2026-12-09T04:50:07.874+09:00",
+      "example": "2026-12-09T15:22:46.103+09:00",
       "source": "page"
     },
     "notice-at-3": {
       "type": "string",
-      "example": "2026-12-09T04:50:07.920+09:00",
+      "example": "2026-12-09T15:22:46.119+09:00",
       "source": "page"
     },
     "notice-at-4": {
       "type": "string",
-      "example": "2026-12-09T04:50:07.940+09:00",
+      "example": "2026-12-09T15:22:46.133+09:00",
       "source": "page"
     },
     "notice-at-5": {
       "type": "string",
-      "example": "2026-12-09T04:50:07.972+09:00",
+      "example": "2026-12-09T15:22:46.151+09:00",
       "source": "page"
     },
     "notice-at-6": {
       "type": "string",
-      "example": "2026-12-09T04:50:08.012+09:00",
+      "example": "2026-12-09T15:22:46.165+09:00",
       "source": "page"
     },
     "notice-at-7": {
       "type": "string",
-      "example": "2026-12-09T04:50:08.061+09:00",
+      "example": "2026-12-09T15:22:46.197+09:00",
       "source": "page"
     },
     "notices-bytes": {

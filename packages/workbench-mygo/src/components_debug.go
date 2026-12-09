@@ -9,9 +9,6 @@ import (
 // The components of the debug view (F1290-15): each one draws one object of the view, and the page functions of debug_screen.go
 // compose them. A page draws no element of its own, so every visible object of the view is an instance of a component.
 
-// debugWithout is the choice of a comparison with no state file.
-const debugWithout = "비교 안 함"
-
 // drawDebugScrim draws the full-window scrim of the view, which owns the modal focus scope, and returns it.
 func (s *Shell) drawDebugScrim(c *ui.Context, st DebugStyle, children func()) ui.Element {
 	return s.binder.Watched(ui.Box(s.binder.Name(c, "core.debug.scrim", ""))).Absolute().Left(0).Top(0).Right(0).Bottom(0).Column().AlignItems(ui.Center).Padding(st.Top, 0, 0, 0).Background(st.Scrim).KeepAll().Modal().Role(ui.RoleGroup).Label(debugName).Children(children)
@@ -28,11 +25,6 @@ func (s *Shell) drawDebugCard(c *ui.Context, st DebugStyle, view DebugView, chil
 func (s *Shell) drawDebugHead(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Height(st.HeadH).Shrink(0).Padding(0, st.HeadPadEnd, 0, st.HeadPadStart).Gap(st.HeadGap).AlignItems(ui.Center).
 		BorderWidth(0, 0, st.Border, 0).BorderColor(st.Edge).Cursor(ui.CursorGrab).Children(children)
-}
-
-// drawDebugTitle draws the title of the card.
-func (s *Shell) drawDebugTitle(c *ui.Context, st DebugStyle) {
-	ui.Text(c, debugName).Grow(1).FontSize(st.TextControl).TextColor(st.Fg)
 }
 
 // drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
@@ -58,27 +50,22 @@ func (s *Shell) debugCaption(c *ui.Context, text string) {
 
 // generated:end debugCaption
 
-// drawDebugButton draws a button of the view, the .ui-button of packages/workbench/app.css.
-func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label string, params any) ui.Element {
-	button := s.binder.Press(c, name, command, item, params)
-	edge := st.Edge
-	if button.Hovered() {
-		edge = st.Rail
+// drawDebugButton draws a button of the view, the workbench button that the shell draws through st.Button; accessible names the button
+// in place of its label when it is not empty. A width that is not zero is the width of a cell that keeps its size in its row, which the
+// button fills.
+func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label, accessible string, params any, disabled bool, width float32) {
+	if width == 0 {
+		st.Button(c, name, command, label, item, "", accessible, params, disabled, false)
+		return
 	}
-	button.Padding(st.FieldPadY, st.Space3).Border(st.Border, edge).Radius(st.ButtonRadius).Background(st.Background).Center().Label(label).Children(func() {
-		ui.Text(c, label).FontSize(st.TextControl).TextColor(st.Fg)
+	ui.Box(c).Width(width).Shrink(0).Children(func() {
+		st.Button(c, name, command, label, item, "", accessible, params, disabled, true)
 	})
-	return button
 }
 
 // drawDebugBar draws the head of a shown file, the .dbg-card__bar of packages/workbench/app.css: it stays at the top of the pane.
 func (s *Shell) drawDebugBar(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Sticky().Top(0).Gap(st.BarGap).AlignItems(ui.Center).MinHeight(st.RowH).Padding(st.Space1, 0).Margin(0, 0, st.Space3, 0).Background(st.Card).Children(children)
-}
-
-// drawDebugPath draws the name in a bar, the .dbg-card__path of packages/workbench/app.css.
-func (s *Shell) drawDebugPath(c *ui.Context, st DebugStyle, text string) {
-	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").FontSize(st.TextControl).TextColor(st.Fg)
 }
 
 // generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
@@ -94,6 +81,26 @@ func (s *Shell) debugNote(c *ui.Context, name, text string) {
 }
 
 // generated:end debugNote
+
+// generated:begin debugPath by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugPath draws the one-line name of a file in a file row or in the bar of a shown file or state file, cut with an ellipsis where its row
+// ends, showing text in the color fg. It is no element.
+func (s *Shell) debugPath(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+}
+
+// generated:end debugPath
+
+// generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugTitle draws the title in the head of the debug card, cut with an ellipsis before the close button, showing text in the color fg. It
+// is no element.
+func (s *Shell) debugTitle(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+}
+
+// generated:end debugTitle
 
 // drawDebugActionRow draws the row of the actions of the list.
 func (s *Shell) drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {
@@ -111,7 +118,7 @@ func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *Debug
 // drawDebugFileRow draws a file of the list with its name, its size and modification time, and its actions.
 func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, hasState bool) {
 	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
-		s.drawDebugPath(c, st, file.Path)
+		s.debugPath(c, file.Path)
 		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
 		s.drawDebugFileActions(c, st, file.Path, hasState)
 	})
@@ -122,12 +129,12 @@ func (s *Shell) drawDebugFileActions(c *ui.Context, st DebugStyle, path string, 
 	params := map[string]any{"path": path}
 	ui.Row(c).Gap(st.Space2).Shrink(0).Children(func() {
 		if hasState {
-			s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", path, "상태", params).Width(st.ActW)
+			s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", path, "상태", "", params, false, st.ActW)
 		} else {
 			s.drawDebugSpacer(c, st)
 		}
-		s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", path, "보기", params).Width(st.ActW)
-		s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", path, "저장", params).Width(st.ActW)
+		s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", path, "보기", "", params, false, st.ActW)
+		s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", path, "저장", "", params, false, st.ActW)
 	})
 }
 
@@ -156,18 +163,9 @@ func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
 }
 
-// drawDebugCompare draws the choice of the state file that the shown state file is compared with.
-func (s *Shell) drawDebugCompare(c *ui.Context, st DebugStyle, with *string, files []string) {
-	ui.Box(c).AlignSelf(ui.Start).Margin(0, 0, st.Space3, 0).Role(ui.RoleGroup).Label("비교할 상태 파일").Children(func() {
-		run := s.binder.Control(c, "core.debug.state.with", "core.debug.state.compare", "")
-		if st.Plain.drawSelect(c, s.binder, "core.debug.state.with", "비교할 상태 파일", with, append([]string{debugWithout}, files...)) {
-			chosen := *with
-			if chosen == debugWithout {
-				chosen = ""
-			}
-			run(map[string]any{"with": chosen})
-		}
-	})
+// drawDebugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
+func (s *Shell) drawDebugChoiceRow(c *ui.Context, st DebugStyle, children func()) {
+	ui.Row(c).FillWidth().Margin(0, 0, st.Space3, 0).Children(children)
 }
 
 // drawDebugGroup draws a labelled group column of the view.
@@ -178,7 +176,7 @@ func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {
 // drawDebugSaveRow draws the save action of the selected timeline rows with its warning.
 func (s *Shell) drawDebugSaveRow(c *ui.Context, st DebugStyle) {
 	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Children(func() {
-		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", nil)
+		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", "", nil, false, 0)
 		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
 	})
 }
@@ -191,8 +189,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 			mark, label = "●", "행 선택 해제"
 		}
 		item := strconv.Itoa(index)
-		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, map[string]any{"row": index, "selected": !row.Selected}).Label(label)
-		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", map[string]any{"row": index}).Label("행 주변 보기")
+		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, label, map[string]any{"row": index, "selected": !row.Selected}, false, 0)
+		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", "행 주변 보기", map[string]any{"row": index}, false, 0)
 		s.drawDebugRowText(s.binder.Name(c, "core.debug.timeline.row", item), st, row)
 	})
 }
@@ -211,16 +209,6 @@ func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
 // drawDebugFilterRow draws the wrapping row of the filter controls of the timeline.
 func (s *Shell) drawDebugFilterRow(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Gap(st.Space2).Wrap().Margin(0, 0, st.Space3, 0).Children(children)
-}
-
-// drawDebugFilterSelect draws a select of a filter member of the timeline.
-func (s *Shell) drawDebugFilterSelect(c *ui.Context, st DebugStyle, member, name, label, value string, options []string) {
-	ui.Box(c).Role(ui.RoleGroup).Label(label).Children(func() {
-		run := s.binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-		if st.Plain.drawSelect(c, s.binder, "core.debug.timeline."+name, label, &value, options) {
-			run(map[string]any{member: value})
-		}
-	})
 }
 
 // drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
@@ -248,7 +236,7 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 }
 
 // DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
-// packages/workbench/app.css name, and the drawing of the close switch.
+// packages/workbench/app.css name, the drawing of the close switch and of a workbench button (the cardButton of the shell).
 type DebugStyle struct {
 	Card, Background, Edge, Rail, Fg, Muted, Scrim               ui.Color
 	Border, Radius, ButtonRadius, Top                            float32
@@ -260,4 +248,5 @@ type DebugStyle struct {
 	LineHeight, TextControl, TextSmall                           float32
 	Plain                                                        PlainControls
 	Close                                                        func(c *ui.Context, button ui.Element, title string)
+	Button                                                       func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element
 }

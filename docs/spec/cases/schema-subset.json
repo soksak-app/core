@@ -166,6 +166,53 @@
         "a": "x"
       },
       "matches": true
+    },
+    {
+      "id": "minimum-takes-the-bound",
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "value": 1,
+      "matches": true
+    },
+    {
+      "id": "maximum-takes-the-bound",
+      "schema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "value": 50,
+      "matches": true
+    },
+    {
+      "id": "minimum-refuses-a-number-below",
+      "schema": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "value": 0,
+      "matches": false
+    },
+    {
+      "id": "maximum-refuses-a-number-above",
+      "schema": {
+        "type": "number",
+        "maximum": 0.5
+      },
+      "value": 0.75,
+      "matches": false
+    },
+    {
+      "id": "range-leaves-another-kind",
+      "schema": {
+        "minimum": 1,
+        "maximum": 2
+      },
+      "value": "many",
+      "matches": true
     }
   ]
 }

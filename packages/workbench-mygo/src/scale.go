@@ -20,7 +20,9 @@ type ScaleRules struct {
 		Round float64        `json:"round"`
 		Steps map[string]int `json:"steps"`
 	} `json:"text"`
-	Line   float64            `json:"line"`
+	Line float64 `json:"line"`
+	// Loose is the ratio of the loose line line-loose-<text>, which is rounded to the whole pixel, a half up, as every length of the layout is.
+	Loose  float64            `json:"loose"`
 	Mix    []float64          `json:"mix"`
 	Alpha  []float64          `json:"alpha"`
 	Weight map[string]float64 `json:"weight"`
@@ -64,7 +66,7 @@ func roundTo(value, step float64, round func(float64) float64) float64 {
 }
 
 // Steps are the steps of the scale at the text size and the radius in points, by the names of scaleOf: u-k, r-k, size-<text>,
-// line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and bp-<role>.
+// line-<text>, line-loose-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and bp-<role>.
 func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	steps := map[string]float64{}
 	for _, k := range r.Space {
@@ -77,6 +79,7 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 		text := roundTo(size*math.Pow(r.Text.Ratio, float64(n)), r.Text.Round, math.Round)
 		steps["size-"+name] = text
 		steps["line-"+name] = roundTo(text*r.Line, r.Unit, math.Ceil)
+		steps["line-loose-"+name] = math.Round(text * r.Loose)
 	}
 	for at, value := range r.Mix {
 		steps[fmt.Sprintf("mix-%d", at+1)] = value
@@ -138,4 +141,9 @@ func (s *Shell) stepBox(name string) [4]float32 {
 // weight returns the step name of the scale as a font weight.
 func (s *Shell) weight(name string) int {
 	return int(s.step(name))
+}
+
+// whole rounds a length of the layout to the nearest whole point, a half up, as an icon box of the scale is (iconBoxOf of scale.js).
+func whole(length float32) float32 {
+	return float32(math.Round(float64(length)))
 }

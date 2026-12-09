@@ -49,7 +49,10 @@ test("a state file is shown as a tree and two state files are compared", async (
     const select = document.querySelector('[data-expose="core.debug.state.with"]');
     assert.equal(select.dataset.command, "core.debug.state.compare");
     assert.equal(select.dataset.value, "with");
-    assert.deepEqual([...select.options].map((option) => option.value), ["", "logs/state-2.json"]);
+    // The options are the list of the select, which its box opens and closes.
+    select.click();
+    assert.deepEqual([...document.querySelectorAll('[data-expose="core.debug.option"]')].map((option) => option.textContent), ["비교 안 함", "logs/state-2.json"]);
+    select.click();
     await ui.compareDebugState("");
     assert.equal(ui.debugState().state.with, null);
     assert.deepEqual(diffText(), []);

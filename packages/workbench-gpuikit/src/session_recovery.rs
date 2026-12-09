@@ -90,7 +90,10 @@ impl Model {
                         .any(|loaded| loaded.id == of && loaded.service.is_some())
                 }
                 // An overlay that a tab of a layout stores returns with its tab.
-                SurfaceKind::Overlay | SurfaceKind::Tab => surfaces.contains(&owner),
+                // A dialog is not stored, so no layout holds it.
+                SurfaceKind::Overlay | SurfaceKind::Tab | SurfaceKind::Dialog => {
+                    surfaces.contains(&owner)
+                }
             };
             let reason = match (declares, owned) {
                 (false, _) => "plugin-absent",

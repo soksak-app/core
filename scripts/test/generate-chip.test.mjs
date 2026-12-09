@@ -138,7 +138,7 @@ test("the page draws the icon of a child into the button before its label and th
 
 test("mygo draws the icon of a child in the color of the button and the height and the edge on the pressed element", () => {
   const drawn = writerOf("mygo")(read(chip()));
-  assert.ok(drawn.includes("func (s *Shell) sampleChip(c *ui.Context, name, command, label, icon string, params any, active bool) {\n"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleChip(c *ui.Context, name, command, label, icon string, params any, active bool) ui.Element {\n"), drawn);
   assert.ok(drawn.includes('\tbutton.Height(s.frameLength(s.step("line-base") + 2*s.step("u-1")))\n'), drawn);
   assert.ok(drawn.includes("\tbutton.Border(s.palette.BorderWidth, edge)\n"), drawn);
   assert.ok(drawn.includes('\t\tui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)\n'), drawn);
@@ -180,16 +180,16 @@ test("a button of an icon takes a square icon box and a chrome metric radius, an
 test("the writers draw the square icon box from the steps and the chrome radius from its metric", () => {
   const component = read(close());
   const rules = writerOf("page", 1)(component);
-  assert.ok(rules.includes("width:calc(var(--size-control) + var(--u-2) + var(--u-2));height:calc(var(--size-control) + var(--u-2) + var(--u-2))"), rules);
+  assert.ok(rules.includes("width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px)"), rules);
   assert.ok(rules.includes("border-radius:var(--set-r-in)"), rules);
   assert.ok(rules.includes("button.sample-close:hover{color:var(--fg);background:var(--line2)}"), rules);
   const drawn = writerOf("mygo")(component);
-  const side = 's.frameLength(s.step("size-control")+2*s.step("u-2"))';
+  const side = 's.frameLength(whole(s.step("size-control")+2*s.step("u-2")))';
   assert.ok(drawn.includes(`\tbutton.Size(${side}, ${side}).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))\n`), drawn);
   assert.ok(drawn.includes("\ts.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))\n"), drawn);
   const rust = writerOf("gpuikit")(component);
-  assert.ok(rust.includes('            .w(self.look.step("size-control") + self.look.step("u-2") * 2.)\n'), rust);
-  assert.ok(rust.includes('            .h(self.look.step("size-control") + self.look.step("u-2") * 2.)\n'), rust);
+  assert.ok(rust.includes('            .w((self.look.step("size-control") + self.look.step("u-2") * 2.).round())\n'), rust);
+  assert.ok(rust.includes('            .h((self.look.step("size-control") + self.look.step("u-2") * 2.).round())\n'), rust);
   assert.ok(rust.includes('            .rounded(self.look.length("set-r-in"))\n'), rust);
 });
 

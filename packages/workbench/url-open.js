@@ -2,6 +2,7 @@
 // both rules for the main page, the mygo workbench and sok in Go and in Rust. This module reads no document and no other module.
 
 const SIDES = ["right", "left", "bottom", "top"];
+// The longest address in characters, Unicode scalar values (docs/spec/text-limits.md#unit).
 const MAX_URL = 8192;
 
 /**
@@ -10,7 +11,7 @@ const MAX_URL = 8192;
  */
 export function urlRefusal(url) {
   const refused = `${url} is not an http or https address`;
-  if (typeof url !== "string" || url.length > MAX_URL || /[\s\u0000-\u001f\u007f]/.test(url)) return refused;
+  if (typeof url !== "string" || [...url].length > MAX_URL || /[\s\u0000-\u001f\u007f]/.test(url)) return refused;
   const scheme = /^https?:\/\//i.exec(url);
   if (scheme === null) return refused;
   // The host is the text after the scheme up to the first /, ? or #, and it is not empty.

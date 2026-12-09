@@ -423,6 +423,18 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		}
 		return nil
 	}
+	if node.Kind == "Each" {
+		// Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
+		elements, _ := s.value(node.Props["items"], row, at+"/props/items", path).([]any)
+		if node.Item == nil {
+			return nil
+		}
+		var drawn []SpecDrawn
+		for i, element := range elements {
+			drawn = append(drawn, s.resolve(*node.Item, element, item, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
+		}
+		return drawn
+	}
 	*nodes++
 	drawn := SpecDrawn{Kind: node.Kind, Path: path, Props: map[string]any{}, Expose: node.Expose, Item: item, Inert: s.state.Inert}
 	for name, value := range node.Props {
@@ -1090,7 +1102,12 @@ func specChoices(n SpecDrawn, prop string) []RadioChoice {
 	for _, option := range options {
 		if object, ok := option.(map[string]any); ok {
 			value, _ := specWord(object["value"])
-			text, _ := specWord(object["text"])
+			// A Select names the text of an option its label (docs/spec/spec-renderer.md#generic-kinds).
+			shown, held := object["text"]
+			if !held {
+				shown = object["label"]
+			}
+			text, _ := specWord(shown)
 			icon, _ := specWord(object["icon"])
 			hint, _ := specWord(object["hint"])
 			choices = append(choices, RadioChoice{Value: value, Text: text, Icon: icon, Hint: hint})
@@ -1119,6 +1136,15 @@ func specFraction(n SpecDrawn, prop string) *float64 {
 		return nil
 	}
 	return &fraction
+}
+
+// specCount is the whole number prop of n, 0 while the prop is missing or no whole number of 0 or more.
+func specCount(n SpecDrawn, prop string) int {
+	count, ok := specNumber(n.Props[prop])
+	if !ok || count < 0 || count != float64(int(count)) {
+		return 0
+	}
+	return int(count)
 }
 
 // specLength is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.

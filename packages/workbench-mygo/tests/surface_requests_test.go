@@ -829,3 +829,53 @@ func TestAForwardNamesTheRequestThatItServes(t *testing.T) {
 		t.Fatalf("the forwards are %q, want %q", origins, want)
 	}
 }
+
+// A status that a service registers with served is held on the spec surface, also when the host announces it again, a watch of the
+// spec surface is forwarded to the service with served and takes the values of the service for that surface, and the close of the
+// service ends it; served from a surface that is not a service or of another kind is refused.
+// contract: service.records-spec-statuses-with-the-service
+func TestAStatusThatAServiceRegistersOnASpecSurfaceIsHeldOnThatSurface(t *testing.T) {
+	f := newSurfaceRequests(t)
+	const service = "service/main/textprobe"
+	f.plugins[service] = "textprobe"
+	f.kinds[service] = "service"
+	registration := workbench.SurfaceRegistered{Surface: service, Kind: "status", Name: "textprobe.screen", Served: "tab-a"}
+	for range 2 {
+		if err := f.registry.Registered(registration); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if entries := f.registry.EntriesOf("tab-a"); !reflect.DeepEqual(entries, []string{"status textprobe.screen"}) {
+		t.Fatalf("the spec surface holds %v", entries)
+	}
+	if entries := f.registry.EntriesOf(service); len(entries) != 0 {
+		t.Fatalf("the service holds %v", entries)
+	}
+	f.reply = func(request map[string]any) (any, error) {
+		if request["method"] == "status.watch" {
+			f.deliver("tab-a", "textprobe.screen", `"first"`, 1)
+		}
+		return map[string]any{}, nil
+	}
+	f.ask("status.watch", `{"name": "textprobe.screen", "surface": "tab-a"}`)
+	if got := f.last(); got["surface"] != service || got["served"] != "tab-a" {
+		t.Fatalf("the watch of the spec surface was forwarded as %v", got)
+	}
+	if got := <-f.changes; got != `{"name":"textprobe.screen","surface":"tab-a","value":"first"}` {
+		t.Fatalf("the change is %s", got)
+	}
+	if err := f.registry.Registered(workbench.SurfaceRegistered{Surface: service, Closed: true}); err != nil {
+		t.Fatal(err)
+	}
+	if entries := f.registry.EntriesOf("tab-a"); len(entries) != 0 {
+		t.Fatalf("the spec surface holds %v after the close of the service", entries)
+	}
+	for _, refused := range []workbench.SurfaceRegistered{
+		{Surface: "tab-b", Kind: "status", Name: "textprobe.screen", Served: "tab-a"},
+		{Surface: service, Kind: "command", Name: "textprobe.input", Served: "tab-a"},
+	} {
+		if err := f.registry.Registered(refused); err == nil || err.Error() != "only a service registers a status on a served surface" {
+			t.Fatalf("%v gave %v", refused, err)
+		}
+	}
+}

@@ -62,13 +62,12 @@ func TestEachDeclaredIconNamesItsElementsItsBoxAndItsShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]struct{ box, shape string }{
-		"panel-left":            {"0 0 24 24", "stroke"},
-		"settings":              {"0 0 24 24", "stroke"},
-		"settings-look":         {"0 0 16 16", "stroke"},
-		"activity-running":      {"0 0 16 16", "stroke"},
-		"card-more":             {"0 0 16 16", "fill"},
-		"control-select-arrows": {"0 0 7.5 10", "stroke"},
-		"brand-logo":            {"0 0 323 80", "image"},
+		"panel-left":       {"0 0 24 24", "stroke"},
+		"settings":         {"0 0 24 24", "stroke"},
+		"settings-look":    {"0 0 16 16", "stroke"},
+		"activity-running": {"0 0 16 16", "stroke"},
+		"card-more":        {"0 0 16 16", "fill"},
+		"brand-logo":       {"0 0 323 80", "image"},
 	} {
 		icon := declared.Icons[name]
 		if icon.Box != want.box || icon.Shape != want.shape || !strings.HasPrefix(icon.SVG, "<") {

@@ -253,11 +253,6 @@ export const DESIGN_ICONS = Object.freeze({
     "box": "0 0 16 16",
     "shape": "stroke"
   },
-  "control-select-arrows": {
-    "svg": "<path d=\"M.75 3.75l3-3 3 3M.75 6.25l3 3 3-3\"/>",
-    "box": "0 0 7.5 10",
-    "shape": "stroke"
-  },
   "card-add": {
     "svg": "<path d=\"M8 3v10M3 8h10\"/>",
     "box": "0 0 16 16",
@@ -501,6 +496,5 @@ export const ICON_STROKES = Object.freeze({
   "icon": "1.3",
   "activity": "1.6",
   "home": "1.6",
-  "design": "1.6",
-  "select": "1.1"
+  "design": "1.6"
 });

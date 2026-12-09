@@ -1229,6 +1229,44 @@ fn the_tab_key_stops_at_the_button_of_an_empty_card() {
     }
 }
 
+/// The button of an empty card takes the keyboard focus as a button of the page does: `core.focus.set` focuses it and `core.focus`
+/// reports it, and the Tab key that stops at it makes `core.focus` report it too
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focus_command_focuses_the_button_of_an_empty_card() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(beside_empty(0.5, 0.5)), 1200.);
+    let reported = json!({"name": "core.card.empty-add", "index": 0, "surface": null});
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.focus.set",
+            json!({"name": "core.card.empty-add"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(status(&shell, cx, "core.focus"), reported);
+    assert_eq!(
+        focused_button(cx).map(|(label, _)| label),
+        Some("탭 추가".to_string()),
+        "the focused element is the button of the empty card"
+    );
+    // The Tab order leaves the button and comes back to it, and core.focus reports it again.
+    let button = bounds_of(&binder, "core.card.empty-add")[0];
+    cx.update(|window, cx| window.focus_next(cx));
+    redraw(cx);
+    assert_ne!(status(&shell, cx, "core.focus"), reported);
+    (0..60)
+        .find_map(|_| {
+            cx.update(|window, cx| window.focus_next(cx));
+            redraw(cx);
+            focused_button(cx).filter(|(label, bounds)| label == "탭 추가" && *bounds == button)
+        })
+        .expect("the Tab order stops at the button of the empty card");
+    assert_eq!(status(&shell, cx, "core.focus"), reported);
+}
+
 /// The button of a fullscreen empty card is disabled and shows the reason of the layout tools as its tooltip, as the add tool of
 /// its head does; the command refuses the fullscreen layout ([empty card](../../../docs/spec/example-model.md#empty-card)).
 #[test]

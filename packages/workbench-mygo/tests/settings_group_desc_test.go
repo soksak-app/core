@@ -6,16 +6,16 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// The description of a section is at most set-grp-d-w wide and wraps within it, the max-width of .set-group__desc in
-// packages/workbench/settings.css (docs/spec/settings.md#controls). The test declares a width below the length of a description of
-// the page look, so the bound shows on a description of the shipped pages.
+// The description of a section is at most the reading width w-reading (600) wide and wraps within it, the max-width of
+// .set-group__desc in packages/workbench/settings.css (docs/spec/settings.md#controls). The test declares a help text size at which a
+// description of the page look is wider than that width, so the bound shows on a description of the shipped pages.
 func TestTheDescriptionOfASectionIsAtMostTheDescriptionWidth(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	const width = 120
-	f := startedShellOf(t, acme(), declared.WithChrome("set-grp-d-w", "120px"))
+	const width = 600
+	f := startedShellOf(t, acme(), declared.WithChrome("set-text-help", "40px"))
 	f.tester.SetSize(1600, 1200)
 	f.settle()
 	f.click("core.chrome.settings", "")
@@ -26,6 +26,6 @@ func TestTheDescriptionOfASectionIsAtMostTheDescriptionWidth(t *testing.T) {
 		t.Fatalf("the page 모양 shows no description of the section 테마; the texts are %q", f.tester.Texts())
 	}
 	if node.Bounds.W > width+.01 {
-		t.Fatalf("the section description is %v wide, want at most the declared set-grp-d-w %v", node.Bounds.W, width)
+		t.Fatalf("the section description is %v wide, want at most the reading width %v", node.Bounds.W, width)
 	}
 }

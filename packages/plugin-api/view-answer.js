@@ -171,10 +171,11 @@ export const PLUGIN_HOST_CALLS = new Set(["exposureReply"]);
 export const REGION_EVENTS = new Set(["document-stream", "document-state", "document-message", "image-event"]);
 
 // The native events that plugin code may subscribe to through its native handle (docs/spec/native-surfaces.md#view-surfaces, docs/spec/exposure.md#relay).
-// The four region events, document-capture, the event that settles a region capture of the calling surface, and exposure-request, the
-// declared route of view exposure: the forwarded exposure request reaches the view through this subscription. Every other event name
-// is refused.
-export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request"]);
+// The four region events, document-capture, the event that settles a region capture of the calling surface, exposure-request, the
+// declared route of view exposure: the forwarded exposure request reaches the view through this subscription, and group-choice, the
+// choice that the person pressed in the header of a group that the tab of the view owns (docs/spec/groups.md#owned-groups). Every other
+// event name is refused.
+export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request", "group-choice"]);
 
 /**
  * The plugin-facing native handle of a surface: the host calls and the native events that plugin code reaches through runtime.native.
@@ -291,6 +292,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         if (typeof payload.name !== "string" || payload.name === "" || !("value" in payload)
           || !Number.isSafeInteger(payload.version) || payload.version < 1) {
           throw new TypeError(`view call ${fields.name} requires a non-empty name, a value and a positive integer version`);
+        }
+        // A service sends the value of a status of a spec surface of its plugin with that surface
+        // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        if (Object.hasOwn(payload, "surface") && !(isServiceSurface(surface) && typeof payload.surface === "string" && payload.surface !== ""
+          && typeof specTab === "function" && specTab(payload.surface))) {
+          throw new Error(`view call ${fields.name} status ${payload.name} surface ${payload.surface} is not a spec surface of ${plugin}`);
         }
         return runtime.exposure.changed(payload);
       }

@@ -4,8 +4,37 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2070: `maxLength`가 있는 settings의 Text 칸은 page처럼 mygo와 gpuikit에서도 그 수의 글자, 곧 Unicode scalar 값까지만 담는다. 더 긴 입력이나 붙여넣은 글은 처음 글자들을 남기고, 입력기가 조합하는 글은 조합이 끝날 때 자른다.
+- F2068: gpuikit workbench가 `core.url.open`을 제공한다. `sok open`과 view의 link가 web 주소를 window의 web plugin에서 target이 고르는 modal이나 tab으로 열고, page와 mygo의 주소와 target 규칙, 거절을 따른다. surface가 연 modal은 page와 mygo처럼 그 surface를 opener로 적는다.
+- F2063: status `core.debug`의 보이는 파일 `length`는 page, mygo, gpuikit에서 UTF-16 단위 대신 글의 글자, 곧 Unicode scalar 값을 센다.
+- F2063: 설정과 view component kit의 Text field는 `maxLength`를 maxlength 속성의 UTF-16 수 대신 글자, 곧 Unicode scalar 값으로 지키고, 입력기가 조합하는 글은 조합이 끝난 뒤에만 잘라 한글 음절이 깨지지 않는다.
+- F2063: page는 `core.url.open`의 주소를, Go host는 `runtime.links.open`으로 여는 URL을 글자, 곧 Unicode scalar 값으로 세므로, 기본 평면 밖의 글자 8192자의 주소를 다른 host처럼 받는다.
+- F2063: Text 설정 값은 page, `@soksak/plugin-api`, gpuikit에서 `maxLength`에 대해 글자, 곧 Unicode scalar 값으로 센다. UTF-16 단위로 세던 mygo와 gpuikit도 2048자까지의 address와 Folder 값을 받는다. 두 workbench는 address와 Folder 값의 규칙을 sok에서 가져오므로, gpuikit도 Windows 경로를 Folder 값으로 받는다.
+- F2063: Manifest reader인 `@soksak/plugin-api`와 Go, Rust의 sok가 plugin 설명, surface menu 제목, 설정 선언의 label, 설명, 경고, Folder, address, Text의 기본값, sidebar set 제목을 UTF-16 단위 대신 글자, 곧 Unicode scalar 값으로 센다. 전에는 기본 평면 밖의 글자로 된 글이 한도의 절반에서 막혔다. `@soksak/plugin-api`도 sok처럼 1~40자의 label이 없거나 1~200자를 벗어난 설명을 가진 설정 section을 거절한다.
+- F2048: sidebar set의 title은 page, mygo, gpuikit에서 글자(Unicode scalar value)로 센다. 저장된 set의 검사가 UTF-16 unit으로 세서 기본 다국어 평면 밖 글자 40자의 title을 거절했다. `@soksak/plugin-api`는 그 한도를 `SET_TITLE_LIMIT`로 export한다.
+- F2048: `@soksak/plugin-api`는 알림 field의 한도 `NOTICE_TITLE_LIMIT`, `NOTICE_TEXT_LIMIT`, `NOTICE_LABEL_LIMIT`를 `NOTICE_KINDS`와 함께 export한다. page, mygo, gpuikit workbench는 각각 알림의 title과 text 한도를 한 번 정하고, tab 오류와 거절된 저장의 자르기에 그것을 쓴다.
 - F1987-7.01: title bar의 옆 스위치와 설정 버튼 사이의 가는 선을 page, mygo, gpuikit workbench가 새 part kind `rule`로 component spec에서 그려요. 길이, 간격, 색은 전과 같아요.
 - F1987-7.00: gpuikit workbench의 작업 화면 status bar도 page와 mygo처럼 끝에 설정의 key hint(macOS에서 `⌘, 설정`)를 보여요. project home status line의 `·`과 그 key hint는 모든 workbench에서 component spec의 status text이고, design의 bar 색으로 그려요.
+- F1987-7.54: 창에서 몫보다 높은 toast 더미가 page처럼 mygo와 gpuikit workbench에서도 가장 새 toast에서 시작하고, 스크롤해 벗어나지 않은 동안 그것을 보여요. gpuikit 덱은 page와 mygo처럼 앞 toast 뒤의 각 toast를 덱 배율로 작게 그려요.
+- F1987-7.53: page, mygo, gpuikit workbench에서 toast가 하나의 더미에 놓여요. 더미는 창 높이의 절반을 넘지 않고 더 높으면 스크롤되며, 카드 모양의 수는 toast 위에, 한 줄 모양의 수는 줄 안 닫기 control 앞에 있고, 한 줄 모양의 열린 목록은 나머지 toast를 줄 위에 카드 모양으로 보여요. 덱은 포인터나 키보드 포커스가 펼칠 때까지 앞 toast 뒤의 toast를 올려서 작게 그려요. gpuikit 덱도 이제 펼쳐지며, 작게 그리지는 않고 올리기만 해요. view는 chrome 값 `--toast-stack-share`를 받아요.
+- F1987-7.52: gpuikit workbench에서 닫기 control이나 action이 키보드 포커스를 가진 toast는 포인터 아래의 toast처럼 닫히지 않고 남아요. page와 mygo workbench도 그래요.
+- F1987-7.51: line 모양 toast의 닫기 control을 page, mygo, gpuikit workbench가 뒤집힌 보조 전경색으로 그려서, 뒤집힌 줄 위에서도 잘 보여요. 전에는 card 위 toast의 색을 써서 줄 위에서 흐릿했어요. 모든 테마에 새 token `fg2-inv`가 있고, view는 그것을 `--fg2-inv`로 받아요.
+- F1987-7.50: toast의 상자, body, action 줄, line 모양의 줄을 page, mygo, gpuikit workbench가 component spec으로 그려요. line 모양은 page가 그린 것처럼 모든 workbench에서 색을 뒤집은 한 줄이에요. 전에는 mygo와 gpuikit이 card toast처럼 그렸어요. card와 deck 모양의 toast는 mygo와 gpuikit에서도 page의 가장자리와 그림자를 가지고, page에서 title이 짧아도 닫기 control이 오른쪽 끝에 있어요.
+- F1987-6.34: toast의 남은 시간 bar와 head를 page, mygo, gpuikit workbench가 component spec에서 그려요. 스스로 닫히는 toast는 mygo와 gpuikit에서도 아래 가장자리에 얇은 bar를 보여 주고, timer가 시작하면 가득 차서 끝나면 비며, pointer가 toast를 붙잡은 동안 멈춰요. motion을 줄이면 어느 workbench도 bar를 그리지 않고, 진행 toast의 도는 mark는 gpuikit에서도 멈춰요. gpuikit은 이제 문제 toast 자동 닫기 설정의 지연 뒤에 경고와 오류 toast를 닫고 `core.toasts`에 남은 시간을 알려요.
+- F1987-6.33: toast의 mark, title, text, action, 닫기 control을 page, mygo, gpuikit workbench가 component spec에서 그려요. mygo와 gpuikit도 이제 title 앞에 종류의 icon을 보여 주고, 진행 알림이면 motion을 줄이지 않은 동안 돌아요. title은 종류의 색 대신 toast의 색을 받아요. text는 모든 workbench에서 small 크기의 `fg2`예요. action은 frame 있는 button을 그리던 mygo에서도 small `focus` text button이에요. 닫기 control은 `notice-icon-box` 정사각 안의 design ghost 닫기 button으로, `fg2`이고 hover 동안 옅은 fill 위의 `fg`예요.
+- F1987-6.26: stack이 보이지 않는 toast의 개수를 page, mygo, gpuikit workbench가 component spec에서 button `toastMore`로 그려요. caption 글에 옆 padding `toast-more-pad-x`인 pill로, `card` 위 `muted`이고 한 줄 모양에서는 오류 색 위 `bg`예요. page의 card 모양은 rule이 숨기던 `+<n>개 더` 줄을 이제 toast 위에 보여요. mygo는 기본 크기의 평범한 글 대신 pill을 그리고, gpuikit은 한 줄 모양의 개수를 `card` 위 오류 색 대신 오류 색 위 `bg`로 그려요. 세 host 모두 개수가 press part의 keyboard focus ring을 받아요.
+- F1987-7-1: 폴더나 저장된 레이아웃을 읽지 못한 프로젝트 행의 안내 `homeRowMissing`을 component spec `docs/spec/components/home.json`에서 page, mygo, gpuikit workbench로 생성한다. 이 항목의 이전 번호는 F1987-31이다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 workbench의 시작과 window를 `core.window.workbench`로 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.settings`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.screen`, `core.themes`, `core.projects`, `core.project`를 보고한다.
+- F2085: 소유 group의 머리줄은 choice 옆에 머리 버튼이 들어가지 않으면 머리 버튼을 도구 메뉴로 접으며, page, mygo, gpuikit에서 같은 너비에서 접는다.
+- F2076: group의 소유자 tab은 `core.group.choices`로 멤버 배치 방법을 group 머리줄에 내놓고, page, mygo, gpuikit는 그것을 이름 뒤의 Segmented로 그리며, 누르면 `core.group.choice`가 실행되어 아무것도 저장하지 않고 구독한 소유자 view에 `group-choice`를 보낸다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 각 plugin 범주의 불러온 plugin인 `core.plugin-categories`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app이 이제 view의 응답을 그 요청에 전달한다.
+- F1798-1-5: gpuikit workbench는 mygo처럼 element tree 위의 마지막 pointer sequence인 `core.pointer`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 card의 너비나 높이를 저장하는 `core.grid.size`를 실행한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
 - F1987-6.24: title bar 앞의 로고를 page, mygo, gpuikit workbench가 component spec에서 button `chromeBrand`로 그려요. 크기와 색은 전과 같아요. page에서는 pointer로만 누르던 image 대신 keyboard focus를 받는 button이 되었고, 세 host 모두 tooltip `soksak`을 보이며 keyboard focus를 받으면 control의 focus ring을 그려요.
 - F1987-6.11: title bar 종 모서리 위 읽지 않은 개수를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 14 point에 폭도 최소 그만큼이고(design `.tb-n`, page는 15, mygo와 gpuikit은 12였어요), 가운데의 caption 글은 `bg`예요(mygo와 gpuikit은 act 글 크기의 `card`였어요). 좌우 padding 10, 둥근 끝, `focus`로 채우고 경고나 오류를 안 읽었으면 `no`로 채우며, frame 글 크기를 따라요. chrome metric `notice-badge-min`은 14px이고 `notice-badge-radius`(7px)가 새로 생겼어요.
 - F1987-6.10: 알림 센터 progress 항목의 막대를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 4 point에 끝이 둥글고, track은 `line2`, fill은 design 막대의 강조색 `rail`이에요. page는 native `progress` element 대신 이 막대를 그리고, mygo와 gpuikit은 `focus`로 칠하던 fill을 `rail`로 칠하며, 모두 값을 가진 progress bar로 보고해요. 양을 모르는 progress는 모든 workbench에서 빈 track을 보여요(page는 브라우저의 움직이는 막대, gpuikit은 막대 없음이었어요). gpuikit의 logs 폴더 저장 progress 막대도 같은 모양을 써요. chrome metric `notice-prog-h`, `notice-prog-radius`, `notice-prog-width`는 지웠어요.
@@ -32,6 +61,17 @@
 - F1995: 탭의 view는 plugin 아이콘인 start 값 `icon`으로 시작하고, 레이어 머리줄이 이를 그린다. host는 텍스트가 아닌 start 값 `icon`을 거부한다.
 - F1979: plugin은 `surface.presentations`에 `layer`를 선언할 수 있다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 `tab`, `modal`, `layer` 가운데 `tab`을 가진 값 1개에서 3개의 목록을 받고, 모르는 값을 `<value> is not tab, modal or layer`로 거부한다. `layer`를 선언하는 plugin은 `engines.soksak`을 `>=0.0.78`로 선언한다.
 - F1992: `projects.json`은 형식 5다. 형식 4 파일은 모든 프로젝트와 함께 형식 5로 읽히고 다음 쓰기가 형식 5를 저장하며, 이것이 저장 데이터 형식 규칙의 유일한 예외다. group card의 box data는 `owner`, `tools`, `choices`, `choice`를, tab은 `closable`, `home`, 그리고 home 카드에 있는 레이어 탭의 표시 `layer`를 가질 수 있다. Go와 Rust host, 세 workbench, e2e projects reader가 `groups.md#storage`와 `projects.md#owned-members`의 거부로 이를 읽고, 이름 바꾸기, leader 바꾸기, group 범위 apply가 이를 유지한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 workbench의 시작과 window를 `core.window.workbench`로 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.settings`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.screen`, `core.themes`, `core.projects`, `core.project`를 보고한다.
+- F2085: 소유 group의 머리줄은 choice 옆에 머리 버튼이 들어가지 않으면 머리 버튼을 도구 메뉴로 접으며, page, mygo, gpuikit에서 같은 너비에서 접는다.
+- F2076: group의 소유자 tab은 `core.group.choices`로 멤버 배치 방법을 group 머리줄에 내놓고, page, mygo, gpuikit는 그것을 이름 뒤의 Segmented로 그리며, 누르면 `core.group.choice`가 실행되어 아무것도 저장하지 않고 구독한 소유자 view에 `group-choice`를 보낸다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 각 plugin 범주의 불러온 plugin인 `core.plugin-categories`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app은 이제 view의 요청에 그 응답으로 답한다.
+- F1798-1-5: gpuikit workbench는 mygo처럼 element tree 위의 마지막 pointer sequence인 `core.pointer`를 보고한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 card의 너비나 높이를 저장하는 `core.grid.size`를 실행한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.card.get`에 content card나 group card의 상태를 탭의 summary status와 함께 답하고, 창 sidebar와 card가 아닌 id를 거부한다.
 - F2060: 모든 workbench는 탭을 id의 모양이 아니라 창이 가진 표면으로 가른다. id에 `/`가 있거나 `service/`, `overlay/`, `dialog/`로 시작하는 탭도 page, mygo, gpuikit에서 `surface` 없는 요청에 답하고, `core.surfaces`는 그것을 탭으로 보고하며, 그 view는 `tab.*`를 받는다. `surface` 없는 요청은 노출 spec대로 탭과 탭 오버레이 가운데서 고른다.
 - F1798-1-5: gpuikit workbench는 section이나 dialog의 view call `tab.params`를 page와 mygo처럼 `view call tab.params is served to a tab only`로 거부한다.

@@ -550,6 +550,9 @@ func (v *nativeWebview) setColorScheme(scheme uintptr) error {
 
 // callDevTools starts a call of the DevTools protocol. complete runs on the UI thread.
 func (v *nativeWebview) callDevTools(call devToolsCall, complete func(error)) error {
+	if call.refusal != nil {
+		return call.refusal
+	}
 	method, err := sys.UTF16PtrFromString(call.method)
 	if err != nil {
 		return err

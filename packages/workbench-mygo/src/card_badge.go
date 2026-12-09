@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // CardBadge is the badge on the head of a content card that core.grid reports: its text and its tone.
@@ -20,6 +18,24 @@ type CardBadge struct {
 type cardBadge struct {
 	CardBadge
 	group, owner string
+}
+
+// badgeTextLimit is the most characters of the text of a card badge, Unicode scalar values (docs/spec/groups.md#owned-groups).
+const badgeTextLimit = 12
+
+// badgeText returns the text of a card badge that raw gives: a string with the white space at both ends removed, which holds 1 to
+// badgeTextLimit characters; another value is refused with badge text must be 1 to 12 characters (docs/spec/groups.md#owned-groups).
+func badgeText(raw json.RawMessage) (string, error) {
+	refused := fmt.Errorf("badge text must be 1 to %d characters", badgeTextLimit)
+	var text string
+	if err := json.Unmarshal(raw, &text); err != nil {
+		return "", refused
+	}
+	text = strings.TrimSpace(text)
+	if count := utf8.RuneCountInString(text); count < 1 || count > badgeTextLimit {
+		return "", refused
+	}
+	return text, nil
 }
 
 // cardBadgeParam is the parameter of core.card.badge; Text and Tone stay raw, so a value of another type is refused by its own message.
@@ -78,13 +94,9 @@ func (s *Shell) setCardBadge(value cardBadgeParam, caller json.RawMessage) error
 	if strings.TrimSpace(string(value.Text)) == "null" {
 		delete(s.badges, value.Card)
 	} else {
-		var text string
-		if err := json.Unmarshal(value.Text, &text); err != nil {
-			return fmt.Errorf("badge text must be 1 to 12 characters")
-		}
-		text = strings.TrimSpace(text)
-		if count := utf8.RuneCountInString(text); count < 1 || count > 12 {
-			return fmt.Errorf("badge text must be 1 to 12 characters")
+		text, err := badgeText(value.Text)
+		if err != nil {
+			return err
 		}
 		// default: a badge without a tone takes the accent tone.
 		tone := "acc"
@@ -109,24 +121,4 @@ func (s *Shell) registerCardBadge() {
 	later(s, "core.card.badge", func(value cardBadgeParam, answer func(any, error)) {
 		answer(nil, s.setCardBadge(value, s.registry.Caller()))
 	})
-}
-
-// badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
-// at each side, as drawBadge draws it.
-func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
-	badge := s.CardBadgeOf(id)
-	if badge == nil {
-		return 0
-	}
-	pane := s.readSettingsPane()
-	return spanWidth(c, ui.Span{Text: badge.Text, Size: pane.textXs, Weight: 600}) + 2*pane.badgePadX
-}
-
-// drawCardBadge draws the badge of the card id at the end of its head, after the tabs and before the tools.
-func (s *Shell) drawCardBadge(c *ui.Context, id string) {
-	badge := s.CardBadgeOf(id)
-	if badge == nil {
-		return
-	}
-	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
 }

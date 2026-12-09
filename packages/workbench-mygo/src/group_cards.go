@@ -78,6 +78,12 @@ func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset 
 	}
 }
 
+// groupOwned reports whether a plugin owns the group card id, whose frame is then rail (docs/spec/groups.md#drawing). No group of this
+// tree records an owner yet: the owner record of the owned groups (F1973) gives it from the box of the group.
+func (s *Shell) groupOwned(id string) bool {
+	return false
+}
+
 // groupFocus is the number of levels from the focused content card up to the group card id that holds it, 1 for the group card that
 // holds it directly, or nil when the focused card stands outside id (docs/spec/groups.md#focus).
 func (s *Shell) groupFocus(id string) *int {
@@ -263,7 +269,13 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	kept := keptTools(tools)
 	// The line of the frame runs over the ends of the header, so its content starts the head padding inside the line, as in a card head.
 	pad := m.cardHeadPad + s.palette.CardBorder()
-	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad),
+	// The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
+	// elements that lead it do (docs/spec/groups.md#owned-groups).
+	var lead float32
+	if offered := s.groupChoicesWidth(c, id); offered > 0 {
+		lead = offered + m.cardHeadGap
+	}
+	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad), Lead: float64(lead),
 		Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton), KeptWidth: float64(s.keptWidth(kept)),
 		TabWidths: []float64{float64(nameWidth)}, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW), MinTab: float64(m.tabMinW),
 		Grab: float64(m.tabGrabW)})
@@ -308,6 +320,8 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 				s.groupNameText(c, name, size)
 			})
 		}
+		// The choices of the owner stand after the name, before the buttons (docs/spec/groups.md#owned-groups).
+		s.drawGroupChoices(c, id)
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
 			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)

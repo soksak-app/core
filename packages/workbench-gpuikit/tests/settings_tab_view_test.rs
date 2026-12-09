@@ -12,7 +12,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+use gpui_kit::{Entity, EntityInputHandler, TestAppContext, VisualTestContext, size};
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
@@ -489,4 +489,125 @@ fn a_text_row_stores_its_text_and_refuses_an_address() {
         ]
     );
     assert!(tab.named("core.settings-tab.text-error").is_empty());
+}
+
+/// A Text item of a declared maxLength holds at most that many characters, Unicode scalar values: a longer typed text keeps its first
+/// maxLength characters, and a text that an input method composes stays whole while it is composed and is cut when the composition
+/// ends, so the stored text is the cut one ([controls](../../../docs/spec/settings.md#controls)).
+#[test]
+fn a_text_row_holds_its_max_length_and_cuts_a_composition_when_it_ends() {
+    let mut app = TestAppContext::single();
+    let links = json!({
+        "id": "links",
+        "name": "Links",
+        "settings": [{
+            "id": "main",
+            "label": "링크",
+            "description": "링크 설정.",
+            "sections": [{
+                "id": "main",
+                "label": "링크",
+                "items": [
+                    {"component": "Text", "kind": "text", "key": "title", "label": "제목", "maxLength": 3, "default": "ab"}
+                ]
+            }]
+        }]
+    });
+    let (tab, cx) = open_loaded(&mut app, "look", &[links]);
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.plugin-item",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the item of links");
+    let field = cx.update(|_, cx| {
+        tab.shell
+            .read(cx)
+            .fields()
+            .settings_texts
+            .get("links.title")
+            .expect("the field of links.title")
+            .state()
+            .clone()
+    });
+    let value = |cx: &mut VisualTestContext| cx.update(|_, cx| field.read(cx).value().to_string());
+    cx.update(|window, cx| field.update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("😀😀");
+    redraw(cx);
+    assert_eq!(value(cx), "ab😀", "two wide characters typed after ab");
+
+    cx.update(|window, cx| field.update(cx, |input, cx| input.set_value("가나", window, cx)));
+    cx.update(|window, cx| {
+        field.update(cx, |input, cx| {
+            input.replace_and_mark_text_in_range(None, "だい", Some(2..2), window, cx)
+        })
+    });
+    redraw(cx);
+    assert_eq!(
+        value(cx),
+        "가나だい",
+        "a text is not cut while it is composed"
+    );
+    cx.update(|window, cx| field.update(cx, |input, cx| input.unmark_text(window, cx)));
+    redraw(cx);
+    assert_eq!(
+        value(cx),
+        "가나だ",
+        "the end of the composition cuts the text"
+    );
+    cx.simulate_keystrokes("enter");
+    redraw(cx);
+    assert_eq!(tab.written(), [json!({"links.title": "가나だ"})]);
+}
+
+/// focus_set runs `core.focus.set` with params on the window and draws the next frame.
+fn focus_set(tab: &Tab, cx: &mut VisualTestContext, params: Value) -> Result<Value, String> {
+    let answer = cx.update(|_, cx| {
+        tab.shell
+            .update(cx, |shell, cx| shell.answer("core.focus.set", &params, cx))
+    });
+    redraw(cx);
+    answer
+}
+
+/// `core.focus.set` gives the keyboard focus to the exposed element at its index, 0 when the index is left out, and refuses an
+/// unknown name, an index that the frame did not draw and an element that takes no keyboard focus
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn core_focus_set_gives_the_keyboard_focus_to_an_exposed_element() {
+    let mut app = TestAppContext::single();
+    let (tab, cx) = open(&mut app, "look");
+    let focused = |tab: &Tab| {
+        tab.binder
+            .focused()
+            .map(|element| (element.name.to_string(), element.index))
+    };
+    let field = "core.settings-tab.number-value";
+    assert_eq!(
+        focus_set(&tab, cx, json!({"name": field, "index": 1})),
+        Ok(Value::Null)
+    );
+    assert_eq!(focused(&tab), Some((field.to_string(), 1)));
+    assert_eq!(focus_set(&tab, cx, json!({"name": field})), Ok(Value::Null));
+    assert_eq!(focused(&tab), Some((field.to_string(), 0)));
+    assert_eq!(
+        focus_set(&tab, cx, json!({"name": "core.nothing", "index": 0})),
+        Err("unknown element core.nothing".to_string())
+    );
+    assert_eq!(
+        focus_set(&tab, cx, json!({"name": field, "index": 9})),
+        Err(format!("element {field} has no element at index 9"))
+    );
+    assert_eq!(
+        focus_set(
+            &tab,
+            cx,
+            json!({"name": "core.settings-tab.step", "index": 0})
+        ),
+        Err("element core.settings-tab.step at index 0 takes no keyboard focus".to_string())
+    );
+    // A refusal leaves the focus where it was.
+    assert_eq!(focused(&tab), Some((field.to_string(), 0)));
 }

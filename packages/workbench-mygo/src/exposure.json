@@ -3179,6 +3179,7 @@
       {
         "name": "core.settings.open",
         "description": "Opens the settings tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3201,6 +3202,7 @@
       {
         "name": "core.debug.open",
         "description": "Closes the settings tab, opens the debug view, records the state of every window into the logs folder and lists the files of the logs folder.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3223,6 +3225,7 @@
       {
         "name": "core.debug.save",
         "description": "Saves one file of the logs folder through the save panel where the person chooses; answers the chosen path, or null when the person cancels.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3247,6 +3250,7 @@
       {
         "name": "core.debug.timeline.save",
         "description": "Saves the text lines of the selected rows of the shown debug timeline, in timeline order and one line each, through the save panel as soksak-timeline-<UTC time>.txt where the person chooses; answers the chosen path, or null when the person cancels. A selection without a row is an error. The saved file can hold typed text.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3263,6 +3267,7 @@
       {
         "name": "core.debug.save-all",
         "description": "Saves the logs folder as one gzip-compressed tar file through the save panel where the person chooses; answers the chosen path, or null when the person cancels.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3282,6 +3287,7 @@
       {
         "name": "core.debug.view",
         "description": "Shows the content of one text file of the logs folder in the open debug view: the whole file, or its last 262144 bytes.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3298,6 +3304,7 @@
       {
         "name": "core.debug.list",
         "description": "Shows the list of the files of the logs folder again in the open debug view.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3309,6 +3316,7 @@
       {
         "name": "core.debug.state",
         "description": "Shows one state file of the logs folder as a tree of its keys and values in the open debug view; a file that is not a state file of the list, or whose content is not a state, is an error.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3325,6 +3333,7 @@
       {
         "name": "core.debug.state.compare",
         "description": "Compares the shown state file with the state file at with and lists the paths whose values differ; an empty with ends the comparison; a with that is not another state file of the list is an error.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3341,6 +3350,7 @@
       {
         "name": "core.debug.timeline",
         "description": "Shows the newest page of the events of the event files of the logs folder in the open debug view, asked from the host through the query; a file that breaks the event structure is an error.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3352,6 +3362,7 @@
       {
         "name": "core.debug.timeline.follow",
         "description": "Stops or resumes following the event files in the shown debug timeline: with on true the timeline first asks for the rows that were written while it was stopped and then adds the rows that later change notices report, with on false it adds nothing; the same call again changes nothing, and a query that fails stops following.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3368,6 +3379,7 @@
       {
         "name": "core.debug.timeline.older",
         "description": "Asks for the page of events before the oldest row that the shown debug timeline holds and puts it in front of the rows; it changes nothing when no older row exists, and it is an error when the timeline already holds 2000 rows.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3379,6 +3391,7 @@
       {
         "name": "core.debug.timeline.select",
         "description": "Selects or unselects one row of the shown debug timeline: row is its position among the rows that the view holds from 0, in key order at the time of the call, and selected is true or false; the same call again changes nothing. A selection stays on its row when other rows come in front or leave.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3398,6 +3411,7 @@
       {
         "name": "core.debug.timeline.context",
         "description": "Brings the rows around one row of the shown debug timeline into the held rows: row is its position among the rows that the view holds from 0, in key order at the time of the call; the 5 rows before it and the 5 rows after it in the channel of the filter are asked for whatever the other members of the filter are, and the rows that were not held are shown as context, indented by two spaces. A new filter shows its own rows only.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3414,6 +3428,7 @@
       {
         "name": "core.debug.timeline.filter",
         "description": "Sets the filter of the shown debug timeline and asks for its newest page again: channel is other, debug or all, level is the least severe level shown, class is a class, layer is a layer or all, text is a case-insensitive part of the line, event is the exact event name, event_prefix is an event name or the first part of one that ends before a dot, surface and session are whole identifiers, cid is one correlation identifier, run is a run identifier, and from and to are inclusive UTC times like 2026-10-08T22:53:20.123456Z; an empty text leaves class, text, event, event_prefix, surface, session, cid, run, from or to open. A member that is not given keeps its value; at least one member is required.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3465,6 +3480,7 @@
       {
         "name": "core.projects.browse",
         "description": "Shows the project home in this window while keeping its current work.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -4107,6 +4123,7 @@
       {
         "name": "core.plugins.show-updates",
         "description": "Opens the settings tab on the page 설치됨 with the filter 업데이트.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -4183,6 +4200,7 @@
       {
         "name": "core.plugins.browse",
         "description": "Opens the settings tab on the page 설치됨.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -4227,6 +4245,7 @@
       {
         "name": "core.card.focus",
         "description": "Focuses a card: a content card, the first content card inside a group card, or no card with null, which clears the focus as a press outside every content card does.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4277,6 +4296,7 @@
       {
         "name": "core.card.menu",
         "description": "Opens or closes the add, split or group split menu of a card, or the split or group split menu of a group card.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4302,6 +4322,7 @@
       {
         "name": "core.card.empty-add",
         "description": "Opens or closes the add menu of an empty card under the button 탭 추가 of its body; refuses a card that holds a tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4444,6 +4465,7 @@
       {
         "name": "core.card.tab-list",
         "description": "Opens or closes a card's tab list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4460,6 +4482,7 @@
       {
         "name": "core.card.tools",
         "description": "Opens or closes the tool menu of a card or a group card, which a narrow header shows instead of its tools; its items run the same commands as the sidebar buttons and the enabled tools.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4476,6 +4499,7 @@
       {
         "name": "core.space.apps",
         "description": "Opens or closes the space apps list of a fullscreen card: every tab of the space in groups by card, in the order of the tree of cuts of the arrangement; picking a tab moves fullscreen to its card and shows it.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4492,6 +4516,7 @@
       {
         "name": "core.surface.menu",
         "description": "Opens the context menu that the plugin of a surface declares in surface.menu, in the selection layer at x and y of the window; picking an item runs its command on that surface. A surface whose plugin declares no menu is refused.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4687,6 +4712,41 @@
         }
       },
       {
+        "name": "core.group.choices",
+        "description": "Stores the choices, the arrangements that the owner offers in the header of its group, and the choice that the group shows, or removes both with choices null; only the owner tab of the group may.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "choices": {},
+            "choice": {}
+          },
+          "required": ["group", "choices"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.group.choice",
+        "description": "Asks the owner of a group for one of the choices of its header, as a press of its segment does; stores nothing and sends the event group-choice to the view of the owner tab.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "choice": {}
+          },
+          "required": ["group", "choice"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.group.rename",
         "description": "Renames a group card.",
         "params": {
@@ -4743,6 +4803,7 @@
       {
         "name": "core.group.menu",
         "description": "Opens or closes the close menu of a group header.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4885,6 +4946,30 @@
           "properties": { "session": { "type": "string" } },
           "required": ["session"]
         }
+      },
+      {
+        "name": "core.session.secrets",
+        "description": "Adds secret settings to the environment of a deferred session that has not started, for the consumer plugin of each setting, also of a session that another surface owns. secrets is a non-empty array of {name, plugin, key} texts: name is the variable, and plugin and key name a declared secret setting whose consumer is the plugin of the caller. The core reads each value itself, sends the variables only to the sidecar of the session under its owner, and answers {}; no reply, record or error holds a value. The owner then starts the session with core.session.start (docs/spec/plugins.md#owned-sessions).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "session": { "type": "string" },
+            "secrets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "plugin": { "type": "string" },
+                  "key": { "type": "string" }
+                },
+                "required": ["name", "plugin", "key"]
+              }
+            }
+          },
+          "required": ["session", "secrets"]
+        },
+        "result": { "type": "object" }
       },
       {
         "name": "core.session.resize",
@@ -5377,12 +5462,14 @@
       {
         "name": "core.notices.toggle",
         "description": "Opens or closes the notice center (docs/spec/notifications.md#commands-and-statuses).",
+        "inert": true,
         "params": { "type": "object", "properties": {} },
         "result": { "type": "null" }
       },
       {
         "name": "core.notices.filter",
         "description": "Sets the filter of the notice center: all, problems (warning and error) or progress.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5427,6 +5514,7 @@
       {
         "name": "core.notices.show",
         "description": "Opens the notice center, scrolled to the entry of the notice id and marking that entry as the shown entry; an id that no entry has fails with -32602, which names the id.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": { "id": { "type": "string" } },
@@ -6164,6 +6252,7 @@
       {
         "name": "core.tab.menu",
         "description": "Opens the context menu of a tab in the selection layer at x and y of the window; its keep item runs core.tab.keep with the toggled mark. A tab whose menu has no item, a tab that can never be unloaded, is refused.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6186,6 +6275,7 @@
       {
         "name": "core.picker.pick",
         "description": "Picks an item of the open menu by index.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6213,6 +6303,7 @@
       {
         "name": "core.picker.focus",
         "description": "Moves the keyboard focus of the open menu to the next item with step 1 and to the previous item with step -1, wrapping at the ends of the list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6240,6 +6331,7 @@
       {
         "name": "core.rename.begin",
         "description": "Starts renaming a project or space tab, or a group name, in place.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6263,6 +6355,7 @@
       {
         "name": "core.rename.set",
         "description": "Sets the value of the tab being renamed.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6301,6 +6394,7 @@
       {
         "name": "core.focus.set",
         "description": "Gives keyboard focus to an exposed element of the workbench.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6367,6 +6461,7 @@
       {
         "name": "core.home.show",
         "description": "Shows the project home in this window while keeping its current work.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6378,6 +6473,7 @@
       {
         "name": "core.home.search",
         "description": "Sets the project home search text and filters the rows by name and path.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6394,6 +6490,7 @@
       {
         "name": "core.home.search.focus",
         "description": "Focuses the search field of the project home.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6405,6 +6502,7 @@
       {
         "name": "core.home.select",
         "description": "Moves the selected row of the project home by one step, wrapping at the ends of the list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6421,6 +6519,7 @@
       {
         "name": "core.home.open",
         "description": "Opens a project in this window in place. Without a project, it opens the selected row.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6436,6 +6535,7 @@
       {
         "name": "core.home.add",
         "description": "Creates a folder in the place that the save panel chooses, and opens it as a project.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6447,6 +6547,7 @@
       {
         "name": "core.home.open-folder",
         "description": "Opens the folder that the system dialog chooses as a project.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6458,6 +6559,7 @@
       {
         "name": "core.home.import",
         "description": "Focuses the search field, where the address of a Git repository is typed.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6469,6 +6571,7 @@
       {
         "name": "core.home.clone",
         "description": "Clones the address into the folder that the system dialog chooses, and opens the clone as a project.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6485,6 +6588,7 @@
       {
         "name": "core.home.open-path",
         "description": "Opens the path as a project directly.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6501,6 +6605,7 @@
       {
         "name": "core.home.pin",
         "description": "Pins or unpins a project on the project home.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6517,6 +6622,7 @@
       {
         "name": "core.home.confirm",
         "description": "Puts a row of the project home into its removal confirm state (ask), cancels it (no) or confirms the removal from the list (yes).",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6536,6 +6642,7 @@
       {
         "name": "core.home.remove",
         "description": "Removes a project from the registry and its spaces; the folder is not changed.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6552,6 +6659,7 @@
       {
         "name": "core.settings-tab.nav",
         "description": "Shows a page of the settings tab, and scrolls the named group of the page into view.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6571,6 +6679,7 @@
       {
         "name": "core.settings-tab.scope",
         "description": "Shows the common or project scope in the settings tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6587,6 +6696,7 @@
       {
         "name": "core.settings-tab.plugin",
         "description": "Opens the page of a loaded plugin in the settings tab; a null plugin returns to the list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6602,6 +6712,7 @@
       {
         "name": "core.settings-tab.search",
         "description": "Sets the plugin search text of the settings tab; the list shows loaded plugins whose id, name, or description contains it, ignoring letter case.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6618,6 +6729,7 @@
       {
         "name": "core.settings-tab.account-id",
         "description": "Sets the text of the identifier field of the row 새 계정 of the plugin with accounts named by plugin.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6637,6 +6749,7 @@
       {
         "name": "core.settings-tab.account-kind",
         "description": "Sets the kind of the row 새 계정 of the plugin with accounts named by plugin to a declared kind.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6656,6 +6769,7 @@
       {
         "name": "core.settings-tab.edit",
         "description": "Opens the editor of a sidebar set in the settings tab; a null set closes the editor.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6671,6 +6785,7 @@
       {
         "name": "core.settings-tab.find",
         "description": "Sets the text of the menu search of the settings tab; an empty text ends the search.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6687,6 +6802,7 @@
       {
         "name": "core.settings-tab.find.focus",
         "description": "Focuses the menu search field of the settings tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6698,6 +6814,7 @@
       {
         "name": "core.settings-tab.filter",
         "description": "Sets the filter of the page 설치됨.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6714,6 +6831,7 @@
       {
         "name": "core.settings-tab.browse",
         "description": "Sets the search text, the segment 만든 이, the chip of a category, the select 정렬 or the switch of the page 찾아보기, or shows the next rows with more.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6744,6 +6862,7 @@
       {
         "name": "core.settings-tab.undo",
         "description": "Restores the value before the change that the undo toast shows.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6755,6 +6874,7 @@
       {
         "name": "core.settings-tab.back",
         "description": "Returns from the plugin page to the page that opened it.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6766,6 +6886,7 @@
       {
         "name": "core.settings-tab.confirm",
         "description": "Asks, accepts or declines the confirmation of a set or plugin removal.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -7097,6 +7218,16 @@
         "many": true
       },
       {
+        "name": "core.group.choices",
+        "description": "The boxes of the choices of the headers of the owned groups that offer choices, in workbench order.",
+        "many": true
+      },
+      {
+        "name": "core.group.choice",
+        "description": "The segments of the choices of the headers of owned groups in workbench order; the segment of the stored choice is pressed, and a press runs core.group.choice.",
+        "many": true
+      },
+      {
         "name": "core.group.close",
         "description": "The close buttons of the group headers in workbench order; each opens the close menu of its group.",
         "many": true
@@ -7232,6 +7363,11 @@
       {
         "name": "core.debug.state.with",
         "description": "The selection box of the state file that the shown state file is compared with."
+      },
+      {
+        "name": "core.debug.option",
+        "description": "The options of the open select of the view: the compared state file, or the channel, the level or the layer of the timeline filter.",
+        "many": true
       },
       {
         "name": "core.debug.state.differences",
@@ -7427,8 +7563,17 @@
         "description": "The button of the project home that opens an existing folder as a project."
       },
       {
+        "name": "core.home.list",
+        "description": "The project list of the project home, a list box labelled 프로젝트 whose options are the project rows."
+      },
+      {
         "name": "core.home.open",
         "description": "The name buttons of the project home rows; each opens its project.",
+        "many": true
+      },
+      {
+        "name": "core.home.row-path",
+        "description": "The path lines of the project home rows, each the folder of its project on one line, whose whole path is its tooltip.",
         "many": true
       },
       {
@@ -7666,6 +7811,10 @@
       {
         "name": "core.settings-tab.title",
         "description": "The title of the page head, a heading of level 2: the title of the shown page, or the name of the plugin on a plugin page. Its text is the title."
+      },
+      {
+        "name": "core.settings-tab.section-title",
+        "description": "The title of a section of a page above its box, a heading of level 3, one for each titled section in the order of the page. Its text is the title of the section."
       },
       {
         "name": "core.settings-tab.dot",

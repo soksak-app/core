@@ -23,6 +23,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
     plugin_state::Release,
+    program_state::page_text,
     registry::{
         Changed, FAILED, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED,
         answer,
@@ -30,6 +31,12 @@ use soksak_workbench_gpuikit::{
     shell::{Applied, Model, Project, Screen, Shell},
     surfaces::{FrameLayout, Slot},
 };
+
+/// written returns value as a client reads it from the text that the workbench writes, each number as JSON.stringify writes it
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+fn written(value: Value) -> Value {
+    serde_json::from_str(&page_text(&value)).expect("the page text reads as JSON")
+}
 
 /// project returns a project of two spaces whose first space holds the cards a, with the tabs a1 and a2, and b beside it.
 fn project(id: &str, pinned: bool) -> Project {
@@ -1675,7 +1682,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     let root = &layout["root"];
     assert_eq!(
         (&root["direction"], &root["size"]),
-        (&json!("row"), &json!(1.0))
+        (&json!("row"), &written(json!(1.0)))
     );
     let frame = |node: &Value| -> (f64, f64, f64, f64) {
         let number = |member: &str| node["frame"][member].as_f64().expect("a frame member");
@@ -1729,7 +1736,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             .unwrap_or(Value::Null)
     };
     assert!(entry(&groups[0], "status", "core.grid")["value"]["cards"].is_array());
-    assert_eq!(entry(&groups[0], "status", "core.verify"), Value::Null);
+    assert_eq!(entry(&groups[0], "status", "core.tab.memory"), Value::Null);
     assert!(entry(&groups[0], "commands", "core.card.focus").is_object());
     assert_eq!(
         entry(&groups[0], "commands", "core.window.new"),
@@ -1778,7 +1785,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     for (kind, name) in [
         ("command", "core.window.new"),
         ("command", "notes.save"),
-        ("status", "core.verify"),
+        ("status", "core.tab.memory"),
     ] {
         assert!(
             unregistered.contains(&json!({"kind": kind, "name": name})),
@@ -1984,8 +1991,10 @@ fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_
     let (_, reply) = sent(&host).pop().expect("the reply of element.rect");
     assert_eq!(
         reply,
-        json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
+        written(
+            json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
             "role": null, "document": {"x": 0, "y": 0}}})
+        )
     );
 }
 
@@ -3129,6 +3138,188 @@ fn a_refused_path_shows_its_error_and_adds_nothing() {
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
 }
 
+/// ids returns the ids of the projects of the model of the window, in their saved order, each with its pin.
+fn ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, bool)> {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .projects
+            .iter()
+            .map(|project| (project.id.clone(), project.pinned))
+            .collect()
+    })
+}
+
+/// `core.project.open {root, color?}` adds the folder of root as a project of the color, `#ffb36b` when it names none, opens it and
+/// answers the stored project; an empty root fails with `Project directory is empty` and calls no host, as the page and mygo run it.
+#[test]
+fn core_project_open_adds_the_folder_of_its_root_and_answers_the_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/zeta", "identity": "7:7"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.open",
+            json!({"root": "  "})
+        ),
+        Err("Project directory is empty".to_string())
+    );
+    assert_eq!(names(&host), ["viewReply"]);
+    let answer = view_call(
+        &shell,
+        cx,
+        &host,
+        2,
+        "core.project.open",
+        json!({"root": "/work/zeta", "color": "#7aa2f7"}),
+    )
+    .expect("the opened project");
+    let stored = host.stored.lock().expect("the stored projects").clone();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(answer, stored[0]);
+    assert_eq!(
+        (&answer["root"], &answer["title"], &answer["color"]),
+        (&json!("/work/zeta"), &json!("zeta"), &json!("#7aa2f7"))
+    );
+    let made = host.made();
+    assert_eq!(made[1], ("projectFolder".to_string(), json!("/work/zeta")));
+    let id = answer["id"].as_str().expect("the project id").to_string();
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some(id)));
+    assert_eq!(failures(&shell, cx), []);
+
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/eta", "identity": "8:8"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let answer = view_call(
+        &shell,
+        cx,
+        &host,
+        1,
+        "core.project.open",
+        json!({"root": "/work/eta"}),
+    )
+    .expect("the opened project");
+    assert_eq!(answer["color"], "#ffb36b");
+}
+
+/// `core.project.move {id, delta}` moves the project in the saved order through `workspace move` and the window takes the order when
+/// the host answers; a move past either end moves nothing, and a move that the host refuses answers its error
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn core_project_move_moves_the_project_in_the_saved_order() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.move",
+            json!({"id": "p", "delta": 1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        host.made()[0],
+        (
+            "workspace".to_string(),
+            json!({"kind": "move", "id": "p", "delta": 1})
+        )
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("q".to_string(), false), ("p".to_string(), true)]
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.project.move",
+            json!({"id": "q", "delta": -1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("q".to_string(), false), ("p".to_string(), true)]
+    );
+    host.refuse("workspace", "Unknown project: z");
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "core.project.move",
+            json!({"id": "z", "delta": 1})
+        ),
+        Err("Unknown project: z".to_string())
+    );
+}
+
+/// `core.project.pin {id, pinned}` stores the pin through `workspace patch` and the window takes it when the host answers.
+#[test]
+fn core_project_pin_stores_the_pin_of_the_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.pin",
+            json!({"id": "q", "pinned": true})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.project.pin",
+            json!({"id": "p", "pinned": false})
+        ),
+        Ok(Value::Null)
+    );
+    let patches: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "workspace")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        patches,
+        [
+            json!({"kind": "patch", "id": "q", "patch": {"pinned": true}}),
+            json!({"kind": "patch", "id": "p", "patch": {"pinned": false}}),
+        ]
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("p".to_string(), false), ("q".to_string(), true)]
+    );
+}
+
 /// names returns the names of the host calls that host took, in their order.
 fn names(host: &Host) -> Vec<String> {
     host.made().into_iter().map(|(name, _)| name).collect()
@@ -3971,8 +4162,8 @@ fn core_grid_reports_the_cards_of_the_shown_space_with_their_tabs_and_acts() {
         assert_eq!(entry["tabs"], tabs, "the tabs of {card}");
         assert_eq!(
             (&entry["active"], &entry["status"], &entry["notice"]),
-            (&json!(active), &json!("notes"), &Value::Null),
-            "the active tab of {card} and the plugin that its status line shows"
+            (&json!(active), &json!(""), &Value::Null),
+            "the active tab of {card} and the empty status line of a tab without a footer"
         );
         let acts = binder
             .reported("core.card.header", card)
@@ -4054,10 +4245,10 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
     );
     assert_eq!(
-        refused("status.watch", json!({"name": "core.workbench.audit"})),
+        refused("status.watch", json!({"name": "core.tab.memory"})),
         Err((
             UNREGISTERED,
-            "status core.workbench.audit is not registered".into()
+            "status core.tab.memory is not registered".into()
         ))
     );
     assert_eq!(
@@ -4121,7 +4312,10 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
     let value = grid(&shell, cx);
     assert_eq!(
         sent(&host),
-        vec![("exposureReply".into(), json!({"id": 1, "result": value}))]
+        vec![(
+            "exposureReply".into(),
+            written(json!({"id": 1, "result": value}))
+        )]
     );
     deliver(&shell, cx, request(2, "status.get", "core.nothing"));
     assert_eq!(
@@ -4137,7 +4331,7 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
         [
             (
                 "exposureChanged".into(),
-                json!({"name": "core.grid", "value": value})
+                written(json!({"name": "core.grid", "value": value}))
             ),
             ("exposureReply".into(), json!({"id": 3, "result": null})),
         ],
@@ -4149,7 +4343,7 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
     let changes = sent(&host);
     assert_eq!(changes.len(), 5, "the selected tab a2");
     assert_eq!(changes[4].0, "exposureChanged");
-    assert_eq!(changes[4].1["value"], grid(&shell, cx));
+    assert_eq!(changes[4].1["value"], written(grid(&shell, cx)));
     assert_eq!(changes[4].1["value"]["cards"][0]["active"], "a2");
     deliver(&shell, cx, request(4, "status.unwatch", "core.grid"));
     press(&binder, cx, "core.card.tab", 0);
@@ -4185,13 +4379,13 @@ fn the_shell_answers_the_element_requests_of_the_host_through_the_host_calls() {
     let result = &replies[0].1["result"];
     assert_eq!(replies[0].1["id"], 5);
     assert_eq!(
-        (
+        json!([
             &result["x"],
             &result["y"],
             &result["width"],
             &result["height"]
-        ),
-        (&json!(x), &json!(y), &json!(width), &json!(height))
+        ]),
+        written(json!([x, y, width, height]))
     );
     deliver(
         &shell,

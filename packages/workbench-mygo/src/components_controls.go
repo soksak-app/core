@@ -1,6 +1,8 @@
 package workbench
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 )
 
@@ -46,18 +48,13 @@ func (p PlainControls) ring(painter *ui.Painter, box ui.Rect, radius float32, co
 	painter.Stroke(ui.Rect{X: box.X - p.RingW, Y: box.Y - p.RingW, W: box.W + 2*p.RingW, H: box.H + 2*p.RingW}, color, radius+p.RingW, p.RingW)
 }
 
-// PlainControls is the look of an input and a select of the page without a rule of their own: the controls of the color scheme of
-// the page, as WebKit draws them. The declaration holds what a window of the page measures.
+// PlainControls is the look of an input of the page without a rule of its own: the control of the color scheme of the page, as WebKit
+// draws it. The declaration holds what a window of the page measures.
 type PlainControls struct {
-	Background, Edge, Fg, Placeholder, SelectFill, SelectFg, Muted ui.Color
-	Font                                                           string
-	Size, Figures                                                  float32
-	EdgeW, PadX, PadY, Radius, Height                              float32
-	SelectH, SelectPad, SelectRoom, SelectRadius, Halo             float32
-	ArrowsW, ArrowsH, ArrowsEnd                                    float32
-	PanelGap, PanelRadius, PanelEdgeW                              float32
-	PanelFill, PanelEdge                                           ui.Color
-	Arrows                                                         *ui.SVG
+	Background, Edge, Fg, Placeholder ui.Color
+	Font                              string
+	Size, Figures                     float32
+	EdgeW, PadX, PadY, Radius, Height float32
 	// RingW is the width of the ring of the browser around a focused control. Its color is that of the system (ringColor), and
 	// Focus takes its place on a desktop without one.
 	RingW float32
@@ -76,18 +73,12 @@ func (s *Shell) plainControls() PlainControls {
 	color := func(name string) ui.Color { return ui.Hex(declared.PlainControl(name)) }
 	figures := declared.PlainNumber("text-w", "ch")
 	size := float32(s.settings.Value("size").(float64))
-	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"),
-		Placeholder: color("placeholder"), SelectFill: color("select-bg"), SelectFg: color("select-fg"), Muted: s.palette.Muted,
+	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"), Placeholder: color("placeholder"),
 		Font: s.fontFamily(), Size: size, Figures: float32(figures),
 		EdgeW: metric("edge-w"), PadX: metric("pad-x"), PadY: metric("pad-y"), Radius: metric("r"),
-		// Height is the input height of the declaration: an input and a select are 28 points high (docs/spec/settings.md#controls).
-		Height:  chrome("field-h"),
-		SelectH: metric("select-h"), SelectPad: metric("select-pad"), SelectRoom: metric("select-room"),
-		SelectRadius: metric("select-r"), Halo: metric("select-halo"), ArrowsW: metric("select-arrows-w"), ArrowsH: metric("select-arrows-h"), ArrowsEnd: metric("select-arrows-end"),
-		PanelGap: chrome("u-2"), PanelRadius: s.radiusSmall(), PanelEdgeW: s.palette.BorderWidth,
-		RingW: metric("ring-w"), Focus: s.palette.Focus,
-		PanelFill: s.palette.Card, PanelEdge: s.palette.Edge,
-		Arrows: s.declaredIcon("control-select-arrows", "select")}
+		// Height is the input height of the declaration: an input is 28 points high (docs/spec/settings.md#controls).
+		Height: chrome("field-h"),
+		RingW:  metric("ring-w"), Focus: s.palette.Focus}
 }
 
 // ringColor is the focus color of the system in the appearance of the page, which follows the accent color.
@@ -121,7 +112,7 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 
 // controlsOverlayToggle draws the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown,
 // showing label in the color fg. It presses the command command with params under the element name name.
-func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) {
+func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) ui.Element {
 	background, edge := s.palette.Bg, s.palette.Edge
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(controlsOverlayToggleTitle(label, pressed)).Cursor(ui.CursorPointer).Checked(pressed).AlignItems(ui.Center).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
@@ -138,6 +129,7 @@ func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item 
 	button.Children(func() {
 		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).TextColor(s.palette.Fg)
 	})
+	return button
 }
 
 // controlsOverlayToggleTitle is the title of the toggle of a tab overlay in a card head and in the head of a layer, pressed while its
@@ -285,7 +277,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 		trigger.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
 	}
 	trigger.Children(func() {
-		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).Grow(1)
+		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(height).TextColor(s.palette.Fg).Grow(1)
 		ui.Icon(c, s.declaredIcon("settings-down", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
 	selector.Popup(func(panel ui.Element) {
@@ -306,7 +298,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 							ui.Icon(c, s.declaredIcon("settings-check", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)
 						})
 					}
-					ui.Text(c, choice.Text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
+					ui.Text(c, choice.Text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FixedLineHeight(height).TextColor(s.palette.Fg)
 					if choice.Hint != "" {
 						ui.Spacer(c).Grow(1)
 						ui.Text(c, choice.Hint).Margin(0, 0, 0, s.metrics.setOptHintGap).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
@@ -322,3 +314,28 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 }
 
 // generated:end controlsSelect
+
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSectionTitle draws the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an
+// ellipsis; a named title is the element of its name, showing text in the color fg. A nonempty name exposes the item as the element of that
+// name, whose text the commands read.
+func (s *Shell) controlsSectionTitle(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Padding(0, 0, s.metrics.setGrpTGap, s.metrics.setGrpIndent).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(3)
+}
+
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSectionDescription draws the description of a Section of the component set under its title, one paragraph that wraps within the
+// reading width, showing text in the color muted. It is no element.
+func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end controlsSectionDescription

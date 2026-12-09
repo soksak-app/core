@@ -72,11 +72,14 @@ test("a section is the bordered box of the design with a line between its rows",
   // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
   assert.equal(style(section).marginBottom, "var(--set-grp-gap)");
   const title = style(section.querySelector(".set-group__name"));
-  assert.deepEqual([title.fontSize, title.fontWeight, title.color], ["var(--set-text-sm)", "650", "var(--fg)"]);
-  assert.deepEqual(sides(title, "margin"), ["0px", "0px", "var(--set-grp-t-gap)", "var(--set-grp-indent)"]);
+  // The title and the description are controlsSectionTitle and controlsSectionDescription of the spec, which draw the space of the
+  // design's margins as their padding; jsdom drops a var() shorthand from the computed style, so the padding is read from the rule.
+  assert.deepEqual([title.fontSize, title.fontWeight, title.color], ["var(--set-text-sm)", "var(--set-grp-t-weight)", "var(--fg)"]);
+  assert.equal(chrome["set-grp-t-weight"], "650");
+  assert.equal(declared(".set-group__name", "padding"), "0 0 var(--set-grp-t-gap) var(--set-grp-indent)");
   const caption = style(section.querySelector(":scope > .set-group__desc"));
   assert.deepEqual([caption.fontSize, caption.color], ["var(--set-text-help)", "var(--muted)"]);
-  assert.deepEqual(sides(caption, "margin"), ["0px", "0px", "var(--set-grp-d-gap)", "var(--set-grp-indent)"]);
+  assert.equal(declared(".set-group__desc", "padding"), "0 0 var(--set-grp-d-gap) var(--set-grp-indent)");
   assert.deepEqual(["set-grp-gap", "set-grp-t-gap", "set-grp-d-gap", "set-grp-indent"].map((name) => chrome[name]), ["22px", "2px", "8px", "2px"]);
 });
 
