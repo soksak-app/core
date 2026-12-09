@@ -439,6 +439,19 @@ struct Picked {
 /// Sets the modal backdrop state on the main webview and the surface webviews of a window.
 pub(crate) fn set_background(window: &Window, enabled: bool) -> Result<(), String> {
     documents::set_background(window, enabled);
+    // The drawing of a workbench below the window composition, which draws no filter itself, is blurred by the host
+    // (docs/spec/hosts.md#gpuikit-decisions). The step does not wait, as the blur of the documents does not, and a window
+    // that closed before it is left alone.
+    let platform = platform::current()?;
+    let held = window.clone();
+    crate::framework::Manager::post(window, move || {
+        let blurred = open_owner(&held).and_then(|owner| match owner {
+            Some(owner) => platform.set_window_dialog_background(owner, enabled),
+            None => Ok(()),
+        });
+        log_failure("dialog background", blurred);
+    })
+    .map_err(|e| e.to_string())?;
     for view in window.webviews() {
         let script = format!("window.__soksakBackground = {enabled}");
         if view.label() == window.label() {

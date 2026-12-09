@@ -255,8 +255,10 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/native/tests/platform/darwin/surface_keyboard_test.m",
     "packages/native/tests/platform/darwin/press_tracking_test.m",
     "packages/native/tests/platform/darwin/surface_container_test.m",
+    "packages/native/tests/platform/darwin/composition_view_test.m",
     "packages/native/tests/platform/darwin/surface_layout_observe_test.m",
   ], { sharedTests: true }),
+  lane("Darwin composition view", "objective-c", ["packages/native/src/platform/darwin/composition_view.m"], ["packages/native/tests/platform/darwin/composition_view_test.m"], { sharedTests: true }),
   lane("Darwin input", "objective-c", [
     "packages/native/src/platform/darwin/input_inject.m",
     "packages/native/src/platform/darwin/input_virtual.m",
