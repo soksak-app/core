@@ -65,6 +65,7 @@ named! {
         SetsRow = "core.settings.sets.row",
         SetsDelete = "core.settings.sets.delete",
         SettingsTabConfirm = "core.settings-tab.confirm",
+        SettingsTabUndo = "core.settings-tab.undo",
         SettingsChooseFolder = "core.settings.choose-folder",
         ServiceReload = "core.service.reload",
         TabReload = "core.tab.reload",

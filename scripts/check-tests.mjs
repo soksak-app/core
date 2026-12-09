@@ -956,6 +956,9 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/gpuikit-settings-undo.test.mjs", id: "gpuikit keeps the undo toast of the open settings tab, runs core.settings-tab.undo and draws the toast in its foot" },
+      { file: "packages/workbench-gpuikit/tests/settings_undo_test.rs", id: "the_toast_lasts_five_seconds_and_the_quiet_keys_show_none" },
+      { file: "packages/workbench-gpuikit/tests/settings_undo_test.rs", id: "the_text_names_a_side_lists_an_order_and_shows_a_switch_as_on_or_off" },
+      { file: "packages/workbench-gpuikit/tests/settings_undo_test.rs", id: "the_undo_runs_the_old_value_the_old_theme_or_the_reset_of_a_new_project_value" },
     ],
     expected: "gpuikit shows the undo toast of a change of the open settings tab for five seconds and its button undoes the change, as the page and mygo do.",
     levels: ["unit"],

@@ -21,6 +21,6 @@ test("gpuikit keeps the undo toast of the open settings tab, runs core.settings-
     "gpuikit does not run core.settings-tab.undo");
   assert.ok(shell.includes("fn show_undo("), "the shell does not show the undo toast with its deadline");
   const view = read(`${GPUIKIT}settings_tab_view.rs`);
-  assert.ok(!view.includes("None::<Caption>"), "the foot of gpuikit never holds the undo toast");
+  assert.ok(!/"바꾼 값은 바로 저장된다",\s*None::<Caption>/.test(view), "the foot of gpuikit never holds the undo toast");
   assert.ok(view.includes("ToastUndo::new("), "the foot of gpuikit does not draw ToastUndo");
 });

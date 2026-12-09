@@ -73,7 +73,9 @@ use crate::{
     secrets::{self, Secrets},
     session_recovery, settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
-    settings_sets, settings_tab_view, settings_values,
+    settings_sets, settings_tab_view,
+    settings_undo::{self, Undo},
+    settings_values,
     shortcuts::window_rows,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -132,6 +134,9 @@ pub struct SettingsTab {
     /// find is the text of the menu search as typed; a text that is not blank shows the search result
     /// ([search](../../../docs/spec/settings.md#search)).
     pub find: String,
+    /// undo is the toast of the last change of the open tab, or None
+    /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    pub undo: Option<Undo>,
 }
 
 /// Confirm is the open confirmation of the settings tab, the status `confirm` `{kind, id}`: the set whose row shows the confirmation
@@ -663,6 +668,7 @@ impl Model {
                 editing: None,
                 confirm: None,
                 find: String::new(),
+                undo: None,
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
             notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
@@ -2356,6 +2362,10 @@ pub struct Shell {
     /// toast_expiry holds the timer of the first deadline of a toast that runs, with the instant it ends
     /// ([drive_toasts](Shell::drive_toasts)).
     toast_expiry: Option<(Instant, Task<()>)>,
+    /// undo_serial is the serial of the last undo toast of the settings tab, and undo_expiry the timer that removes it when its time
+    /// ends ([show_undo](Shell::show_undo)).
+    undo_serial: u64,
+    undo_expiry: Option<Task<()>>,
     /// toast_pointer holds the ids of the shown toasts under the pointer, apart from their hold: a toast is held while the pointer is
     /// on it or the keyboard focus is in it ([hold_toasts](Shell::hold_toasts)).
     toast_pointer: Vec<String>,
@@ -2475,6 +2485,8 @@ impl Shell {
             orders: HashMap::new(),
             tab_state_delay: None,
             toast_expiry: None,
+            undo_serial: 0,
+            undo_expiry: None,
             toast_pointer: Vec::new(),
             toast_focus: HashMap::new(),
             logins: HashMap::new(),
@@ -4391,7 +4403,9 @@ impl Shell {
                 };
                 match checked {
                     Ok(change) => {
+                        let undo = self.undo_of(&command, &params);
                         self.store_setting(&command, change, cx);
+                        self.show_undo(undo, cx);
                         Ok(None)
                     }
                     Err(message) => {
@@ -4781,6 +4795,45 @@ impl Shell {
                 .unwrap_or_default();
         });
         self.toast_expiry = Some((end, task));
+    }
+
+    /// undo_of returns the undo toast of command with params, a new serial, or None for a change that shows none
+    /// ([undo_of](Model::undo_of)).
+    fn undo_of(&mut self, command: &str, params: &Value) -> Option<Undo> {
+        let undo = self.model.undo_of(command, params, self.undo_serial + 1)?;
+        self.undo_serial = undo.serial;
+        Some(undo)
+    }
+
+    /// show_undo shows undo, which replaces the toast shown, and runs a timer that removes it when [DELAY](settings_undo::DELAY)
+    /// ends unless another toast replaced it; None leaves the toast shown. The deadline is a timer, because the passing of time has no
+    /// event source ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+    fn show_undo(&mut self, undo: Option<Undo>, cx: &mut Context<Self>) {
+        let Some(undo) = undo else {
+            return;
+        };
+        let serial = undo.serial;
+        self.model.settings.undo = Some(undo);
+        self.undo_expiry = Some(cx.spawn(async move |shell, cx| {
+            cx.background_executor().timer(settings_undo::DELAY).await;
+            shell
+                .update(cx, |shell, cx| {
+                    if shell
+                        .model
+                        .settings
+                        .undo
+                        .as_ref()
+                        .is_some_and(|undo| undo.serial == serial)
+                    {
+                        shell.model.settings.undo = None;
+                        shell.undo_expiry = None;
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the deadline ended.
+                .unwrap_or_default();
+        }));
+        cx.notify();
     }
 
     /// point_toast records that the pointer is on the toast id while on holds and that it left the toast otherwise, and draws the
@@ -6229,7 +6282,27 @@ impl Shell {
                 ShellCommand::SettingsReset => self.model.reset_change(params),
                 _ => self.model.setting_change(params),
             }
-            .map(|change| self.store_setting(command, change, cx)),
+            .map(|change| {
+                // A change of a setting or of the theme on the open tab shows its undo toast
+                // ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+                let undo = self.undo_of(command, params);
+                self.store_setting(command, change, cx);
+                self.show_undo(undo, cx);
+            }),
+            // The undo runs the change of the toast with its old value and removes the toast; without a toast it changes nothing.
+            ShellCommand::SettingsTabUndo => match self.model.settings.undo.take() {
+                Some(undo) => {
+                    self.undo_expiry = None;
+                    let (name, params) = undo.command();
+                    match name {
+                        "core.settings.theme" => self.model.theme_change(&params),
+                        "core.settings.reset" => self.model.reset_change(&params),
+                        _ => self.model.setting_change(&params),
+                    }
+                    .map(|change| self.store_setting(name, change, cx))
+                }
+                None => Ok(()),
+            },
             ShellCommand::SettingsSet => self
                 .model
                 .set_change(params)

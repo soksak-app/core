@@ -14,7 +14,7 @@ use crate::{
     components::Palette,
     components_controls::{
         Badge, Button, Caption, Choice, ControlsSegmented, Folder, Number, Search, Select,
-        SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
+        SelectOption, Slider, Text, ToastUndo, ToastUndoText, Toggle, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -165,10 +165,30 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             &look,
             "icons/badge-ok.svg",
             "바꾼 값은 바로 저장된다",
-            None::<Caption>,
+            undo_toast(draw, &look),
         ),
     );
     tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
+}
+
+/// undo_toast returns the undo toast of the last change while the tab holds one: ToastUndo of the spec with its text and the ghost sm
+/// button core.settings-tab.undo, which runs core.settings-tab.undo ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+fn undo_toast(draw: &Draw, look: &SettingsPane) -> Option<ToastUndo> {
+    let undo = draw.model.settings.undo.as_ref()?;
+    let button = Button::new(draw.binder, "core.settings-tab.undo", "되돌리기", draw.look)
+        .variant(Variant::Ghost)
+        .small()
+        .on_press(draw.press("core.settings-tab.undo", json!({})));
+    Some(
+        ToastUndo::new(
+            draw.binder,
+            "core.settings-tab.toast",
+            undo.text.clone(),
+            look.dot,
+        )
+        .part(ToastUndoText::new(undo.text.clone(), look.dot))
+        .part(button),
+    )
 }
 
 /// head_scope returns head with the scope control of page ([page head](../../../docs/spec/settings.md#page-head)): the badge
@@ -953,7 +973,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             look,
             "icons/badge-ok.svg",
             "바꾼 값은 바로 저장된다",
-            None::<Caption>,
+            undo_toast(draw, look),
         ),
     )
 }
