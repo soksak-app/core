@@ -42,7 +42,7 @@ test("each limit of a tab report and of a notice counts Unicode scalar values", 
 });
 
 test("the cut of a refused operation of a tab keeps whole scalar values", () => {
-  for (const { prefix, count, keep } of cases.refusals) {
+  for (const { prefix, count, keep } of cases["refusals"]) {
     const shown = refusalText(prefix, wide.repeat(count));
     assert.equal(shown, `${prefix}${wide.repeat(keep)}${keep < count ? "…" : ""}`, `a cause of ${count} characters`);
   }
