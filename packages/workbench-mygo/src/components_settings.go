@@ -1586,19 +1586,12 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		s.binder.Control(c, control.Name, control.Command.Name, key)
 		// The field fills the width of its column at the input height. The basis of a plain field is its width in a row, so in this
 		// column the field takes the input height as its basis, and a long maximum length does not make it tall.
+		// The field of the spec (controlsTextInput): the set-input look at the input height, the mono font of an address field, the mask
+		// of a secret and the error edge of a value that the validate line refuses (docs/spec/settings.md#controls). A masked field hides
+		// what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
 		pane := s.readSettingsPane()
-		height := pane.fieldH
-		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)), pane).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
-		// The padding and the text size of .set-input: set-input-pad at each side and set-text (docs/spec/settings.md#controls).
-		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).FontSize(s.settingsText("set-text"))
-		if control.mono {
-			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
-			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
-		}
-		// A masked field hides what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
-		if control.masked {
-			field = field.Password()
-		}
+		invalid := control.validate != nil && control.validate(value) != ""
+		field := s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, invalid, false, 0, 0).Basis(pane.fieldH)
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true
@@ -1607,7 +1600,6 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// .set-help--err of the design do (docs/spec/settings.md#controls).
 		if control.validate != nil {
 			if message := control.validate(value); message != "" {
-				field.Border(s.settingsPlain().EdgeW, s.fieldErrorColor())
 				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
 			}
 		}

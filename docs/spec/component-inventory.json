@@ -5778,24 +5778,12 @@
         {
           "file": "packages/workbench-mygo/src/components_controls.go",
           "symbol": "controlsTextInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "ControlsTextInput"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "field_frame"
         }
       ]
     },
@@ -6181,6 +6169,14 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawSliderBox"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsInput"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "field"
         }
       ],
       "gpuikit": [
@@ -6253,6 +6249,10 @@
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "Number"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "field_frame"
         }
       ]
     },
@@ -6670,6 +6670,10 @@
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "Search"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "field_frame"
         }
       ]
     },

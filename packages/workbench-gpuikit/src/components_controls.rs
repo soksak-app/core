@@ -1250,7 +1250,6 @@ impl Text {
 
 impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
         // A text that validate gives a message for is not submitted, and its message shows under the field while it is typed.
         let submit = self.submit.filter(|_| !self.disabled).map(|submit| {
             let validate = self.validate.clone();
@@ -1274,22 +1273,9 @@ impl RenderOnce for Text {
             (true, None) => Some(Rc::new(|_, window, _| window.refresh())),
             (false, None) => None,
         };
-        let look = self.look;
         let disabled = self.disabled;
-        self.state.update(cx, |state, cx| {
-            state.set_editor_style(editor_style(&look));
-            state.set_disabled(disabled, cx);
-        });
-        // The mask and the placeholder of a field are set once, when its state is made, because a set notifies the field and draws
-        // it again.
-        if self.masked {
-            let state = self.state.clone();
-            window.use_keyed_state(
-                element_id(&self.name, &format!("{}/masked", self.key).into()),
-                cx,
-                move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),
-            );
-        }
+        // The placeholder of a field is set once, when its state is made, because a set notifies the field and draws it again; the
+        // field of the spec masks a secret the same way.
         if let Some(placeholder) = self.placeholder.clone() {
             let state = self.state.clone();
             window.use_keyed_state(
@@ -1319,34 +1305,26 @@ impl RenderOnce for Text {
             .validate
             .as_ref()
             .and_then(|validate| validate(&self.state.read(cx).value()));
-        let focused = self.state.focus_handle(cx).is_focused(window);
-        let frame = field_frame(
-            &self.look,
-            focused,
+        // The field of the spec (controlsTextInput) draws the set-input look, the mono font, the mask and the error edge; the Text keeps
+        // the events, the value and the error line of the box (F1987-7.77).
+        let sent = events.read(cx).sent.clone();
+        let field = ControlsTextInput::new(
+            &self.binder,
+            self.name,
+            &self.state,
+            self.masked,
+            self.mono,
             self.invalid || message.is_some(),
             disabled,
+            self.look.unframed(),
         )
-        .px(d.length("set-input-pad"))
-        .when(self.mono, |frame| {
-            frame
-                .text_size(d.length("set-text-sm"))
-                .stack_font(&mono_font())
-        })
-        .child(Input::new(&self.state));
-        let bound = Bound::new(self.binder.clone(), self.name, frame)
-            .role("textbox")
-            .focus(&self.state.focus_handle(cx))
-            .disabled(disabled);
-        let bound = if disabled {
-            bound
-        } else {
-            bound.on_value(set_text(&self.state, &events.read(cx).sent.clone(), submit))
-        };
+        .key(self.key.clone())
+        .on_value(set_text(&self.state, &sent, submit));
         div()
             .flex()
             .flex_col()
             .w_full()
-            .child(bound)
+            .child(field)
             .children(message.map(|message| {
                 crate::components_settings::field_error(&self.binder, &self.look, message)
             }))
