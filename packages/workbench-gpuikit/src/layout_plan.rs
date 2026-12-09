@@ -16,7 +16,7 @@ use crate::{
     cards::layout_tree,
     layout::{
         card_data,
-        groups::{GroupTree, card_number, level_ids},
+        groups::{GROUP_NAME_LIMIT, GroupTree, card_number, group_name, level_ids},
         outline::Rect,
         state::{Axis, Card, Node, read_state},
         tree::is_place,
@@ -143,14 +143,12 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
             .ok_or_else(|| format!("tree.group must be an object: {group}"))?;
         let name = match group.get("name") {
             None => None,
-            Some(Value::String(name)) => {
-                let name = name.trim();
-                if !(1..=40).contains(&name.chars().count()) {
-                    return Err(format!("group name must be 1 to 40 characters: {name}"));
-                }
-                Some(name.to_string())
+            Some(Value::String(name)) => Some(group_name(name)?),
+            Some(other) => {
+                return Err(format!(
+                    "group name must be 1 to {GROUP_NAME_LIMIT} characters: {other}"
+                ));
             }
-            Some(other) => return Err(format!("group name must be 1 to 40 characters: {other}")),
         };
         // default: a plan without tree reads the tree null, which the shape reader refuses.
         let tree = read_shape(node.get("tree").unwrap_or(&Value::Null))?;

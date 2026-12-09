@@ -1,10 +1,13 @@
-//! The length in characters of a tab report and of a notice counts Unicode scalar values
-//! ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices)): each limit and
+//! The length in characters of a tab report, of a notice and of a group counts Unicode scalar values
+//! ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
+//! [groups](../../../docs/spec/groups.md#commands)): each limit and
 //! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
 //! `tab.footer` yet, so those limits are checked as refused calls.
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
+    card_commands::group_request,
+    layout::groups::group_name,
     notices::Notice,
     tab_errors,
     toasts::notice_line,
@@ -40,6 +43,9 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         "notice.title" | "notice.text" | "notice.action.label" => {
             Some(Notice::read(&stored(name, text)).is_ok())
         }
+        // The name that `core.group.rename` and a group of `core.layout.plan` take, and the request of `core.group.create`.
+        "group.name" => Some(group_name(text).is_ok()),
+        "group.request" => Some(group_request(Some(&json!(text))).is_some_and(|read| read.is_ok())),
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }

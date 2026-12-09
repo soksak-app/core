@@ -56,8 +56,22 @@ pub const CARD_COMMANDS: [&str; 18] = [
 /// open; none of them is stored ([idempotency](../../../docs/spec/groups.md#idempotency)).
 pub type GroupRequests = HashMap<String, HashMap<String, Value>>;
 
-/// The refusal of a `request` of `core.group.create` that is no text of 1 to 128 characters.
-const REQUEST_REFUSAL: &str = "core.group.create: request must be a string of 1 to 128 characters";
+/// GROUP_REQUEST_LIMIT is the most characters of a `request` of `core.group.create`
+/// ([idempotency](../../../docs/spec/groups.md#idempotency)).
+pub const GROUP_REQUEST_LIMIT: usize = 128;
+
+/// group_request reads the `request` of `core.group.create`: None without one, the request when it is a text of 1 to
+/// [GROUP_REQUEST_LIMIT] characters, and otherwise its refusal.
+pub fn group_request(request: Option<&Value>) -> Option<Result<String, String>> {
+    match request? {
+        Value::String(request) if (1..=GROUP_REQUEST_LIMIT).contains(&request.chars().count()) => {
+            Some(Ok(request.clone()))
+        }
+        _ => Some(Err(format!(
+            "core.group.create: request must be a string of 1 to {GROUP_REQUEST_LIMIT} characters"
+        ))),
+    }
+}
 
 /// The question of the add menu of a card, which asks the plugin of a new tab.
 const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
@@ -1336,13 +1350,7 @@ impl Model {
         };
         // A request that is no text of 1 to 128 characters is refused after the layout and the drawn minimum, and no answer is kept
         // under it.
-        let request = match params.get("request") {
-            None => None,
-            Some(Value::String(request)) if (1..=128).contains(&request.chars().count()) => {
-                Some(Ok(request.clone()))
-            }
-            Some(_) => Some(Err(REQUEST_REFUSAL.to_string())),
-        };
+        let request = group_request(params.get("request"));
         let space = self.shown_space_id()?;
         if let Some(Ok(request)) = &request
             && let Some(answer) = self

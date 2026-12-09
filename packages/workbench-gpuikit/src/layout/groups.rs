@@ -68,6 +68,27 @@ impl DrawnDivider {
     }
 }
 
+/// GROUP_NAME_LIMIT is the most characters of the name of a group card
+/// ([commands](../../../../docs/spec/groups.md#commands)).
+pub const GROUP_NAME_LIMIT: usize = 40;
+
+/// fits_group_name returns whether text has 1 to [GROUP_NAME_LIMIT] characters, Unicode scalar values.
+fn fits_group_name(text: &str) -> bool {
+    (1..=GROUP_NAME_LIMIT).contains(&text.chars().count())
+}
+
+/// group_name returns the name of a group card that `name` gives: `name` with the white space at both ends removed, which
+/// holds 1 to [GROUP_NAME_LIMIT] characters; another name is refused with `group name must be 1 to 40 characters: <name>`.
+pub fn group_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if !fits_group_name(trimmed) {
+        return Err(format!(
+            "group name must be 1 to {GROUP_NAME_LIMIT} characters: {trimmed}"
+        ));
+    }
+    Ok(trimmed.to_string())
+}
+
 /// How far in points a line may extend into a header across the line without crossing it: a line beside a header
 /// that extends into its end by 1 point or less does not cross it ([drawing](../../../../docs/spec/groups.md#drawing)).
 pub const HEAD_TOLERANCE: f64 = 1.;
@@ -254,13 +275,12 @@ fn read_level(node: &Node, seen: &mut Vec<String>) -> Result<(), String> {
                     compact(data.as_ref())
                 ));
             };
-            let name = fields["name"].as_str().filter(|name| {
-                let count = name.chars().count();
-                (1..=40).contains(&count) && name.trim() == *name
-            });
+            let name = fields["name"]
+                .as_str()
+                .filter(|name| fits_group_name(name) && name.trim() == *name);
             if name.is_none() {
                 return Err(format!(
-                    "group {id} stores the name {}, which is not 1 to 40 characters",
+                    "group {id} stores the name {}, which is not 1 to {GROUP_NAME_LIMIT} characters",
                     compact(fields.get("name"))
                 ));
             }
@@ -916,14 +936,11 @@ impl GroupTree {
     /// and returns the name.
     pub fn rename(&mut self, id: &str, name: &str) -> Result<String, String> {
         self.require_group(id)?;
-        let trimmed = name.trim();
-        if !(1..=40).contains(&trimmed.chars().count()) {
-            return Err(format!("group name must be 1 to 40 characters: {trimmed}"));
-        }
+        let trimmed = group_name(name)?;
         // default: a group without a leader stores the empty leader.
         let leader = self.leader(Some(id)).unwrap_or_default();
-        self.grid.set_data(id, box_data(trimmed, &leader));
-        Ok(trimmed.to_string())
+        self.grid.set_data(id, box_data(&trimmed, &leader));
+        Ok(trimmed)
     }
 
     /// `core.group.leader`: makes the card `id` the leader of its level and returns the group card that holds it, or
