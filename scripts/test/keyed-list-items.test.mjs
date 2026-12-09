@@ -87,3 +87,23 @@ test("a named section of a sidebar keys its name by its item on every host", () 
   keyedIn(block(sidebar, "sidebarSectionName"), "self.name", "gpuikit sidebarSectionName");
   assert.match(block(sidebar, "sidebarSectionName"), /item: impl Into<SharedString>/);
 });
+
+test("the head, the status line and the notice line of a card and the error line and set card of settings are keyed on every host", () => {
+  keyedIn(gpuikit("components_notice.rs"), '"core.card.notice"', "gpuikit notice_card_line");
+  keyedIn(gpuikit("components_cards.rs"), '"core.card.status"', "gpuikit card_status_row");
+  keyedIn(gpuikit("components_cards.rs"), '"core.card.header"', "gpuikit card head");
+  keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.text-error"', "gpuikit field_error");
+  keyedIn(gpuikit("components_settings.rs"), '"core.settings-tab.set-card"', "gpuikit set_card");
+  mygoKeyed(mygo("components_notice.go"), "core.card.notice", "mygo noticeCardLine");
+  mygoKeyed(mygo("components_cards.go"), "core.card.status", "mygo card status");
+  mygoKeyed(mygo("components_settings.go"), "core.settings-tab.text-error", "mygo text error");
+  mygoKeyed(mygo("components_settings.go"), "core.settings-tab.set-card", "mygo set card");
+  // The page keys the head and the status line of a content card and its notice line by the card, as mygo does.
+  const plane = page("plane.js");
+  assert.match(plane, /setData\(chrome, "key", card\.id\);/);
+  assert.match(plane, /setData\(status, "key", card\.id\);/);
+  assert.match(plane, /noticeLine\.dataset\.key = card\.id;/);
+  assert.match(page("sidebar-sections.js"), /line\.dataset\.key = sidebar;/);
+  assert.match(page("settings-components.js"), /row\.dataset\.expose = "core\.settings-tab\.set-card";\n\s*row\.dataset\.key = set\.id;/);
+  assert.match(page("settings-components.js"), /line\.dataset\.expose = "core\.settings-tab\.text-error";\n\s*line\.dataset\.key = key;/);
+});
