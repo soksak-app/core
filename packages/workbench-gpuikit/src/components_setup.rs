@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{AnyElement, IntoElement, ParentElement, SharedString};
+use gpui_kit::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div};
 
 use crate::{
     binder::Binder,
@@ -200,5 +200,9 @@ pub fn setup_row(
     if let Some(action) = action {
         row = row.control(action);
     }
-    Bound::new(binder.clone(), "core.settings-tab.status-row", row)
+    Bound::new(
+        binder.clone(),
+        "core.settings-tab.status-row",
+        div().w_full().child(row),
+    )
 }
