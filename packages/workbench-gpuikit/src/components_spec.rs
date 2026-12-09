@@ -145,7 +145,7 @@ impl std::ops::Deref for SpecPress {
 
 /// spec_text is the text of the prop of n: a string, or the JSON text of a number or a boolean.
 pub fn spec_text(n: &SpecDrawn, prop: &str) -> String {
-    n.props.get(prop).and_then(word).unwrap_or_default()
+    n.props.get(prop).and_then(word).unwrap_or_default() // default: a missing or non-word text prop draws the empty text
 }
 
 /// spec_name is the element name of the part prop of n: the name of n, a dot and prop; none when n has no name.
@@ -158,7 +158,7 @@ pub fn spec_name(n: &SpecDrawn, prop: &str) -> String {
 
 /// spec_flag is the boolean prop of n.
 pub fn spec_flag(n: &SpecDrawn, prop: &str) -> bool {
-    n.props.get(prop).and_then(Value::as_bool).unwrap_or(false)
+    n.props.get(prop).and_then(Value::as_bool).unwrap_or(false) // default: a missing flag prop is off, as the spec declares
 }
 
 /// spec_choices is the options prop of n: each option an object {value, text, icon, count, disabled}, or a word that is its value and its text.
@@ -173,13 +173,13 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                 value: object
                     .get("value")
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word value has the empty value
                     .into(),
                 text: object
                     .get("text")
                     .or_else(|| object.get("label"))
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word label shows the empty label
                     .into(),
                 icon: object.get("icon").and_then(word).map(SharedString::from),
                 count: object
@@ -189,10 +189,10 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                 disabled: object
                     .get("disabled")
                     .and_then(Value::as_bool)
-                    .unwrap_or(false),
+                    .unwrap_or(false), // default: an option without the disabled flag is enabled
             },
             None => {
-                let text: SharedString = word(option).unwrap_or_default().into();
+                let text: SharedString = word(option).unwrap_or_default().into(); // default: an option that is no word shows the empty text
                 Choice {
                     value: text.clone(),
                     text,
@@ -226,7 +226,7 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
     n.props
         .get(prop)
         .and_then(Value::as_u64)
-        .and_then(|count| u32::try_from(count).ok())
+        .and_then(|count| u32::try_from(count).ok()) // silent: a count beyond u32 is no whole number of the prop, so none
 }
 
 /// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
@@ -473,7 +473,7 @@ pub fn spec_length(n: &SpecDrawn, prop: &str) -> Pixels {
     px(n.props
         .get(prop)
         .and_then(Value::as_f64)
-        .unwrap_or_default() as f32)
+        .unwrap_or_default() as f32) // default: the mount refuses a node without the length, so this is never read
 }
 
 /// spec_length_or is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top
@@ -487,7 +487,7 @@ pub fn spec_length_or(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
 
 /// spec_text_or is the text prop of n, or fallback, the default of its spec param, when the prop is missing or null.
 pub fn spec_text_or(n: &SpecDrawn, prop: &str, fallback: &str) -> String {
-    spec_now(n, prop).unwrap_or_else(|| fallback.to_string())
+    spec_now(n, prop).unwrap_or_else(|| fallback.to_string()) // default: a missing text prop takes the fallback the caller names
 }
 
 /// spec_optional_text is the text prop of n, none when the prop is missing or null.
@@ -515,18 +515,18 @@ pub fn spec_select_options(n: &SpecDrawn, prop: &str) -> Vec<SelectOption> {
                 value: object
                     .get("value")
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word value has the empty value
                     .into(),
                 text: object
                     .get("text")
                     .or_else(|| object.get("label"))
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word label shows the empty label
                     .into(),
                 hint: object.get("hint").and_then(word).map(SharedString::from),
             },
             None => {
-                let word: SharedString = word(option).unwrap_or_default().into();
+                let word: SharedString = word(option).unwrap_or_default().into(); // default: an option that is no word shows the empty text
                 SelectOption {
                     value: word.clone(),
                     text: word,
@@ -544,7 +544,7 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
         px(size
             .and_then(|size| size.get(at))
             .and_then(Value::as_f64)
-            .unwrap_or(0.) as f32)
+            .unwrap_or(0.) as f32) // default: a missing size axis is zero, which draws nothing
     };
     (axis(0), axis(1))
 }
@@ -552,13 +552,13 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
 /// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token
 /// and the apply a token of the state that names none, so the reader never stands a color in.
 pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
-    spec_token(look, &spec_text_or(n, prop, "")).unwrap_or_default()
+    spec_token(look, &spec_text_or(n, prop, "")).unwrap_or_default() // default: a color prop naming no token is refused at mount, so never drawn
 }
 
 /// spec_color_or is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default
 /// token of its spec param.
 pub fn spec_color_or(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
-    spec_token(look, &spec_text_or(n, prop, fallback)).unwrap_or_default()
+    spec_token(look, &spec_text_or(n, prop, fallback)).unwrap_or_default() // default: a color prop naming no token is refused at mount, so never drawn
 }
 
 /// spec_press is the press of the event of n, which runs it through press.
@@ -595,7 +595,7 @@ pub fn spec_elapsed(ms: i64) -> String {
 pub fn spec_local_offset(ms: i64) -> i64 {
     jiff::Timestamp::from_millisecond(ms)
         .map(|at| i64::from(jiff::tz::TimeZone::system().to_offset(at).seconds()) / 60)
-        .unwrap_or(0)
+        .unwrap_or(0) // default: a clock outside the range of jiff is drawn at UTC
 }
 
 /// SPEC_MONTHS are the English names of the months of a date label.
@@ -689,7 +689,7 @@ pub fn spec_elapsed_label_at(
         let (label, next) = spec_time_label(start, now, &spec_text(n, "lang"), offset);
         return (
             format!("{prefix}{label}"),
-            next.and_then(|at| u64::try_from(at).ok()),
+            next.and_then(|at| u64::try_from(at).ok()), // silent: a next change before the epoch has no next clock
         );
     }
     let seconds = ((now - start) / 1000).max(0);
@@ -697,7 +697,7 @@ pub fn spec_elapsed_label_at(
     let next = start + (seconds * 1000 / step + 1) * step;
     (
         format!("{prefix}{}", spec_elapsed(now - start)),
-        u64::try_from(next).ok(),
+        u64::try_from(next).ok(), // silent: a next change before the epoch has no next clock
     )
 }
 
@@ -998,7 +998,7 @@ pub fn spec_list(
         n.props
             .get(prop)
             .and_then(Value::as_u64)
-            .unwrap_or_default() as usize
+            .unwrap_or_default() as usize // default: a list node always holds its from and length that the surface wrote
     };
     let (from, count, length) = (count_of("from"), children.len(), count_of("length"));
     // Each row box is measured by the key of its row when it is prepainted; a changed height asks one more frame. An empty row, which
@@ -1045,7 +1045,7 @@ pub fn spec_list(
                         .get(&index)
                         .and_then(|key| kept.heights.get(key))
                         .copied()
-                        .unwrap_or_default()
+                        .unwrap_or_default() // default: a row not measured yet has height zero until its first draw
                 })
                 .collect()
         };

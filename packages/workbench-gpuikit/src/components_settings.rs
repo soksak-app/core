@@ -3251,6 +3251,7 @@ impl ParentElement for SettingsSideList {
 
 impl RenderOnce for SettingsSideList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()
@@ -6445,6 +6446,7 @@ impl ParentElement for SettingsStatusList {
 impl RenderOnce for SettingsStatusList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "list", self.label.clone())
             .flex()

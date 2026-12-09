@@ -486,6 +486,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                     binder,
                     "core.debug.text",
                     "first line",
+                    false,
                     style.look.unframed(),
                 ))
                 .child(Control {

@@ -666,8 +666,8 @@ impl SpecSurface {
     fn held(&self, list: &str) -> Held<'_> {
         match self.state.lists.get(list) {
             Some(window) => Held {
-                length: usize::try_from(window.length).unwrap_or(usize::MAX),
-                from: usize::try_from(window.from).unwrap_or(usize::MAX),
+                length: usize::try_from(window.length).unwrap_or(usize::MAX), // default: a length beyond usize is a held window that holds every row
+                from: usize::try_from(window.from).unwrap_or(usize::MAX), // default: a start beyond usize is a held window that starts after every row
                 rows: &window.rows,
             },
             None => Held {
@@ -864,8 +864,8 @@ impl SpecSurface {
             .rows
             .iter()
             .filter(|row| {
-                word(row.value.get("name").unwrap_or(&Value::Null))
-                    .unwrap_or_default()
+                word(row.value.get("name").unwrap_or(&Value::Null)) // default: a row without a name reads as null, which is no word
+                    .unwrap_or_default() // default: a row whose name is no word matches as the empty name
                     .to_lowercase()
                     .starts_with(&prefix)
             })
@@ -926,7 +926,7 @@ impl SpecSurface {
             .rows
             .iter()
             .position(|row| Some(&row.key) == shown.mark.as_ref())
-            .unwrap_or_default();
+            .unwrap_or_default(); // default: without a marked row the first row is the mark
         let count = shown.rows.len();
         let state = self
             .suggests
@@ -952,8 +952,8 @@ impl SpecSurface {
             .rows
             .iter()
             .find(|row| &row.key == chosen)
-            .and_then(|row| word(row.value.get("name").unwrap_or(&Value::Null)))
-            .unwrap_or_default();
+            .and_then(|row| word(row.value.get("name").unwrap_or(&Value::Null))) // default: a row without a name reads as null, which is no word
+            .unwrap_or_default(); // default: no chosen row, or one without a name word, shows the empty text
         let mut params = Map::new();
         params.insert("name".into(), Value::String(name));
         params.insert("text".into(), Value::String(self.draft(expose, item)));
@@ -1182,7 +1182,7 @@ impl SpecSurface {
                 } else {
                     String::new()
                 },
-                scroll: self.scrolls.get(&node.id).cloned().unwrap_or_default(),
+                scroll: self.scrolls.get(&node.id).cloned().unwrap_or_default(), // default: a list that never scrolled is at the scroll origin
                 reports: self.lists.clone(),
             });
             let item_at = format!("{at}/item");
@@ -1224,7 +1224,7 @@ impl SpecSurface {
             Value::String(slot) if slot.starts_with("item:/") => row
                 .pointer(&slot["item:".len()..])
                 .cloned()
-                .unwrap_or(Value::Null),
+                .unwrap_or(Value::Null), // default: a row pointer that names no member reads null, as a missing state value
             Value::String(slot) if slot.starts_with('/') => state_pointer(&self.state.state, slot),
             Value::Object(object)
                 if object.len() == 1 && object.get("text").is_some_and(Value::is_string) =>
@@ -1275,7 +1275,7 @@ impl SpecSurface {
     ) -> String {
         let key = format!("{path}\u{0}{at}");
         // A template with a lone brace was refused by new, so it has pieces.
-        let pieces = template_pieces(template).unwrap_or_default();
+        let pieces = template_pieces(template).unwrap_or_default(); // default: new refused a template with a lone brace, so this is never empty by error
         let mut text = String::new();
         for (piece, is_name) in pieces {
             if !is_name {
@@ -1284,7 +1284,7 @@ impl SpecSurface {
             }
             let value_at = format!("{at}/values/{}", token(&piece));
             let value = self.value(
-                values.get(&piece).unwrap_or(&Value::Null),
+                values.get(&piece).unwrap_or(&Value::Null), // default: a template slot without a value reads null, as a missing state value
                 row,
                 &value_at,
                 path,
@@ -1294,7 +1294,7 @@ impl SpecSurface {
                     "ui {}: format at {at} value {piece} is not a text, number, boolean or null",
                     self.surface
                 ));
-                return self.texts.borrow().get(&key).cloned().unwrap_or_default();
+                return self.texts.borrow().get(&key).cloned().unwrap_or_default(); // default: a format never drawn before shows the empty text after its problem
             };
             text.push_str(&each);
         }
@@ -1381,7 +1381,7 @@ impl SpecSurface {
         self.drafts
             .get(&(expose.to_string(), item.to_string()))
             .cloned()
-            .unwrap_or_default()
+            .unwrap_or_default() // default: a text widget that took no draft yet shows the empty draft
     }
 
     /// drawn_of returns the drawn node of the element expose in the row item.
@@ -1505,7 +1505,7 @@ fn state_pointer(state: &Map<String, Value>, pointer: &str) -> Value {
         Some(tail) => value.pointer(&format!("/{tail}")),
         None => Some(value),
     });
-    found.cloned().unwrap_or(Value::Null)
+    found.cloned().unwrap_or(Value::Null) // default: a state pointer that names no member reads null (docs/spec/spec-renderer.md)
 }
 
 /// json_equal reports whether a and b are equal JSON values: numbers by value and objects by members.
@@ -1640,7 +1640,7 @@ fn check_props(surface: &str, object: &Map<String, Value>, at: &str) -> Result<(
     let kind = object
         .get("kind")
         .and_then(Value::as_str)
-        .unwrap_or_default();
+        .unwrap_or_default(); // default: a node without a kind is refused by the kind check after this one
     let props = object.get("props").and_then(Value::as_object);
     for prop in SPEC_PROPS.get(kind).into_iter().flatten() {
         let Some(value) = props.and_then(|props| props.get(prop.name)) else {
@@ -1670,7 +1670,7 @@ fn check_props(surface: &str, object: &Map<String, Value>, at: &str) -> Result<(
 
 fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     let empty = Map::new();
-    let object = node.as_object().unwrap_or(&empty);
+    let object = node.as_object().unwrap_or(&empty); // default: a node that is no object has no members, which the mount refuses
     if let Some(name) = object.keys().find(|name| !MEMBERS.contains(&name.as_str())) {
         return Err(format!("ui {surface}: node at {at} has no member {name}"));
     }
@@ -1678,11 +1678,11 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
         check_test(surface, when, at, &format!("{at}/when"))?;
     }
     let mut values = BTreeMap::new();
-    for (name, value) in object
+    let props = object
         .get("props")
         .and_then(Value::as_object)
-        .unwrap_or(&empty)
-    {
+        .unwrap_or(&empty); // default: a node without props has no props to check
+    for (name, value) in props {
         values.insert(format!("{at}/props/{}", token(name)), value);
     }
     if let Some(on) = object.get("on") {
@@ -1693,6 +1693,7 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
             .get(slot)
             .and_then(|event| event.get("params"))
             .and_then(Value::as_object);
+        // default: an event without params has no params to check.
         for (name, value) in params.unwrap_or(&empty) {
             values.insert(format!("{at}/{slot}/params/{}", token(name)), value);
         }
@@ -1714,11 +1715,11 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     if let Some(item) = object.get("item") {
         nested.insert(format!("{at}/item"), item);
     }
-    for (name, each) in object
+    let cases = object
         .get("cases")
         .and_then(Value::as_object)
-        .unwrap_or(&empty)
-    {
+        .unwrap_or(&empty); // default: a node without cases has no cases to check
+    for (name, each) in cases {
         nested.insert(format!("{at}/cases/{}", token(name)), each);
     }
     if let Some(each) = object.get("default") {

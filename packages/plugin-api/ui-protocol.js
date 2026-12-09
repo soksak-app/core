@@ -134,6 +134,7 @@ function applyState(surface, params, caps, maxBytes, kept) {
     throw refuse("shape", STATE_PARAMS);
   }
   const name = params.surface;
+  // default: a surface mounted without lists holds no list windows (docs/spec/spec-renderer.md).
   const lists = params.lists ?? {};
   const names = sortedNames(lists);
   for (const list of names) checkWindow(name, list, lists[list]);
@@ -416,7 +417,9 @@ function applyRows(surface, params, caps, maxBytes, kept) {
  * A refusal throws a UiRefusal with the text of the spec and changes nothing.
  */
 export function applyUiMessageUndoable(surface, command, params, options = {}) {
+  // default: a caller that names no caps checks against the declared UI_CAPS of the protocol.
   const caps = options.caps ?? UI_CAPS;
+  // default: without its own limit the state is bounded by the stateBytes cap of the protocol.
   const maxBytes = options.maxBytes ?? caps.stateBytes;
   const kept = [];
   let reply;

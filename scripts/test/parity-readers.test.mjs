@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { javascriptRawFacts } from "../parity/facts-js.mjs";
-import { rawFacts } from "../parity/facts.mjs";
+import { rawFacts, runTool } from "../parity/facts.mjs";
 
 const JS = `function run(command) {
   switch (command) {
@@ -122,4 +122,10 @@ test("the Rust reader gives the facts of the shared sources, and the listener of
   assert.deepEqual(facts(result), expected);
   assert.deepEqual(result.listeners.map(({ where }) => where), ["Card::render"]);
   assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Card::render div"]);
+});
+
+// A tool reads its input from a file, not from a pipe that node writes during spawnSync: on macOS that write can stall in kqueue
+// while the reader waits, which left go run scripts/parity-go.go waiting on its input with the build lock held.
+test("runTool gives the tool its input as a file on its standard input", () => {
+  assert.equal(runTool("sh", ["-c", "test -f /dev/stdin && cat"], "the sources"), "the sources");
 });

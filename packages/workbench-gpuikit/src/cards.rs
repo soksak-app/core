@@ -876,6 +876,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             NoticeCardAction::new(
                 draw.binder,
                 "core.notices.action",
+                // default: a notice action without a label shows an empty button text, as on the other hosts.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 entry.id.clone(),
                 draw.frame,
@@ -1716,6 +1717,7 @@ fn card(
                             // default: check_action_form requires a text label of each action.
                             action["label"]
                                 .as_str()
+                                // default: a notice action without a label shows an empty button text, as on the other hosts.
                                 .unwrap_or_default()
                                 .to_string()
                                 .into(),

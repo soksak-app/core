@@ -934,7 +934,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.45",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(doc) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the action columns of a debug file row and their empty column are written from the spec" },
@@ -1090,7 +1090,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.62",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
-      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(root) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(doc) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowPath(c *ui.Context, name, text string) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowPath {" },
@@ -1108,7 +1108,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.63",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(root, { name, label } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(doc, { name, label } = {}) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeList {" },
     ],
@@ -1123,7 +1123,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-6.64",
     implementation: [
-      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(root) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(doc) {" },
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeEntry(c *ui.Context, items func()) {" },
       { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeEntryValue {" },
     ],
@@ -7424,7 +7424,7 @@ const FEATURE_LINKS = [
   {
     id: "F1033-5",
     implementation: [
-      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(root" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function toastStackElement(doc" },
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [
