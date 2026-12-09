@@ -82,3 +82,8 @@ test("the removal control of a plugin page is the line settingsPluginRemoval in 
     assert.ok(view.includes(`"${name}"`), `gpuikit draws no ${name} of a plugin`);
   }
 });
+
+test("the account rows of a plugin stand in the column settingsAccountList in mygo too", () => {
+  assert.match(handOf(GO), /s\.settingsAccountList\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-mygo/src/settings_tab_view.go"), /\trows\[at\]\.account = true\n/);
+});
