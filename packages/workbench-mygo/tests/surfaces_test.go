@@ -493,6 +493,7 @@ func surfaceShellOn(t testing.TB, document string, stored *surfaceHost) *shellFi
 		t.Fatal(err)
 	}
 	f.shell = shell
+	stored.barHeight = shell.ChromeBarHeight
 	f.tester = ui.NewTester(func(c *ui.Context) {
 		f.inView = true
 		defer func() { f.inView = false }()
