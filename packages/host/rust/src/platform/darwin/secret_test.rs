@@ -67,3 +67,28 @@ fn a_generic_password_is_written_read_overwritten_and_removed() {
         "a delete of a missing item succeeds"
     );
 }
+
+// The hashed string is the canonical path, with symbolic links resolved, and a default directory reached through a
+// symbolic link is the default directory (docs/spec/settings.md#secret-settings).
+// contract: settings.secret.host-calls
+#[cfg(unix)]
+#[test]
+fn the_secret_service_compares_and_hashes_the_canonical_path() {
+    use sha2::{Digest, Sha256};
+    use std::path::Path;
+    let real = tempfile::tempdir().expect("temporary directory");
+    let links = tempfile::tempdir().expect("temporary directory");
+    let link = links.path().join("link");
+    std::os::unix::fs::symlink(real.path(), &link).expect("symbolic link");
+    let canonical = dunce::canonicalize(real.path()).expect("canonical path");
+    assert_eq!(
+        crate::secret::service_of(&canonical, Some(&link)),
+        crate::secret::PLAIN_SECRET_SERVICE
+    );
+    let digest = Sha256::digest(canonical.to_string_lossy().as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        crate::secret::service_of(&link, Some(Path::new("/srv/soksak/default"))),
+        format!("{}.{}", crate::secret::PLAIN_SECRET_SERVICE, &hex[..12])
+    );
+}
