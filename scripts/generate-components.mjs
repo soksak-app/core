@@ -89,7 +89,10 @@ const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
 // A track may also be a chrome metric, a fixed length, and {fill: <metric>}, the one track of a grid that repeats a track of that least
 // width as often as the room holds it and shares the rest (repeat(auto-fill, minmax(m, 1fr))); rows are the row tracks of a grid of one
-// column (F1987-14.05).
+// column (F1987-14.05). {shrink: <metric>}, a track of columns or rows, is the metric where there is room and less, down to nothing, where
+// there is not (minmax(0, metric)): the page writes minmax, mygo ui.Fixed(m).Shrink(), and gpuikit, whose grid repeats one sizing for
+// every track only (GridTemplate of gpui), a flex cell of the metric that shrinks from it to nothing (F1987-14.14). gpuikit shrinks such
+// cells in proportion to their metrics where the page and mygo share the short room equally; both agree while the room holds the metrics.
 const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "rows", "border", "radius"]);
 
 // The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
@@ -118,6 +121,8 @@ const anchorSides = (anchor) => {
 // numbers are those of app.css, so a part the converter reads from the page keeps its order there.
 export const LAYERS = Object.freeze({ base: 0, raised: 1, grip: 2, rail: 3, divider: 4, drop: 40, popup: 41, focus: 80, toast: 190, notice: 191, modal: 200 });
 
+/** Whether track is a track {shrink: <metric>} of a chrome metric that shrinks to nothing. */
+const isShrinkTrack = (track) => track !== null && typeof track === "object" && Object.hasOwn(track, "shrink");
 /** Whether track is a track of a grid of the scale steps steps. */
 const isTrack = (steps, track, chrome = {}) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"))
   || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track));
@@ -851,16 +856,24 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
+      // A shrinking track holds one chrome metric and nothing else.
+      const shrinkTrack = (key, track) => {
+        if (Object.keys(track).length !== 1) refuse(name, `the look ${key} track ${JSON.stringify(track)} holds more than shrink`);
+        if (typeof track.shrink !== "string" || steps.has(track.shrink) || !Object.hasOwn(chrome, track.shrink)) {
+          refuse(name, `the look ${key} track shrink ${track.shrink} is no chrome metric`);
+        }
+      };
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
-        const fill = value.columns.find((track) => track !== null && typeof track === "object");
+        const fill = value.columns.find((track) => track !== null && typeof track === "object" && !isShrinkTrack(track));
         if (fill !== undefined) {
           if (value.columns.length > 1) refuse(name, "the look columns fill is the one track of its grid");
           onlyKeys(name, "the look columns fill", fill, ["fill"]);
           if (typeof fill.fill !== "string" || !Object.hasOwn(chrome, fill.fill)) refuse(name, `the look columns fill ${fill.fill} is no chrome metric`);
         } else {
           for (const track of value.columns) {
-            if (!isTrack(steps, track, chrome)) refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or a chrome metric`);
+            if (isShrinkTrack(track)) shrinkTrack("columns", track);
+            else if (!isTrack(steps, track, chrome)) refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or a chrome metric`);
           }
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
@@ -869,7 +882,8 @@ export function readSpec(spec, declaration) {
         if (value.columns?.length !== 1 || typeof value.columns[0] !== "string") refuse(name, "the look rows needs columns of one track");
         if (!Array.isArray(value.rows) || value.rows.length === 0) refuse(name, "the look rows holds no track");
         for (const track of value.rows) {
-          if (!(track === "fr" || track === "auto" || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track)))) {
+          if (isShrinkTrack(track)) shrinkTrack("rows", track);
+          else if (!(track === "fr" || track === "auto" || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track)))) {
             refuse(name, `the look rows track ${track} is not fr, auto or a chrome metric`);
           }
         }
@@ -2659,7 +2673,7 @@ function pageRulesOf(component) {
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
-    const track = (value) => (typeof value === "object" ? `repeat(auto-fill,minmax(var(--${value.fill}),1fr))`
+    const track = (value) => (isShrinkTrack(value) ? `minmax(0,var(--${value.shrink}))` : typeof value === "object" ? `repeat(auto-fill,minmax(var(--${value.fill}),1fr))`
       : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.rows !== undefined) out.push(`grid-template-rows:${look.rows.map(track).join(" ")}`);
@@ -3396,7 +3410,7 @@ function goRow(component) {
   // A column of scroll is a ui.Scroll, which lays its items in a column that scrolls.
   const kindOf = look.columns !== undefined ? "Grid" : look.scroll === true ? "Scroll" : look.direction === "column" ? "Column" : "Row";
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
-  const track = (value) => (typeof value === "object" ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
+  const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : typeof value === "object" ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
     : value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (look.rows !== undefined) chain += `.RowTracks(${look.rows.map(track).join(", ")})`;
@@ -5097,7 +5111,7 @@ function rustRow(component) {
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   // A grid of row tracks is a column of a cell for each row track, and a grid of a fill track wraps its cells (F1987-14.05).
-  const fill = look.columns?.length === 1 && typeof look.columns[0] === "object" ? look.columns[0].fill : undefined;
+  const fill = look.columns?.length === 1 && typeof look.columns[0] === "object" && !isShrinkTrack(look.columns[0]) ? look.columns[0].fill : undefined;
   if (look.direction === "column" || look.rows !== undefined) calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   // The box of a row: a row of grow takes the room of its container from no least size. A column of a scroll parameter draws its box
@@ -5161,14 +5175,14 @@ function rustRow(component) {
   } else if (look.rows !== undefined) {
     // gpuikit lays a grid of one column as a column of one cell for each row track: fr grows and shrinks to no height, a metric is fixed
     // and auto fits its content; an item after the last track takes the last track.
-    const cell = (value) => (value === "fr" ? "div().flex_1().min_h_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().h(${rowLength(value)})`);
+    const cell = (value) => (isShrinkTrack(value) ? `div().flex_shrink_1().h(${rowLength(value.shrink)}).min_h_0()` : value === "fr" ? "div().flex_1().min_h_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().h(${rowLength(value)})`);
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
       ...look.rows.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
       `        _ => ${cell(look.rows.at(-1))},`, "    }", "    .child(child)", "}));");
   } else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
-    const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().w(${rowLength(value)})`);
+    const cell = (value) => (isShrinkTrack(value) ? `div().flex_shrink_1().w(${rowLength(value.shrink)}).min_w_0()` : value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().w(${rowLength(value)})`);
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
       ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
       `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");

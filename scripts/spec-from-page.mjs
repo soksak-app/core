@@ -377,7 +377,8 @@ function placementOf(values, look, unconverted) {
 }
 
 /**
- * The tracks of a grid template, or null: minmax(0, 1fr) and 1fr are fr, auto is auto, a custom property is its metric, repeat(n, t) is
+ * The tracks of a grid template, or null: minmax(0, 1fr) and 1fr are fr, auto is auto, minmax(0, metric) is {shrink: metric}
+ * (F1987-14.14), a custom property is its metric, repeat(n, t) is
  * n tracks t, and repeat(auto-fill, minmax(m, 1fr)) is the one fill track of least width m.
  */
 function tracksOf(template) {
@@ -396,7 +397,8 @@ function tracksOf(template) {
   const tracks = [];
   for (const item of items.filter((each) => each !== "")) {
     const repeat = /^repeat\((\d+),(.+)\)$/.exec(item);
-    const one = (value) => (value === "1fr" || value === "minmax(0,1fr)" ? "fr" : value === "auto" ? "auto" : token(value));
+    const one = (value) => (value === "1fr" || value === "minmax(0,1fr)" ? "fr" : value === "auto" ? "auto"
+      : /^minmax\(0,var\(--[a-z0-9-]+\)\)$/.test(value) ? { shrink: /--([a-z0-9-]+)/.exec(value)[1] } : token(value));
     if (repeat) {
       const track = one(repeat[2]);
       if (track === null) return null;
