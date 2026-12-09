@@ -25,7 +25,7 @@ error notice는 두 workbench 모두 error line에서 title과 text를 얻는다
 
 각 kind는 자기 아이콘 모양과 색 token을 가진다. `success`는 success token의 체크, `info`는 accent의 `i`, `warning`은 warning token의 삼각형, `error`는 error token의 ×, `progress`는 도는 고리이며 작업이 끝나면 success 또는 error 아이콘이 된다. 색만으로 표시하지 않는다. 사용자의 확인을 기다리는 요청, 예컨대 사용자를 기다리는 agent는 그 답을 실행하는 action을 가진 `warning` notice다.
 
-같은 kind와 title을 가진 발생은, 아직 toast나 status line에 떠 있는 notice가 있으면 그 notice에 합쳐진다. `count`는 늘고, `at`, `text`, `source`, `actions`는 새 값을 가지며, title은 `<title> ×<count>`로 읽힌다. 사용자가 닫은 발생을 다시 그려도 닫힌 채로 남는다. 출처가 바뀌거나 회복된 뒤의 다음 발생은 새 toast를 열고 알림 센터에 새 항목을 추가한다. card notice(source `card`)는 같은 card의 떠 있는 notice하고만 합쳐진다. 그래서 두 card에 같은 kind와 title이 있으면 notice가 두 개다. app notice(card 없음)는 app notice하고만 합쳐진다.
+같은 kind와 title을 가진 발생은, 아직 toast나 status line에 떠 있는 notice가 있으면 그 notice에 합쳐진다. `count`는 늘고, `at`, `text`, `source`, `actions`는 새 값을 가지며, title은 `<title> ×<count>`로 읽힌다. 사용자가 닫은 발생을 다시 그려도 닫힌 채로 남는다. 출처가 바뀌거나 회복된 뒤의 다음 발생은 새 toast를 열고 알림 센터에 새 항목을 추가한다. 출처가 마지막으로 보인 kind, title, text로 다시 보이는 것은 그 notice가 다른 text를 가진 다른 출처의 나중 발생을 받았더라도 자기 발생을 다시 그리는 것이다. 로그 줄을 쓰지 않고, count를 늘리지 않고, notice를 바꾸지 않으며, watcher에 알리지 않는다. 그래서 같은 title을 가진 두 tab의 operation error처럼 한 notice로 합쳐진 여러 출처의 오류는 watcher가 각각을 다시 보여도 합쳐진 notice를 유지하고, notice의 변경이 시작한 다시 그리기는 한 번에 끝난다. card notice(source `card`)는 같은 card의 떠 있는 notice하고만 합쳐진다. 그래서 두 card에 같은 kind와 title이 있으면 notice가 두 개다. app notice(card 없음)는 app notice하고만 합쳐진다.
 
 워크벤치는 notice가 나타나거나 합쳐질 때 애플리케이션 log에 한 줄을 쓴다. Source의 class에 따라 쓰는 줄이 다르다. 오류는 `error: <where>: <text>` 줄을 level `error`로 쓰고, 기본 정책이 이를 저장한다([logging](logging.ko.md#정책)). 나머지 kind는 `notice <kind>: <where>: <title>` 줄을 level `info`로 쓰며, 정책이 `info`로 이 class를 지정할 때 저장한다. `<where>`는 source를 가리킨다.
 

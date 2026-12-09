@@ -285,7 +285,7 @@ pub fn write_state(config: &Path, at: SystemTime, state: Value) -> Result<String
     let full = config.join(&relative);
     std::fs::create_dir_all(full.parent().expect("logs/ is the parent"))
         .map_err(|error| format!("debug: {relative}: {error}"))?;
-    let text = serde_json::to_vec_pretty(&Value::Object(record))
+    let text = crate::json_write::write_json_pretty(&Value::Object(record))
         .map_err(|error| format!("debug: state: {error}"))?;
     std::fs::write(&full, text).map_err(|error| format!("debug: {relative}: {error}"))?;
     prune_states(full.parent().expect("logs/ is the parent"))?;

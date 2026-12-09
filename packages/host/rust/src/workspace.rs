@@ -478,6 +478,10 @@ fn whole_numbers(value: Value) -> Value {
 /// names, which the host sorts itself, because serde_json keeps the order of arrival in a build that enables `preserve_order`
 /// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub fn stored_text(value: &impl serde::Serialize) -> Result<String, String> {
+    // A number that JSON cannot carry is refused with its path before the file is written ([json_write](crate::json_write)).
+    if let Some(refusal) = crate::json_write::json_refusal(value) {
+        return Err(refusal);
+    }
     let mut value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
     value.sort_all_objects();
     serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
@@ -1009,7 +1013,7 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
                 .ok_or("project directory is missing")?
                 .into(),
         )?;
-        let folder = serde_json::to_value(folder).map_err(|e| e.to_string())?;
+        let folder = crate::json_write::json_value(folder).map_err(|e| e.to_string())?;
         project["root"] = folder["root"].clone();
         project["identity"] = folder["identity"].clone();
     }
@@ -1026,7 +1030,7 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
     }
     let mut result = applied?;
     if snapshot {
-        result["open"] = serde_json::to_value(opened(app)?).map_err(|e| e.to_string())?;
+        result["open"] = crate::json_write::json_value(opened(app)?).map_err(|e| e.to_string())?;
     }
     if notifies_windows(&kind, &result) {
         for window in app.windows().values() {
