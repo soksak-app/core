@@ -4,13 +4,13 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div};
+use gpui_kit::{AnyElement, IntoElement, ParentElement, SharedString};
 
 use crate::{
     binder::Binder,
     components_binder::Bound,
     components_home::{SetupControl, SetupFile},
-    components_settings::SettingsPane,
+    components_settings::{SettingsPane, SettingsRow},
 };
 
 /// SetupPart is a setup part as the host call `setupState()` reports it: its kind (`path`, `skill`, `mcp` or `hook`), its file, its
@@ -181,35 +181,24 @@ pub fn setup_row(
     binder: &Rc<Binder>,
     file: impl Into<SharedString>,
     pane: &SettingsPane,
-    label: impl IntoElement,
+    label: Vec<AnyElement>,
     badge: Option<impl IntoElement>,
     action: Option<impl IntoElement>,
 ) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.settings-tab.status-row",
-        div()
-            .flex()
-            .flex_row()
-            .w_full()
-            .min_h(pane.row_min_h())
-            .gap(pane.row_gap)
-            .items_center()
-            .child(label)
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .w(pane.control_w)
-                    .flex_shrink_0()
-                    .gap(pane.row_gap)
-                    .items_center()
-                    .child(
-                        SetupControl::new(pane.parts)
-                            .children(badge)
-                            .child(SetupFile::new(file.into(), pane.parts)),
-                    )
-                    .children(action),
-            ),
-    )
+    let file = file.into();
+    // The row is SettingsRow of the spec, placed by its file among its siblings: the label parts, and the state over the file and the
+    // action in its control column, which follows the breakpoints of a narrow box.
+    let mut row = SettingsRow::new(file.clone(), pane.parts);
+    for part in label {
+        row = row.label(part);
+    }
+    row = row.control(
+        SetupControl::new(pane.parts)
+            .children(badge)
+            .child(SetupFile::new(file, pane.parts)),
+    );
+    if let Some(action) = action {
+        row = row.control(action);
+    }
+    Bound::new(binder.clone(), "core.settings-tab.status-row", row)
 }

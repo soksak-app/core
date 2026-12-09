@@ -7767,20 +7767,12 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "settingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetupRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "SettingsRow"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_row"
         }
       ]
     },

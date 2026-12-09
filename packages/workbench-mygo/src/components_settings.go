@@ -2022,10 +2022,14 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 // drawSetupRow draws the name, state, file and optional action of a setup part. The error of a part shows in the error toast.
 func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.setup
-	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().MinHeight(pane.rowMinHeight()).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		s.drawLabelArea(c, row.name, "", pane)
-		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
-		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+	// The row is settingsRow of the spec: the name in its label area, and the state, the file and the action in its control column,
+	// which starts at the same x as the controls of every row and follows the breakpoints of a narrow box.
+	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		s.settingsRow(c, func() {
+			if row.name != "" {
+				s.controlsRowName(c, row.name)
+			}
+		}, func() {
 			s.setupControl(c, func() {
 				// A failed part keeps a state label; the error text shows in the error toast.
 				// The state is the badge of the design: its label and tone come from the part (docs/spec/settings.md#agents).
@@ -2041,7 +2045,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 			if row.action != nil {
 				s.settingsButton(c, row.action)
 			}
-		})
+		}, func() {})
 	})
 }
 

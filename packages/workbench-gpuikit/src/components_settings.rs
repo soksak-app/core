@@ -229,19 +229,6 @@ fn label_parts(pane: &SettingsPane, name: &str, description: &str) -> Vec<AnyEle
     parts
 }
 
-/// label_area draws the label area of a row of its own layout, such as a setup row: the parts of [label_parts] in a column that takes
-/// the width that the rest of the row leaves.
-fn label_area(pane: &SettingsPane, name: &str, description: &str) -> gpui_kit::Div {
-    div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .gap(pane.name_gap)
-        .children(label_parts(pane, name, description))
-}
-
 /// warn_row draws a row of a section whose description is a warning, SettingsPluginWarn of the spec: under the name the warn mark and
 /// the text in the warn color, u-2 apart, and the control at the end of the row, as the row Requires of an installed plugin that lacks a
 /// required plugin ([plugin page](../../../docs/spec/settings.md#plugin-page)).
@@ -3459,7 +3446,7 @@ pub fn setup_status_rows(
                 binder,
                 row.file.clone(),
                 pane,
-                label_area(pane, row.name, ""),
+                label_parts(pane, row.name, ""),
                 badge,
                 action,
             )
