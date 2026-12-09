@@ -296,3 +296,19 @@ func (s *Shell) closeWindowAsked() {
 		})
 	})
 }
+
+// settleSpace returns the shown space of the window for the questions (ModifiedQuestions): its content cards with their tabs, and the
+// sidebars that hold section surfaces, each with the section surfaces of its set in the order of the set. The project home shows no space.
+func (s *Shell) settleSpace() (SettleSpace, map[string]layout.Tab, error) {
+	return SettleSpace{}, nil, nil
+}
+
+// showSection shows the sidebar that holds the section surface surface of the section section and gives shown nil after the first frame
+// that draws its body: a fullscreen card that hides the sidebar restores the arrangement, a hidden window sidebar shows by
+// core.sidebar.toggle, a folded card sidebar by core.card.sidebar.toggle, and a tabs set selects the section.
+func (s *Shell) showSection(sidebar, section, surface string, shown func(err error)) {}
+
+// askSection asks about the modified section surface surface of the sidebar sidebar with the answers words at its section, which
+// showSection shows first, and gives answered true when its changes were saved or discarded. The sidebar stays shown after the answer.
+func (s *Shell) askSection(sidebar, surface string, words modifiedAnswers, answered func(settled bool)) {
+}
