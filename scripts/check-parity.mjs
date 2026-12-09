@@ -178,6 +178,54 @@ export function auditCaseReads(facts, rows, exemptions) {
   });
 }
 
+// The folders of the host and sok packages, whose tests replay the case files of the contract cases table.
+const CONTRACT_TEST_FOLDERS = ["packages/host", "packages/sok"];
+// The folders of build output and installed packages, which hold no source of a test.
+const SKIPPED_FOLDERS = new Set(["target", "node_modules", "dist", "build", "frontend", ".git"]);
+
+/** Whether the file at path is a test: a Go _test.go, a Rust _test.rs or a file of a tests folder, a JavaScript .test.mjs or .test.js. */
+const isContractTest = (path) => /(_test\.go|_test\.rs|\.test\.m?js)$/.test(path) || /\/tests\/[^/]+\.rs$/.test(path);
+
+/**
+ * The case reads of the host and sok tests at root, each {test, file, contracts}: a test file of packages/host or packages/sok, a
+ * case file directly in docs/spec/cases whose name a string of the test names, and the ids of each comment // contract: <id>, ... of
+ * the file, sorted by test and file. A string is a text between double quotes on one line, read by its last path part.
+ */
+export function contractCaseReads(root) {
+  const cases = new Set(caseFiles(root));
+  const tests = [];
+  const walk = (dir) => {
+    if (!existsSync(join(root, dir))) return;
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_FOLDERS.has(entry.name)) walk(path);
+      } else if (isContractTest(path)) {
+        tests.push(path);
+      }
+    }
+  };
+  for (const dir of CONTRACT_TEST_FOLDERS) walk(dir);
+  const reads = [];
+  for (const test of tests.sort(compare)) {
+    const text = readFileSync(join(root, test), "utf8");
+    const files = [...new Set([...text.matchAll(/"([^"\n]*)"/g)].map((match) => basename(match[1])).filter((name) => cases.has(name)))].sort(compare);
+    const contracts = [...text.matchAll(/\/\/ contract: ([^\n]+)/g)].flatMap((match) => match[1].split(",").map((id) => id.trim()).filter(Boolean));
+    for (const file of files) reads.push({ test, file, contracts: [...new Set(contracts)].sort(compare) });
+  }
+  return reads;
+}
+
+/**
+ * Judges the case reads of the host and sok tests: a test that names a case file and declares no row of the contract cases table whose
+ * Files cell names it fails, as a test of a workbench does against the workbench cases table (auditCaseReads). rows maps each row of the
+ * contract cases table to the case files of its Files cell.
+ */
+export function auditContractCaseReads(reads, rows) {
+  return reads.filter(({ file, contracts }) => !contracts.some((id) => (rows.get(id) ?? []).includes(`${CASES}${file}`)))
+    .map(({ test, file }) => `${test}: reads the case file ${file} in a test that declares no row of the contract cases table that names it in Files`);
+}
+
 /** The rows of the workbench cases table of the host contract, each with the case files of its Files cell. */
 export function workbenchCaseFiles(markdown) {
   const text = `\n${markdown}`;
@@ -316,6 +364,7 @@ export function parityFailures(root, facts, extra = []) {
     ...auditCaseReads(facts, workbenchCaseFiles(read("docs/spec/host-contract.md")), exemptions),
     ...auditCaseFiles(root, workbenchCaseFiles(read("docs/spec/host-contract.md"))),
     ...auditCaseFiles(root, contractCaseFiles(read("docs/spec/host-contract.md")), "contract"),
+    ...auditContractCaseReads(contractCaseReads(root), contractCaseFiles(read("docs/spec/host-contract.md"))),
     ...auditMentions(workbenchMentions(root, repositoryWorkbenches(root)), repositoryWorkbenches(root), exemptions),
   ];
   const drawing = drawingSummary([...facts, ...extra]);
