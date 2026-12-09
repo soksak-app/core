@@ -31,7 +31,7 @@ function firstWindowModules() {
   return reached;
 }
 
-const LATER = ["settings-ui.js", "debug-ui.js", "debug-state.js", "debug-timeline.js", "debug-order.js", "scroll-keep.js"];
+const LATER = ["settings-ui.js", "debug-ui.js", "debug-state.js", "debug-timeline.js", "debug-order.js", "debug-viewing.js", "scroll-keep.js"];
 
 test("the first window of a main page reads no module of the settings tab or the debug view", () => {
   const reached = firstWindowModules();
