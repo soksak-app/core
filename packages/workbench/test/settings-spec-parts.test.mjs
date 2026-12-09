@@ -76,7 +76,7 @@ test("the row 필요 of a plugin page before installation is the line settingsPl
   generated("settingsPluginNeeds", ".set-needs");
   generated("settingsPluginNeed", ".set-need");
   generated("settingsPluginNeedName", ".set-need__name");
-  assert.match(blockOf(CSS, "settingsPluginNeeds"), /\.set-needs\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--u-4\)\}/);
+  assert.match(blockOf(CSS, "settingsPluginNeeds"), /\.set-needs\{display:flex;align-items:center;gap:var\(--u-4\);flex-wrap:wrap\}/);
   assert.match(blockOf(CSS, "settingsPluginNeed"), /\.set-need\{display:flex;align-items:center;gap:var\(--u-2\)\}/);
   assert.match(blockOf(CSS, "settingsPluginNeedName"), /font-size:var\(--set-text-sm\);margin:0;color:var\(--fg2\)/);
   const plugins = read("packages/workbench/components-plugins.js");
@@ -99,7 +99,7 @@ test("the group name above a row of a search result is the line settingsSearchCr
   const crumb = parts.settingsSearchCrumbElement(document, { text: "모양 · 글자" });
   assert.equal(crumb.outerHTML, '<p class="set-search__crumb">모양 · 글자</p>');
   assert.match(blockOf(CSS, "settingsSearchCrumb"), /font-size:var\(--set-text-help\)/);
-  assert.match(blockOf(CSS, "settingsSearchCrumb"), /color:var\(--fg3\)/);
+  assert.match(blockOf(CSS, "settingsSearchCrumb"), /color:var\(--muted\)/);
   const search = read("packages/workbench/settings-search.js");
   assert.equal(search.match(/settingsSearchCrumbElement\(document, \{ text: /g)?.length, 2);
   assert.ok(!search.includes("set-search__group"), "the page keeps the caption set-search__group");
@@ -127,7 +127,7 @@ test("the head of Browse is settingsBrowseHead with its lines and cells on the p
 });
 
 test("the folder caption of the project scope is the paragraph settingsHeadFolder, and no hand function or rule draws it", () => {
-  generated("settingsHeadFolder", ".set-folder");
+  generated("settingsHeadFolder", ".set-head__folder");
   const caption = parts.settingsHeadFolderElement(document, { name: "core.settings-tab.folder", text: "a/b-c d" });
   assert.equal(caption.textContent, "a/b-c d");
   assert.equal(caption.querySelectorAll("wbr").length, 3);

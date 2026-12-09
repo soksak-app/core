@@ -58,9 +58,9 @@
 /* The Section of the component set is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line
    between two rows (.c-row), and no separator line (docs/spec/settings.md#controls). */
 /* .c-grp{margin-bottom:22px}: the other margins are the default 0 of a section. */
-.set-group {
-  margin-bottom: var(--set-grp-gap);
-}
+/* generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-group{display:flex;flex-direction:column;margin:0 0 var(--set-grp-gap) 0;width:var(--fill)}
+/* generated:end settingsSection */
 
 /* A title stays on one line and ends in an ellipsis when it is wider than its section (docs/spec/settings.md#text-layout). */
 /* generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
@@ -80,9 +80,9 @@
 
 /* The fold of a Section: the whole head row is settingsFold, one button of the field height in the title heading, with the chevron, the
    title and the end of a summary and the end parts. A folded section hides its box only (docs/spec/settings.md#controls). */
-.set-group__name--fold {
-  padding-left: 0;
-}
+/* generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-fold-title{display:flex;flex-direction:column;padding:0 0 var(--set-grp-t-gap) 0;margin:0;width:var(--fill)}
+/* generated:end settingsFoldTitle */
 
 /* generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 button.set-fold{display:flex;align-items:center;gap:var(--u-2);padding:0 var(--u-4) 0 var(--set-grp-indent);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
@@ -97,9 +97,10 @@ button.set-fold:hover{background:var(--bg4)}
 button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsFold */
 
-.set-group[data-folded="true"] > .set-box {
-  display: none;
-}
+/* generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-fold-box{display:flex;flex-direction:column;width:var(--fill);display:none}
+.set-fold-box[data-open="true"]{display:flex}
+/* generated:end settingsFoldBox */
 
 .set-box > .set-row {
   padding-top: var(--set-row-pad-y);

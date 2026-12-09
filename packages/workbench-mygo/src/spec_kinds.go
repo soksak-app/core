@@ -460,6 +460,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsStatusList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsStatusList(c, specText(n, "label"), children)
 	}
+	kinds["settingsSection"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSection(c, specText(n, "label"), children)
+	}
+	kinds["settingsFoldTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsFoldTitle(c, children)
+	}
+	kinds["settingsFoldBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsFoldBox(c, children, specFlag(n, "open"))
+	}
 	kinds["settingsFold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFold(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specTextOr(n, "chevron", "chevron-right"), specText(n, "summary"), specParams(n, "press"), specFlag(n, "expanded"), children)
 	}
@@ -777,6 +786,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsBackLink"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsMenuItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["settingsStatusList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsSection"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

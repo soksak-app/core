@@ -55,7 +55,7 @@ export function section({ id = null, label = null, description = null, rows = nu
   const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
   // default: a fold without end or summary shows none in its head.
   const { end = [], summary = null } = fold === null ? {} : fold;
-  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary, end }) };
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, name: fold.expose };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
   const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
@@ -69,30 +69,6 @@ export function section({ id = null, label = null, description = null, rows = nu
   }
   return el;
 }
-
-// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
-export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
-  const el = doc.createElement("button");
-  el.className = "set-fold";
-  el.type = "button";
-  el.setAttribute("aria-expanded", String(expanded));
-  el.dataset.expose = name;
-  el.insertAdjacentHTML("beforeend", chevron);
-  const labelEl = doc.createElement("span");
-  labelEl.className = "set-fold__label";
-  labelEl.textContent = label;
-  el.append(labelEl);
-  const endEl = doc.createElement("span");
-  endEl.className = "set-fold__end";
-  const summaryEl = doc.createElement("span");
-  summaryEl.className = "set-fold__summary";
-  summaryEl.textContent = summary;
-  endEl.append(summaryEl, ...end);
-  el.append(endEl);
-  return el;
-}
-// generated:end settingsFold
 
 /** The count of the folded sections of the page, which names the box that the head of each one controls. */
 let foldCount = 0;

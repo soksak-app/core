@@ -420,8 +420,8 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// core.settings-tab.section-title of ControlsSectionTitle, the description, the paragraph of ControlsSectionDescription, and the rows in one box on the card color with
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
-/// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
-/// it. A section without a title is the plugin information box under the page head; key, the id of the section, tells its box apart from
+/// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section is SettingsSection of the spec, set-grp-gap above
+/// the next one, as the page draws it. A section without a title is the plugin information box under the page head; key, the id of the section, tells its box apart from
 /// the box of another section without a title. Each row comes with whether it is a sub row, the
 /// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
 /// in the edge color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
@@ -435,7 +435,6 @@ pub fn section(
     description: &str,
     rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
     after: impl IntoIterator<Item = impl IntoElement>,
-    last: bool,
 ) -> impl IntoElement {
     let rows: Vec<_> = rows
         .into_iter()
@@ -466,7 +465,7 @@ pub fn section(
             .children(rows)
             .into_any_element()
     });
-    group(binder, pane, title, description, boxed, after, last)
+    group(binder, pane, key, title, description, boxed, after)
 }
 
 /// list_section draws a section whose box holds list, such as the side list of a sidebar group, with no padding of a row around it:
@@ -479,7 +478,6 @@ pub fn list_section(
     description: &str,
     list: impl IntoElement,
     after: impl IntoIterator<Item = impl IntoElement>,
-    last: bool,
 ) -> impl IntoElement {
     let boxed = div()
         .flex()
@@ -492,37 +490,38 @@ pub fn list_section(
         .overflow_hidden()
         .child(list)
         .into_any_element();
-    group(binder, pane, title, description, Some(boxed), after, last)
+    group(binder, pane, title, title, description, Some(boxed), after)
 }
 
 /// group draws the title and the description of a section, its box when it has one, and the parts under the box.
 fn group(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
+    key: &str,
     title: &str,
     description: &str,
     boxed: Option<AnyElement>,
     after: impl IntoIterator<Item = impl IntoElement>,
-    last: bool,
-) -> gpui_kit::Div {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .line_height(relative(pane.line_height))
-        .when(!last, |column| column.mb(pane.section_gap))
-        .when(!title.is_empty(), |column| {
-            column.child(
-                controls::ControlsSectionTitle::new(shown(title), pane.parts)
-                    .named(binder, "core.settings-tab.section-title"),
-            )
-        })
-        .when(!description.is_empty(), |column| {
-            column.child(controls::ControlsSectionDescription::new(
-                shown(description),
-                pane.parts,
-            ))
-        })
+) -> SettingsSection {
+    // The section is SettingsSection of the spec, a group named after its title and keyed by the section, so two sections of no
+    // title are two elements.
+    let mut parts: Vec<AnyElement> = Vec::new();
+    if !title.is_empty() {
+        parts.push(
+            controls::ControlsSectionTitle::new(shown(title), pane.parts)
+                .named(binder, "core.settings-tab.section-title")
+                .into_any_element(),
+        );
+    }
+    if !description.is_empty() {
+        parts.push(
+            controls::ControlsSectionDescription::new(shown(description), pane.parts)
+                .into_any_element(),
+        );
+    }
+    SettingsSection::new(shown(title), pane.parts)
+        .keyed(format!("group:{key}"))
+        .children(parts)
         .children(boxed)
         .children(after)
 }
@@ -6938,6 +6937,156 @@ impl RenderOnce for SettingsFold {
 }
 
 // generated:end settingsFold
+
+// generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSection is a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box
+/// of its rows and the parts after it, set-grp-gap above the next section; a group named after its title: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSection {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsSection {
+    /// new returns a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsSection {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSection {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .mb(self.look.length("set-grp-gap"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSection
+
+// generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFoldTitle is the title heading of a folding section, which holds its fold head across the section from its start
+/// (.set-group__name--fold): a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFoldTitle {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFoldTitle {
+    /// new returns the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold).
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFoldTitle {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFoldTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .pb(self.look.length("set-grp-t-gap"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFoldTitle
+
+// generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFoldBox is the holder of the box of a folding section, which shows while the section is open and takes no place while it is
+/// folded (.set-group[data-folded="true"] > .set-box): a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFoldBox {
+    open: bool,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFoldBox {
+    /// new returns the holder of the box of a folding section, which shows while the section is open and takes no place while it is folded (.set-group[data-folded="true"] > .set-box).
+    pub fn new(open: bool, _look: FrameLook) -> Self {
+        Self {
+            open,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFoldBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFoldBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .when(!(self.open), |row| row.hidden())
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFoldBox
 // generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPageHead is the page head: title block (back link, title, description) and the side block (scope control or badge, folder

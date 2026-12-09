@@ -84,7 +84,9 @@ test("a row of reveal that leaves takes no place until a flag or the hover of it
 // A row of reveal may name no group: it shows by its flags only, as the box of a folding section shows while the section is open
 // (settingsFoldBox, .set-group[data-folded="true"] > .set-box of the design; F1987-31.06).
 test("a row of reveal of no group shows by its flags only, on every host", () => {
-  const row = read(actions({ hover: undefined, leave: true }));
+  const spec = actions({ leave: true });
+  delete spec.look.reveal.hover;
+  const row = read(spec);
   assert.deepEqual(row.look.reveal, { flags: ["selected", "pinned"], leave: true });
   const rules = writerOf("page", 1)(row);
   assert.match(rules, /^\.sample-actions\{[^}]*display:none[^}]*\}$/m);
@@ -94,6 +96,6 @@ test("a row of reveal of no group shows by its flags only, on every host", () =>
   assert.ok(go.includes("func (s *Shell) sampleActions(c *ui.Context, items func(), selected, pinned bool) {"), go);
   assert.match(go, /\tif !\(selected \|\| pinned\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
   const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
-  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.hidden\(\)\}\)/);
+  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|row\.hidden\(\)\)/);
   assert.doesNotMatch(rust, /group_hover/);
 });

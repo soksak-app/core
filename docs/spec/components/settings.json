@@ -603,6 +603,129 @@
       }
     },
     {
+      "name": "settingsSection",
+      "family": "settings",
+      "summary": "a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "margin": [
+          "u-0",
+          "u-0",
+          "set-grp-gap",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-group"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsFoldTitle",
+      "family": "settings",
+      "summary": "the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "head",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "head"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "margin": [
+          "u-0"
+        ],
+        "padding": [
+          "u-0",
+          "u-0",
+          "set-grp-t-gap",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-fold-title"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsFoldBox",
+      "family": "settings",
+      "summary": "the holder of the box of a folding section, which shows while the section is open and takes no place while it is folded (.set-group[data-folded=\"true\"] > .set-box)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "open",
+          "kind": "flag"
+        },
+        {
+          "name": "box",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "box"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "reveal": {
+          "flags": [
+            "open"
+          ],
+          "leave": true
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-fold-box"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
       "name": "settingsFold",
       "family": "settings",
       "summary": "the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts",
@@ -719,6 +842,9 @@
         "page": {
           "class": "set-fold"
         }
+      },
+      "files": {
+        "page": "components-form.js"
       }
     },
     {

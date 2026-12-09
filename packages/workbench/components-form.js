@@ -61,23 +61,81 @@ export function formBox(doc, children, label = "") {
   return box;
 }
 
+// generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title, a group named label, and returns root. */
+export function settingsSectionElement(root, { label = "" } = {}) {
+  root.className = "set-group";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsSection
+
+// generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold) and returns root. */
+export function settingsFoldTitleElement(root) {
+  root.className = "set-fold-title";
+  return root;
+}
+// generated:end settingsFoldTitle
+
+// generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the holder of the box of a folding section, which shows while the section is open and takes no place while it is folded (.set-group[data-folded="true"] > .set-box) and returns root. */
+export function settingsFoldBoxElement(root, { open = false } = {}) {
+  root.className = "set-fold-box";
+  root.dataset.open = String(open);
+  return root;
+}
+// generated:end settingsFoldBox
+
+// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
+export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-fold";
+  el.type = "button";
+  el.setAttribute("aria-expanded", String(expanded));
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", chevron);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-fold__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  const endEl = doc.createElement("span");
+  endEl.className = "set-fold__end";
+  const summaryEl = doc.createElement("span");
+  summaryEl.className = "set-fold__summary";
+  summaryEl.textContent = summary;
+  endEl.append(summaryEl, ...end);
+  el.append(endEl);
+  return el;
+}
+// generated:end settingsFold
+
 /**
  * Section: the group of the settings design (.set-group): the title and the description outside the box, then the parts before the box,
  * the box of the rows (or no box when box is null), and the parts after it. fold makes the whole head row the toggle of the box:
- * {folded, chevron, end, summary, id}; the head is a button in the title heading with the chevron, the title and the end slot, and
+ * {folded, chevron, end, summary, id, name}; the head is a button in the title heading with the chevron, the title and the end slot, and
  * folded hides the box only and shows the summary in the end slot. titleName names the title, controlsSectionTitle of the spec, as the
  * element of that name. Returns {el, head}: head is the fold button, or null.
  */
 export function formSection(doc, { label = null, titleName = null, description = null, before = [], box = null, after = [], fold = null }) {
-  const el = part(doc, "section", "set-group");
+  // The section is settingsSection of the spec, a group named after its title (docs/spec/settings.md#controls).
+  const el = settingsSectionElement(doc.createElement("section"), { label: label ?? "" });
   let head = null;
   if (fold !== null) {
     if (label === null || label === "") throw new Error("a folded Section has a title");
     if (box === null) throw new Error(`the folded Section ${label} has no box to fold`);
     if (typeof fold.folded !== "boolean") throw new Error(`the folded Section ${label} shows ${String(fold.folded)}, which is not a boolean`);
-    const title = part(doc, "h3", "set-group__name set-group__name--fold");
-    // The head is the generated settingsFold element that the caller passes (F1987-8.100); a caller without one draws it here.
-    head = fold.head ?? foldHead(doc, label, fold);
+    // The title heading is settingsFoldTitle and the head settingsFold of the spec, of the element name fold.name when the caller
+    // gives one; a summary node stands in the summary of the head.
+    const title = settingsFoldTitleElement(doc.createElement("h3"));
+    const text = typeof fold.summary === "string" ? fold.summary : "";
+    head = settingsFoldElement(doc, { name: fold.name, label, chevron: fold.chevron, expanded: !fold.folded, summary: text, end: fold.end ?? [] });
+    if (fold.name === undefined) delete head.dataset.expose;
+    if (fold.summary !== null && fold.summary !== undefined && typeof fold.summary !== "string") head.querySelector(".set-fold__summary").append(fold.summary);
     head.setAttribute("aria-controls", fold.id);
     title.append(head);
     el.append(title);
@@ -86,39 +144,30 @@ export function formSection(doc, { label = null, titleName = null, description =
   if (description !== null && description !== "") el.append(controlsSectionDescriptionElement(doc, { text: description }));
   el.append(...before);
   if (box !== null) {
-    // The box is a group named after its section, as each workbench names it.
+    // The box is a group named after its section, as each workbench names it; the box of a folded section stands in settingsFoldBox,
+    // which shows it while the section is open.
     const holder = formBox(doc, box, label === null || label === "" ? "" : `${label} 카드`);
-    if (fold !== null) holder.id = fold.id;
-    el.append(holder);
+    if (fold === null) el.append(holder);
+    else {
+      const shown = settingsFoldBoxElement(doc.createElement("div"), { open: !fold.folded });
+      shown.id = fold.id;
+      shown.append(holder);
+      el.append(shown);
+    }
   }
   el.append(...after);
-  if (fold !== null) setFormFolded(el, fold.folded);
+  if (fold !== null) el.dataset.folded = String(fold.folded);
   return { el, head };
 }
 
-/** The head of a folded Section drawn here, for a caller that passes no head: the button with its chevron, label and end. */
-function foldHead(doc, label, fold) {
-  const head = part(doc, "button", "set-fold");
-  head.type = "button";
-  head.insertAdjacentHTML("afterbegin", fold.chevron);
-  const end = part(doc, "span", "set-fold__end");
-  if (fold.summary !== null) {
-    const summary = part(doc, "span", "set-fold__summary");
-    summary.append(fold.summary);
-    end.append(summary);
-  }
-  end.append(...fold.end);
-  head.append(part(doc, "span", "set-fold__label", label), end);
-  return head;
-}
-
-/** Sets the fold of a folded Section: its state, the expanded state of its head and the hidden box (docs/spec/settings.md#controls). */
+/** Sets the fold of a folded Section: its state, the expanded state of its head and the shown box (docs/spec/settings.md#controls). */
 export function setFormFolded(section, folded) {
-  const title = [...section.children].find((child) => child.classList.contains("set-group__name--fold"));
-  if (title === undefined) throw new Error("the Section has no fold");
-  const head = title.firstElementChild;
+  const title = [...section.children].find((child) => child.classList.contains("set-fold-title"));
+  const shown = [...section.children].find((child) => child.classList.contains("set-fold-box"));
+  if (title === undefined || shown === undefined) throw new Error("the Section has no fold");
   section.dataset.folded = String(folded);
-  head.setAttribute("aria-expanded", String(!folded));
+  title.firstElementChild.setAttribute("aria-expanded", String(!folded));
+  shown.dataset.open = String(!folded);
 }
 
 /** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its

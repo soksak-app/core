@@ -8454,7 +8454,7 @@ const FEATURE_LINKS = [
   {
     id: "F1325",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, reveal bool) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/plugin_section_description_test.go", id: "TestAPluginPageDrawsTheDescriptionOfEachDeclaredSection" },
@@ -24493,7 +24493,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/components-form.js", symbol: "export function setFormFolded(section, folded) {" },
       { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, { text, elide = false }) {" },
-      { file: "packages/workbench/settings.css", symbol: ".set-group[data-folded=\"true\"] > .set-box {" },
+      { file: "packages/workbench/settings.css", symbol: ".set-fold-box[data-open=\"true\"]{display:flex}" },
     ],
     tests: [
       { file: "packages/plugin-api/test/ui-kit.test.mjs", id: "the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps" },
@@ -25124,7 +25124,7 @@ const FEATURE_LINKS = [
     id: "F1338",
     implementation: [
       { file: "packages/workbench/settings-sides.js", symbol: "export function pluginSideSection(plugin, kind) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, reveal bool) {" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-side-groups.test.mjs", id: "each sidebar group of a plugin page holds the four rows of the side list directly in its card" },

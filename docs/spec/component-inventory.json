@@ -7482,7 +7482,7 @@
       "name": "settingsSection",
       "family": "settings",
       "summary": "a section (group) of a page: title, description, then the box of rows, then parts after the box; set-grp-gap under it",
-      "spec": null,
+      "spec": "settingsSection",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7502,23 +7502,19 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formSection"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "section"
+          "symbol": "settingsSectionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
+          "symbol": "settingsSection"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "symbol": "SettingsSection"
         }
       ]
     },
@@ -7697,7 +7693,7 @@
     {
       "name": "settingsFold",
       "family": "settings",
-      "summary": "the fold head of a folding section: chevron that turns while the box shows, title, end with the summary while folded; the section hides its box when folded",
+      "summary": "the fold head of a folding section: chevron that turns while the box shows, title, end with the summary while folded",
       "spec": "settingsFold",
       "design": [
         {
@@ -7734,16 +7730,6 @@
           "file": "canvas/Components.dc.html",
           "line": 210,
           "selector": ".set-fold__summary"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 149,
-          "selector": ".set-group__name--fold"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 217,
-          "selector": ".set-group[data-folded=\"true\"] > .set-box"
         }
       ],
       "page": [
@@ -7752,20 +7738,8 @@
           "symbol": "button.set-fold"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-group__name--fold"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
+          "file": "packages/workbench/components-form.js",
           "symbol": "settingsFoldElement"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formSection"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "setFormFolded"
         }
       ],
       "mygo": [
@@ -7778,6 +7752,76 @@
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "SettingsFold"
+        }
+      ]
+    },
+    {
+      "name": "settingsFoldTitle",
+      "family": "settings",
+      "summary": "the title heading of a folding section that holds its fold head",
+      "spec": "settingsFoldTitle",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 149,
+          "selector": ".set-group__name--fold"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-fold-title"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsFoldTitleElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFoldTitle"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFoldTitle"
+        }
+      ]
+    },
+    {
+      "name": "settingsFoldBox",
+      "family": "settings",
+      "summary": "the holder of the box of a folding section: shown while the section is open, no place while folded",
+      "spec": "settingsFoldBox",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 217,
+          "selector": ".set-group[data-folded=\"true\"] > .set-box"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-fold-box"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsFoldBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFoldBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFoldBox"
         }
       ]
     },

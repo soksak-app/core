@@ -1150,9 +1150,9 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 	// The pane is settingsBody of the spec, the element core.settings-tab.pane: it takes all the room above the foot, so the foot stands
 	// at the bottom of the tab however short the page is, and scrolls the groups inside its padding at the position of the tab.
 	s.settingsBody(c.Key(Exposed{Name: "core.settings-tab.pane"}), func() {
-		for index, group := range model.groups {
+		for _, group := range model.groups {
 			// Only a group that core.settings-tab.nav names is revealed; the card of a plugin has no name, which no request names.
-			s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, w.revealGroup != "" && group.name == w.revealGroup)
+			s.drawSettingsGroup(c, group, pane, w.revealGroup != "" && group.name == w.revealGroup)
 		}
 	}, &w.scroll)
 }
@@ -1263,22 +1263,19 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	})
 }
 
-func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
-	margin := pane.gap
-	if last {
-		margin = 0
-	}
+// drawSettingsGroup draws a group of a page in settingsSection of the spec, a group named after its title, set-grp-gap above the next
+// one as the page draws it; a revealed group scrolls its top into view.
+func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, reveal bool) {
 	if group.preview {
-		ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Label(group.name).Children(func() { s.drawPreview(c) })
+		s.settingsSection(c, group.name, func() { s.drawPreview(c) })
 		return
-	}
-	column := ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Role(ui.RoleGroup).Label(group.name)
-	if reveal {
-		column = column.ScrollIntoView()
 	}
 	inner := pane
 	inner.columnGap = pane.boxColumnGap
-	column.Children(func() {
+	s.settingsSection(c, group.name, func() {
+		if reveal {
+			ui.Box(c).FillWidth().Height(0).ScrollIntoView()
+		}
 		// The title is the heading core.settings-tab.section-title and the description one paragraph, controlsSectionTitle and
 		// controlsSectionDescription of the spec (docs/spec/settings.md#controls).
 		if group.name != "" {
@@ -2452,6 +2449,41 @@ func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summa
 }
 
 // generated:end settingsFold
+
+// generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSection draws a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the
+// box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title: a row of no element name, and
+// children draws its items.
+func (s *Shell) settingsSection(c *ui.Context, label string, children func()) {
+	ui.Column(c).Margin(0, 0, float32(s.options.Declared.ChromeNumber("set-grp-gap", "px")), 0).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end settingsSection
+
+// generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFoldTitle draws the title heading of a folding section, which holds its fold head across the section from its start
+// (.set-group__name--fold): a row of no element name, and head draws its items.
+func (s *Shell) settingsFoldTitle(c *ui.Context, head func()) {
+	ui.Column(c).Padding(0, 0, s.metrics.setGrpTGap, 0).Margin(0, 0, 0, 0).FillWidth().Children(head)
+}
+
+// generated:end settingsFoldTitle
+
+// generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFoldBox draws the holder of the box of a folding section, which shows while the section is open and takes no place while it is
+// folded (.set-group[data-folded="true"] > .set-box): a row of no element name, and box draws its items.
+func (s *Shell) settingsFoldBox(c *ui.Context, box func(), open bool) {
+	row := ui.Column(c).FillWidth()
+	if !(open) {
+		row.Hidden(true)
+	}
+	row.Children(box)
+}
+
+// generated:end settingsFoldBox
 // generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPageHead draws the page head: title block (back link, title, description) and the side block (scope control or badge, folder

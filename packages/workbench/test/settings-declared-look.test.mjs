@@ -68,7 +68,8 @@ test("a section is the bordered box of the design with a line between its rows",
   assert.equal(first.borderTopStyle, "none");
   assert.deepEqual(["set-row-pad-y", "set-row-pad-x", "set-row-gap"].map((name) => chrome[name]), ["10px", "14px", "16px"]);
   // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
-  assert.equal(style(section).marginBottom, "var(--set-grp-gap)");
+  // The section is settingsSection of the spec, whose margin is one shorthand, which jsdom keeps only in the rule.
+  assert.equal(declared(".set-group", "margin"), "0 0 var(--set-grp-gap) 0");
   const title = style(section.querySelector(".set-group__name"));
   // The title and the description are controlsSectionTitle and controlsSectionDescription of the spec, which draw the space of the
   // design's margins as their padding; jsdom drops a var() shorthand from the computed style, so the padding is read from the rule.
