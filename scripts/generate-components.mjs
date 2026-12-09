@@ -103,9 +103,11 @@ export const paddingSides = (padding) => {
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
 // A choice is a value of a few names that a modifier reads (F1987 S4).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice"]);
+// The options are the choices {value, text, icon?} of a radio group, and a value is the chosen one of them (docs/spec/host-parity.md).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "options", "value"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
+// The radios of a radio group are one radio part per choice of an options parameter in the box of the group.
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
@@ -196,12 +198,14 @@ const modifierHovers = (component) => overLooks(component).filter((each) => each
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8).
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link", "image"]);
+const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
+/** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
+const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
 const SIZE_KEYS = Object.freeze(["size", "height", "padding", "width", "square"]);
@@ -263,6 +267,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
+        : param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
@@ -284,6 +289,16 @@ export function readSpec(spec, declaration) {
         if (!param.values.includes(param.default)) refuse(name, `the choice parameter ${param.name} defaults to ${param.default}, which is none of its values`);
       }
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
+      // A list of choices that the spec gives is not empty and names each value once, as the hosts report at run time.
+      if (param.kind === "options" && param.default !== undefined) {
+        if (!Array.isArray(param.default) || param.default.length === 0) refuse(name, "the options are empty");
+        const values = param.default.map((choice) => choice?.value);
+        for (const [at, value] of values.entries()) {
+          if (!(typeof value === "string" || Number.isFinite(value))) refuse(name, `the options hold the value ${value}`);
+          if (values.indexOf(value) !== at) refuse(name, `the options hold the value ${value} twice`);
+        }
+      }
+      if (param.kind === "value" && param.optional !== true) refuse(name, `the value parameter ${param.name} is not optional`);
       if (param.kind === "tone") {
         // Each value of a tone names a theme token, and so does its default, which draws every other value.
         if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
@@ -318,6 +333,22 @@ export function readSpec(spec, declaration) {
     if (kind === "text" || kind === "button") {
       onlyKeys(name, "the part", component.parts, ["kind", "text"]);
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
+    } else if (kind === "radios") {
+      // The radios show the choices of an options parameter, check the one of a value parameter and are each the item, a button part
+      // of an element name of its own; a value that the spec gives is one of the choices that the spec gives.
+      onlyKeys(name, "the part", component.parts, ["kind", "options", "now", "item"]);
+      const { options, now, item } = component.parts;
+      if (params.get(options)?.kind !== "options") refuse(name, `its radios show ${options}, which is no options parameter`);
+      if (params.get(now)?.kind !== "value") refuse(name, `its radios check ${now}, which is no value parameter`);
+      const choices = params.get(options).default;
+      const chosen = params.get(now).default;
+      if (choices !== undefined && chosen !== undefined && !choices.some((choice) => choice.value === chosen)) {
+        refuse(name, `now ${chosen} is no value of the options`);
+      }
+      if (item === null || typeof item !== "object") refuse(name, "its radios have no item");
+      onlyKeys(name, "the item", item, ["element", "look", "states", "design"]);
+      if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
+      if (component.role !== "radiogroup") refuse(name, "radios need the role radiogroup");
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -340,6 +371,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
+    if (component.role === "radiogroup" && kind !== "radios") refuse(name, "the role radiogroup needs the part radios");
     // A link is a named text whose parameter into href holds its address, the anchor a of the page; a title is the tooltip of an element,
     // which gpuikit gives the id of its element name.
     const href = intoOf(component, "href");
@@ -373,7 +405,11 @@ export function readSpec(spec, declaration) {
         const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
         if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
         onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
-        if (!(steps.has(value[kind]) && value[kind].startsWith(`${kind}-`))) refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale`);
+        // An alpha may also be a chrome metric of a share, as set-seg-on-mix gives the ring of a chosen segment.
+        const share = kind === "alpha" && /%$/.test(chrome[value.alpha] ?? "");
+        if (!(steps.has(value[kind]) && value[kind].startsWith(`${kind}-`)) && !share) {
+          refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale${kind === "alpha" ? " and no chrome share" : ""}`);
+        }
         for (const key of kind === "mix" ? ["of", "with"] : ["of"]) if (!tokens.has(value[key])) refuse(name, `${where} color ${key} ${value[key]} is no theme token`);
         return;
       }
@@ -385,7 +421,9 @@ export function readSpec(spec, declaration) {
       if (value.padding !== undefined) {
         if (!Array.isArray(value.padding) || value.padding.length < 1 || value.padding.length > 4) refuse(name, `${where} padding holds one to four sides`);
         for (const side of value.padding) {
-          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-"))) refuse(name, `${where} padding ${side} is no step u- of the scale`);
+          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
+            refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
+          }
         }
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
       }
@@ -429,7 +467,7 @@ export function readSpec(spec, declaration) {
       else if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
       if (value.radius !== undefined) metric(name, "radius", value.radius, where);
     };
-    if (kind === "row") {
+    if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
@@ -451,8 +489,8 @@ export function readSpec(spec, declaration) {
         color("the look border", value.border.color);
         if (value.border.style !== undefined && value.border.style !== "dashed") refuse(name, `the look border style ${value.border.style} is not dashed`);
       }
-      if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-"))) {
-        refuse(name, `the look radius ${value.radius} is no step r- of the scale`);
+      if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
+        refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
       }
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
@@ -488,6 +526,23 @@ export function readSpec(spec, declaration) {
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else look("the look", component.look, kind === "text");
+    // The item of radios is a button part: a text look with its padding, its gap before the label and its radius, and the states hover
+    // and checked, which draw a color, a weight, a background and an inset ring of the width bw.
+    if (kind === "radios") {
+      const { gap, radius, ...text } = component.parts.item.look ?? {};
+      look("the item look", text);
+      if (gap !== undefined) metric(name, "gap", gap, "the item look");
+      if (radius !== undefined) metric(name, "radius", radius, "the item look");
+      for (const state of component.parts.item.states ?? []) {
+        onlyKeys(name, `the item state ${state.state}`, state, ["state", "look", "design"]);
+        if (!["hover", "checked"].includes(state.state)) refuse(name, `the item has the state ${state.state}`);
+        onlyKeys(name, `the item state ${state.state} look`, state.look, ITEM_STATE_KEYS);
+        const { background, ring, ...rest } = state.look;
+        look(`the item state ${state.state}`, rest);
+        if (background !== undefined) color(`the item state ${state.state} background`, background);
+        if (ring !== undefined) color(`the item state ${state.state} ring`, ring);
+      }
+    }
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
       if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
@@ -505,7 +560,7 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
-    const pressed = ["button", "radio", "link"].includes(component.role);
+    const pressed = ["button", "radio", "radiogroup", "link"].includes(component.role);
     if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button or link, and a button or a link needs press");
     // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
     const checked = component.states.some((state) => state.state === "checked");
