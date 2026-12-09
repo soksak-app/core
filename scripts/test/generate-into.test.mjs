@@ -126,3 +126,15 @@ test("the element of the plugin binding presses a link and declares its press", 
   const types = writerOf("plugin", 1)(component);
   assert.ok(types.includes("press: CustomEvent<null>;"), types);
 });
+
+// The look of a link underlines its text, as the link of the settings; a look field that no writer draws would be a field of no host.
+test("each host underlines a text whose look underlines it", () => {
+  const [component] = read(link());
+  assert.ok(writerOf("page", 1)(component).includes("text-decoration:underline"), writerOf("page", 1)(component));
+  assert.ok(writerOf("mygo")(component).includes(".Underline()"), writerOf("mygo")(component));
+  assert.ok(writerOf("gpuikit")(component).includes(".underline()"), writerOf("gpuikit")(component));
+  const [plain] = read(link({ look: { color: "rail", wrap: "anywhere" } }));
+  assert.ok(!writerOf("page", 1)(plain).includes("text-decoration:underline"), writerOf("page", 1)(plain));
+  assert.ok(!writerOf("mygo")(plain).includes(".Underline()"), writerOf("mygo")(plain));
+  assert.ok(!writerOf("gpuikit")(plain).includes(".underline()"), writerOf("gpuikit")(plain));
+});
