@@ -137,7 +137,38 @@ export function trackedFiles(root) {
   return execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
-/** coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they name. */
+/** The manifest cases, which the manifest readers replay whole. */
+const MANIFEST_CASES = "docs/spec/cases/manifest-validation.json";
+
+/**
+ * manifestProblems returns the problems of the manifest cases of a limit that a manifest reader checks: for each of its
+ * cases, `<case>-wide-<number>` is accepted and `<case>-wide-<number + 1>` is refused, both with a character outside the basic
+ * multilingual plane, and the replay of each host of the entry runs the manifest cases.
+ */
+function manifestProblems(name, entry, manifestCases, replayOf) {
+  const problems = [];
+  for (const [id, accepted] of entry.manifest.cases.flatMap((name) => [[`${name}-wide-${entry.number}`, true], [`${name}-wide-${entry.number + 1}`, false]])) {
+    const found = manifestCases.get(id);
+    if (found === undefined) problems.push(`${name} has no case ${id} of ${MANIFEST_CASES}`);
+    else if ((found.accepted === true) !== accepted) problems.push(`${name}: the case ${id} of ${MANIFEST_CASES} is ${accepted ? "not accepted" : "not refused"}`);
+    else if (!JSON.stringify(found.manifest).includes(WIDE)) problems.push(`${name}: the case ${id} of ${MANIFEST_CASES} has no character outside the basic multilingual plane`);
+  }
+  // default: an entry without hosts names no replay.
+  for (const host of entry.manifest.hosts ?? []) {
+    const { problem, file, text } = replayOf(name, host);
+    if (problem !== undefined) problems.push(problem);
+    else if (!text.includes("manifest-validation.json")) problems.push(`${name}: the replay of ${host} (${file}) does not run ${MANIFEST_CASES}`);
+  }
+  return problems;
+}
+
+/** The character outside the basic multilingual plane of the cases, two UTF-16 code units and one character. */
+const WIDE = "\u{1F600}";
+
+/**
+ * coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they
+ * name; an entry of a limit that the manifest readers check names its manifest cases and their hosts (`manifest`).
+ */
 export function coverageProblems(root) {
   const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
   const casesPath = join(root, "docs/spec/cases/text-lengths.json");
@@ -151,24 +182,33 @@ export function coverageProblems(root) {
   ]);
   const replays = list.replays ?? {};
   const problems = [];
+  const manifestPath = join(root, MANIFEST_CASES);
+  // default: a repository without the manifest case file has no manifest case.
+  const manifestCases = new Map((existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")).cases : []).map((item) => [item.id, item]));
+  // replayOf returns the text of the replay of host, or a problem of the entry.
+  const replayOf = (name, host) => {
+    const file = replays[host];
+    if (file === undefined) return { problem: `${name} names the host ${host}, which has no replay in docs/spec/text-limits.json` };
+    const path = join(root, file);
+    return { file, text: existsSync(path) ? readFileSync(path, "utf8") : "" };
+  };
   for (const entry of (list.limits ?? []).filter((item) => item.class === "text")) {
     const name = `${entry.spec}: ${entry.where}, ${entry.number}`;
+    if (entry.manifest !== undefined) problems.push(...manifestProblems(name, entry, manifestCases, replayOf));
+    if (entry.case === undefined && entry.manifest !== undefined) continue;
     if (!cases.has(entry.case)) {
       problems.push(`${name} has no case of docs/spec/cases/text-lengths.json`);
       continue;
     }
     for (const host of entry.hosts ?? []) {
-      const file = replays[host];
-      if (file === undefined) {
-        problems.push(`${name} names the host ${host}, which has no replay in docs/spec/text-limits.json`);
-        continue;
-      }
-      const path = join(root, file);
-      if (!existsSync(path) || !readFileSync(path, "utf8").includes(`"${entry.case}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the case ${entry.case}`);
+      const { problem, file, text } = replayOf(name, host);
+      if (problem !== undefined) problems.push(problem);
+      else if (!text.includes(`"${entry.case}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the case ${entry.case}`);
     }
   }
   return problems;
 }
+
 
 // The script runs when it is the program, also when its path is a symbolic link to it.
 if (isProgram(import.meta.url)) {

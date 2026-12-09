@@ -92,6 +92,49 @@ test("a text limit without a case or without the replay of a host fails the cove
   ]);
 });
 
+const MAKER = { spec: "a.md", where: "A name has", number: 40, class: "text", manifest: { cases: ["top.name"], hosts: ["sdk"] } };
+const MANIFEST_REPLAY = { sdk: "packages/sdk/test/manifests.test.mjs" };
+const MANIFESTS = (cases) => ({ cases });
+const WIDE_CASES = [
+  { id: "top.name-wide-40", manifest: { name: "\u{1F600}".repeat(40) }, accepted: true },
+  { id: "top.name-wide-41", manifest: { name: "\u{1F600}".repeat(41) }, error: "name must be 1 to 40 characters" },
+];
+
+test("a limit of the manifest readers whose wide cases each named host replays passes the coverage", (t) => {
+  const root = repository(t, {
+    "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { limits: [MAKER, PATH], replays: MANIFEST_REPLAY },
+    "docs/spec/cases/manifest-validation.json": MANIFESTS(WIDE_CASES),
+    "packages/sdk/test/manifests.test.mjs": 'const table = read("docs/spec/cases/manifest-validation.json");',
+  });
+  assert.deepEqual(coverageProblems(root), []);
+});
+
+test("a limit of the manifest readers without its wide cases or without the replay of a host fails the coverage", (t) => {
+  const root = repository(t, {
+    "docs/spec/a.md": SPEC,
+    "docs/spec/text-limits.json": {
+      limits: [MAKER, { ...MAKER, where: "A title has", manifest: { cases: ["top.title"], hosts: ["sdk", "go"] } }, { ...MAKER, where: "A mark has", manifest: { cases: ["top.mark"] } }],
+      replays: MANIFEST_REPLAY,
+    },
+    "docs/spec/cases/manifest-validation.json": MANIFESTS([
+      ...WIDE_CASES,
+      { id: "top.title-wide-40", manifest: { title: "a".repeat(40) }, accepted: true },
+      { id: "top.mark-wide-40", manifest: { mark: "\u{1F600}".repeat(40) }, error: "mark must be 1 to 40 characters" },
+      { id: "top.mark-wide-41", manifest: { mark: "\u{1F600}".repeat(41) }, accepted: true },
+    ]),
+    "packages/sdk/test/manifests.test.mjs": "const table = {};",
+  });
+  assert.deepEqual(coverageProblems(root), [
+    "a.md: A name has, 40: the replay of sdk (packages/sdk/test/manifests.test.mjs) does not run docs/spec/cases/manifest-validation.json",
+    "a.md: A title has, 40: the case top.title-wide-40 of docs/spec/cases/manifest-validation.json has no character outside the basic multilingual plane",
+    "a.md: A title has, 40 has no case top.title-wide-41 of docs/spec/cases/manifest-validation.json",
+    "a.md: A title has, 40: the replay of sdk (packages/sdk/test/manifests.test.mjs) does not run docs/spec/cases/manifest-validation.json",
+    "a.md: A title has, 40 names the host go, which has no replay in docs/spec/text-limits.json",
+    "a.md: A mark has, 40: the case top.mark-wide-40 of docs/spec/cases/manifest-validation.json is not accepted",
+    "a.md: A mark has, 40: the case top.mark-wide-41 of docs/spec/cases/manifest-validation.json is not refused",
+  ]);
+});
+
 const NOTICE = "| `text` | 0 to 1024 characters |\n";
 const NOTICE_TEXT = { spec: "notices.md", where: "| `text` | 0 to", number: 1024, class: "text", case: "notice.text" };
 const OF_NOTICE = { spec: "a.md", where: "the limit of a notice,", number: 1024, class: "text", case: "refusals", of: { spec: "notices.md", case: "notice.text" } };
