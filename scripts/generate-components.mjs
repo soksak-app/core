@@ -109,7 +109,9 @@ export const paddingSides = (padding) => {
 // a range, its bounds or its step (F1987-6.10). A fraction is a share of 0 to 1, or null while the amount is not known, which a progress
 // bar fills (F1987-6.22).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth", "icon", "options", "value",
-  "number", "fraction", "item"]);
+  "number", "fraction", "item", "svg"]);
+// An svg is the SVG elements of a plugin in a box of 16 units, which no declared icon holds, as the icon of an item of the picker; a child of
+// the kind svg draws it, and an empty text draws an empty slot (F1987-6.35).
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
 // text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds). A range is a number between two
 // bounds that the person drags on a track, whose value the caller keeps (F1987-6.10).
@@ -323,7 +325,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
-        : param.kind === "depth" || param.kind === "item" ? ["name", "kind"]
+        : param.kind === "depth" || param.kind === "item" || param.kind === "svg" ? ["name", "kind"]
         : param.kind === "number" || param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
@@ -587,7 +589,8 @@ export function readSpec(spec, declaration) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
         const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         // The width of a row may be the chrome metric fill, the width of its container, as the heading of a picker group (F1987-6.31).
-        const rowFill = key === "width" && value[key] === "fill" && kind === "row" && where === "the look";
+        // A button of children fills it too, as an item of the picker (F1987-6.35).
+        const rowFill = key === "width" && value[key] === "fill" && (kind === "row" || childrenOf(component) !== undefined) && where === "the look";
         if (value[key] !== undefined && !boxMetric && !rowFill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
         }
@@ -917,7 +920,25 @@ export function readSpec(spec, declaration) {
       if (value.background !== undefined) color("the look background", value.background);
       if (value.border !== undefined) color("the look border", value.border);
       if (value.border !== undefined && value.edge !== true) refuse(name, "the look border needs the edge");
+      // A child may carry an element name of its own, which the layer of the part reads, bound apart by the item of the button (F1987-6.35).
+      const childName = (where, child) => {
+        if (child.name !== undefined && !/^[a-z]+(\.[a-z][a-z0-9-]*)+$/.test(child.name)) refuse(name, `${where} name ${child.name} is no element name`);
+      };
       for (const child of childrenOf(component)) {
+        // An svg child draws the SVG elements of an svg parameter in the view box of a text parameter, 0 0 16 16 when it names none, at a
+        // size and a named stroke, in the color of the button.
+        if (child.kind === "svg") {
+          const where = `the svg child ${child.svg}`;
+          onlyKeys(name, where, child, ["kind", "svg", "box", "name", "look"]);
+          if (params.get(child.svg)?.kind !== "svg") refuse(name, `its svg child draws ${child.svg}, which is no svg parameter`);
+          if (child.box !== undefined && params.get(child.box)?.kind !== "text") refuse(name, `${where} box ${child.box} is no text parameter`);
+          childName(where, child);
+          onlyKeys(name, where, child.look ?? {}, ["size", "stroke"]);
+          if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
+          metric(name, "size", child.look.size, where);
+          if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
+          continue;
+        }
         // An icon child draws the declared icon of an icon parameter at a size and a named stroke, in the color of the button.
         if (child.kind === "icon") {
           const where = `the icon child ${child.icon}`;
@@ -931,15 +952,18 @@ export function readSpec(spec, declaration) {
         }
         if (child.kind !== "text") refuse(name, "a child of a button is a text part");
         const where = `the child ${child.text}`;
-        onlyKeys(name, where, child, ["kind", "text", "look", "place"]);
+        onlyKeys(name, where, child, ["kind", "text", "look", "place", "name"]);
         if (params.get(child.text)?.kind !== "text") refuse(name, `its child shows ${child.text}, which is no text parameter`);
+        childName(where, child);
         if (child.look.wrap === "elide-start") refuse(name, `${where} wrap elide-start is no wrap of a child`);
         look(where, child.look);
         if (child.place !== undefined && child.place !== "end") refuse(name, `${where} place ${child.place} is not end`);
       }
       if (!childrenOf(component).some((child) => child.text === component.parts.text)) refuse(name, `its text ${component.parts.text} is shown by no child`);
+      // mygo lays the press of a button of named children over its row, which takes no modifier of the pressed element (F1987-6.35).
+      if (namedChildren(component) && (component.modifiers ?? []).length > 0) refuse(name, "a button of named children has no modifier");
       // gpuikit gives an icon its color when it renders the part, before the hover of the style, so a hover color would miss the icon.
-      if (childrenOf(component).some((child) => child.kind === "icon")
+      if (childrenOf(component).some((child) => child.kind === "icon" || child.kind === "svg")
         && [component.states.find((state) => state.state === "hover")?.look, ...(component.modifiers ?? []).map((modifier) => modifier.hover)].some((over) => over?.color !== undefined)) {
         refuse(name, "an icon child takes no hover color");
       }
@@ -951,6 +975,10 @@ export function readSpec(spec, declaration) {
       look("the look", rest, false, true);
       if (radius !== undefined) metric(name, "radius", radius);
     } else look("the look", component.look, kind === "text", kind === "text");
+    // An svg parameter is drawn by an svg child.
+    for (const param of paramsOf(component, "svg")) {
+      if (!(childrenOf(component) ?? []).some((child) => child.kind === "svg" && child.svg === param.name)) refuse(name, `the svg parameter ${param.name} is drawn by no part`);
+    }
     // An icon parameter names a declared icon and is drawn by the icon of a button part.
     for (const param of paramsOf(component, "icon")) {
       if (component.parts.icon !== param.name && !(childrenOf(component) ?? []).some((child) => child.kind === "icon" && child.icon === param.name)) {
@@ -1727,7 +1755,11 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice", "tone", "depth", "number"].includes(param.kind));
+const pageOptions = (component) => component.params.filter((param) => ["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
+  || (param.kind === "item" && namedChildren(component)));
+
+/** Whether a button of children has a child of an element name of its own, which the item of the button binds apart (F1987-6.35). */
+const namedChildren = (component) => (childrenOf(component) ?? []).some((child) => child.name !== undefined);
 
 /**
  * The factory of a text or a button on the page: doc and one object of its options (pageOptions), all of which may be absent; or, for
@@ -1774,6 +1806,8 @@ function pageTextFactory(component, kit = false) {
   if (element !== undefined && !kit) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
+  // The item of a button of named children is its key, which the layer reads back.
+  if (namedChildren(component) && !kit) for (const param of paramsOf(component, "item")) lines.push(`  el.dataset.key = ${param.name};`);
   // A text into href is the address of the anchor, and a text into title the title of the element.
   for (const place of INTOS) if (intoOf(component, place) !== undefined) lines.push(`  el.${place} = ${intoOf(component, place).name};`);
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
@@ -1786,17 +1820,24 @@ function pageTextFactory(component, kit = false) {
   } else if (childrenOf(component) !== undefined) {
     // A button of children holds a span of the class <class>__<text> for each text child, in the order of the spec; an icon child is the
     // declared icon at its named stroke, which designIcon of icons.js draws into the button in its place.
+    // An svg child is an svg of the view box of its box, 0 0 16 16 when it names none, that holds the elements of its parameter; a named
+    // child carries its element name.
     const icons = childrenOf(component).some((child) => child.kind === "icon");
+    const node = (child) => `${child.svg ?? child.text}El`;
     for (const child of childrenOf(component)) {
       if (child.kind === "icon") {
         lines.push(`  el.insertAdjacentHTML("beforeend", designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)}));`);
         continue;
       }
-      lines.push(`  const ${child.text}El = doc.createElement("span");`, `  ${child.text}El.className = ${JSON.stringify(childClass(component, child))};`,
-        `  ${child.text}El.textContent = ${child.text};`);
-      if (icons) lines.push(`  el.append(${child.text}El);`);
+      if (child.kind === "svg") {
+        lines.push(`  const ${node(child)} = doc.createElementNS("http://www.w3.org/2000/svg", "svg");`,
+          `  ${node(child)}.setAttribute("viewBox", ${child.box ?? '"0 0 16 16"'});`, `  ${node(child)}.setAttribute("aria-hidden", "true");`);
+      } else lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
+      if (child.name !== undefined) lines.push(`  ${node(child)}.dataset.expose = ${JSON.stringify(child.name)};`);
+      lines.push(child.kind === "svg" ? `  ${node(child)}.innerHTML = ${child.svg};` : `  ${node(child)}.textContent = ${child.text};`);
+      if (icons) lines.push(`  el.append(${node(child)});`);
     }
-    if (!icons) lines.push(`  el.append(${childrenOf(component).map((child) => `${child.text}El`).join(", ")});`);
+    if (!icons) lines.push(`  el.append(${childrenOf(component).map(node).join(", ")});`);
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
@@ -2245,6 +2286,12 @@ function pageTextRules(component) {
     // An icon child is the svg of the button at the size of its look, which keeps its size in the row.
     if (child.kind === "icon") {
       rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none}`);
+      continue;
+    }
+    // An svg child draws the lines of its elements in the color of the button at its named stroke.
+    if (child.kind === "svg") {
+      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none;fill:none;stroke:currentColor;`
+        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round}`);
       continue;
     }
     const own = [...pageDeclarations(component, child.look), ...(pageColor(component, child.look.color) === null ? [] : [`color:${pageColor(component, child.look.color)}`]),
@@ -2903,7 +2950,7 @@ function goTextMethod(component) {
     : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
-    ...component.params.filter((param) => ["text", "tone", "icon", "item"].includes(param.kind)).map((param) => param.name)];
+    ...component.params.filter((param) => ["text", "tone", "icon", "item", "svg"].includes(param.kind)).map((param) => param.name)];
   // An item binds the pressed element apart from the other elements of its name.
   const item = paramsOf(component, "item")[0];
   const colors = paramsOf(component, "color").map((param) => param.name);
@@ -2982,10 +3029,21 @@ function goTextMethod(component) {
   // The body of a press part: its label, or a ui.Text of each child of a button of children in its own look and the color of the button
   // when it names none; a child at the end takes the free space before it.
   // An icon child is a ui.Icon of the declared icon at its named stroke and size, in the color of the button.
-  const iconLine = (child) => `\t\tui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${colorValue})`;
-  const bodyLines = () => (childrenOf(component) === undefined ? [`\t\t${textLine("c")}`] : childrenOf(component).map((child) => (child.kind === "icon" ? iconLine(child) : `\t\tui.Text(c, ${child.text})`
+  const iconLine = (child, indent = "\t\t") => `${indent}ui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${colorValue})`;
+  // A named child is drawn under its element name, bound apart by the item of the button (F1987-6.35).
+  const childAt = (child) => (child.name === undefined ? "c" : `s.binder.Name(c, ${JSON.stringify(child.name)}, ${item === undefined ? '""' : item.name})`);
+  // An svg child is a box of its size, which holds the icon of its elements in its box at its named stroke while it has elements; a named
+  // box is a group labelled by the text of the button, as the element tree records a box of a role.
+  const svgLines = (child, indent) => {
+    const size = length(child.look.size);
+    return [`${indent}ui.Box(${childAt(child)}).Size(${size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${text.name})`}.Center().Children(func() {`,
+      `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
+      `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
+  };
+  const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => (child.kind === "icon" ? [iconLine(child, indent)]
+    : child.kind === "svg" ? svgLines(child, indent) : [`${indent}ui.Text(${childAt(child)}, ${child.text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, undefined, framed)}`
-    + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`)));
+    + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A clickable element of mygo without a cursor of its own shows the default cursor (ui/runtime.go:1638 and :1655 of the mygo fork),
@@ -3009,6 +3067,32 @@ function goTextMethod(component) {
     // The corner of the look rounds the pressed element and its focus.
     const corner = look.radius === undefined ? "0" : length(look.radius);
     const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
+    if (namedChildren(component)) {
+      // The element tree holds no element inside a pressed element, so a button of named children is a row of the look under a pressed
+      // element that covers it and comes after it; the hover reads the pressed element and the row draws the fill and the border
+      // (docs/spec/host-parity.md#structure-fields).
+      const fill = look.width === "fill" ? ".FillWidth()" : "";
+      lines.push(`\tui.Box(c)${fill}.Children(func() {`,
+        `\t\trow := ui.Row(c)${fill}.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure({ ...look, width: undefined }, framed, depths[0])}${rounded}`);
+      const height = look.height;
+      if (typeof height === "string") lines.push(`\t\trow.Height(${length(height)})`);
+      else if (height !== undefined) lines.push(`\t\trow.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
+      lines.push(`\t\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}`,
+        `\t\t${local}.Absolute().Left(0).Top(0).Right(0).Bottom(0)`, `\t\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
+      if (hover !== undefined) {
+        lines.push(...commentLines("\t\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
+        const names = [];
+        const values = [];
+        if (hover.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, hover.look.color));
+        if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
+        if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
+        if (names.length > 0) lines.push(`\t\tif ${local}.Hovered() {`, `\t\t\t${names.join(", ")} = ${values.join(", ")}`, "\t\t}");
+      }
+      const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
+      if (box.length > 0) lines.push(`\t\trow${box.join("")}`);
+      lines.push("\t\trow.Children(func() {", ...bodyLines("\t\t\t"), "\t\t})", "\t})", "}");
+      return lines.join("\n");
+    }
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
     lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
@@ -4579,6 +4663,8 @@ function rustTextComponent(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
+  // An svg is the asset path of the SVG elements, which the shell writes, or none for an empty slot (F1987-6.35).
+  const svgs = paramsOf(component, "svg").map((param) => param.name);
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
   const flagged = flagStates(component);
@@ -4592,6 +4678,7 @@ function rustTextComponent(component) {
   const fields = [
     ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : binding(["binder: Rc<Binder>", `${element?.name}: SharedString`])),
     ...texts.map((name) => `${name}: SharedString`),
+    ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
     ...choices.map((name) => `${name}: SharedString`),
@@ -4602,6 +4689,7 @@ function rustTextComponent(component) {
   const args = [
     ...(named ? [] : binding(["binder: &Rc<Binder>", `${element?.name}: impl Into<SharedString>`])),
     ...texts.map((name) => `${name}: impl Into<SharedString>`),
+    ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`),
@@ -4611,6 +4699,7 @@ function rustTextComponent(component) {
   const values = [
     ...(named ? ["named: None"] : binding(["binder: binder.clone()", `${element?.name}: ${element?.name}.into()`])),
     ...texts.map((name) => `${name}: ${name}.into()`),
+    ...svgs,
     ...colors,
     ...flags,
     ...choices.map((name) => `${name}: ${name}.into()`),
@@ -4696,7 +4785,7 @@ function rustTextComponent(component) {
   }
   // An icon child takes its color when the part renders: the color of the look, and that of each modifier and state of a flag that the
   // caller chooses, in the order of the spec.
-  if ((childrenOf(component) ?? []).some((child) => child.kind === "icon")) {
+  if ((childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) {
     const colored = overLooks(component).filter((each) => each.look.color !== undefined);
     if (colored.length === 0) lines.push(`        let color = ${rustColor(component, look.color ?? "fg")};`);
     else {
@@ -4839,7 +4928,31 @@ function rustTextComponent(component) {
         }
         return;
       }
+      if (child.kind === "svg") {
+        // An svg child is a box of its size that draws the asset of its elements in the color of the part while it has one; a named box is
+        // bound by its name.
+        const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
+        const slot = [".w(SIZE)", ".h(SIZE)", ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => call.replace("SIZE", size));
+        // rustfmt keeps the chain of the svg on one line while it is at most 60 columns and its line at most 100, and else one call a line.
+        const chain = ["svg()", ".path(path)", `.w(${size})`, `.h(${size})`, ".text_color(color)"];
+        const draw = (indent) => (chain.join("").length <= 60 && `${indent}slot.child(${chain.join("")})`.length <= 100 ? [`${indent}slot.child(${chain.join("")})`]
+          : [`${indent}slot.child(`, `${indent}    ${chain[0]}`, ...chain.slice(1).map((call, at) => `${indent}        ${call}${at === chain.length - 2 ? "," : ""}`), `${indent})`]);
+        const body = (indent, last) => [`${indent}div()`, ...slot.map((call) => `${indent}    ${call}`),
+          `${indent}    .when_some(self.${child.svg}.clone(), |slot, path| {`, ...draw(`${indent}        `), `${indent}    })${last}`];
+        // A named box is the last argument of Bound::new, which rustfmt lays out after the open parenthesis of the child.
+        if (child.name === undefined) lines.push("            .child(", ...body("                ", ","), `            )${end}`);
+        else lines.push("            .child(Bound::new(", "                self.binder.clone(),", `                ${JSON.stringify(child.name)},`,
+          ...body("                ", ","), `            ))${end}`);
+        return;
+      }
       const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""), `.child(self.${child.text}.clone())`];
+      if (child.name !== undefined) {
+        // A named text child is bound by its name with its text.
+        lines.push("            .child(", "                Bound::new(", "                    self.binder.clone(),", `                    ${JSON.stringify(child.name)},`,
+          "                    div()", ...calls.map((call, index) => `                        ${call}${index === calls.length - 1 ? "," : ""}`), "                )",
+          `                .text(self.${child.text}.clone()),`, `            )${end}`);
+        return;
+      }
       const one = `            .child(div()${calls.join("")})${end}`;
       if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
       else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
