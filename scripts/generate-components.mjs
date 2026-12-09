@@ -91,6 +91,23 @@ const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "border", "rad
 
 // The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
 const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
+// A placed part stands over the box of its parent, out of the flow of the parent, at one of the nine points of a box in the order of
+// mygo ui.Anchor, or covers the parent (fill) (F1987-14.01). x is its offset from the left or right side its anchor names and y from the
+// top or bottom side; a middle anchor centers the part on its middle axis and takes no offset there, and fill insets the part by x on
+// the left and the right and by y on the top and the bottom. over window places it over the window: the page fixes it, mygo and gpuikit
+// place it over the root of the window that the caller draws it in. A row of stage anchors its placed items on its box: the page makes it
+// positioned, and mygo and gpuikit place an absolute part over its direct parent in any case. The placement means the same box on each
+// host because each places against the direct parent (mygo Absolute: the padding box of the parent; GPUI: the parent of taffy).
+export const PLACE_ANCHORS = Object.freeze(["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right", "fill"]);
+const PLACE_KEYS = Object.freeze(["anchor", "x", "y", "over"]);
+const PLACE_OVERS = Object.freeze(["parent", "window"]);
+/** The side of the x axis (left, right or null for the middle) and of the y axis (top, bottom or null) that anchor names. */
+const anchorSides = (anchor) => {
+  if (anchor === "fill") return { x: "both", y: "both" };
+  const at = PLACE_ANCHORS.indexOf(anchor);
+  return { x: ["left", null, "right"][at % 3], y: ["top", null, "bottom"][Math.floor(at / 3)] };
+};
+
 /** Whether track is a track of a grid of the scale steps steps. */
 const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
 
@@ -188,7 +205,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of clip cuts its items at its box and its corner, and a column of between draws a line of bw in that color between two items, in
 // the room between them, as the box of the rows of a Status does (F1987-8.83).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
-  "fillHeight", "scroll", "grow", "wrap", "minHeight", "clip", "between", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+  "fillHeight", "scroll", "grow", "wrap", "minHeight", "clip", "between", "place", "stage", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -835,6 +852,23 @@ export function readSpec(spec, declaration) {
       if (value.wrap !== undefined && (value.wrap !== true || value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only");
       if (value.minHeight !== undefined) metric(name, "minHeight", value.minHeight);
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
+      if (value.stage !== undefined && value.stage !== true) refuse(name, "the look stage is not true");
+      if (value.place !== undefined) {
+        const place = value.place;
+        onlyKeys(name, "the look place", place, PLACE_KEYS);
+        if (!PLACE_ANCHORS.includes(place.anchor)) refuse(name, `the look place anchor ${place.anchor} is not one of ${PLACE_ANCHORS.join(", ")}`);
+        if (place.over !== undefined && !PLACE_OVERS.includes(place.over)) refuse(name, `the look place over ${place.over} is not parent or window`);
+        const sides = anchorSides(place.anchor);
+        for (const axis of ["x", "y"]) {
+          if (place[axis] === undefined) continue;
+          if (sides[axis] === null) refuse(name, `the look place anchor ${place.anchor} takes no ${axis}`);
+          const offset = place[axis];
+          if (typeof offset !== "string" || !((steps.has(offset) && offset.startsWith("u-")) || Object.hasOwn(chrome, offset))) {
+            refuse(name, `the look place ${axis} ${offset} is no step u- of the scale and no chrome metric`);
+          }
+        }
+        if (value.stage !== undefined) refuse(name, "the look has both place and stage: a placed part anchors its placed items already");
+      }
       if (value.between !== undefined) {
         if (value.direction !== "column" || value.scroll === true) refuse(name, "the look between is a line of a column that does not scroll");
         if (value.gap !== undefined) refuse(name, "the look between draws its line in the room between two items and takes no gap");
@@ -2597,6 +2631,7 @@ function pageRules(component) {
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
     if (look.clip === true) out.push("overflow:hidden");
+    out.push(...pagePlace(look));
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -2614,6 +2649,28 @@ function pageRules(component) {
     return [`${selector}{${out.join(";")}}`, ...between, ...frame, ...focus, ...states].join("\n");
   }
   return pageTextRules(component);
+}
+
+/** The declarations that place a row of place or stage on the page (PLACE_ANCHORS). */
+function pagePlace(look) {
+  if (look.stage === true) return ["position:relative"];
+  const place = look.place;
+  if (place === undefined) return [];
+  const out = [`position:${place.over === "window" ? "fixed" : "absolute"}`];
+  const offset = (value) => (value === undefined || value === "u-0" ? "0" : `var(--${value})`);
+  const sides = anchorSides(place.anchor);
+  if (place.anchor === "fill") {
+    out.push(place.x === undefined && place.y === undefined ? "inset:0" : `inset:${offset(place.y)} ${offset(place.x)}`);
+    return out;
+  }
+  if (sides.y !== null) out.push(`${sides.y}:${offset(place.y)}`);
+  else out.push("top:50%");
+  if (sides.x !== null) out.push(`${sides.x}:${offset(place.x)}`);
+  else out.push("left:50%");
+  if (sides.x === null && sides.y === null) out.push("transform:translate(-50%,-50%)");
+  else if (sides.x === null) out.push("transform:translateX(-50%)");
+  else if (sides.y === null) out.push("transform:translateY(-50%)");
+  return out;
 }
 
 /**
@@ -3285,6 +3342,7 @@ function goRow(component) {
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (look.clip === true) chain += ".Clip()";
+  chain += goPlace(look, length);
   // mygo draws the line between two items in a gap as wide as the line, which the line covers.
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
@@ -3309,6 +3367,24 @@ function goRow(component) {
     `	${chain}`,
     "}",
   ].join("\n") + goBars(component);
+}
+
+/**
+ * The calls that place a row of place in mygo (PLACE_ANCHORS): Absolute places it over the padding box of its parent, and a middle anchor
+ * centers it by half of its own size, as the page does. A row of stage needs no call, as mygo places an absolute part over its parent.
+ */
+function goPlace(look, length) {
+  const place = look.place;
+  if (place === undefined) return "";
+  const offset = (value) => (value === undefined || value === "u-0" ? "0" : length(value));
+  const sides = anchorSides(place.anchor);
+  if (place.anchor === "fill") return `.Absolute().Top(${offset(place.y)}).Right(${offset(place.x)}).Bottom(${offset(place.y)}).Left(${offset(place.x)})`;
+  const call = (side) => side[0].toUpperCase() + side.slice(1);
+  let chain = ".Absolute()";
+  chain += sides.y === null ? ".TopPercent(50)" : `.${call(sides.y)}(${offset(place.y)})`;
+  chain += sides.x === null ? ".LeftPercent(50)" : `.${call(sides.x)}(${offset(place.x)})`;
+  if (sides.x === null || sides.y === null) chain += `.TranslatePercent(${sides.x === null ? -50 : 0}, ${sides.y === null ? -50 : 0})`;
+  return chain;
 }
 
 /**
@@ -4948,6 +5024,10 @@ function rustRow(component) {
   }
   if (look.radius !== undefined) calls.push(`.rounded(${rowLength(look.radius)})`);
   if (look.clip === true) calls.push(".overflow_hidden()");
+  // A placed row stands over its parent: a corner or fill places the div itself, and a middle anchor stands in a cell over the whole
+  // parent that centers it on its middle axis, as GPUI has no translation by a share of the own size (PLACE_ANCHORS).
+  const { own: placing, outer } = rustPlace(look, rowLength);
+  calls.push(...placing);
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
@@ -4979,7 +5059,7 @@ function rustRow(component) {
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && label === null) calls.push(calls.pop().replace(/;$/, ""));
   // A row that reads nothing of the frame look keeps none, as rustc refuses a field that is never read.
-  if (!focused && !calls.some((call) => call.includes("self.look") || call.includes("p."))) {
+  if (!focused && ![...calls, ...outer].some((call) => call.includes("self.look") || call.includes("p."))) {
     for (const list of [fields, args]) list.splice(list.indexOf("look: FrameLook"), 1);
     values.splice(values.indexOf(rustLookValue(look)), 1);
   }
@@ -5023,10 +5103,10 @@ function rustRow(component) {
     ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-    ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
+    ...([...calls, ...outer].some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
-    ...(bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
+    ...rustOuter(outer, bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
       ...rustAccessibleLines(component, "row", `self.${label}.clone()`, calls.map((call) => `            ${call}`))
         .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
       : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
@@ -5039,6 +5119,44 @@ function rustRow(component) {
     "    }",
     "}",
   ].join("\n") + rustBars(component);
+}
+
+/**
+ * The calls of a placed row in gpuikit (PLACE_ANCHORS): own goes on the div of the row, and outer on a cell over the whole parent that
+ * holds a row of a middle anchor, as GPUI places by insets and does not translate by a share of the own size.
+ */
+function rustPlace(look, length) {
+  const place = look.place;
+  if (place === undefined) return { own: [], outer: [] };
+  const sides = anchorSides(place.anchor);
+  const zero = (value) => value === undefined || value === "u-0";
+  const inset = (side, value) => (zero(value) ? `.${side}_0()` : `.${side}(${length(value)})`);
+  if (place.anchor === "fill") {
+    if (zero(place.x) && zero(place.y)) return { own: [".absolute()", ".inset_0()"], outer: [] };
+    return { own: [".absolute()", inset("top", place.y), inset("right", place.x), inset("bottom", place.y), inset("left", place.x)], outer: [] };
+  }
+  if (sides.x !== null && sides.y !== null) return { own: [".absolute()", inset(sides.y, place.y), inset(sides.x, place.x)], outer: [] };
+  // The cell lays the row in a flex row: its main axis is x, its cross axis y, and the padding of the cell is the offset of the side.
+  const axis = (side, start, end) => (side === null ? "center" : side === start ? "start" : "end");
+  const pad = { top: "pt", bottom: "pb", left: "pl", right: "pr" };
+  const outer = [".absolute()", ".inset_0()", ".flex()", `.justify_${axis(sides.x, "left", "right")}()`, `.items_${axis(sides.y, "top", "bottom")}()`];
+  if (sides.y !== null && !zero(place.y)) outer.push(`.${pad[sides.y]}(${length(place.y)})`);
+  if (sides.x !== null && !zero(place.x)) outer.push(`.${pad[sides.x]}(${length(place.x)})`);
+  return { own: [], outer };
+}
+
+/**
+ * The lines of the render of a row whose value, the expression after its last statement, stands in a div of the calls outer, as the
+ * formatter writes them: the value as the argument of child on its own lines. No outer call leaves the lines as they are.
+ */
+function rustOuter(outer, lines) {
+  if (outer.length === 0) return lines;
+  const last = lines.findLastIndex((line) => line.endsWith(";"));
+  const value = lines.slice(last + 1);
+  const one = `        div()${outer.join("")}.child(${value.map((line) => line.trim()).join("")})`;
+  if (value.length === 1 && one.length <= 100 && outer.join("").length <= 60) return [...lines.slice(0, last + 1), one];
+  return [...lines.slice(0, last + 1), "        div()", ...outer.map((call) => `            ${call}`), "            .child(",
+    ...value.map((line, at) => `        ${line}${at === value.length - 1 ? "," : ""}`), "            )"];
 }
 
 /**
