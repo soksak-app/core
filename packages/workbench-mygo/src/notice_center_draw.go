@@ -214,10 +214,11 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 					}).FillWidth()
 				}
 			})
-			// The side column holds the time and, except for a progress entry, the close control of the entry.
+			// The side column holds the time and, while the notice shows as a toast or on a status line, the close control of the
+			// entry, because core.notices.close closes only a shown notice; a progress entry has none.
 			s.noticeSide(c, func() {
 				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
-				if toast.kind != "progress" {
+				if toast.kind != "progress" && !toast.closed {
 					// The close control is noticeRemove of the spec, which runs core.notices.close of the entry.
 					s.noticeRemove(c, "core.notices.close", "core.notices.close", displayTitle(toast)+" 지우기", "close", toast.id, map[string]any{"id": toast.id})
 				}

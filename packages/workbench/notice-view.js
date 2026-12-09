@@ -331,10 +331,11 @@ export function mountNoticeView(document, store) {
     }
     // An entry without actions has no row of actions.
     if (actions.childElementCount > 0) body.append(actions);
-    // The side column holds the time and, except for a progress entry, the close control of the entry.
+    // The side column holds the time and, while the notice shows as a toast or on a status line, the close control of the entry,
+    // because core.notices.close closes only a shown notice; a progress entry has none (docs/spec/notifications.md#notice-center).
     const side = noticeSideElement(document.createElement("div"));
     side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
-    if (entry.kind !== "progress") {
+    if (entry.kind !== "progress" && store.shown(entry.id)) {
       // The close control is noticeRemove of the spec, which the binder binds to core.notices.close of the entry.
       const remove = noticeRemoveElement(document, { name: "core.notices.close", text: `${entry.title} 지우기` });
       bind(remove, "core.notices.close", { id: entry.id });

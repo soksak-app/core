@@ -536,6 +536,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
     get state() { return { open, filter, shown: shownEntry }; },
     /** Each notice record, for the views that draw the entries with their group. */
     records() { return notices.slice(); },
+    /** Whether the notice of id shows as a toast or on a status line, which core.notices.close requires. */
+    shown(id) { return notices.some((n) => n.id === id && shown(n)); },
     /** The notice by id, or null. */
     // default: a notice id that no notice holds has no notice.
     notice(id) { return notices.find((n) => n.id === id) ?? null; },
