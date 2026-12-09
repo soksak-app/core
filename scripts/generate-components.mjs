@@ -1067,7 +1067,7 @@ function rustRow(component) {
     "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
-  const calls = [...(focused ? [`.id(ElementId::Name(self.${element}.clone()))`, ".track_focus(&focus)"] : []), ".flex()"];
+  const calls = [...(focused ? [".id(id)", ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
@@ -1090,7 +1090,8 @@ function rustRow(component) {
   if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
   // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
   // focus to the row in gpuikit and to no element on the page.
-  if (focused) calls.push(".when(within, |row| row.shadow(part_focus(&self.look)))");
+  // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
+  if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
@@ -1136,7 +1137,8 @@ function rustRow(component) {
     "",
     `impl RenderOnce for ${type} {`,
     focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    ...(focused ? [`        let focus = part_focus_handle(ElementId::Name(self.${element}.clone()), false, window, cx);`,
+    // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
+    ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
@@ -1284,8 +1286,8 @@ function rustTextComponent(component) {
     const id = `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
     const one = `        let id = ElementId::Name(${id});`;
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
-      `        let focus = part_focus_handle(id.clone(), ${disabled ? "!self.disabled" : "true"}, window, cx);`,
-      "        let ring = part_focus(&self.look);");
+      `        let focus = crate::components::part_focus_handle(id.clone(), ${disabled ? "!self.disabled" : "true"}, window, cx);`,
+      "        let ring = crate::components::part_focus(&self.look);");
   }
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
@@ -1298,7 +1300,7 @@ function rustTextComponent(component) {
   if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   lines.push(...rustLook(component, look, "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
-  if (component.states.some((state) => state.look.border !== undefined)) lines.push("            .border(self.look.palette.bw)", "            .border_color(transparent())");
+  if (component.states.some((state) => state.look.border !== undefined)) lines.push("            .border(self.look.palette.bw)", "            .border_color(crate::components::transparent())");
   if (hover !== undefined) {
     const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
       ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];

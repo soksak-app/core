@@ -382,7 +382,7 @@ test("gpuikit draws the focus of the parts on a row of the look focusWithin whil
   assert.ok(within.includes("letid=ElementId::Name(self.name.clone());letfocus=crate::components::part_focus_handle(id.clone(),false,window,cx);"), within);
   assert.ok(within.includes("letwithin=focus.contains_focused(window,cx)&&!focus.is_focused(window);"), within);
   assert.ok(within.includes("letrow=div().id(id).track_focus(&focus).flex()"), within);
-  assert.ok(within.includes(".when(within,|row|row.shadow(crate::components::part_focus(&self.look)))"), within);
+  assert.ok(within.includes(".when(within,|row|{row.shadow(crate::components::part_focus(&self.look))})"), within);
   assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
 });
 
