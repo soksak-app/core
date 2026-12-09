@@ -1,11 +1,6 @@
 {
   "description": "The commands of core (packages/workbench/exposure.json) that no step of a runtime case runs yet, each with its reason (docs/spec/host-parity.md#parity-facts, item 4). node scripts/check-parity-runtime.mjs --static fails for a command that no step runs and this file does not list, and for a listed command that a step runs, so the list only shrinks as cases are added.",
   "commands": {
-    "core.accounts.add": "no runtime case runs it yet",
-    "core.accounts.login": "no runtime case runs it yet",
-    "core.accounts.login-cancel": "no runtime case runs it yet",
-    "core.accounts.logout": "no runtime case runs it yet",
-    "core.accounts.remove": "no runtime case runs it yet",
     "core.app.release": "no runtime case runs it yet",
     "core.app.update": "no runtime case runs it yet",
     "core.boundary.center": "no runtime case runs it yet",
