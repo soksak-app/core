@@ -650,16 +650,24 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
   return card;
 }
 
+// generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border and returns root. */
+export function settingsSideListElement(root, { label } = {}) {
+  root.className = "set-side-list";
+  root.setAttribute("role", "list");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end settingsSideList
 /**
  * SideList: an Order with row controls, the design's side list (.sl) of a sidebar group, whose rows stand directly in the card of the section
- * (docs/spec/settings.md#order-rows). Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
+ * (docs/spec/settings.md#order-rows). The list is named by label, the label of its section. Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
  * and ↓. rowMarks, rowControls and rowNote take an item and answer its elements, its elements and its note text (or null). The caller
  * places the list and the line after its box, and draws them again for a change of key.
  */
-export function sideList({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
+export function sideList({ key, label, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
   rowControls = () => [], rowNote = () => null }) {
-  const list = element("ol", "set-side-list");
-  list.setAttribute("aria-label", "순서");
+  const list = settingsSideListElement(element("ol", ""), { label });
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);

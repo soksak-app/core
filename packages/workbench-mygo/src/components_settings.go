@@ -1419,7 +1419,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		box.Children(func() {
 			if group.order {
 				// The rows of a side list stand directly in the card, as the design's .sl in its .c-card.
-				s.drawSideList(c, rows, inner)
+				s.drawSideList(c, group.name, rows, inner)
 				return
 			}
 			rule := func() {
@@ -1584,19 +1584,30 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 	})
 }
 
-// drawSideList draws the rows of a side list as the design's .sl (sideList): the rows stand directly in the card of the section, each
-// at least set-side-row-min-h high, and the separator of each row after the first is 1 point of rule at its top, inside its height, as
-// border-box sizing draws it (docs/spec/settings.md#order-rows).
-func (s *Shell) drawSideList(c *ui.Context, rows []settingsRow, pane settingsPane) {
-	for index, row := range rows {
-		top := float32(0)
-		if index > 0 {
-			top = s.palette.BorderWidth
+// generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideList draws the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no
+// border: a row of no element name, and items draws its items.
+func (s *Shell) settingsSideList(c *ui.Context, label string, items func()) {
+	ui.Column(c).FillWidth().Role(ui.RoleList).Label(label).Children(items)
+}
+
+// generated:end settingsSideList
+// drawSideList draws the rows of a side list as the design's .sl (sideList) in the list settingsSideList, named by label: the rows stand
+// directly in the card of the section, each at least set-side-row-min-h high, and the separator of each row after the first is 1 point of
+// rule at its top, inside its height, as border-box sizing draws it (docs/spec/settings.md#order-rows).
+func (s *Shell) drawSideList(c *ui.Context, label string, rows []settingsRow, pane settingsPane) {
+	s.settingsSideList(c, label, func() {
+		for index, row := range rows {
+			top := float32(0)
+			if index > 0 {
+				top = s.palette.BorderWidth
+			}
+			ui.Column(c).FillWidth().BorderWidth(top, 0, 0, 0).BorderColor(s.palette.Rule).Children(func() {
+				s.drawSideRow(c, row, pane, pane.sideRowMinH-top)
+			})
 		}
-		ui.Column(c).FillWidth().BorderWidth(top, 0, 0, 0).BorderColor(s.palette.Rule).Children(func() {
-			s.drawSideRow(c, row, pane, pane.sideRowMinH-top)
-		})
-	}
+	})
 }
 
 // drawSideRow draws a row of a side list as the grid of the design's .sl-r: the number in set-side-n, the side name in

@@ -1586,6 +1586,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                             draw.binder,
                             &draw.look,
                             list.order.clone(),
+                            text(&row.item["label"]),
                             side_rows(draw, &list),
                         );
                         return Some((
@@ -2313,7 +2314,7 @@ fn order_section(
         look,
         title,
         description,
-        side_list(draw.binder, &draw.look, list.order.clone(), rows),
+        side_list(draw.binder, &draw.look, list.order.clone(), title, rows),
         line,
         last,
     )

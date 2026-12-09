@@ -173,7 +173,7 @@ test("the side list of a sidebar group is the list settingsSideList in mygo and 
   assert.match(handOf(RUST), /SettingsSideList::new\(/);
   assert.ok(!/Border\(s\.palette\.BorderWidth, s\.palette\.Line2\)\.Role\(ui\.RoleList\)/.test(blockOf(GO, "settingsSideList")), "the side list draws no line2 border");
   assert.ok(!blockOf(GO, "settingsSideList").includes("Border("), "the side list of mygo draws no border");
-  assert.ok(!blockOf(RUST, "settingsSideList").includes("border"), "the side list of gpuikit draws no border");
+  assert.ok(!/\.border|border_/.test(blockOf(RUST, "settingsSideList")), "the side list of gpuikit draws no border");
   assert.match(blockOf(GO, "settingsSideList"), /\.Role\(ui\.RoleList\)\.Label\(label\)/);
   assert.match(blockOf(RUST, "settingsSideList"), /accessible\(.*"list", self\.label\.clone\(\)\)/s);
 });

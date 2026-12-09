@@ -862,6 +862,39 @@
       }
     },
     {
+      "name": "settingsSideList",
+      "family": "settings",
+      "summary": "the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side-list"
+        }
+      }
+    },
+    {
       "name": "settingsBrowseCategory",
       "family": "settings",
       "summary": "the category chips of Browse, each a pill with its label and count",

@@ -9401,14 +9401,44 @@
     {
       "name": "settingsSideList",
       "family": "settings",
-      "summary": "the side list of a sidebar group: one row per side with number, side name, marks/note, set select, extra controls and ↑ ↓ buttons",
-      "spec": null,
+      "summary": "the side list of a sidebar group: a list named by its label, whose rows stand directly in the card with no border",
+      "spec": "settingsSideList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 112,
           "selector": ".sl"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSideListElement"
         },
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-side-list"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSideList"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSideList"
+        }
+      ]
+    },
+    {
+      "name": "settingsSideRow",
+      "family": "settings",
+      "summary": "one side row of a side list: number, side name, marks and note, set select, extra controls and the ↑ ↓ buttons (split from settingsSideList, F1987-17.06)",
+      "spec": null,
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 113,
@@ -9441,10 +9471,6 @@
         }
       ],
       "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-side-list"
-        },
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-side-row"

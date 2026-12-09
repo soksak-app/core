@@ -1102,7 +1102,7 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
             .collect();
         div()
             .w(px(900.))
-            .child(side_list(binder, &look, "sidebarOrder", rows))
+            .child(side_list(binder, &look, "sidebarOrder", "사이드바", rows))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
@@ -2512,7 +2512,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .w(px(900.))
                 .child(page_head(binder, &drawn_pane, head))
                 .child(order(binder, &look, "order", rows))
-                .child(side_list(binder, &look, "sides", sides))
+                .child(side_list(binder, &look, "sides", "사이드", sides))
                 .child(status(binder, &look, "상태", lines))
                 .child(plugin_row(binder, &look, plugin))
                 .child(account_list(binder, &look, accounts, div()))

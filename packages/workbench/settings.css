@@ -1482,11 +1482,9 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 
 /* .sl and .sl-r of the settings design: the side list of a sidebar group, whose rows stand directly in the card of the section
    (docs/spec/settings.md#order-rows). Each row control after the set select takes an automatic column, then the buttons. */
-.set-side-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+/* generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-side-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)}
+/* generated:end settingsSideList */
 
 .set-side-row {
   display: grid;

@@ -3190,6 +3190,53 @@ pub fn order(
         .children(rows)
 }
 
+// generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSideList is the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border:
+/// a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSideList {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSideList {
+    /// new returns the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSideList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSideList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name("set-side-list".into());
+        crate::components::accessible(div().id(id), "list", self.label.clone())
+            .flex()
+            .flex_col()
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSideList
 /// side_list draws an Order with row controls, the design's side list (.sl) of a sidebar group: its rows stand directly in the card of
 /// the section. Each row is the element core.settings-tab.side with the role listitem, at least set-side-row-min-h high, padded by
 /// set-side-pad-y above and below, set-side-pad-end at its end and set-side-pad-start at its start, with the separator of the line
@@ -3201,6 +3248,7 @@ pub fn side_list(
     binder: &Rc<Binder>,
     look: &Look,
     key: impl Into<SharedString>,
+    label: impl Into<SharedString>,
     rows: Vec<OrderItem>,
 ) -> impl IntoElement {
     let d = chrome();
@@ -3277,7 +3325,7 @@ pub fn side_list(
             ));
         Bound::new(binder.clone(), "core.settings-tab.side", line).role("listitem")
     });
-    div().flex().flex_col().w_full().children(rows)
+    SettingsSideList::new(label, look.unframed()).children(rows)
 }
 
 /// order_row draws an Order card as one row of a list of rows, such as a search result: the card and the line under its box, such as
