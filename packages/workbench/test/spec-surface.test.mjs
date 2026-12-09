@@ -200,3 +200,13 @@ test("a frame reports ui.scrolled of each drawn list whose view or length change
   surface.view("lines", 1, 2);
   assert.equal(surface.frame().scrolled.length, 1, "a list drawn again is reported again");
 });
+
+test("core.ui.field.set sets the draft of a drawn text field only, and commits nothing", () => {
+  const { surface } = mounted();
+  offer(surface, "ui.state", STATE);
+  surface.frame();
+  surface.setField("probe.text", "", "메모");
+  assert.equal(surface.draft("probe.text", ""), "메모");
+  assert.throws(() => surface.setField("probe.title", "", "x"), /^Error: ui tab-1: probe.title is no drawn text field$/);
+  assert.throws(() => surface.setField("probe.text", "r9", "x"), /^Error: ui tab-1: probe.text of row r9 is no drawn text field$/);
+});

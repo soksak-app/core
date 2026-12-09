@@ -616,3 +616,32 @@ func TestSpecSurfaceReportsTheScrollOfAList(t *testing.T) {
 		t.Fatalf("a list drawn again was not reported again: %+v", frame.Scrolled)
 	}
 }
+
+// core.ui.field.set sets the draft of a drawn text field only, and commits nothing (docs/spec/spec-renderer.md#local-input).
+func TestSpecSurfaceSetsTheDraftOfADrawnTextFieldOnly(t *testing.T) {
+	spec := `{"kind": "Column", "children": [
+  {"kind": "TextArea", "expose": "note.body", "commit": {"command": "note.save", "params": {"room": "/room"}}},
+  {"kind": "statusText", "expose": "note.title", "props": {"color": "fg", "text": "/room"}}]}`
+	surface, err := NewSpecSurface("notes", "tab-1", json.RawMessage(spec), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "", 0), &answers)
+	surface.Frame()
+	if err := surface.SetField("note.body", "", "메모"); err != nil {
+		t.Fatal(err)
+	}
+	if draft := surface.Draft("note.body", ""); draft != "메모" {
+		t.Fatalf("draft %q, want 메모", draft)
+	}
+	for _, refused := range []struct{ name, item, want string }{
+		{"note.title", "", "ui tab-1: note.title is no drawn text field"},
+		{"note.body", "r9", "ui tab-1: note.body of row r9 is no drawn text field"},
+		{"note.none", "", "ui tab-1: note.none is no drawn text field"},
+	} {
+		if err := surface.SetField(refused.name, refused.item, "x"); err == nil || err.Error() != refused.want {
+			t.Errorf("SetField(%s, %q) = %v, want %q", refused.name, refused.item, err, refused.want)
+		}
+	}
+}

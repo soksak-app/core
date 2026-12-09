@@ -726,3 +726,42 @@ fn a_spec_surface_reports_the_scroll_of_a_list() {
     surface.view("lines", 90, 10);
     assert_eq!(surface.frame().scrolled.len(), 1);
 }
+
+// core.ui.field.set sets the draft of a drawn text field only, and commits nothing
+// ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+#[test]
+fn a_spec_surface_sets_the_draft_of_a_drawn_text_field_only() {
+    let spec = r#"{"kind": "Column", "children": [
+  {"kind": "TextArea", "expose": "note.body", "commit": {"command": "note.save", "params": {"room": "/room"}}},
+  {"kind": "statusText", "expose": "note.title", "props": {"color": "fg", "text": "/room"}}]}"#;
+    let mut surface = SpecSurface::new("notes", "tab-1", spec, DEFAULT_UI_CAPS).unwrap();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 0, vec![]),
+        &answers,
+    );
+    surface.frame();
+    surface.set_field("note.body", "", "메모").unwrap();
+    assert_eq!(surface.draft("note.body", ""), "메모");
+    for (name, item, want) in [
+        (
+            "note.title",
+            "",
+            "ui tab-1: note.title is no drawn text field",
+        ),
+        (
+            "note.body",
+            "r9",
+            "ui tab-1: note.body of row r9 is no drawn text field",
+        ),
+        (
+            "note.none",
+            "",
+            "ui tab-1: note.none is no drawn text field",
+        ),
+    ] {
+        assert_eq!(surface.set_field(name, item, "x").unwrap_err(), want);
+    }
+}
