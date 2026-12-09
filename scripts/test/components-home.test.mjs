@@ -480,3 +480,12 @@ test("the row of the launcher buttons is the row homeActions of the family home,
   assert.equal(read(GPUIKIT).includes("pub fn home_actions("), false, "gpuikit keeps home_actions");
   assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeActions::new(look.frame)")), "gpuikit draws the row of the spec");
 });
+
+// The state badge of a setup part (F1987-34.02) is a placement of controlsBadge, the Badge of the view kit, as cardHeadBadge is: each
+// host picks the label and the tone of the state from its table, which is the model of the row, and the Badge draws them. The inventory
+// named the tables as places, so the part counted as drawn by hand.
+test("the state badge of a setup part is a placement of controlsBadge that draws nothing of its own", () => {
+  const part = JSON.parse(read("docs/spec/component-inventory.json")).parts.find((each) => each.name === "setupStateBadge");
+  assert.equal(part.spec, "controlsBadge");
+  for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `setupStateBadge names a place of ${host}`);
+});
