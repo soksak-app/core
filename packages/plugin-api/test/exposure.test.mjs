@@ -37,6 +37,17 @@ test("exposes with the three kinds are accepted in a manifest and in a core file
   assert.equal(validateExposureFile(core), core);
 });
 
+// Only a core command declares inert, and only as true (docs/spec/exposure.md#entry-fields).
+test("a core command declares inert true, and another value or a plugin command with inert is refused", () => {
+  const core = { exposes: { commands: [{ name: "core.probe", description: "Probe.", params: { type: "object" }, result: { type: "null" }, inert: true }] } };
+  assert.equal(validateExposureFile(core), core);
+  core.exposes.commands[0].inert = false;
+  assert.throws(() => validateExposureFile(core), { message: "core exposes core.probe: inert must be true" });
+  const marked = exposes();
+  marked.commands[0].inert = true;
+  assert.throws(() => validateExposes("probe", marked), { message: "probe exposes probe.send: unknown field inert" });
+});
+
 // A command has no time limit: it ends by its reply or by the end of its peer (docs/spec/exposure.md, command `timeout`).
 // contract: exposure.command.declaration-refuses-a-time-limit
 test("a command declaration with timeout is refused by the manifest check, the exposure file check and the diagnostics check", () => {

@@ -20,6 +20,8 @@ use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    commands::runner,
+    declarations::declarations,
     host_calls::Calls,
     registry::Changed,
     shell::{Model, Project, Shell},
@@ -774,5 +776,92 @@ fn the_debug_view_tells_the_host_of_the_dialog_background() {
         backgrounds(&record).len(),
         2,
         "a dialog surface is not told"
+    );
+}
+
+/// sample returns a value that the schema takes: its first enum value, or a value of its first type, an object holding each required
+/// member.
+fn sample(schema: &Value) -> Value {
+    if let Some(first) = schema["enum"].as_array().and_then(|values| values.first()) {
+        return first.clone();
+    }
+    let kind = match &schema["type"] {
+        Value::Array(kinds) => kinds.first().cloned().unwrap_or(Value::Null),
+        kind => kind.clone(),
+    };
+    match kind.as_str() {
+        Some("object") => Value::Object(
+            schema["required"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|member| (member.to_string(), sample(&schema["properties"][member])))
+                .collect(),
+        ),
+        Some("array") => json!([]),
+        Some("string") => json!("x"),
+        Some("number" | "integer") => json!(0),
+        Some("boolean") => json!(false),
+        _ => Value::Null,
+    }
+}
+
+/// Every command whose declaration carries `inert` and that the window runs is refused while a dialog is open, after the check of its
+/// params, with the refusal of the dialog ([dialogs](../../../docs/spec/plugins.md#dialogs)); the test reads the marked commands from
+/// the declaration, so a command that gains the mark is in it.
+// contract: dialog.inert-commands-refused
+#[test]
+fn every_inert_command_is_refused_while_a_dialog_is_open() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, _record) = open(&mut app);
+    let marked: Vec<(String, Value)> = declarations()
+        .entries("commands")
+        .iter()
+        .filter(|entry| entry["inert"] == true)
+        .filter_map(|entry| Some((entry["name"].as_str()?.to_string(), entry["params"].clone())))
+        .collect();
+    for name in [
+        "core.settings.open",
+        "core.settings-tab.nav",
+        "core.plugins.browse",
+        "core.plugins.show-updates",
+        "core.debug.open",
+        "core.card.menu",
+    ] {
+        assert!(
+            marked.iter().any(|(marked, _)| marked == name),
+            "{name} is marked inert"
+        );
+    }
+    send(
+        &shell,
+        cx,
+        ("a1", 1),
+        "runtime.dialog.open",
+        json!({"name": "edit"}),
+    );
+    let refusal = "the window shows the dialog edit of notes".to_string();
+    // A declared command that the window does not run is a gap of its own, which it answers as unregistered.
+    for (name, params) in marked.iter().filter(|(name, _)| runner(name).is_some()) {
+        assert_eq!(
+            answer(&shell, cx, name, sample(params)),
+            Err(refusal.clone()),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        answer(&shell, cx, "core.settings-tab.nav", json!({"unknown": 1})),
+        Err("command core.settings-tab.nav: unknown parameter unknown".to_string()),
+        "the params are checked before the refusal"
+    );
+    let model = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (model.debug.open, model.settings.open, model.notices.open)
+    });
+    assert_eq!(
+        model,
+        (false, false, false),
+        "no presentation of the workbench opened"
     );
 }

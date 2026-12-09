@@ -3,6 +3,8 @@ package workbench_test
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -164,5 +166,97 @@ func TestTheViewOfADialogReadsTheCompositionOfTheDialog(t *testing.T) {
 	got, _ := json.Marshal(reply["result"])
 	if want := `{"kind":"view","overlays":[],"regions":[{"input":"native","kind":"document","name":"page"}]}`; reply == nil || reply["error"] != nil || string(got) != want {
 		t.Fatalf("the dialog view read the composition %v %s, want %s", reply, got, want)
+	}
+}
+
+// inertCommand is a command of the declaration file whose declaration carries inert, with its params schema.
+type inertCommand struct {
+	Name   string         `json:"name"`
+	Params map[string]any `json:"params"`
+	Inert  bool           `json:"inert"`
+}
+
+// inertCommands returns the commands of the declaration copy of the workbench that carry inert true, in the order of the file.
+func inertCommands(t *testing.T) []inertCommand {
+	t.Helper()
+	text, err := os.ReadFile("../src/exposure.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Exposes struct {
+			Commands []inertCommand `json:"commands"`
+		} `json:"exposes"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	var marked []inertCommand
+	for _, command := range file.Exposes.Commands {
+		if command.Inert {
+			marked = append(marked, command)
+		}
+	}
+	return marked
+}
+
+// sampleOf returns a value that the schema takes: its first enum value, or a value of its first type, an object holding each
+// required member.
+func sampleOf(schema map[string]any) any {
+	if values, ok := schema["enum"].([]any); ok && len(values) > 0 {
+		return values[0]
+	}
+	kind := schema["type"]
+	if kinds, ok := kind.([]any); ok && len(kinds) > 0 {
+		kind = kinds[0]
+	}
+	switch kind {
+	case "object":
+		value := map[string]any{}
+		properties, _ := schema["properties"].(map[string]any)
+		required, _ := schema["required"].([]any)
+		for _, member := range required {
+			name, _ := member.(string)
+			property, _ := properties[name].(map[string]any)
+			value[name] = sampleOf(property)
+		}
+		return value
+	case "array":
+		return []any{}
+	case "string":
+		return "x"
+	case "number", "integer":
+		return 0
+	case "boolean":
+		return false
+	}
+	return nil
+}
+
+// contract: dialog.inert-commands-refused
+func TestEveryInertCommandIsRefusedWhileADialogIsOpen(t *testing.T) {
+	f, _, opener := dialogShell(t)
+	marked := inertCommands(t)
+	for _, name := range []string{"core.settings.open", "core.settings-tab.nav", "core.plugins.browse", "core.plugins.show-updates", "core.debug.open", "core.card.menu"} {
+		if !slices.ContainsFunc(marked, func(command inertCommand) bool { return command.Name == name }) {
+			t.Fatalf("%s is not marked inert", name)
+		}
+	}
+	dialogCall(f, opener, 5, "runtime.dialog.open", map[string]any{"name": "edit"})
+	// A declared command that the workbench does not register is a gap of its own, which the run refuses as unregistered.
+	registered, _ := f.shell.Registry().Names()
+	for _, command := range marked {
+		if !slices.Contains(registered, command.Name) {
+			continue
+		}
+		if err := f.later(command.Name, sampleOf(command.Params)); err == nil || err.Error() != "the window shows the dialog edit of textprobe" {
+			t.Errorf("%s ran behind the dialog: %v", command.Name, err)
+		}
+	}
+	if err := f.later("core.settings-tab.nav", map[string]any{"unknown": 1}); err == nil || err.Error() != "command core.settings-tab.nav: unknown parameter unknown" {
+		t.Errorf("the parameters are not checked before the refusal: %v", err)
+	}
+	if !strings.Contains(f.status("core.modal"), dialogSurfaceID) {
+		t.Fatalf("core.modal is %s", f.status("core.modal"))
 	}
 }
