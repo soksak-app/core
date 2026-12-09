@@ -141,3 +141,43 @@ test("the reader refuses a select whose parts, looks or states are not those of 
     parts: { kind: "button", text: "label" }, look: {}, states: [] };
   assert.throws(() => read(button), /the role combobox needs the part select/);
 });
+
+/** The text that the writer of target at index writes for the sample select, an assertion when it refuses it. */
+const writtenBy = (target, index = 0) => {
+  let text = "";
+  assert.doesNotThrow(() => {
+    text = generator.TARGETS.filter((each) => each.target === target)[index].write(read(select())[0]);
+  });
+  return text;
+};
+
+// mygo draws a select on ui.SelectBase of its fork (ui/base.go): the box of the role combobox, the list placed by the library with the gap
+// as its top margin and the edge as AttachEdgeMargin, the round move of the arrows by Highlight, Tab, and the command on Changed
+// (F1987-6.22).
+test("mygo writes a select on ui.SelectBase with the look, the keys and the placement of the spec, reporting and never panicking", () => {
+  const go = writtenBy("mygo");
+  for (const part of [
+    "func (s *Shell) sampleSelect(c *ui.Context, name string, option string, label string, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {",
+    's.partError("sampleSelect: the options are empty")',
+    's.partError("sampleSelect: now " + *now + " is no value of the options")',
+    "run := s.binder.Control(c, name, command, item)",
+    "selector := ui.SelectBase(c, &value)",
+    "trigger := s.binder.Bound(selector.Trigger, name).Role(ui.RoleComboBox)",
+    'edge = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))',
+    "edge = s.palette.Rail",
+    's.selectFocus(trigger, open, trigger.FocusVisible(), s.metrics.setR, s.palette.AccSoft, s.metrics.setFocusRing)',
+    'trigger.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)',
+    "selector.Highlight(options[(*at+1)%len(options)].Value)",
+    "selector.Highlight(options[(*at+len(options)-1)%len(options)].Value)",
+    "selector.SetOpen(false)",
+    'Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", ""))))',
+    ".AttachEdgeMargin(s.metrics.setPopEdge).Margin(s.metrics.setPopGap, 0, 0, 0)",
+    "row.Background(s.palette.AccSoft)",
+    'ui.Icon(c, s.declaredIcon("settings-check", "select")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)',
+    'ui.Icon(c, s.declaredIcon("settings-down", "select")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)',
+    'ui.Text(c, choice.Hint).Margin(0, 0, 0, s.metrics.setOptHintGap).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)',
+    "if trigger.Changed() && !off {",
+    "run(press(value))",
+  ]) assert.ok(go.includes(part), `the mygo writer does not write ${part}\n${go}`);
+  assert.doesNotMatch(go, /panic\(/);
+});
