@@ -664,9 +664,7 @@ impl HomeEntryValue {
 impl HomeEntryValue {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text"))
             .line_height(self.look.line(declarations().length("set-text")))
@@ -724,9 +722,7 @@ impl HomeCloneProgress {
 impl HomeCloneProgress {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -1033,9 +1029,7 @@ impl HomeRowPath {
         let text = div()
             .id(ElementId::Name(self.name.clone()))
             .tipped(self.text.clone(), self.look.look())
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -1653,9 +1647,7 @@ impl HomeFootCap {
 impl HomeFootCap {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
@@ -1887,9 +1879,7 @@ impl RenderOnce for HomeSearchField {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("home-search-text"))
             .w_full()
             .min_w_0()

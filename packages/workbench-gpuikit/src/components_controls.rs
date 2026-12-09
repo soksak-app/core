@@ -2102,14 +2102,11 @@ impl ControlsValue {
 
 impl ControlsValue {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mono_stack =
-            crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
             .id(ElementId::Name(self.name.clone()))
             .tipped(self.text.clone(), self.look.look())
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2310,7 +2307,7 @@ impl RenderOnce for ControlsSegmented {
                 .gap(d.length("set-seg-b-gap"))
                 .px(d.length("set-seg-b-pad"))
                 .rounded(d.length("set-r-in"))
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -2591,7 +2588,7 @@ impl RenderOnce for ControlsSelect {
             .rounded(d.length("set-r"))
             .bg(p.bg)
             .text_color(p.fg)
-            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+            .stack_font(&FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .when(open, |face| {
                 face.shadow(vec![BoxShadow {
@@ -2716,9 +2713,7 @@ impl RenderOnce for ControlsSelect {
                                 .ml_auto()
                                 .pl(d.length("set-opt-hint-gap"))
                                 .text_color(p.muted)
-                                .stack_font(&crate::components::FontStack::declared(
-                                    d.token("ui-mono-font"),
-                                ))
+                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
                                 .text_size(d.length("set-text-xs"))
                                 .child(hint),
                         )
@@ -2749,7 +2744,7 @@ impl RenderOnce for ControlsSelect {
                     spread_radius: px(0.),
                     inset: false,
                 }])
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text"))
                 .on_mouse_down_out({
                     let set_open = set_open.clone();
@@ -3239,9 +3234,7 @@ impl ControlsPath {
 impl ControlsPath {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
             .text_color(self.look.palette.muted)
@@ -3362,8 +3355,7 @@ impl RenderOnce for ControlsTextInput {
             state.set_disabled(disabled, cx);
             state.set_disabled_dim(false, cx);
         });
-        let mono_stack =
-            crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let field = div()
             .id(gpui_kit::ElementId::Name(
                 format!("{}/{}", self.name, self.key).into(),
@@ -3371,9 +3363,7 @@ impl RenderOnce for ControlsTextInput {
             .flex()
             .items_center()
             .h(declarations().length("field-h"))
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
@@ -3588,9 +3578,7 @@ impl ControlsStepButton {
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-step-text"))
@@ -3755,9 +3743,7 @@ impl RenderOnce for ControlsStepValue {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-sm"))
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-1"))
@@ -3853,9 +3839,7 @@ impl ControlsStepUnitText {
 impl ControlsStepUnitText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
@@ -4057,9 +4041,7 @@ impl RenderOnce for ControlsSliderValue {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-sm"))
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-3"))
@@ -4110,9 +4092,7 @@ impl ControlsSliderUnit {
 impl ControlsSliderUnit {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
@@ -4316,9 +4296,7 @@ impl RenderOnce for ControlsSearchField {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .w_full()
             .min_w_0()
@@ -4412,9 +4390,7 @@ impl ControlsSearchKeyText {
 impl ControlsSearchKeyText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))

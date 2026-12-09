@@ -9163,14 +9163,18 @@ function rustComponent(component) {
  * The body of a Rust block without the `use <path> as _;` lines of traits that the header of its file already imports by name: an
  * import the header holds makes the block's own import redundant, and rustc reports it as an unused import.
  */
-function withoutHeaderTraits(body, header) {
+function withoutRepeatedTraits(body, seen) {
   return body.split("\n").filter((line) => {
-    const named = /^use .+ as _;$/.exec(line);
-    if (named === null) return true;
+    if (!/^use .+ as _;$/.test(line)) return true;
     const trait = /([A-Za-z_]\w*) as _;$/.exec(line)[1];
-    return !new RegExp(`\\b${trait}\\b`).test(header);
+    if (seen.has(trait)) return false;
+    seen.add(trait);
+    return true;
   }).join("\n");
 }
+
+/** The traits that a Rust block imports as `_`, which the module of its file imports once. */
+const BLOCK_TRAITS = ["StackFont", "TestTextExt", "MapPress", "ElementExt"];
 
 /**
  * The text of a gpuikit component with the names it uses made reachable inside its own block: FontStack is named by its path, and the
@@ -11006,6 +11010,17 @@ export function componentOutputs(components, root = ROOT) {
     // Replaces the blocks from the last to the first, so the line indexes of the earlier blocks stay.
     const replaced = [...lines];
     const order = [...wanted].map((entry) => ({ ...entry, block: blocks.get(entry.component.name) }));
+    // A Rust module imports each trait once: a trait that the header names, or an earlier block of the file imports, is no `_` import
+    // of a later block, and FontStack is named by the header when the header imports it.
+    const keptBodies = new Map();
+    if (comment === "rust") {
+      const seen = new Set(BLOCK_TRAITS.filter((trait) => new RegExp(`\\b${trait}\\b`).test(header)));
+      const headerFontStack = /use[^;]*\bFontStack\b[^;]*;/.test(header);
+      for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => a.block.start - b.block.start)) {
+        const named = headerFontStack ? body.replaceAll("crate::components::FontStack::", "FontStack::") : body;
+        keptBodies.set(component.name, withoutRepeatedTraits(named, seen));
+      }
+    }
     for (const { component, block } of order) {
       if (block === undefined) findings.push(`${path}: the generated block ${component.name} is missing; mark its place with ${BEGIN} and ${END} lines`);
     }
@@ -11014,7 +11029,7 @@ export function componentOutputs(components, root = ROOT) {
     }
     for (const { component, text: body, block } of order.filter((entry) => entry.block !== undefined).sort((a, b) => b.block.start - a.block.start)) {
       // A block of Go or Rust keeps a blank line inside each marker, so the formatter keeps it and no marker joins a documentation comment.
-      const kept = comment === "rust" ? withoutHeaderTraits(body, header) : body;
+      const kept = keptBodies.get(component.name) ?? body;
       const inner = pad ? ["", ...kept.split("\n"), ""] : kept.split("\n");
       const written = [beginLine(comment, component), ...inner, endLine(comment, component.name)];
       const tracked = replaced.slice(block.start, block.end + 1);

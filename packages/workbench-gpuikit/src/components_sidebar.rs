@@ -759,7 +759,7 @@ impl SidebarHeadOrder {
             .whitespace_nowrap()
             .text_size(self.look.step("size-caption"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg)
@@ -813,7 +813,7 @@ impl SidebarHeadTitle {
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)
@@ -873,7 +873,7 @@ impl SidebarHeadLayout {
             .whitespace_nowrap()
             .text_size(self.look.step("size-control"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -919,7 +919,7 @@ impl SidebarNoSet {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.step("size-small"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -1143,7 +1143,7 @@ impl SidebarSectionName {
             .text_size(self.look.step("size-caption"))
             .line_height(self.look.step("line-loose-caption"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
