@@ -1854,7 +1854,6 @@
       "sections": [
         {
           "id": "sets",
-          "label": "",
           "items": [
             {
               "component": "SetList",
