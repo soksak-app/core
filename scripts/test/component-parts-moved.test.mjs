@@ -28,3 +28,8 @@ test("the actions of the debug list and the save row of the timeline are written
 test("the groups of lines of the debug view are written from the spec", () => {
   fromSpec("debugRows");
 });
+
+test("the action columns of a debug file row and their empty column are written from the spec", () => {
+  fromSpec("debugFileActions");
+  fromSpec("debugFileSpace");
+});

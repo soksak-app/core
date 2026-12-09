@@ -816,7 +816,18 @@ const FEATURE_LINKS = [
     ],
     expected: "A column track of a row may be a chrome metric, in the page, mygo and gpuikit alike.",
     levels: ["unit"],
+  },  {
+    id: "F1987-8.45",
+    implementation: [
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(root) {" },
+    ],
+    tests: [
+      { file: "scripts/test/component-parts-moved.test.mjs", id: "the action columns of a debug file row and their empty column are written from the spec" },
+    ],
+    expected: "The action columns of a debug file row and their empty column are parts of the spec in the page, mygo and gpuikit.",
+    levels: ["unit"],
   },
+
 
 
   {
