@@ -94,7 +94,21 @@ test("a field read through self or a binding of another struct takes the type of
   }), ["packages/workbench-gpuikit/src/b.rs:5"]);
 });
 
-test("the product code builds no json! float without json_number", () => {
+test("a float taken through Finite::at in the member or in its let binding is not a finding", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/c.rs": [
+      "struct Rect { x: f32, w: f32 }",
+      "fn a(rect: Rect, scale: f64) -> Result<Value, String> {",
+      '    let w = Finite::at("rect.w", rect.w)?;',
+      '    let s = scale * 2.0;',
+      '    let a = json!({"x": Finite::at("rect.x", rect.x)?, "w": w});',
+      '    let b = json!({"s": s});',
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/c.rs:6"]);
+});
+
+test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
 });
