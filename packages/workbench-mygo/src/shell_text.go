@@ -173,6 +173,8 @@ type stripPlace struct {
 	state  *ui.ScrollState
 	target stripTarget
 	drawn  bool
+	// whole is the width of the content that the last frame laid out, of which the scroll range of state is the part past the strip.
+	whole float64
 	// aim is whether the next frame takes the glide to the target again.
 	aim bool
 }

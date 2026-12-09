@@ -341,7 +341,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		if fit.Fit == "ham" {
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
-			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
+			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), fit.Fit)
 			// The tabs that the head does not show stand in the flow, which keeps their order, so a head of one tab has no gap.
 			gap := m.cardTabsGap
 			if fit.Fit != "strip" {
@@ -494,9 +494,20 @@ func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
 	})
 }
 
+// stripCentre is the scroll that stands the centre of a tab at left of width at the centre of a strip whose content the last frame laid
+// out whole wide with the scroll range maxX: the strip is whole less maxX wide, and the scroll stays within 0 and maxX.
+func stripCentre(left, width, whole float64, maxX float32) float64 {
+	if maxX <= 0 {
+		return 0
+	}
+	view := whole - float64(maxX)
+	return max(0, min(left+width/2-view/2, float64(maxX)))
+}
+
 // stripState returns the scroll of the tab strip of a card. It centres the active tab when the tab or the place of its centre changes,
 // and otherwise leaves the strip where the wheel put it.
-func (s *Shell) stripState(id string, active *layout.Tab, left, width, whole, strip float64, fit string) *ui.ScrollState {
+// The width of the strip is the one that the layout gave it in the last frame: the content that frame laid out less its scroll range.
+func (s *Shell) stripState(id string, active *layout.Tab, left, width, whole float64, fit string) *ui.ScrollState {
 	place, known := s.strips[id]
 	if !known {
 		place = &stripPlace{state: &ui.ScrollState{}}
@@ -504,8 +515,9 @@ func (s *Shell) stripState(id string, active *layout.Tab, left, width, whole, st
 	}
 	target := stripTarget{}
 	if active != nil && fit == "strip" {
-		target = stripTarget{tab: active.ID, to: max(0, min(left+width/2-strip/2, whole-strip))}
+		target = stripTarget{tab: active.ID, to: stripCentre(left, width, place.whole, place.state.MaxX)}
 	}
+	place.whole = whole
 	place.drawn = true
 	if s.dragging != nil {
 		return place.state // The strip holds still under a press and centres its tab after the release.
