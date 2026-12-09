@@ -18,7 +18,7 @@
         "children": "children"
       },
       "look": {
-        "gap": "title-bar-tools-gap",
+        "gap": "u-1",
         "align": "center",
         "fixed": true,
         "frame": true

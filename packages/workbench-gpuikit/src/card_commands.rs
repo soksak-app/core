@@ -20,7 +20,9 @@ use crate::{
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::{CARD_TOOLS, overlay_tip},
-    components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
+    components_picker::{
+        PickerItem, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
+    },
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
     platform::MAC_KEYS,
@@ -1557,13 +1559,21 @@ impl Model {
             .look()?
             .ok_or("the window has no look while a menu is open")?;
         let palette = applied.palette()?;
-        let number =
-            |name: &str| f64::from(f32::from(declarations().length(&format!("picker-{name}"))));
-        let icon = f64::from(f32::from(palette.bw)) + number("outer-pad") + number("pad");
+        // The picker draws at the frame look, so its columns are the lengths of the case at the frame factor.
+        let frame = applied.frame()?;
+        let lengths = picker_lengths(frame.size, f32::from(frame.palette.r), frame.frame);
+        let number = |name: &str| {
+            f64::from(f32::from(
+                *lengths
+                    .get(name)
+                    .unwrap_or_else(|| panic!("the picker has no length {name}")),
+            ))
+        };
+        let icon = f64::from(f32::from(palette.bw)) + number("outerPad") + number("pad");
         let cell = number(if picker.groups.is_empty() {
             "icon"
         } else {
-            "grouped-icon"
+            "groupedIcon"
         });
         let column = |depth: usize| {
             let start = icon + depth as f64 * number("indent");
@@ -1637,16 +1647,17 @@ pub fn layer(
             })
             .collect(),
     };
+    // The picker is chrome in no card, so it draws at the frame look ([rendering](../../../docs/spec/text-size.md#rendering)).
     Some(picker_menu(
         draw.binder,
-        &draw.look,
+        &draw.frame,
         draw.palette().r,
         PickerPlace::Below {
             // default: a menu whose anchor is not drawn stays at the place where it opened.
             anchor: anchor.unwrap_or(picker.opened_at),
             start: picker.start,
         },
-        picker_size(grouped, height),
+        picker_size(&draw.frame, grouped, height),
         draw.press("core.picker.close", json!({})),
         layer_keys(draw),
         picker.title.clone(),

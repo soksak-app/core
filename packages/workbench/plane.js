@@ -7,8 +7,9 @@
 import { Soksak, SoksakView, outline } from "soksak";
 import { appliedPatch, borderWidth, cardRadius, halfGap, linkedSet, pluginSettings, seam, set as setSetting, stagePad, value } from "./settings.js";
 import { effectiveTextScope, keepCardScope, nextTextSize, notifyTextSize, setSurfaceTextSize, setTextScope, textScope } from "./text-size.js";
-import { applyFrameText, chromeRow, measureAt } from "./frame-text.js";
+import { applyFrameText, chromeRow, drawnFrameText, measureAt } from "./frame-text.js";
 import { alignPlane, gridScale } from "./device-grid.js";
+import { scaleProperties } from "./scale.js";
 import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
 import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleActiveTab, tabDescription, tabsOf } from "./card-data.js";
 import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
@@ -1006,6 +1007,9 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   const keys = fillPicker(pickerEl, ask, groups, (b, index) => {
     mark(b, "core.picker.pick", { index });
   });
+  // The layer reads the frame factor (docs/spec/text-size.md#rendering). It carries the factor on its own element, so a menu modal that
+  // draws a copy of the element draws it at the same factor.
+  pickerEl.style.setProperty("--frame-text", String(drawnFrameText()));
   const host = plane.getBoundingClientRect();
   pickerEl.style.left = "0px";
   pickerEl.style.top = "0px";
@@ -1015,7 +1019,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   const fit = (v, span, room) => Math.max(2, Math.min(v, room - span - 2));
   const rect = {
     x: fit(align === "left" ? a.left - host.left : a.right - host.left - p.width, p.width, host.width),
-    y: fit(a.bottom - host.top + parseFloat(CHROME["picker-anchor-gap"]), p.height, host.height),
+    y: fit(a.bottom - host.top + parseFloat(scaleProperties()["u-3"]) * drawnFrameText(), p.height, host.height),
     w: p.width, h: p.height,
   };
   pickerEl.style.left = `${rect.x}px`;

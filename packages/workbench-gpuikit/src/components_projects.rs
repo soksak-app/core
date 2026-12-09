@@ -35,7 +35,7 @@ pub struct ProjectsLook {
     pub tab_pad: f32,
     pub tab_x_inset: f32,
     pub bar_x_pad: f32,
-    /// add_h is the height of the add button of the column (`project-tab-add-h`) and add_text the size of its mark (`bar-tab-add-text`).
+    /// add_h is the height of the add button of the column (`project-tab-add-h`) and add_text the size of its mark (the step `size-title`).
     pub add_h: f32,
     pub add_text: f32,
     /// radius is the small radius of the theme, text the size of the text of a control, border_width the width of a line and
@@ -66,7 +66,7 @@ impl ProjectsLook {
             tab_x_inset: length("project-tab-x-inset"),
             bar_x_pad: length("bar-tab-x-pad"),
             add_h: length("project-tab-add-h"),
-            add_text: length("bar-tab-add-text"),
+            add_text: f32::from(look.step("size-title")),
             radius: f32::from(look.radius_small()),
             text: f32::from(look.text("text-control-at-base")),
             border_width: f32::from(palette.bw),

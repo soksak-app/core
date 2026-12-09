@@ -19,7 +19,7 @@ func (s *Shell) drawProjectColumn(c *ui.Context, width, height float32, place st
 		}
 		add := s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil)
 		add.FillWidth().Height(s.frameLength(m.projectTabAddH)).Radius(s.radiusSmall()).Center().Label("+").Children(func() {
-			ui.Text(c, "+").SingleLine().FontSize(s.frameFont(m.barAddText)).TextColor(s.palette.Muted)
+			ui.Text(c, "+").SingleLine().FontSize(s.frameFont(s.step("size-title"))).TextColor(s.palette.Muted)
 		})
 		if add.Hovered() {
 			add.Background(faded(s.palette.Fg, m.chipHoverMix))

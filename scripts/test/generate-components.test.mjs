@@ -58,13 +58,15 @@ test("each family of the inventory names the target files of the page, mygo and 
   // The room is drawn by the clubhouse plugin in its views, so its components go into the plugin kit only: the page files of the family
   // room, which scripts/generate-view-ui.mjs copies into @soksak/plugin-api, and no file of mygo or gpuikit.
   assert.deepEqual(generator.FAMILIES.room, { page: "packages/workbench/components-room.js", css: "packages/workbench/room.css", mygo: null, gpuikit: null });
-  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null]);
+  // The room has the custom elements of the plugin binding, as the controls have.
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null,
+    "packages/plugin-api/ui-elements.js", "packages/plugin-api/ui-elements.d.ts"]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, family: "bars" }] }, DECLARATION), /component statusBar: has the family bars, which is no family of/);
   const files = generator.TARGETS.map((target) => target.file("menu"));
-  assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit]);
+  assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit, null, null]);
 });
 
 /** A document whose elements keep the fields that the factories write, and print them as the page would. */
@@ -844,7 +846,7 @@ test("every gpuikit component that the writer writes is in the form of rustfmt, 
 });
 
 /** A row of no element name and no role, as the tools group of the title bar: its look is the center, the gap and no growth. */
-function bareRow(look = { align: "center", gap: "title-bar-tools-gap", fixed: true }) {
+function bareRow(look = { align: "center", gap: "tabs-gap", fixed: true }) {
   return { name: "sampleTools", family: "menu", summary: "a sample group of tools", element: null, role: null,
     params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look, states: [], behaviors: [],
     targets: { page: { class: "sample-tools" } } };
@@ -853,21 +855,21 @@ function bareRow(look = { align: "center", gap: "title-bar-tools-gap", fixed: tr
 test("a row may have no element name and then has no role, and a row of an element name is a group", () => {
   const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
   assert.equal(row.element, null);
-  assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}");
+  assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto}");
   assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a row without an element has no role/);
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
 
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
-	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.tabsGap).Children(children)
 }`));
 });
 
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap" })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
 pub struct SampleTools {
     look: FrameLook,
@@ -900,7 +902,7 @@ impl RenderOnce for SampleTools {
         div()
             .flex()
             .items_center()
-            .gap(d.length("title-bar-tools-gap"))
+            .gap(d.length("tabs-gap"))
             .children(self.children)
     }
 }`));
@@ -910,31 +912,31 @@ impl RenderOnce for SampleTools {
 test("the mygo writer keeps a fixed row from shrinking, as flex:0 0 auto keeps it on the page", () => {
   const [row] = readSpec({ components: [bareRow()] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.tabsGap).Children(children)
 }`));
 });
 
 // A row of the title bar follows the frame text factor (docs/spec/text-size.md): the page zooms it by --frame-text while the root
 // has data-frame-text, and mygo and gpuikit read its lengths at the frame factor.
 test("a row of the look frame zooms by the frame text factor on the page", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", fixed: true, frame: true })] }, DECLARATION);
-  assert.equal(writerOf("page", 1)(row), [".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap", fixed: true, frame: true })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(row), [".sample-tools{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto}",
     ":root[data-frame-text] .sample-tools{zoom:var(--frame-text)}"].join("\n"));
-  assert.throws(() => readSpec({ components: [bareRow({ gap: "title-bar-tools-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
+  assert.throws(() => readSpec({ components: [bareRow({ gap: "tabs-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
 });
 
 test("the mygo writer reads the lengths of a row of the look frame at the frame factor", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(children)
 }`));
 });
 
 test("the gpuikit writer reads the chrome metrics of a row of the look frame from the frame look", () => {
-  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
   const rust = writerOf("gpuikit")(row);
   // The frame look gives a chrome metric and a step of the scale at its frame factor.
-  assert.ok(rust.includes('.gap(self.look.length("title-bar-tools-gap"))'), rust);
+  assert.ok(rust.includes('.gap(self.look.length("tabs-gap"))'), rust);
   assert.ok(rust.includes('.px(self.look.step("u-2"))'), rust);
   assert.ok(!rust.includes("let d = declarations();"), "a row of the frame reads no declared length");
 });
@@ -990,16 +992,16 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
   const tools = repositorySpec().find((component) => component.name === "chromeTools");
   assert.ok(tools !== undefined, "docs/spec/components/menu.json declares no chromeTools");
   // The rules of .chrome-bar__acts in app.css before F1987-4.7: its own rule and the zoom of the frame text, which it shared with
-  // the brand, the project tabs and the space tabs.
-  assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+  // the brand, the project tabs and the space tabs. The gap is the step u-1, 2px as the chrome metric title-bar-tools-gap was.
+  assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}",
     ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
   const { chromeToolsElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
   const root = fakeDocument().createElement("div");
   assert.equal(String(chromeToolsElement(root)), '<div class="chrome-bar__acts"></div>');
-  // The row of drawChrome in components_chrome.go before F1987-4.7, with the metric named after its chrome metric and the tools as
-  // the children.
+  // The row of drawChrome in components_chrome.go before F1987-4.7, with the gap as the step u-1 at the frame factor and the tools
+  // as the children.
   assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1"))).Children(children)
 }`));
   // The div of the tools in ChromeBar of components_chrome.rs before F1987-4.7.
   const rust = writerOf("gpuikit")(tools);
@@ -1007,7 +1009,7 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
             .flex()
             .items_center()
             .flex_none()
-            .gap(self.look.length("title-bar-tools-gap"))
+            .gap(self.look.step("u-1"))
             .children(self.children)`)), rust);
 });
 

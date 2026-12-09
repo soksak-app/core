@@ -7,11 +7,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { scaleProperties } from "../scale.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const SHEET = JSON.parse(read("../../../docs/spec/cases/form-components-sheet.json"));
 const DECLARATION = JSON.parse(read("../workbench.json"));
-const VARS = { ...DECLARATION.chrome, ...DECLARATION.themes[0].shape };
+// The steps of the scale (scale.js), the chrome metrics and the theme shape, which chrome-metrics.js sets on the root of the page.
+const VARS = { ...scaleProperties(), ...DECLARATION.chrome, ...DECLARATION.themes[0].shape };
 
 // The declarations of each selector of settings.css, the later declaration of a property winning as the cascade does for one selector.
 function rules(css) {

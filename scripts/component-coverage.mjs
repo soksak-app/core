@@ -20,6 +20,9 @@ const PLACED = HOSTS.slice(0, 3);
 const KIT_SHAPES = "packages/workbench/components-form.js";
 const KIT_RULES = "packages/workbench/settings.css";
 const KIT_STYLE = "packages/plugin-api/ui-style.js";
+// The custom elements of the plugin binding, one generated block for each component of a family that a plugin draws.
+const ELEMENTS = "packages/plugin-api/ui-elements.js";
+const PLUGIN_FAMILIES = Object.freeze(["controls", "room"]);
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -96,7 +99,11 @@ export function coverage(inventory, read) {
       const block = part.spec === null ? undefined : blocksOf(text, file).get(part.spec);
       return block !== undefined && line >= block.start && line <= block.end;
     }) ? "spec" : "hand";
-    return { name: part.name, family: part.family, hosts, hand,
+    // binding: whether a part of a plugin family has its custom element, the block of its component in ui-elements.js; null for a part
+    // that only core draws.
+    const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
+      : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
+    return { name: part.name, family: part.family, hosts, hand, binding,
       fromSpec: PLACED.every((host) => hosts[host] === "spec") && hosts.plugin !== "hand" };
   });
 }
