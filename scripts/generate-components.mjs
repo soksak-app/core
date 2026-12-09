@@ -229,7 +229,10 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // A row of justify between puts its first item at its start, its last at its end and the room left between its items, as the foot of the
 // settings tab holds the line of saving and the undo toast (F1987-8.11).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", "breakpoints", "overlay"]);
+  ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "breakpoints", "overlay"]);
+// The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
+// grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
+// as the count line of Browse stands at the end of its line.
 // The fields of an overlay row: the anchor on its holder (a top or bottom edge, at its start, center or end), whether it lies inside
 // the holder at that edge or outside it beyond the edge, and the inset, a space step from the edge and from both sides (F1987-6.90).
 const OVERLAY_KEYS = Object.freeze(["anchor", "over", "inset"]);
@@ -1158,6 +1161,13 @@ export function readSpec(spec, declaration) {
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.grow === true && value.fixed === true) refuse(name, "the look has both grow and fixed");
+      if (value.basis !== undefined) {
+        if (value.grow !== true) refuse(name, "the look basis needs grow");
+        if (kind !== "row") refuse(name, "the look basis needs a row");
+        if (typeof value.basis !== "string" || !Object.hasOwn(chrome, value.basis)) refuse(name, `the look basis ${value.basis} is no chrome metric`);
+      }
+      if (value.push !== undefined && value.push !== "end") refuse(name, `the look push ${value.push} is not end`);
+      if (value.push !== undefined && kind !== "row") refuse(name, "the look push needs a row");
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
       // black at that opacity, as the list of a select casts it (F1987-6.20).
@@ -4400,7 +4410,8 @@ function pageRulesOf(component) {
     if (look.justify === "between") out.push("justify-content:space-between");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
-    if (look.grow === true) out.push("flex:1 1 0", "min-width:0");
+    if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0");
+    if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.clip === true) out.push("position:relative", "overflow:hidden");
     const padded = paddedHeight(look);
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
@@ -5208,7 +5219,9 @@ function goRow(component) {
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
-  if (look.grow === true) chain += ".Grow(1).Shrink(1).MinWidth(0)";
+  if (look.grow === true) chain += `.Grow(1).Shrink(1).MinWidth(0)${look.basis === undefined ? "" : `.Basis(${length(look.basis)})`}`;
+  // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
+  if (look.push === "end") chain += ".Margin(0, 0, 0, ui.Auto)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   // A row draws its border on itself, so its padding and its widths are its own and no box of a text is around it (F1987-6.98).
   chain += goStructure(look, look.frame === true, depth, false) + goSelf(look);
@@ -7303,7 +7316,8 @@ function rustRow(component) {
   if (look.justify === "between") calls.push(".justify_between()");
   if (look.fixed === true) calls.push(".flex_none()");
   // A row that grows takes the room that its siblings leave, down to no width; a row that clips holds an absolute part in its box.
-  if (look.grow === true) calls.push(".flex_1()", ".min_w_0()");
+  if (look.grow === true) calls.push(".flex_1()", ".min_w_0()", ...(look.basis === undefined ? [] : [`.flex_basis(${rowLength(look.basis)})`]));
+  if (look.push === "end") calls.push(".ml_auto()");
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
