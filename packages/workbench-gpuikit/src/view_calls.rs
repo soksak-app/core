@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    placement::SurfaceKind,
+    placement::{Held, SurfaceKind},
     registry::{FAILED, Refusal},
     shell::Model,
     tab_overlays::{active_tabs, active_tabs_mut},
@@ -394,16 +394,26 @@ pub fn tab_params(params: &Value) -> Result<&Value, String> {
     }
 }
 
+/// served_to_a_tab refuses the view call command of the view of surface with `view call <command> is served to a tab only` when the
+/// window holds surface as a section or a dialog: the start values that the placement sent for it name its section or its dialog.
+/// The kind comes from the surface that the window holds and not from the form of its id, which the spec does not give a tab
+/// ([tab parameters](../../../docs/spec/plugins.md#pluginjson)).
+pub fn served_to_a_tab(held: &Held, surface: &str, command: &str) -> Result<(), String> {
+    match held.starts.get(surface) {
+        Some(start) if !start["section"].is_null() || !start["dialog"].is_null() => {
+            Err(format!("view call {command} is served to a tab only"))
+        }
+        _ => Ok(()),
+    }
+}
+
 impl Model {
     /// replace_tab_params runs the call `tab.params` of the view of the tab surface: it checks params as the open of a tab checks
     /// them and stores them with the tab in the shown layout, removes them for null, and changes nothing for params equal to the
-    /// stored ones ([tab parameters](../../../docs/spec/plugins.md#pluginjson)). A section or a dialog, whose surface id holds a `/`,
-    /// which no tab id holds, has no tab and is refused, and so is a tab that the shown layout of the window does not hold.
+    /// stored ones ([tab parameters](../../../docs/spec/plugins.md#pluginjson)). A tab that the shown layout of the window does not
+    /// hold is refused; the caller refuses a section or a dialog first ([served_to_a_tab]).
     pub fn replace_tab_params(&mut self, surface: &str, params: &Value) -> Result<(), String> {
         let params = tab_params(params)?;
-        if surface.contains('/') {
-            return Err("view call tab.params is served to a tab only".to_string());
-        }
         let window = self.window.clone();
         let missing = || format!("tab {surface} is not in the layout of window {window}");
         let shown = self.shown.clone().ok_or_else(missing)?;

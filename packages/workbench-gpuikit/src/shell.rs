@@ -4270,7 +4270,12 @@ impl Shell {
             }
             Route::TabParams => {
                 let before = self.model.layout_write();
-                let changed = self.model.replace_tab_params(&call.surface, &call.params);
+                let changed = view_calls::tab_params(&call.params)
+                    .map(|_| ())
+                    .and_then(|()| {
+                        view_calls::served_to_a_tab(&self.held, &call.surface, &call.command)
+                    })
+                    .and_then(|()| self.model.replace_tab_params(&call.surface, &call.params));
                 if changed.is_ok() {
                     self.write_layout(before, "tab.params", cx);
                     cx.notify();

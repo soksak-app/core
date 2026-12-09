@@ -725,6 +725,8 @@ fn a_section_is_refused_the_params_of_a_tab() {
         move |name, argument| match name {
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            // The host takes the placement, so the window holds the section surface that it placed.
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             "viewReply" => {
                 replies.lock().expect("the replies").push(argument.clone());
                 Ok(Value::Null)

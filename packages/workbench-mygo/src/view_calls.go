@@ -925,7 +925,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if _, named := fields["params"]; err != nil || len(fields) != 1 || !named {
 			return fmt.Errorf("view call %s takes only params", call.Command)
 		}
-		if strings.Contains(call.Surface, "/") {
+		// The kind of the surface comes from the surface that the window holds, not from the form of its id: a section or a dialog has
+		// no tab.
+		if held := s.surfaces.held[call.Surface]; held != nil && (held.section != nil || held.dialog != nil) {
 			return fmt.Errorf("view call %s is served to a tab only", call.Command)
 		}
 		if err := s.replaceTabParams(call.Surface, fields["params"]); err != nil {
