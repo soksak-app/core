@@ -103,8 +103,40 @@ static void checkMessageLifetime(void) {
     [strings release];
 }
 
+// The error that the encoding of body gives, or a failure text when it raises an exception or encodes the body.
+static NSString *encodingError(id body) {
+    NSString *json = nil;
+    @try {
+        json = sp_document_view_message_json(body);
+    } @catch (NSException *exception) {
+        return [NSString stringWithFormat:@"raised %@: %@", exception.name, exception.reason];
+    }
+    NSDictionary *decoded = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+    return [decoded[@"error"] isKindOfClass:NSString.class] ? decoded[@"error"] : [NSString stringWithFormat:@"encoded %@", json];
+}
+
+// A page posts a Foundation value, which keeps NaN and Infinity as numbers that JSON cannot write; NSJSONSerialization throws for
+// them, so the encoding refuses such a body with the path of the number (docs/spec/native-surfaces.md#view-surfaces, item 8).
+static void checkNonFiniteMessage(void) {
+    NSDictionary *call = @{ @"sok": @1, @"id": @3, @"command": @"runtime.native.call",
+        @"params": @{ @"name": @"changed", @"payload": @{ @"name": @"probe.count", @"value": @(INFINITY), @"version": @1 } } };
+    NSString *error = encodingError(call);
+    check([error isEqual:@"the view channel message is not JSON: message.params.payload.value is Infinity"],
+        [NSString stringWithFormat:@"a view message with an infinite number is refused with its path: %@", error]);
+    error = encodingError(@{ @"list": @[ @1, @(NAN) ] });
+    check([error isEqual:@"the view channel message is not JSON: message.list[1] is NaN"],
+        [NSString stringWithFormat:@"a view message with NaN in a list is refused with its path: %@", error]);
+    error = encodingError(@(-INFINITY));
+    check([error isEqual:@"the view channel message is not JSON: message is -Infinity"],
+        [NSString stringWithFormat:@"a view message that is -Infinity is refused: %@", error]);
+    error = encodingError(@{ @"at": [NSDate dateWithTimeIntervalSince1970:0] });
+    check([error hasPrefix:@"the view channel message is not JSON: message.at is a "] && [error hasSuffix:@", which JSON cannot write"],
+        [NSString stringWithFormat:@"a view message with a date is refused with its path and type: %@", error]);
+}
+
 int main(void) { @autoreleasepool {
     checkMessageLifetime();
+    checkNonFiniteMessage();
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     [NSApp finishLaunching];
