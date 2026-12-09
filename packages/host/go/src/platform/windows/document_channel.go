@@ -50,6 +50,10 @@ const clone = tracks.clone;
 tracks.clone = function () { const copy = clone.call(this); if (live.has(this)) add(copy); return copy; };
 })();`
 
+// boxesScript is the box script of Linux (packages/native/src/platform/linux/document_page.c), the body of a function of selector and
+// properties, which returns the JSON text of the reply of the box query.
+const boxesScript = `const measure = () => {let names; try { names = JSON.parse(properties); } catch (error) { return { error: 'properties must be a JSON array' }; }if (!Array.isArray(names)) return { error: 'properties must be an array' };for (const name of names) { if (typeof name !== 'string') return { error: 'property must be a string' }; if (!/^[a-z][a-z0-9-]*$/.test(name) || !CSS.supports(name, 'inherit')) return { error: 'unknown style property ' + name };}let found; try { found = document.querySelectorAll(selector); } catch (error) { return { error: 'invalid selector ' + selector + ': ' + error.message }; }const boxes = [];for (const element of Array.prototype.slice.call(found, 0, 500)) { const rect = element.getBoundingClientRect(); const computed = getComputedStyle(element); const style = {}; for (const name of names) style[name] = computed.getPropertyValue(name); boxes.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height, style });}return { total: found.length, truncated: found.length > 500, boxes };};return JSON.stringify(measure());`
+
 // documentScript is the script of a region, in every frame document at its creation. Each frame posts its form flag, its capture flag
 // and the press of the primary button; the main frame posts its scroll position, the link under the pointer, the messages of its streams and, in a plugin
 // document, its messages. The binding is read at each post, so the script does not depend on the order in which the world receives it.
@@ -211,15 +215,19 @@ type channelEffect struct {
 // documentChannel is the state of the channel of a region, the fields of the page channel of Linux: whether the script of the document
 // is ready, whether each stream is on, whether the element tree changed since the last snapshot, the last snapshot seq that was sent and
 // the one that waits for its acknowledgement (0 for none), whether a snapshot is being taken and whether a new document replaced the one
-// that it is taken of, the frames whose form is edited and the frames that capture the camera or the microphone.
+// that it is taken of, the frames whose form is edited, the frames that capture the camera or the microphone, and whether the main frame
+// committed a document.
 type documentChannel struct {
-	ready, elements, requests, dirty, taking, replaced bool
-	lastSeq, unacknowledged                            uint64
-	forms, captures                                    map[string]bool
+	ready, elements, requests, dirty, taking, replaced, shownPage bool
+	lastSeq, unacknowledged                                       uint64
+	forms, captures                                               map[string]bool
 }
 
 // edited is whether a frame of the document has an edited form.
 func (c *documentChannel) edited() bool { return len(c.forms) > 0 }
+
+// shown is whether the main frame committed a document, which the box query reads.
+func (c *documentChannel) shown() bool { return c.shownPage }
 
 // captured is whether a frame of the document captures the camera or the microphone.
 func (c *documentChannel) captured() bool { return len(c.captures) > 0 }
@@ -358,6 +366,7 @@ func (c *documentChannel) snapshotTaken(seq uint64, text string, failure error) 
 func (c *documentChannel) committed() []channelEffect {
 	c.forms = nil
 	c.captures = nil
+	c.shownPage = true
 	c.replaced = c.taking
 	c.ready = false
 	c.dirty = false
@@ -1074,4 +1083,82 @@ func (implementation) QueryDocument(document unsafe.Pointer, reply func(value st
 	text := queryReply(media, &region.channel)
 	documentRegions.Unlock()
 	reply(text)
+}
+
+// boxesEvaluation returns the parameters of Runtime.evaluate of the box query in the context of the world of the main frame: the box
+// script with selector and properties as JSON literals, so the plugin passes no code.
+func boxesEvaluation(selector, properties string, context int64) string {
+	literal := func(text string) string {
+		// default: a string always marshals.
+		value, _ := json.Marshal(text)
+		return string(value)
+	}
+	expression := "(() => { const selector = " + literal(selector) + "; const properties = " + literal(properties) + "; " + boxesScript +
+		" })()"
+	// default: a map of a string, a number and a boolean always marshals.
+	text, _ := json.Marshal(map[string]any{"expression": expression, "contextId": context, "returnByValue": true})
+	return string(text)
+}
+
+// errorReply is the reply of an error.
+func errorReply(failure string) string {
+	// default: a map of one string always marshals.
+	text, _ := json.Marshal(map[string]string{"error": failure})
+	return string(text)
+}
+
+// BoxDocument measures the elements of the main frame of document that match selector with the named CSS properties; reply receives the
+// JSON text of the box script, or {error}.
+func (implementation) BoxDocument(document unsafe.Pointer, selector, properties string, reply func(value string)) {
+	region, err := regionOf(pointerWindow(document), "document boxes")
+	if err != nil {
+		reply(errorReply("the document region is closed"))
+		return
+	}
+	if selector == "" {
+		reply(errorReply("selector must not be empty"))
+		return
+	}
+	documentRegions.Lock()
+	context, has := region.world.context()
+	shown := region.channel.shown()
+	documentRegions.Unlock()
+	core, err := documentCore(region)
+	if err != nil {
+		reply(errorReply(err.Error()))
+		return
+	}
+	if core == 0 || !has || !shown {
+		if core != 0 {
+			comCall(core, slotRelease)
+		}
+		reply(errorReply("the document region shows no page"))
+		return
+	}
+	defer comCall(core, slotRelease)
+	answered := false
+	answer := func(text string) {
+		if !answered {
+			answered = true
+			reply(text)
+		}
+	}
+	err = callProtocol(core, "", "Runtime.evaluate", boxesEvaluation(selector, properties, context), func(result string, failure error) {
+		if failure != nil {
+			answer(errorReply(failure.Error()))
+			return
+		}
+		text, err := evaluatedText(result)
+		switch {
+		case errors.Is(err, errNoText):
+			answer(errorReply("box query returned a value that is not JSON text"))
+		case err != nil:
+			answer(errorReply(err.Error()))
+		default:
+			answer(text)
+		}
+	})
+	if err != nil {
+		answer(errorReply(err.Error()))
+	}
 }

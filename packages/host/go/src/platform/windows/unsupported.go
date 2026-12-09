@@ -170,10 +170,6 @@ func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
 	return unsupported("view channel")
 }
 
-func (implementation) BoxDocument(unsafe.Pointer, string, string, func(string)) {
-	unreachable("document boxes")
-}
-
 func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
 	return unsupported("document capture")
 }
