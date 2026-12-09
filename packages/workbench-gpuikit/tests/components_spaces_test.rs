@@ -8,7 +8,7 @@ mod window;
 
 use gpui_kit::{IntoElement, ParentElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
-    components_chrome::BarAdd,
+    components_chrome::ChromeBarAdd,
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabKind},
 };
@@ -43,10 +43,11 @@ fn the_row_holds_the_tabs_and_the_add_button(app: &mut TestAppContext) {
                     TabKind::Space,
                     look,
                 ))
-                .child(BarAdd::new(
+                .child(ChromeBarAdd::new(
                     binder,
                     "core.space-tab.add",
-                    TabKind::Space,
+                    "+",
+                    "space",
                     look,
                 ))
                 .into_any_element(),

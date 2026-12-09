@@ -2498,12 +2498,12 @@
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__overlays > .chrome__overlay"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-overlay-toggle"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".ui-button"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formOverlayToggle"
         },
         {
           "file": "packages/workbench/components-card.js",
@@ -4740,8 +4740,48 @@
     {
       "name": "chromeSettingsChip",
       "family": "menu",
-      "summary": "The chip of the open settings tab beside the project tabs: gear and label 설정, framed as one group with its close control while the tab is in front.",
-      "spec": null,
+      "summary": "The group of the open settings tab chip beside the project tabs, framed as one with its close control while the tab is in front.",
+      "spec": "chromeSettingsChip",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 48,
+          "selector": ".tgroup"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 49,
+          "selector": ".tgroup.on"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".settings-chip"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSettingsChipElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "chromeSettingsChip"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "ChromeSettingsChip"
+        }
+      ]
+    },
+    {
+      "name": "chromeSettingsChipOpen",
+      "family": "menu",
+      "summary": "The open button of the settings tab chip: gear and label 설정, in fg while the tab is in front.",
+      "spec": "chromeSettingsChipOpen",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4752,16 +4792,6 @@
           "file": "docs/design/settings-projects-plugins.html",
           "line": 47,
           "selector": ".tchip.on"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 48,
-          "selector": ".tgroup"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 49,
-          "selector": ".tgroup.on"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4776,40 +4806,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.settings-chip__open"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip__open"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip[data-on=true]"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "chipOpen"
-        },
-        {
-          "file": "packages/workbench/settings-chip.js",
-          "symbol": "createSettingsChip"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSettingsChipOpenElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawSettingsChip"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "settingsChipColor"
+          "symbol": "chromeSettingsChipOpen"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "SettingsChip"
+          "symbol": "ChromeSettingsChipOpen"
         }
       ]
     },
@@ -4817,7 +4831,7 @@
       "name": "chromeSettingsChipClose",
       "family": "menu",
       "summary": "The x control of the settings tab chip that runs core.settings.close.",
-      "spec": null,
+      "spec": "chromeSettingsChipClose",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4832,61 +4846,59 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip__close"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.settings-chip__close"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip__close:hover"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "chipClose"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSettingsChipCloseElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawSettingsChip"
+          "symbol": "chromeSettingsChipClose"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "SettingsChip"
+          "symbol": "ChromeSettingsChipClose"
         }
       ]
     },
     {
       "name": "chromeBarAdd",
       "family": "menu",
-      "summary": "The + button at the end of the project tab strip (and of the space tab strip) that adds a tab; no chip until hovered.",
-      "spec": null,
-      "design": [],
+      "summary": "The + button at the end of the project tab strip, of the space tab strip and of the column of the projects that adds a tab; no chip until hovered.",
+      "spec": "chromeBarAdd",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 64,
+          "selector": ".ptab"
+        }
+      ],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab--add"
+          "symbol": "button.bar-tab-add"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab--add:hover"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barAddButton"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBarAddElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBarAdd"
+          "symbol": "chromeBarAdd"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "BarAdd"
+          "symbol": "ChromeBarAdd"
         }
       ]
     },

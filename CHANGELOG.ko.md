@@ -9,6 +9,8 @@
 - F1987-6.9: gpuikit workbench에서 생성된 part가 다시 role, 이름, 상태를 접근성에 알려요. 손으로 쓴 part가 gpui-base의 button으로 알리던 것과 같아요: title bar의 스위치와 그 pressed 상태, 설정 버튼, status bar의 버튼과 group, controls의 link, settings menu에서 켜진 plugin의 점이에요.
 - F1987-6.9: page, mygo, gpuikit에서 아이콘을 그리는 곳마다 `workbench.json`의 `iconStrokes` 중 이름 붙은 굵기(`act`, `icon`, `activity`, `home`, `design`, `select`)를 고르고, 선언된 아이콘의 상자와 모양을 읽어요. chrome metric `act-stroke`, `icon-stroke`, `activity-stroke`, `home-icon-stroke`, `brand-logo-box`는 없어지고, page의 context 아이콘 일곱 개를 선언하며, 그려진 선 굵기는 그대로예요. view kit의 `DesignIcon`은 design 아이콘을 context 아이콘의 굵기 icon(1.3)이 아니라 설정처럼 굵기 `design`(1.6)으로 그려요.
 - F1987-6.8: 알림 항목의 안 읽은 점, 설정 menu에서 켜진 plugin의 점, 카드 머리와 look 미리보기의 강조 점을 page, mygo, gpuikit workbench가 component spec에서 단계 u-3, 6 point로 그린다. 안 읽은 점은 5에서 6 point로 커지고 모든 workbench에서 rail(오류는 no)로 그린다. 카드 머리 점은 7에서 6 point로 작아져서 content card의 최소 너비는 127 대신 126 point다. 설정 menu의 점은 각 workbench에서 role image, label 사용 중인 element `core.settings-tab.dot`이고, label은 tooltip이기도 하다.
+- F1987-4.7: page, mygo, gpuikit workbench의 tab, 도구 묶음, 그 안의 control은 radius의 절반 대신 radius에서 4 px를 뺀 값으로 둥글린다. radius 10에서 모서리는 5에서 6 px, 20에서 10에서 16, 6에서 3에서 2가 되고, radius 1에서 4까지는 모서리가 각진다.
+- F1987-4.7: page, mygo, gpuikit workbench의 title bar, picker, 닫힌 설정 안내, chip은 scale의 step을 읽는다. 일부 길이가 1에서 4 px 바뀌고, chip 채움이 7%, 12%, 22%에서 8%, 15%, 25%로 바뀌며, hover된 chip은 선택된 chip처럼 채워진다.
 - F2011-4: mygo와 gpuikit notice center는 panel 테두리와 filter 아래, 각 entry와 foot 위의 선을 그리고, 지우기, 모두 지우기, action button을 page의 글 button으로 그린다.
 - F2011-5: page와 mygo notice center의 스위치 조용히는 label 뒤의 component set 공용 Toggle이 되어, 켜졌는지 보인다.
 - F2011-3: gpuikit notice center의 filter는 page처럼 감싸는 box와 바탕 없이 muted 글로, 선택된 것은 fg와 굵기 600으로 그린다.

@@ -7,7 +7,7 @@
 import { Soksak, SoksakView, outline } from "soksak";
 import { appliedPatch, borderWidth, cardRadius, halfGap, linkedSet, pluginSettings, seam, set as setSetting, stagePad, value } from "./settings.js";
 import { effectiveTextScope, keepCardScope, nextTextSize, notifyTextSize, setSurfaceTextSize, setTextScope, textScope } from "./text-size.js";
-import { applyFrameText, chromeRow, drawnFrameText, measureAt } from "./frame-text.js";
+import { applyFrameText, carryFrameText, chromeRow, drawnFrameText, measureAt } from "./frame-text.js";
 import { alignPlane, gridScale } from "./device-grid.js";
 import { scaleProperties } from "./scale.js";
 import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
@@ -1032,7 +1032,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   });
   // The layer reads the frame factor (docs/spec/text-size.md#rendering). It carries the factor on its own element, so a menu modal that
   // draws a copy of the element draws it at the same factor.
-  pickerEl.style.setProperty("--frame-text", String(drawnFrameText()));
+  carryFrameText(pickerEl);
   const host = plane.getBoundingClientRect();
   pickerEl.style.left = "0px";
   pickerEl.style.top = "0px";

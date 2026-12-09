@@ -180,13 +180,9 @@ impl Palette {
         })
     }
 
-    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the chrome share chip-on-mix (`--chip-on`).
+    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).
     pub fn chip_on(&self) -> Rgba {
-        mix(
-            self.rail,
-            declarations().share("chip-on-mix"),
-            transparent(),
-        )
+        mix(self.rail, declarations().number("alpha-3"), transparent())
     }
 }
 
@@ -223,6 +219,12 @@ impl Look {
     pub fn text(&self, at_base: &str) -> Pixels {
         let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
+    }
+
+    /// radius_small returns the radius of a tab and of a control of a card: the radius step r-2 of the scale at the radius of the theme,
+    /// as `--r-2` of the page.
+    pub fn radius_small(&self) -> Pixels {
+        px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
     }
 }
 
@@ -321,7 +323,7 @@ thread_local! {
 
 /// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
 /// that the build declares, so an unknown name is a defect of the build.
-fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
+pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
     SCALE_STEPS.with(|cache| {
         let mut cache = cache.borrow_mut();
         let key = (size.to_bits(), radius.to_bits());
@@ -336,6 +338,12 @@ fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
 }
 
 impl FrameLook {
+    /// unframed returns this look at the frame factor 1: a part without the frame draws each step at no frame factor, whatever look
+    /// its caller passes ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook { frame: 1., ..*self }
+    }
+
     /// step returns the length name of the scale ([the scale](../../../docs/spec/host-parity.md#the-scale)) at the text size and the
     /// radius of the theme, times the frame factor, by which every length of the frame chrome grows (length).
     pub fn step(&self, name: &str) -> Pixels {
@@ -398,10 +406,10 @@ impl FrameLook {
         px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
     }
 
-    /// radius_small returns the radius of a tab and of a control of the chrome (`--r-xs`): the radius of the theme times the chrome
-    /// number r-xs-ratio, in whole points.
+    /// radius_small returns the radius of a tab and of a control of the chrome: the radius step r-2 of the scale at the radius of the
+    /// theme, as `--r-2` of the page.
     pub fn radius_small(&self) -> Pixels {
-        px((f32::from(self.palette.r) * declarations().number("r-xs-ratio")).round())
+        px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
     }
 }
 

@@ -15,7 +15,7 @@ use crate::{
         NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
         card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
     },
-    components_chrome::BarAdd,
+    components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
     components_errors::toast_close,
     components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
@@ -128,13 +128,8 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
         row = row.part(tab);
     }
     row.part(
-        BarAdd::new(
-            draw.binder,
-            "core.space-tab.add",
-            TabKind::Space,
-            draw.frame,
-        )
-        .on_press(draw.press("core.space.add", json!({}))),
+        ChromeBarAdd::new(draw.binder, "core.space-tab.add", "+", "space", draw.frame)
+            .on_press(draw.press("core.space.add", json!({}))),
     )
 }
 

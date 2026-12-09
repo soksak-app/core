@@ -262,7 +262,8 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("fold-button", &m.FoldButton)
 	read("card-icon", &m.FoldIcon)
 	m.HideIcon = iconDocument(declared, "card-close", "icon", declared.Icons["card-close"].SVG)
-	read("r-xs-ratio", &m.FoldRadiusRatio)
+	// The fold control rounds at the radius step r-2 of the theme radius, as --r-2 of the page.
+	m.FoldRadius = func(radius float32) float32 { return float32(declared.Scale.Radius(2, float64(radius))) }
 	share := func(name string, into *float32) {
 		value, ok := declared.Share(name)
 		if !ok {
@@ -271,7 +272,8 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		*into = float32(value)
 	}
 	share("inset-mix", &m.FoldHoverMix)
-	share("chip-on-mix", &m.ChipOnMix)
+	// The selected tab of a tabs set takes the rail at the alpha step alpha-3, as a chosen chip (--chip-on).
+	m.ChipOnMix = float32(declared.ChromeNumber("alpha-3", ""))
 	share("set-tab-ring-mix", &m.TabRingMix)
 	share("section-head-mix", &m.SectionHeadMix)
 	share("section-head-hover-mix", &m.SectionHeadHoverMix)

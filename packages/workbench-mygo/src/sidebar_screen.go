@@ -3,7 +3,6 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -449,7 +448,7 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 			return
 		}
 		fold := binder.Press(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title).Size(metrics.FoldButton, metrics.FoldButton).
-			Radius(float32(math.Round(float64(theme.Radius * metrics.FoldRadiusRatio))))
+			Radius(metrics.FoldRadius(theme.Radius))
 		color := styleFoldHover(fold, theme, metrics)
 		fold.Children(func() {
 			headFoldIcon(c, icon, metrics, color)

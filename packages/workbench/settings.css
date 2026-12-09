@@ -1045,7 +1045,7 @@
 
 /* The toggle of a tab overlay of a card head and of the head of a layer (docs/spec/plugins.md#tab-overlays): the frame of the workbench
    button at the height of a card button with the small text, the border edge that turns rail under the pointer, the fill bg, and while
-   its overlay is shown the fill rail mixed with bg at chip-on-mix and the border rail. */
+   its overlay is shown the fill rail mixed with bg at mix-3 and the border rail. */
 .set-overlay-toggle {
   display: inline-flex;
   flex: none;
@@ -1058,7 +1058,7 @@
   padding-bottom: 0;
   padding-left: var(--u-4);
   border: var(--bw) solid var(--edge);
-  border-radius: var(--r-xs);
+  border-radius: var(--r-2);
   background: var(--bg);
   color: var(--fg);
   font-size: var(--text-small);
@@ -1073,7 +1073,7 @@
 
 .set-overlay-toggle[aria-pressed="true"] {
   border-color: var(--rail);
-  background: color-mix(in srgb, var(--rail) var(--chip-on-mix), var(--bg));
+  background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));
 }
 
 .set-overlay-toggle:focus-visible {

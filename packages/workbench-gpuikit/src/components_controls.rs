@@ -280,7 +280,7 @@ impl MapPress for Bound {
 
 /// WorkbenchButton is the workbench button, `.ui-button` of the page workbench: its label at the control text size in fg, in a
 /// line of `line-height`, inside the padding `field-pad-y` and `u-6` and the border of the theme width in edge, with the radius
-/// r-xs on the fill bg; the border takes rail while the pointer is over it. A width sets the width of the button. Its press runs its
+/// r-2 on the fill bg; the border takes rail while the pointer is over it. A width sets the width of the button. Its press runs its
 /// handler; a disabled button takes no press and dims at `button-disabled-opacity` with the not-allowed cursor. Its label is its
 /// accessible name unless another is given, and a title shows as its Tooltip, also while the button is disabled, as the page shows
 /// the `title` of a button.
@@ -377,7 +377,7 @@ impl RenderOnce for WorkbenchButton {
             .px(d.length("u-6"))
             .border(p.bw)
             .border_color(p.edge)
-            .rounded(px((f32::from(p.r) * d.number("r-xs-ratio")).round()))
+            .rounded(self.look.radius_small())
             .bg(p.bg)
             .text_size(size)
             .line_height(line)
@@ -2453,7 +2453,7 @@ impl ControlsLink {
             name: name.into(),
             text: text.into(),
             url: url.into(),
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -2530,7 +2530,7 @@ impl ControlsValue {
             name: name.into(),
             text: text.into(),
             mono,
-            look,
+            look: look.unframed(),
         }
     }
 }

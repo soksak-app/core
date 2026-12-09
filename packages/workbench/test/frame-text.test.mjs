@@ -90,3 +90,14 @@ test("a frame layout prepares the row of its factor and writes the factor and sh
   assert.deepEqual(calls, [["prepare", 0, 0, 54, 1], ["clear", 1], ["show", 1.5], ["publish", 1.5]]);
   assert.equal(document.documentElement.style.getPropertyValue("--frame-text"), "1.5");
 });
+
+test("a layer carries the drawn frame factor on its own element", async (t) => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  globalThis.document = dom.window.document;
+  t.after(() => { delete globalThis.document; dom.window.close(); });
+  const { applyFrameText, carryFrameText } = await import("../frame-text.js?test=carry");
+  const layer = dom.window.document.createElement("div");
+  applyFrameText(1.5);
+  carryFrameText(layer);
+  assert.equal(layer.style.getPropertyValue("--frame-text"), "1.5");
+});

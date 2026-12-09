@@ -151,7 +151,7 @@ test("a dot of gpuikit is a rounded div of its diameter that a match on the tone
     "    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {",
     "        Self {",
     "            state: state.into(),",
-    "            look,",
+    "            look: look.unframed(),",
     "        }",
     "    }",
     "}",
@@ -170,7 +170,7 @@ test("a dot of gpuikit is a rounded div of its diameter that a match on the tone
   ].join("\n"));
   const [plain] = readSpec({ components: [stateDot({ params: [], look: { diameter: "u-3", fill: "ok" } })] }, DECLARATION);
   const rust = writerOf("gpuikit")(plain);
-  assert.ok(rust.includes("    pub fn new(look: FrameLook) -> Self {\n        Self { look }\n    }"), rust);
+  assert.ok(rust.includes("    pub fn new(look: FrameLook) -> Self {\n        Self {\n            look: look.unframed(),\n        }\n    }"), rust);
   assert.ok(rust.includes("        let fill = self.look.palette.ok;\n"), rust);
 });
 
@@ -236,7 +236,7 @@ test("a dot of an element is exposed by the element name, the item and the label
     "            binder: binder.clone(),",
     "            name: name.into(),",
     "            label: label.into(),",
-    "            look,",
+    "            look: look.unframed(),",
     "        }",
     "    }",
     "}",

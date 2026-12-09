@@ -512,10 +512,8 @@ func TestATabOverlayToggleIsAButtonThatIsPressedWhileItsOverlayIsShown(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	mix, ok := declared.Share("chip-on-mix")
-	if !ok {
-		t.Fatal("the chrome metric chip-on-mix is not declared")
-	}
+	// The shown toggle is rail mixed with bg at the mix step mix-3 of the scale, a percent.
+	mix := declared.Scale.Steps(13, 10)["mix-3"] / 100
 	palette := w.f.palette()
 	rgba := func(c ui.Color) color.RGBA { return color.RGBA{R: c.R, G: c.G, B: c.B, A: c.A} }
 	item := w.terminal + "/guiprobe.log"
@@ -535,7 +533,7 @@ func TestATabOverlayToggleIsAButtonThatIsPressedWhileItsOverlayIsShown(t *testin
 	}
 	// The pointer stays off the toggle, so the look is the shown state alone.
 	fill, border = look()
-	// color-mix in srgb of rail at chip-on-mix with bg.
+	// color-mix in srgb of rail at mix-3 with bg.
 	blend := func(a, b uint8) uint8 { return uint8(math.Round(float64(a)*mix + float64(b)*(1-mix))) }
 	pressed := ui.Color{R: blend(palette.Rail.R, palette.Bg.R), G: blend(palette.Rail.G, palette.Bg.G), B: blend(palette.Rail.B, palette.Bg.B), A: blend(palette.Rail.A, palette.Bg.A)}
 	if !closeTo(fill, rgba(pressed), 2) || !closeTo(border, rgba(palette.Rail), 2) {

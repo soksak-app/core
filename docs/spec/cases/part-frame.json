@@ -1,0 +1,8 @@
+{
+  "description": "A part follows the frame factor only when its look is of the frame (docs/spec/host-parity.md#structure-fields): a text or a button of frame: true draws each step at the frame factor, and a part without it draws each step at no frame factor in every host, whatever look its caller passes. Each case gives the text size, the radius and the frame factor, a step of the scale, and the length of that step in points in a part of the frame (framed) and in a part without it (unframed).",
+  "cases": [
+    { "size": 13, "radius": 10, "frame": 1.5, "step": "u-4", "framed": 12, "unframed": 8 },
+    { "size": 16, "radius": 6, "frame": 2, "step": "size-base", "framed": 32, "unframed": 16 },
+    { "size": 13, "radius": 10, "frame": 1.25, "step": "r-2", "framed": 7.5, "unframed": 6 }
+  ]
+}

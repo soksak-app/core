@@ -68,7 +68,7 @@ test("the page draws every length and text of the picker at the frame factor", (
 
 test("the layer carries the frame factor on its own element and stands the framed anchor gap below its anchor", () => {
   const plane = read("../plane.js");
-  assert.match(plane, /pickerEl\.style\.setProperty\("--frame-text", String\(drawnFrameText\(\)\)\)/, "openLayer sets no --frame-text on the layer");
+  assert.match(plane, /carryFrameText\(pickerEl\)/, "openLayer sets no --frame-text on the layer");
   assert.doesNotMatch(plane, /CHROME\["picker-anchor-gap"\]/, "openLayer reads the chrome metric picker-anchor-gap");
   assert.match(plane, /parseFloat\(scaleProperties\(\)\["u-3"\]\) \* drawnFrameText\(\)/,
     "openLayer stands the layer no framed u-3 below its anchor");

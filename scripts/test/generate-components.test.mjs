@@ -255,7 +255,7 @@ impl StatusText {
             named: None,
             text: text.into(),
             color,
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -306,7 +306,7 @@ impl StatusButton {
             name: name.into(),
             label: label.into(),
             color,
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -421,7 +421,7 @@ impl StatusBar {
             name: name.into(),
             size,
             top_line,
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -604,7 +604,7 @@ impl ${type} {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -677,7 +677,7 @@ const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entr
 test("a look that names steps of the scale draws them at the page from the custom properties of the root", () => {
   const [bar] = readSpec({ components: [scaleBar()] }, DECLARATION);
   const rules = writerOf("page", 1)(bar);
-  for (const declaration of ["height:calc(var(--line-small) + 2 * var(--u-2))", "padding:0 var(--u-3)", "gap:var(--u-4)",
+  for (const declaration of ["height:calc(var(--line-small) + var(--u-2) + var(--u-2))", "padding:0 var(--u-3)", "gap:var(--u-4)",
     "font-size:var(--size-small)", "line-height:var(--line-small)", "font-weight:var(--weight-strong)"]) {
     assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
   }
@@ -736,14 +736,14 @@ test("a gpuikit row binds the declarations and the palette only when a call read
 // A color of a look is a theme color, a mix of two theme colors at a mix step, or a theme color at an alpha step
 // (docs/spec/host-parity.md#the-scale): {"mix": "mix-k", "of": <token>, "with": <token>} and {"alpha": "alpha-k", "of": <token>}.
 const MIX_COLOR = { mix: "mix-2", of: "fg", with: "bg" };
-const ALPHA_COLOR = { alpha: "alpha-1", of: "focus" };
+const ALPHA_COLOR = { alpha: "alpha-3", of: "focus" };
 const mixedBar = () => ({ ...scaleBar(), look: { ...scaleBar().look, background: { mix: "mix-1", of: "fg", with: "bg2" } } });
 
 test("a color of a mix step or an alpha step draws a color-mix of the theme colors at the page", () => {
   const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
   const rules = writerOf("page", 1)(chip);
   for (const declaration of ["color:color-mix(in srgb, var(--fg) var(--mix-2), var(--bg))",
-    "background:color-mix(in srgb, var(--focus) calc(var(--alpha-1) * 100%), transparent)"]) {
+    "background:color-mix(in srgb, var(--focus) var(--alpha-3), transparent)"]) {
     assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
   }
   const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
@@ -754,13 +754,13 @@ test("a color of a mix step or an alpha step draws the same mix in mygo and gpui
   const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
   const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
   const go = `${writerOf("mygo")(chip)}\n${writerOf("mygo")(bar)}`;
-  for (const call of ['.TextColor(s.mix(s.palette.Fg, "mix-2", s.palette.Bg))', '.Background(s.alpha(s.palette.Focus, "alpha-1"))',
+  for (const call of ['.TextColor(s.mix(s.palette.Fg, "mix-2", s.palette.Bg))', '.Background(s.alpha(s.palette.Focus, "alpha-3"))',
     '.Background(s.mix(s.palette.Fg, "mix-1", s.palette.Bg2))']) {
     assert.ok(go.includes(call), `${call} in mygo`);
   }
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_color(self.look.mix(self.look.palette.fg, "mix-2", self.look.palette.bg))',
-    '.bg(self.look.alpha(self.look.palette.focus, "alpha-1"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
+    '.bg(self.look.alpha(self.look.palette.focus, "alpha-3"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
     assert.ok(rust.includes(call), `${call} in gpuikit`);
   }
 });
@@ -770,7 +770,7 @@ test("the spec reader refuses a mix or an alpha of another step, of no theme col
   assert.equal(read(MIX_COLOR).length, 1);
   assert.equal(read(ALPHA_COLOR).length, 1);
   for (const [color, refusal] of [
-    [{ ...MIX_COLOR, mix: "alpha-1" }, /the look color mix alpha-1 is no step mix- of the scale/],
+    [{ ...MIX_COLOR, mix: "alpha-3" }, /the look color mix alpha-3 is no step mix- of the scale/],
     [{ ...ALPHA_COLOR, alpha: "mix-5" }, /the look color alpha mix-5 is no step alpha- of the scale/],
     [{ ...MIX_COLOR, with: "black" }, /the look color with black is no theme token/],
     [{ ...ALPHA_COLOR, of: "ink" }, /the look color of ink is no theme token/],
@@ -881,7 +881,7 @@ pub struct SampleTools {
 impl SampleTools {
     pub fn new(look: FrameLook) -> Self {
         Self {
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -973,7 +973,7 @@ impl SampleNote {
     pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 }
@@ -1034,4 +1034,56 @@ test("a text of no element name may be a paragraph, which the page and mygo draw
 // heading on the page and in mygo and none in gpuikit, so the reader refuses it.
 test("a text of no element name is no heading, as gpuikit records a heading only on a named element", () => {
   assert.throws(() => readSpec({ components: [{ ...bareText(), role: "heading", level: 2 }] }, DECLARATION), /a heading needs an element name/);
+});
+
+// chromeBarAdd is the add button + of the tab strips and of the column of the projects (F1987-4.7). The hosts drew it by hand with
+// three differences, which the design decides: the corner is bar-tab-radius of the design .ptab (5px) in place of r-2 of mygo and
+// gpuikit, the font is the mono of the design .ptab in place of the UI font of mygo and gpuikit, and the page zooms it once, through the
+// strips and the column that hold it. The heights are those of each place: space-tab-h beside the space tabs, project-chip-h beside the
+// project tabs of a row, and project-tab-add-h at the width fill in the column.
+const barAdd = () => repositorySpec().find((component) => component.name === "chromeBarAdd");
+
+test("the writers draw chromeBarAdd with the corner and the font of the design and the height of each place", () => {
+  const add = barAdd();
+  assert.ok(add !== undefined, "docs/spec/components/menu.json declares no chromeBarAdd");
+  const css = writerOf("page", 1)(add);
+  for (const rule of ['button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}', 'button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}',
+    'button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}',
+    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}"]) {
+    assert.ok(css.split("\n").includes(rule), `${rule} in ${css}`);
+  }
+  for (const part of ["font-family:var(--font-mono)", "font-size:var(--size-title)", "padding:0 var(--u-4)", "border-radius:var(--bar-tab-radius)", "color:var(--muted)"]) {
+    assert.ok(css.split("\n")[0].includes(part), `${part} in ${css}`);
+  }
+  assert.ok(!css.includes("zoom"), css);
+  const go = writerOf("mygo")(add);
+  for (const part of ['.Radius(s.frameLength(s.metrics.barTabRadius))', 'Font(s.fontStack("mono-system"))', '.Height(s.frameLength(s.metrics.spaceTabH))',
+    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', 's.alpha(s.palette.Fg, "alpha-2")']) {
+    assert.ok(go.includes(part), `${part} in ${go}`);
+  }
+  const rust = rustTokens(writerOf("gpuikit")(add));
+  for (const part of ['.rounded(self.look.length("bar-tab-radius"))', 'declarations().font_stack("mono-system")', '.h(self.look.length("space-tab-h"))',
+    '.h(self.look.length("project-chip-h"))', '.h(self.look.length("project-tab-add-h")).w_full()']) {
+    assert.ok(rust.includes(rustTokens(part)), `${part} in ${writerOf("gpuikit")(add)}`);
+  }
+});
+
+test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
+  assert.ok(!read("packages/workbench/components-bar.js").includes("barAddButton"), "components-bar.js keeps the hand-written barAddButton");
+  assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
+  assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
+});
+
+test("mygo draws every add button of the strips and of the column through chromeBarAdd", () => {
+  const files = ["components_chrome.go", "components_spaces.go", "components_projects.go"].map((name) => read(`packages/workbench-mygo/src/${name}`));
+  assert.ok(!files.some((text) => text.includes("drawBarAdd")), "mygo keeps the hand-written drawBarAdd");
+  assert.ok(!files[2].includes("projectTabAddH)).Radius"), "the column of mygo keeps its hand-written add button");
+  for (const place of ['"project")', '"space")', '"column")']) assert.ok(files.join("\n").includes(place), `no add button of mygo takes the place ${place}`);
+});
+
+test("gpuikit draws every add button of the strips and of the column through ChromeBarAdd", () => {
+  const files = ["components_chrome.rs", "chrome.rs", "cards.rs", "components_projects.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
+  assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
+  assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
+  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });

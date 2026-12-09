@@ -45,9 +45,11 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("mix-3", 25.),
         ("mix-4", 40.),
         ("mix-5", 55.),
-        ("alpha-1", 0.25),
-        ("alpha-2", 0.45),
-        ("alpha-3", 0.7),
+        ("alpha-1", 0.08),
+        ("alpha-2", 0.15),
+        ("alpha-3", 0.25),
+        ("alpha-4", 0.45),
+        ("alpha-5", 0.7),
         ("weight-regular", 400.),
         ("weight-strong", 600.),
         ("ratio-sidebar-edge", 0.3),
@@ -59,6 +61,9 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("w-launcher", 664.),
         ("w-project-column", 64.),
         ("w-menu", 208.),
+        ("w-picker-min", 168.),
+        ("w-picker", 264.),
+        ("w-picker-grouped", 304.),
         ("w-search", 208.),
         ("w-reading", 600.),
         ("w-search-min", 200.),
@@ -161,7 +166,7 @@ fn a_color_at_a_mix_step_or_an_alpha_step_is_the_mix_of_the_page() {
         (mixed.r - 0.15).abs() < 1e-6 && (mixed.a - 1.).abs() < 1e-6,
         "{mixed:?}"
     );
-    let faded = look.alpha(white, "alpha-1");
+    let faded = look.alpha(white, "alpha-3");
     assert!(
         (faded.r - 1.).abs() < 1e-6 && (faded.a - 0.25).abs() < 1e-6,
         "{faded:?}"

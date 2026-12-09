@@ -68,7 +68,7 @@ function lineWidth(markup, size) {
 
 const places = [
   { place: "a switch of the title bar", markup: `<button class="act">${icon("panel-left")}</button>`, width: (1.5 * 16) / 24 },
-  { place: "the gear of the settings chip", markup: `<button class="settings-chip__open">${icon("settings")}</button>`, width: (1.5 * 16) / 24 },
+  { place: "the gear of the settings chip", markup: `<button class="settings-chip__open">${designIcon("settings", "act")}</button>`, width: (1.5 * 16) / 24 },
   { place: "the side fold of a card", markup: () => sideToggle("left", "panel-left"), width: (1.3 * 14) / 24 },
   { place: "a tool of a card head", markup: () => `<button class="chrome__act">${iconMarkup("card-split-x")}</button>`, width: (1.3 * 14) / 16 },
   { place: "the hide button of a sidebar head", markup: () => sidebarFold({ side: "left", title: "hide", iconName: "card-close" }), width: (1.3 * 14) / 16 },
