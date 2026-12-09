@@ -184,3 +184,21 @@ test("the icon buttons of the head of the notice center are noticeHeadButton and
   const rustParts = read("packages/workbench-gpuikit/src/components_notice.rs");
   for (const hand of ["pub fn notice_head_button(", "pub struct HeadButton"]) assert.ok(!rustParts.includes(hand), `gpuikit keeps ${hand}`);
 });
+
+// F1987-7.66: the close control of an entry of the notice center is noticeRemove of the spec in every host: the close icon at
+// notice-glyph in muted, fg under the pointer, labelled with the title of the entry and 지우기. It shows in every host; the page no longer
+// hides it until the pointer is over the entry, which kept a key press and a touch from finding it.
+test("the close control of an entry of the notice center is noticeRemove of the spec in every host", () => {
+  const names = JSON.parse(read("docs/spec/components/notice.json")).components.map((component) => component.name);
+  assert.ok(names.includes("noticeRemove"), "notice.json has no noticeRemove");
+  const css = read("packages/workbench/app.css");
+  for (const rule of [".notice-center__remove {", ".notice-center__entry:hover .notice-center__remove", ".notice-center__remove svg {"]) assert.ok(!css.includes(rule), `app.css keeps ${rule}`);
+  assert.ok(read("packages/workbench/notice-view.js").includes("noticeRemoveElement("), "the page draws its own close control of an entry");
+  assert.ok(read("packages/workbench-mygo/src/notice_center_draw.go").includes("s.noticeRemove(c,"), "mygo draws its own close control of an entry");
+  assert.ok(!read("packages/workbench-mygo/src/components_notice.go").includes("func noticeRemove("), "mygo keeps noticeRemove by hand");
+  const rust = read("packages/workbench-gpuikit/src/screens.rs");
+  assert.ok(rust.includes("NoticeRemove::new("), "gpuikit draws its own close control of an entry");
+  for (const declaration of ["packages/workbench/workbench.json", "packages/workbench-mygo/src/workbench.json", "packages/workbench-gpuikit/src/workbench.json"]) {
+    assert.equal(JSON.parse(read(declaration)).chrome["notice-remove-shown-opacity"], undefined, `${declaration} keeps notice-remove-shown-opacity`);
+  }
+});
