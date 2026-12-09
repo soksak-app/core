@@ -449,7 +449,7 @@ fn section_set(
     sidebar: &DrawnSidebar,
     area: (f32, f32),
 ) -> Option<impl IntoElement> {
-    let seat = |surface: &str| draw.seat(surface);
+    let seat = |surface: &str| draw.seat(surface).into_any_element();
     let select = |section: &str| {
         draw.press(
             "core.sidebar.section.select",
@@ -1776,7 +1776,7 @@ fn card(
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
                 && draw.model.stored_params_problem(tab).is_none()
         })
-        .map(|tab| draw.seat(&draw.model.seat_of(tab)));
+        .map(|tab| draw.seat(&draw.model.seat_of(tab)).into_any_element());
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
     // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label (FAILED_PLACEHOLDER) without
     // an action, and the error display shows their line ([Model::show_placeholder_errors],
