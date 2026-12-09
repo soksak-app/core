@@ -846,6 +846,7 @@ fn a_status_read_during_surface_creation_finds_the_registered_surface() {
 fn clearing_page_compositions_retires_the_previous_generation() {
     let composition = SurfaceComposition {
         kind: "view".into(),
+        ui: String::new(),
         page: "ui/page.html".into(),
         regions: Vec::new(),
         overlays: Some(Vec::new()),
@@ -1421,6 +1422,7 @@ fn an_image_region_declaration_keeps_the_keys_of_its_surface() {
     };
     let composition = |regions| SurfaceComposition {
         kind: "view".into(),
+        ui: String::new(),
         page: "ui/page.html".into(),
         regions,
         overlays: None,

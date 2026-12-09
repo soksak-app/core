@@ -311,7 +311,9 @@ type SurfaceRegion struct {
 }
 
 type SurfaceComposition struct {
-	Kind     string          `json:"kind"`
+	Kind string `json:"kind"`
+	// UI names the surface of the ui of the plugin that a spec composition draws (docs/spec/plugin-ui.md#declaration).
+	UI       string          `json:"ui,omitempty"`
 	Page     string          `json:"page,omitempty"`
 	Regions  []SurfaceRegion `json:"regions,omitempty"`
 	Overlays []string        `json:"overlays,omitempty"`
@@ -354,12 +356,35 @@ func validViewPage(page string) bool {
 	return true
 }
 
+// validSpecUIName reports whether name is a name of ui.surfaces: ^[a-z][a-z0-9-]{0,63}$ (docs/spec/plugin-ui.md#declaration).
+func validSpecUIName(name string) bool {
+	if len(name) < 1 || len(name) > 64 || name[0] < 'a' || name[0] > 'z' {
+		return false
+	}
+	for _, ch := range name {
+		if (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '-' {
+			return false
+		}
+	}
+	return true
+}
+
 func validateComposition(plugin string, composition SurfaceComposition) error {
 	if composition.Kind == "dom" || composition.Kind == "hybrid" {
 		return fmt.Errorf("plugin %s surface composition: kind %s is removed; the composition takes kind view", plugin, composition.Kind)
 	}
+	if composition.Kind == "spec" {
+		// A spec surface is drawn by the renderer of the host and has no page (docs/spec/native-surfaces.md#view-surfaces).
+		if composition.Page != "" || len(composition.Regions) > 0 || composition.Overlays != nil {
+			return fmt.Errorf("spec composition must be {kind, ui}")
+		}
+		if !validSpecUIName(composition.UI) {
+			return fmt.Errorf("spec composition ui %q must match ^[a-z][a-z0-9-]{0,63}$", composition.UI)
+		}
+		return nil
+	}
 	if composition.Kind != "view" {
-		return fmt.Errorf("surface composition must be view")
+		return fmt.Errorf("surface composition must be view or spec")
 	}
 	if !validViewPage(composition.Page) {
 		return fmt.Errorf("view composition page %q must be a path inside the plugin release that ends in .html", composition.Page)

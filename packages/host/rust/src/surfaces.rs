@@ -486,6 +486,9 @@ pub(crate) struct SurfaceRegion {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct SurfaceComposition {
     pub(crate) kind: String,
+    /// The surface of the ui of the plugin that a spec composition draws (docs/spec/plugin-ui.md#declaration).
+    #[serde(default)]
+    pub(crate) ui: String,
     /// The page of a view composition: a path inside the plugin release (docs/spec/plugins.md#view-surfaces).
     #[serde(default)]
     pub(crate) page: String,
@@ -527,6 +530,15 @@ fn valid_view_page(page: &str) -> bool {
             .all(|segment| !matches!(segment, "" | "." | ".." | ".binary"))
 }
 
+/// Reports whether name is a name of ui.surfaces: ^[a-z][a-z0-9-]{0,63}$ (docs/spec/plugin-ui.md#declaration).
+fn valid_spec_ui_name(name: &str) -> bool {
+    name.len() <= 64
+        && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+        && name
+            .bytes()
+            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == b'-')
+}
+
 fn validate_composition(plugin: &str, composition: &SurfaceComposition) -> Result<(), String> {
     if composition.kind == "dom" || composition.kind == "hybrid" {
         return Err(format!(
@@ -534,8 +546,24 @@ fn validate_composition(plugin: &str, composition: &SurfaceComposition) -> Resul
             composition.kind
         ));
     }
+    if composition.kind == "spec" {
+        // A spec surface is drawn by the renderer of the host and has no page (docs/spec/native-surfaces.md#view-surfaces).
+        if !composition.page.is_empty()
+            || !composition.regions.is_empty()
+            || composition.overlays.is_some()
+        {
+            return Err("spec composition must be {kind, ui}".into());
+        }
+        if !valid_spec_ui_name(&composition.ui) {
+            return Err(format!(
+                "spec composition ui {:?} must match ^[a-z][a-z0-9-]{{0,63}}$",
+                composition.ui
+            ));
+        }
+        return Ok(());
+    }
     if composition.kind != "view" {
-        return Err("surface composition must be view".into());
+        return Err("surface composition must be view or spec".into());
     }
     if !valid_view_page(&composition.page) {
         return Err(format!(

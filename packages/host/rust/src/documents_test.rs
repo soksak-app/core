@@ -152,6 +152,7 @@ fn attach_fixture(
         surface.to_string(),
         SurfaceComposition {
             kind: "view".into(),
+            ui: String::new(),
             page: String::new(),
             regions: vec![SurfaceRegion {
                 name: name.to_string(),
