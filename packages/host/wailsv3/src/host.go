@@ -66,6 +66,7 @@ func Run(assets fs.FS, options host.Options) error {
 		LogLevel:   FrameworkLogLevel,
 		ShouldQuit: session.ShouldQuit,
 		Mac:        LaunchMacOptions(),
+		Linux:      LaunchLinuxOptions(),
 		Windows:    LaunchWindowsOptions(),
 		// The default signal handler of Wails does not receive SIGHUP and only holds the signals after the first one, so
 		// it does not end the process with the default action. The handler that Prepare registered
@@ -120,6 +121,14 @@ func LaunchMacOptions() application.MacOptions {
 		WindowShow: func(window unsafe.Pointer) { host.ShowWindow(platform.Window(uintptr(window))) },
 		RunLoop:    mainThread.RunLoop, WorkerQuery: mainThread.WorkerQuery,
 	}
+}
+
+// LaunchLinuxOptions returns the Linux options of the application: the run loop and the worker query that the layer of Linux
+// registered when it started the main-thread protocol of the native library, so the main loop of GTK runs inside that run loop and
+// the main-thread work of Wails runs on the worker of the protocol (docs/spec/hosts.md#main-thread-of-the-wails-host). On another
+// system they are the zero options.
+func LaunchLinuxOptions() application.LinuxOptions {
+	return adapterplatform.LinuxOptions()
 }
 
 // LaunchWindowsOptions returns the Windows options of the application. Wails shows a window with SW_SHOW, which activates it, so a
