@@ -5595,11 +5595,13 @@ impl Shell {
     fn send_changes(&mut self, cx: &mut Context<Self>) {
         let changes: Vec<Value> = self.changes.borrow_mut().drain(..).collect();
         for change in changes {
-            self.call_in_order(
+            // The host answer of a sent change does not change the model, so a sent change draws the window only when it fails
+            // (read_in_order).
+            self.read_in_order(
                 requests::ORDER,
                 "exposure change",
                 move |calls| calls("exposureChanged", change),
-                |_, sent| sent.map(drop),
+                |_, sent| sent.map(|_| false),
                 cx,
             );
         }

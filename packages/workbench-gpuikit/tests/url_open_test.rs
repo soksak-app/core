@@ -387,6 +387,8 @@ fn an_address_opens_as_a_tab_in_the_card_of_its_caller_in_a_named_card_or_in_the
             .map(|answer| answer["card"].clone()),
         Ok(json!("card-2"))
     );
+    // An operation gives focus to the card of its result ([layout operations](../../../docs/spec/cli.ko.md)), so the overlay open
+    // above left card-2 focused, and the focused card of a caller without a card is card-2 now.
     for caller in [
         core(),
         json!({"kind": "surface", "surface": "dialog/main/browser/@modal-9"}),
@@ -395,7 +397,7 @@ fn an_address_opens_as_a_tab_in_the_card_of_its_caller_in_a_named_card_or_in_the
             window
                 .open_url(caller.clone(), "https://a.test/focused", "tab")
                 .map(|answer| answer["card"].clone()),
-            Ok(json!("card-3")),
+            Ok(json!("card-2")),
             "{caller}"
         );
     }
