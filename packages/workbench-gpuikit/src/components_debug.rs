@@ -679,7 +679,7 @@ pub fn debug_filter_field(
 ) -> impl IntoElement {
     div()
         .flex_basis(style.act_w * 2.)
-        .flex_grow()
+        .flex_grow(1.)
         .min_w_0()
         .child(Field::new(binder, name, field.state(), style.look).on_submit(submit))
 }
