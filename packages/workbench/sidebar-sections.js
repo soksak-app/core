@@ -3,6 +3,7 @@
 // Each section is a section surface: a view of its plugin whose slot is the body of the section, with the surface id
 // <space id>/<sidebar id>/<section id>. The sidebar draws only the frame (headers, tabs, heights); the plugin draws the body.
 // This module holds the tab selection and the section collapse for each sidebar.
+import { tabName } from "./card-data.js";
 import { bind } from "./commands.js";
 import { clearSlotSurface, setSlotSurface } from "./compositor.js";
 import { icon } from "./icons.js";
@@ -12,7 +13,7 @@ import { hideError, showError } from "./shown-errors.js";
 import { hasSection, section } from "./registry.js";
 import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./section-surfaces.js";
 import { mountSurface } from "./surface-modules.js";
-import { notificationStore, onTabReports } from "./tab-reports.js";
+import { notificationStore, onTabReports, tabModified } from "./tab-reports.js";
 import * as parts from "./components-sidebar.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
@@ -104,6 +105,45 @@ function drawnEntry(surfaceId) {
 /** Whether a drawn set of this window holds the section surface, mounted, hidden or unloaded by the memory saver. */
 export function sectionDrawn(surfaceId) {
   return drawnEntry(surfaceId) !== null;
+}
+
+/**
+ * The sidebars of the drawn sets of the window, each once, with the section surfaces of its set in their order: its id, whether only a
+ * kept set of a hidden window sidebar holds it (hidden), its layout and, for each section, its surface, plugin, section id and name. The
+ * questions about modified surfaces read them (docs/spec/plugins.md#tab-reports).
+ */
+export function heldSections() {
+  sweep();
+  const held = new Map();
+  for (const record of drawn.values()) {
+    if (record.set === null || held.get(record.sidebar)?.hidden === false) continue;
+    held.set(record.sidebar, { id: record.sidebar, hidden: record.context.hidden === true, layout: record.layout,
+      sections: record.entries.map(({ surface, section }) => ({ surface: surface.surfaceId, plugin: section.plugin, section: section.id, name: section.name })) });
+  }
+  return [...held.values()];
+}
+
+/** The element of a drawn, shown sidebar that a question about the section surface stands at: its tab in a tabs set, else the section. */
+export function sectionAnchor(surfaceId) {
+  for (const record of drawn.values()) {
+    if (record.context.hidden === true || !record.container.isConnected) continue;
+    const entry = record.entries.find((candidate) => candidate.surface.surfaceId === surfaceId);
+    if (entry) return entry.tab ?? entry.element;
+  }
+  return null;
+}
+
+/** Resolves when a shown sidebar draws the section surface: at once when one draws it, else at the draw that shows it. */
+export function whenSectionShown(surfaceId) {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (sectionAnchor(surfaceId) === null) return;
+      listeners.delete(check);
+      resolve();
+    };
+    listeners.add(check);
+    check();
+  });
 }
 
 /** Mounts the hidden sections among ids, which a drawn placement holds (docs/spec/plugins.md#memory-saver). The other ids are tabs. */
@@ -286,6 +326,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       record.entries.push(entry);
       container.append(element);
     }
+    paintSectionNames();
     notify();
   } else if (container.dataset.orientation !== context.orientation) {
     container.dataset.orientation = context.orientation;
@@ -405,8 +446,24 @@ function paintFooter(footer, sidebar, text) {
   footer.append(cardNoticeLine(document, notificationStore(), notice));
 }
 
+/**
+ * Writes the name of each section of the drawn sets in its tab and its caption, with the dot of a modified tab before the name while its
+ * section surface reports tab.modified true (docs/spec/plugins.md#tab-reports).
+ */
+function paintSectionNames() {
+  for (const record of drawn.values()) {
+    for (const entry of record.entries) {
+      const name = tabName({ title: entry.section.name }, undefined, tabModified(entry.surface.surfaceId));
+      if (entry.tab !== null && entry.tab.textContent !== name) entry.tab.textContent = name;
+      const caption = entry.header?.querySelector(".set__name");
+      if (caption && caption.textContent !== name) caption.textContent = name;
+    }
+  }
+}
+
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.
 onTabReports(() => {
+  paintSectionNames();
   for (const container of document.querySelectorAll(".set[data-sidebar]")) {
     const status = statuses.get(container);
     if (status && status.footer.isConnected) paintFooter(status.footer, status.sidebar, status.text);

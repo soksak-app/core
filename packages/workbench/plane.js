@@ -14,7 +14,8 @@ import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleAc
 import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
 import { hasPlugin, isPlace, overlay as registeredOverlay, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
-import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
+import { clearSet, drawSet, heldSections, restoreSidebarChoices, sectionAnchor, selectSection, setSidebarsHidden, sidebarChoices, whenSectionShown } from "./sidebar-sections.js";
+import { modifiedQuestions, unsavedText } from "./modified-settle.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
 import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, tabCloseShown, updateCardTools } from "./card-tools.js";
@@ -2727,17 +2728,23 @@ function splitGroup(id, side, kind, params) {
   return { card: born, tab: t.id };
 }
 
-export function closeCard(id) {
-  if (tree?.isGroup(id)) return closeGroup(id);
+/**
+ * Closes the card id after each modified tab of it is saved or discarded in turn, and then each modified section surface of its card
+ * sidebars, which end with the card (docs/spec/plugins.md#tab-reports). settled holds the section surfaces whose changes this close already
+ * saved or discarded.
+ */
+export function closeCard(id, settled = new Set()) {
+  if (tree?.isGroup(id)) return closeGroup(id, settled);
   paneCard(id);
   layoutChangeable(id);
   if (!tree.canClose(id)) throw new Error(`card ${id} cannot close`);
   const unsaved = tabsOf(grid.card(id)).find((t) => tabModified(t.id));
   if (unsaved) {
     // Asks about the modified tab first; once it is closed, closing the card asks about the next one or closes it.
-    askBeforeClose(id, unsaved, () => closeCard(id));
+    askBeforeClose(id, unsaved, () => closeCard(id, settled));
     return { closed: false };
   }
+  if (askCardSections([id], settled, () => closeCard(id, settled))) return { closed: false };
   restoreFullscreen();
   recordClosedTabs(tabsOf(grid.card(id)).map((t) => t.id));
   tree.close(id);
@@ -2749,14 +2756,27 @@ export function closeCard(id) {
 }
 
 /**
- * Shows the refusal of the save command `save` of the tab tabId. The shown text names the operation and keeps the cause up to the
- * tab error limit, which cuts the cause by characters with an ellipsis; the full cause goes to the application log (docs/spec/plugins.md#tab-reports).
+ * Shows the refusal of the save command `save` of the surface surfaceId of kind tab or section through failed, which shows the error of
+ * that surface. The shown text names the operation and keeps the cause up to the tab error limit, which cuts the cause by characters with an
+ * ellipsis; the full cause goes to the application log (docs/spec/plugins.md#tab-reports).
  */
-function reportSaveError(tabId, save, error) {
+function reportSaveError(surfaceId, kind, save, error, failed) {
   // default: a thrown value that is not an Error has no message, so its String form is the cause.
   const cause = String(error?.message ?? error).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
-  report(`${save} failed on tab ${tabId}: ${cause}`);
-  reportError(tabId, refusalText(`저장하지 못했습니다 · ${save}: `, cause));
+  report(`${save} failed on ${kind} ${surfaceId}: ${cause}`);
+  failed(refusalText(`저장하지 못했습니다 · ${save}: `, cause));
+}
+
+/**
+ * Shows the error text of the section surface surfaceId of the section entry ({plugin, name}) of the sidebar sidebar as an error notice of
+ * that sidebar, because a section surface has no card (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#sidebar-notice).
+ */
+function reportSectionError(sidebar, surfaceId, entry, text) {
+  const split = sidebar.lastIndexOf(":");
+  // default: a window sidebar has no card, as docs/spec/notifications.md states: "null for a window sidebar".
+  const card = split < 0 ? null : sidebar.slice(0, split);
+  notificationStore().show({ kind: "error", title: entry.name, text, source: { kind: "sidebar", sidebar, card, plugin: entry.plugin }, actions: [],
+    origin: `section-error:${surfaceId}` });
 }
 
 /**
@@ -2778,12 +2798,12 @@ function askBeforeClose(cardId, t, then) {
       try {
         await registry.run(save, {}, t.id);
       } catch (error) {
-        reportSaveError(t.id, save, error);
+        reportSaveError(t.id, "tab", save, error, (text) => reportError(t.id, text));
         settle();
         return;
       }
       if (tabModified(t.id)) {
-        reportError(t.id, `저장하지 못했습니다 · ${save} left the tab modified`);
+        reportError(t.id, unsavedText(save, "tab"));
         settle();
         return;
       }
@@ -2798,63 +2818,144 @@ function askBeforeClose(cardId, t, then) {
   picker.closing = t.id;
 }
 
-/** The answers of the question about a modified tab when a plugin change applies and when the window closes. */
+/** The answers of the question about a modified surface when a plugin change applies and when the window closes. */
 const APPLY = { save: "저장하고 적용", discard: "저장하지 않고 적용", keep: "적용하지 않기" };
 const CLOSE = { save: "저장하고 닫기", discard: "저장하지 않고 닫기", keep: "닫지 않기" };
 
 /**
- * Asks for each modified tab of the window whether to save it, discard its changes or keep the page, before the page
- * reloads to apply a plugin change (docs/spec/installation.md#applying-a-change). Resolves true when no tab was kept.
+ * Asks for each modified surface of the window, its tabs and its section surfaces, whether to save it, discard its changes or keep the
+ * page, before the page reloads to apply a plugin change (docs/spec/installation.md#applying-a-change). Resolves true when no surface was kept.
  */
 export const settleModifiedTabs = () => settleTabs(APPLY);
 
 /**
  * Asks in the same way before the window closes or the application quits (docs/spec/plugins.md#tab-reports).
- * Resolves true when no tab was kept.
+ * Resolves true when no surface was kept.
  */
 export const settleModifiedTabsToClose = () => settleTabs(CLOSE);
 
 async function settleTabs(words) {
-  // The project home screen shows no space, so the window has no tab to ask about.
+  // The project home screen shows no space, so the window has no surface to ask about.
   if (!grid) return true;
-  for (const card of grid.cards) {
-    for (const t of tabsOf(card)) {
-      if (tabModified(t.id) && !(await askModified(card.id, t, words))) return false;
-    }
+  const cards = grid.cards.map((card) => ({ id: card.id, tabs: tabsOf(card).map(({ id, plugin: kind }) => ({ id, plugin: kind })) }));
+  for (const question of surfaceQuestions(cards, heldSections())) {
+    // A save of an earlier answer can save another surface too, which is then not asked about.
+    if (!tabModified(question.surface)) continue;
+    const answered = question.kind === "tab"
+      ? askModified(question.card, tabsOf(grid.card(question.card)).find((t) => t.id === question.surface), words)
+      : askSection(question.sidebar, question.surface, words);
+    if (!(await answered)) return false;
   }
+  return true;
+}
+
+/** The commands of the plugins that declare surface.save, by plugin. */
+const saveCommands = () => Object.fromEntries(plugins().filter((entry) => entry.save).map((entry) => [entry.id, entry.save]));
+
+/**
+ * The questions about the modified surfaces of the shown space with the cards cards ({id, tabs}) and the sidebars sidebars of heldSections,
+ * in the order of docs/spec/plugins.md#tab-reports, which the three workbenches share (modified-settle.js). The page holds the surfaces of
+ * the shown space only, so a space that is not shown holds no modified surface.
+ */
+function surfaceQuestions(cards, sidebars) {
+  const space = { id: heldSpace, shown: true, cards,
+    sidebars: sidebars.map(({ id, sections }) => ({ id, sections: sections.map(({ surface, plugin: kind }) => ({ surface, plugin: kind })) })) };
+  const modified = [...cards.flatMap(({ tabs }) => tabs.map(({ id }) => id)), ...sidebars.flatMap(({ sections }) => sections.map(({ surface }) => surface))]
+    .filter((id) => tabModified(id));
+  return modifiedQuestions([space], saveCommands(), modified, null).questions;
+}
+
+/**
+ * Asks about the first modified section surface of the card sidebars of the cards cards that settled does not hold, before the close that
+ * ends them, and returns whether it asks. A save or a discard adds the surface to settled and runs then; a keep ends the close.
+ */
+function askCardSections(cards, settled, then) {
+  const sidebars = heldSections().filter(({ id }) => cards.some((card) => id.startsWith(`${card}:`)));
+  const question = surfaceQuestions(cards.map((card) => ({ id: card, tabs: [] })), sidebars).find(({ surface }) => !settled.has(surface));
+  if (!question) return false;
+  askSection(question.sidebar, question.surface, CLOSE).then((closed) => {
+    if (!closed) return;
+    settled.add(question.surface);
+    then();
+  });
   return true;
 }
 
 /** Asks about the modified tab t of the card cardId and resolves true when its changes were saved or discarded. */
 function askModified(cardId, t, words) {
-  const save = plugin(t.plugin).save;
+  // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
+  const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
+  return askSurface(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, t.id, plugin(t.plugin).save, "tab", words,
+    (text) => reportError(t.id, text));
+}
+
+/**
+ * Shows the sidebar sidebar that holds the section surface surfaceId: a fullscreen card that hides it restores the arrangement, a hidden
+ * window sidebar shows by its switch and a folded card sidebar by its fold.
+ */
+async function showSection(sidebar, surfaceId) {
+  const split = sidebar.lastIndexOf(":");
+  const card = split < 0 ? null : sidebar.slice(0, split);
+  // A fullscreen card covers the window sidebars and every card outside it.
+  const full = fullscreenCard();
+  if (full !== null && (card === null || (card !== full && !(tree.isGroup(full) && tree.contents(tree.node(full)).includes(card))))) {
+    restoreFullscreen();
+  }
+  if (card === null) {
+    if (!grid.card(sidebar)) await registry.run("core.sidebar.toggle", { side: sidebar });
+  } else {
+    const side = sidebar.slice(split + 1);
+    if (cardSidebars(grid.card(card), presentedCardRect(card))[side]?.collapsed) foldSidebar(card, side);
+  }
+  await whenSectionShown(surfaceId);
+}
+
+/**
+ * Asks about the modified section surface surfaceId of the sidebar sidebar at its section and resolves true when its changes were saved or
+ * discarded. The window first shows the sidebar and selects the section in a tabs set; the sidebar stays shown after the answer
+ * (docs/spec/plugins.md#tab-reports).
+ */
+async function askSection(sidebar, surfaceId, words) {
+  await showSection(sidebar, surfaceId);
+  const held = heldSections().find(({ id }) => id === sidebar);
+  const entry = held.sections.find(({ surface }) => surface === surfaceId);
+  if (held.layout === "tabs") selectSection(sidebar, entry.section);
+  // default: a section that no plugin with a surface declares has no save command (null).
+  return askSurface(sectionAnchor(surfaceId), `${entry.name} 섹션에 저장하지 않은 변경이 있습니다`, surfaceId, saveCommands()[entry.plugin] ?? null, "section",
+    words, (text) => reportSectionError(sidebar, surfaceId, entry, text));
+}
+
+/**
+ * Opens the question ask at anchor about the modified surface surfaceId of kind tab or section, whose plugin saves with the command save or
+ * has none (null), and resolves true when its changes were saved or discarded. failed shows the error text of a save that failed or left the
+ * surface modified: the error of a tab, or the error notice of the sidebar of a section.
+ */
+function askSurface(anchor, ask, surfaceId, save, kind, words, failed) {
   const items = [
     ...(save ? [{ key: "save", name: words.save, mark: "", svg: "" }] : []),
     { key: "discard", name: words.discard, mark: "", svg: "" },
     { key: "keep", name: words.keep, mark: "", svg: "" },
   ];
-  // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
-  const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
   return new Promise((resolve) => {
-    openLayer(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, items, async (key) => {
+    openLayer(anchor, ask, items, async (key) => {
       if (key === "keep") return resolve(false);
       if (key === "save") {
         try {
-          await registry.run(save, {}, t.id);
+          await registry.run(save, {}, surfaceId);
         } catch (error) {
-          reportSaveError(t.id, save, error);
+          reportSaveError(surfaceId, kind, save, error, failed);
           settle();
           return resolve(false);
         }
-        if (tabModified(t.id)) {
-          reportError(t.id, `저장하지 못했습니다 · ${save} left the tab modified`);
+        if (tabModified(surfaceId)) {
+          failed(unsavedText(save, kind));
           settle();
           return resolve(false);
         }
       }
       resolve(true);
     });
-    // Closing the layer keeps the tab, as the keep answer does.
+    // Closing the layer keeps the surface, as the keep answer does.
     picker.dismiss = () => resolve(false);
   });
 }
@@ -3916,18 +4017,19 @@ export function storedLayoutText() {
 }
 
 /**
- * Closes the group card id with every card inside it after each modified tab of those cards is saved or discarded in turn
- * (docs/spec/groups.md#card-commands-on-a-group-card).
+ * Closes the group card id with every card inside it after each modified tab of those cards is saved or discarded in turn, and then each
+ * modified section surface of their card sidebars (docs/spec/groups.md#card-commands-on-a-group-card). settled is that of closeCard.
  */
-function closeGroup(id) {
+function closeGroup(id, settled) {
   layoutChangeable(id);
   if (!tree.canClose(id)) throw new Error(`card ${id} cannot close`);
   const inside = tree.contents(tree.node(id));
   const unsaved = inside.flatMap((card) => tabsOf(grid.card(card)).filter((t) => tabModified(t.id)).map((t) => ({ card, t })))[0];
   if (unsaved) {
-    askBeforeClose(unsaved.card, unsaved.t, () => closeCard(id));
+    askBeforeClose(unsaved.card, unsaved.t, () => closeCard(id, settled));
     return { closed: false };
   }
+  if (askCardSections(inside, settled, () => closeCard(id, settled))) return { closed: false };
   restoreFullscreen();
   recordClosedTabs(inside.flatMap((card) => tabsOf(grid.card(card)).map((t) => t.id)));
   tree.close(id);

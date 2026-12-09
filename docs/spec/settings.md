@@ -401,7 +401,7 @@ Every plugin has the window selectors and the card selectors that its declaratio
 
 `core.plugins.install`, `core.plugins.update`, `core.plugins.remove`, `core.plugins.enable` and `core.plugins.disable` take `{plugin}` and run the host call `pluginsRun` with their action. `core.plugins.install`, `core.plugins.update` and `core.plugins.enable` also take `end: true`, which they pass to `pluginsRun`. A command fails with -32602 (invalid params) when `plugin` is not a non-empty string or when `end` is present and not `true`. It fails with the host error when the operation fails or another operation runs, and with "plugin operations need a native host" without a host. A command records its operation in `core.plugins` before it calls the host, and its result after the call.
 
-`core.plugins.apply` asks for each modified tab of the window and starts its workbench again as [applying a change](installation.md#applying-a-change) states. It answers `{reloaded: true}` before the new start, and `{reloaded: false}` when a tab is kept.
+`core.plugins.apply` asks for each modified surface of the window, its tabs and its section surfaces, and starts its workbench again as [applying a change](installation.md#applying-a-change) states. It answers `{reloaded: true}` before the new start, and `{reloaded: false}` when a tab is kept.
 
 `core.plugins.replace {sidecar}` runs the host call `sidecarsReplace` ([persistent services](persistent-services.md#updates)). It fails with -32602 (invalid params) when `sidecar` is not a non-empty string and with the host error when the replacement fails.
 

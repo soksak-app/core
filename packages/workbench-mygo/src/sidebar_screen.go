@@ -35,6 +35,8 @@ type SidebarSection struct {
 	Unload *surfaceUnload
 	// Caption is the declared caption row of the section in a list set.
 	Caption bool
+	// Modified tells that the section surface of the section reports tab.modified true (docs/spec/plugins.md#tab-reports).
+	Modified bool
 }
 
 // SidebarFrame is what a sidebar draws.
@@ -91,6 +93,9 @@ type SidebarSeat struct {
 	Visible bool
 	// Box is the body of the section, from the top left of the sidebar. A seat that is not visible has an empty box.
 	Box layout.Rect
+	// Element is the drawn body of a visible section, at which a question about its surface stands, and empty for a seat that is not
+	// visible.
+	Element ui.Element
 }
 
 // SidebarSeats returns the seat of each section of the frame, in the order of the set.
@@ -193,6 +198,15 @@ type settingsPatchParam struct {
 // seatDrawer draws what stands on a seat. It runs for every section of the sidebar, so a seat that is not visible stays known.
 type seatDrawer func(c *ui.Context, seat SidebarSeat)
 
+// sectionLabel is the name that the tab and the caption of section show, with the dot of a modified tab before it while its section
+// surface reports tab.modified true (docs/spec/plugins.md#tab-reports).
+func sectionLabel(section SidebarSection) string {
+	if section.Modified {
+		return "● " + section.Name
+	}
+	return section.Name
+}
+
 // sectionItem tells the elements of the section apart from the same elements of another sidebar.
 func sectionItem(frame SidebarFrame, section SidebarSection) string {
 	return frame.Sidebar + "/" + section.ID
@@ -276,7 +290,7 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 				hiddenTabList(c, binder, frame, func() {
 					for _, section := range frame.Sections {
 						binder.Absent(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section),
-							sectionParam{frame.Sidebar, section.ID}).Role(ui.RoleTab).Label(section.Name)
+							sectionParam{frame.Sidebar, section.ID}).Role(ui.RoleTab).Label(sectionLabel(section))
 					}
 				})
 			}
@@ -286,8 +300,8 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 					if frame.Layout == "tabs" {
 						return
 					}
-					hiddenSection(c, binder, item, section.Name, func() {
-						hiddenSectionName(c, binder, item, section.Name)
+					hiddenSection(c, binder, item, sectionLabel(section), func() {
+						hiddenSectionName(c, binder, item, sectionLabel(section))
 					})
 				})
 			}
@@ -309,8 +323,8 @@ func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, sectio
 		return
 	}
 	item := sectionItem(frame, section)
-	sectionHeader(c, binder, item, section.Name, metrics, func() {
-		sectionTitle(c, binder, item, section.Name, metrics)
+	sectionHeader(c, binder, item, sectionLabel(section), metrics, func() {
+		sectionTitle(c, binder, item, sectionLabel(section), metrics)
 	})
 }
 
@@ -318,7 +332,7 @@ func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, sectio
 func drawSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
 	place := seatOf(frame, section)
 	place.Box = box
-	seatBox(c, place, box, func() { seat(c, place) })
+	seatBox(c, place, box, seat)
 }
 
 func drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {

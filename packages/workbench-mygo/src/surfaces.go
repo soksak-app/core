@@ -447,6 +447,10 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 // hidden, and a section that was never visible has none.
 func (s *Shell) drawSectionSeat(c *ui.Context, seat SidebarSeat) {
 	s.surfaces.seated[seat.SurfaceID] = seat
+	if seat.Visible {
+		// A question about the modified section surface stands at the body of its shown section (askSection).
+		s.anchored(sectionAnchor(seat.Sidebar, seat.Section), seat.Element)
+	}
 	if reason, stopped := s.surfaces.failed[seat.SurfaceID]; stopped {
 		if seat.Visible {
 			s.errors.Show("surface "+seat.SurfaceID, reason, "")

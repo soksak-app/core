@@ -45,6 +45,7 @@ func (e *ShownErrors) NotifyFrom(origin string, fields NoticeFields, source Noti
 			if toast.kind == fields.Kind && toast.title == fields.Title && noticeCardOf(toast.source) == noticeCardOf(source) {
 				// A closed occurrence stays closed: its entry is rewritten and no toast opens (docs/spec/notifications.md#notices).
 				toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Text, source, actionsOf(fields), e.now(), false
+				toast.detail = fields.Detail
 				if !toast.closed {
 					e.scheduleNotice(toast)
 				}
@@ -69,6 +70,7 @@ func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 			if !toast.closed && toast.kind == fields.Kind && toast.title == fields.Title && noticeCardOf(toast.source) == noticeCardOf(source) {
 				toast.count++
 				toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Text, source, actionsOf(fields), e.now(), false
+				toast.detail = fields.Detail
 				e.scheduleNotice(toast)
 				e.logNotice(toast)
 				return toast.id
@@ -77,7 +79,7 @@ func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 	}
 	e.seq++
 	toast := &errorToast{id: fmt.Sprintf("notice-%d", e.seq), kind: fields.Kind, title: fields.Title, text: fields.Text, count: 1,
-		origins: map[errorOrigin]struct{}{}, source: source, actions: actionsOf(fields), at: e.now()}
+		origins: map[errorOrigin]struct{}{}, source: source, actions: actionsOf(fields), at: e.now(), detail: fields.Detail}
 	toast.quiet = e.quietFor(source)
 	e.toasts = append(e.toasts, toast)
 	e.scheduleNotice(toast)
@@ -86,12 +88,12 @@ func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 }
 
 // logNotice writes the application log line of a notice that appeared or merged (docs/spec/notifications.md#notices), as the
-// workbench of the page does: an error as `<where>: <text>` at the level error, and another kind as `notice <kind>: <where>: <title>`
-// at the level info, the title with its count once the notice merged.
+// workbench of the page does: an error as `<where>: <text>` at the level error, with the detail of the notice after the text, and another
+// kind as `notice <kind>: <where>: <title>` at the level info, the title with its count once the notice merged.
 func (e *ShownErrors) logNotice(toast *errorToast) {
 	where := noticeWhere(toast.source)
 	if toast.kind == "error" {
-		e.report(where + ": " + toast.text)
+		e.report(where + ": " + toast.text + toast.detail)
 		return
 	}
 	if e.inform == nil {

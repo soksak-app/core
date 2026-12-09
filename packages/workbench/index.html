@@ -51,7 +51,7 @@ import { installTheme } from "soksak";
 /* Values outside the plane belong to settings. This document recreates the plane when a value changes.
    If settings called the plane directly, a function to call would have to be chosen for each added setting. */
 import {
-  appliedPatch, halfGap, install, installTokens, onSettingsChange, value, pluginChoiceErrors, missingPluginErrors,
+  appliedPatch, install, installTokens, value, pluginChoiceErrors, missingPluginErrors,
 } from "./settings.js";
 
 /* Simulates and reports the surfaces. The plane only records values on the slot elements, and measuring and reporting
@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, seatedId, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, seatedId, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -93,7 +93,8 @@ import { holdImageDetachSurfaces, imageDetachEnded } from "./image-detach-waits.
 import { createProjectFollower, serviceCandidates } from "./services.js";
 const followServiceProjects = createProjectFollower();
 import { pressesFrame, setTextScope } from "./text-size.js";
-import { applyFrameText, chromeRow, drawnFrameText } from "./frame-text.js";
+import { applyFrameText, chromeRow } from "./frame-text.js";
+import { connectSettingsRedraw } from "./settings-redraw.js";
 
 /* Public entries and diagnostic methods of the core. The registry answers requests of the host. */
 import { activityState, coreChanged, followPlugins, installCoreExposure, installErrorExposure, mountSettingsTab, onActivity, onActivityError, onProgramError, onSettingsTabFront, redrawSettings, setVerify, settingsTabFront, settingsTabOpen, syncActivity } from "./core-exposure.js";
@@ -664,19 +665,14 @@ if (chrome) fitTitlebar(start.controls);
 // The first screen is drawn, so the start error handler ends and the error display of this document takes the later errors.
 pageStart.finish();
 
-/* When a setting changes, the plane and the chrome are redrawn. This is connected before the core commands exist: a window
-   check or the settings file can change a setting at any time after them, and a change without this listener would not be drawn. */
-onSettingsChange(() => {
-  const half = halfGap();
-  setGap(half);
-  // A window without a plane redraws the first row only when the frame scale changes. The plane is redrawn on every setting change.
-  if (currentGrid() || drawnFrameText() !== value("textSize")) pageLayout.drawFrame();
+/* When a setting changes, the plane and the chrome are redrawn (settings-redraw.js), connected before the core commands exist. */
+connectSettingsRedraw({ drawFrame: () => pageLayout.drawFrame(), redraw: () => {
   drawBars();
   redrawSettings();
   showChoices();
   coreChanged();
   memorySaver.settingsChanged();
-});
+} });
 
 // The core public entries are registered before the first await. The sidebar sections of the first screen are mounted asynchronously after that and can follow the core state
 // (docs/spec/plugins.md#sections). The connection with the host is awaited below.

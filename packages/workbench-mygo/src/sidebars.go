@@ -92,6 +92,8 @@ type SidebarsOptions struct {
 	Seat func(c *ui.Context, seat SidebarSeat)
 	// Progress returns the state of the section surface id.
 	Progress func(id string) SectionProgress
+	// Modified tells whether the section surface id reports tab.modified true. Nil reports none modified.
+	Modified func(id string) bool
 }
 
 // SectionProgress is the state of a section surface that core.sidebars reports.
@@ -677,6 +679,7 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 		}
 		drawn := SidebarSection{ID: id, Name: loaded.Name, Plugin: loaded.plugin, Height: loaded.height, Fill: loaded.fill, Unload: loaded.Unload, Caption: loaded.Caption,
 			Composition: loaded.Composition}
+		drawn.Modified = s.options.Modified != nil && s.options.Modified(frame.Space+"/"+frame.Sidebar+"/"+id)
 		frame.Sections = append(frame.Sections, drawn)
 	}
 	// The card of a card sidebar is the part of its key before the colon, and a window sidebar has no card.

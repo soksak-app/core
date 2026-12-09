@@ -1,0 +1,103 @@
+{
+ "name": "fullscreen-section-asks-session",
+ "description": "The page draws one card in front of the right window sidebar that shows one section, restores the arrangement of the fullscreen card when the window close asks about the modified section surface, and shows the question at the section.",
+ "replay": false,
+ "reason": "The question about a modified section surface shows a native modal, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
+ "steps": [
+  {
+   "call": {
+    "name": "notificationState"
+   }
+  },
+  {
+   "reply": {
+    "result": {
+     "authorization": "notDetermined",
+     "error": null
+    }
+   }
+  },
+  {
+   "call": {
+    "name": "overlayShow",
+    "payload": {
+     "id": "picker",
+     "title": "Tree 섹션에 저장하지 않은 변경이 있습니다",
+     "rect": {
+      "x": 2,
+      "y": 2,
+      "w": 0,
+      "h": 0
+     },
+     "mode": "menu",
+     "card": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+     },
+     "className": "picker",
+     "html": "<div class=\"picker__head\">Tree 섹션에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+     "css": ".card { --bw: 1px; --divider: 1px; }",
+     "border": "rgb(0, 0, 0)",
+     "radius": 0
+    }
+   }
+  },
+  {
+   "reply": {
+    "result": {
+     "x": 2,
+     "y": 2,
+     "w": 0,
+     "h": 0
+    }
+   }
+  },
+  {
+   "call": {
+    "name": "overlayHide",
+    "payload": "picker"
+   }
+  },
+  {
+   "reply": {
+    "result": null
+   }
+  },
+  {
+   "call": {
+    "name": "log",
+    "payload": {
+     "action": "batch",
+     "events": [
+      {
+       "ts_us": "<measured>",
+       "mono_ns": "<measured>",
+       "start": "$generated-1",
+       "level": "info",
+       "event": "workbench.log.gated",
+       "fields": {
+        "class": "input",
+        "level": "debug",
+        "count": "<measured>"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "reply": {
+    "result": null
+   }
+  }
+ ],
+ "variables": {
+  "generated-1": {
+   "type": "string",
+   "example": "d5fd48cf-5bc6-4cea-a37b-a4afd6f7c3af",
+   "source": "page"
+  }
+ }
+}

@@ -165,9 +165,10 @@ func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics Side
 		FixedLineHeight(metrics.sectionCapLineBox()).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
 }
 
-// seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
-func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(children)
+// seatBox draws the box of the body of a section, which is the seat of its section surface, in box, and gives seat the seat with that box.
+func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, seat seatDrawer) {
+	place.Element = ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H))
+	place.Element.Children(func() { seat(c, place) })
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
@@ -477,7 +478,7 @@ func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, w
 	for _, id := range frame.Order {
 		name, weight := id, int(metrics.SectionHeadWeight)
 		if section, ok := sectionOf(frame, id); ok {
-			name = section.Name
+			name = sectionLabel(section)
 			if section.ID == frame.Tab {
 				weight = 600
 			}
@@ -507,7 +508,7 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 		Role(ui.RoleTab).Selected(selected)
 	weight := styleSectionTab(tab, selected, frame, metrics, theme)
 	tab.Children(func() {
-		setTabLabel(c, section.Name, color, weight, metrics)
+		setTabLabel(c, sectionLabel(section), color, weight, metrics)
 	})
 }
 

@@ -1,0 +1,620 @@
+{
+ "description": "The questions about modified surfaces before an operation of the window that ends them: closing the window, quitting, removing a space or a project, applying a plugin change and closing a card (docs/spec/plugins.md#tab-reports). spaces are the spaces that the window holds in the order of its project tabs and of the spaces of each project, at most one shown, each with its content cards in their order and the tabs of each card in their order, and the sidebars of its layout, each with the section surfaces of its set in their order; saves maps each plugin that declares surface.save to its command; modified lists the surfaces that report tab.modified true; kept is the surface whose question the person answers with 닫지 않기, or null when each question is answered with 저장하고 닫기 or 저장하지 않고 닫기. returns lists the questions in the order that the window asks them, each with its surface, its kind (tab or section), its space, its card for a tab or its sidebar for a section, whether 저장하고 닫기 is offered (save) and the error that a save shows when it leaves the surface modified (unsaved, null without save), up to and with the kept one, and whether the operation proceeds (settled).",
+ "cases": [
+  {
+   "name": "the tabs of the shown space go first, then its section surfaces, then the tabs of the other spaces in their order",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": false,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": []
+    },
+    {
+     "id": "spc-bbbbbb",
+     "shown": true,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-bbbbb1",
+         "plugin": "editor"
+        },
+        {
+         "id": "tab-bbbbb2",
+         "plugin": "editor"
+        }
+       ]
+      },
+      {
+       "id": "card-b2",
+       "tabs": [
+        {
+         "id": "tab-bbbbb3",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": [
+      {
+       "id": "left",
+       "sections": [
+        {
+         "surface": "spc-bbbbbb/left/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "spc-cccccc",
+     "shown": false,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-ccccc1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": []
+    }
+   ],
+   "saves": {
+    "editor": "editor.save"
+   },
+   "modified": [
+    "tab-ccccc1",
+    "spc-bbbbbb/left/kanban.detail",
+    "tab-bbbbb3",
+    "tab-aaaaa1",
+    "tab-bbbbb1"
+   ],
+   "kept": null,
+   "returns": {
+    "questions": [
+     {
+      "surface": "tab-bbbbb1",
+      "kind": "tab",
+      "space": "spc-bbbbbb",
+      "card": "main",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
+     },
+     {
+      "surface": "tab-bbbbb3",
+      "kind": "tab",
+      "space": "spc-bbbbbb",
+      "card": "card-b2",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
+     },
+     {
+      "surface": "spc-bbbbbb/left/kanban.detail",
+      "kind": "section",
+      "space": "spc-bbbbbb",
+      "sidebar": "left",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "tab-aaaaa1",
+      "kind": "tab",
+      "space": "spc-aaaaaa",
+      "card": "main",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
+     },
+     {
+      "surface": "tab-ccccc1",
+      "kind": "tab",
+      "space": "spc-cccccc",
+      "card": "main",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
+     }
+    ],
+    "settled": true
+   }
+  },
+  {
+   "name": "section surfaces go in the order of the window sidebars left, right, top and bottom, then the sidebars of the cards in the order of the cards and of their sides, and in a sidebar in the order of its set",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": true,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "editor"
+        }
+       ]
+      },
+      {
+       "id": "card-a2",
+       "tabs": [
+        {
+         "id": "tab-aaaaa2",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": [
+      {
+       "id": "card-a2:left",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/card-a2:left/kanban.tree",
+         "plugin": "kanban"
+        }
+       ]
+      },
+      {
+       "id": "bottom",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/bottom/kanban.board",
+         "plugin": "kanban"
+        }
+       ]
+      },
+      {
+       "id": "main:top",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/main:top/kanban.board",
+         "plugin": "kanban"
+        }
+       ]
+      },
+      {
+       "id": "right",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/right/kanban.tree",
+         "plugin": "kanban"
+        }
+       ]
+      },
+      {
+       "id": "main:left",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/main:left/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      },
+      {
+       "id": "left",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/left/kanban.tree",
+         "plugin": "kanban"
+        },
+        {
+         "surface": "spc-aaaaaa/left/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "saves": {},
+   "modified": [
+    "spc-aaaaaa/main:top/kanban.board",
+    "spc-aaaaaa/left/kanban.detail",
+    "spc-aaaaaa/card-a2:left/kanban.tree",
+    "spc-aaaaaa/right/kanban.tree",
+    "spc-aaaaaa/bottom/kanban.board",
+    "spc-aaaaaa/left/kanban.tree",
+    "spc-aaaaaa/main:left/kanban.detail"
+   ],
+   "kept": null,
+   "returns": {
+    "questions": [
+     {
+      "surface": "spc-aaaaaa/left/kanban.tree",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "left",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "spc-aaaaaa/left/kanban.detail",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "left",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "spc-aaaaaa/right/kanban.tree",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "right",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "spc-aaaaaa/bottom/kanban.board",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "bottom",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "spc-aaaaaa/main:left/kanban.detail",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "main:left",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "spc-aaaaaa/main:top/kanban.board",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "main:top",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "spc-aaaaaa/card-a2:left/kanban.tree",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "card-a2:left",
+      "save": false,
+      "unsaved": null
+     }
+    ],
+    "settled": true
+   }
+  },
+  {
+   "name": "the kept surface ends the questions and the operation keeps every surface",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": true,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "editor"
+        },
+        {
+         "id": "tab-aaaaa2",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": [
+      {
+       "id": "right",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/right/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "spc-bbbbbb",
+     "shown": false,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-bbbbb1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": []
+    }
+   ],
+   "saves": {
+    "editor": "editor.save"
+   },
+   "modified": [
+    "tab-aaaaa1",
+    "spc-aaaaaa/right/kanban.detail",
+    "tab-bbbbb1"
+   ],
+   "kept": "spc-aaaaaa/right/kanban.detail",
+   "returns": {
+    "questions": [
+     {
+      "surface": "tab-aaaaa1",
+      "kind": "tab",
+      "space": "spc-aaaaaa",
+      "card": "main",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · editor.save left the tab modified"
+     },
+     {
+      "surface": "spc-aaaaaa/right/kanban.detail",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "right",
+      "save": false,
+      "unsaved": null
+     }
+    ],
+    "settled": false
+   }
+  },
+  {
+   "name": "저장하고 닫기 is offered for a section surface only when its plugin declares surface.save",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": true,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "notes"
+        }
+       ]
+      }
+     ],
+     "sidebars": [
+      {
+       "id": "left",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/left/notes.draft",
+         "plugin": "notes"
+        },
+        {
+         "surface": "spc-aaaaaa/left/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "saves": {
+    "notes": "notes.save"
+   },
+   "modified": [
+    "tab-aaaaa1",
+    "spc-aaaaaa/left/notes.draft",
+    "spc-aaaaaa/left/kanban.detail"
+   ],
+   "kept": null,
+   "returns": {
+    "questions": [
+     {
+      "surface": "tab-aaaaa1",
+      "kind": "tab",
+      "space": "spc-aaaaaa",
+      "card": "main",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · notes.save left the tab modified"
+     },
+     {
+      "surface": "spc-aaaaaa/left/notes.draft",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "left",
+      "save": true,
+      "unsaved": "저장하지 못했습니다 · notes.save left the section modified"
+     },
+     {
+      "surface": "spc-aaaaaa/left/kanban.detail",
+      "kind": "section",
+      "space": "spc-aaaaaa",
+      "sidebar": "left",
+      "save": false,
+      "unsaved": null
+     }
+    ],
+    "settled": true
+   }
+  },
+  {
+   "name": "a space that is not shown holds no section surface, so the sidebars of its layout are not asked about",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": true,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": []
+    },
+    {
+     "id": "spc-bbbbbb",
+     "shown": false,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-bbbbb1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": [
+      {
+       "id": "left",
+       "sections": [
+        {
+         "surface": "spc-bbbbbb/left/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "saves": {},
+   "modified": [
+    "spc-bbbbbb/left/kanban.detail",
+    "tab-bbbbb1"
+   ],
+   "kept": null,
+   "returns": {
+    "questions": [
+     {
+      "surface": "tab-bbbbb1",
+      "kind": "tab",
+      "space": "spc-bbbbbb",
+      "card": "main",
+      "save": false,
+      "unsaved": null
+     }
+    ],
+    "settled": true
+   }
+  },
+  {
+   "name": "a window that shows no space asks about the tabs of its spaces in their order",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": false,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": []
+    },
+    {
+     "id": "spc-bbbbbb",
+     "shown": false,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-bbbbb1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": []
+    }
+   ],
+   "saves": {},
+   "modified": [
+    "tab-bbbbb1",
+    "tab-aaaaa1"
+   ],
+   "kept": null,
+   "returns": {
+    "questions": [
+     {
+      "surface": "tab-aaaaa1",
+      "kind": "tab",
+      "space": "spc-aaaaaa",
+      "card": "main",
+      "save": false,
+      "unsaved": null
+     },
+     {
+      "surface": "tab-bbbbb1",
+      "kind": "tab",
+      "space": "spc-bbbbbb",
+      "card": "main",
+      "save": false,
+      "unsaved": null
+     }
+    ],
+    "settled": true
+   }
+  },
+  {
+   "name": "a window without a modified surface asks nothing and the operation proceeds",
+   "spaces": [
+    {
+     "id": "spc-aaaaaa",
+     "shown": true,
+     "cards": [
+      {
+       "id": "main",
+       "tabs": [
+        {
+         "id": "tab-aaaaa1",
+         "plugin": "editor"
+        }
+       ]
+      }
+     ],
+     "sidebars": [
+      {
+       "id": "left",
+       "sections": [
+        {
+         "surface": "spc-aaaaaa/left/kanban.detail",
+         "plugin": "kanban"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "saves": {},
+   "modified": [],
+   "kept": null,
+   "returns": {
+    "questions": [],
+    "settled": true
+   }
+  }
+ ]
+}

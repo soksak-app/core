@@ -14,9 +14,11 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    modified_settle,
     modified_tabs::Settle,
     registry::Changed,
     shell::{Model, Project, Shell},
+    tab_errors::{self, TabError},
 };
 
 /// Record holds the host calls of the window, each with its argument.
@@ -65,12 +67,24 @@ fn project(id: &str, first: &[&str], second: &[&str]) -> Project {
 /// model returns the model of the window main that holds the projects as project tabs and shows the first, with the tabs modified
 /// reported as modified.
 fn model(projects: Vec<Project>, modified: &[&str]) -> Model {
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}});
+    model_of(notes, projects, modified)
+}
+
+/// saving_model returns the model of [model] whose plugin notes declares the save command `notes.save` with `surface.save`.
+fn saving_model(projects: Vec<Project>, modified: &[&str]) -> Model {
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}, "save": "notes.save"},
+        "exposes": {"commands": [{"name": "notes.save", "params": {}}]}});
+    model_of(notes, projects, modified)
+}
+
+/// model_of returns the model of [model] with the plugin of the manifest notes.
+fn model_of(notes: Value, projects: Vec<Project>, modified: &[&str]) -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
-    let manifests = [
-        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
-    ];
+    let manifests = [notes];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.open = projects.iter().map(|project| project.id.clone()).collect();
     model.shown = Some(projects[0].id.clone());
@@ -85,6 +99,15 @@ fn model(projects: Vec<Project>, modified: &[&str]) -> Model {
 /// The host owns each open project in this window, answers the folder of each stored root with the stored identity, allows each
 /// removal that it asks, and answers every other call with null.
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    open_forwarding(app, model, Value::Null)
+}
+
+/// open_forwarding opens the window of [open], whose host answers each call `exposureForward` with forward.
+fn open_forwarding(
+    app: &mut TestAppContext,
+    model: Model,
+    forward: Value,
+) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -99,6 +122,7 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
             "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
             "projectOpen" => Ok(json!({"local": true, "staged": false})),
             "projectRemoveAsk" => Ok(json!(true)),
+            "exposureForward" => Ok(forward.clone()),
             _ => Ok(Value::Null),
         }
     });
@@ -487,4 +511,173 @@ fn an_open_in_the_replace_mode_asks_the_modified_tabs_of_the_shown_project_first
     assert_eq!(called(&record, "projectOpen").len(), 1);
     assert_eq!(called(&record, "projectRelease"), [json!("p")]);
     assert_eq!(shown(&shell, cx), ("q".into(), "s1".into()));
+}
+
+/// SAVE_ANSWERS are the names of the answers of the question of a modified tab whose plugin declares `surface.save`.
+const SAVE_ANSWERS: [&str; 3] = ["저장하고 닫기", "저장하지 않고 닫기", "닫지 않기"];
+
+/// answers returns the names of the items of the open selection layer of the window.
+fn answers(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    let changed: Changed = Rc::new(|_, _| {});
+    let picker = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.picker"}), &changed)
+            })
+        })
+        .expect("the status core.picker");
+    picker["items"]
+        .as_array()
+        .expect("the items of core.picker")
+        .iter()
+        .map(|item| {
+            item["name"]
+                .as_str()
+                .expect("the name of an item")
+                .to_string()
+        })
+        .collect()
+}
+
+/// held returns the tabs of the card main of the shown space, which `core.grid` reports.
+fn held(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    let changed: Changed = Rc::new(|_, _| {});
+    let grid = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.grid"}), &changed)
+            })
+        })
+        .expect("the status core.grid");
+    grid["cards"]
+        .as_array()
+        .expect("the cards of core.grid")
+        .iter()
+        .find(|card| card["id"] == "main")
+        .map(|card| {
+            card["tabs"]
+                .as_array()
+                .expect("the tabs of the card main")
+                .iter()
+                .map(|tab| {
+                    tab["tab"]
+                        .as_str()
+                        .expect("the tab of a tab entry")
+                        .to_string()
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// save_answer picks 저장하고 닫기, the first answer, and, when clean, reports the tab tab clean through `tab.modified` false before the
+/// save command answers, as a view whose save succeeds does; then it draws the frames that follow.
+fn save_answer(shell: &Entity<Shell>, cx: &mut VisualTestContext, tab: &str, clean: bool) {
+    let picked = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer("core.picker.pick", &json!({"index": 0}), cx)
+        })
+    });
+    if let Err(error) = picked {
+        panic!("core.picker.pick: {error}");
+    }
+    if clean {
+        let call = json!({"surface": tab, "plugin": "notes", "generation": 2, "id": 1, "command": "tab.modified", "params": false});
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    }
+    settle(cx);
+}
+
+/// saved returns the save command run that the window forwarded to the view of tab.
+fn saved(tab: &str) -> Value {
+    json!({"surface": tab, "method": "command.run", "params": {"name": "notes.save", "params": {}, "caller": {"kind": "core"}}})
+}
+
+/// The question of a modified tab whose plugin declares `surface.save` offers 저장하고 닫기 first; it runs the save command on the
+/// surface of the tab and closes the tab when the command succeeds and the tab is no longer modified
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn save_and_close_runs_the_save_command_and_closes_the_tab_it_saved() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open_forwarding(
+        &mut app,
+        saving_model(projects_held, &["tab-bbbbbb"]),
+        json!({"result": null}),
+    );
+    run(&shell, cx, "core.tab.close", json!({"tab": "tab-bbbbbb"}));
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    assert_eq!(answers(&shell, cx), SAVE_ANSWERS);
+    save_answer(&shell, cx, "tab-bbbbbb", true);
+    assert_eq!(called(&record, "exposureForward"), [saved("tab-bbbbbb")]);
+    assert!(!question(&shell, cx).0);
+    assert_eq!(held(&shell, cx), ["tab-aaaaaa"]);
+    let error = cx.update(|_, cx| shell.read(cx).model().tab_error("tab-bbbbbb").cloned());
+    assert_eq!(error, None);
+}
+
+/// A save that the surface refuses shows `저장하지 못했습니다 · <command>: <error>` as the error of the tab and keeps the tab, and a save
+/// that succeeds but leaves the tab modified shows the text of `unsaved_text` and keeps it too
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_refused_save_and_a_save_that_leaves_the_tab_modified_keep_the_tab_with_its_error() {
+    let refusals = [
+        (
+            json!({"error": {"code": 1, "message": "disk full"}}),
+            tab_errors::save_failed("notes.save", "disk full"),
+        ),
+        (
+            json!({"result": null}),
+            TabError {
+                text: modified_settle::unsaved_text("notes.save", "tab"),
+                cause: None,
+            },
+        ),
+    ];
+    for (forward, refusal) in refusals {
+        let mut app = TestAppContext::single();
+        let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+        let (shell, cx, record) = open_forwarding(
+            &mut app,
+            saving_model(projects_held, &["tab-bbbbbb"]),
+            forward,
+        );
+        run(&shell, cx, "core.tab.close", json!({"tab": "tab-bbbbbb"}));
+        assert_eq!(answers(&shell, cx), SAVE_ANSWERS);
+        save_answer(&shell, cx, "tab-bbbbbb", false);
+        assert_eq!(called(&record, "exposureForward"), [saved("tab-bbbbbb")]);
+        assert!(!question(&shell, cx).0);
+        assert_eq!(held(&shell, cx), ["tab-aaaaaa", "tab-bbbbbb"]);
+        let error = cx.update(|_, cx| shell.read(cx).model().tab_error("tab-bbbbbb").cloned());
+        assert_eq!(error, Some(refusal));
+    }
+}
+
+/// In the questions of a removal, a save that leaves the tab unmodified goes on to the next question as Close without saving does,
+/// and a refused save ends the removal with every tab kept ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_save_in_the_questions_of_a_removal_goes_on_and_a_refused_save_ends_the_removal() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open_forwarding(
+        &mut app,
+        saving_model(projects_held, &["tab-bbbbbb", "tab-ffffff"]),
+        json!({"result": null}),
+    );
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    assert_eq!(answers(&shell, cx), SAVE_ANSWERS);
+    save_answer(&shell, cx, "tab-bbbbbb", true);
+    assert_eq!(question(&shell, cx), asked("tab-ffffff"));
+    assert!(called(&record, "projectRemoveAsk").is_empty());
+    // The save of tab-ffffff leaves it modified, so the removal ends and the project stays.
+    save_answer(&shell, cx, "tab-ffffff", false);
+    assert!(!question(&shell, cx).0);
+    assert!(called(&record, "projectRemoveAsk").is_empty());
+    assert_eq!(projects(&shell, cx), ["p"]);
+    let error = cx.update(|_, cx| shell.read(cx).model().tab_error("tab-ffffff").cloned());
+    assert_eq!(
+        error.map(|error| error.text),
+        Some(modified_settle::unsaved_text("notes.save", "tab"))
+    );
 }
