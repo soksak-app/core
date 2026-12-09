@@ -936,6 +936,7 @@ impl RenderOnce for NoticeProgressBar {
             .bg(self.look.palette.line2)
             .child(
                 div()
+                    // default: a progress entry without a fraction draws an empty bar.
                     .w(relative(share.unwrap_or(0.)))
                     .h_full()
                     .rounded(radius)

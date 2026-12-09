@@ -149,8 +149,10 @@ ELEMENTS.set("sok-controls-link", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without a text attribute reads as the empty text.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
+  // default: an element without a url attribute reads as the empty url.
   get url() { return this.getAttribute("url") ?? ""; }
   set url(value) { this.setAttribute("url", value); }
   draw(doc) {
@@ -168,6 +170,7 @@ ELEMENTS.set("sok-controls-overlay-toggle", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without a label attribute reads as the empty label.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   get pressed() { return this.hasAttribute("pressed"); }
@@ -187,6 +190,7 @@ ELEMENTS.set("sok-controls-value", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without a text attribute reads as the empty text.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   get mono() { return this.hasAttribute("mono"); }
@@ -210,6 +214,7 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   set choice(value) { if (value === null) this.removeAttribute("choice"); else this.setAttribute("choice", value); }
   get label() { return this.getAttribute("label"); }
   set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  // default: an element without an options attribute has no options.
   get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
   set options(value) { this.setAttribute("options", JSON.stringify(value)); }
   get now() { return this.getAttribute("now"); }
@@ -239,6 +244,7 @@ ELEMENTS.set("sok-controls-select", (Base) => class extends Base {
   set current(value) { if (value === null) this.removeAttribute("current"); else this.setAttribute("current", value); }
   get label() { return this.getAttribute("label"); }
   set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  // default: an element without an options attribute has no options.
   get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
   set options(value) { this.setAttribute("options", JSON.stringify(value)); }
   get now() { return this.getAttribute("now"); }
