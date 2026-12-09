@@ -847,7 +847,8 @@ func (s *Shell) layersStatus() any {
 }
 
 // drawLayerSeats seats the layers of the shown space: the surface of a shown layer stands at its frame, and the surface of a hidden layer
-// is held with a seat that is not visible, unless the memory saver unloaded it, so the host keeps its view.
+// is held with a seat that is not visible, unless the memory saver unloaded it, so the host keeps its view. The shown overlay of the tab of
+// a layer takes the seat of the layer, and the tab keeps its surface out of sight, as under a card (docs/spec/plugins.md#tab-overlays).
 func (s *Shell) drawLayerSeats(c *ui.Context) {
 	if s.plane == nil || s.browsing || s.opened() == nil || s.settingsTabInFront() {
 		return
@@ -862,10 +863,23 @@ func (s *Shell) drawLayerSeats(c *ui.Context) {
 			continue
 		}
 		surface := &heldSurface{tab: entry.tab, composition: unit.Composition}
+		seated := surface
+		if name := s.shownOverlay(entry.tab); name != "" {
+			s.openOverlay(id, name)
+			overlay, err := s.overlayHeld(entry.tab, name, layout.Rect{})
+			if err != nil {
+				s.fail(err)
+				return
+			}
+			if _, stopped := s.surfaces.stopped(overlay.tab.ID); !stopped {
+				seated = overlay
+			}
+		}
 		if !entry.shown {
 			if s.tabs == nil || !s.tabs.saver.Unloaded(id) {
 				s.holdSurface(surface)
 			}
+			s.holdSurface(seated)
 			continue
 		}
 		window, err := s.windowView()
@@ -875,9 +889,12 @@ func (s *Shell) drawLayerSeats(c *ui.Context) {
 		}
 		box := DevicePixels(layout.Rect{X: entry.frame.X, Y: entry.frame.Y, W: entry.frame.Width, H: entry.frame.Height}, window.Scale)
 		surface.box = box
-		s.surfaces.drawn[id] = box
+		seated.box = box
+		// The tab under a shown overlay is held without a seat, so it is not visible and keeps its view.
 		s.holdSurface(surface)
-		if view, key, ok := s.options.Element(id); ok {
+		s.surfaces.drawn[seated.tab.ID] = box
+		s.holdSurface(seated)
+		if view, key, ok := s.options.Element(seated.tab.ID); ok {
 			placedView(c, view, key, float32(box.X), float32(box.Y), float32(box.W), float32(box.H))
 		}
 	}

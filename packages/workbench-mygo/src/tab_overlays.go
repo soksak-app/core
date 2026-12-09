@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -104,9 +105,29 @@ func storedOverlays(tab layout.Tab) []string {
 	return names
 }
 
-// storeOfferedOverlays stores in each tab of the shown layout the overlays that it is offered and does not store yet, after the
-// program state of a tab changed: an overlay that matched a tab stays an overlay of it while the tab exists
-// (docs/spec/plugins.md#tab-overlays).
+// withOverlay returns tab with its member overlay name when shown, and without the member overlay otherwise, in a new map of members, so
+// a stored copy of the tab keeps its own members.
+func withOverlay(tab layout.Tab, name string, shown bool) (layout.Tab, error) {
+	rest := maps.Clone(tab.Rest)
+	if rest == nil {
+		rest = map[string]json.RawMessage{}
+	}
+	if shown {
+		text, err := json.Marshal(name)
+		if err != nil {
+			return layout.Tab{}, err
+		}
+		rest["overlay"] = text
+	} else {
+		delete(rest, "overlay")
+	}
+	tab.Rest = rest
+	return tab, nil
+}
+
+// storeOfferedOverlays stores in each tab of the shown layout, the tabs of the layers without a home included, the overlays that it is
+// offered and does not store yet, after the program state of a tab changed: an overlay that matched a tab stays an overlay of it while the
+// tab exists (docs/spec/plugins.md#tab-overlays).
 func (s *Shell) storeOfferedOverlays() error {
 	if s.plane == nil {
 		return nil
@@ -119,29 +140,14 @@ func (s *Shell) storeOfferedOverlays() error {
 		}
 		stored := false
 		for index, tab := range data.Tabs {
-			if s.loadedPlugin(tab.Plugin) == nil {
-				continue
-			}
-			names := storedOverlays(tab)
-			added := false
-			for _, overlay := range s.tabOverlays(tab) {
-				if !slices.Contains(names, overlay.Overlay) {
-					names = append(names, overlay.Overlay)
-					added = true
-				}
-			}
-			if !added {
-				continue
-			}
-			text, err := json.Marshal(names)
+			offered, added, err := s.withOffered(tab)
 			if err != nil {
 				return err
 			}
-			if data.Tabs[index].Rest == nil {
-				data.Tabs[index].Rest = map[string]json.RawMessage{}
+			if added {
+				data.Tabs[index] = offered
+				stored = true
 			}
-			data.Tabs[index].Rest["overlays"] = text
-			stored = true
 		}
 		if stored {
 			if err := s.storeCard(card.ID, data); err != nil {
@@ -150,10 +156,53 @@ func (s *Shell) storeOfferedOverlays() error {
 			changed = true
 		}
 	}
+	// The tabs of the layers without a home are tabs of the shown space too (docs/spec/plugins.md#layers).
+	loose := slices.Clone(s.looseLayers)
+	for index, tab := range loose {
+		offered, added, err := s.withOffered(tab)
+		if err != nil {
+			return err
+		}
+		if added {
+			loose[index] = offered
+			s.looseLayers = loose
+			changed = true
+		}
+	}
 	if changed {
 		s.settle()
 	}
 	return nil
+}
+
+// withOffered returns tab with the overlays that it is offered and does not store yet added to its member overlays, in a new map of
+// members, and whether it added one. A tab of a plugin that the window did not load is offered none.
+func (s *Shell) withOffered(tab layout.Tab) (layout.Tab, bool, error) {
+	if s.loadedPlugin(tab.Plugin) == nil {
+		return tab, false, nil
+	}
+	names := storedOverlays(tab)
+	added := false
+	for _, overlay := range s.tabOverlays(tab) {
+		if !slices.Contains(names, overlay.Overlay) {
+			names = append(names, overlay.Overlay)
+			added = true
+		}
+	}
+	if !added {
+		return tab, false, nil
+	}
+	text, err := json.Marshal(names)
+	if err != nil {
+		return layout.Tab{}, false, err
+	}
+	rest := maps.Clone(tab.Rest)
+	if rest == nil {
+		rest = map[string]json.RawMessage{}
+	}
+	rest["overlays"] = text
+	tab.Rest = rest
+	return tab, true, nil
 }
 
 // activityChanged stores the overlays that a changed program state offers and draws the window again.
@@ -287,16 +336,20 @@ func (s *Shell) registerTabOverlays() {
 	})
 }
 
-// showTabOverlay shows or hides the overlay of value over its tab, named as core.layout.select names it: the tab stores its shown overlay
-// as its member overlay, and the active tab of the card and the focused card stay. An overlay that is not an overlay of the tab is refused
-// with the resolved id of the tab.
+// showTabOverlay shows or hides the overlay of value over its tab, named as core.layout.select names it, the tab of a layer without a home
+// included: the tab stores its shown overlay as its member overlay, and the active tab of the card and the focused card stay. An overlay
+// that is not an overlay of the tab is refused with the resolved id of the tab.
 func (s *Shell) showTabOverlay(value tabOverlayParam) (map[string]any, error) {
 	if value.Shown == nil {
 		return nil, fmt.Errorf("shown must be a boolean")
 	}
-	card, id, err := s.layoutTab(value.Tab)
-	if err != nil {
-		return nil, err
+	// The tab of a layer without a home is a tab of the shown space that no card holds (docs/spec/plugins.md#layers).
+	card, id := "", value.Tab
+	if s.looseIndex(value.Tab) < 0 {
+		var err error
+		if card, id, err = s.layoutTab(value.Tab); err != nil {
+			return nil, err
+		}
 	}
 	tab, err := s.tabOf(id)
 	if err != nil {
@@ -312,6 +365,16 @@ func (s *Shell) showTabOverlay(value tabOverlayParam) (map[string]any, error) {
 	stored := storedOverlay(tab)
 	if (*value.Shown && stored == value.Overlay) || (!*value.Shown && stored != value.Overlay) {
 		s.options.Invalidate()
+		return answer, nil
+	}
+	if card == "" {
+		loose := slices.Clone(s.looseLayers)
+		index := s.looseIndex(id)
+		if loose[index], err = withOverlay(loose[index], value.Overlay, *value.Shown); err != nil {
+			return nil, err
+		}
+		s.looseLayers = loose
+		s.settle()
 		return answer, nil
 	}
 	data, err := s.cardData(card)

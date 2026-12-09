@@ -566,8 +566,9 @@ func (s *Shell) pressSurface(surface string) {
 	if s.plane == nil {
 		return
 	}
-	// A press on a shown layer below another shown layer raises it first (docs/spec/native-surfaces.md#surface-host-container).
-	s.raiseLayer(surface)
+	// A press on a shown layer below another shown layer raises it first, also a press on the overlay that holds the seat of the layer
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	s.raiseLayer(s.tabOfSurface(surface))
 	var sectionCard string
 	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
 		sectionCard = held.section.Sidebar
@@ -691,12 +692,13 @@ func (s *Shell) surfaceLines() []surfaceLine {
 
 // seatLayer is the layer of the seat of a held surface, which orders its surface host among the hosts of the window
 // (docs/spec/native-surfaces.md#surface-host-container): 30 for a dialog, 20 for the tab of a layer, whose record carries the mark of the
-// layer, and 10 for the surface of a card, a sidebar, an overlay or a service.
+// layer, and for the overlay of such a tab, which takes the seat of the layer, and 10 for the surface of a card, a sidebar, another overlay
+// or a service.
 func (s *Shell) seatLayer(held *heldSurface) int {
 	if held.dialog != nil {
 		return 30
 	}
-	if held.tab.IsLayer() || s.layerOf(held.tab.ID) != nil {
+	if held.tab.IsLayer() || s.layerOf(s.tabOfSurface(held.tab.ID)) != nil {
 		return 20
 	}
 	return 10
@@ -722,7 +724,7 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 			tables[unit.ID] = index
 			table = append(table, marks)
 		}
-		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "raise": s.layerRaise(id), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
+		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "raise": s.layerRaise(s.tabOfSurface(id)), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
 			"composition": held.composition, "x": held.box.X, "y": held.box.Y, "w": held.box.W, "h": held.box.H,
 			"start": map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
 				"project": held.project, "declarations": index, "diagnostics": rawOrNull(unit.Diagnostics), "section": held.section,
