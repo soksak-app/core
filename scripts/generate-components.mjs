@@ -551,9 +551,9 @@ function pageFactory(component) {
 }
 
 /**
- * The factory of a component in the shape of the view component kit, named by targets.page.kit: doc and one object of its texts and
- * flags, in the order of the spec, a flag false by default. It draws what the factory of the page draws without the element name, which
- * the kit binds with the command (S1).
+ * The factory of a component in the shape of the view component kit, named by targets.page.kit: doc and one object of its texts, flags
+ * and choices, in the order of the spec, a flag false by default and a choice at its default. It draws what the factory of the page
+ * draws without the element name, which the kit binds with the command (S1).
  */
 function pageKitFactory(component) {
   return pageTextFactory(component, true);
@@ -636,7 +636,7 @@ function pageTextFactory(component, kit = false) {
     : component.role === "paragraph" ? "p" : (component.targets.page.tag ?? "span");
   // A text of no element name is exposed as no element.
   const exposed = element === undefined ? "" : `, exposed ${element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`}`;
-  const options = component.params.filter((param) => param.kind === "text" || param.kind === "flag");
+  const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind));
   const lines = kit ? [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}; the kit binds its element name and its command. */`,
     `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
@@ -1679,7 +1679,8 @@ function everyElementHas(name) {
 }
 
 /**
- * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts and the flags.
+ * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts, the flags,
+ * the tones and the choices.
  * A size or a length is no attribute, since the element takes the size of its box. A color parameter is refused until the binding names
  * how its attribute names a theme token.
  */
@@ -1690,7 +1691,7 @@ function pluginParams(component) {
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
   }
-  return component.params.filter((param) => ["element", "text", "flag", "tone"].includes(param.kind));
+  return component.params.filter((param) => ["element", "text", "flag", "tone", "choice"].includes(param.kind));
 }
 
 /** The property of a parameter on the element: its getter and setter over the attribute of the same name. */
@@ -1725,13 +1726,13 @@ function pluginDraw(component) {
   const kit = component.targets.page.kit;
   if (kit !== undefined) {
     // The kit factory draws no element name, so the element sets the one of its attribute (S1).
-    const options = component.params.filter((param) => param.kind === "text" || param.kind === "flag").map((param) => `${param.name}: this.${param.name}`);
+    const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
     const lines = [`    const el = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${options.join(", ")} });`];
     if (element !== undefined) lines.push(`    if (this.${element.name} !== null) el.dataset.expose = this.${element.name};`);
     lines.push(`    return ${pressed(component) ? "this.pressOn(el)" : "el"};`);
     return lines;
   }
-  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map((param) => `this.${param.name}`);
+  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag"), ...paramsOf(component, "choice")].map((param) => `this.${param.name}`);
   const call = `${factory}(doc, ${args.join(", ")})`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
 }
@@ -1764,6 +1765,7 @@ function pluginTypes(component) {
   const typeOf = (param) => {
     if (param.kind === "flag") return "boolean";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
+    if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
     return param.kind === "element" || param.optional ? "string | null" : "string";
   };
   const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
