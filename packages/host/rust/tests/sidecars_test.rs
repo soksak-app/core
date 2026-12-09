@@ -3166,3 +3166,16 @@ fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
     assert_eq!(platform.terminate_process_group(group), Ok(()), "terminate");
     member.wait().expect("reap the member");
 }
+
+/// The disconnect of a sidecar that no plugin declares is refused before any connection is read, as the Go host refuses it
+/// (docs/spec/endpoint.md).
+// contract: diagnostics.sidecar.disconnect.is-declared
+#[test]
+fn the_disconnect_of_an_undeclared_sidecar_is_refused() {
+    let directory = folder::Folder::new();
+    let sidecars = Sidecars::<SidecarRecorder>::new(&[], directory.path().to_path_buf()).unwrap();
+    assert_eq!(
+        sidecars.disconnect("absent").unwrap_err(),
+        "sidecar absent is not declared"
+    );
+}

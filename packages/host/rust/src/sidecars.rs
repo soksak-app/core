@@ -4053,9 +4053,6 @@ impl<O: Owner> Sidecars<O> {
         Ok(total)
     }
 
-    /// Returns the owned sessions that the persistent service `sidecar` holds for this application
-    /// (docs/spec/persistent-services.md#owned-sessions). The query starts the service when its endpoint exists; without an
-    /// endpoint there is no session, so the query returns none without starting a process.
     /// Closes the connection of the host to the persistent service of the sidecar as a lost connection ends it: the reader of the
     /// connection ends it and revives it as after any lost connection (docs/spec/persistent-services.md#service-transport).
     pub fn disconnect(&self, sidecar: &str) -> Result<(), String> {
@@ -4099,6 +4096,9 @@ impl<O: Owner> Sidecars<O> {
             .map_err(|error| format!("sidecar {sidecar}: disconnect: {error}"))
     }
 
+    /// Returns the owned sessions that the persistent service `sidecar` holds for this application
+    /// (docs/spec/persistent-services.md#owned-sessions). The query starts the service when its endpoint exists; without an
+    /// endpoint there is no session, so the query returns none without starting a process.
     pub fn service_sessions(&self, sidecar: &str) -> Result<Vec<OwnedSession>, String>
     where
         O: 'static,
