@@ -1,0 +1,201 @@
+{
+  "description": "The breakpoints of a row (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): below a container width bp-<role> of the scale a row stacks its items or changes its gap; the page asks its holder by a container query, mygo reads the box of the row of the previous frame and gpuikit measures it with a canvas into a keyed state. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "breakpoints",
+  "since": "F1987-6.88",
+  "cases": [
+    {
+      "name": "row.stack",
+      "part": {
+        "name": "sampleHead",
+        "family": "room",
+        "summary": "a sample head",
+        "element": "name",
+        "role": "group",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "gap": "u-4",
+          "breakpoints": [
+            {
+              "below": "bp-row-narrow",
+              "look": {
+                "gap": "u-2"
+              }
+            },
+            {
+              "below": "bp-row-stack",
+              "look": {
+                "direction": "column"
+              }
+            }
+          ]
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-head"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          ":has(> .sample-head){container-type:inline-size}",
+          "@container (width < 480px){.sample-head{gap:var(--u-2)}}",
+          "@container (width < 320px){.sample-head{flex-direction:column}}"
+        ],
+        "mygo": [
+          "width := row.LayoutBounds().W",
+          "if width > 0 && width < s.step(\"bp-row-stack\") {\n\t\trow.Column()\n\t}",
+          "row.Children(children)"
+        ],
+        "gpuikit": [
+          "window.use_keyed_state(",
+          "width < self.look.step(\"bp-row-stack\"),\n                |row| row.flex_col(),",
+          "gpui_kit::canvas(",
+          ".relative()"
+        ]
+      }
+    },
+    {
+      "name": "refuses.not-narrower",
+      "part": {
+        "name": "sampleHead",
+        "family": "room",
+        "summary": "a sample head",
+        "element": "name",
+        "role": "group",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "breakpoints": [
+            {
+              "below": "bp-row-stack",
+              "look": {
+                "gap": "u-2"
+              }
+            },
+            {
+              "below": "bp-row-narrow",
+              "look": {
+                "gap": "u-1"
+              }
+            }
+          ]
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-head"
+          }
+        }
+      },
+      "refusal": "the look breakpoint bp-row-narrow is not narrower than the one before it"
+    },
+    {
+      "name": "refuses.no-element",
+      "part": {
+        "name": "sampleHead",
+        "family": "room",
+        "summary": "a sample head",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "breakpoints": [
+            {
+              "below": "bp-row-stack",
+              "look": {
+                "gap": "u-2"
+              }
+            }
+          ]
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-head"
+          }
+        }
+      },
+      "refusal": "a row of breakpoints needs an element name"
+    },
+    {
+      "name": "refuses.width-step",
+      "part": {
+        "name": "sampleHead",
+        "family": "room",
+        "summary": "a sample head",
+        "element": "name",
+        "role": "group",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "breakpoints": [
+            {
+              "below": "w-menu",
+              "look": {
+                "gap": "u-2"
+              }
+            }
+          ]
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-head"
+          }
+        }
+      },
+      "refusal": "the look breakpoint w-menu is no step bp- of the scale"
+    }
+  ]
+}

@@ -54,12 +54,12 @@ test("mygo reads the box of the row in the previous frame and changes the row be
 test("gpuikit measures the row with a canvas into a state keyed by its element name and draws each breakpoint while it holds", () => {
   const rust = write("gpuikit", "rust")(one(row(STACK)));
   assert.match(rust, /fn render\(self, window: &mut Window, cx: &mut App\)/);
-  assert.match(rust, /let measured = window\.use_keyed_state\(ElementId::Name\(format!\("\{\}\.width", self\.name\)\.into\(\)\), cx, \|_, _\| gpui_kit::px\(0\.\)\);/);
+  assert.match(rust, /let measured = window\.use_keyed_state\(\n\s+ElementId::Name\(format!\("\{\}\.width", self\.name\)\.into\(\)\),\n\s+cx,\n\s+\|_, _\| gpui_kit::px\(0\.\),\n\s+\);/);
   assert.match(rust, /let width = \*measured\.read\(cx\);/);
-  assert.match(rust, /\.when\(width > gpui_kit::px\(0\.\) && width < self\.look\.step\("bp-row-narrow"\), \|row\| \{\n\s+row\.gap\(self\.look\.step\("u-2"\)\)\n\s+\}\)/);
-  assert.match(rust, /\.when\(width > gpui_kit::px\(0\.\) && width < self\.look\.step\("bp-row-stack"\), \|row\| row\.flex_col\(\)\)/);
-  assert.match(rust, /\.relative\(\)/);
-  assert.match(rust, /\.child\(gpui_kit::canvas\(\n/);
+  assert.match(rust, /\.when\(\n\s+width > gpui_kit::px\(0\.\) && width < self\.look\.step\("bp-row-narrow"\),\n\s+\|row\| row\.gap\(self\.look\.step\("u-2"\)\),\n\s+\)/);
+  assert.match(rust, /\.when\(\n\s+width > gpui_kit::px\(0\.\) && width < self\.look\.step\("bp-row-stack"\),\n\s+\|row\| row\.flex_col\(\),\n\s+\)/);
+  assert.match(rust, /\.relative\(\)\n\s+\.child\(\n\s+gpui_kit::canvas\(\n/);
   assert.match(rust, /measured\.update\(cx, \|width, cx\| \{\n\s+if \*width != bounds\.size\.width \{\n\s+\*width = bounds\.size\.width;\n\s+cx\.notify\(\);/);
-  assert.match(rust, /\.absolute\(\)\n\s+\.size_full\(\),\n\s+\)/);
+  assert.match(rust, /\.absolute\(\)\n\s+\.size_full\(\),\n\s+\)\n\s+\.children\(self\.children\);/);
+  assert.doesNotMatch(rust, /let d = declarations\(\);/, "no call reads the declarations");
 });

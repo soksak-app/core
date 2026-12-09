@@ -27,6 +27,8 @@ import { scaleOf } from "../packages/workbench/scale.js";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 /** The names of the steps of a scale (docs/spec/host-parity.md#the-scale); the names do not depend on the text size or the radius. */
+// The container widths bp- of the scale of the declaration, which follow neither the text size nor the radius, as the page writes them.
+const BREAKPOINT_WIDTHS = scaleOf({ size: 13, radius: 10 });
 const stepNames = (scale) => new Set(scale === undefined ? [] : Object.keys(scaleOf({ size: 13, radius: 10 }, scale)));
 /** The steps of the scale of the workbench, which the writers tell from the chrome metrics. */
 const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).scale);
@@ -187,7 +189,9 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "alignSelf", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS]);
+  ...ROW_STRUCTURE_KEYS, "breakpoints"]);
+// The fields of the look of a breakpoint of a row: below its container width, the row stacks its items or changes its gap (F1987-6.88).
+const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -811,6 +815,28 @@ export function readSpec(spec, declaration) {
         color("the look borderTop", value.borderTop.color);
       }
       if (value.text !== undefined) look("the look text", value.text);
+      // Each breakpoint of a row names a container width bp- of the scale, narrower than the one before it, so a narrower one draws over
+      // a wider one in every host. The row fills its holder, and mygo and gpuikit keep its measured width under its element name; the
+      // tracks of columns take no breakpoint.
+      if (value.breakpoints !== undefined) {
+        if (kind !== "row") refuse(name, "the look breakpoints needs a row part");
+        if (component.element === null) refuse(name, "a row of breakpoints needs an element name, which keys its measured width");
+        if (value.columns !== undefined) refuse(name, "a row of columns has no breakpoints");
+        if (!Array.isArray(value.breakpoints) || value.breakpoints.length === 0) refuse(name, "the look breakpoints holds no breakpoint");
+        let wider = Infinity;
+        for (const breakpoint of value.breakpoints) {
+          onlyKeys(name, "the look breakpoint", breakpoint, ["below", "look"]);
+          const where = `the look breakpoint ${breakpoint.below}`;
+          if (typeof breakpoint.below !== "string" || !breakpoint.below.startsWith("bp-") || !steps.has(breakpoint.below)) refuse(name, `${where} is no step bp- of the scale`);
+          const width = alphas[breakpoint.below];
+          if (!(width < wider)) refuse(name, `${where} is not narrower than the one before it`);
+          wider = width;
+          onlyKeys(name, where, breakpoint.look ?? {}, BREAKPOINT_LOOK_KEYS);
+          if (Object.keys(breakpoint.look ?? {}).length === 0) refuse(name, `${where} draws nothing`);
+          if (breakpoint.look.direction !== undefined && breakpoint.look.direction !== "column") refuse(name, `${where} direction ${breakpoint.look.direction} is not column`);
+          if (breakpoint.look.gap !== undefined) metric(name, "gap", breakpoint.look.gap, where);
+        }
+      }
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
@@ -2195,7 +2221,13 @@ function pageRules(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // The row fills its holder, so the holder is the container whose width each breakpoint asks; a container query takes no custom
+    // property, and a width of the scale does not follow the text size, so it is the width of the declaration (F1987-6.88).
+    const breakpoints = look.breakpoints === undefined ? [] : [`:has(> ${selector}){container-type:inline-size}`,
+      ...look.breakpoints.map((breakpoint) => `@container (width < ${BREAKPOINT_WIDTHS[breakpoint.below]}px){${selector}{${[
+        ...(breakpoint.look.direction === "column" ? ["flex-direction:column"] : []),
+        ...(breakpoint.look.gap === undefined ? [] : [`gap:${pageLength(breakpoint.look.gap)}`])].join(";")}}}`)];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...breakpoints].join("\n");
   }
   return pageTextRules(component);
 }
@@ -2837,14 +2869,22 @@ function goRow(component) {
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0) chain = `row := ${chain}`;
+  const breakpoints = look.breakpoints ?? [];
+  if (focused || framed.length > 0 || breakpoints.length > 0) chain = `row := ${chain}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
       ...(state.look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, state.look.border)})`])];
     chain += `\n\tif ${flagOf(component, state.state).name} {\n\t\trow${calls.join("")}\n\t}`;
   }
-  chain += framed.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
+  // Below each breakpoint the row stacks its items or changes its gap before it adds them; the width is the box of the row in the
+  // previous frame, which is empty in the first frame, so a row draws wide until it has a width (F1987-6.88).
+  if (breakpoints.length > 0) chain += "\n\twidth := row.LayoutBounds().W";
+  for (const breakpoint of breakpoints) {
+    const calls = [...(breakpoint.look.direction === "column" ? [".Column()"] : []), ...(breakpoint.look.gap === undefined ? [] : [`.Gap(${length(breakpoint.look.gap)})`])];
+    chain += `\n\tif width > 0 && width < s.step(${JSON.stringify(breakpoint.below)}) {\n\t\trow${calls.join("")}\n\t}`;
+  }
+  chain += framed.length > 0 || breakpoints.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
   return [
@@ -4450,6 +4490,20 @@ function rustRow(component) {
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
+  // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width into a state of the
+  // window keyed by its element name, which renders the view again when the width changes; the first frame has no width, so a row draws
+  // wide until it has one (F1987-6.88).
+  const breakpoints = look.breakpoints ?? [];
+  for (const breakpoint of breakpoints) {
+    const over = [...(breakpoint.look.direction === "column" ? [".flex_col()"] : []), ...(breakpoint.look.gap === undefined ? [] : [`.gap(${rowLength(breakpoint.look.gap)})`])];
+    // The formatter breaks the arguments of when onto their own lines, as the condition and the closure never fit on one.
+    calls.push(".when(", `    width > gpui_kit::px(0.) && width < self.look.step(${JSON.stringify(breakpoint.below)}),`, `    |row| row${over.join("")},`, ")");
+  }
+  if (breakpoints.length > 0) {
+    calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            measured.update(cx, |width, cx| {",
+      "                if *width != bounds.size.width {", "                    *width = bounds.size.width;", "                    cx.notify();", "                }",
+      "            });", "        },", "        |_, _, _, _| {},", "    )", "    .absolute()", "    .size_full(),", ")");
+  }
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
@@ -4494,13 +4548,15 @@ function rustRow(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    focused || breakpoints.length > 0 ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    ...(breakpoints.length > 0 ? ["        let measured = window.use_keyed_state(", `            ElementId::Name(format!("{}.width", self.${element}).into()),`, "            cx,",
+      "            |_, _| gpui_kit::px(0.),", "        );", "        let width = *measured.read(cx);"] : []),
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
     ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-    ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
-    ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
+    ...(calls.some((call) => /\bd\./.test(call)) ? ["        let d = declarations();"] : []),
+    ...(calls.some((call) => /\bp\./.test(call)) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
