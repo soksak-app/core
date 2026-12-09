@@ -119,7 +119,7 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select", "list"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -267,7 +267,7 @@ const BEHAVIORS = Object.freeze(["press"]);
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
 // A combobox is the box of a select (F1987-6.19).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox"]);
+  "combobox", "list"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title"]);
@@ -469,6 +469,11 @@ export function readSpec(spec, declaration) {
         if (component.look?.height !== undefined) refuse(name, "a text area takes its height from its rows, not from the look height");
       }
       if (placeholder !== undefined && params.get(placeholder)?.kind !== "text") refuse(name, `its field placeholder ${placeholder} is no text parameter`);
+    } else if (kind === "list") {
+      // A windowed list of count rows, which may stick to its end (F1987-6.93).
+      onlyKeys(name, "the part", component.parts, ["kind", "count", "stick"]);
+      if (params.get(component.parts.count)?.kind !== "number") refuse(name, `its list counts ${component.parts.count}, which is no number parameter`);
+      if (component.parts.stick !== undefined && component.parts.stick !== "end") refuse(name, `the list stick ${component.parts.stick} is not end`);
     } else if (kind === "range") {
       // A range shows a number value between the number bounds min and max, at the number step when it names one, and has a text label.
       onlyKeys(name, "the part", component.parts, ["kind", "value", "min", "max", "step", "label"]);
@@ -580,9 +585,12 @@ export function readSpec(spec, declaration) {
     if (kind === "field" && component.role !== "textbox") refuse(name, "a field part needs the role textbox");
     if (component.role === "textbox" && kind !== "field") refuse(name, "the role textbox needs a field part");
     if (kind === "range" && component.role !== "slider") refuse(name, "a range part needs the role slider");
+    if (kind === "list" && component.role !== "list") refuse(name, "a list part needs the role list");
+    if (component.role === "list" && kind !== "list") refuse(name, "the role list needs a list part");
     if (component.role === "slider" && kind !== "range") refuse(name, "the role slider needs a range part");
     // A number is read by a range.
     for (const param of paramsOf(component, "number")) {
+      if (kind === "list" && component.parts.count === param.name) continue;
       if (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name)) refuse(name, `the number parameter ${param.name} is read by no range`);
     }
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
@@ -882,6 +890,10 @@ export function readSpec(spec, declaration) {
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
+    } else if (kind === "list") {
+      // A list draws no look of its own: its rows draw theirs.
+      onlyKeys(name, "the look", component.look, []);
+      if (component.states.length > 0) refuse(name, "a list has no state");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -1317,6 +1329,9 @@ function lookOf(component, target) {
 /** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
 const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit"]);
 function unwritten(component, host) {
+  if (component.parts.kind === "list" && host === "plugin") {
+    throw new Error(`${SPEC}: component ${component.name}: the plugin writer of a list is not written yet (F1987-6.93)`);
+  }
   if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
     throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
   }
@@ -1333,6 +1348,7 @@ function pageFactory(component) {
   if (component.parts.kind === "progress") return pageProgressFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
+  if (component.parts.kind === "list") return pageListFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -2373,6 +2389,7 @@ function pageRules(component) {
   if (component.parts.kind === "progress") return pageProgressRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
+  if (component.parts.kind === "list") return pageListRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -3092,6 +3109,7 @@ function goMethod(component) {
   if (component.parts.kind === "progress") return goProgress(component);
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
+  if (component.parts.kind === "list") return goList(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -4756,6 +4774,7 @@ function rustComponent(component) {
   if (component.parts.kind === "progress") return rustProgress(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
+  if (component.parts.kind === "list") return rustList(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
@@ -5802,4 +5821,224 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // The plugin kit copies the page files of the controls, so it follows the blocks just written.
   const { viewUiFiles } = await import("./generate-view-ui.mjs");
   for (const [path, text] of Object.entries(await viewUiFiles(ROOT))) writeFileSync(join(ROOT, path), text);
+}
+
+/**
+ * The factory of a windowed list on the page (F1987-6.93): a scroller of the element name that draws, between two spacers of the height
+ * of the rows it leaves out, the rows in view and one view above and below them, each the element that row builds for its index, kept by
+ * key(index). It measures each row it draws and estimates a row not yet measured at the average of those measured, and draws again on its
+ * scroll, on its resize and on el.update(count, changed), which takes a new count and rebuilds the rows of the keys changed. It tells want
+ * the window from, to each time it changes; a list of stick end starts at its end and stays there while the person has not scrolled away.
+ */
+function pageListFactory(component) {
+  const cls = component.targets.page.class;
+  const { count, stick } = component.parts;
+  const end = stick === "end";
+  return [
+    `/** Creates ${component.summary} in the document doc: a list of ${count} rows that draws those in view and one view around them. */`,
+    `export function ${component.name}Element(doc, { ${component.element}, ${count} = 0, row, key = (index) => index, want = () => {} } = {}) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(cls)};`,
+    '  el.setAttribute("role", "list");',
+    `  el.dataset.expose = ${component.element};`,
+    '  const before = doc.createElement("div");',
+    '  const rows = doc.createElement("div");',
+    `  rows.className = ${JSON.stringify(`${cls}-rows`)};`,
+    '  const after = doc.createElement("div");',
+    "  el.append(before, rows, after);",
+    "  const heights = new Map();",
+    "  const drawn = new Map();",
+    "  let shown = [-1, -1];",
+    `  let end = ${end};`,
+    "  const size = (index) => {",
+    "    const known = heights.get(key(index));",
+    "    if (known !== undefined) return known;",
+    "    let sum = 0;",
+    "    for (const height of heights.values()) sum += height;",
+    "    return heights.size === 0 ? 0 : sum / heights.size;",
+    "  };",
+    "  const draw = () => {",
+    "    const view = el.clientHeight;",
+    "    const top = el.scrollTop;",
+    "    // The rows from one view above the view to one view below it; a row of no height yet counts as one of the view.",
+    "    let from = 0;",
+    "    let y = 0;",
+    `    while (from < ${count} && y + size(from) < top - view) y += size(from++);`,
+    "    let to = from;",
+    "    let bottom = y;",
+    `    while (to < ${count} && (bottom < top + 2 * view || to === from)) bottom += size(to++) || view;`,
+    "    let rest = 0;",
+    `    for (let index = to; index < ${count}; index += 1) rest += size(index);`,
+    "    before.style.height = `${y}px`;",
+    "    after.style.height = `${rest}px`;",
+    "    const wanted = [];",
+    "    for (let index = from; index < to; index += 1) {",
+    "      const id = key(index);",
+    "      let node = drawn.get(id);",
+    "      if (node === undefined) {",
+    "        node = row(index);",
+    "        drawn.set(id, node);",
+    "      }",
+    "      wanted.push(node);",
+    "    }",
+    "    const keep = new Set(wanted);",
+    "    for (const [id, node] of drawn) {",
+    "      if (!keep.has(node)) {",
+    "        node.remove();",
+    "        drawn.delete(id);",
+    "      }",
+    "    }",
+    "    wanted.forEach((node, at) => {",
+    "      if (rows.children[at] !== node) rows.insertBefore(node, rows.children[at] ?? null);",
+    "    });",
+    "    wanted.forEach((node, at) => {",
+    "      const index = from + at;",
+    "      heights.set(key(index), node.offsetHeight);",
+    "    });",
+    "    if (end) el.scrollTop = el.scrollHeight;",
+    "    if (shown[0] !== from || shown[1] !== to) {",
+    "      shown = [from, to];",
+    "      want(from, to);",
+    "    }",
+    "  };",
+    ...(end ? ["  // The list follows its end while the person has not scrolled away from it.",
+      '  el.addEventListener("wheel", () => {', "    end = false;", "  });"] : []),
+    '  el.addEventListener("scroll", draw);',
+    ...(end ? ['  el.addEventListener("scroll", () => {', "    end = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;", "  });"] : []),
+    "  if (typeof ResizeObserver === \"function\") new ResizeObserver(draw).observe(el);",
+    `  /** Gives the list the count next and rebuilds the rows of the keys changed. */`,
+    "  el.update = (next, changed = []) => {",
+    `    ${count} = next;`,
+    "    for (const id of changed) {",
+    "      drawn.get(id)?.remove();",
+    "      drawn.delete(id);",
+    "      heights.delete(id);",
+    "    }",
+    "    draw();",
+    "  };",
+    "  draw();",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a windowed list on the page: a column that scrolls and gives its rows a column of their own (F1987-6.93). */
+function pageListRules(component) {
+  const cls = component.targets.page.class;
+  return [`.${cls}{display:flex;flex-direction:column;min-height:0;overflow-y:auto}`, `.${cls}-rows{display:flex;flex-direction:column}`,
+    `.${cls}>div{flex:none}`].join("\n");
+}
+
+/**
+ * The draw method of a windowed list in mygo (F1987-6.93): a List of the ListState of the caller, which builds the rows in view and
+ * measures them, as the element of its name with the role list; it tells want the window from one view above the rows in view to one
+ * view below them when it changes, and a list of stick end follows its end.
+ */
+function goList(component) {
+  const { count, stick } = component.parts;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}, a list of ${count} rows that builds those in view, each the row of its index, as the element ${component.element}; state keeps its place${stick === "end" ? " and follows its end" : ""}, and want hears the rows from one view above those in view to one view below them when they change.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${component.element} string, state *ui.ListState, ${count} int, row func(index int), want func(from, to int)) ui.Element {`,
+    ...(stick === "end" ? ["\tstate.FollowEnd = true"] : []),
+    `\tlist := s.binder.Bound(ui.List(c, state, ${count}, row), ${component.element}).Role(ui.RoleList).Grow(1).MinHeight(0)`,
+    "\tfirst, last := state.Visible()",
+    "\tspan := last - first + 1",
+    `\tfrom, to := max(0, first-span), min(${count}, last+1+span)`,
+    '\twindow := ui.Local(list, "window", func() [2]int { return [2]int{-1, -1} })',
+    `\tif ${count} > 0 && *window != [2]int{from, to} {`,
+    "\t\t*window = [2]int{from, to}",
+    "\t\twant(from, to)",
+    "\t}",
+    "\treturn list",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a windowed list in gpuikit (F1987-6.93): the list element of gpui of the ListState of the caller, which state(count)
+ * makes, rendering each row by row, recorded as the element of its name with the role list. It splices the rows that came at the end and
+ * resets the list to a smaller count, and tells want the window from one view above the rows in view to one view below them as it
+ * scrolls; a list of stick end lies at the bottom and follows its tail.
+ */
+function rustList(component) {
+  const type = rustType(component.name);
+  const { count, stick } = component.parts;
+  const name = component.element;
+  const end = stick === "end";
+  return [
+    ...rustDoc("", `${type} is ${component.summary}, a list of ${count} rows that renders those in view, recorded as the element of its name with the role list.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    `    ${name}: SharedString,`,
+    "    state: gpui_kit::ListState,",
+    "    count: usize,",
+    "    row: Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>,",
+    "    want: Option<Rc<dyn Fn(usize, usize, &mut Window, &mut App)>>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    `        ${name}: impl Into<SharedString>,`,
+    "        state: &gpui_kit::ListState,",
+    "        count: usize,",
+    "        row: impl Fn(usize, &mut Window, &mut App) -> AnyElement + 'static,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    `            ${name}: ${name}.into(),`,
+    "            state: state.clone(),",
+    "            count,",
+    "            row: Rc::new(row),",
+    "            want: None,",
+    "        }",
+    "    }",
+    "",
+    ...rustDoc("    ", `state returns the state of a list of count rows${end ? ", which lies at the bottom and follows its tail" : ""}.`),
+    "    pub fn state(count: usize) -> gpui_kit::ListState {",
+    // rustfmt breaks the statement after its = as the call is wider than a line.
+    ...(end ? ["        let state =", "            gpui_kit::ListState::new(count, gpui_kit::ListAlignment::Bottom, gpui_kit::px(0.));",
+      "        state.set_follow_mode(gpui_kit::FollowMode::Tail);", "        state"]
+      : ["        gpui_kit::ListState::new(count, gpui_kit::ListAlignment::Top, gpui_kit::px(0.))"]),
+    "    }",
+    "",
+    ...rustDoc("    ", "on_want runs want with the rows from one view above those in view to one view below them as the list scrolls."),
+    "    pub fn on_want(mut self, want: impl Fn(usize, usize, &mut Window, &mut App) + 'static) -> Self {",
+    "        self.want = Some(Rc::new(want));",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let old = self.state.item_count();",
+    "        if self.count > old {",
+    "            self.state.splice(old..old, self.count - old);",
+    "        } else if self.count < old {",
+    "            self.state.reset(self.count);",
+    "        }",
+    "        if let Some(want) = self.want.clone() {",
+    "            self.state",
+    "                .set_scroll_handler(move |event: &gpui_kit::ListScrollEvent, window, cx| {",
+    "                    let range = event.visible_range.clone();",
+    "                    let span = range.len();",
+    "                    want(",
+    "                        range.start.saturating_sub(span),",
+    "                        (range.end + span).min(event.count),",
+    "                        window,",
+    "                        cx,",
+    "                    );",
+    "                });",
+    "        }",
+    "        let row = self.row.clone();",
+    "        let list = gpui_kit::list(self.state.clone(), move |index, window, cx| {",
+    "            row(index, window, cx)",
+    "        })",
+    "        .flex_grow()",
+    "        .min_h_0();",
+    `        Bound::new(self.binder, self.${name}, list).role("list")`,
+    "    }",
+    "}",
+  ].join("\n");
 }
