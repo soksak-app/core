@@ -38,6 +38,7 @@
     "url-open.js",
     "dialog-seat.js",
     "services.js",
+    "spec-host.js",
     "spec-kinds.js",
     "spec-surface.js",
     "page-identity.js",

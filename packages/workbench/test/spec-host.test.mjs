@@ -8,7 +8,7 @@ import { JSDOM } from "jsdom";
 import { createSpecHost } from "../spec-host.js";
 
 const SPEC = {
-  kind: "Column",
+  kind: "statusBar",
   children: [
     { kind: "statusText", expose: "probe.title", props: { text: "/title" } },
     { kind: "chromeAct", expose: "probe.go", props: { label: "Go", icon: "settings" }, press: { command: "probe.go", params: { at: "/count" } } },
