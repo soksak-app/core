@@ -15,7 +15,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Look, mix, transparent},
+    components::{FrameLook, Icon, Look, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
