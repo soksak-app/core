@@ -172,12 +172,13 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, and title, the tooltip of the element. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
 const INTOS = Object.freeze(["href", "title"]);
-// The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
+// The look of a row: its height on the page, its side padding and gap (chrome metrics), the center or end alignment of its items, a clip of
+// what its items draw outside it, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "clip", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -246,9 +247,10 @@ const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
-// A combobox is the box of a select (F1987-6.19).
+// A combobox is the box of a select (F1987-6.19). A listbox is a row of an element whose items are options that one selection marks, as the
+// project list of the home, and a text parameter is its accessible name (F1987-6.61).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox"]);
+  "combobox", "listbox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title"]);
@@ -464,8 +466,14 @@ export function readSpec(spec, declaration) {
       if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
       if (component.role !== "combobox") refuse(name, "a select needs the role combobox");
     } else if (kind === "row") {
-      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      // A row of the role listbox names its accessible name, a text parameter that is always given, in label (F1987-6.61).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "label"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      const { label } = component.parts;
+      if ((component.role === "listbox") !== (label !== undefined)) refuse(name, "a row of the role listbox needs a label, and a label of a row the role listbox");
+      if (label !== undefined && (params.get(label)?.kind !== "text" || params.get(label).optional || params.get(label).into !== undefined)) {
+        refuse(name, `its label ${label} is no text parameter that is always given`);
+      }
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
       // dots of the same name; a dot of no element has none of them (F1987-6.8).
@@ -544,7 +552,9 @@ export function readSpec(spec, declaration) {
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
       refuse(name, `a ${kind} without an element has no role`);
     }
-    if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
+    if (kind === "row" && !bare && component.role !== "group" && component.role !== "listbox") refuse(name, "a row of an element needs the role group or listbox");
+    if (component.role === "listbox" && kind !== "row") refuse(name, "the role listbox needs a row part");
+    if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
     }
@@ -764,7 +774,11 @@ export function readSpec(spec, declaration) {
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height !== undefined) textHeight(value.height);
-      if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
+      // A row lays its items at the center or at the end of its cross axis: a column of align end keeps each line at its end, as the
+      // meta of a project row (F1987-6.61).
+      if (value.align !== undefined && value.align !== "center" && value.align !== "end") refuse(name, `the look align ${value.align} is not center or end`);
+      // A row of clip cuts what its items draw outside its box, as a list of a radius cuts the backgrounds of its rows (F1987-6.61).
+      if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
@@ -1518,10 +1532,14 @@ function pageKitFactory(component) {
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
+  // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
+  const listbox = component.role === "listbox";
+  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`)];
   return [
-    `/** Sets the class of root to ${component.summary} and returns root. */`,
-    `export function ${component.name}Element(root${flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag.name} = false`).join(", ")} } = {}`}) {`,
+    `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
+    `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
@@ -2108,7 +2126,9 @@ function pageRules(component) {
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
+    if (look.align === "end") out.push("align-items:flex-end");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
+    if (look.clip === true) out.push("overflow:hidden");
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
@@ -2742,6 +2762,7 @@ function goRow(component) {
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
+    else if (param.kind === "text") params.push([param.name, "string"]);
   }
   // The flags of a row follow its children.
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
@@ -2758,7 +2779,9 @@ function goRow(component) {
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
+  if (look.align === "end") chain += ".AlignItems(ui.End)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
+  if (look.clip === true) chain += ".Clip()";
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
@@ -2767,7 +2790,8 @@ function goRow(component) {
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
-  if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  // mygo names the list box RoleList, the one list role of its element tree, and its label is the text of the part label (F1987-6.61).
+  if (!bare) chain += component.role === "listbox" ? `.Role(ui.RoleList).Label(${component.parts.label})` : `.Role(ui.RoleGroup).Label(${component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -4315,21 +4339,24 @@ function rustRow(component) {
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
+  // The label of a listbox is its accessible name, which the element records (F1987-6.61).
+  const label = component.parts.label === undefined ? [] : [rustSnake(component.parts.label)];
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...label.map((name) => `${name}: SharedString`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
-    "children: Vec::new()"];
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...label.map((name) => `${name}: impl Into<SharedString>`),
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...label.map((name) => `${name}: ${name}.into()`), ...(hasSize ? ["size"] : []),
+    ...lengths, ...flags, rustLookValue(look), "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
+  if (look.align === "end") calls.push(".items_end()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
@@ -4347,7 +4374,9 @@ function rustRow(component) {
     calls.push(`.border_color(${rustColor(component, look.border.color, "p")})`);
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
-  if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  // A radius is a step of the scale or a chrome metric, as the radius of the home list (F1987-6.61).
+  if (look.radius !== undefined) calls.push(`.rounded(${rowLength(look.radius)})`);
+  if (look.clip === true) calls.push(".overflow_hidden()");
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
@@ -4416,7 +4445,7 @@ function rustRow(component) {
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
-        ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
+        ...rustAccessibleLines(component, "row", `self.${label[0] ?? element}.clone()`, calls.map((call) => `            ${call}`)),
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",

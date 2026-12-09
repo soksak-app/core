@@ -252,6 +252,7 @@ pub fn accessible(
         "link" => Role::Link,
         "radio" => Role::RadioButton,
         "radiogroup" => Role::RadioGroup,
+        "listbox" => Role::ListBox,
         "group" => Role::Group,
         "img" => Role::Image,
         "heading" => Role::Heading,
