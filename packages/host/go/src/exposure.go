@@ -654,6 +654,9 @@ type SurfaceRegistration struct {
 	Surface string `json:"surface"`
 	Kind    string `json:"kind"`
 	Name    string `json:"name"`
+	// Served is the spec surface of the plugin of a service on which the service registers a status; the registration stays with the
+	// service (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+	Served string `json:"served,omitempty"`
 }
 
 // surfaceOf returns the id of the surface that the native web view viewID shows. It is empty when the view is not a surface.
@@ -740,10 +743,22 @@ func (h *Host) ExposureRegister(ctx context.Context, reqJSON json.RawMessage) er
 	return s.exposureRegister(uint64(s.window.ID()), req)
 }
 
+// CheckServedRegistration verifies the served surface of a registration: only a service registers a status on a served surface
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func CheckServedRegistration(surface, kind, served string) error {
+	if served != "" && (kind != "status" || !strings.HasPrefix(surface, "service/")) {
+		return fmt.Errorf("only a service registers a status on a served surface")
+	}
+	return nil
+}
+
 // recordRegistration validates the entry, records it with the window and announces it to the main page.
 func (s *Surfaces) recordRegistration(req SurfaceRegistration) error {
 	if req.Kind != "status" && req.Kind != "command" && req.Kind != "element" {
 		return fmt.Errorf("unknown exposure kind %q", req.Kind)
+	}
+	if err := CheckServedRegistration(req.Surface, req.Kind, req.Served); err != nil {
+		return err
 	}
 	// The only core names that a surface registers are core.surface.* (docs/spec/exposure.md).
 	core := strings.HasPrefix(req.Name, "core.") && !strings.HasPrefix(req.Name, "core.surface.")

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // The requests for the names that surfaces register (docs/spec/exposure.md#relay). The registry of the page holds the declarations
@@ -47,7 +48,13 @@ type SurfaceRegistered struct {
 	Kind    string `json:"kind"`
 	Name    string `json:"name"`
 	Closed  bool   `json:"closed"`
+	// Served is the spec surface on which the service Surface registered the status, which the registry holds on that spec surface
+	// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+	Served string `json:"served,omitempty"`
 }
+
+// servedEntry is a status that a service registered on a spec surface: the service and the declaration key.
+type servedEntry struct{ service, key string }
 
 // SurfaceChange is a value that a surface sent for a watched status.
 type SurfaceChange struct {
@@ -95,11 +102,13 @@ type surfaceTable struct {
 	watches   map[string]*surfaceWatch
 	observers []*surfaceObserver
 	forwards  uint64
+	// served holds, for each spec surface, the statuses that a service registered on it.
+	served map[string][]servedEntry
 }
 
 func newSurfaceTable() surfaceTable {
 	return surfaceTable{declared: map[string]bool{}, exposes: map[string][]json.RawMessage{},
-		owners: map[string][]string{}, watches: map[string]*surfaceWatch{}}
+		owners: map[string][]string{}, watches: map[string]*surfaceWatch{}, served: map[string][]servedEntry{}}
 }
 
 // exposeKinds gives the entry kind of each key of the declaration file.
@@ -245,7 +254,31 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 				delete(table.watches, key)
 			}
 		}
+		// The statuses that a service registered on spec surfaces end with the service.
+		for spec, entries := range table.served {
+			for _, entry := range entries {
+				if entry.service != event.Surface && spec != event.Surface {
+					continue
+				}
+				table.owners[entry.key] = slices.DeleteFunc(table.owners[entry.key], func(surface string) bool { return surface == spec })
+				for key, watched := range table.watches {
+					if watched.surface == spec && declarationKey("status", watched.name) == entry.key {
+						delete(table.watches, key)
+					}
+				}
+			}
+			if kept := slices.DeleteFunc(entries, func(entry servedEntry) bool {
+				return entry.service == event.Surface || spec == event.Surface
+			}); len(kept) > 0 {
+				table.served[spec] = kept
+			} else {
+				delete(table.served, spec)
+			}
+		}
 		return nil
+	}
+	if event.Served != "" && (event.Kind != "status" || table.links.Kind(event.Surface) != "service") {
+		return fmt.Errorf("only a service registers a status on a served surface")
 	}
 	if !r.isDeclared(event.Kind, event.Name) || !registeredBySurface(event.Kind, event.Name) {
 		return fmt.Errorf("surface %s registered undeclared %s %s", event.Surface, event.Kind, event.Name)
@@ -258,8 +291,19 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 		return fmt.Errorf("surface %s of plugin %s cannot register %s", event.Surface, plugin, event.Name)
 	}
 	key := declarationKey(event.Kind, event.Name)
-	owners := slices.DeleteFunc(table.owners[key], func(surface string) bool { return surface == event.Surface })
-	table.owners[key] = append(owners, event.Surface)
+	owner := event.Surface
+	if event.Served != "" {
+		if table.links.Plugin(event.Served) != plugin {
+			return fmt.Errorf("view call registered status %s surface %s is not a spec surface of %s", event.Name, event.Served, plugin)
+		}
+		owner = event.Served
+		entry := servedEntry{service: event.Surface, key: key}
+		if !slices.Contains(table.served[owner], entry) {
+			table.served[owner] = append(table.served[owner], entry)
+		}
+	}
+	owners := slices.DeleteFunc(table.owners[key], func(surface string) bool { return surface == owner })
+	table.owners[key] = append(owners, owner)
 	return nil
 }
 
@@ -429,6 +473,10 @@ func (r *Registry) forward(origin uint64, surface, method string, params json.Ra
 	r.mu.Lock()
 	r.surfaces.forwards++
 	request := map[string]any{"id": r.surfaces.forwards, "surface": surface, "method": method, "params": params}
+	// A status of a spec surface is answered by the service that registered it there, which reads the spec surface from served.
+	if service := r.servingService(surface, method, params); service != "" {
+		request["surface"], request["served"] = service, surface
+	}
 	r.mu.Unlock()
 	if origin != 0 {
 		request["origin"] = origin
@@ -460,6 +508,26 @@ func (r *Registry) forward(origin uint64, surface, method string, params json.Ra
 		}
 		answer(reply.Result, nil)
 	})
+}
+
+// servingService returns the service that registered on the spec surface the status of a status request, and an empty string for
+// any other request. The caller holds the lock.
+func (r *Registry) servingService(surface, method string, params json.RawMessage) string {
+	if !strings.HasPrefix(method, "status.") {
+		return ""
+	}
+	var named struct {
+		Name string `json:"name"`
+	}
+	if json.Unmarshal(params, &named) != nil { // silent: a request without a name has no served status and goes to the surface.
+		return ""
+	}
+	for _, entry := range r.surfaces.served[surface] {
+		if entry.key == declarationKey("status", named.Name) {
+			return entry.service
+		}
+	}
+	return ""
 }
 
 // placedRect moves the rectangle of an element of a view from its document into the window. The zoom of a view page is 1.

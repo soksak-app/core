@@ -373,6 +373,38 @@ pub fn native(call: &Call) -> Result<Native, String> {
     }
 }
 
+/// changed_surface returns the surface whose watches take the value of the view call `changed` of call: the spec surface that a
+/// service names with `surface`, which is_spec holds as a spec surface of its plugin, and the surface of the call otherwise; a named
+/// surface of any other view or of another surface is refused
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn changed_surface(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    is_spec: impl Fn(&str) -> bool,
+) -> Result<String, String> {
+    let payload = &call.params["payload"];
+    let Some(named) = payload.get("surface") else {
+        return Ok(call.surface.clone());
+    };
+    match named.as_str() {
+        Some(surface)
+            if kind_of_surface == SurfaceKind::Service
+                && !surface.is_empty()
+                && is_spec(surface) =>
+        {
+            Ok(surface.to_string())
+        }
+        _ => Err(format!(
+            "view call changed status {} surface {} is not a spec surface of {}",
+            payload["name"].as_str().unwrap_or_default(),
+            named
+                .as_str()
+                .map_or_else(|| named.to_string(), str::to_string),
+            call.plugin
+        )),
+    }
+}
+
 /// changed returns the argument of the host call `exposureChanged` that passes value, a value of the status name that the view of
 /// surface sent, to the watches of the host: the value is sent as its text with the surface.
 pub fn changed(surface: &str, name: &str, value: &Value) -> Value {

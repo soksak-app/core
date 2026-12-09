@@ -723,16 +723,19 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       exposure: {
         // A status or element registration of the view: the registry validates the declaration and applies it, then the host
         // records it, so a reloaded main page receives it again (docs/spec/exposure.md#relay).
-        // A status of a spec surface that the service registers is registered on that surface; the host records it with the view
-        // of the service, which has the view (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        // A status of a spec surface that the service registers is registered on that surface with served; the host records it
+        // with the service, which has the view, and announces it with served, so a reloaded main page registers it on the spec
+        // surface again (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
         registered: async ({ kind, name, surface: specSurface }) => {
-          registry.registered({ surface: specSurface ?? surface.surfaceId, kind, name });
-          await scoped.native.call("exposureRegister", { kind, name });
+          const served = specSurface === undefined ? {} : { served: specSurface };
+          registry.registered({ surface: surface.surfaceId, kind, name, ...served });
+          await scoped.native.call("exposureRegister", { kind, name, ...served });
           return null;
         },
-        // A value of a watched status of the view goes to the watches of this surface (docs/spec/exposure.md#relay).
-        changed: ({ name, value, version }) => {
-          registry.changed({ surface: surface.surfaceId, name, value, version });
+        // A value of a watched status of the view goes to the watches of this surface, and a value of a service for a spec surface
+        // of its plugin to the watches of that surface (docs/spec/exposure.md#relay).
+        changed: ({ name, value, version, surface: specSurface }) => {
+          registry.changed({ surface: specSurface ?? surface.surfaceId, name, value, version });
           return null;
         },
       },

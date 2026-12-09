@@ -292,6 +292,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
           || !Number.isSafeInteger(payload.version) || payload.version < 1) {
           throw new TypeError(`view call ${fields.name} requires a non-empty name, a value and a positive integer version`);
         }
+        // A service sends the value of a status of a spec surface of its plugin with that surface
+        // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        if (Object.hasOwn(payload, "surface") && !(isServiceSurface(surface) && typeof payload.surface === "string" && payload.surface !== ""
+          && typeof specTab === "function" && specTab(payload.surface))) {
+          throw new Error(`view call ${fields.name} status ${payload.name} surface ${payload.surface} is not a spec surface of ${plugin}`);
+        }
         return runtime.exposure.changed(payload);
       }
       if (REGION_HOST_CALLS.has(fields.name)) {

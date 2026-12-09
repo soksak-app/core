@@ -458,6 +458,10 @@ pub struct Model {
     /// registrations holds the entries that the views of the window registered and the host took, in the order of their registration
     /// ([relay](../../../docs/spec/exposure.md#relay)).
     pub registrations: Vec<Registration>,
+    /// served holds the statuses that a service registered on a spec surface of its plugin, as (spec surface, service, name): the
+    /// requests of such a status go to the service, and the end of the service ends them
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub served: Vec<(String, String, String)>,
     /// pressed is the place that the pointer pressed last, which is the text size scope, or None until a press
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub pressed: Option<text_size::Pressed>,
@@ -691,6 +695,7 @@ impl Model {
             data_stored: Vec::new(),
             data_held: Vec::new(),
             registrations: Vec::new(),
+            served: Vec::new(),
             pressed: None,
             picker: None,
             surface_pick: None,
@@ -4781,9 +4786,13 @@ impl Shell {
                 value,
                 version,
             } => {
-                let taken = self
-                    .status_watches
-                    .take(&call.surface, &name, &value, version);
+                // A service sends the value of a status of a spec surface of its plugin with that surface.
+                let watched = view_calls::changed_surface(
+                    call,
+                    self.model.surface_kind(&call.surface),
+                    |surface| self.model.is_spec_surface(&call.plugin, surface),
+                )?;
+                let taken = self.status_watches.take(&watched, &name, &value, version);
                 if taken.views {
                     self.follow_statuses(cx);
                 }
@@ -4793,7 +4802,7 @@ impl Shell {
                 }
                 (
                     "exposureChanged",
-                    view_calls::changed(&call.surface, &name, &value),
+                    view_calls::changed(&watched, &name, &value),
                 )
             }
         };
@@ -4824,8 +4833,30 @@ impl Shell {
         surface: &str,
         cx: &mut Context<Self>,
     ) {
-        let argument =
-            view_exposure::forward(surface, request.id, &request.method, &request.params);
+        // A status of a spec surface is answered by the service that registered it there
+        // ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+        let service = request
+            .method
+            .starts_with("status.")
+            .then(|| request.params["name"].as_str())
+            .flatten()
+            .and_then(|name| {
+                self.model
+                    .served
+                    .iter()
+                    .find(|(spec, _, served)| spec == surface && served == name)
+            })
+            .map(|(_, service, _)| service.clone());
+        let argument = match &service {
+            Some(service) => view_exposure::forward_served(
+                service,
+                surface,
+                request.id,
+                &request.method,
+                &request.params,
+            ),
+            None => view_exposure::forward(surface, request.id, &request.method, &request.params),
+        };
         let calls = self.calls.clone();
         let surface = surface.to_string();
         cx.spawn(async move |shell, cx| {
@@ -4952,17 +4983,22 @@ impl Shell {
         // A service registers a status that its plugin keeps per spec surface on that surface; the host records it with the view of
         // the service, which has the view ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
         let host_surface = registration.surface.clone();
-        if let Some(spec) = view_calls::status_surface(call, kind_of_surface, |surface| {
+        let served = view_calls::status_surface(call, kind_of_surface, |surface| {
             self.model.is_spec_surface(&call.plugin, surface)
-        })? {
-            registration.surface = spec;
+        })?;
+        if let Some(spec) = &served {
+            registration.surface = spec.clone();
         }
         if self.model.registrations.contains(&registration) {
             self.send_view_reply(call, &Ok(Value::Null), cx);
             return Ok(());
         }
-        let request =
+        let mut request =
             json!({"surface": host_surface, "kind": registration.kind, "name": registration.name});
+        let served = served.map(|spec| {
+            request["served"] = json!(spec);
+            (spec, host_surface, registration.name.clone())
+        });
         let call = call.clone();
         self.call_in_order(
             view_calls::ORDER,
@@ -4972,6 +5008,11 @@ impl Shell {
                 let answer = taken.map(|_| {
                     if !model.registrations.contains(&registration) {
                         model.registrations.push(registration);
+                    }
+                    if let Some(served) = served
+                        && !model.served.contains(&served)
+                    {
+                        model.served.push(served);
                     }
                     Value::Null
                 });
@@ -5132,6 +5173,20 @@ impl Shell {
         self.model
             .registrations
             .retain(|entry| entry.surface != surface || entry.generation > generation);
+        // The statuses that the ended service registered on spec surfaces end with it.
+        let ended: Vec<(String, String, String)> = self
+            .model
+            .served
+            .iter()
+            .filter(|(spec, service, _)| service == surface || spec == surface)
+            .cloned()
+            .collect();
+        self.model.registrations.retain(|entry| {
+            !ended.iter().any(|(spec, _, name)| {
+                entry.surface == *spec && entry.kind == "status" && entry.name == *name
+            })
+        });
+        self.model.served.retain(|served| !ended.contains(served));
         // The ended page disposed its surface, which ends its protection keep:busy.
         self.model.forget_busy(|busy| busy != surface);
         self.data_watches
@@ -5289,6 +5344,9 @@ impl Shell {
         self.model
             .registrations
             .retain(|entry| placed.contains(entry.surface.as_str()));
+        self.model.served.retain(|(spec, service, _)| {
+            placed.contains(spec.as_str()) && placed.contains(service.as_str())
+        });
         self.data_watches
             .retain(|(surface, _, _)| placed.contains(surface.as_str()));
         self.request_watches

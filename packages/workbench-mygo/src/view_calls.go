@@ -1499,23 +1499,39 @@ func (s *Shell) runNativeCall(call viewCallEvent, view *viewState, unit *install
 		}
 		// A service registers a status that its plugin keeps per spec surface on that surface; the host records it with the view of the
 		// service, which has the view (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
-		registeredOn := call.Surface
+		// The host records it with the service and announces it with served, so the registry holds it on the spec surface.
+		served := ""
 		if spec, named := payload["surface"]; named && kind == "status" && s.isService(call.Surface) {
 			surface, _ := spec.(string) // silent: a surface that is no text is refused below as no spec surface.
 			if !s.isSpecSurface(call.Plugin, surface) {
 				return fmt.Errorf("view call %s status %s surface %v is not a spec surface of %s", fields.Name, name, spec, call.Plugin)
 			}
-			registeredOn = surface
+			served = surface
 		}
 		// The registry applies the registration, then the host records it, as the page does.
-		if err := s.registry.Registered(SurfaceRegistered{Surface: registeredOn, Kind: kind, Name: name}); err != nil {
+		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: kind, Name: name, Served: served}); err != nil {
 			return err
 		}
-		s.surfaceCall(call, "exposureRegister", map[string]any{"kind": kind, "name": name}, func(_ any, err error) { answer(nil, err) })
+		request := map[string]any{"kind": kind, "name": name}
+		if served != "" {
+			request["served"] = served
+		}
+		s.surfaceCall(call, "exposureRegister", request, func(_ any, err error) { answer(nil, err) })
 	case "changed":
 		change, err := changeOf(call.Surface, fields.Payload)
 		if err != nil {
 			return err
+		}
+		// A service sends the value of a status of a spec surface of its plugin with that surface
+		// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+		var named struct {
+			Surface *string `json:"surface"`
+		}
+		if json.Unmarshal(fields.Payload, &named) == nil && named.Surface != nil { // silent: changeOf refused a payload that is no object.
+			if !s.isService(call.Surface) || !s.isSpecSurface(call.Plugin, *named.Surface) {
+				return fmt.Errorf("view call changed status %s surface %s is not a spec surface of %s", change.Name, *named.Surface, call.Plugin)
+			}
+			change.Surface = *named.Surface
 		}
 		s.registry.Deliver(change)
 		answer(nil, nil)
