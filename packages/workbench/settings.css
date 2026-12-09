@@ -489,18 +489,15 @@
 
 /* The list of the sets and the editor under the edited row (settings-36 page 3, .sets and .set-edit): the label column of the editor
    is the design's 72 units wide, and the sections stack beside the label of the sections field. */
-.sets {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u-4);
-  width: var(--fill);
-}
+/* generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.sets{display:flex;flex-direction:column;gap:var(--u-4);width:var(--fill)}
+/* generated:end settingsSetList */
 
 /* The line of the button New set is a block, in which the button keeps its own width at the start, as the design's div around it
    (docs/spec/settings.md#sidebar-sets). */
-.sets__new {
-  display: block;
-}
+/* generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.sets__new{display:flex;align-items:center}
+/* generated:end settingsSetNew */
 .set-edit {
   display: grid;
   grid-template-columns: var(--set-label-w) minmax(0, 1fr);

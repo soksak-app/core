@@ -819,14 +819,14 @@ export function setConfirm({ set, uses }) {
  * gives the registered sections that the set does not contain.
  */
 export function setList({ sets, editingId = null, confirmingId = null, usedBy, remainingOf, scope = "common", emptyLine = null }) {
-  const list = element("div", "sets");
+  const list = settingsSetListElement(document.createElement("div"));
   if (sets.length === 0 && emptyLine !== null) list.append(caption(emptyLine));
   for (const set of sets) {
     list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, confirming: set.id === confirmingId, scope }));
     if (set.id === editingId) list.append(setEditor({ set, remaining: remainingOf(set), scope }));
   }
   // The button stands in a block line, so it keeps its own width at the start of the line, as the design's div around it.
-  const line = element("div", "sets__new");
+  const line = settingsSetNewElement(document.createElement("div"));
   line.append(setNewButton({ scope }));
   list.append(line);
   return list;
@@ -863,6 +863,22 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
   return el;
 }
 // generated:end settingsSectionNote
+
+// generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of the button New set under the set cards, which keeps the button at its own width at the start of the line and returns root. */
+export function settingsSetNewElement(root) {
+  root.className = "sets__new";
+  return root;
+}
+// generated:end settingsSetNew
+
+// generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New set, u-4 apart in one column that fills the width of the page and returns root. */
+export function settingsSetListElement(root) {
+  root.className = "sets";
+  return root;
+}
+// generated:end settingsSetList
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide and returns root. */

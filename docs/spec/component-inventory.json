@@ -9227,7 +9227,7 @@
       "name": "settingsSetList",
       "family": "settings",
       "summary": "the sidebar sets page list: one card per set, the editor under the edited one, and the New set button line",
-      "spec": null,
+      "spec": "settingsSetList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9241,36 +9241,55 @@
           "symbol": ".sets"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".sets__new"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "setList"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "setNewButton"
-        },
-        {
-          "file": "packages/workbench/settings-sets.js",
-          "symbol": "setsList"
+          "symbol": "settingsSetListElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_sets_page.go",
-          "symbol": "setListRows"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBareRows"
+          "symbol": "settingsSetList"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "set_list"
+          "symbol": "SettingsSetList"
+        }
+      ]
+    },
+    {
+      "name": "settingsSetNew",
+      "family": "settings",
+      "summary": "the line of the button New set under the set cards, which keeps the button at its own width",
+      "spec": "settingsSetNew",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 285,
+          "selector": ".sets"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".sets__new"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsSetNewElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSetNew"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSetNew"
         }
       ]
     },

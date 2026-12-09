@@ -655,6 +655,26 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetNew draws the line of the button New set under the set cards, which keeps the button at its own width at the start of the
+// line: a row of no element name, and items draws its items.
+func (s *Shell) settingsSetNew(c *ui.Context, items func()) {
+	ui.Row(c).AlignItems(ui.Center).Children(items)
+}
+
+// generated:end settingsSetNew
+
+// generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetList draws the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New
+// set, u-4 apart in one column that fills the width of the page: a row of no element name, and items draws its items.
+func (s *Shell) settingsSetList(c *ui.Context, items func()) {
+	ui.Column(c).FillWidth().Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end settingsSetList
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPluginActions draws the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
@@ -1053,15 +1073,25 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 // set stand on the page, and each run of other rows, the editor of the edited set, stands in one card with the padding of a row
 // (docs/spec/settings.md#sidebar-sets).
 func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner settingsPane) {
-	ui.Column(c).FillWidth().Gap(pane.rowGap).Children(func() {
+	// The rows stand in the column settingsSetList of the spec, and the button New set in its line settingsSetNew.
+	s.settingsSetList(c, func() {
 		for index := 0; index < len(rows); {
+			if rows[index].setNew {
+				s.settingsSetNew(c, func() {
+					for _, control := range rows[index].controls {
+						s.drawControl(c, control, pane)
+					}
+				})
+				index++
+				continue
+			}
 			if rows[index].card || rows[index].list {
 				s.drawSettingsRow(c, rows[index], inner)
 				index++
 				continue
 			}
 			end := index
-			for end < len(rows) && !rows[end].card && !rows[end].list {
+			for end < len(rows) && !rows[end].card && !rows[end].list && !rows[end].setNew {
 				end++
 			}
 			run := rows[index:end]

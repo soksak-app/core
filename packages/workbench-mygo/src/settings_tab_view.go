@@ -221,6 +221,9 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
+	// (docs/spec/settings.md#sidebar-sets).
+	setNew bool
 	// wide says that the row is the row of a wide component, its label over its control across the row (.c-row.wide), and sides
 	// holds the rows of the side list of a wide Order (docs/spec/settings.md#rows).
 	wide  bool

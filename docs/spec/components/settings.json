@@ -307,6 +307,62 @@
           "class": "set-plugin-row__actions"
         }
       }
+    },
+    {
+      "name": "settingsSetList",
+      "family": "settings",
+      "summary": "the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New set, u-4 apart in one column that fills the width of the page",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sets"
+        }
+      }
+    },
+    {
+      "name": "settingsSetNew",
+      "family": "settings",
+      "summary": "the line of the button New set under the set cards, which keeps the button at its own width at the start of the line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sets__new"
+        }
+      }
     }
   ]
 }
