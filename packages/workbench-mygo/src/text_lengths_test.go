@@ -170,8 +170,8 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 	case "skill.description", "registry.description":
 		// sok checks the description of its agent skill and the descriptions of a registry index.
 		return nil
-	case "tab.state.label":
-		// The host checks the label of a tab state entry that it stores.
+	case "tab.state.label", "notification.title", "notification.body":
+		// The host checks the label of a tab state entry that it stores and the title and the body of a system notification.
 		return nil
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)

@@ -1,12 +1,17 @@
-//! The length in characters of the URL that the host opens, of the URL of a deep link, of the folder value of a grant and of the
-//! label of a tab state entry counts Unicode scalar values ([opening links](../../../../docs/spec/plugins.md#opening-links),
-//! [deep links](../../../../docs/spec/native-host.md), [requests](../../../../docs/spec/sidecars.md#requests)): the limits
-//! `url.link`, `url.deep-link`, `settings.value.folder` and `tab.state.label` of `docs/spec/cases/text-lengths.json` on the checks of the host
-//! library. The grant checks only the longest folder value; an empty value is a folder that is not set.
+//! The length in characters of the URL that the host opens, of the URL of a deep link, of the folder value of a grant, of the
+//! label of a tab state entry and of the title and the body of a system notification counts Unicode scalar values
+//! ([opening links](../../../../docs/spec/plugins.md#opening-links), [deep links](../../../../docs/spec/native-host.md),
+//! [requests](../../../../docs/spec/sidecars.md#requests), [tab reports](../../../../docs/spec/plugins.md#tab-reports)): the
+//! limits `url.link`, `url.deep-link`, `settings.value.folder`, `tab.state.label`, `notification.title` and
+//! `notification.body` of `docs/spec/cases/text-lengths.json` on the checks of the host library. The grant checks only the
+//! longest folder value; an empty value is a folder that is not set.
 
 use serde_json::{Value, json};
 use soksak_host::{
-    deep_link::parse_deep_link, link::validate_link, sidecar_grant::check_grant_value_length,
+    deep_link::parse_deep_link,
+    link::validate_link,
+    notifications::{NotificationRequest, validate_notification},
+    sidecar_grant::check_grant_value_length,
     workspace::check_tab_state_entry,
 };
 
@@ -24,7 +29,7 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
     let cases: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("read text-lengths.json"))
             .expect("text-lengths.json is JSON");
-    let checks: [(&str, Check); 4] = [
+    let checks: [(&str, Check); 6] = [
         ("url.link", |text| validate_link(text).is_ok()),
         ("url.deep-link", |text| parse_deep_link(text).is_ok()),
         ("settings.value.folder", |text| {
@@ -34,6 +39,8 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
             let entry = json!({"kept": true, "label": text});
             check_tab_state_entry("tab-1", entry.as_object().expect("an object")).is_ok()
         }),
+        ("notification.title", |text| notification(text, "b")),
+        ("notification.body", |text| notification("t", text)),
     ];
     // default: the case names its character.
     let wide = cases["character"].as_str().unwrap_or_default();
@@ -71,4 +78,14 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
         checks.len(),
         "text-lengths.json holds {held} of the text limits of the host"
     );
+}
+
+/// notification returns whether the host accepts the post of a system notification of a surface with title and body.
+fn notification(title: &str, body: &str) -> bool {
+    let request = NotificationRequest {
+        surface: "surface-1".to_string(),
+        title: title.to_string(),
+        body: body.to_string(),
+    };
+    validate_notification(&request, false).is_ok()
 }

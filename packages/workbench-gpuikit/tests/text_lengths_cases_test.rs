@@ -84,14 +84,16 @@ fn accepted(name: &str, text: &str) -> bool {
 /// The limits that the workbench does not check: the host library holds the URL that the host opens and the URL of a deep
 /// link, the manifest reader of the SDK checks the head title of a core page with its core option, and sok checks the
 /// description of its agent skill and the descriptions of a registry index, and the host checks the label of a tab state
-/// entry that it stores.
-const OTHER_LIMITS: [&str; 6] = [
+/// entry that it stores and the title and the body of a system notification.
+const OTHER_LIMITS: [&str; 8] = [
     "url.link",
     "url.deep-link",
     "settings.page.title",
     "skill.description",
     "registry.description",
     "tab.state.label",
+    "notification.title",
+    "notification.body",
 ];
 
 /// status_read returns whether the reader of a status run accepts the printed status, from a run that exited 0 with its whole
