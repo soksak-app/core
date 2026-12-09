@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"runtime"
@@ -530,5 +531,109 @@ func TestAnEventOfAGoneWindowEndsItsOcclusionObservation(t *testing.T) {
 	occlusionChanged(eventObjectHide, window)
 	if ended != 1 || occlusions[window] != nil || len(states) != 0 {
 		t.Fatalf("%d ends, observation %v, states %v after an event of the gone window", ended, occlusions[window], states)
+	}
+}
+
+// windowHitOf answers the hit of window at (x, y) in points as the facts of WindowHit.
+func windowHitOf(t *testing.T, window uintptr, x, y float64) (got struct {
+	View       uint64 `json:"view"`
+	Main       bool   `json:"main"`
+	Identifier string `json:"identifier"`
+	Hit        *struct {
+		Class string `json:"class"`
+		Frame struct {
+			X      float64 `json:"x"`
+			Y      float64 `json:"y"`
+			Width  float64 `json:"width"`
+			Height float64 `json:"height"`
+		} `json:"frame"`
+	} `json:"hit"`
+}) {
+	t.Helper()
+	text, err := (implementation{}).WindowHit(platform.Window(window), x, y)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(text), &got); err != nil {
+		t.Fatalf("the hit %s: %v", text, err)
+	}
+	return got
+}
+
+// shownChild creates a shown STATIC child window of parent with the text name at the frame x, y, width, height in pixels.
+func shownChild(t *testing.T, parent uintptr, name string, x, y, width, height int32) uintptr {
+	t.Helper()
+	child := testChild(t, parent, wsChild|wsVisibleStyle, x, y, width, height)
+	text, _ := sys.UTF16PtrFromString(name)
+	procSetWindowTextW.Call(child, uintptr(unsafe.Pointer(text)))
+	return child
+}
+
+var procSetWindowTextW = user32.NewProc("SetWindowTextW")
+
+// shownNativeView shows the native view of window over its client area, as the framework does, and returns it.
+func shownNativeView(t *testing.T, window uintptr) uintptr {
+	t.Helper()
+	view := handleOf(implementation{}.NativeView(platform.Window(window)))
+	if view == 0 {
+		t.Fatal("the window has no native view")
+	}
+	var client rect
+	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
+	if placed, _, err := procSetWindowPos.Call(view, 0, 0, 0, uintptr(client.right), uintptr(client.bottom),
+		swpNoZOrder|swpNoActivate|swpShowWindow); placed == 0 {
+		t.Fatalf("the native view was not placed: %v", err)
+	}
+	return view
+}
+
+// contract: platform.windows.hit.deepest-shown-window
+func TestTheHitOfAPointIsTheDeepestShownWindowThatHoldsIt(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	view := shownNativeView(t, window)
+	dpi, _, _ := procGetDpiForWindow.Call(window)
+	scale := float64(dpi) / 96
+	point := func(pixels int32) float64 { return float64(pixels) / scale }
+	inner := shownChild(t, view, "surface", 40, 30, 120, 60)
+	shownChild(t, inner, "leaf", 10, 10, 20, 20)
+	leaf := windowHitOf(t, window, point(55), point(45))
+	if leaf.Identifier != "leaf" || leaf.Hit == nil || leaf.Hit.Class != "Static" {
+		t.Fatalf("the hit %+v is not the leaf", leaf)
+	}
+	if math.Abs(leaf.Hit.Frame.X-point(50)) > 1e-6 || math.Abs(leaf.Hit.Frame.Width-point(20)) > 1e-6 {
+		t.Fatalf("the frame of the leaf is %+v", leaf.Hit.Frame)
+	}
+	if leaf.Main || leaf.View != 0 {
+		t.Fatalf("a point in a child window is on the workbench or in a view: %+v", leaf)
+	}
+	if outside := windowHitOf(t, window, point(300), point(200)); outside.Identifier != "soksak test window" || !outside.Main {
+		t.Fatalf("a point outside every child window hits %+v, want the window itself on the workbench", outside)
+	}
+	if _, err := (implementation{}).WindowHit(0, 1, 1); err == nil {
+		t.Fatal("a handle that names no window was tested")
+	}
+	if _, err := (implementation{}).WindowHit(platform.Window(window), math.NaN(), 1); err == nil {
+		t.Fatal("a point that is not finite was tested")
+	}
+}
+
+// contract: platform.windows.hit.chain-names-the-document
+func TestTheHitOfAPointInADocumentRegionNamesTheRegion(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	procShowWindow.Call(window, swShowNoActivate)
+	shownNativeView(t, window)
+	host := testSurface(t, platform.Window(window))
+	if err := placeSurface(windowPointer(host), 0, 0, 200, 100); err != nil {
+		t.Fatal(err)
+	}
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	document, _ := testRegion(t, host, "hit")
+	if err := placeDocument(document, 0, 0, 0, 0, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := windowHitOf(t, window, 50, 50); got.View != uint64(pointerWindow(document)) || got.Main {
+		t.Fatalf("the hit %+v does not name the region %#x", got, pointerWindow(document))
 	}
 }
