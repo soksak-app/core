@@ -1022,6 +1022,51 @@
           "class": "tab__x"
         }
       }
+    },
+    {
+      "name": "tabRenameField",
+      "family": "card",
+      "summary": "the rename field that replaces a space or project tab or a group name while it is renamed",
+      "element": "name",
+      "role": "textbox",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "rename",
+        "value": "value"
+      },
+      "look": {
+        "height": "bar-tab-root-h",
+        "width": "bar-tab-root-w",
+        "padX": "bar-tab-root-pad",
+        "border": "focus",
+        "radius": "r-2",
+        "background": "bg",
+        "color": "fg",
+        "text": "text-control",
+        "selection": "focus",
+        "selectionMix": "rename-selection-mix",
+        "grow": {
+          "start": "tab-pad-x",
+          "text": "text-small"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "bar-tab__root",
+          "grow": "group__rename"
+        }
+      }
     }
   ]
 }

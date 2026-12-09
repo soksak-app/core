@@ -101,7 +101,7 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
         // default: a space without a text title shows the empty title.
         let title = space["title"].as_str().unwrap_or_default().to_string();
         if crate::chrome::renamed(draw, "space", &id) {
-            row = row.part(crate::chrome::rename_field(draw));
+            row = row.part(crate::chrome::rename_field(draw, false));
             continue;
         }
         let mut tab = BarTab::new(
@@ -1596,11 +1596,7 @@ fn group(
     .on_hold(draw.header_hold());
     // The field of a group name has the text size of the name, and its text starts where the text of the name started.
     let head = match crate::chrome::renamed(draw, "group", id) {
-        true => head.renaming(
-            crate::chrome::rename_field(draw)
-                .text(draw.look.text("text-small-at-base"))
-                .grow(d.length("tab-pad-x") - p.bw - draw.frame.length("bar-tab-root-pad")),
-        ),
+        true => head.renaming(crate::chrome::rename_field(draw, true)),
         false => head,
     };
     // The owner offers its choices after the name; stored choices that the Segmented cannot show draw none.

@@ -2306,7 +2306,7 @@ function build(kept) {
       drawLayerSeats();
       const fullscreen = view.fullscreenCard;
       drawGroupCards(plane, tree, drawnRects(fullscreen), { head: HEADER, fullscreen, focused: focusedId,
-        renaming: groupRename.state(), renameField: () => groupRename.field() });
+        renaming: groupRename.state(), renameField: (options) => groupRename.field(options) });
       drawActivities();
       markFocus();
       // A placeholder error that this draw does not show again is withdrawn: its surface left, or its plugin state was read again (F217).

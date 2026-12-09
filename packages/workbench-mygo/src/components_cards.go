@@ -224,6 +224,31 @@ func (s *Shell) cardSurfaceMark(c *ui.Context, icon string, turning bool) ui.Ele
 }
 
 // generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// tabRenameField draws the rename field that replaces a space or project tab or a group name while it is renamed: the text input of value
+// bound to the element name name, width wide or growing into the room of the name it replaces with grow, with the text size size, its
+// border in focus and its selection in focus mixed into bg; Escape runs cancel.
+func (s *Shell) tabRenameField(c *ui.Context, name string, value *string, width, size float32, grow bool, cancel func()) ui.Element {
+	field := s.binder.Bound(ui.TextInputBase(c, value), name).Label(*value).AutoFocus().Height(s.frameLength(s.metrics.barTabRootH)).PaddingX(s.frameLength(s.metrics.barTabRootPad)).
+		Border(s.palette.BorderWidth, s.palette.Focus).Radius(s.step("r-2")).Background(s.palette.Bg).TextColor(s.palette.Fg).
+		FontSize(size).LineHeight(s.metrics.lineHeight).SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).
+		HandleInput(func(event ui.InputEvent) bool {
+			if event.Kind != ui.InputKeyDown || event.Key != ui.KeyEscape {
+				return false
+			}
+			cancel()
+			return true
+		})
+	if grow {
+		field.Grow(1).Shrink(1).MarginStart(s.metrics.tabPadX - s.palette.BorderWidth - s.frameLength(s.metrics.barTabRootPad))
+	} else {
+		field.Shrink(0).Width(width)
+	}
+	return field
+}
+
+// generated:end tabRenameField
 
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).

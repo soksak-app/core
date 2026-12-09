@@ -2084,3 +2084,23 @@ test("a row of the look hidden keeps its hidden attribute over its display on th
   assert.match(writerOf("page", 1)(state), /^\.sample-state\[hidden\]\{display:none\}$/m);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, hidden: false } }] }, DECLARATION), /the look hidden of a row is not true/);
 });
+
+test("a rename commits on Enter and on the loss of the focus and cancels on Escape in its hosts", () => {
+  const spec = { name: "sampleRename", family: "card", summary: "a rename", element: "name", role: "textbox",
+    params: [{ name: "name", kind: "element" }, { name: "value", kind: "text" }], parts: { kind: "rename", value: "value" },
+    look: { height: "bar-tab-root-h", width: "bar-tab-root-w", padX: "bar-tab-root-pad", border: "focus", radius: "r-2", background: "bg", color: "fg",
+      text: "text-control", selection: "focus", selectionMix: "rename-selection-mix", grow: { start: "tab-pad-x", text: "text-small" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-rename", grow: "sample-rename--grow" } } };
+  const [rename] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(rename);
+  assert.match(factory, /if \(event\.key === "Enter"\) commit\(\);/);
+  assert.match(factory, /else if \(event\.key === "Escape"\) cancel\(\);/);
+  assert.match(factory, /el\.addEventListener\("focusout", \(\) => commit\(\)\);/);
+  const page = writerOf("page", 1)(rename);
+  assert.match(page, /\.sample-rename::selection\{background:color-mix\(in srgb,var\(--focus\) var\(--rename-selection-mix\),var\(--bg\)\)/);
+  assert.match(page, /\.sample-rename--grow\{flex:1 1 0px;min-width:0;width:auto;font-size:var\(--text-small\);margin-left:calc\(var\(--tab-pad-x\) - var\(--bw\) - var\(--bar-tab-root-pad\)\)\}/);
+  assert.match(writerOf("mygo")(rename), /event\.Key != ui\.KeyEscape[\s\S]*cancel\(\)/);
+  const rust = rustTokens(writerOf("gpuikit")(rename));
+  assert.match(rust, /InputEvent::PressEnter\{\.\.\}\|InputEvent::Blur=>/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a rename is r-2/);
+});

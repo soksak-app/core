@@ -22,7 +22,6 @@ use crate::{
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
-    components_rename::RenameField,
     components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -910,6 +909,195 @@ impl RenderOnce for CardSurfaceMark {
 }
 
 // generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// TabRenameField is the rename field that replaces a space or project tab or a group name while it is renamed: the field over an input state, the element of its name with the role textbox, whose value handler sets the text
+/// and runs the change handler. It takes the focus with its whole text selected when it appears, runs its change handler with each typed
+/// text, commits on Enter and on the loss of the focus, and cancels on Escape.
+#[derive(IntoElement)]
+pub struct TabRenameField {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    width: Pixels,
+    text: Pixels,
+    grow: bool,
+    look: FrameLook,
+    change: Option<crate::binder::Text>,
+    commit: Option<Press>,
+    cancel: Option<Press>,
+}
+
+/// TabRenameFieldEvents is the subscription of a TabRenameField to its input, with the handlers of the last frame that drew it.
+struct TabRenameFieldEvents {
+    handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>>,
+    _subscription: gpui_kit::Subscription,
+}
+
+impl TabRenameField {
+    /// new returns the field of the element name name over the input state state, width wide with the text size text, or growing into
+    /// the room of the name that it replaces while grow is set.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        (width, text): (Pixels, Pixels),
+        grow: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            width,
+            text,
+            grow,
+            look,
+            change: None,
+            commit: None,
+            cancel: None,
+        }
+    }
+
+    /// on_change sets the handler that each typed text runs.
+    pub fn on_change(mut self, change: crate::binder::Text) -> Self {
+        self.change = Some(change);
+        self
+    }
+
+    /// on_commit sets the handler that Enter and the loss of the focus run.
+    pub fn on_commit(mut self, commit: Press) -> Self {
+        self.commit = Some(commit);
+        self
+    }
+
+    /// on_cancel sets the handler that Escape runs.
+    pub fn on_cancel(mut self, cancel: Press) -> Self {
+        self.cancel = Some(cancel);
+        self
+    }
+}
+
+impl RenderOnce for TabRenameField {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        use gpui_kit::{
+            Focusable,
+            base::input::{Input, InputEditorStyle, InputEvent},
+        };
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/rename", self.name).into());
+        let state = self.state.clone();
+        let fresh = window.use_keyed_state(id.clone(), cx, |_, _| true);
+        let events = window.use_keyed_state(
+            ElementId::Name(format!("{}/rename/events", self.name).into()),
+            cx,
+            move |window, cx| {
+                let handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>> =
+                    Rc::default();
+                // The input also reports a change for a key that leaves the text as it was, such as Enter, so the field runs the
+                // change handler only for a text that differs from the last one.
+                let last = std::cell::RefCell::new(state.read(cx).value());
+                let subscription = cx.subscribe_in(&state, window, {
+                    let handlers = handlers.clone();
+                    move |_, state, event: &InputEvent, window, cx| {
+                        let (change, commit) = handlers.borrow().clone();
+                        match event {
+                            InputEvent::Change => {
+                                let text = state.read(cx).value();
+                                if *last.borrow() != text {
+                                    last.replace(text.clone());
+                                    if let Some(change) = change {
+                                        change(text, window, cx);
+                                    }
+                                }
+                            }
+                            InputEvent::PressEnter { .. } | InputEvent::Blur => {
+                                if let Some(commit) = commit {
+                                    commit(window, cx);
+                                }
+                            }
+                            InputEvent::Focus => {}
+                        }
+                    }
+                });
+                TabRenameFieldEvents {
+                    handlers,
+                    _subscription: subscription,
+                }
+            },
+        );
+        *events.read(cx).handlers.borrow_mut() = (self.change.clone(), self.commit.clone());
+        let look = self.look;
+        let selection = crate::components::mix(
+            self.look.palette.focus,
+            declarations().share("rename-selection-mix"),
+            self.look.palette.bg,
+        );
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(InputEditorStyle {
+                foreground: self.look.palette.fg.into(),
+                muted_foreground: p.muted.into(),
+                caret: self.look.palette.fg.into(),
+                selection: selection.into(),
+                ..InputEditorStyle::default()
+            })
+        });
+        // The field takes the focus with its whole text selected when it appears.
+        if *fresh.read(cx) {
+            fresh.update(cx, |fresh, _| *fresh = false);
+            self.state.update(cx, |state, cx| {
+                state.focus(window, cx);
+                state.select_all(window, cx);
+            });
+        }
+        let cancel = self.cancel.clone();
+        let start = declarations().length("tab-pad-x") - p.bw - look.length("bar-tab-root-pad");
+        let field = div()
+            .flex()
+            .items_center()
+            .when(self.grow, |field| {
+                field.flex_grow(1.).flex_shrink(1.).min_w(px(0.)).ml(start)
+            })
+            .when(!self.grow, |field| field.flex_none().w(self.width))
+            .h(look.length("bar-tab-root-h"))
+            .px(look.length("bar-tab-root-pad"))
+            .border(p.bw)
+            .border_color(self.look.palette.focus)
+            .rounded(look.radius_small())
+            .bg(self.look.palette.bg)
+            .text_color(self.look.palette.fg)
+            .text_size(self.text)
+            .line_height(look.line(self.text))
+            .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape"
+                    && let Some(cancel) = cancel.as_ref()
+                {
+                    cx.stop_propagation();
+                    cancel(window, cx);
+                }
+            })
+            .child(Input::new(&self.state));
+        let focus = self.state.focus_handle(cx);
+        let (state, change) = (self.state.clone(), self.change.clone());
+        crate::components_binder::Bound::new(self.binder, self.name, field)
+            .role("textbox")
+            .focus(&focus)
+            .disabled(false)
+            .on_value(Rc::new(
+                move |value: &str, window: &mut Window, cx: &mut App| {
+                    state.update(cx, |state, cx| {
+                        state.set_value(value.to_string(), window, cx)
+                    });
+                    focus.focus(window, cx);
+                    if let Some(change) = change.as_ref() {
+                        change(value.to_string().into(), window, cx);
+                    }
+                },
+            ))
+    }
+}
+
+// generated:end tabRenameField
 
 /// card_status composes the content of the status line of a card: the status text in color and, before it, the failed state of the
 /// surface of the shown tab when failed holds that tab and the press of its control: cardSurfaceStatus of the spec with its dot, the
@@ -1143,7 +1331,7 @@ pub struct GroupHeader {
     activity: Option<SharedString>,
     gestures: Gestures,
     hold: Option<HeaderHold>,
-    field: Option<RenameField>,
+    field: Option<TabRenameField>,
     choices: Option<GroupChoices>,
 }
 
@@ -1195,7 +1383,7 @@ impl GroupHeader {
     }
 
     /// renaming shows the rename field field in the place of the name ([headers](../../../docs/spec/groups.md#headers)).
-    pub fn renaming(mut self, field: RenameField) -> Self {
+    pub fn renaming(mut self, field: TabRenameField) -> Self {
         self.field = Some(field);
         self
     }

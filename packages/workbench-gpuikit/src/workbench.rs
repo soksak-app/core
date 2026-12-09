@@ -27,7 +27,6 @@ pub mod components_notice;
 pub mod components_picker;
 pub mod components_plane;
 pub mod components_projects;
-pub mod components_rename;
 pub mod components_room;
 pub mod components_settings;
 pub mod components_setup;

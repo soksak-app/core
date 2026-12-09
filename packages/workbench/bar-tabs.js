@@ -3,6 +3,7 @@ import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
 import * as parts from "./components-bar.js";
 import { chromeBarAddElement } from "./components-shell.js";
+import { tabRenameFieldElement } from "./components-card.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -52,18 +53,16 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
   let renaming = null;
 
   /** Input field in the place of the tab being renamed. Enter confirms, Escape cancels, and losing focus confirms. */
-  function renameField() {
-    const input = parts.barRenameField();
-    input.dataset.expose = "core.rename.input";
-    input.value = renaming.value;
+  // The field of the spec, which grows into the room of the name of a group (grow); Enter and the loss of the focus commit the rename
+  // while it lasts and Escape cancels it.
+  function renameField({ grow = false } = {}) {
+    const input = tabRenameFieldElement(document, {
+      name: "core.rename.input", value: renaming.value, grow,
+      commit: () => { if (renaming) run("core.rename.commit"); },
+      cancel: () => run("core.rename.cancel"),
+    });
     // The entered value is recorded with core.rename.set. The confirmation uses that value.
     bind(input, "core.rename.set", () => ({ value: input.value }), { event: "input" });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") return run("core.rename.commit");
-      if (e.key === "Escape") return run("core.rename.cancel");
-    });
-    input.addEventListener("focusout", () => { if (renaming) return run("core.rename.commit"); });
-    queueMicrotask(() => { if (input.isConnected) { input.focus(); input.select(); } });
     return input;
   }
 
@@ -117,7 +116,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     },
     state: () => renaming && { ...renaming },
     /** The rename field of the group card that is renamed, which the header of that group card shows in the place of its name. */
-    field: () => renameField(),
+    field: (options) => renameField(options),
   };
 
   /** Creates the "+" button of a place: project beside the project tabs of a row, space beside the space tabs, column in the column. */

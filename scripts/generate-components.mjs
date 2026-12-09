@@ -201,7 +201,12 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename"]);
+// A rename is the field that replaces a name while it is renamed: it takes the focus with its whole text selected when it appears, Enter
+// and the loss of the focus commit and Escape cancels; its border and its selection are of the focus color, the selection mixed into its
+// background at a chrome share. A field that grows takes the room of the name it replaces, its text where the text of the name started:
+// the start of the name less the line and the padding of the field (F1987-32.20).
+const RENAME_LOOK_KEYS = Object.freeze(["height", "width", "padX", "border", "radius", "background", "color", "text", "selection", "selectionMix", "grow"]);
 // A body is the slot of a card, the box of the surface of its active tab, which holds what its caller gives. The page has no native
 // surface: its target names the classes of the simulated surface and of the stand-in that keeps its picture while it is hidden, which
 // draw in the look of the body: a fill, a color, a text size, a padding, a chrome z-index and the opacity of a dimmed surface; mygo and
@@ -1136,6 +1141,10 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "rename") {
+      onlyKeys(name, "the part", component.parts, ["kind", "value"]);
+      if (params.get(component.parts.value)?.kind !== "text") refuse(name, `its rename shows ${component.parts.value}, which is no text parameter`);
+      if (component.role !== "textbox") refuse(name, "a rename needs the role textbox");
     } else if (kind === "outline") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "an outline takes no parameter: the caller gives the path");
@@ -1243,7 +1252,7 @@ export function readSpec(spec, declaration) {
     if (kind === "button" && component.role !== "button" && component.role !== "radio" && component.role !== "tab") refuse(name, "a button part needs the role button");
     if (kind === "field" && component.role !== "textbox" && component.role !== "spinbutton") refuse(name, "a field part needs the role textbox or spinbutton");
     if (component.role === "spinbutton" && (kind !== "field" || component.parts.type !== "number")) refuse(name, "the role spinbutton needs a field part of the type number");
-    if (component.role === "textbox" && kind !== "field") refuse(name, "the role textbox needs a field part");
+    if (component.role === "textbox" && kind !== "field" && kind !== "rename") refuse(name, "the role textbox needs a field or a rename part");
     if (kind === "range" && component.role !== "slider") refuse(name, "a range part needs the role slider");
     if (component.role === "slider" && kind !== "range") refuse(name, "the role slider needs a range part");
     // A number is read by a range.
@@ -2122,6 +2131,19 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "rename") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, RENAME_LOOK_KEYS);
+      if (RENAME_LOOK_KEYS.some((key) => value[key] === undefined)) refuse(name, `the look of a rename needs ${RENAME_LOOK_KEYS.join(", ")}`);
+      for (const key of ["height", "width", "padX", "selectionMix"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
+      for (const key of ["border", "background", "color", "selection"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
+      if (value.radius !== "r-2") refuse(name, "the look radius of a rename is r-2, the small radius");
+      if (!/^text-[a-z]+$/.test(value.text)) refuse(name, `the look text ${value.text} is no text size of the root`);
+      onlyKeys(name, "the look grow", value.grow, ["start", "text"]);
+      if (!Object.hasOwn(chrome, value.grow.start)) refuse(name, `the look grow start ${value.grow.start} is no chrome metric`);
+      if (!/^text-[a-z]+$/.test(value.grow.text)) refuse(name, `the look grow text ${value.grow.text} is no text size of the root`);
+      if (typeof component.targets?.page?.grow !== "string") refuse(name, "the page target of a rename names its grow class");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a rename has no state and no modifier");
     } else if (kind === "outline") {
       onlyKeys(name, "the look", component.look, OUTLINE_LOOK_KEYS);
       if (!tokens.has(component.look.color)) refuse(name, `the look color ${component.look.color} is no theme token`);
@@ -2752,7 +2774,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3187,6 +3209,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "corners") return pageCornersFactory(component);
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
   if (component.parts.kind === "body") return pageBodyFactory(component);
+  if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
@@ -5140,6 +5163,94 @@ function rustBody(component) {
   ].join("\n");
 }
 
+// ---- rename (F1987-32.20) ----------------------------------------------------------------------------------------------------------------
+
+/** Creates the input of a rename in the document doc, which commits on Enter and on the loss of the focus and cancels on Escape. */
+function pageRenameFactory(component) {
+  const { element } = component;
+  const { value } = component.parts;
+  return [
+    "/**",
+    ...commentLines(" *", `Creates ${component.summary} in the document doc: an input of the element name ${element} that shows ${value}, which takes the focus with its whole text selected once it is in the document; Enter and the loss of the focus run commit and Escape runs cancel. A field of grow takes the room of the name it replaces.`),
+    " */",
+    `export function ${component.name}Element(doc, { ${element}, ${value}, grow = false, commit, cancel }) {`,
+    '  const el = doc.createElement("input");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  if (grow) el.classList.add(${JSON.stringify(component.targets.page.grow)});`,
+    `  el.dataset.expose = ${element};`,
+    `  el.value = ${value};`,
+    '  el.addEventListener("keydown", (event) => {',
+    '    if (event.key === "Enter") commit();',
+    '    else if (event.key === "Escape") cancel();',
+    "  });",
+    '  el.addEventListener("focusout", () => commit());',
+    "  queueMicrotask(() => {",
+    "    if (el.isConnected) {",
+    "      el.focus();",
+    "      el.select();",
+    "    }",
+    "  });",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a rename on the page: its box, its border and its text, its selection, and its box while it grows. */
+function pageRenameRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { height, width, padX, border, radius, background, color, text, selection, selectionMix, grow } = component.look;
+  return [
+    `${selector}{padding:0 var(--${padX});border:var(--bw) solid ${cssColor(border)};border-radius:var(--${radius});background:${cssColor(background)};color:${cssColor(color)};font:inherit;font-size:var(--${text});width:var(--${width});height:var(--${height})}`,
+    `${selector}::selection{background:color-mix(in srgb,${cssColor(selection)} var(--${selectionMix}),${cssColor(background)});color:${cssColor(color)}}`,
+    `.${component.targets.page.grow}{flex:1 1 0px;min-width:0;width:auto;font-size:var(--${grow.text});margin-left:calc(var(--${grow.start}) - var(--bw) - var(--${padX}))}`,
+  ].join("\n");
+}
+
+/** The draw method of a rename on the Shell of mygo: the text input bound to its element name, which runs cancel on Escape. */
+function goRename(component) {
+  const { height, padX, border, background, color, selection, selectionMix, grow } = component.look;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: the text input of value bound to the element name name, width wide or growing into the room of the name it replaces with grow, with the text size size, its border in ${border} and its selection in ${selection} mixed into ${background}; Escape runs cancel.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, name string, value *string, width, size float32, grow bool, cancel func()) ui.Element {`,
+    `\tfield := s.binder.Bound(ui.TextInputBase(c, value), name).Label(*value).AutoFocus().Height(${goLength(height, true)}).PaddingX(${goLength(padX, true)}).`,
+    `\t\tBorder(s.palette.BorderWidth, ${goColor(component, border)}).Radius(s.step("r-2")).Background(${goColor(component, background)}).TextColor(${goColor(component, color)}).`,
+    `\t\tFontSize(size).LineHeight(s.metrics.lineHeight).SelectionColor(mixed(${goColor(component, selection)}, ${goColor(component, background)}, s.chromePercent(${JSON.stringify(selectionMix)}))).`,
+    "\t\tHandleInput(func(event ui.InputEvent) bool {",
+    "\t\t\tif event.Kind != ui.InputKeyDown || event.Key != ui.KeyEscape {",
+    "\t\t\t\treturn false",
+    "\t\t\t}",
+    "\t\t\tcancel()",
+    "\t\t\treturn true",
+    "\t\t})",
+    "\tif grow {",
+    `\t\tfield.Grow(1).Shrink(1).MarginStart(${goLength(grow.start)} - s.palette.BorderWidth - ${goLength(padX, true)})`,
+    "\t} else {",
+    "\t\tfield.Shrink(0).Width(width)",
+    "\t}",
+    "\treturn field",
+    "}",
+  ].join("\n");
+}
+
+/** The gpuikit component of a rename, whose names $TYPE, $SUMMARY and the looks rustRename fills in. */
+const RUST_RENAME = "/// $TYPE is $SUMMARY: the field over an input state, the element of its name with the role textbox, whose value handler sets the text\n/// and runs the change handler. It takes the focus with its whole text selected when it appears, runs its change handler with each typed\n/// text, commits on Enter and on the loss of the focus, and cancels on Escape.\n#[derive(IntoElement)]\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,\n    width: Pixels,\n    text: Pixels,\n    grow: bool,\n    look: FrameLook,\n    change: Option<crate::binder::Text>,\n    commit: Option<Press>,\n    cancel: Option<Press>,\n}\n\n/// $TYPEEvents is the subscription of a $TYPE to its input, with the handlers of the last frame that drew it.\nstruct $TYPEEvents {\n    handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>>,\n    _subscription: gpui_kit::Subscription,\n}\n\nimpl $TYPE {\n    /// new returns the field of the element name name over the input state state, width wide with the text size text, or growing into\n    /// the room of the name that it replaces while grow is set.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,\n        (width, text): (Pixels, Pixels),\n        grow: bool,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            state: state.clone(),\n            width,\n            text,\n            grow,\n            look,\n            change: None,\n            commit: None,\n            cancel: None,\n        }\n    }\n\n    /// on_change sets the handler that each typed text runs.\n    pub fn on_change(mut self, change: crate::binder::Text) -> Self {\n        self.change = Some(change);\n        self\n    }\n\n    /// on_commit sets the handler that Enter and the loss of the focus run.\n    pub fn on_commit(mut self, commit: Press) -> Self {\n        self.commit = Some(commit);\n        self\n    }\n\n    /// on_cancel sets the handler that Escape runs.\n    pub fn on_cancel(mut self, cancel: Press) -> Self {\n        self.cancel = Some(cancel);\n        self\n    }\n}\n\nimpl RenderOnce for $TYPE {\n    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n        use gpui_kit::{\n            Focusable,\n            base::input::{Input, InputEditorStyle, InputEvent},\n        };\n        let p = self.look.palette;\n        let id = ElementId::Name(format!(\"{}/rename\", self.name).into());\n        let state = self.state.clone();\n        let fresh = window.use_keyed_state(id.clone(), cx, |_, _| true);\n        let events = window.use_keyed_state(\n            ElementId::Name(format!(\"{}/rename/events\", self.name).into()),\n            cx,\n            move |window, cx| {\n                let handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>> = Rc::default();\n                // The input also reports a change for a key that leaves the text as it was, such as Enter, so the field runs the\n                // change handler only for a text that differs from the last one.\n                let last = std::cell::RefCell::new(state.read(cx).value());\n                let subscription = cx.subscribe_in(&state, window, {\n                    let handlers = handlers.clone();\n                    move |_, state, event: &InputEvent, window, cx| {\n                        let (change, commit) = handlers.borrow().clone();\n                        match event {\n                            InputEvent::Change => {\n                                let text = state.read(cx).value();\n                                if *last.borrow() != text {\n                                    last.replace(text.clone());\n                                    if let Some(change) = change {\n                                        change(text, window, cx);\n                                    }\n                                }\n                            }\n                            InputEvent::PressEnter { .. } | InputEvent::Blur => {\n                                if let Some(commit) = commit {\n                                    commit(window, cx);\n                                }\n                            }\n                            InputEvent::Focus => {}\n                        }\n                    }\n                });\n                $TYPEEvents {\n                    handlers,\n                    _subscription: subscription,\n                }\n            },\n        );\n        *events.read(cx).handlers.borrow_mut() = (self.change.clone(), self.commit.clone());\n        let look = self.look;\n        let selection = crate::components::mix($SELECTION, declarations().share($MIX), $BG);\n        self.state.update(cx, |state, _| {\n            state.set_editor_style(InputEditorStyle {\n                foreground: $FG.into(),\n                muted_foreground: p.muted.into(),\n                caret: $FG.into(),\n                selection: selection.into(),\n                ..InputEditorStyle::default()\n            })\n        });\n        // The field takes the focus with its whole text selected when it appears.\n        if *fresh.read(cx) {\n            fresh.update(cx, |fresh, _| *fresh = false);\n            self.state.update(cx, |state, cx| {\n                state.focus(window, cx);\n                state.select_all(window, cx);\n            });\n        }\n        let cancel = self.cancel.clone();\n        let start = declarations().length($START) - p.bw - look.length($PADX);\n        let field = div()\n            .flex()\n            .items_center()\n            .when(self.grow, |field| {\n                field.flex_grow(1.).flex_shrink(1.).min_w(px(0.)).ml(start)\n            })\n            .when(!self.grow, |field| field.flex_none().w(self.width))\n            .h(look.length($HEIGHT))\n            .px(look.length($PADX))\n            .border(p.bw)\n            .border_color($BORDER)\n            .rounded(look.radius_small())\n            .bg($BG)\n            .text_color($FG)\n            .text_size(self.text)\n            .line_height(look.line(self.text))\n            .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {\n                if event.keystroke.key == \"escape\"\n                    && let Some(cancel) = cancel.as_ref()\n                {\n                    cx.stop_propagation();\n                    cancel(window, cx);\n                }\n            })\n            .child(Input::new(&self.state));\n        let focus = self.state.focus_handle(cx);\n        let (state, change) = (self.state.clone(), self.change.clone());\n        crate::components_binder::Bound::new(self.binder, self.name, field)\n            .role(\"textbox\")\n            .focus(&focus)\n            .disabled(false)\n            .on_value(Rc::new(\n                move |value: &str, window: &mut Window, cx: &mut App| {\n                    state.update(cx, |state, cx| {\n                        state.set_value(value.to_string(), window, cx)\n                    });\n                    focus.focus(window, cx);\n                    if let Some(change) = change.as_ref() {\n                        change(value.to_string().into(), window, cx);\n                    }\n                },\n            ))\n    }\n}";
+
+/** The component of a rename in gpuikit: the field over an input state, which commits on Enter and on the loss of the focus and cancels on Escape. */
+function rustRename(component) {
+  const type = rustType(component.name);
+  const { height, padX, border, background, color, selection, selectionMix, grow } = component.look;
+  return RUST_RENAME.replaceAll("$TYPE", type)
+    .replaceAll("$SUMMARY", component.summary)
+    .replaceAll("$HEIGHT", JSON.stringify(height))
+    .replaceAll("$PADX", JSON.stringify(padX))
+    .replaceAll("$START", JSON.stringify(grow.start))
+    .replaceAll("$MIX", JSON.stringify(selectionMix))
+    .replaceAll("$BORDER", rustColor(component, border))
+    .replaceAll("$BG", rustColor(component, background))
+    .replaceAll("$FG", rustColor(component, color))
+    .replaceAll("$SELECTION", rustColor(component, selection));
+}
+
 // ---- outline (F1987-32.12) ----------------------------------------------------------------------------------------------------------------
 
 /** Creates the svg of an outline in the document doc with its one path, whose d its caller sets, and returns the svg. */
@@ -6900,6 +7011,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "corners") return pageCornersRules(component);
   if (component.parts.kind === "outline") return pageOutlineRules(component);
   if (component.parts.kind === "body") return pageBodyRules(component);
+  if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
@@ -7955,6 +8067,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "corners") return goCorners(component);
   if (component.parts.kind === "outline") return goOutline(component);
   if (component.parts.kind === "body") return goBody(component);
+  if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "seam") return goSeam(component);
@@ -10548,6 +10661,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "corners") return rustCorners(component);
   if (component.parts.kind === "outline") return rustOutline(component);
   if (component.parts.kind === "body") return rustBody(component);
+  if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "seam") return rustSeam(component);
@@ -13168,7 +13282,7 @@ function pageSpecKinds(components) {
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.family === "generic" && component.kind === undefined);
 

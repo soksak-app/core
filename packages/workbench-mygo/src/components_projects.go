@@ -38,7 +38,7 @@ func (s *Shell) drawProjectRow(c *ui.Context, width, height float32) {
 // the pointer or the focus is on the tab.
 func (s *Shell) drawColumnTab(c *ui.Context, tab barTab, width float32) {
 	if s.renaming != nil && s.renaming.renameTarget == tab.rename {
-		s.drawRenameField(c, width, s.frameFont(s.textControl()))
+		s.drawRenameField(c, width, s.frameFont(s.textControl()), false)
 		return
 	}
 	m := s.metrics

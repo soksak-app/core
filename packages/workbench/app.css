@@ -170,9 +170,6 @@ button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .bar-tab__name{overflow:hidden;text-overflow:ellipsis}
 .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
 .bar-tab__x:hover{opacity:var(--opaque)}
-.bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);
-  background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
-.bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 
 /* The logo of the title bar: chromeBrand of docs/spec/components/menu.json, a button of the image brand-logo in the brand text of the mode. */
 /* generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -303,7 +300,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .group[data-owned=true]::after{border-color:var(--rail)}
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
-.group__rename{flex:1 1 0px;min-width:0;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
 
 /* The focus mark is shown only at the four corners of the body. A native surface is outside the CSS stack, so a mark drawn inside the
    card would be hidden under the surface; it is placed on the same layer as the surface. */
@@ -496,6 +492,11 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 @media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .surface-status__mark[data-turning] > svg{animation:none}}
 :root[data-reduce-motion="true"] .surface-status__mark[data-turning] > svg{animation:none}
 /* generated:end cardSurfaceMark */
+/* generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
+.bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
+.group__rename{flex:1 1 0px;min-width:0;width:auto;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
+/* generated:end tabRenameField */
 /* The turn of a mark that turns: the surface state of a card, a toast and a progress notice. */
 @keyframes surface-status-spin{to{transform:rotate(360deg)}}
 

@@ -418,6 +418,6 @@ test("the rename field is the generated tabRenameField in the three workbenches,
   assert.equal(component.parts.kind, "rename");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-bar.js"), /export function barRenameField\(/);
-  assert.doesNotMatch(read("packages/workbench-mygo/src/components_rename.go"), /func \(s \*Shell\) drawRenameInput\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/rename.go"), /drawRenameInput/);
   assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /TabRenameField::new\(/);
 });

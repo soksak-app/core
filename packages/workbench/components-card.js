@@ -313,6 +313,32 @@ export function cardSurfaceMarkElement(doc, { icon, turning = false } = {}) {
   return el;
 }
 // generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the rename field that replaces a space or project tab or a group name while it is renamed in the document doc: an input of the
+ * element name name that shows value, which takes the focus with its whole text selected once it is in the document; Enter and the loss of
+ * the focus run commit and Escape runs cancel. A field of grow takes the room of the name it replaces.
+ */
+export function tabRenameFieldElement(doc, { name, value, grow = false, commit, cancel }) {
+  const el = doc.createElement("input");
+  el.className = "bar-tab__root";
+  if (grow) el.classList.add("group__rename");
+  el.dataset.expose = name;
+  el.value = value;
+  el.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") commit();
+    else if (event.key === "Escape") cancel();
+  });
+  el.addEventListener("focusout", () => commit());
+  queueMicrotask(() => {
+    if (el.isConnected) {
+      el.focus();
+      el.select();
+    }
+  });
+  return el;
+}
+// generated:end tabRenameField
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */

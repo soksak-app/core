@@ -2911,7 +2911,7 @@
       "name": "tabRenameField",
       "family": "card",
       "summary": "the rename field that replaces a space (or project) tab or a group name while it is renamed",
-      "spec": null,
+      "spec": "tabRenameField",
       "design": [],
       "page": [
         {
@@ -2927,32 +2927,20 @@
           "symbol": ".group__rename"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barRenameField"
-        },
-        {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "renameField"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "tabRenameFieldElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_rename.go",
-          "symbol": "drawRenameInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/rename.go",
-          "symbol": "drawRenameField"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "tabRenameField"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_rename.rs",
-          "symbol": "RenameField"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "rename_field"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "TabRenameField"
         }
       ]
     },

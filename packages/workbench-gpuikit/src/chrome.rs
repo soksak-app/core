@@ -6,11 +6,11 @@ use serde_json::json;
 
 use crate::{
     components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
+    components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
         ChromeToolSeparator, SettingsChip,
     },
-    components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
     shell::{Draw, Screen},
@@ -55,7 +55,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 continue;
             };
             if renamed(draw, "project", &project.id) {
-                bar = bar.tab(rename_field(draw));
+                bar = bar.tab(rename_field(draw, false));
                 continue;
             }
             bar = bar.tab(
@@ -182,16 +182,19 @@ pub fn renamed(draw: &Draw, kind: &str, id: &str) -> bool {
 
 /// rename_field draws the rename field in the place of a project or a space tab, `bar-tab-root-w` wide with the text of a tab name,
 /// whose typed text runs `core.rename.set`, Enter and the loss of the focus `core.rename.commit` and Escape `core.rename.cancel`.
-pub fn rename_field(draw: &Draw) -> RenameField {
+pub fn rename_field(draw: &Draw, grow: bool) -> TabRenameField {
     let look = draw.frame;
-    RenameField::new(
+    // The field of a group name has the text size of the name and grows into its room; the field of a tab has its width.
+    let text = match grow {
+        true => draw.look.text("text-small-at-base"),
+        false => look.text("text-control-at-base"),
+    };
+    TabRenameField::new(
         draw.binder,
         "core.rename.input",
         draw.fields.rename.state(),
-        (
-            look.length("bar-tab-root-w"),
-            look.text("text-control-at-base"),
-        ),
+        (look.length("bar-tab-root-w"), text),
+        grow,
         look,
     )
     .on_change(draw.input("core.rename.set", "value"))

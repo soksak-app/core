@@ -33,13 +33,6 @@ export function barTabClose() {
   return x;
 }
 
-/** The input that replaces a tab while it is renamed. */
-export function barRenameField() {
-  const input = document.createElement("input");
-  input.className = "bar-tab__root";
-  return input;
-}
-
 /** The column of project tabs at the left or the right side of the work area. */
 export function projectColumn(place) {
   const column = document.createElement("div");
