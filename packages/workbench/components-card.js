@@ -293,3 +293,22 @@ export function cardHeadDotElement(doc) {
   return el;
 }
 // generated:end cardHeadDot
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
+export function cardButtonElement(doc, { name, label, title = null, accessible = null, disabled = false, fill = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "ui-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.classList.toggle("ui-button--fill", fill);
+  el.dataset.expose = name;
+  if (title !== null) el.title = title;
+  if (accessible !== null) el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "ui-button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardButton

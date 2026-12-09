@@ -706,6 +706,15 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .ui-button:hover{border-color:var(--rail)}
 .ui-button:focus-visible{outline:var(--bw) solid var(--focus)}
 
+/* generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+button.ui-button{display:flex;align-items:center;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
+.ui-button__label{font-size:var(--text-control);line-height:var(--line-height);flex:none;white-space:nowrap}
+button.ui-button.ui-button--fill{width:var(--fill)}
+button.ui-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.ui-button:hover:not(:disabled){border-color:var(--rail)}
+button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end cardButton */
+
 /* The error color is used only on a data-error element that the error display path (shown-errors.js) attaches (AGENTS.md), and by the notice
    elements of the notification path: the bell, the toasts, the status line and the center (docs/spec/notifications.md#decisions). */
 [data-error] { color: var(--no); }

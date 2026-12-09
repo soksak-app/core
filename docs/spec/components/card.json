@@ -22,6 +22,111 @@
           "class": "chrome__dot"
         }
       }
+    },
+    {
+      "name": "cardButton",
+      "family": "card",
+      "summary": "the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "accessible",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "label"
+          ]
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "fill",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-control-at-base",
+              "line": "line-height",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "field-pad-y",
+          "u-6"
+        ],
+        "radius": "r-2",
+        "color": "fg",
+        "background": "bg",
+        "border": "edge",
+        "edge": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": "rail"
+          },
+          "design": "packages/workbench/app.css .ui-button:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          },
+          "design": "packages/workbench/app.css .ui-button with button-disabled-opacity"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "fill",
+          "look": {
+            "width": "fill"
+          },
+          "design": "packages/workbench/app.css .dbg-row__acts .ui-button"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "ui-button"
+        }
+      }
     }
   ]
 }

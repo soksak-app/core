@@ -470,3 +470,37 @@ func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
 }
 
 // generated:end cardHeadDot
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardButton draws the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box,
+// showing label in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) {
+	background, edge := s.palette.Bg, s.palette.Edge
+	spoken := label
+	if accessible != "" {
+		spoken = accessible
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
+	if title != "" {
+		button.Tooltip(title)
+	}
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	if disabled {
+		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	if fill {
+		button.FillWidth()
+	}
+	// The hover draws the border in rail (packages/workbench/app.css .ui-button:hover).
+	hovered := button.Hovered()
+	if hovered {
+		edge = s.palette.Rail
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.textControl()).FixedLineHeight(lineBox(s.textControl(), s.metrics.lineHeight)).TextColor(s.palette.Fg)
+	})
+}
+
+// generated:end cardButton

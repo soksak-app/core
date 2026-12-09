@@ -157,8 +157,9 @@ const BOX_KEYS = Object.freeze(["fill", "radius"]);
 // A box of a text may also take its height (a space step or a chrome metric, which is the line of its text too), the center alignment
 // of its text and the frame text factor of the title bar, as the count badge of the bell (F1987-6.23).
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
-// The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
-const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base"]);
+// The text sizes of a step of the size setting: the custom property --text-<scale> of the page. text-control-at-base is the text of a
+// workbench button, the --text-control of the page.
+const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base"]);
 /** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
 const scaleStep = (scale) => scale.replace(/^text-/, "").replace(/-at-base$/, "");
 /** The CSS value of a weight of a look: a step or a chrome metric as its custom property, or a number. */
@@ -170,8 +171,12 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
 // An anchor a is the tag of a link, whose address is a text parameter into href.
 const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
-// core.url.open {url}, and title, the tooltip of the element. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
-const INTOS = Object.freeze(["href", "title"]);
+// core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
+// part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
+const INTOS = Object.freeze(["href", "title", "label"]);
+// The places that an optional text of a press part may go into: the element shows no tooltip while its title is absent, and its text is its
+// accessible name while its label is absent.
+const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
@@ -237,8 +242,8 @@ const drawsOver = (component, key) => [...component.states, ...(component.modifi
 /** Whether a modifier of a part draws the field key of the size of the part. */
 const modifies = (component, key) => (component.modifiers ?? []).some((modifier) => modifier.look[key] !== undefined);
 
-/** Whether a modifier gives the part a height or a square box, which centers its label in the box. */
-const boxed = (component) => modifies(component, "height") || modifies(component, "square");
+/** Whether a modifier gives the part a height, a width or a square box, which centers its label in the box. */
+const boxed = (component) => modifies(component, "height") || modifies(component, "width") || modifies(component, "square");
 
 /** The modifiers of a part that draw over its hover, with the condition of each. */
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
@@ -337,7 +342,7 @@ export function readSpec(spec, declaration) {
           if (!INTOS.includes(place)) refuse(name, `the parameter ${param.name} goes into ${place}, which is not ${INTOS.join(" or ")}`);
           if (param.into.indexOf(place) !== at) refuse(name, `the parameter ${param.name} goes into ${place} twice`);
         }
-        if (param.optional) refuse(name, `the optional parameter ${param.name} goes into no place`);
+        if (param.optional && !param.into.every((place) => OPTIONAL_INTOS.includes(place))) refuse(name, `the optional parameter ${param.name} goes into no place but ${OPTIONAL_INTOS.join(" and ")}`);
       }
       if (param.kind === "choice") {
         // A choice holds one of its values, each a name, and starts at its default.
@@ -503,6 +508,11 @@ export function readSpec(spec, declaration) {
     if ((href !== undefined || title !== undefined) && (component.element === null || params.get(component.element)?.optional)) {
       refuse(name, `a parameter into ${href !== undefined ? "href" : "title"} needs an element name`);
     }
+    // An accessible name of its own, and a title that may be absent, stand on a pressed element of an element name.
+    const spoken = intoOf(component, "label");
+    const pressPart = component.behaviors.includes("press") && component.element !== null && !params.get(component.element)?.optional && kind === "button";
+    if (spoken !== undefined && !pressPart) refuse(name, "a parameter into label needs a button part of an element name and a press");
+    if (title?.optional && !pressPart) refuse(name, "an optional parameter into title needs a button part of an element name and a press");
     if (title !== undefined && component.look.wrap === "elide-start") refuse(name, "a text cut at its start has its text as its title");
     // A title of the component is the tooltip of a pressed element, a template whose {<param>} names a text parameter that is always
     // given; one state of a flag may hold its own title, which the element shows while its flag is set, as the toggle of a tab overlay
@@ -624,8 +634,9 @@ export function readSpec(spec, declaration) {
       }
       if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not ${SCALES.join(" or ")}`);
       if (value.scale !== undefined && value.size !== undefined) refuse(name, `${where} has both size and scale`);
-      // line multiplies size, so a look with a line names its size.
-      if (value.line !== undefined && value.size === undefined) refuse(name, `${where} line needs a size`);
+      // line multiplies size, so a look with a line names its size or its scale, the size of the step of the size setting.
+      if (value.line !== undefined && value.size === undefined && value.scale === undefined) refuse(name, `${where} line needs a size or a scale`);
+      if (value.line !== undefined && value.scale !== undefined && steps.has(value.line)) refuse(name, `${where} line ${value.line} of a scale is a chrome number`);
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
@@ -985,8 +996,10 @@ export function readSpec(spec, declaration) {
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "title", "design"]);
-      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !["color", "background", "border"].includes(key))) {
-        refuse(name, `the state ${state.state} of a button of children draws only color, background and border`);
+      // The children draw their own text, so a state of a button of children draws its box: the colors, and the opacity and the cursor of
+      // a disabled button.
+      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !["color", "background", "border", "opacity", "cursor"].includes(key))) {
+        refuse(name, `the state ${state.state} of a button of children draws only color, background, border, opacity and cursor`);
       }
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
       // The states of a select are read with its looks.
@@ -1763,7 +1776,13 @@ function pageTextFactory(component, kit = false) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
   // A text into href is the address of the anchor, and a text into title the title of the element.
-  for (const place of INTOS) if (intoOf(component, place) !== undefined) lines.push(`  el.${place} = ${intoOf(component, place).name};`);
+  // An optional text sets its place only while it is given; the label is the accessible name of the element, aria-label.
+  for (const place of INTOS) {
+    const param = intoOf(component, place);
+    if (param === undefined) continue;
+    const set = place === "label" ? `el.setAttribute("aria-label", ${param.name});` : `el.${place} = ${param.name};`;
+    lines.push(param.optional ? `  if (${param.name} !== null) ${set}` : `  ${set}`);
+  }
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const title = titleOf(component);
   if (title !== undefined) lines.push(`  el.title = ${component.name}Title(${[...title.texts, ...(title.flag === undefined ? [] : [title.flag])].join(", ")});`);
@@ -2178,6 +2197,8 @@ function pageTextRules(component) {
     declarations.push(height.space === "u-0" ? `height:var(--line-${height.text})` : `height:calc(var(--line-${height.text}) + var(--${height.space}) + var(--${height.space}))`);
   }
   if (boxed(component) || height !== undefined) declarations.push("box-sizing:border-box");
+  // A button of children lays its row at the start, so a box of a modifier centers the row, as a button of the page centers its text.
+  if (children !== undefined && boxed(component)) declarations.push("justify-content:center");
   const color = pageColor(component, component.look.color);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
@@ -2305,7 +2326,11 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
   if (look.height !== undefined && look.fill !== undefined) chain += ".FixedLineHeight(height)";
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
-  else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? length(look.size)}, s.metrics.${goName(look.line)}))`;
+  else if (look.line !== undefined) {
+    // The line of a scale multiplies the text size of the shell at that step.
+    const base = size ?? (look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : length(look.size));
+    chain += `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))`;
+  }
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   return chain;
@@ -2838,7 +2863,7 @@ function goTextMethod(component) {
   const title = intoOf(component, "title");
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const titled = titleOf(component);
-  const tip = title !== undefined ? `.Tooltip(${title.name})`
+  const tip = title !== undefined ? (title.optional ? "" : `.Tooltip(${title.name})`)
     : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
@@ -2929,7 +2954,10 @@ function goTextMethod(component) {
   if (press) {
     // A clickable element of mygo without a cursor of its own shows the default cursor (ui/runtime.go:1638 and :1655 of the mygo fork),
     // so the pressed element sets the pointer, as the page draws cursor:pointer (F1987-6.16).
-    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}.Cursor(ui.CursorPointer)`;
+    // A text into label is the accessible name of the element while it is given, and the text of the part names it otherwise.
+    const spoken = intoOf(component, "label");
+    if (spoken !== undefined) lines.push(`\tspoken := ${text.name}`, `\tif ${spoken.name} != "" {`, `\t\tspoken = ${spoken.name}`, "\t}");
+    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${spoken === undefined ? text.name : "spoken"})${tip}.Cursor(ui.CursorPointer)`;
     const local = href === undefined ? "button" : "link";
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
@@ -2938,8 +2966,9 @@ function goTextMethod(component) {
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
-    // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
-    const centered = boxed(component) ? ".AlignItems(ui.Center).Justify(ui.Center)" : "";
+    // A part of a height, a width or a square box of a modifier centers its label in the box, as a button of the page does; a button of
+    // children already centers its row across.
+    const centered = !boxed(component) ? "" : childrenOf(component) === undefined ? ".AlignItems(ui.Center).Justify(ui.Center)" : ".Justify(ui.Center)";
     const pressing = href === undefined ? `command, ${item === undefined ? '""' : item.name}, params` : `"core.url.open", "", map[string]any{"url": ${href.name}}`;
     // A button of children draws their row on the pressed element: its center alignment, its gap and its structure fields.
     const children = childrenOf(component);
@@ -2949,6 +2978,8 @@ function goTextMethod(component) {
     const corner = look.radius === undefined ? "0" : length(look.radius);
     const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}`);
+    // An optional title is the tooltip of the element while it is given.
+    if (title?.optional) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
     lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
     // The height of a button of children, the line of a text step and twice a space step or a chrome metric, on the pressed element.
@@ -3151,7 +3182,9 @@ function rustLength(value, metricOf) {
  */
 function rustSignature(args) {
   const line = `    pub fn new(${args.join(", ")}) -> Self {`;
-  return line.length <= 100 ? [line] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"];
+  // Clippy warns of a function of more than seven arguments; a component takes each parameter of its spec in order, so new allows it.
+  const allow = args.length > 7 ? ["    #[allow(clippy::too_many_arguments)]"] : [];
+  return [...allow, ...(line.length <= 100 ? [line] : ["    pub fn new(", ...args.map((arg) => `        ${arg},`), "    ) -> Self {"])];
 }
 
 /**
@@ -3218,9 +3251,10 @@ function rustLook(component, look, indent) {
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
   // A look of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step (F1987-6.23).
   const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
-  const size = rustLength(look.size, metric);
+  // The line of a scale multiplies the text of the frame look at that scale.
+  const size = look.scale !== undefined ? `self.look.text(${JSON.stringify(look.scale)})` : rustLength(look.size, metric);
   if (look.size !== undefined) calls.push(`.text_size(${size})`);
-  if (look.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.scale)}))`);
+  if (look.scale !== undefined) calls.push(`.text_size(${size})`);
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
     if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
@@ -4641,7 +4675,14 @@ function rustTextComponent(component) {
   // name, and a text of no element name has no id and no role.
   const accessible = component.role !== null && (press || (!bare && !named));
   if (accessible && !press) lines.push(`        let id = ElementId::Name(self.${element.name}.clone());`);
-  const head = accessible ? rustAccessibleLines(component, local, `self.${text.name}.clone()`, []) : [bare ? "        div()" : `        let ${local} = div()`];
+  // A text into label is the accessible name of the element while it is given, and the text of the part names it otherwise.
+  const spoken = intoOf(component, "label");
+  if (spoken !== undefined) {
+    lines.push(`        let spoken = if self.${spoken.name}.is_empty() {`, `            self.${text.name}.clone()`, "        } else {",
+      `            self.${spoken.name}.clone()`, "        };");
+  }
+  const head = accessible ? rustAccessibleLines(component, local, spoken === undefined ? `self.${text.name}.clone()` : "spoken", [])
+    : [bare ? "        div()" : `        let ${local} = div()`];
   // A head whose arguments the formatter puts one a line sets the chain at the indent of the let.
   const broken = head[0].endsWith("accessible(");
   lines.push(...head);
@@ -4650,7 +4691,13 @@ function rustTextComponent(component) {
   if (press) lines.push(...(accessible ? [] : ["            .id(id)"]), "            .track_focus(&focus)", "            .cursor_pointer()");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
   else if (title !== undefined && !accessible) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
-  if (title !== undefined) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
+  if (title !== undefined && !title.optional) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
+  // An optional title is the tooltip of the element while it is given, as the page sets no title for an absent one.
+  if (title?.optional) {
+    const set = `${local}.tipped(self.${title.name}.clone(), self.look.look())`;
+    const one = `            .when(!self.${title.name}.is_empty(), |${local}| {`;
+    lines.push(one, `                ${set}`, "            })");
+  }
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const titled = titleOf(component);
   if (titled !== undefined) {
@@ -4666,8 +4713,9 @@ function rustTextComponent(component) {
   }
   lines.push(...rustLook(component, look, "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
-  // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
-  if (boxed(component)) lines.push("            .flex()", "            .items_center()", "            .justify_center()");
+  // A part of a height, a width or a square box of a modifier centers its label in the box, as a button of the page does; a button of
+  // children is already a flex row centered across.
+  if (boxed(component)) lines.push(...(childrenOf(component) === undefined ? ["            .flex()", "            .items_center()"] : []), "            .justify_center()");
   // The height of a button of children, the line of a text step and twice a space step or a chrome metric of the frame look.
   const height = childrenOf(component) === undefined ? undefined : look.height;
   if (typeof height === "string") lines.push(`            .h(${look.frame === true ? `self.look.length(${JSON.stringify(height)})` : `declarations().length(${JSON.stringify(height)})`})`);
