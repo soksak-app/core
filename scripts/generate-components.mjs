@@ -472,9 +472,8 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
-      // The editor of the input of gpuikit draws the text of a field, which a hover of the frame does not change, so the hover of a field draws
-      // its box only.
-      if (kind === "field" && state.state === "hover" && Object.keys(rest).length > 0) refuse(name, "the hover of a field draws only background and border");
+      // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a field draws none.
+      if (kind === "field" && rest.underline !== undefined) refuse(name, "the hover of a field draws no underline");
       if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") {
         refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
       }
