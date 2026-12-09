@@ -221,3 +221,68 @@ fn a_surface_reports_the_element_of_its_view_until_the_view_ends_or_the_surface_
     settle(cx);
     assert_eq!(focus(&shell, cx, &record, 9), Value::Null);
 }
+
+/// answer runs command with params from the core caller, draws the frames that follow it and returns its answer.
+fn answer(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    settle(cx);
+    answered
+}
+
+/// `core.focus.set {name, index}` gives the keyboard focus to the element of the workbench of that name at that index, the first
+/// without one, and `core.focus` then reports it; it refuses a name that the declaration does not hold, an index that no element of
+/// the name has and an element that takes no keyboard focus ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focus_command_focuses_a_named_element_of_the_workbench() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app, model(false));
+    assert_eq!(
+        answer(&shell, cx, "core.settings.open", json!({})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.focus.set",
+            json!({"name": "core.settings-tab.find"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        focus(&shell, cx, &record, 20),
+        json!({"name": "core.settings-tab.find", "index": 0, "surface": null})
+    );
+    let refusals = [
+        (
+            json!({"name": "core.nothing"}),
+            "unknown element core.nothing",
+        ),
+        (
+            json!({"name": "core.settings-tab.find", "index": 1}),
+            "element core.settings-tab.find has no element at index 1",
+        ),
+        (
+            json!({"name": "core.chrome.notices"}),
+            "element core.chrome.notices takes no keyboard focus",
+        ),
+    ];
+    for (params, refusal) in refusals {
+        assert_eq!(
+            answer(&shell, cx, "core.focus.set", params.clone()),
+            Err(refusal.to_string()),
+            "{params}"
+        );
+    }
+    assert_eq!(
+        focus(&shell, cx, &record, 21),
+        json!({"name": "core.settings-tab.find", "index": 0, "surface": null}),
+        "a refusal keeps the focus"
+    );
+}
