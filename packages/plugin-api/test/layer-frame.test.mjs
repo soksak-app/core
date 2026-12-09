@@ -21,22 +21,24 @@ const start = (extra = {}) => ({ surface: TAB, params: null, origin: { directory
   icon: ICON, ...extra });
 
 /** Opens the view of the tab with the statuses, installs the head and returns the view, the commands it ran and its exposed elements. */
-async function open({ layers = [layer()], commands = {}, startValues = start() } = {}) {
+async function open({ layers = [layer()], commands = {}, startValues = start(), grid = GRID } = {}) {
   const ran = [];
   const record = (name) => (params) => { ran.push([name, params]); return null; };
   const view = await openView("probe", { start: startValues, host: {
     // core.layers and the commands of a layer are not core entries of the exposure before the layer commands, so the fixture declares
     // them as entries of the plugin of the view.
     declarations: { status: [{ name: "core.layers" }],
-      commands: ["core.layer.hide", "core.layer.off", "core.layer.place", "core.layer.drag"].map((name) => ({ name })), element: [] },
+      commands: ["core.layer.hide", "core.layer.off", "core.layer.place", "core.layer.drag", "core.tab.overlay"].map((name) => ({ name })),
+      element: [] },
     contributions: [],
-    statuses: { "core.layers": layers, "core.grid": GRID },
+    statuses: { "core.layers": layers, "core.grid": grid },
     commands: {
       "core.layer.hide": record("core.layer.hide"),
       "core.layer.off": record("core.layer.off"),
       "core.layer.place": record("core.layer.place"),
       "core.layer.drag": record("core.layer.drag"),
       "core.layout.move": record("core.layout.move"),
+      "core.tab.overlay": record("core.tab.overlay"),
       ...commands,
     },
   } });
@@ -193,5 +195,45 @@ test("a head without the icon start value draws the chip without an icon", { tim
   const chip = headOf(view).querySelector(".chip");
   assert.equal(chip.querySelector(".icon"), null);
   assert.equal(chip.querySelector(".title").textContent, "e2e-tester · 브라우저");
+  await view.close();
+});
+
+// The overlays of the tab of a layer (docs/spec/plugins.md#tab-overlays): the head draws one toggle for each overlay of the tab, and the
+// view that holds the seat of the layer, the shown overlay of its tab too, draws the head.
+const LOG = "gui.log";
+/** core.grid with the tab of the layer in the card card-1, its home, whose overlay log is shown as shown. */
+const overlayGrid = (shown) => ({ cards: [
+  { id: "left", fixed: true, tabs: [] },
+  { id: "card-1", fixed: false, tabs: [{ tab: "tab-a", title: "작업 카드", active: true, layer: false, overlays: [] },
+    { tab: TAB, title: "e2e-tester", active: false, layer: true, overlays: [{ overlay: LOG, label: "LOG", shown }] }] },
+], layers: [] });
+const toggles = (head) => [...head.querySelectorAll('[data-expose="core.tab.overlay"]')]
+  .map((el) => [el.textContent.trim(), el.getAttribute("aria-pressed"), el.title]);
+
+test("the head of a layer draws one toggle for each overlay of its tab, which runs core.tab.overlay", { timeout: 5000 }, async () => {
+  const { view, ran, exposed } = await open({ grid: overlayGrid(false) });
+  const head = headOf(view);
+  assert.deepEqual(toggles(head), [["LOG", "false", "LOG 보기"]]);
+  assert.ok(exposed.has("core.tab.overlay"), "the toggles are not exposed");
+  assert.equal(exposed.get("core.tab.overlay")().length, 1);
+  await press(view, head.querySelector('[data-expose="core.tab.overlay"]'));
+  assert.deepEqual(ran, [["core.tab.overlay", { tab: TAB, overlay: LOG, shown: true }]]);
+  await view.close();
+});
+
+test("the shown overlay of the tab of a layer draws the head of the layer in its own view", { timeout: 5000 }, async () => {
+  const overlayStart = start({ surface: `overlay/${TAB}/${LOG}`, params: { tab: TAB }, icon: null });
+  const { view, ran } = await open({ startValues: overlayStart, grid: overlayGrid(true) });
+  const head = headOf(view);
+  assert.ok(head, "the overlay that holds the seat of the layer draws no head");
+  assert.equal(head.querySelector(".chip .title").textContent, "e2e-tester · 브라우저");
+  assert.deepEqual(toggles(head), [["LOG", "true", "LOG 닫고 탭 보기"]]);
+  await press(view, button(head, "닫기"));
+  await press(view, head.querySelector('[data-expose="core.tab.overlay"]'));
+  assert.deepEqual(ran, [["core.layer.hide", { tab: TAB }], ["core.tab.overlay", { tab: TAB, overlay: LOG, shown: false }]]);
+  // A hidden overlay holds no seat of the layer, so its view draws no head.
+  await view.change.status("core.grid", overlayGrid(false));
+  await view.settled();
+  assert.equal(headOf(view), null);
   await view.close();
 });
