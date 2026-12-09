@@ -39,9 +39,18 @@ pub(super) fn environment_options() -> CoreWebView2EnvironmentOptions {
         registration.set_treat_as_secure(true);
         registration.set_has_authority_component(true);
         options.set_scheme_registrations(vec![Some(registration.into())]);
+        // A diagnostic build turns off the native window occlusion of Chromium, which no call can turn off for the regions of one
+        // window, so the document of a region of a covered window stays visible (docs/spec/native-surfaces.md#document-regions-on-windows,
+        // covered drawing).
+        #[cfg(feature = "diagnostics")]
+        options.set_additional_browser_arguments(OCCLUSION_OFF.to_string());
     }
     options
 }
+
+/// The browser argument of the region environments of a diagnostic build.
+#[cfg(feature = "diagnostics")]
+const OCCLUSION_OFF: &str = "--disable-features=CalculateNativeWinOcclusion";
 
 /// The value of a hexadecimal digit.
 fn hex(digit: u8) -> Option<u8> {

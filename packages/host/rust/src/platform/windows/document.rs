@@ -1063,6 +1063,18 @@ pub fn restore_document(document: Handle, state: &str) -> Result<(), String> {
     navigate(&region, &url)
 }
 
+/// Makes the document regions of window draw while the window is covered, or ends that. The environments of the regions of a
+/// diagnostic build already turn off the native window occlusion of Chromium for every region, which no call can change for one window
+/// (docs/spec/native-surfaces.md#document-regions-on-windows), so the call checks only its window.
+#[cfg(feature = "diagnostics")]
+pub fn draw_documents_covered(window: Handle, _draw: bool) -> Result<(), String> {
+    if !unsafe { ::windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(hwnd(window))) }.as_bool()
+    {
+        return Err("the covered drawing names no window".into());
+    }
+    Ok(())
+}
+
 /// Closes document: the destruction of its window closes its controller and forgets it.
 pub fn close_document(document: Handle) -> Result<(), String> {
     region_of(document, "document removal")?;

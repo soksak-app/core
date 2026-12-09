@@ -609,8 +609,8 @@ impl Platform for Windows {
         document::place_document(document, insets, visible)
     }
     #[cfg(feature = "diagnostics")]
-    fn draw_documents_covered(&self, _window: Handle, _draw: bool) -> Result<(), String> {
-        Err("not implemented on Windows".into())
+    fn draw_documents_covered(&self, window: Handle, draw: bool) -> Result<(), String> {
+        document::draw_documents_covered(window, draw)
     }
     #[cfg(feature = "diagnostics")]
     fn document_viewport_marker(
