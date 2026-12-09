@@ -503,7 +503,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     let drawn_pane = pane.clone();
     let pressed = Rc::new(RefCell::new(0));
     let log = pressed.clone();
-    let (tree, texts) = drawn_and_pressed(
+    let (tree, _) = drawn_and_pressed(
         SHEET_WINDOW.0,
         SHEET_WINDOW.1,
         move |binder| {
@@ -551,7 +551,13 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         (back.origin.x, back.origin.y),
         (px(metric("set-pad-x")), px(metric("u-8")))
     );
-    let name = text(&texts, "프로브").bounds();
+    // The name of the plugin is the title, the heading core.settings-tab.title of settingsPageTitle (F1987-7.23).
+    let title = element(&tree, "core.settings-tab.title");
+    assert_eq!(
+        (title.role, title.facts.level, title.facts.text.as_deref()),
+        (Some("heading"), Some(2), Some("프로브"))
+    );
+    let name = bounds(&tree, "core.settings-tab.title");
     assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
     let about: Vec<&Recorded> = tree
         .iter()
@@ -601,7 +607,16 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
             .child(page_head(binder, &pane, head))
             .into_any_element()
     });
-    let title = text(&texts, "모양").bounds();
+    let heading = element(&tree, "core.settings-tab.title");
+    assert_eq!(
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(2), Some("모양"))
+    );
+    let title = bounds(&tree, "core.settings-tab.title");
     let description = text(&texts, "테마와 글자 크기").bounds();
     assert_eq!(
         description.origin.y,
