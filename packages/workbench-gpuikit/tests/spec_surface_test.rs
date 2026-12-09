@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use soksak_sok::ui_protocol::{DEFAULT_UI_CAPS, UiCaps};
 use soksak_workbench_gpuikit::spec_surface::{
     SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecPluginLoad, SpecProcessLoad,
-    SpecRowsRequest, SpecScrolled, SpecSurface, SpecTimes, spec_load_of, spec_times_of,
+    SpecReply, SpecRowsRequest, SpecScrolled, SpecSurface, SpecTimes, spec_load_of, spec_times_of,
 };
 
 const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
