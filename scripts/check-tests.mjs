@@ -934,6 +934,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.61",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SELECTION = " },
+    ],
+    tests: [
+      { file: "scripts/test/debug-file-text.test.mjs", id: "the page selects the file text in the workbench selection color" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "mygo names the selectable file text by its text and selects it in the workbench selection color" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "gpuikit draws the file text as the selectable text of gpui-base" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "a gpuikit window holds the text selection layer and copies the selection" },
+    ],
+    expected: "A selectable text is selected in the focus color mixed into bg at rename-selection-mix in the page, mygo and gpuikit; mygo labels it with its text; gpuikit draws it as SelectableText of gpui-base under a window text selection layer that copies the selection.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.17",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },

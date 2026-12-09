@@ -53,3 +53,34 @@ test("gpuikit draws DebugFileText with no hand text", () => {
   assert.doesNotMatch(rust, /pub fn debug_file_text\(/);
   assert.match(read("packages/workbench-gpuikit/src/screens.rs"), /DebugFileText::new\(\s*binder,\s*"core\.debug\.text",/);
 });
+
+// F1987-8.61: the selection of a selectable text is the focus color mixed into bg at rename-selection-mix, the selection of the rename
+// field, in every host; mygo names the text by its text, and gpuikit draws it as the selectable text of gpui-base, whose selection the
+// window holds in its text selection layer and copies with the copy key of the root.
+const SELECTION_CSS = "color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))";
+
+test("the page selects the file text in the workbench selection color", () => {
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(`.dbg-card__text::selection{background:${SELECTION_CSS}}`));
+});
+
+test("mygo names the selectable file text by its text and selects it in the workbench selection color", () => {
+  const go = read("packages/workbench-mygo/src/components_debug.go");
+  assert.match(go, /\.Selectable\(\)\.SelectionColor\(mixed\(s\.palette\.Focus, s\.palette\.Bg, s\.chromePercent\("rename-selection-mix"\)\)\)[^\n]*\.Label\(text\)\n/);
+});
+
+test("gpuikit draws the file text as the selectable text of gpui-base", () => {
+  const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
+  const block = rust.slice(rust.indexOf("generated:begin debugFileText"), rust.indexOf("generated:end debugFileText"));
+  assert.match(block, /gpui_kit::base::SelectableText::new\(ElementId::Name\(self\.name\.clone\(\)\), self\.text\.clone\(\)\)/);
+  assert.match(block, /\.selection_color\(\s*crate::components::mix\(\s*self\.look\.palette\.focus,\s*declarations\(\)\.share\("rename-selection-mix"\),\s*self\.look\.palette\.bg,?\s*\)\s*\.into\(\),?\s*\)/);
+});
+
+test("a gpuikit window holds the text selection layer and copies the selection", () => {
+  const chrome = read("packages/workbench-gpuikit/src/components_chrome.rs");
+  const root = chrome.slice(chrome.indexOf("impl RenderOnce for WindowRoot"), chrome.indexOf("generated:begin chromeBrand"));
+  assert.match(root, /\.key_context\("Root"\)/);
+  assert.match(root, /\.child\(TextSelectionLayer\)/);
+  assert.match(root, /TextSelection::selected_text\(window, cx\)/);
+  assert.match(read("packages/host/gpuikit/src/host.rs"), /application\.run\(move \|cx: &mut App\| \{\n\s+gpui_kit::init\(cx\);/);
+});
