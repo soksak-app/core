@@ -13,4 +13,12 @@ if [ -L "$root/node_modules" ]; then
   echo "$root/node_modules is a symbolic link to $(readlink "$root/node_modules"); this checkout needs its own install: run pnpm install" >&2
   exit 1
 fi
+# A subject line, the first line that is not a comment, holds at most 60 characters, so a log line shows it whole; the kit check
+# limits only the text between the scope and the ID, so the hook limits the whole line before it runs pnpm.
+node -e '
+const lines = require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter((line) => !line.startsWith("#"));
+const subject = lines[0] ?? "";
+const length = [...subject].length;
+if (length > 60) { process.stderr.write(`subject line is ${length} characters, above 60: ${subject}\n`); process.exit(1); }
+' "$1" || exit 1
 exec pnpm --dir "$root" exec sok-check commits "$1"
