@@ -4,10 +4,12 @@
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     view_calls::{Call, Route, route},
-    view_services::{error_line, link},
+    view_services::{
+        clipboard_persist, clipboard_persisted, clipboard_read, clipboard_read_answer,
+        clipboard_text, error_line, failure_id, link, sidecar_route, sidecar_send,
+    },
 };
 
-#[allow(dead_code)]
 fn call(command: &str, params: Value) -> Call {
     Call {
         surface: "a1".to_string(),
@@ -67,5 +69,149 @@ fn a_link_is_a_non_empty_url() {
     assert_eq!(
         link(&json!(7)),
         Err("view call runtime.links.open requires a string".to_string())
+    );
+}
+
+#[test]
+fn the_clipboard_and_the_sidecar_calls_are_routed() {
+    assert_eq!(route("runtime.clipboard.read"), Route::RuntimeClipboardRead);
+    assert_eq!(route("runtime.clipboard.writeText"), Route::RuntimeClipboardWriteText);
+    assert_eq!(route("runtime.clipboard.persistPNG"), Route::RuntimeClipboardPersistPNG);
+    assert_eq!(route("runtime.sidecar.send"), Route::RuntimeSidecarSend);
+    assert_eq!(route("runtime.sidecar.on"), Route::RuntimeSidecarOn);
+    assert_eq!(route("runtime.sidecar.onFailure"), Route::RuntimeSidecarOnFailure);
+}
+
+/// A text read and a file URL read go through `clipboardRead`, and a PNG read through `clipboardReadViewPNG` of the surface, each
+/// user-initiated; another type is not served.
+#[test]
+fn a_clipboard_read_names_its_type() {
+    assert_eq!(
+        clipboard_read("a1", &json!("text")),
+        Ok(("clipboardRead", json!({"type": "text", "userInitiated": true})))
+    );
+    assert_eq!(
+        clipboard_read("a1", &json!("fileURLs")),
+        Ok(("clipboardRead", json!({"type": "fileURLs", "userInitiated": true})))
+    );
+    assert_eq!(
+        clipboard_read("a1", &json!("png")),
+        Ok(("clipboardReadViewPNG", json!({"surface": "a1", "userInitiated": true})))
+    );
+    assert_eq!(
+        clipboard_read("a1", &json!("html")),
+        Err("view call runtime.clipboard.read html is not served".to_string())
+    );
+    assert_eq!(
+        clipboard_read("a1", &json!(1)),
+        Err("view call runtime.clipboard.read requires a string".to_string())
+    );
+}
+
+/// The answer of a read is the value of its type, null for a clipboard without a payload of that type, and an error for a reply of
+/// another type.
+#[test]
+fn a_clipboard_read_answers_the_value_of_its_type() {
+    let text = json!({"present": true, "type": "text", "text": "hello"});
+    assert_eq!(clipboard_read_answer("text", text), Ok(json!("hello")));
+    let urls = json!({"present": true, "type": "fileURLs", "urls": ["file:///a"]});
+    assert_eq!(clipboard_read_answer("fileURLs", urls), Ok(json!(["file:///a"])));
+    let absent = json!({"present": false, "type": "text"});
+    assert_eq!(clipboard_read_answer("text", absent), Ok(Value::Null));
+    assert_eq!(
+        clipboard_read_answer("text", json!({"present": true, "type": "fileURLs"})),
+        Err("clipboard response type mismatch for text".to_string())
+    );
+    let binary = "0123456789abcdef0123456789abcdef";
+    let png = json!({"present": true, "type": "png", "binary": binary});
+    assert_eq!(clipboard_read_answer("png", png.clone()), Ok(png));
+    assert_eq!(
+        clipboard_read_answer("png", json!({"present": false, "type": "png"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        clipboard_read_answer("png", json!({"present": true, "type": "png", "binary": "x"})),
+        Err("view call runtime.clipboard.read png: the clipboard png reply of the host is invalid".to_string())
+    );
+}
+
+/// A write takes a text, and a persist takes the id of an upload to the binary path of the view and answers the path with its shell
+/// quoting.
+#[test]
+fn a_clipboard_write_takes_a_text_and_a_persist_an_upload() {
+    assert_eq!(clipboard_text(&json!("a")), Ok(json!("a")));
+    assert_eq!(
+        clipboard_text(&json!({})),
+        Err("view call runtime.clipboard.writeText requires a string".to_string())
+    );
+    let binary = "0123456789abcdef0123456789abcdef";
+    assert_eq!(
+        clipboard_persist("a1", &json!({"binary": binary})),
+        Ok(json!({"surface": "a1", "binary": binary}))
+    );
+    let refusal = "view call runtime.clipboard.persistPNG requires binary, the id of an upload to the binary path of the view";
+    for params in [json!({"data": "AAAA"}), json!({"binary": "ABC"})] {
+        assert_eq!(clipboard_persist("a1", &params), Err(refusal.to_string()), "{params}");
+    }
+    assert_eq!(
+        clipboard_persist("a1", &json!("x")),
+        Err("view call runtime.clipboard.persistPNG requires an object".to_string())
+    );
+    assert_eq!(
+        clipboard_persisted(json!({"path": "/tmp/it's.png"})),
+        Ok(json!({"path": "/tmp/it's.png", "shellQuotedPath": "'/tmp/it'\\''s.png'"}))
+    );
+    assert_eq!(
+        clipboard_persisted(json!({"path": ""})),
+        Err("view call runtime.clipboard.persistPNG: the clipboard PNG persistence reply of the host is invalid".to_string())
+    );
+}
+
+/// A send goes to a declared sidecar for the surface of the view with its source generation, its correlation identifiers and its
+/// grant; a route names a declared sidecar and a non-empty id, and a failure follow a non-empty id.
+#[test]
+fn a_sidecar_call_names_a_declared_sidecar() {
+    let sidecars = ["notes-sync".to_string()];
+    assert_eq!(
+        sidecar_send(
+            &call("runtime.sidecar.send", json!({"sidecar": "notes-sync", "id": "a1", "body": {"op": 1}})),
+            &sidecars
+        ),
+        Ok(json!({"source": "a1", "generation": 3, "sidecar": "notes-sync", "surface": "a1", "body": {"op": 1}, "cids": []}))
+    );
+    assert_eq!(
+        sidecar_send(
+            &call("runtime.sidecar.send", json!({"sidecar": "notes-sync", "id": "a1", "body": 1, "cids": ["c"], "grant": "notes.folder"})),
+            &sidecars
+        ),
+        Ok(json!({"source": "a1", "generation": 3, "sidecar": "notes-sync", "surface": "a1", "body": 1, "cids": ["c"], "grant": "notes.folder"}))
+    );
+    for (params, refusal) in [
+        (json!({"sidecar": "other", "id": "a1"}), "surface a1 cannot send to sidecar other"),
+        (json!({"sidecar": "notes-sync", "id": "b2"}), "surface a1 cannot send to sidecar surface b2"),
+        (json!({"sidecar": "notes-sync", "id": "a1", "grant": ""}), "surface a1 sends an empty grant to sidecar notes-sync"),
+    ] {
+        assert_eq!(
+            sidecar_send(&call("runtime.sidecar.send", params.clone()), &sidecars),
+            Err(refusal.to_string()),
+            "{params}"
+        );
+    }
+    assert_eq!(
+        sidecar_route(&call("runtime.sidecar.on", json!({"sidecar": "notes-sync", "id": "a1"})), &sidecars),
+        Ok(json!({"surface": "a1", "generation": 3, "sidecar": "notes-sync", "id": "a1", "on": true}))
+    );
+    assert_eq!(
+        sidecar_route(&call("runtime.sidecar.on", json!({"sidecar": "notes-sync", "id": ""})), &sidecars),
+        Err("view call runtime.sidecar.on requires a non-empty id".to_string())
+    );
+    assert_eq!(
+        sidecar_route(&call("runtime.sidecar.on", json!({"sidecar": "other", "id": "a1"})), &sidecars),
+        Err("view call runtime.sidecar.on: notes declares no sidecar other".to_string())
+    );
+    assert_eq!(failure_id(&json!({"id": "a1", "sidecar": "notes-sync"})), Ok("a1".to_string()));
+    assert_eq!(
+        failure_id(&json!({"id": ""})),
+        Err("view call runtime.sidecar.onFailure requires a non-empty id".to_string())
     );
 }
