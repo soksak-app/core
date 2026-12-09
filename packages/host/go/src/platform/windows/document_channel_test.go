@@ -40,7 +40,7 @@ func TestTheScriptOfARegionRunsInItsWorld(t *testing.T) {
 		methods = append(methods, call.method)
 	}
 	if !reflect.DeepEqual(methods, []string{"Runtime.enable", "Runtime.addBinding", "Page.addScriptToEvaluateOnNewDocument",
-		"Target.setAutoAttach"}) {
+		"Page.addScriptToEvaluateOnNewDocument", "Target.setAutoAttach"}) {
 		t.Fatalf("the world calls %v", methods)
 	}
 	if binding := decoded(t, calls[1].parameters); !reflect.DeepEqual(binding,
@@ -51,7 +51,10 @@ func TestTheScriptOfARegionRunsInItsWorld(t *testing.T) {
 		map[string]any{"source": documentScript, "worldName": documentWorld}) {
 		t.Fatalf("the script %v", script)
 	}
-	attach := decoded(t, calls[3].parameters)
+	if capture := decoded(t, calls[3].parameters); !reflect.DeepEqual(capture, map[string]any{"source": captureScript}) {
+		t.Fatalf("the capture script %v", capture)
+	}
+	attach := decoded(t, calls[4].parameters)
 	if attach["waitForDebuggerOnStart"] != true || attach["flatten"] != true ||
 		!reflect.DeepEqual(attach["filter"], []any{map[string]any{"type": "iframe", "exclude": false}}) {
 		t.Fatalf("the attachment %v", attach)
@@ -175,6 +178,37 @@ func TestTheScriptReportsScrollLinkFormAndClick(t *testing.T) {
 	decoded := stateOf(t, state)
 	if !reflect.DeepEqual(decoded["scroll"], map[string]any{"x": 0.0, "y": 120.5}) || decoded["link"] != "https://example.com/a" {
 		t.Fatalf("the state %v", decoded)
+	}
+}
+
+// A region answers the query of the memory saver with whether its web view plays audible sound, whether a frame captures the camera or
+// the microphone, which the capture script of the page world reports to the script of the world, and whether a frame holds a form flag;
+// a new document clears the capture and the form flags.
+// contract: platform.windows.document.query-answers-media-capture-and-form
+func TestARegionAnswersItsMediaCaptureAndForm(t *testing.T) {
+	var channel documentChannel
+	if reply := queryReply(false, &channel); reply != `{"media":false,"capture":false,"form":false}` {
+		t.Fatalf("the first reply %s", reply)
+	}
+	if effects := received(t, &channel, `{"kind":"capture","frame":"a","capture":true}`); len(effects) != 0 {
+		t.Fatalf("a capture flag had effects %v", effects)
+	}
+	received(t, &channel, `{"kind":"capture","frame":"b","capture":true}`)
+	received(t, &channel, `{"kind":"capture","frame":"a","capture":false}`)
+	received(t, &channel, `{"kind":"form","frame":"c","edited":true}`)
+	if reply := queryReply(true, &channel); reply != `{"media":true,"capture":true,"form":true}` {
+		t.Fatalf("the reply %s", reply)
+	}
+	channel.committed()
+	if reply := queryReply(false, &channel); reply != `{"media":false,"capture":false,"form":false}` {
+		t.Fatalf("a new document kept a flag: %s", reply)
+	}
+	if _, err := channel.received(`{"kind":"capture","frame":"a"}`); err == nil {
+		t.Fatal("a capture post without its flag was taken")
+	}
+	if !strings.Contains(captureScript, "getUserMedia") || !strings.Contains(captureScript, "soksak-capture-on") ||
+		!strings.Contains(documentScript, "soksak-capture-on") || !strings.Contains(documentScript, "kind: 'capture'") {
+		t.Fatal("the capture scripts do not report the capture")
 	}
 }
 

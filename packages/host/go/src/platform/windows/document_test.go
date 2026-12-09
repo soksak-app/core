@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"unsafe"
 
@@ -148,6 +149,11 @@ func TestAClosedDocumentRegionHasNoWindowAndRefusesOperations(t *testing.T) {
 	}
 	if closeDocument(closed) == nil {
 		t.Fatal("a closed region was closed again")
+	}
+	var replies []string
+	(implementation{}).QueryDocument(closed, func(reply string) { replies = append(replies, reply) })
+	if !reflect.DeepEqual(replies, []string{`{"error":"the document region is closed"}`}) {
+		t.Fatalf("the query of a closed region %v", replies)
 	}
 	carried, _ := testRegion(t, host, "carried")
 	procDestroyWindow.Call(host)
