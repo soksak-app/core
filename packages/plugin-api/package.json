@@ -24,6 +24,7 @@
     "./view-commands": "./view-commands.js",
     "./view-events": "./view-events.js",
     "./view-answer": "./view-answer.js",
+    "./ui-protocol": "./ui-protocol.js",
     "./view-host": "./view-host.js"
   },
   "files": [
@@ -72,6 +73,7 @@
     "view-commands.js",
     "view-events.js",
     "view-answer.js",
+    "ui-protocol.js",
     "tab-notice.js",
     "view-host.js",
     "contract/plugin-categories.json",
@@ -87,6 +89,8 @@
     "docs/spec/cases/status-values.json",
     "docs/spec/cases/schema-subset.json",
     "docs/spec/cases/version-ranges.json",
+    "docs/spec/cases/plugin-ui-protocol.json",
+    "docs/spec/plugin-ui.json",
     "docs/spec/cases/page-wire/",
     "docs/spec/cases/view-wire/",
     "docs/spec/cases/sidecars/",
