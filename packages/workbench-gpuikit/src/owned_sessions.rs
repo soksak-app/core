@@ -242,9 +242,11 @@ impl SecretsSend {
         };
         let mut env = Vec::with_capacity(self.secrets.len());
         for (name, key) in &self.secrets {
-            let value = match calls("secretGet", json!({"plugin": key.plugin, "key": key.key})) {
-                Ok(Value::String(value)) => value,
-                Ok(_) => {
+            let read = calls("secretGet", json!({"plugin": key.plugin, "key": key.key}))
+                .and_then(|answer| secrets::stored_value(&answer));
+            let value = match read {
+                Ok(Some(value)) => value,
+                Ok(None) => {
                     return refused(format!(
                         "{} has no stored value for variable {name}",
                         key.place()

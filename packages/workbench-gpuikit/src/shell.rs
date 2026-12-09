@@ -5529,11 +5529,13 @@ impl Shell {
                 &key.place(),
                 move |calls| calls("secretGet", argument),
                 move |model, read| {
-                    let read = read.inspect_err(|error| {
-                        model.secrets.states.remove(&name);
-                        model.secrets.failed(error);
-                    })?;
-                    model.secrets.states.insert(name, !read.is_null());
+                    let stored = read
+                        .and_then(|answer| secrets::stored_value(&answer))
+                        .inspect_err(|error| {
+                            model.secrets.states.remove(&name);
+                            model.secrets.failed(error);
+                        })?;
+                    model.secrets.states.insert(name, stored.is_some());
                     Ok(())
                 },
                 cx,
@@ -5543,7 +5545,7 @@ impl Shell {
 
     /// read_secret runs `core.settings.secret.read {plugin, key}` for caller, the plugin that asked, or none for any other caller: it
     /// refuses a caller that is not the consumer of the key, reads the value with the host call `secretGet` in the order of the
-    /// secret calls, records the stored state of the key and answers the value, or null for a key without a stored value; a failed
+    /// secret calls, records the stored state of the key and answers `{value}`, null for a key without a stored value; a failed
     /// read shows its error at the place of the key. The value is not kept.
     fn read_secret(
         &mut self,
@@ -5564,9 +5566,13 @@ impl Shell {
             &key.place(),
             move |calls| calls("secretGet", argument),
             move |model, read| {
-                let read = read.inspect_err(|error| model.secrets.failed(error))?;
-                model.secrets.states.insert(name, !read.is_null());
-                model.answers.insert(COMMAND.to_string(), read);
+                let stored = read
+                    .and_then(|answer| secrets::stored_value(&answer))
+                    .inspect_err(|error| model.secrets.failed(error))?;
+                model.secrets.states.insert(name, stored.is_some());
+                model
+                    .answers
+                    .insert(COMMAND.to_string(), json!({"value": stored}));
                 Ok(())
             },
             cx,

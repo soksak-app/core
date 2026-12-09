@@ -492,6 +492,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1968-3",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/secrets.rs", symbol: "pub fn stored_value(answer: &Value) -> Result<Option<String>, String> {" },
+      { file: "packages/workbench-gpuikit/src/owned_sessions.rs", symbol: ".and_then(|answer| secrets::stored_value(&answer));" },
+      { file: "packages/workbench-gpuikit/src/host_calls.rs", symbol: "let service = soksak_host::secret_service(window.app_handle())?;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "contract: session.secrets.refusals-and-env" },
+      { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestEachSessionSecretsCaseGivesItsAnswer" },
+      { file: "packages/workbench-gpuikit/tests/session_secrets_cases_test.rs", id: "contract: session.secrets.refusals-and-env" },
+      { file: "packages/workbench-gpuikit/tests/secrets_test.rs", id: "only_the_consumer_reads_a_secret" },
+    ],
+    expected: "Every case of docs/spec/cases/session-secrets.json gives the same refusal or {}, the same keychain reads and the same env message under the owner surface in the page, mygo and gpuikit, whose keychain answers secretGet with {found, value} as the hosts do; gpuikit answers core.settings.secret.read with {value}.",
+    levels: ["unit"],
+  },
+  {
     id: "F1968-1",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },

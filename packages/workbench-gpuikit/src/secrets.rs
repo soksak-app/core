@@ -80,6 +80,16 @@ pub fn secret_value(key: &SecretKey, params: &Value) -> Result<String, String> {
         .ok_or_else(|| format!("{}: the value is not a text", key.place()))
 }
 
+/// stored_value returns the stored value of the answer of the host call `secretGet`, `{found, value}` (`settings.secret.host-calls`),
+/// or none when found is false, and refuses another answer with `secretGet answered <answer>, not {found, value}`.
+pub fn stored_value(answer: &Value) -> Result<Option<String>, String> {
+    match (answer["found"].as_bool(), answer["value"].as_str()) {
+        (Some(true), Some(value)) => Ok(Some(value.to_string())),
+        (Some(false), Some(_)) => Ok(None),
+        _ => Err(format!("secretGet answered {answer}, not {{found, value}}")),
+    }
+}
+
 /// Secrets holds the stored state of each secret key by its name, true while the keychain holds a value, for each key that a read
 /// or a command of the window found; a key whose read failed has no state. unsupported is the refusal `not implemented on <os>` of a
 /// platform without a keychain, once a keychain call answered it.
