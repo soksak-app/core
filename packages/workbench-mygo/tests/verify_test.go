@@ -41,6 +41,7 @@ func healthy(t *testing.T) workbench.VerifyInput {
 	return workbench.VerifyInput{
 		Grid:       grid,
 		Tabs:       func(string) int { return 1 },
+		CanClose:   grid.CanClose,
 		Scale:      2,
 		CardRadius: 8,
 		Latest:     record,
@@ -406,13 +407,12 @@ func TestV7bJudgesASurfaceOnTheGridOfItsSeatScale(t *testing.T) {
 func TestV7bComparesTheAppliedRectangleInWholeDevicePixels(t *testing.T) {
 	in := healthy(t)
 	in.Scale = 3
-	declared := layout.Rect{X: 506, Y: 553.66, W: 494, H: 413.33}
+	// The frame declares the slot on the device pixels of the window, 671⅓ to 1084⅔, which the plane at 117⅔ carries with the remainders
+	// of its subtraction; the host fits it in window coordinates, where it already lies on the grid.
 	origin := 117 + 2.0/3
+	declared := layout.Rect{X: 506, Y: 2014.0/3 - origin, W: 494, H: 3254.0/3 - 2014.0/3}
 	top, bottom := math.Round((origin+declared.Y)*3)/3, math.Round((origin+declared.Y+declared.H)*3)/3
 	applied := layout.Rect{X: 506, Y: top - origin, W: 494, H: bottom - top}
-	if standing := workbench.DevicePixels(declared, 3); applied.Y == standing.Y {
-		t.Fatalf("the applied top %v carries no remainder", applied.Y)
-	}
 	in.Seated = &workbench.VerifyRecord{Seq: 3, Settled: true, Surfaces: []workbench.VerifySurface{{ID: "tab-1", Declared: declared, Applied: applied, Visible: true, Scale: 3}}}
 	rows, err := workbench.Verify(in)
 	if err != nil {

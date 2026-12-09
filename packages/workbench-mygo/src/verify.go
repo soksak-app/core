@@ -82,8 +82,9 @@ type VerifyInput struct {
 	Grid *layout.Grid
 	// Order is the order of the window sidebars, the setting sidebarOrder.
 	Order []string
-	// Tabs is the number of tabs of a card.
-	Tabs func(card string) int
+	// Tabs is the number of tabs of a card, and CanClose tells whether the layout can close a card, as core.layout.close does.
+	Tabs     func(card string) int
+	CanClose func(card string) bool
 	// Scale is the number of device pixels of a point, and CardRadius the corner radius of a card.
 	Scale, CardRadius float64
 	// Outline is the rail outline and RailGroups the rectangles of each of its groups.
@@ -144,6 +145,19 @@ func gridBeyond(a, b layout.Rect, scale float64) float64 {
 func DevicePixels(r layout.Rect, scale float64) layout.Rect {
 	left, top := math.Round(r.X*scale)/scale, math.Round(r.Y*scale)/scale
 	return layout.Rect{X: left, Y: top, W: math.Round((r.X+r.W)*scale)/scale - left, H: math.Round((r.Y+r.H)*scale)/scale - top}
+}
+
+// FittedInward returns r fitted inward to the device pixels of scale, as the host fits the rectangle of a surface: the left and top
+// edges move to the next device pixel and the right and bottom edges to the previous one, and each side stays at least one device pixel.
+// An edge on a device pixel stays there: the frame declares a slot on the device pixels of the window, and its plane coordinates carry
+// the remainders of the subtraction of the plane origin, such as 2014.0000000000002 device pixels, which are no part of a device pixel.
+func FittedInward(r layout.Rect, scale float64) layout.Rect {
+	const remainder = 1e-6
+	step := 1 / scale
+	next := func(value float64) float64 { return math.Ceil(value*scale-remainder) / scale }
+	previous := func(value float64) float64 { return math.Floor(value*scale+remainder) / scale }
+	left, top := next(r.X), next(r.Y)
+	return layout.Rect{X: left, Y: top, W: max(previous(r.X+r.W)-left, step), H: max(previous(r.Y+r.H)-top, step)}
 }
 
 // expectedRailLoops adds up the connected clusters of each rail group: two rectangles are connected when both their gaps are at
@@ -276,27 +290,35 @@ func Verify(in VerifyInput) ([]VerifyRow, error) {
 			fmt.Sprintf("%d/%d개 루프 · %d개 연결 묶음 · %d개 사각형", len(in.Outline.Loops), expected, len(in.RailGroups), railRects))
 	}
 
-	// V1: cards that read the same line have exactly the same boundary. The far side of a card is x + w, so two cards that end on one
-	// line can differ in the last bit of that addition, and the check allows only as much as tells that from a misaligned layout.
+	// V1: cards that read the same line have exactly the same boundary. The frames of the group cards hold a member one gap inside the
+	// line for each frame on that side, so the cards with the same frames on that side read the same boundary, and the top of a card
+	// stands below the heads of the group cards that start on its line, so the cards under the same heads read the same top
+	// (docs/spec/groups.md#drawn-rectangles). The far side of a card is x + w, so two cards that end on one line can differ in the last
+	// bit of that addition, and the check allows only as much as tells that from a misaligned layout.
 	drift, shared := 0.0, 0
 	const ulp = 1e-9
 	for _, axis := range []layout.Axis{"x", "y"} {
 		for line := 1; line < len(grid.Lines(axis))-1; line++ {
-			var ends, starts []float64
+			edges := map[string][]float64{}
 			for _, card := range cards {
 				r := box[card.ID]
+				frames := grid.CardFrames(card.ID)
 				low, high, start, end := card.C0, card.C1, r.X, r.X+r.W
+				near, far := frames.Left, frames.Right
 				if axis == "y" {
 					low, high, start, end = card.R0, card.R1, r.Y, r.Y+r.H
+					near, far = grid.HeadsAbove(card.ID), frames.Bottom
 				}
 				if high == line {
-					ends = append(ends, end)
+					key := fmt.Sprintf("end %v", far)
+					edges[key] = append(edges[key], end)
 				}
 				if low == line {
-					starts = append(starts, start)
+					key := fmt.Sprintf("start %v", near)
+					edges[key] = append(edges[key], start)
 				}
 			}
-			for _, values := range [][]float64{ends, starts} {
+			for _, values := range edges {
 				if len(values) > 1 {
 					drift = max(drift, slices.Max(values)-slices.Min(values))
 					shared++
@@ -417,11 +439,12 @@ func Verify(in VerifyInput) ([]VerifyRow, error) {
 
 	skip("V7c 미리 게시한 자리 == 그려진 자리", "이 창은 자리를 미리 게시하지 않는다")
 
-	// V7b: the window stands a surface on the device pixels nearest its declared rectangle, so the applied rectangle is compared with
-	// exactly those. The host answers the backing scale whose device pixels it seated each surface on, and the window can change
-	// display between the placement and this check, so each rectangle is judged on the grid of its seat scale, in whole device
-	// pixels, and a seat of a scale other than that of the window is named: it is off the device pixels of the window until the next
-	// placement.
+	// V7b: the host fits the rectangle that the request carried inward to the device pixels of the scale that seats it
+	// (docs/spec/native-surfaces.md), so the applied rectangle is compared with exactly that fit. The frame sends each slot on the device
+	// pixels nearest its edges, so the fit changes a request only on a seat of another scale. The host answers the backing scale whose
+	// device pixels it seated each surface on, and the window can change display between the placement and this check, so each
+	// rectangle is judged on the grid of its seat scale, in whole device pixels, and a seat of a scale other than that of the window is
+	// named: it is off the device pixels of the window until the next placement.
 	land, escaped, landed, landedAt := 0.0, 0.0, 0, ""
 	var elsewhere, unseated []string
 	if in.Seated != nil {
@@ -436,7 +459,7 @@ func Verify(in VerifyInput) ([]VerifyRow, error) {
 				landed++
 				continue
 			}
-			standing := DevicePixels(surface.Declared, seat)
+			standing := FittedInward(surface.Declared, seat)
 			delta := gridDelta(standing, surface.Applied, seat)
 			if delta > land {
 				landedAt = fmt.Sprintf(" · %s declared %s applied %s", surface.ID, frameText(surface.Declared), frameText(surface.Applied))
@@ -557,9 +580,10 @@ func Verify(in VerifyInput) ([]VerifyRow, error) {
 			fmt.Sprintf("최대 %.2fpx · 카드 %d장 · 머리 %.1fpx · 발 %.1fpx", bandOff, banded, in.Band.HeaderPx, in.Band.FooterPx))
 	}
 
+	// T5: an empty card remains only where the layout cannot close it, such as the last content card (docs/spec/example-model.md#empty-card).
 	empty := 0
 	for _, card := range cards {
-		if !isPlace(card.ID) && in.Tabs(card.ID) == 0 {
+		if !isPlace(card.ID) && in.Tabs(card.ID) == 0 && in.CanClose(card.ID) {
 			empty++
 		}
 	}

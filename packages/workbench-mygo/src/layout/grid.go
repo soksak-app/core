@@ -537,6 +537,10 @@ func (g *Grid) Rect(id string) (Rect, bool) {
 	return Rect{X: x, Y: y, W: math.Max(0, g.BoundaryPos("x", l[1])-inset.x1-x), H: math.Max(0, g.BoundaryPos("y", l[3])-inset.y1-y)}, true
 }
 
+// CardFrames is the number of frames of group cards that stand between the card id and each of its lines; a card that no box holds on a
+// side, and every card at the seam, has none there (docs/spec/groups.md#drawn-rectangles).
+func (g *Grid) CardFrames(id string) Frames { return g.cardFrames[id] }
+
 // HeadsAbove is the px of the heads of the boxes around the card or the box id that the grid draws inside the top of its rectangle.
 func (g *Grid) HeadsAbove(id string) float64 { return g.above[id] }
 
