@@ -80,3 +80,8 @@ test("core.session.open refuses an env value that is not a string, naming its va
 test("core.session.start refuses a session that is not open", async () => {
   await assert.rejects(registry.run("core.session.start", { session: "fixture-missing" }), /session fixture-missing is not open/);
 });
+
+test("core.session.secrets refuses a session that is not open", async () => {
+  await assert.rejects(registry.run("core.session.secrets", { session: "fixture-missing", secrets: [{ name: "TOKEN", plugin: "fixture-plain", key: "token" }] }),
+    /session fixture-missing is not open/);
+});

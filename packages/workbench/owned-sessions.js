@@ -165,6 +165,14 @@ export async function startOwnedSession({ session }, surface) {
 }
 
 /**
+ * core.session.secrets: the consumer of secret settings adds them to the environment of a deferred session that has not started
+ * (docs/spec/plugins.md#owned-sessions).
+ */
+export async function addSessionSecrets() {
+  throw new Error("core.session.secrets is not implemented");
+}
+
+/**
  * core.session.resize: while no tab shows the session only its owner may resize it; a shown session takes the size of its tab from
  * any surface. The request goes to the sidecar under the owner surface.
  */

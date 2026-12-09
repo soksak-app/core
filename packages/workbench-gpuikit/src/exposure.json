@@ -4646,6 +4646,19 @@
         }
       },
       {
+        "name": "core.session.secrets",
+        "description": "Adds secret settings to the environment of a deferred session that has not started, for the consumer plugin of each setting, also of a session that another surface owns. secrets is a non-empty array of {name, plugin, key}: name is the variable, and plugin and key name a declared secret setting whose consumer is the plugin of the caller. The core reads each value itself, sends the variables only to the sidecar of the session under its owner, and answers {}; no reply, record or error holds a value. The owner then starts the session with core.session.start (docs/spec/plugins.md#owned-sessions).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "session": { "type": "string" },
+            "secrets": { "type": "array" }
+          },
+          "required": ["session", "secrets"]
+        },
+        "result": { "type": "object" }
+      },
+      {
         "name": "core.session.resize",
         "description": "Sets the size of an open session to the width, height and backing scale of a card. While no tab shows the session, only its owner may resize it (docs/spec/plugins.md#owned-sessions).",
         "params": {
