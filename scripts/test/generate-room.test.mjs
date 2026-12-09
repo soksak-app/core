@@ -1,13 +1,13 @@
-// The room family of the components spec (F1987-6.81 and after, docs/spec/host-parity.md#targets-of-the-generator): the views of the
-// clubhouse plugin draw the parts of docs/spec/components/room.json through the plugin kit (ui-room.js, ui-room-style.js), and no
-// workbench draws them. This test runs only the page writers of scripts/generate-components.mjs and reads the files of the repository; it
-// starts no process and does not reach the writer of the plugin binding.
+// The room family of the components spec (F1987-6.81 and after, docs/spec/host-parity.md#targets-of-the-generator): the parts of
+// docs/spec/components/room.json are workbench components of the page, mygo and gpuikit, and the plugin kit copies the page files
+// (ui-room.js, ui-room-style.js). This test runs only the page, mygo and gpuikit writers of scripts/generate-components.mjs and reads the
+// files of the repository; it starts no process and does not reach the writer of the plugin binding.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { blocksOf, readSpec, TARGETS } from "../generate-components.mjs";
+import { blocksOf, FAMILIES, readSpec, TARGETS } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
@@ -61,9 +61,49 @@ test("a ring tone of a dot on the page is an inset shadow of the width bw and no
   assert.match(pageCss(ringDefault), /^\.sample-ring-dot\{flex:none;width:var\(--u-3\);height:var\(--u-3\);border-radius:var\(--circle\);background:none;box-shadow:inset 0 0 0 var\(--bw\) var\(--muted\)\}\n\.sample-ring-dot\[data-state="work"\]\{background:var\(--rail\);box-shadow:none\}$/);
 });
 
-// mygo and gpuikit draw no part of the room; their writers name the ring as not written rather than draw a fill in its place.
-test("the writers of mygo and gpuikit refuse a ring tone, which they do not draw yet", () => {
-  for (const writer of [mygo, gpuikit]) assert.throws(() => writer(one(ringDot())), /sampleRingDot: the (mygo|gpuikit) writer of a ring tone is not written yet \(F1987-6\.81\)/);
+// mygo and gpuikit draw a ring as a line of the width of the theme line inside the box of the dot, whose size counts its border in both,
+// so the ring takes no room, as the inset shadow of the page; a value of a fill draws no line (F1987-6.82).
+test("the writer of mygo draws a ring tone as a border of the line width with no fill", () => {
+  assert.equal(mygo(one(ringDot())), [
+    "// sampleRingDot draws a sample dot of a member state, in the tone of state, and returns it.",
+    "func (s *Shell) sampleRingDot(c *ui.Context, state string) ui.Element {",
+    "\tfill, ring := s.palette.Edge, ui.Transparent",
+    "\tswitch state {",
+    '\tcase "work":',
+    "\t\tfill, ring = s.palette.Rail, ui.Transparent",
+    '\tcase "none":',
+    "\t\tfill, ring = ui.Transparent, s.palette.Muted",
+    "\t}",
+    '\tdiameter := s.step("u-3")',
+    "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Border(s.palette.BorderWidth, ring)",
+    "}",
+  ].join("\n"));
+});
+
+test("the writer of gpuikit draws a ring tone as a border of the line width with no fill", () => {
+  const ringDefault = one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: { ring: "muted" } }] }));
+  assert.match(gpuikit(ringDefault), new RegExp([
+    "        let \\(fill, ring\\) = match self\\.state\\.as_ref\\(\\) \\{",
+    '            "work" => \\(self\\.look\\.palette\\.rail, crate::components::transparent\\(\\)\\),',
+    "            _ => \\(crate::components::transparent\\(\\), self\\.look\\.palette\\.muted\\),",
+    "        \\};",
+    '        let diameter = self\\.look\\.step\\("u-3"\\);',
+    "        div\\(\\)",
+    "            \\.flex_none\\(\\)",
+    "            \\.size\\(diameter\\)",
+    "            \\.rounded_full\\(\\)",
+    "            \\.bg\\(fill\\)",
+    "            \\.border\\(self\\.look\\.palette\\.bw\\)",
+    "            \\.border_color\\(ring\\)",
+    "    \\}",
+  ].join("\n")));
+});
+
+// A dot of no ring keeps its one fill and draws no line in every writer.
+test("a dot of no ring tone draws no border in mygo and gpuikit", () => {
+  const plain = one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: "edge" }] }));
+  assert.doesNotMatch(mygo(plain), /Border|\bring\b/);
+  assert.doesNotMatch(gpuikit(plain), /border|\bring\b/);
 });
 
 // ---- the room spec in the files of the page ------------------------------------------------------------------------------------------
@@ -84,6 +124,18 @@ test("every component of the room spec stands in its blocks of components-room.j
     assert.equal(blockText("packages/workbench/components-room.js", component.name), pageJs(component));
     assert.equal(blockText("packages/workbench/room.css", component.name), pageCss(component));
   }
+});
+
+// The clubhouse is a bundled plugin, so its room parts are workbench components of every host: mygo and gpuikit draw them from their
+// files of the family as the page does (docs/spec/host-parity.md#targets-of-the-generator).
+test("the room family has a file of mygo and of gpuikit, and every room component stands in their blocks as the writers give it", () => {
+  assert.equal(FAMILIES.room.mygo, "packages/workbench-mygo/src/components_room.go");
+  assert.equal(FAMILIES.room.gpuikit, "packages/workbench-gpuikit/src/components_room.rs");
+  for (const component of roomComponents()) {
+    assert.equal(blockText(FAMILIES.room.mygo, component.name), ["", mygo(component), ""].join("\n"));
+    assert.equal(blockText(FAMILIES.room.gpuikit, component.name), ["", gpuikit(component), ""].join("\n"));
+  }
+  assert.match(read("packages/workbench-gpuikit/src/workbench.rs"), /^pub mod components_room;$/m);
 });
 
 test("the state dot of a member is a dot u-3: work rail, wait warn, idle edge, none a ring of muted", () => {
