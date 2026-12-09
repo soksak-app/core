@@ -2022,6 +2022,25 @@ impl SetCard {
     }
 }
 
+/// value_chips draws the read-only chips of a row, the elements core.settings-tab.value-chip, each with its key and its text, in a line
+/// that wraps with the gap space-1, as the chips of a set card stand: the group Sections of a plugin page
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn value_chips(
+    binder: &Rc<Binder>,
+    look: Look,
+    chips: impl IntoIterator<Item = (String, String)>,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(chrome().length("space-1"))
+        .children(chips.into_iter().map(|(key, text)| {
+            controls::Chip::new(binder, "core.settings-tab.value-chip", text, look).key(key)
+        }))
+}
+
 /// set_card draws the row of a set, the design's .set-set: the element core.settings-tab.set-card with the role group, padded by
 /// set-card-pad-y and set-card-pad-x, with the line width in the rule color, or in the rail color while the set is edited, the
 /// set-card-r corner on the background color, whose body and actions stand set-card-gap apart. The body holds the head, the name in

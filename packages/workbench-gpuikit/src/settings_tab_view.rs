@@ -25,7 +25,7 @@ use crate::{
         find_card, foot, key_line, list_section, look_preview, main_column, menu, page_column,
         page_head, pane, plugin_list, plugin_tool, result_row, scope_mark, secret_control, section,
         set_editor, set_list, settings_row, settings_tab as tab, setup_status_rows, side_list,
-        theme_swatches, toast, wide_row,
+        theme_swatches, toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -144,6 +144,30 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     false,
                     Caption::new("이 플러그인에는 설정이 없다.", draw.look),
                 )],
+                None::<Caption>,
+                false,
+            )
+            .into_any_element(),
+        );
+    }
+    // The group Sections of a plugin page shows the sections that the loaded plugin declares as read-only chips, and is not drawn
+    // for a plugin without sections or that is not loaded ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    if let Some((plugin, _)) = &shown.plugin
+        && let Some(loaded) = model
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin.id && !loaded.sections.is_empty())
+    {
+        let chips = loaded
+            .sections
+            .iter()
+            .map(|section| (format!("section:{}", section.id), section.name.clone()));
+        body.push(
+            section(
+                &look,
+                "섹션",
+                "이 플러그인이 사이드바에 제공하는 섹션.",
+                [(false, value_chips(draw.binder, draw.look, chips))],
                 None::<Caption>,
                 false,
             )
