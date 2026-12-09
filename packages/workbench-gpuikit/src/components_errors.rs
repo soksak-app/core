@@ -131,7 +131,6 @@ impl RenderOnce for ToastLine {
             .items_center()
             .relative()
             .overflow_hidden()
-            .h(d.length("toast-line-h"))
             .gap(d.length("toast-gap"))
             .pr(declarations().length("toast-pad-right"))
             .pl(declarations().length("toast-pad-x"))

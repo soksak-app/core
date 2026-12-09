@@ -588,7 +588,10 @@ export function readSpec(spec, declaration) {
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       const { label } = component.parts;
       if (component.role === "listbox" && label === undefined) refuse(name, "a row of the role listbox needs a label");
-      if (component.parts.label !== undefined && bare) refuse(name, "a row of no element name has no label");
+      // A row of no element name may be a group labelled by a text parameter, as the frame of the group split buttons is named by its
+      // two buttons (F1987-8.21); it has no label otherwise.
+      if (component.parts.label !== undefined && bare && component.role !== "group") refuse(name, "a row of no element name has no label but a group");
+      if (bare && component.role === "group" && label === undefined) refuse(name, "a group row of no element name needs a label");
       if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its row is labelled by ${label}, which is no text parameter`);
       if (component.role === "listbox" && label !== undefined && (params.get(label).optional || params.get(label).into !== undefined)) {
         refuse(name, `its label ${label} is no text parameter that is always given`);
@@ -707,7 +710,8 @@ export function readSpec(spec, declaration) {
     // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
-    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
+    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress"
+      && !(kind === "row" && component.role === "group")) {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
@@ -2187,7 +2191,9 @@ function pageRowFactory(component) {
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
   const depths = paramsOf(component, "depth");
   const listbox = component.role === "listbox";
-  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
+  // A group row of no element name takes its label, which root exposes with the role group as its accessible name (F1987-8.21).
+  const group = component.element === null && component.role === "group";
+  const options = [...(listbox ? [component.element, component.parts.label] : []), ...(group ? [component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
   return [
     `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
@@ -2197,6 +2203,7 @@ function pageRowFactory(component) {
     // A row of the role listitem or status states its role; a group is the element that the shell creates, which names no role, and the
     // row takes its accessible name from the text that it holds (F1987-6.45).
     ...(["listitem", "status"].includes(component.role) ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
+    ...(group ? ['  root.setAttribute("role", "group");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
@@ -4177,6 +4184,8 @@ function goRow(component) {
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
+  // A group row of no element name is a group of the element tree, labelled by its label (F1987-8.21).
+  else if (component.parts.label !== undefined) chain += `.Role(ui.RoleGroup).Label(${component.parts.label})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -5973,9 +5982,6 @@ function rustRow(component) {
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
-  // high (F1987-6.50, F1987-7.50).
-  else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look, undefined, depths[0]));
@@ -5983,7 +5989,8 @@ function rustRow(component) {
   const padded = paddedHeight(look);
   const heightFn = `${rustSnake(component.name)}_height`;
   if (padded !== undefined) calls.push(`.h(${heightFn}(&self.look))`);
-  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
+  // A row of a chrome metric height draws it, as the page does and as the line of a toast is toast-line-h high, unless the caller gives
+  // its size (F1987-6.50, F1987-7.50).
   if (typeof look.height === "string" && !hasSize) calls.push(`.h(${rowLength(look.height)})`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
@@ -6075,7 +6082,10 @@ function rustRow(component) {
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is.
-    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+    // A group row of no element name is accessible of the id of its label, with the role group (F1987-8.21).
+    ...(bare && label !== undefined ? ["        crate::components::accessible(", `            div().id(ElementId::Name(self.${rustSnake(label)}.clone())),`,
+      '            "group",', `            self.${rustSnake(label)}.clone(),`, "        )", ...calls.map((call) => `        ${call}`)]
+      : bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ${rowId};`]),
         ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
         ...rustBoundRow(component, element, label)]),
