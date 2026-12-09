@@ -38,6 +38,36 @@
 
 `@soksak/plugin-api`, Go `sok`, Rust `sok`의 리더는 위의 각 경우를 같은 문구로 거부한다. 그 행은 `docs/spec/cases/manifest-validation.json`에 있다. 리더가 검사하는 순서는 `ui` 멤버, `vocabulary`, `components`, 정렬 순서의 surface들, 기존 composition 검사 순서의 composition들(스펙 composition의 `ui`는 `ui`가 선언됐을 때만 `ui.surfaces`와 대조한다), 마지막으로 교차 검사 `requires ui`, `requires a service`, `named by no composition`(surface는 정렬 순서) 순서다.
 
+## surface 스펙
+
+surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다음 선택 멤버만 갖는 객체다. `props`(그 종류의 prop 객체), `children`(노드 배열), `id`(`List`의 목록 이름), `item`(`List`의 각 행에 그리는 노드), `on`, `cases`, `default`(`Switch`의 멤버), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys`, `autoFocus`. 렌더러는 다른 멤버를 `ui <surface>: node at <path> has no member <name>`으로 거부한다. `<path>`는 스펙 안 노드의 JSON 포인터다.
+
+*값*(prop, 이벤트 슬롯의 param, 검사의 피연산자, format의 값)은 다음 중 하나다.
+
+| 값 | 읽는 것 |
+| --- | --- |
+| `/`로 시작하는 텍스트 | 그 JSON 포인터의 surface 상태. 값이 없으면 `null`을 읽는다 |
+| `item:/`로 시작하는 텍스트 | 가장 가까운 `List`의 현재 행 값에서 그 포인터(`item:`에 빈 포인터가 이어지면 값 전체를 읽는다) |
+| `{"text": "<text>"}` | 슬롯으로 읽힐 텍스트를 위한 리터럴 텍스트 |
+| `{"format": "<template>", "values": {"<name>": <value>}}` | 템플릿의 각 `{name}`을 그 값의 텍스트로 바꾼 텍스트 |
+| 그 밖의 JSON 값 | 그 자체 |
+
+`format`: `{{`와 `}}`는 중괄호 하나를 쓴다. 이름이 `values`의 멤버가 아닌 `{name}`은 `ui <surface>: format at <path> names no value <name>`으로, 짝 없는 중괄호는 `ui <surface>: format at <path> has an unclosed brace`로 거부한다. 값의 텍스트는 텍스트 자체, 같은 수로 다시 읽히는 가장 짧은 형태의 수(JSON이 쓰는 형태), `true`나 `false`, `null`이면 빈 텍스트다. 배열이나 객체는 그릴 때 `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`로 거부하고, 노드는 마지막 텍스트를 유지한다. `format`은 유일한 텍스트 연산이다.
+
+`when`은 검사다. 검사가 거짓인 노드는 그리지 않는다(호스트 노드도 요소 항목도 없다). 검사는 멤버가 정확히 하나인 객체다.
+
+| 검사 | 참인 경우 |
+| --- | --- |
+| `{"eq": [a, b]}` | 값 `a`와 `b`가 같은 JSON 값(수는 값으로, 객체는 멤버로 비교) |
+| `{"ne": [a, b]}` | 같지 않음 |
+| `{"in": [a, [b, c, ...]]}` | `a`가 배열의 한 원소와 같음. 배열은 리터럴 배열이거나 배열을 읽는 값 |
+| `{"empty": a}` | `a`가 `null`, `""`, `[]`, `{}` |
+| `{"not": test}` | 그 검사가 거짓 |
+
+다른 형태는 `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`으로 거부한다. `Switch {on, cases, default?}`는 이름이 값 `on`의 텍스트(텍스트, JSON 형태의 수, `true`, `false`)와 같은 `cases`의 노드를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다. `when`과 `Switch`만이 제어 흐름이다. 그 밖의 것은 모두 플러그인이 상태에 계산해 넣는다.
+
+노드의 JSON Schema는 `docs/spec/plugin-ui-node.schema.json`이다.
+
 ## surface 상태
 
 코어는 마운트된 스펙 surface마다 *surface 상태*를 하나 갖는다.

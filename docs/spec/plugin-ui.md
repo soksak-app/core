@@ -38,6 +38,36 @@ Reasons of the model: a plugin cannot ship drawing code into a host (no code inj
 
 The readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` refuse each case above with the same text; the rows are in `docs/spec/cases/manifest-validation.json`. The readers check the order: `ui` members, `vocabulary`, `components`, the surfaces in sorted order, then the compositions in the order of the existing composition checks, which check the `ui` of a spec composition against `ui.surfaces` only when `ui` is declared, then the cross checks in this order: `requires ui`, `requires a service`, `named by no composition` (the surfaces in sorted order).
 
+## Surface spec
+
+A surface spec (`ui/<surface>.json`) is one node. A node is an object with `kind` and these optional members, and no other: `props` (an object of the props of its kind), `children` (an array of nodes), `id` (the list name of a `List`), `item` (the node drawn for each row of a `List`), `on`, `cases` and `default` (of a `Switch`), `when`, `expose`, `press`, `commit`, `select`, `region`, `virtual`, `stick`, `suggest`, `keys` and `autoFocus`. The renderer refuses another member with `ui <surface>: node at <path> has no member <name>`, where `<path>` is the JSON pointer of the node in the spec.
+
+A *value* (a prop, a param of an event slot, an operand of a test, a value of a format) is one of:
+
+| Value | Reads |
+| --- | --- |
+| a text that starts with `/` | the surface state at that JSON pointer; a missing value reads `null` |
+| a text that starts with `item:/` | the value of the current row of the nearest `List` at that pointer (`item:/` alone is not allowed; `item:` followed by an empty pointer reads the whole value) |
+| `{"text": "<text>"}` | the literal text, for a text that would read as a slot |
+| `{"format": "<template>", "values": {"<name>": <value>}}` | a text: the template with each `{name}` replaced by the text of its value |
+| any other JSON value | itself |
+
+`format`: `{{` and `}}` write one brace; a `{name}` whose name is not a member of `values` is refused with `ui <surface>: format at <path> names no value <name>`, and a lone brace with `ui <surface>: format at <path> has an unclosed brace`. The text of a value is the text itself, a number in the shortest form that reads back as the same number (as JSON writes it), `true` or `false`, and the empty text for `null`; an array or an object is refused when drawn with `ui <surface>: format at <path> value <name> is not a text, number, boolean or null`, and the node keeps its last text. `format` is the only text operation.
+
+`when` is a test; a node whose test is false is not drawn (it has no host node and no element item). A test is an object with exactly one member:
+
+| Test | True when |
+| --- | --- |
+| `{"eq": [a, b]}` | the values `a` and `b` are equal JSON values (numbers by value, objects by members) |
+| `{"ne": [a, b]}` | they are not equal |
+| `{"in": [a, [b, c, ...]]}` | `a` equals one element of the array; the array is a literal array or a value that reads an array |
+| `{"empty": a}` | `a` is `null`, `""`, `[]` or `{}` |
+| `{"not": test}` | the test is false |
+
+Another form is refused with `ui <surface>: when at <path> must be one of eq, ne, in, empty, not`. `Switch {on, cases, default?}` draws the node of `cases` whose name equals the text of the value `on` (a text, a number in its JSON form, `true` or `false`), else `default`, else nothing. `when` and `Switch` are the only control flow; everything else is computed by the plugin into the state.
+
+The JSON Schema of a node is `docs/spec/plugin-ui-node.schema.json`.
+
 ## Surface state
 
 Core holds for each mounted spec surface one *surface state*:
