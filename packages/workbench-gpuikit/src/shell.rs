@@ -2877,9 +2877,15 @@ impl Shell {
     }
 
     /// press_surface runs a press on the view of the surface id (`surface-pressed`): a press on a shown layer below another shown layer
-    /// raises it ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+    /// raises it, also a press on the overlay of its tab, which holds the seat of the layer
+    /// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
     pub fn press_surface(&mut self, id: &str, cx: &mut Context<Self>) {
-        if self.model.raise_layer(id) {
+        let tab = self
+            .model
+            .overlay_parts(id)
+            .map_or(id, |(tab, _)| tab)
+            .to_string();
+        if self.model.raise_layer(&tab) {
             cx.notify();
         }
     }

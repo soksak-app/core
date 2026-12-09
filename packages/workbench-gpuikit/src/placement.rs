@@ -485,8 +485,9 @@ pub fn layers_pending(model: &Model, held: &Held) -> bool {
             return false;
         }
         let seat = layer_seat(model, &layer);
+        let seated = model.seat_of(&layer.tab);
         !held.surfaces.iter().any(|placed| {
-            placed["id"] == layer.id()
+            placed["id"] == seated.as_str()
                 && ["x", "y", "w", "h", "visible", "raise"]
                     .iter()
                     .all(|key| placed[*key] == seat[*key])
@@ -644,20 +645,23 @@ pub fn build(
         surfaces.push(entry);
     }
     // The surface of each layer stands at its frame, visible while it is shown in the shown space, and else invisible with the same
-    // frame, so the host keeps its view ([layers](../../../docs/spec/plugins.md#layers)).
+    // frame, so the host keeps its view ([layers](../../../docs/spec/plugins.md#layers)). The shown overlay of the tab of a layer takes
+    // its seat, and the tab is kept invisible as a held surface, as under a card
+    // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     for (project, layer) in seated_layers(model) {
-        let id = layer.id().to_string();
+        let id = model.seat_of(&layer.tab);
         if next.declared.contains(&id) {
             continue;
         }
         let view = match view_of(model, &id, &layer.tab) {
             Ok(view) => view,
             Err(Refused::Placement(error)) => return Err(error),
+            // The refusal of the origin of a tab is held by the tab, so the overlay of the same tab does not show it again.
             Err(Refused::Origin(refusal)) => {
-                if held.refused.get(&id) != Some(&refusal) {
+                if held.refused.get(layer.id()) != Some(&refusal) {
                     refusals.push(refusal.clone());
                 }
-                next.refused.insert(id, refusal);
+                next.refused.insert(layer.id().to_string(), refusal);
                 continue;
             }
         };
