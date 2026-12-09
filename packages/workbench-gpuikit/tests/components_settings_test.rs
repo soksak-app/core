@@ -414,7 +414,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
                     name.to_string(),
                     id.clone(),
                     label.to_string(),
-                    "icons/settings-look.svg",
+                    "settings-look",
                     Rc::new(move |_, _| log.borrow_mut().push(id.clone())),
                 )
             };
@@ -472,7 +472,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
     );
     for item in &items {
         let place = item.bounds.expect("an item in the layout");
-        assert_eq!(item.role, Some("menuitem"));
+        assert_eq!(item.role, Some("button"));
         assert_eq!(place.size.height, px(metric("set-menu-item-h")));
         assert_eq!(place.origin.x, px(metric("set-menu-pad-x")));
         // The rule line at the end of the menu takes the line width inside its width, so an item spans the rest without the padding.
@@ -3062,7 +3062,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
             name.to_string(),
             id.to_string(),
             label.to_string(),
-            "icons/chevron.svg",
+            "chevron",
             none(),
         )
     };
@@ -3393,7 +3393,7 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
                     "core.settings-tab.nav".to_string(),
                     "installed".to_string(),
                     "설치됨".to_string(),
-                    "icons/settings-look.svg",
+                    "settings-look",
                     Rc::new(|_, _| {}),
                 )
                 .count("3"),
@@ -3563,7 +3563,7 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
                     "core.settings-tab.nav",
                     format!("page-{at}"),
                     format!("페이지 {at}"),
-                    "icons/chevron.svg",
+                    "chevron",
                     Rc::new(|_, _| {}),
                 )
             })
@@ -3585,4 +3585,52 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
     let search = bounds(&tree, "search");
     let pad = declarations().length("set-menu-pad-y");
     assert_eq!(search.origin.y, pad);
+}
+
+/// An item of the menu is SettingsMenuItem of the spec: a button of the role button, as the page and mygo name it, whose end holds the
+/// dot of an enabled plugin at the end of the item inside the padding u-4 (docs/spec/settings.md#menu, F1987-7.38).
+#[test]
+fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
+    let pane = pane();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 120.,
+            height: 28.,
+        };
+        let item = MenuItem::new(
+            "core.settings-tab.plugin-item",
+            "plugin:probe",
+            "프로브",
+            "chevron",
+            Rc::new(|_, _| {}),
+        )
+        .selected(true)
+        .dot();
+        div()
+            .size_full()
+            .flex()
+            .child(menu(
+                binder,
+                &pane,
+                search,
+                vec![MenuGroup {
+                    label: "플러그인".into(),
+                    items: vec![item],
+                }],
+            ))
+            .into_any_element()
+    });
+    let item = tree
+        .iter()
+        .find(|element| element.name == "core.settings-tab.plugin-item")
+        .expect("the item is drawn");
+    assert_eq!(item.role, Some("button"));
+    let place = item.bounds.expect("an item in the layout");
+    let dot = bounds(&tree, "core.settings-tab.dot");
+    assert_eq!(
+        dot.origin.x + dot.size.width,
+        place.origin.x + place.size.width - px(metric("u-4"))
+    );
 }

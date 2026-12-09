@@ -349,7 +349,7 @@ fn a_plugin_item_opens_the_plugin_page_with_its_rows() {
     );
     let items = tab.named("core.settings-tab.plugin-item");
     assert_eq!(items.len(), 2);
-    assert!(items.iter().all(|item| item.role == Some("menuitem")));
+    assert!(items.iter().all(|item| item.role == Some("button")));
     act(
         &tab,
         cx,
