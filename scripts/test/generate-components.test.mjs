@@ -1292,3 +1292,13 @@ test("controlsButton takes the selected flag on every host", () => {
   assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    selected: bool,$/m);
   assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bselected\b/);
 });
+
+// The settings buttons of the undo, the open and the row actions draw through the generated controlsButton, so drawButton stays only in
+// drawControl, which keeps the draft button of a secret (F1987-7.125).
+test("the settings buttons draw through controlsButton", () => {
+  const source = read("packages/workbench-mygo/src/components_settings.go");
+  assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.undo"/);
+  assert.match(source, /s\.settingsButton\(c, row\.action\)/);
+  assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.reopen"/);
+  assert.equal(source.match(/s\.drawButton\(c,/g)?.length, 1);
+});
