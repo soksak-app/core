@@ -3451,3 +3451,51 @@ fn the_name_of_a_row_is_controls_row_name() {
         (name.size.width, name.size.height)
     );
 }
+
+/// The box of the rows of a section is ControlsBox of the spec, a group of the accessibility tree named after its section, as the page
+/// and mygo name it (docs/spec/settings.md#rows, F1987-7.35).
+#[gpui_kit::test]
+fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let pane = pane();
+            let row = settings_row(
+                &pane,
+                "모서리",
+                "",
+                div().w(px(40.)).h(px(20.)),
+                None::<AnyElement>,
+            );
+            div()
+                .w(px(600.))
+                .child(section(
+                    binder,
+                    &pane,
+                    "모양",
+                    "",
+                    [(false, row)],
+                    Vec::<AnyElement>::new(),
+                    true,
+                ))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let groups: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::Group))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert!(
+        groups.contains(&Some("모양 카드".to_string())),
+        "the groups are {groups:?}"
+    );
+}
