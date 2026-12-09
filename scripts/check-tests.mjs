@@ -407,6 +407,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2073",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/system_notices.rs", symbol: "    pub fn system_calls(&mut self) -> Vec<(&'static str, Value)> {" },
+      { file: "packages/workbench-gpuikit/src/view_calls.rs", symbol: "        \"tab.notify\" => Route::TabNotify," },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/system_notices_test.rs", id: "a_tab_notice_gives_its_card_a_notice_that_progress_and_done_run" },
+      { file: "packages/workbench-gpuikit/tests/system_notices_test.rs", id: "a_system_notice_of_a_hidden_tab_posts_a_notification_that_showing_the_tab_removes" },
+      { file: "packages/workbench-gpuikit/tests/system_notices_test.rs", id: "a_visible_tab_posts_nothing_and_a_plugin_keeps_its_own_system_notice" },
+      { file: "packages/workbench-gpuikit/tests/system_notices_test.rs", id: "an_activated_notification_selects_its_tab_and_the_center_reports_its_state_and_failure" },
+    ],
+    expected: "gpuikit serves tab.notify, tab.progress, tab.done and the page calls, posts each system notice of a tab or a plugin that is not visible through notify and removes it through notificationRemove, selects the tab of a pressed notification, and reports core.notifications.",
+    levels: ["unit"],
+  },
+  {
     id: "F2057",
     implementation: [
       { file: "packages/workbench-gpuikit/src/tab_texts.rs", symbol: "pub fn reported(command: &str, params: &Value) -> Result<Option<String>, String> {" },

@@ -89,6 +89,10 @@ pub enum Route {
     TabDirectory,
     TabTitle,
     TabFooter,
+    TabNotify,
+    PageNotify,
+    NoticeProgress,
+    NoticeDone,
     CommandRegister,
     Data,
     DataOn,
@@ -105,8 +109,10 @@ pub enum Route {
 /// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that
 /// are not saved, `tab.keep` reports whether the view has work in progress, `tab.error` reports the error of an operation of the
 /// view, `tab.focus` reports the focused exposed element of the view, `tab.directory` reports the working directory of the surface
-/// of the view, `tab.title` and `tab.footer` report the title and the footer text of the tab of the view, `runtime.command.register` registers a command that the view serves, `runtime.data.get`, `set` and `replace` read
-/// and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
+/// of the view, `tab.title` and `tab.footer` report the title and the footer text of the tab of the view, `tab.notify` gives the
+/// card of the tab of the view a notice and `page.notify` gives its plugin one, `tab.progress` and `page.progress` set the progress
+/// of a progress notice and `tab.done` and `page.done` end it, `runtime.command.register` registers a command that the view serves,
+/// `runtime.data.get`, `set` and `replace` read and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
 /// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
 /// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
@@ -123,6 +129,10 @@ pub fn route(command: &str) -> Route {
         "tab.directory" => Route::TabDirectory,
         "tab.title" => Route::TabTitle,
         "tab.footer" => Route::TabFooter,
+        "tab.notify" => Route::TabNotify,
+        "page.notify" => Route::PageNotify,
+        "tab.progress" | "page.progress" => Route::NoticeProgress,
+        "tab.done" | "page.done" => Route::NoticeDone,
         "runtime.command.register" => Route::CommandRegister,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,

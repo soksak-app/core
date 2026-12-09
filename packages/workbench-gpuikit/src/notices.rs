@@ -889,9 +889,10 @@ impl Model {
     }
 
     /// add_notice runs `core.notices.add {card?, plugin?, kind, title, text?, action?, system?}`: it checks the fields as
-    /// `tab.notify` does, adds the notice of the card or the plugin as an unread entry, queues its log line and answers its id
-    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
-    fn add_notice(&mut self, params: &Value) -> Result<String, Refusal> {
+    /// `tab.notify` does, adds the notice of the card or the plugin as an unread entry, queues its log line, keeps a system notice
+    /// under the active tab of the card or under the plugin, and answers its id
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices), [system notices](crate::system_notices)).
+    pub(crate) fn add_notice(&mut self, params: &Value) -> Result<String, Refusal> {
         let (source, plugin) = match (params.get("card"), params.get("plugin")) {
             (Some(card), None) => {
                 let card = card
@@ -920,46 +921,26 @@ impl Model {
                 ));
             }
         };
-        let kind = text_param(params, "kind")?;
-        check_kind(&kind).map_err(invalid)?;
-        let title = text_param(params, "title")?;
-        check_text("title", &title, 1, TITLE_MAX).map_err(invalid)?;
-        let text = match params.get("text") {
-            None => String::new(),
-            Some(text) => text
-                .as_str()
-                .ok_or_else(|| invalid(format!("text must be a text, not {text}")))?
-                .to_string(),
-        };
-        check_text("text", &text, 0, TEXT_MAX).map_err(invalid)?;
-        let actions = match params.get("action") {
-            None => Vec::new(),
-            Some(action) => {
-                check_action_form(action).map_err(invalid)?;
-                // default: check_action_form requires a text command.
-                self.check_plugin_command(&plugin, action["command"].as_str().unwrap_or_default())
-                    .map_err(invalid)?;
-                vec![action.clone()]
-            }
-        };
-        if let Some(system) = params.get("system")
-            && !system.is_boolean()
-        {
-            return Err(invalid(format!("system must be a boolean, not {system}")));
-        }
+        let (kind, title, text, actions, system) = self.notice_fields(params, &plugin)?;
+        let told = (title.clone(), text.clone());
         if source["kind"] == "card" {
-            return self
+            // default: tab_fields gives the source its tab and its label as text; the empty texts are not reached.
+            let tab = source["tab"].as_str().unwrap_or_default().to_string();
+            let label = source["label"].as_str().unwrap_or_default().to_string();
+            let id = self
                 .give_card_notice(CardNotice {
                     // default: tab_fields gives the source its card as text; the empty card is not reached.
                     card: source["card"].as_str().unwrap_or_default().to_string(),
-                    // default: the stored tab check does not require a text id, so a tab without one is named by the empty id.
-                    tab: source["tab"].as_str().unwrap_or_default().to_string(),
+                    tab: tab.clone(),
                     kind,
                     title,
                     text,
                     actions,
                 })
-                .map_err(invalid);
+                .map_err(invalid)?;
+            let label = self.tab_label(&tab).map_or(label, str::to_string);
+            self.system_notice(&tab, &label, (&told.0, &told.1), system);
+            return Ok(id);
         }
         let notice = Notice {
             id: String::new(),
@@ -989,7 +970,56 @@ impl Model {
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("plugin {plugin}"), &entry);
         }
+        // A system notice of a plugin is kept under the plugin, titled with its name
+        // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+        let name = self
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin)
+            .map_or(plugin.clone(), |loaded| loaded.name.clone());
+        self.system_notice(&plugin, &name, (&told.0, &told.1), system);
         Ok(id)
+    }
+
+    /// notice_fields checks the fields of `tab.notify` in params of a notice of plugin and returns its kind, its title, its text, its
+    /// actions and whether it is a system notice; a field that `tab.notify` refuses fails with -32602
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn notice_fields(
+        &self,
+        params: &Value,
+        plugin: &str,
+    ) -> Result<(String, String, String, Vec<Value>, bool), Refusal> {
+        let kind = text_param(params, "kind")?;
+        check_kind(&kind).map_err(invalid)?;
+        let title = text_param(params, "title")?;
+        check_text("title", &title, 1, TITLE_MAX).map_err(invalid)?;
+        let text = match params.get("text") {
+            None => String::new(),
+            Some(text) => text
+                .as_str()
+                .ok_or_else(|| invalid(format!("text must be a text, not {text}")))?
+                .to_string(),
+        };
+        check_text("text", &text, 0, TEXT_MAX).map_err(invalid)?;
+        let actions = match params.get("action") {
+            None => Vec::new(),
+            Some(action) => {
+                check_action_form(action).map_err(invalid)?;
+                // default: check_action_form requires a text command.
+                self.check_plugin_command(plugin, action["command"].as_str().unwrap_or_default())
+                    .map_err(invalid)?;
+                vec![action.clone()]
+            }
+        };
+        let system = match params.get("system") {
+            None => false,
+            Some(Value::Bool(system)) => *system,
+            Some(system) => {
+                return Err(invalid(format!("system must be a boolean, not {system}")));
+            }
+        };
+        Ok((kind, title, text, actions, system))
     }
 
     /// record_occurrence queues the log line of an occurrence of notice at the place place: an error notice writes its error line,
@@ -1222,7 +1252,7 @@ impl Model {
 
     /// card_data returns the stored data of the content card card of a project of the window, and refuses a card that no project
     /// holds.
-    fn card_data(&self, card: &str) -> Result<&Value, String> {
+    pub(crate) fn card_data(&self, card: &str) -> Result<&Value, String> {
         self.open
             .iter()
             .filter_map(|id| self.project(id))

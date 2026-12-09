@@ -2226,6 +2226,9 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// NOTIFICATIONS is the order of the calls of the notification center, so its posts and removals keep the order of the frames.
+const NOTIFICATIONS: &str = "notifications";
+
 /// ViewDone is what takes the answer of a request of a command of a view ([view commands](crate::view_commands)).
 type ViewDone = Box<dyn FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>)>;
 
@@ -2437,6 +2440,7 @@ impl Shell {
             cx,
         );
         shell.read_app_update(cx);
+        shell.read_notification_state(cx);
         shell.read_plugins(cx);
         shell.read_roles(cx);
         shell
@@ -3295,6 +3299,9 @@ impl Shell {
             cx.notify();
         }
         self.settle_frame(cx);
+        // A frame that shows the tab of a kept system notice removes its notification
+        // ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+        self.sync_system_notices(cx);
         let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         let mut failures = self
             .statuses
@@ -4229,7 +4236,69 @@ impl Shell {
     /// `notification-posted` names a tab whose notification it accepted, and `notification-activated` runs `core.tab.select` for the
     /// tab of the pressed notification ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub fn notification_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
-        let _ = (name, payload, cx);
+        let surface = payload["surface"].as_str().map(str::to_string);
+        match (name, surface) {
+            ("notification-state", _) => {
+                if let Err(error) = self.model.notification_state(payload) {
+                    self.model.notification_failed("state", &error);
+                }
+            }
+            ("notification-posted", Some(surface)) => self.model.notification_posted(&surface),
+            // A notification of a plugin names no tab, so its press selects none.
+            ("notification-activated", Some(surface)) if self.model.holds_tab(&surface) => {
+                if let Err(error) = self.answer("core.tab.select", &json!({"tab": surface}), cx) {
+                    self.model.notification_failed("activate", &error);
+                }
+            }
+            ("notification-activated", Some(_)) => {}
+            (name, None) => self
+                .model
+                .notification_failed(name, &format!("the event names no surface: {payload}")),
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    /// read_notification_state reads the state of the notification center through `notificationState` when the window starts
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn read_notification_state(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            NOTIFICATIONS,
+            "notification state",
+            |calls| calls("notificationState", Value::Null),
+            |model, answer| {
+                let read = answer.and_then(|state| model.notification_state(&state));
+                if let Err(error) = read {
+                    model.notification_failed("state", &error);
+                }
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// sync_system_notices brings the notification center to the kept system notices of the window after a frame: it posts each new
+    /// or changed one through `notify` and removes each one that left through `notificationRemove`, and records a refused call in
+    /// `core.notifications` ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn sync_system_notices(&mut self, cx: &mut Context<Self>) {
+        for (name, request) in self.model.system_calls() {
+            let operation = match name {
+                "notify" => "post",
+                _ => "remove",
+            };
+            self.call_in_order(
+                NOTIFICATIONS,
+                name,
+                move |calls| calls(name, request),
+                move |model, sent| {
+                    if let Err(error) = sent {
+                        model.notification_failed(operation, &error);
+                    }
+                    Ok(())
+                },
+                cx,
+            );
+        }
     }
 
     /// view_call answers payload, the value of the event `view-call` that the host sent to the window
@@ -4312,6 +4381,29 @@ impl Shell {
                 }
                 Err(error) => Err(view_calls::failed(error)),
             },
+            // The notice calls of a view run the path of core.notices.add, core.notices.progress and core.notices.done
+            // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+            Route::TabNotify => {
+                let given = self
+                    .model
+                    .tab_notify(&call.surface, &call.plugin, &call.params);
+                cx.notify();
+                given.map(Value::from).map_err(view_calls::failed)
+            }
+            Route::PageNotify => {
+                let given = self.model.page_notify(&call.plugin, &call.params);
+                cx.notify();
+                given.map(Value::from).map_err(view_calls::failed)
+            }
+            Route::NoticeProgress | Route::NoticeDone => {
+                let command = match call.command.ends_with(".progress") {
+                    true => "core.notices.progress",
+                    false => "core.notices.done",
+                };
+                let ran = self.model.notice_command(command, &call.params);
+                cx.notify();
+                ran.map_err(|refusal| view_calls::failed(refusal.message))
+            }
             Route::TabFooter => crate::tab_texts::reported(&call.command, &call.params)
                 .map(|text| {
                     self.model.set_tab_footer(&call.surface, text);
@@ -7517,6 +7609,7 @@ fn read_status(
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
         "core.notices" => Some(Ok(model.notices_status())),
+        "core.notifications" => Some(Ok(model.notifications_status())),
         "core.home" => Some(Ok(model.home_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
