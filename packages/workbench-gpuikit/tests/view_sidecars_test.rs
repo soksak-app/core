@@ -461,6 +461,73 @@ fn a_view_watches_the_screen_of_the_session_that_it_owns() {
     assert_eq!(watches(&record).len(), 2);
 }
 
+/// After the connection notice `{event: "connection", connected: true}` of the sidecar to an owner surface, the window sends the
+/// watch request with enabled true again for each session of that owner that a view watches, because the new connection holds no
+/// registration; a notice of a failed connection and a notice to an owner whose sessions no view watches send nothing
+/// ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)).
+#[test]
+fn a_reconnection_registers_the_watched_screens_again() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let watches = |record: &Record| {
+        calls(record, "viewSidecarSend")
+            .into_iter()
+            .map(|argument| (argument["surface"].clone(), argument["body"].clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            "runtime.session.watch",
+            json!({"session": "s1"})
+        ),
+        Ok(Value::Null)
+    );
+    let watch = (
+        json!("a1"),
+        json!({"operation": "watch", "session": "s1", "enabled": true}),
+    );
+    assert_eq!(watches(&record), vec![watch.clone()]);
+    message(
+        &shell,
+        cx,
+        "a1",
+        json!({"event": "connection", "connected": false, "reason": "restart limit"}),
+    );
+    message(
+        &shell,
+        cx,
+        "b1",
+        json!({"event": "connection", "connected": true}),
+    );
+    assert_eq!(
+        watches(&record),
+        vec![watch.clone()],
+        "a failed connection and an owner without watches send nothing"
+    );
+    message(
+        &shell,
+        cx,
+        "a1",
+        json!({"event": "connection", "connected": true}),
+    );
+    assert_eq!(watches(&record), vec![watch.clone(), watch]);
+    message(
+        &shell,
+        cx,
+        "a1",
+        json!({"event": "session.screen", "session": "s1"}),
+    );
+    assert_eq!(
+        events(&record, "session.screen"),
+        vec![json!(["a1", 2, {"session": "s1"}])],
+        "the watch stands after the reconnection"
+    );
+}
+
 #[test]
 fn a_view_watches_files_through_the_host() {
     let mut app = TestAppContext::single();
