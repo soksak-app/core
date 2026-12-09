@@ -142,16 +142,13 @@ pub fn debug_head(
 }
 
 /// debug_pane composes the pane of the debug card: the generated DebugPane of the scroll position, whose head is the bar of the shown
-/// file or of the timeline, when there is one, above the body that scrolls, and which keeps its end in view while tail is set.
+/// file or of the timeline, when there is one, above the body that scrolls; DebugFileText keeps the end of a followed file in view.
 pub fn debug_pane(
     style: &DebugStyle,
     scroll: &ScrollHandle,
     bar: Option<impl IntoElement>,
     body: impl IntoElement,
 ) -> impl IntoElement {
-    if tail {
-        scroll.scroll_to_bottom();
-    }
     let pane = DebugPane::new(scroll, style.look.unframed()).child(body);
     match bar {
         Some(bar) => pane.head(bar),
