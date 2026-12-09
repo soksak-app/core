@@ -726,3 +726,10 @@ test("the custom element of a field draws the page factory of the field", () => 
   const drawn = write("plugin", "js")(read(field({ family: "controls" })));
   assert.ok(drawn.includes("    return shapes.sampleFieldElement(doc, this.value, this.name, this.hint, this.disabled, this.invalid);"), drawn);
 });
+
+// The custom element of a part draws the page factory with every parameter of the factory, a choice too, so a modifier of a choice draws
+// in a plugin as on the page.
+test("the custom element of a part passes its choice to the page factory", () => {
+  const drawn = write("plugin", "js")(read(modified([PRIMARY], [VARIANT], { family: "controls" })));
+  assert.ok(drawn.includes("    return this.pressOn(shapes.sampleButtonElement(doc, this.label, this.name, this.variant));"), drawn);
+});
