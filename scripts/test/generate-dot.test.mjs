@@ -184,10 +184,12 @@ test("the four dots of state are dots of the spec at the diameter u-3", () => {
     [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
 });
 
-// A dot of an element is exposed in each writer as every named part: the page sets the element name as data-expose, the item as
-// data-key and the label as the accessible name and the title of a span of the role img; mygo gives the box the element name and item
-// through the binder with the role image and the label; gpuikit records the div through Bound with the role img and the label as its
-// text, and keeps no item, as Bound tells the elements of one name apart by their order.
+// A dot of an element is exposed in each writer as every named part, and its label is its accessible name and its tooltip, as the title
+// 사용 중 of the dot of the settings menu (docs/spec/settings.md#menu): the page sets the element name as data-expose, the item as data-key
+// and the label as the aria-label and the title of a span of the role img; mygo gives the box the element name and item through the
+// binder with the role image, the label and the tooltip of the label; gpuikit gives the div the tooltip of the label and records it
+// through Bound with the role img and the label as its text, and keeps no item, as Bound tells the elements of one name apart by their
+// order.
 test("a dot of an element is exposed by the element name, the item and the label in each writer", () => {
   const [component] = readSpec({ components: [elementDot()] }, DECLARATION);
   assert.equal(writerOf("page", 0)(component), [
@@ -210,7 +212,7 @@ test("a dot of an element is exposed by the element name, the item and the label
     "func (s *Shell) sampleMark(c *ui.Context, name, label, item string) ui.Element {",
     "\tfill := s.palette.Ok",
     '\tdiameter := s.step("u-3")',
-    "\treturn ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label)",
+    "\treturn ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label).Tooltip(label)",
     "}",
   ].join("\n"));
   assert.equal(writerOf("gpuikit")(component), [
@@ -243,7 +245,13 @@ test("a dot of an element is exposed by the element name, the item and the label
     "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     "        let fill = self.look.palette.ok;",
     '        let diameter = self.look.step("u-3");',
-    "        let dot = div().flex_none().size(diameter).rounded_full().bg(fill);",
+    "        let dot = div()",
+    "            .id(ElementId::Name(self.name.clone()))",
+    "            .flex_none()",
+    "            .size(diameter)",
+    "            .rounded_full()",
+    "            .bg(fill)",
+    "            .tipped(self.label.clone(), self.look.look());",
     "        Bound::new(self.binder, self.name, dot)",
     '            .role("img")',
     "            .text(self.label)",
