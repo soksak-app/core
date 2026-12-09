@@ -2603,6 +2603,12 @@ Wails와 Tauri 호스트의 메인 페이지, mygo 호스트의 workbench, gpuik
 | `a schema without properties runs without parameters` | `docs/spec/cases/command-params.json` | `host.window.close`의 `command.run`은 `{}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
 | `a member of the wrong type is refused after the names` | `docs/spec/cases/command-params.json` | `host.window.move`의 `command.run`은 `{"x": "10", "y": 20}`로 `invalid params for host.window.move`로 거부된다([command 매개변수](exposure.ko.md#command-parameters)). |
 | `a member whose schema is an object without properties takes any members` | `docs/spec/cases/command-params.json` | `core.layout.open`의 `command.run`은 `{"card": "main", "plugin": "browser", "params": {"address": "http://localhost:3366", "zoom": 1}}`로 실행된다([command 매개변수](exposure.ko.md#command-parameters)). |
+| `layout.plan.refuses-tree-with-count` | `docs/spec/cases/runtime/layout.json` | `tree`, `count`, `plugin`을 함께 준 `core.layout.plan`은 `core.layout.plan takes tree or count with plugin, not both`로 거부된다([배치 계획](cli.ko.md#배치-계획)). |
+| `layout.plan.needs-tree-or-count-with-plugin` | `docs/spec/cases/runtime/layout.json` | `tree`와 `plugin` 없이 `count`만 준 `core.layout.plan`은 `core.layout.plan needs tree, or count with plugin`로 거부된다. |
+| `layout.plan.refuses-a-count-below-one` | `docs/spec/cases/runtime/layout.json` | `count` 0의 `core.layout.plan`은 `count must be a whole number of at least 1`로 거부된다. |
+| `layout.plan.count-plans-one-card-per-count` | `docs/spec/cases/runtime/layout.json` | 새 project에서 `core.layout.plan {count: 2, plugin}`은 카드 둘의 가능한 계획을 답한다. |
+| `layout.apply.builds-the-tree-of-its-plan` | `docs/spec/cases/runtime/layout.json` | 카드 둘의 계획의 `tree`로 한 `core.layout.apply`는 그 tree의 카드 둘을 답한다. |
+| `layout.close.closes-a-tab-and-again-answers-closed` | `docs/spec/cases/runtime/layout.json` | 열린 탭의 `core.layout.close`는 `closed: true`를 답하고, 같은 탭을 다시 닫아도 `closed: true`를 답한다([레이아웃에 동작하기](cli.ko.md#레이아웃에-동작하기)). |
 | `view.settings-read.secret-has-no-member` | `docs/spec/cases/runtime/view-calls.json` | view의 `runtime.settings.read`는 plugin 설정의 local key마다 member 하나로 답하며, `label`은 기본값을 갖고 secret 설정 `token`의 member는 없다([view 표면](native-surfaces.ko.md#view-표면)). |
 | `view.tab-footer.refuses-an-empty-text` | `docs/spec/cases/runtime/view-calls.json` | 빈 text의 `tab.footer`는 `a tab footer must be 1 to 1024 characters without control characters`로 거부된다([tab 보고](plugins.ko.md#탭-알림)). |
 | `view.tab-footer.refuses-a-control-character` | `docs/spec/cases/runtime/view-calls.json` | 제어 문자가 있는 text의 `tab.footer`는 같은 text로 거부된다. |

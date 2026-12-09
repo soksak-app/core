@@ -1,0 +1,50 @@
+{
+  "description": "The behavior of the layout plan, the apply and the close of a tab (docs/spec/cli.md#planning-an-arrangement, docs/spec/cli.md#acting-on-a-layout), which a plugin such as clubhouse runs through the endpoint. Each case starts from a fresh project of one card and opens tabs of the fixture plugin viewprobe.",
+  "cases": [
+    {
+      "name": "layout.plan.refuses-tree-with-count",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.plan", "params": {"tree": {"plugin": "viewprobe"}, "count": 2, "plugin": "viewprobe"}, "error": "core.layout.plan takes tree or count with plugin, not both" }
+      ]
+    },
+    {
+      "name": "layout.plan.needs-tree-or-count-with-plugin",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.plan", "params": {"count": 2}, "error": "core.layout.plan needs tree, or count with plugin" }
+      ]
+    },
+    {
+      "name": "layout.plan.refuses-a-count-below-one",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.plan", "params": {"count": 0, "plugin": "viewprobe"}, "error": "count must be a whole number of at least 1" }
+      ]
+    },
+    {
+      "name": "layout.plan.count-plans-one-card-per-count",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.plan", "params": {"count": 2, "plugin": "viewprobe"}, "result": {"feasible": true, "cards": ["$any", "$any"]} }
+      ]
+    },
+    {
+      "name": "layout.apply.builds-the-tree-of-its-plan",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.plan", "params": {"count": 2, "plugin": "viewprobe"}, "as": "plan" },
+        { "run": "core.layout.apply", "params": {"tree": "$plan.tree"}, "result": {"cards": ["$any", "$any"]} }
+      ]
+    },
+    {
+      "name": "layout.close.closes-a-tab-and-again-answers-closed",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.layout.open", "params": {"card": "current", "side": "right", "plugin": "viewprobe"}, "as": "opened" },
+        { "run": "core.layout.close", "params": {"tab": "$opened.tab"}, "result": {"closed": true} },
+        { "run": "core.layout.close", "params": {"tab": "$opened.tab"}, "result": {"closed": true} }
+      ]
+    }
+  ]
+}
