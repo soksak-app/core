@@ -2098,9 +2098,9 @@
     },
     {
       "name": "toastUndo",
-      "family": "toast",
+      "family": "controls",
       "summary": "undo toast of the settings tab foot: text and ghost sm button 되돌리기",
-      "spec": null,
+      "spec": "toastUndo",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2120,35 +2120,27 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formToast"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "toast"
-        },
-        {
-          "file": "packages/workbench/settings-toast.js",
-          "symbol": "undoElement"
+          "symbol": "toastUndoElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndo"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndo"
         }
       ]
     },
     {
       "name": "toastUndoText",
-      "family": "toast",
+      "family": "controls",
       "summary": "text of the undo toast",
-      "spec": null,
+      "spec": "toastUndoText",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2160,18 +2152,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-toast__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "toastUndoTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndoText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndoText"
         }
       ]
     },
@@ -6424,7 +6420,7 @@
       "name": "controlsCaption",
       "family": "controls",
       "summary": "One line of muted help text; help form at set-text-help (the description of a row or set card)",
-      "spec": null,
+      "spec": "controlsCaption",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6452,24 +6448,24 @@
           "symbol": ".set-caption--help"
         },
         {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formCaption"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-caption--regular"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "caption"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formCaption"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsCaption"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Caption"
+          "symbol": "ControlsCaption"
         }
       ]
     },
@@ -6578,7 +6574,7 @@
       "name": "controlsPath",
       "family": "controls",
       "summary": "A file path in small mono muted text; elide form keeps the end of the path on one line",
-      "spec": null,
+      "spec": "controlsPath",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6613,30 +6609,18 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formPath"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderPath"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsPath"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsPath"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "status"
-        },
-        {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Folder"
+          "symbol": "ControlsPath"
         }
       ]
     },
@@ -11794,6 +11778,7 @@
       "family": "room",
       "summary": "the room view of the room tab: the conversation column (head, lines, status, composer); the member section is a card sidebar of core beside it",
       "spec": null,
+      "composition": "view",
       "design": [
         {
           "file": "canvas/Main.dc.html",
@@ -11824,6 +11809,7 @@
       "family": "room",
       "summary": "the head band of the room view: group name, summary Badges, then resume and stop at the end",
       "spec": null,
+      "composition": "head",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11863,6 +11849,7 @@
       "family": "room",
       "summary": "the name of the assigned group in the room head, which is also the group select",
       "spec": null,
+      "composition": "name",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11902,6 +11889,7 @@
       "family": "room",
       "summary": "the scrolling list of the conversation lines",
       "spec": null,
+      "composition": "lines",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11935,18 +11923,14 @@
     {
       "name": "roomBubble",
       "family": "room",
-      "summary": "a line of the conversation: the sender outside, the body, the meta line; the owner's line stands right in the accent",
+      "summary": "a line of a member in the conversation: the sender outside, the body, the meta line, standing at the start",
       "spec": null,
+      "composition": "bubble",
       "design": [
         {
           "file": "canvas/Components.dc.html",
           "line": 1057,
           "selector": ".bub"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 1057,
-          "selector": ".bub.me"
         },
         {
           "file": "canvas/Components.dc.html",
@@ -11964,11 +11948,34 @@
         },
         {
           "file": "src/room/components.ts",
-          "symbol": ".ch-bub.me"
+          "symbol": "Bubble"
         },
         {
+          "file": "src/main.ts",
+          "symbol": ".ch-bub"
+        }
+      ]
+    },
+    {
+      "name": "roomOwnerBubble",
+      "family": "room",
+      "summary": "a line of the owner in the conversation, standing at the end",
+      "spec": null,
+      "composition": "ownerBubble",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 1057,
+          "selector": ".bub.me"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": [],
+      "clubhouse": [
+        {
           "file": "src/room/components.ts",
-          "symbol": "Bubble"
+          "symbol": ".ch-bub.me"
         }
       ]
     },
@@ -11977,6 +11984,7 @@
       "family": "room",
       "summary": "the sender line above a bubble: bold name, role, Badges such as the report progress",
       "spec": null,
+      "composition": "who",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12000,6 +12008,10 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-who b"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-who"
         }
       ]
     },
@@ -12008,6 +12020,7 @@
       "family": "room",
       "summary": "the box of a bubble that holds its text",
       "spec": null,
+      "composition": "body",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12039,6 +12052,7 @@
       "family": "room",
       "summary": "an @name inside a bubble body",
       "spec": null,
+      "composition": "mention",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12074,6 +12088,7 @@
       "family": "room",
       "summary": "the line under a bubble: time, earlier report time, read Chips, the waits-for-owner Badge",
       "spec": null,
+      "composition": "meta",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12105,6 +12120,7 @@
       "family": "room",
       "summary": "the progress bar at the end of a report bubble",
       "spec": null,
+      "composition": "reportBar",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12132,6 +12148,7 @@
       "family": "room",
       "summary": "a small line under a bubble, such as a claim",
       "spec": null,
+      "composition": "note",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12140,6 +12157,14 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-note"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-note"
+        },
+        {
+          "file": "src/room/components.ts",
+          "symbol": "Bubble"
         }
       ]
     },
@@ -12148,6 +12173,7 @@
       "family": "room",
       "summary": "a line of the room itself (start, stop, errors), centered between the bubbles",
       "spec": null,
+      "composition": "systemLine",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12156,6 +12182,14 @@
         {
           "file": "src/main.ts",
           "symbol": ".st-system"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-received"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-at"
         }
       ]
     },
@@ -12164,6 +12198,7 @@
       "family": "room",
       "summary": "the waiting line of a member with its elapsed time",
       "spec": null,
+      "composition": "pendingLine",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12184,6 +12219,7 @@
       "family": "room",
       "summary": "the question box of a member whose program asks: the title, the screen excerpt, the choices and the answer button",
       "spec": null,
+      "composition": "question",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12216,6 +12252,7 @@
       "family": "room",
       "summary": "the pill over the lines that counts unseen lines while the person reads above",
       "spec": null,
+      "composition": "unseenPill",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12232,6 +12269,7 @@
       "family": "room",
       "summary": "the transport status above the composer, shown only while the room cannot take a message",
       "spec": null,
+      "composition": "statusLine",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12248,6 +12286,7 @@
       "family": "room",
       "summary": "the input band at the bottom: the multi-line input and the send Button",
       "spec": null,
+      "composition": "composer",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12279,6 +12318,10 @@
         {
           "file": "src/main.ts",
           "symbol": "composer"
+        },
+        {
+          "file": "src/room/components.ts",
+          "symbol": ".ch-field>.ch-hint"
         }
       ]
     },
@@ -12287,6 +12330,7 @@
       "family": "room",
       "summary": "the list of names over the composer while the person types @",
       "spec": null,
+      "composition": "composer",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12307,6 +12351,10 @@
         {
           "file": "src/main.ts",
           "symbol": ".st-mention-nm"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-mention-at"
         }
       ]
     },
@@ -12315,6 +12363,7 @@
       "family": "room",
       "summary": "the member section of the room card: the head `멤버 N` and the member rows",
       "spec": null,
+      "composition": "members",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12359,6 +12408,7 @@
       "family": "room",
       "summary": "a row of the member section: state dot, name, Badge; its press shows the member's terminal",
       "spec": null,
+      "composition": "memberRow",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12398,7 +12448,7 @@
       "name": "roomStateDot",
       "family": "room",
       "summary": "the state dot of a member row: work, wait, idle, none",
-      "spec": null,
+      "spec": "roomStateDot",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12411,9 +12461,28 @@
           "selector": ".d-work"
         }
       ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": [],
+      "page": [
+        {
+          "file": "packages/workbench/room.css",
+          "symbol": ".room-dot"
+        },
+        {
+          "file": "packages/workbench/components-room.js",
+          "symbol": "roomStateDotElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_room.go",
+          "symbol": "roomStateDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_room.rs",
+          "symbol": "RoomStateDot"
+        }
+      ],
       "clubhouse": [
         {
           "file": "src/room/components.ts",

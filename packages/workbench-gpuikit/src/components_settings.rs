@@ -1048,9 +1048,10 @@ pub fn pane(
     )
 }
 
-/// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on
-/// the bg4 color with the edge line and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
-/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+/// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: ToastUndo of the spec, one
+/// box of set-toast-h on the bg4 color with the edge line and the set-r corner, with ToastUndoText, its text on one line at
+/// set-text-help in the text color, and the undo button (F1987-9.22). Its place in the foot shrinks to the room that the line of saving
+/// leaves, as a flex item of the page does ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn toast(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
@@ -1058,36 +1059,18 @@ pub fn toast(
     undo: impl IntoElement,
 ) -> impl IntoElement {
     let text: SharedString = text.into();
-    Bound::new(
-        binder.clone(),
-        "core.settings-tab.toast",
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .flex_shrink(1.)
-            .min_w(px(0.))
-            .h(pane.toast_h)
-            .gap(pane.row_gap)
-            .pl(pane.toast_pad_l)
-            .pr(pane.toast_pad_r)
-            .border(pane.border)
-            .border_color(pane.edge)
-            .rounded(pane.menu_item_r)
-            .bg(pane.bg4)
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .flex_shrink(1.)
-                    .truncate()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg)
-                    .child(text.clone())
-                    .test_text(text),
-            )
-            .child(undo),
+    div().flex().flex_shrink(1.).min_w(px(0.)).child(
+        crate::components_controls::ToastUndo::new(
+            binder,
+            "core.settings-tab.toast",
+            text.clone(),
+            pane.parts,
+        )
+        .part(crate::components_controls::ToastUndoText::new(
+            text, pane.parts,
+        ))
+        .part(undo),
     )
-    .role("status")
 }
 
 /// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by u-8 at each
@@ -4421,8 +4404,6 @@ impl SettingsMenuItem {
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.bg4;
-        let selected_hover_color = self.look.palette.fg;
-        let selected_hover_background = self.look.palette.acc_soft;
         let mut color = self.look.palette.fg2;
         if self.selected {
             color = self.look.palette.fg;
@@ -4444,13 +4425,6 @@ impl SettingsMenuItem {
             .h(declarations().length("set-menu-item-h"))
             .when(!self.selected, |button| {
                 button.hover(move |style| style.text_color(fg).bg(hover_background))
-            })
-            .when(self.selected && !self.selected, |button| {
-                button.hover(move |style| {
-                    style
-                        .text_color(selected_hover_color)
-                        .bg(selected_hover_background)
-                })
             })
             .when(self.selected, |button| {
                 button

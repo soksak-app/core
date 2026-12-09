@@ -637,6 +637,186 @@
           "class": "set-box"
         }
       }
+    },
+    {
+      "name": "toastUndo",
+      "family": "controls",
+      "summary": "the undo toast of the foot of a settings tab: its text and its undo button",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "text"
+      },
+      "look": {
+        "height": "set-toast-h",
+        "gap": "u-4",
+        "align": "center",
+        "padding": [
+          "u-0",
+          "u-2",
+          "u-0",
+          "set-toast-pad-l"
+        ],
+        "background": "bg4",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-toast"
+        }
+      }
+    },
+    {
+      "name": "toastUndoText",
+      "family": "controls",
+      "summary": "the text of the undo toast, on one line that ends in an ellipsis",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "ellipsis",
+        "grow": 1,
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-toast__text"
+        }
+      }
+    },
+    {
+      "name": "controlsCaption",
+      "family": "controls",
+      "summary": "one line of muted help text that wraps anywhere",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "help",
+          "kind": "flag"
+        },
+        {
+          "name": "regular",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "help",
+          "look": {
+            "size": "set-text-help"
+          }
+        },
+        {
+          "modifier": "regular",
+          "look": {
+            "weight": "weight-regular"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-caption",
+          "kit": "formCaption"
+        }
+      }
+    },
+    {
+      "name": "controlsPath",
+      "family": "controls",
+      "summary": "a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "elide",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "elide",
+          "look": {
+            "wrap": "elide-start"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-path",
+          "kit": "formPath"
+        }
+      }
     }
   ]
 }

@@ -261,22 +261,28 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			})
 			return
 		}
-		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help); the name of a required plugin is
-		// set-text-sm in fg2, the .pl-v of the design (.set-needs).
-		size, color := pane.helpSize, s.palette.Fg3
-		if control.requiredName {
-			size, color = s.settingsText("set-text-sm"), s.palette.Fg2
-		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
-			if control.nameLine {
-				line.FontWeight(600)
+			// The name of a required plugin is set-text-sm in fg2, the .pl-v of the design (.set-needs), and the usage line of a set card
+			// keeps the weight 600 of its name line (.set-n).
+			if control.requiredName || control.nameLine {
+				size, color := pane.helpSize, s.palette.Muted
+				if control.requiredName {
+					size, color = s.settingsText("set-text-sm"), s.palette.Fg2
+				}
+				line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
+				if control.nameLine {
+					line.FontWeight(600)
+				}
+				return
 			}
+			// Every other caption is controlsCaption of the spec: the caption at --text-caption in muted, and the help caption, the .c-desc
+			// of the design, at set-text-help (F1987-9.24).
+			s.controlsCaption(c, control.Label, control.helpText, false)
 		})
 	case controlFolder:
 		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
 		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
+			s.controlsPath(c, control.Label, false)
 			s.drawControl(c, control.browse, pane)
 		})
 	case controlSetup:
@@ -572,13 +578,14 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 // the ghost sm button core.settings-tab.undo, which runs the command core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
 	text := toast.text
-	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
-	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
-		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.toastR).Background(s.palette.Bg4)
-	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
-		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-			kind: controlButton, small: true, variant: "ghost"}, pane)
+	// toastUndo and toastUndoText of the spec draw the row, a status with the text as its label, and its text (F1987-9.22); the place of
+	// the foot shrinks to the room that the line of saving leaves, as a flex item of the page does.
+	ui.Row(c).Shrink(1).MinWidth(0).Children(func() {
+		s.toastUndo(c, "core.settings-tab.toast", text, func() {
+			s.toastUndoText(c, text)
+			s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+				kind: controlButton, small: true, variant: "ghost"}, pane)
+		})
 	})
 }
 

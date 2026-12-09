@@ -225,6 +225,18 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   }
 });
 // generated:end controlsSegmented
+// generated:begin roomStateDot by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block
+/** <sok-room-state-dot>: the state dot of a member row: work while the room waits for its answer, wait while its program asks, idle while its session is open, none without an open session. */
+ELEMENTS.set("sok-room-state-dot", (Base) => class extends Base {
+  static observedAttributes = ["state"];
+  static required = [];
+  get state() { return this.getAttribute("state"); }
+  set state(value) { if (value === null) this.removeAttribute("state"); else this.setAttribute("state", value); }
+  draw(doc) {
+    return room.roomStateDotElement(doc, { state: this.state });
+  }
+});
+// generated:end roomStateDot
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-select>: the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it. */
@@ -333,6 +345,70 @@ ELEMENTS.set("sok-controls-box", (Base) => class extends Base {
   }
 });
 // generated:end controlsBox
+
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo>: the undo toast of the foot of a settings tab: its text and its undo button. */
+ELEMENTS.set("sok-toast-undo", (Base) => class extends Base {
+  static observedAttributes = ["name", "text"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    const root = shapes.toastUndoElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo-text>: the text of the undo toast, on one line that ends in an ellipsis. */
+ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.toastUndoTextElement(doc, { text: this.text });
+  }
+});
+// generated:end toastUndoText
+
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-caption>: one line of muted help text that wraps anywhere. */
+ELEMENTS.set("sok-controls-caption", (Base) => class extends Base {
+  static observedAttributes = ["text", "help", "regular"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get help() { return this.hasAttribute("help"); }
+  set help(value) { this.toggleAttribute("help", Boolean(value)); }
+  get regular() { return this.hasAttribute("regular"); }
+  set regular(value) { this.toggleAttribute("regular", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formCaption(doc, { text: this.text, help: this.help, regular: this.regular });
+    return el;
+  }
+});
+// generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-path>: a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line. */
+ELEMENTS.set("sok-controls-path", (Base) => class extends Base {
+  static observedAttributes = ["text", "elide"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get elide() { return this.hasAttribute("elide"); }
+  set elide(value) { this.toggleAttribute("elide", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formPath(doc, { text: this.text, elide: this.elide });
+    return el;
+  }
+});
+// generated:end controlsPath
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

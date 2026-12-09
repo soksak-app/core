@@ -141,6 +141,14 @@ pub struct Palette {
     /// fg2_inv is the inverted secondary foreground, the secondary text on an inverted surface that fg fills
     /// ([theme](../../../docs/spec/settings.md#theme)).
     pub fg2_inv: Rgba,
+    /// member_0 to member_5 are the member palette, the fill of a Card of a member color
+    /// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+    pub member_0: Rgba,
+    pub member_1: Rgba,
+    pub member_2: Rgba,
+    pub member_3: Rgba,
+    pub member_4: Rgba,
+    pub member_5: Rgba,
     /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
     pub acc_fg: Rgba,
     pub bw: Pixels,
@@ -190,6 +198,12 @@ impl Palette {
             fg3: color("fg3")?,
             acc_soft: color("acc-soft")?,
             fg2_inv: color("fg2-inv")?,
+            member_0: color("member-0")?,
+            member_1: color("member-1")?,
+            member_2: color("member-2")?,
+            member_3: color("member-3")?,
+            member_4: color("member-4")?,
+            member_5: color("member-5")?,
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),

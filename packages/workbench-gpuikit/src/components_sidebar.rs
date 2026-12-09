@@ -1047,7 +1047,6 @@ impl RenderOnce for SidebarStatus {
             .px(self.look.step("u-4"))
             .gap(self.look.step("u-3"))
             .w_full()
-            .h(d.length("foot-h"))
             .border_t(self.top_line)
             .border_color(p.edge)
             .children(self.children);

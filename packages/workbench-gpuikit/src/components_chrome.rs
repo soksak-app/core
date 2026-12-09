@@ -1340,8 +1340,10 @@ impl PickerItem {
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
             .rounded(self.look.step("r-2"))
-            .hover(move |style| style.bg(hover_background))
-            .when(self.highlighted, |button| {
+            .when(!self.highlighted && !self.active, |button| {
+                button.hover(move |style| style.bg(hover_background))
+            })
+            .when(self.highlighted && !self.active, |button| {
                 button.hover(move |style| style.bg(highlighted_hover_background))
             })
             .when(self.active, |button| {

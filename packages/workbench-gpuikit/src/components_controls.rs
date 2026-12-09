@@ -584,8 +584,8 @@ impl RenderOnce for Badge {
     }
 }
 
-/// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card in fg3 at the chrome
-/// size set-text-help. A bound caption is the element of its name, whose text is the caption.
+/// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card at the chrome size
+/// set-text-help. ControlsCaption of the spec draws it (F1987-9.24). A bound caption is the element of its name, whose text is the caption.
 #[derive(IntoElement)]
 pub struct Caption {
     text: SharedString,
@@ -619,22 +619,12 @@ impl Caption {
 
 impl RenderOnce for Caption {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = self.look.palette;
-        let (size, color) = if self.help {
-            (declarations().length("set-text-help"), p.fg3)
-        } else {
-            (self.look.text("text-caption-at-base"), p.muted)
-        };
-        let line = div()
-            .text_size(size)
-            .text_color(color)
-            .child(self.text.clone());
+        let line = ControlsCaption::new(self.text.clone(), self.help, false, self.look.unframed());
         match self.bound {
-            Some((binder, name)) => Bound::new(binder, name, line)
-                .text(self.text.clone())
-                .test_text(self.text)
+            Some((binder, name)) => Bound::new(binder, name, div().child(line))
+                .text(self.text)
                 .into_any_element(),
-            None => line.test_text(self.text).into_any_element(),
+            None => line.into_any_element(),
         }
     }
 }
@@ -702,16 +692,8 @@ impl RenderOnce for Folder {
             .items_center()
             .min_w(px(0.))
             .gap(d.length("u-4"))
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .truncate()
-                    .stack_font(&mono_font())
-                    .text_size(d.length("set-text-xs"))
-                    .text_color(self.look.palette.muted)
-                    .child(self.path.clone())
-                    .test_text(self.path),
-            )
+            // ControlsPath of the spec, which wraps anywhere as the folder path of the page does (F1987-9.26).
+            .child(ControlsPath::new(self.path, false, self.look.unframed()))
             .child(match self.press {
                 Some(press) => button.on_press(press),
                 None => button,
@@ -2109,7 +2091,9 @@ impl ControlsOverlayToggle {
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
-            .hover(move |style| style.border_color(hover_border))
+            .when(!self.pressed, |button| {
+                button.hover(move |style| style.border_color(hover_border))
+            })
             .when(self.pressed, |button| {
                 button.hover(move |style| {
                     style
@@ -3117,3 +3101,210 @@ impl RenderOnce for ControlsBox {
 }
 
 // generated:end controlsBox
+
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ToastUndo is the undo toast of the foot of a settings tab: its text and its undo button: a row in bg4, recorded as the element of its
+/// name with the role status and the label text. Its children are its items.
+#[derive(IntoElement)]
+pub struct ToastUndo {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastUndo {
+    /// new returns the undo toast of the foot of a settings tab: its text and its undo button of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ToastUndo {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastUndo {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "status", self.text.clone())
+            .flex()
+            .items_center()
+            .h(d.length("set-toast-h"))
+            .gap(self.look.step("u-4"))
+            .pr(self.look.step("u-2"))
+            .pl(declarations().length("set-toast-pad-l"))
+            .bg(p.bg4)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("status")
+            .text(self.text)
+    }
+}
+
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ToastUndoText is the text of the undo toast, on one line that ends in an ellipsis, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct ToastUndoText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ToastUndoText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ToastUndoText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ToastUndoText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end toastUndoText
+
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsCaption is one line of muted help text that wraps anywhere, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsCaption {
+    text: SharedString,
+    help: bool,
+    regular: bool,
+    look: FrameLook,
+}
+
+impl ControlsCaption {
+    pub fn new(text: impl Into<SharedString>, help: bool, regular: bool, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            help,
+            regular,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsCaption {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .when(self.help, |text| {
+                text.text_size(declarations().length("set-text-help"))
+            })
+            .when(self.regular, |text| {
+                text.font_weight(self.look.weight("weight-regular"))
+            })
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsCaption {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsPath is a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
+/// color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsPath {
+    text: SharedString,
+    elide: bool,
+    look: FrameLook,
+}
+
+impl ControlsPath {
+    pub fn new(text: impl Into<SharedString>, elide: bool, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            elide,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsPath {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .when(self.elide, |text| {
+                text.min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis_start()
+            })
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsPath {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsPath

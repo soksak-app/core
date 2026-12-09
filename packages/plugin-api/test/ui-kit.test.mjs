@@ -203,7 +203,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(area.value, "첫 줄\n둘째 줄");
   area.dispatchEvent(new window.Event("change", { bubbles: true }));
   assert.deepEqual(runs.at(-1), { name: "probe.note", params: { value: "첫 줄\n둘째 줄" } });
-  assert.throws(() => ui.Text({ multiline: true, rows: 1, label: "x", command: "probe.x", expose: "probe.x" }), /at least 2 rows/);
+  assert.throws(() => ui.Text({ multiline: true, rows: 0, label: "x", command: "probe.x", expose: "probe.x" }), /at least 1 row/);
 });
 
 test("Badge draws its tones, and Chip draws the missing form and the remove button, whose press runs its command", () => {
@@ -455,11 +455,11 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
   };
   for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
-  for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide"]) {
+  for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide", ".set-toast__text"]) {
     assert.match(rule(selector), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
   }
   assert.match(rule(".set-path--elide"), /direction: rtl;/);
-  for (const selector of [".set-caption", ".set-group__desc", ".set-toast__text", ".set-input--multi"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
+  for (const selector of [".set-caption", ".set-group__desc", ".set-input--multi"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
   // The mono font is the font of code only: a path, a key box, the hint of an option, and a field and a value marked mono.
   const mono = [...UI_STYLE.matchAll(/\n([^\n{}]+) \{\n(?:[^}]*\n)?\s*font-family: var\(--ui-mono-font\);/g)].map((match) => match[1]);
   assert.deepEqual(mono.sort(), [".set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);

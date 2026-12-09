@@ -192,7 +192,7 @@ func (a *App) Build(window host.Frontend) func(c *ui.Context) {
 		FirstScreen: painted.FirstScreen,
 		OnScreen:    painted.OnScreen,
 		OpenLayout:  painted.OpenLayout,
-		Element:     func(id string) (uintptr, uintptr, bool) { return a.options.Element(window, id) }, Invalidate: painted.Invalidate, Elements: painted, Post: a.options.Post, Report: a.options.Report,
+		Element:     func(id string) (uintptr, uintptr, bool) { return a.options.Element(window, id) }, Invalidate: painted.Invalidate, Elements: painted, Post: a.options.Post, After: a.After, Report: a.options.Report,
 		Name: window.Name(), Random: rand.Reader,
 		Tabs: a.tabPorts, Window: func() (WindowView, error) {
 			scale, err := painted.Scale()

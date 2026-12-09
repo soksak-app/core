@@ -33,12 +33,16 @@ test("the help caption draws at set-text-help in muted and keeps the weight of i
   const own = rule(".set-caption--help");
   assert.ok(own, "settings.css has no rule .set-caption--help");
   assert.match(own, /font-size:\s*var\(--set-text-help\)/, "the caption size is not set-text-help");
-  assert.match(own, /color:\s*var\(--muted\)/, "the caption color is not muted");
+  // The help form keeps the muted color of the caption, which controlsCaption of the spec draws on .set-caption (F1987-9.24).
+  assert.match(rule(".set-caption"), /color:\s*var\(--muted\)/, "the caption color is not muted");
+  assert.doesNotMatch(own, /color:/, "the help caption sets a color of its own");
   assert.doesNotMatch(own, /font-weight/, "the help caption sets a weight; the usage line must keep the weight 600 of .set-n");
 });
 
 test("the empty and confirm captions draw at weight 400", () => {
   const regular = rule(".set-caption--regular");
   assert.ok(regular, "settings.css has no rule .set-caption--regular");
-  assert.match(regular, /font-weight:\s*400/, "the regular caption does not set weight 400");
+  // The step weight-regular of the scale is the weight 400 (F1987-9.24).
+  assert.match(regular, /font-weight:\s*var\(--weight-regular\)/, "the regular caption does not set the weight weight-regular");
+  assert.equal(JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).scale.weight.regular, 400);
 });

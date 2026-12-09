@@ -22,7 +22,7 @@ func (s *Shell) toastBox(c *ui.Context, children func()) ui.Element {
 // toastLine draws the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar: a
 // row of no element name, and children draws its items. It returns the row, which its caller places.
 func (s *Shell) toastLine(c *ui.Context, children func()) ui.Element {
-	return ui.Row(c).Height(s.metrics.toastLineH).Padding(0, s.metrics.toastPadRight, 0, s.metrics.toastPadX).Height(s.metrics.toastLineH).AlignItems(ui.Center).Gap(s.metrics.toastGap).Background(s.palette.Fg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Fg).Radius(s.metrics.toastLineH).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
+	return ui.Row(c).Height(s.metrics.toastLineH).Padding(0, s.metrics.toastPadRight, 0, s.metrics.toastPadX).AlignItems(ui.Center).Gap(s.metrics.toastGap).Background(s.palette.Fg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Fg).Radius(s.metrics.toastLineH).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
 }
 
 // generated:end toastLine

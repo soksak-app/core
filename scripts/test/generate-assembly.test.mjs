@@ -141,7 +141,7 @@ test("a field of the kit takes a secret, lines, a maximum length and a label in 
   assert.ok(rules.includes("textarea.sample-kit-field{display:block;height:auto;padding-top:var(--u-2);padding-bottom:var(--u-2);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}"), rules.join("\n"));
   const drawn = go(field);
   assert.ok(drawn.includes("secret bool, rows, maxLength int"), drawn);
-  assert.ok(drawn.includes("\tbase := ui.TextInputBase\n\tif rows >= 2 {\n\t\tbase = ui.TextAreaBase\n\t}\n\tfield := s.binder.Bound(base(c, now), name)"), drawn);
+  assert.ok(drawn.includes("\tbase := ui.TextInputBase\n\tif rows >= 1 {\n\t\tbase = ui.TextAreaBase\n\t}\n\tfield := s.binder.Bound(base(c, now), name)\n\tif rows >= 1 {\n\t\tfield.Lines(rows, max(rows, rows))\n\t}"), drawn);
   assert.ok(drawn.includes("\tif secret {\n\t\tfield.Password()\n\t}") && drawn.includes("\tif maxLength > 0 {\n\t\tfield.MaxLength(maxLength)\n\t}") && drawn.includes("\tif label != \"\" {\n\t\tfield.Label(label)\n\t}"), drawn);
   const native = rust(field);
   assert.ok(native.includes("state.set_masked(true, window, cx)") && native.includes("secret: bool,"), native);
