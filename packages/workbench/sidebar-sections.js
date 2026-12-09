@@ -402,7 +402,7 @@ function paintFooter(footer, sidebar, text) {
     return;
   }
   footer.removeAttribute("title");
-  footer.append(cardNoticeLine(document, notificationStore(), notice));
+  footer.append(cardNoticeLine(document, notificationStore(), notice, null, sidebar));
 }
 
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.

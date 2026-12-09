@@ -12,27 +12,6 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// sidebarNoticeLine draws the notice of a sidebar in its status line: the title and the text, the first action and the close control, as
-// the card notice line draws them (docs/spec/notifications.md#sidebar-notice).
-func sidebarNoticeLine(c *ui.Context, binder *Binder, notice *errorToast, metrics SidebarMetrics) {
-	theme := c.Theme()
-	label := notice.title
-	if notice.text != "" {
-		label += " · " + notice.text
-	}
-	ui.Text(c, "●").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-	ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
-	if len(notice.actions) > 0 && binder.Declares(notice.actions[0].Command) {
-		action := notice.actions[0]
-		binder.Press(c, "core.notices.action", action.Command, notice.id, action.Params).Role(ui.RoleButton).Children(func() {
-			ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-		})
-	}
-	binder.Press(c, "core.notices.close", "core.notices.close", notice.id, map[string]any{"id": notice.id}).Role(ui.RoleButton).Label("닫기").Children(func() {
-		ui.Text(c, "×").NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-	})
-}
-
 // cardSurface draws the surface of the card id in its rectangle: it clips its content and takes the input of the card.
 func (s *Shell) cardSurface(c *ui.Context, id string, rect layout.Rect, inset float32, children func()) {
 	ui.Box(s.binder.Name(c, "core.card", id)).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
@@ -391,6 +370,8 @@ func foldIcon(document string) *ui.SVG {
 
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
+	// noticeLine draws the notice of a sidebar in its status line, keyed by the sidebar (docs/spec/notifications.md#sidebar-notice).
+	noticeLine func(c *ui.Context, sidebar string, notice *errorToast)
 	// OrderMin, OrderPad and OrderRadius are the minimum box, the side padding and the corner radius of the order badge of a head, and
 	// OrderText its text size at the size setting. OrderWeight and OrderFont are its weight and its font stack, and OrderBg its background
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).

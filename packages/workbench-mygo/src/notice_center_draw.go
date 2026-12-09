@@ -336,12 +336,23 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
+	s.drawNoticeLine(c, card, title, toast)
+}
+
+// sidebarNoticeLine draws the notice of a sidebar in its status line as the status line of a card notice, keyed by the sidebar
+// (docs/spec/notifications.md#sidebar-notice).
+func (s *Shell) sidebarNoticeLine(c *ui.Context, sidebar string, notice *errorToast) {
+	s.drawNoticeLine(c, sidebar, notice.title, notice)
+}
+
+// drawNoticeLine draws the line of toast keyed by key with its title: noticeCardLine of the spec with its noticeCard parts.
+func (s *Shell) drawNoticeLine(c *ui.Context, key, title string, toast *errorToast) {
 	label := title
 	if toast.text != "" {
 		label += " · " + toast.text
 	}
 	// The line is noticeCardLine of the spec, keyed by the card: the light tone of a warning or an error, the role alert for an error.
-	s.noticeCardLine(c, "core.card.notice", card, label, toast.kind, func() {
+	s.noticeCardLine(c, "core.card.notice", key, label, toast.kind, func() {
 		s.noticeCardMark(c, s.toastMarkIcon(toast.kind), toast.kind, toast.kind == "progress")
 		var parts []func()
 		parts = append(parts, func() { s.noticeCardTitle(c, "", title) })

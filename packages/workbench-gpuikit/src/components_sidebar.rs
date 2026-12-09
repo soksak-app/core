@@ -4,6 +4,9 @@
 //! takes its measures and colors from a [`SidebarLook`], which reads the chrome metrics of the declarations and the theme of the
 //! window. Each element of a declared element name records itself in the element tree through [`Bound`].
 
+use crate::components_notice::{
+    NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardSeparator, NoticeCardText, NoticeCardTitle,
+};
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -728,88 +731,62 @@ pub fn status_text(
         .child(text.into())
 }
 
-/// SidebarNotice is the notice that the status line of a sidebar shows in place of its status: its title and text, its first action
-/// and the press of its close control ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+/// SidebarNotice is the notice that the status line of a sidebar shows in place of its status: its title, text and kind, its first
+/// action and the press of its close control ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
 pub struct SidebarNotice {
     pub id: SharedString,
     pub title: SharedString,
     pub text: SharedString,
+    pub kind: SharedString,
     pub action: Option<(SharedString, Press)>,
     pub close: Press,
 }
 
-/// sidebar_notice_line draws a notice in the status line of a sidebar: the mark and the title with the text in the warning color, the
-/// first action (element `core.notices.action`) and the close control (element `core.notices.close`).
+/// sidebar_notice_line draws a notice in the status line of a sidebar as the status line of a card notice: NoticeCardLine of the
+/// spec keyed by the sidebar, the role alert for an error and status otherwise, with the parts noticeCard* (F1987-10.01).
 pub fn sidebar_notice_line(
     binder: &Rc<Binder>,
+    sidebar: impl Into<SharedString>,
     notice: &SidebarNotice,
-    look: &SidebarLook,
+    look: FrameLook,
 ) -> impl IntoElement {
-    let mut label = notice.title.to_string();
+    let label = match notice.text.is_empty() {
+        true => notice.title.to_string(),
+        false => format!("{} · {}", notice.title, notice.text),
+    };
+    let mut parts = vec![NoticeCardTitle::new(notice.title.clone(), look).into_any_element()];
     if !notice.text.is_empty() {
-        label.push_str(" · ");
-        label.push_str(&notice.text);
+        parts.push(NoticeCardText::new(notice.text.clone(), look).into_any_element());
     }
-    let size = px(look.status_text);
-    let action = notice.action.as_ref().map(|(text, press)| {
-        Bound::new(
-            binder.clone(),
-            "core.notices.action",
-            Button::new(ElementId::Name(
-                format!("notice-action-{}", notice.id).into(),
-            ))
-            .on_click(pressed(press))
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(size)
-                    .text_color(look.text)
-                    .child(text.clone()),
-            ),
-        )
-        .role("button")
-        .text(text.clone())
-        .disabled(false)
-        .on_press(press.clone())
-    });
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.status_gap))
-        .min_w_0()
-        .flex_grow_1()
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(size)
-                .text_color(look.warn)
-                .child("●"),
-        )
-        .child(status_text(label, look, look.warn))
-        .children(action)
-        .child(
-            Bound::new(
-                binder.clone(),
-                "core.notices.close",
-                Button::new(ElementId::Name(
-                    format!("notice-close-{}", notice.id).into(),
-                ))
-                .accessibility_label("닫기")
-                .on_click(pressed(&notice.close))
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(size)
-                        .text_color(look.text)
-                        .child("×"),
-                ),
-            )
-            .role("button")
-            .text("×")
-            .disabled(false)
-            .on_press(notice.close.clone()),
-        )
+    if let Some((text, press)) = &notice.action {
+        parts.push(
+            NoticeCardAction::new(binder, "core.notices.action", format!("[{text}]"), notice.id.clone(), look)
+                .on_press(press.clone())
+                .into_any_element(),
+        );
+    }
+    parts.push(
+        NoticeCardClose::new(binder, "core.notices.close", "닫기", "close", notice.id.clone(), look)
+            .on_press(notice.close.clone())
+            .into_any_element(),
+    );
+    let mark = NoticeCardMark::new(format!("notice-{}", notice.kind), notice.kind.clone(), notice.kind.as_ref() == "progress", look);
+    let mut row = NoticeCardLine::new(
+        binder.clone(),
+        "core.card.notice",
+        sidebar,
+        label,
+        notice.kind.clone(),
+        look,
+    )
+    .part(mark);
+    for (at, part) in parts.into_iter().enumerate() {
+        if at > 0 {
+            row = row.part(NoticeCardSeparator::new("·", look));
+        }
+        row = row.part(part);
+    }
+    row
 }
 
 /// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element

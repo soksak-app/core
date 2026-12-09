@@ -66,11 +66,13 @@ export function createBell(document, store) {
  * card (tabName, else null), the title, the text, the first action in brackets and the close control, separated by middots
  * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice.
  */
-export function cardNoticeLine(document, store, notice, tabName = null) {
+export function cardNoticeLine(document, store, notice, tabName = null, item = null) {
   // The line is noticeCardLine of the spec: the light tone of a warning or an error, the role alert for an error and status otherwise.
   const line = noticeCardLineElement(document.createElement("div"), { kind: notice.kind });
   line.dataset.notice = notice.id;
   line.dataset.expose = "core.card.notice";
+  // A sidebar keys its line by the sidebar, as a card keys it by the card (docs/spec/notifications.md#sidebar-notice).
+  if (item !== null) line.dataset.item = item;
   // The mark is noticeCardMark of the spec, the icon of the kind in its tone, turning while the notice is in progress.
   line.append(noticeCardMarkElement(document, markOf(notice.kind)));
   // The tab name and the title are noticeCardTitle, the text noticeCardText and the middot between two parts noticeCardSeparator.

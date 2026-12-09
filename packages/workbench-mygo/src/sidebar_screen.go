@@ -412,7 +412,9 @@ func drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metric
 	}
 	sidebarStatusRow(c, binder, frame, metrics, theme.Border, label, func() {
 		if frame.Notice != nil {
-			sidebarNoticeLine(c, binder, frame.Notice, metrics)
+			if metrics.noticeLine != nil {
+				metrics.noticeLine(c, frame.Sidebar, frame.Notice)
+			}
 			return
 		}
 		statusText(c, frame.Status, metrics, theme.TextMuted)
