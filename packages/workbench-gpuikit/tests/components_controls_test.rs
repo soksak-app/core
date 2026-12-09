@@ -207,7 +207,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
         vec![
             Bound::new(
                 binder.clone(),
-                "core.control.plain",
+                "core.card.fullscreen",
                 div()
                     .flex()
                     .items_center()
@@ -249,7 +249,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     });
     eprintln!(
         "DBG control {:?}",
-        named(&binder, "core.control.plain")
+        named(&binder, "core.card.fullscreen")
             .iter()
             .map(size_of)
             .collect::<Vec<_>>()
