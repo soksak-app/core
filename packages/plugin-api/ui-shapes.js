@@ -260,7 +260,6 @@ export function formCaption(doc, { text, help = false, regular = false }) {
 export function formRow(doc, { label = "", description = null, meta = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
   const el = part(doc, "div", "set-row");
   if (wide) el.classList.add("set-row--wide");
-  if (indent) el.classList.add("set-row--indent");
   const head = part(doc, "div", "set-row__label");
   // The name line is the text controlsRowName of the spec.
   head.append(controlsRowNameElement(doc, { text: label }), ...badges);
@@ -279,7 +278,11 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
     column.append(...extras);
     el.append(column);
   }
-  return el;
+  // A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start (.c-row.sub).
+  if (!indent) return el;
+  const line = settingsRowBranchElement(doc.createElement("div"));
+  line.append(el);
+  return line;
 }
 
 // generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -882,3 +885,11 @@ export function controlsToggleElement(doc, { name, label, now = false, disabled 
   return el;
 }
 // generated:end controlsToggle
+
+// generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row and returns root. */
+export function settingsRowBranchElement(root) {
+  root.className = "set-row-branch";
+  return root;
+}
+// generated:end settingsRowBranch

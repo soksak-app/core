@@ -1428,16 +1428,12 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 // the line above the row down to the middle of the row, set-row-sub-branch-x inside the row, and turns toward the row in a corner of
 // set-row-sub-branch-r, set-row-sub-branch-w wide (docs/spec/settings.md#dependency-and-validation-rules).
 func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsPane) {
-	start := pane.rowPadX
+	// A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start.
 	if row.indent {
-		start = pane.subPad
+		s.settingsRowBranch(c, func() { s.drawSettingsRow(c, row, inner) })
+		return
 	}
-	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, start).Children(func() {
-		if row.indent {
-			bw := s.palette.BorderWidth
-			ui.Box(c).Absolute().Left(pane.subBranchX).Top(-bw).BottomPercent(50).Width(pane.subBranchW).
-				BorderWidth(0, 0, bw, bw).BorderColor(s.palette.Edge).Radius(0, 0, 0, pane.subBranchR)
-		}
+	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
 		s.drawSettingsRow(c, row, inner)
 	})
 }
@@ -2417,3 +2413,17 @@ func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summa
 }
 
 // generated:end settingsFold
+
+// generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
+// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name, and row draws
+// its items.
+func (s *Shell) settingsRowBranch(c *ui.Context, row func()) {
+	ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowSubPad).FillWidth().Children(func() {
+		ui.Box(c).Absolute().Left(s.metrics.setRowSubBranchX).Top(-s.palette.BorderWidth).BottomPercent(50).Width(s.metrics.setRowSubBranchW).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(0, 0, 0, s.metrics.setRowSubBranchR)
+		row()
+	})
+}
+
+// generated:end settingsRowBranch

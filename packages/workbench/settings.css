@@ -127,25 +127,21 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
   border-top-style: none;
 }
 
-/* The row of an item that depends on a switch is the sub row of the design (.c-row.sub): it starts set-row-sub-pad inside the box, and
-   a branch line runs from the line above the row down to its middle and turns toward the row (docs/spec/settings.md#dependency-and-validation-rules). */
-.set-box > .set-row--indent {
-  position: relative;
-  padding-left: var(--set-row-sub-pad);
+/* The line of a sub row is settingsRowBranch of the spec; it stands in the box as a row does. */
+.set-box > .set-row-branch {
+  border-top-width: var(--bw);
+  border-top-style: solid;
+  border-top-color: var(--rule);
 }
 
-.set-box > .set-row--indent::before {
-  content: "";
-  position: absolute;
-  left: var(--set-row-sub-branch-x);
-  top: calc(0px - var(--bw));
-  height: calc(var(--center) + var(--bw));
-  width: var(--set-row-sub-branch-w);
-  border-left: var(--bw) solid var(--edge);
-  border-bottom: var(--bw) solid var(--edge);
-  border-bottom-left-radius: var(--set-row-sub-branch-r);
-  pointer-events: none;
+.set-box > .set-row-branch:first-child {
+  border-top-style: none;
 }
+
+/* generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-branch{display:flex;flex-direction:column;position:relative;padding:var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad);width:var(--fill)}
+.set-row-branch::before{content:"";position:absolute;left:var(--set-row-sub-branch-x);top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--set-row-sub-branch-w);border-left:var(--bw) solid var(--edge);border-bottom:var(--bw) solid var(--edge);border-bottom-left-radius:var(--set-row-sub-branch-r);pointer-events:none}
+/* generated:end settingsRowBranch */
 
 /* A Choice is a row of a box: its text and description, which take the rest of the row and wrap, and the small Button at the end, which
    keeps one line (docs/spec/settings.md#controls). */

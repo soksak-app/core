@@ -1931,6 +1931,49 @@
           "class": "set-plugin-warn__text"
         }
       }
+    },
+    {
+      "name": "settingsRowBranch",
+      "family": "settings",
+      "summary": "the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "row",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "row"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x",
+          "set-row-pad-y",
+          "set-row-sub-pad"
+        ],
+        "branch": {
+          "x": "set-row-sub-branch-x",
+          "width": "set-row-sub-branch-w",
+          "radius": "set-row-sub-branch-r",
+          "color": "edge"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-branch"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
     }
   ]
 }

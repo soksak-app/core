@@ -1646,7 +1646,7 @@ test("gpuikit marks a part of a disabled flag disabled in its accessibility tree
 });
 
 // A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
-// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
+// of a box draws it (settingsRowBranch of the settings spec; F1987-25.21).
 test("a row draws a branch line before its items, on every host", () => {
   const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
   const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);

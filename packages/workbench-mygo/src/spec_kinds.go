@@ -556,6 +556,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginWarnText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginWarnText(c, specText(n, "text"))
 	}
+	kinds["settingsRowBranch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsRowBranch(c, children)
+	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
 	}

@@ -35,8 +35,8 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
     column-gap: var(--u-6);
   }
 
-  .set-box > .set-row--indent {
-    padding-left: var(--set-row-sub-pad);
+  .set-box > .set-row-branch {
+    padding: var(--u-2) var(--u-6) var(--u-2) var(--set-row-sub-pad);
   }
 
   .set-row__label {
