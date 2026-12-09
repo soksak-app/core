@@ -205,12 +205,13 @@ func (s *Shell) moveProject(id string, delta int, done func(error)) {
 	})
 }
 
-// drawRenameField draws the field in the place of the tab being renamed, with its text in size, the size of the name that it replaces.
-func (s *Shell) drawRenameField(c *ui.Context, width, size float32) ui.Element {
+// drawRenameField draws tabRenameField of the spec in the place of the tab being renamed, with its text in size, the size of the name
+// that it replaces, width wide or growing into the room of the name with grow; Escape cancels the rename.
+func (s *Shell) drawRenameField(c *ui.Context, width, size float32, grow bool) ui.Element {
 	held := s.renaming
 	value := held.Value
 	s.binder.Control(c, "core.rename.input", "core.rename.set", "")
-	field := s.drawRenameInput(c, &value, width, size)
+	field := s.tabRenameField(c, "core.rename.input", &value, width, size, grow, func() { s.binder.run("core.rename.cancel", nil) })
 	if held.fresh {
 		field.SetTextSelection(0, utf8.RuneCountInString(value))
 		held.fresh = false

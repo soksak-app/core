@@ -491,103 +491,6 @@ pub fn status_text(
         .child(text.into())
 }
 
-/// SidebarNotice is the notice that the status line of a sidebar shows in place of its status: its title and text, its first action
-/// and the press of its close control, and its kind, which gives its line its role ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
-pub struct SidebarNotice {
-    pub id: SharedString,
-    pub kind: SharedString,
-    pub title: SharedString,
-    pub text: SharedString,
-    pub action: Option<(SharedString, Press)>,
-    pub close: Press,
-}
-
-/// sidebar_notice_line draws a notice in the status line of a sidebar: the mark and the title with the text in the warning color, the
-/// first action (element `core.notices.action`) and the close control (element `core.notices.close`). The line is the element
-/// `core.card.notice` keyed by item, the sidebar that it stands in, as the page keys it (F1987-15.11).
-pub fn sidebar_notice_line(
-    binder: &Rc<Binder>,
-    notice: &SidebarNotice,
-    item: impl Into<SharedString>,
-    look: &SidebarLook,
-) -> impl IntoElement {
-    let mut label = notice.title.to_string();
-    if !notice.text.is_empty() {
-        label.push_str(" · ");
-        label.push_str(&notice.text);
-    }
-    let text = label.clone();
-    let size = px(look.status_text);
-    let action = notice.action.as_ref().map(|(text, press)| {
-        Bound::new(
-            binder.clone(),
-            "core.notices.action",
-            Button::new(ElementId::Name(
-                format!("notice-action-{}", notice.id).into(),
-            ))
-            .on_click(pressed(press))
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(size)
-                    .text_color(look.text)
-                    .child(text.clone()),
-            ),
-        )
-        .role("button")
-        .text(text.clone())
-        .disabled(false)
-        .on_press(press.clone())
-    });
-    let line = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.status_gap))
-        .min_w_0()
-        .flex_grow_1()
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(size)
-                .text_color(look.warn)
-                .child("●"),
-        )
-        .child(status_text(label, look, look.warn))
-        .children(action)
-        .child(
-            Bound::new(
-                binder.clone(),
-                "core.notices.close",
-                Button::new(ElementId::Name(
-                    format!("notice-close-{}", notice.id).into(),
-                ))
-                .accessibility_label("닫기")
-                .on_click(pressed(&notice.close))
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(size)
-                        .text_color(look.text)
-                        .child("×"),
-                ),
-            )
-            .role("button")
-            .text("×")
-            .disabled(false)
-            .on_press(notice.close.clone()),
-        );
-    // The line is an alert for an error notice and a status otherwise, as the page's noticeLine gives it (F1987-15.12).
-    Bound::new(binder.clone(), "core.card.notice", line)
-        .item(item)
-        .role(if notice.kind.as_ref() == "error" {
-            "alert"
-        } else {
-            "status"
-        })
-        .text(text)
-}
-
 /// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element
 /// `core.sidebar.head`).
 pub fn set_header(
@@ -1807,3 +1710,49 @@ impl RenderOnce for SidebarLineHold {
 }
 
 // generated:end sidebarLineHold
+
+// generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarTabsBox is the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarTabsBox {
+    size: (Pixels, Pixels),
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarTabsBox {
+    /// new returns the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip.
+    pub fn new(size: (Pixels, Pixels), _look: FrameLook) -> Self {
+        Self {
+            size,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarTabsBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarTabsBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w(self.size.0)
+            .h(self.size.1)
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarTabsBox

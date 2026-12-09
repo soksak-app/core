@@ -1045,6 +1045,90 @@
           "class": "closed-hint"
         }
       }
+    },
+    {
+      "name": "topLayerCopy",
+      "family": "menu",
+      "summary": "a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "markup",
+          "kind": "text"
+        },
+        {
+          "name": "classes",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "markup": "markup",
+        "classes": "classes"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "top-layer__copy"
+        }
+      },
+      "place": {
+        "position": "absolute",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height"
+      }
+    },
+    {
+      "name": "topLayerSheet",
+      "family": "menu",
+      "summary": "the style sheet of the layer document of the top layer, which holds the rules of the main page",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "top-layer__sheet",
+          "tag": "style"
+        }
+      }
     }
   ]
 }

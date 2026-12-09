@@ -17,6 +17,9 @@ type Head struct {
 	// OverlaysWidth is the width of the row of the overlay toggles of the shown tab, and 0 for a tab without one
 	// (docs/spec/plugins.md#tab-overlays).
 	OverlaysWidth float64 `json:"overlaysWidth"`
+	// ChoicesWidth is the width of the choices of an owned group in its header, and 0 for a head without them
+	// (docs/spec/groups.md#owned-groups).
+	ChoicesWidth float64 `json:"choicesWidth"`
 	// ToolsWidth is the width of the tools, MoreWidth is the width of the ⋯ button that holds them in the menu stage, and KeptWidth is
 	// the width of the tools that the menu stage keeps beside ⋯ with their gaps: the fullscreen toggle and the leader mark.
 	ToolsWidth float64 `json:"toolsWidth"`
@@ -41,6 +44,8 @@ type HeadFit struct {
 	Fit      string `json:"fit"`
 	Tools    string `json:"tools"`
 	Overlays string `json:"overlays"`
+	// Choices is bar (the choices of an owned group stand after the name with the lead) or menu (they fold into the ⋯ menu).
+	Choices string `json:"choices"`
 }
 
 // FitHead returns the stage of a card head. The head folds in this order: the other tabs, the tools into the ⋯ menu beside the kept
@@ -52,16 +57,35 @@ func FitHead(head Head) HeadFit {
 	if head.OverlaysWidth > 0 {
 		toggles = head.OverlaysWidth + head.Gap
 	}
-	stage := foldStage(head, head.Lead+toggles)
-	if toggles == 0 || stage.Fit != "ham" {
-		stage.Overlays = "bar"
+	// The choices of an owned group stand after the name with the head gap, counted with the lead (docs/spec/groups.md#owned-groups).
+	choices := 0.0
+	if head.ChoicesWidth > 0 {
+		choices = head.ChoicesWidth + head.Gap
+	}
+	stage := foldStage(head, head.Lead+choices+toggles)
+	if toggles == 0 && choices == 0 || stage.Fit != "ham" {
+		stage.Overlays, stage.Choices = "bar", "bar"
 		return stage
 	}
-	// The grab width of the tab and ⋯ do not fit beside the toggles, so the toggles fold into the menu before the tab drops.
-	if foldStage(head, head.Lead).Fit == "ham" {
-		return HeadFit{Fit: "ham", Tools: "all", Overlays: "menu"}
+	// The grab width of the name and ⋯ do not fit beside the choices, so the choices fold into the ⋯ menu first.
+	if choices > 0 {
+		if rest := foldStage(head, head.Lead+toggles); toggles == 0 || rest.Fit != "ham" {
+			fit := "one"
+			if rest.Fit == "ham" {
+				fit = "ham"
+			}
+			return HeadFit{Fit: fit, Tools: "all", Overlays: "bar", Choices: "menu"}
+		}
 	}
-	return HeadFit{Fit: "one", Tools: "all", Overlays: "menu"}
+	// The grab width of the tab and ⋯ do not fit beside the toggles, so the toggles fold into the menu before the tab drops.
+	folded := "bar"
+	if choices > 0 {
+		folded = "menu"
+	}
+	if foldStage(head, head.Lead).Fit == "ham" {
+		return HeadFit{Fit: "ham", Tools: "all", Overlays: "menu", Choices: folded}
+	}
+	return HeadFit{Fit: "one", Tools: "all", Overlays: "menu", Choices: folded}
 }
 
 // foldStage returns the stage of the tabs and of the tools of a head whose elements before the tabs take lead.

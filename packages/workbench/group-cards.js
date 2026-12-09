@@ -114,8 +114,7 @@ function drawChoices(header, id, owned) {
 function drawRename(header, name, editing, renameField) {
   const field = header.querySelector(":scope > [data-expose=\"core.rename.input\"]");
   if (editing && !field) {
-    const input = renameField();
-    input.classList.add("group__rename");
+    const input = renameField({ grow: true });
     name.hidden = true;
     name.after(input);
   } else if (!editing && field) {

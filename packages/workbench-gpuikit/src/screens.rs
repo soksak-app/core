@@ -6,15 +6,15 @@ use std::{collections::HashMap, rc::Rc};
 
 use std::time::Instant;
 
-use gpui_kit::{App, FocusHandle, IntoElement, Pixels, SharedString, Window};
+use gpui_kit::{App, FocusHandle, IntoElement, ParentElement, Pixels, SharedString, Window};
 use jiff::ZonedDateTime;
 use serde_json::json;
 
 use crate::{
-    binder::Text,
+    binder::{Press, Text},
     components::{FrameLook, Hold, Parts as _},
     components_cards::CardButton,
-    components_controls::{choosing, ControlsSelect, ControlsToggle, SelectOption},
+    components_controls::{Choice, ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
         debug_file_row, debug_filter_field, debug_head, debug_pane, debug_progress, debug_rows,
         debug_timeline_row, debug_view, DebugActions, DebugBar, DebugCaption, DebugChoiceRow,
@@ -22,17 +22,16 @@ use crate::{
         DebugRows, DebugSaveRow, DebugStyle,
     },
     components_errors::{
-        toast_close, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose,
-        ToastHead, ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText,
-        ToastTitle,
+        ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
+        ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText, ToastTitle,
     },
     components_notice::{
-        notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
-        notice_head_button, notice_icon, notice_kind_color, notice_panel, notice_ring,
-        notice_scroll, notice_spacer, FilterChoice, HeadButton, NoticeClearAllButton,
-        NoticeClearButton, NoticeEntryActions, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
-        NoticeGroupName, NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel,
-        NoticeSide, NoticeSource, NoticeTime, NoticeUnreadDot, Section,
+        NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyBell, NoticeEmptyText,
+        NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle, NoticeFilter,
+        NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
+        NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeMeta, NoticeProgressBar,
+        NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
+        notice_column, notice_entry, notice_entry_parts, notice_panel, notice_scroll,
     },
     debug::{megabytes, size_text, Content},
     debug_timeline::{Timeline, CHOICES, FIELDS, WARNING},
@@ -256,58 +255,42 @@ pub fn error_toasts(
 pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement {
     let model = draw.model;
     let center = &model.notices;
-    let head_button =
-        |name: &str, label: &str, icon: &str, disabled: bool, tool: bool| HeadButton {
-            name: SharedString::from(name.to_string()),
-            label: SharedString::from(label.to_string()),
-            icon: SharedString::from(icon.to_string()),
-            disabled,
-            tool: tool.then(|| draw.frame.length("act-icon")),
-        };
-    let head = notice_bar(
-        &draw.look,
-        Section::Head,
-        [
-            NoticeHeading::new("알림", draw.frame).into_any_element(),
-            notice_spacer().into_any_element(),
-            notice_head_button(
-                draw.binder,
-                &draw.look,
-                head_button(
-                    "core.notices.read-all",
-                    "모두 읽음으로",
-                    "notice-read",
-                    center.unread() == 0,
-                    false,
-                ),
-                draw.press("core.notices.read-all", json!({})),
-            )
-            .into_any_element(),
-            notice_head_button(
-                draw.binder,
-                &draw.look,
-                head_button(
-                    "core.notices.settings",
-                    "알림 설정",
-                    "settings",
-                    false,
-                    true,
-                ),
-                draw.press(
-                    "core.settings-tab.nav",
-                    json!({"page": "behavior", "group": "notices"}),
-                ),
-            )
-            .into_any_element(),
-            notice_head_button(
-                draw.binder,
-                &draw.look,
-                head_button("core.notices.toggle", "닫기", "close", false, false),
-                draw.press("core.notices.toggle", json!({})),
-            )
-            .into_any_element(),
-        ],
-    );
+    let head = NoticeHead::new(draw.frame).children([
+        NoticeHeading::new("알림", draw.frame).into_any_element(),
+        NoticeSpacer.into_any_element(),
+        NoticeHeadButton::new(
+            draw.binder,
+            "core.notices.read-all",
+            "모두 읽음으로",
+            "notice-read",
+            center.unread() == 0,
+            draw.frame,
+        )
+        .on_press(draw.press("core.notices.read-all", json!({})))
+        .into_any_element(),
+        NoticeHeadGear::new(
+            draw.binder,
+            "core.notices.settings",
+            "알림 설정",
+            "settings",
+            draw.frame,
+        )
+        .on_press(draw.press(
+            "core.settings-tab.nav",
+            json!({"page": "behavior", "group": "notices"}),
+        ))
+        .into_any_element(),
+        NoticeHeadButton::new(
+            draw.binder,
+            "core.notices.toggle",
+            "알림 센터 닫기",
+            "close",
+            false,
+            draw.frame,
+        )
+        .on_press(draw.press("core.notices.toggle", json!({})))
+        .into_any_element(),
+    ]);
     let counted = |filter: Filter| {
         center
             .entries
@@ -323,10 +306,12 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 Filter::Problems => "오류·경고",
                 Filter::Progress => "진행 중",
             };
-            FilterChoice {
-                filter: filter.name().into(),
+            Choice {
+                value: filter.name().into(),
                 text: format!("{label} {}", counted(filter)).into(),
-                press: draw.press("core.notices.filter", json!({"filter": filter.name()})),
+                icon: None,
+                count: None,
+                disabled: false,
             }
         })
         .collect();
@@ -335,14 +320,32 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         "core.settings.set",
         json!({"patch": {"quietToasts": !quiet}}),
     );
-    let bar = notice_bar(
-        &draw.look,
-        Section::Bar,
-        [
-            notice_filters(draw.binder, &draw.look, choices, center.filter.name())
-                .into_any_element(),
-            notice_spacer().into_any_element(),
-            NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
+    let presses: HashMap<SharedString, Press> = Filter::FILTERS
+        .into_iter()
+        .map(|filter| {
+            (
+                filter.name().into(),
+                draw.press("core.notices.filter", json!({"filter": filter.name()})),
+            )
+        })
+        .collect();
+    let bar = NoticeFilters::new(draw.frame)
+        .part(
+            NoticeFilter::new(
+                draw.binder,
+                "core.notices.filters",
+                "core.notices.filter",
+                choices,
+                draw.frame,
+            )
+            .label("거르기")
+            .item("filter")
+            .now(center.filter.name())
+            .on_choose(move |value| presses[value].clone()),
+        )
+        .part(NoticeSpacer)
+        .part(NoticeQuietLabel::new("조용히", draw.frame))
+        .part(
             ControlsToggle::new(
                 draw.binder,
                 "core.notices.quiet",
@@ -350,10 +353,8 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 quiet,
                 draw.look.unframed(),
             )
-            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
-            .into_any_element(),
-        ],
-    );
+            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx))),
+        );
     let now = model.now();
     let mut parts = vec![head.into_any_element(), bar.into_any_element()];
     let shown: Vec<&Notice> = center
@@ -372,12 +373,10 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 day => day,
             };
             parts.push(
-                notice_bar(
-                    &draw.look,
-                    Section::Group,
-                    [
+                NoticeGroupLabel::new(draw.frame)
+                    .children([
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
-                        notice_spacer().into_any_element(),
+                        NoticeSpacer.into_any_element(),
                         NoticeClearButton::new(
                             draw.binder,
                             "core.notices.clear",
@@ -387,9 +386,8 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                         )
                         .on_press(draw.press("core.notices.clear", json!({"group": named})))
                         .into_any_element(),
-                    ],
-                )
-                .into_any_element(),
+                    ])
+                    .into_any_element(),
             );
             group = Some(named);
         }
@@ -400,16 +398,19 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             Filter::All => "알림이 없다",
             _ => "해당하는 알림이 없다",
         };
-        parts.push(notice_empty(&draw.look, draw.frame, text).into_any_element());
+        parts.push(
+            NoticeEmpty::new(draw.frame)
+                .part(NoticeEmptyBell::new(draw.frame))
+                .part(NoticeEmptyText::new(text, draw.frame))
+                .into_any_element(),
+        );
     }
     parts.push(
-        notice_bar(
-            &draw.look,
-            Section::Foot,
-            [
+        NoticeFoot::new(draw.frame)
+            .children([
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
-                notice_spacer().into_any_element(),
+                NoticeSpacer.into_any_element(),
                 NoticeClearAllButton::new(
                     draw.binder,
                     "core.notices.clear-all",
@@ -418,9 +419,8 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 )
                 .on_press(draw.press("core.notices.clear-all", json!({})))
                 .into_any_element(),
-            ],
-        )
-        .into_any_element(),
+            ])
+            .into_any_element(),
     );
     let drawer = model.applied("noticeCenterStyle").0 == "drawer";
     notice_panel(
@@ -439,18 +439,20 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
 /// and the side column with its time and the close control while the window shows the notice. A press on the entry focuses the card
 /// of a card entry whose card exists and else marks the entry read; an unread entry has its dot, in the error color for an error.
 fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoElement {
-    let p = draw.palette();
-    let glyph = declarations().length("notice-glyph");
-    let mark = match entry.kind.as_str() {
-        "progress" => {
-            notice_ring(draw.binder, &draw.look, &entry.id, draw.reduce_motion).into_any_element()
-        }
-        kind => notice_icon(
-            &format!("notice-{kind}"),
-            glyph,
-            notice_kind_color(&p, kind),
-        )
-        .into_any_element(),
+    // The mark of a progress entry is the turning ring core.notices.ring, which the ring check samples.
+    let progress = entry.kind == "progress";
+    let mark = NoticeEntryMark::new(
+        entry.id.clone(),
+        format!("notice-{}", entry.kind),
+        entry.kind.clone(),
+        progress,
+        draw.frame,
+    );
+    let mark = if progress {
+        mark.named(draw.binder, "core.notices.ring")
+            .into_any_element()
+    } else {
+        mark.into_any_element()
     };
     let title = counted_title(&entry.title, entry.count);
     let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];
@@ -498,13 +500,15 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
         side.push(
-            toast_close(
+            ToastClose::new(
                 draw.binder,
-                &draw.look,
+                "core.notices.close",
+                format!("{} 지우기", entry.title),
+                "settings-close",
                 entry.id.clone(),
-                "닫기",
-                draw.press("core.notices.close", json!({"id": entry.id})),
+                draw.frame,
             )
+            .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
         );
     }
@@ -687,6 +691,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     shown.tail,
                     style.look.unframed(),
                 )
+                .scrolled_by(&draw.fields.debug_scroll)
                 .into_any_element(),
                 Content::Image(image) => DebugImage::new(
                     binder,
@@ -805,7 +810,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             (None, debug_rows(rows).into_any_element())
         }
     };
-    let pane = debug_pane(&style, &draw.fields.debug_scroll, shown.tail, bar, body);
+    let pane = debug_pane(&style, &draw.fields.debug_scroll, bar, body);
     debug_view(
         window,
         cx,

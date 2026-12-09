@@ -25,9 +25,9 @@ use soksak_workbench_gpuikit::{
     components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
-        CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupColors, GroupHeader,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneStage, card_body,
-        card_frame, card_place, group_focus_color, group_frame, stage,
+        CardBody, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupColors, GroupHeader,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneGutter, PlaneStage,
+        card_frame, card_place, group_focus_color, group_frame,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -317,7 +317,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                     .on_close(count(10))
             });
             vec![
-                stage(
+                PlaneGutter::stage(
                     PlaneStage::new(px(0.), look.unframed()),
                     px(0.),
                     px(300.),
@@ -352,7 +352,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                                     )
                                     .tabs(tabs)
                                     .into_any_element(),
-                                    card_body(None).into_any_element(),
+                                    CardBody::new().into_any_element(),
                                 ],
                             ),
                         ),
@@ -619,6 +619,7 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
         padding_right: length("card-head-pad"),
         lead: length("u-3") + length("card-head-gap") + length("card-button"),
         overlays_width: 0.,
+        choices_width: 0.,
         gap: length("card-head-gap"),
         tools_width,
         more_width: length("card-button"),
@@ -919,6 +920,7 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
         padding_right: length("card-head-pad"),
         lead: length("u-3") + length("card-head-gap") + length("card-button"),
         overlays_width,
+        choices_width: 0.,
         gap: length("card-head-gap"),
         tools_width,
         more_width: length("card-button"),
@@ -1216,7 +1218,7 @@ fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
         let (_, _, cx) = draw_page(app, (0, 400.), move |_, _| {
             vec![
                 div().h(px(BAR)).into_any_element(),
-                stage(
+                PlaneGutter::stage(
                     PlaneStage::new(gap, look().unframed()),
                     share,
                     px(300.),

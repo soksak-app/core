@@ -469,7 +469,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 	}
 	// The messages of the spec surfaces are served to a service only (docs/spec/plugin-ui.md#messages).
-	if served, err := s.runSpecCall(call, service, answer); served || err != nil {
+	switch call.Command {
+	case "ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll":
+		_, err := s.runSpecCall(call, service, answer)
 		return err
 	}
 	if service {

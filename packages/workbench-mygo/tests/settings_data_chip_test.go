@@ -116,6 +116,7 @@ func TestAChipRefusesAValueOutsideItsForm(t *testing.T) {
 
 // A chip of a number value is keyed by the text that JavaScript gives the number, the key of the web host, for each case of the number
 // texts (docs/spec/settings.md#controls).
+// contract: number-texts.every-case
 func TestAChipOfANumberIsKeyedByTheTextOfJavaScript(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "number-texts.json"))
 	if err != nil {

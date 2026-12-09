@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -13,23 +13,17 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
-        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
-        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneRail, PlaneRule, PlaneStage,
-        SideColumn, SpaceRow, TAB_LIST, card_body, card_frame, card_place, card_status, dragged,
-        group_card, group_focus_color, head_dot_look, sided, space_row_height, stage,
+        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided, space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
-        NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
+        NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
+        NoticeCardTitle,
     },
-    components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
-        SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
-        sidebar_notice_line, sidebar_set,
+        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
     },
-    components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
@@ -101,32 +95,27 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
         // default: a space without a text title shows the empty title.
         let title = space["title"].as_str().unwrap_or_default().to_string();
         if crate::chrome::renamed(draw, "space", &id) {
-            row = row.part(crate::chrome::rename_field(draw));
+            row = row.part(crate::chrome::rename_field(draw, false));
             continue;
         }
-        let mut tab = BarTab::new(
-            draw.binder,
-            "core.space-tab",
-            id.clone(),
-            title,
-            TabKind::Space,
-            draw.frame,
-        )
-        .on(active == Some(id.as_str()))
-        .activity(
-            "core.activity.space",
-            draw.model
-                .space_activity(&project.id, &id)
-                .map(str::to_string),
-        )
-        .on_press(draw.press("core.space.activate", json!({"id": id})))
-        .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
+        // The tab is spaceTab of the spec, and its close control spaceTabClose.
+        let mut tab = SpaceTab::new(draw.binder, "core.space-tab", id.clone(), title, draw.frame)
+            .on(active == Some(id.as_str()))
+            .activity(
+                "core.activity.space",
+                draw.model
+                    .space_activity(&project.id, &id)
+                    .map(str::to_string),
+            )
+            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
-            tab = tab.close(TabClose {
-                name: "core.space-tab.close".into(),
-                label: "닫기".into(),
-                press: draw.press("core.space.close", json!({"id": id})),
-            });
+            tab = tab.close(SpaceTabClose::new(
+                draw.binder,
+                "core.space-tab.close",
+                draw.press("core.space.close", json!({"id": id})),
+                draw.frame,
+            ));
         }
         row = row.part(tab);
     }
@@ -157,8 +146,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         width: (width - px(2. * inset)).max(px(0.)),
         height: (height - px(2. * inset)).max(px(0.)),
     };
-    let mut parts =
-        vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
+    let mut parts = vec![
+        PlaneGutter::plane(
+            draw.binder,
+            "core.plane",
+            px(inset),
+            plane.width,
+            plane.height,
+        )
+        .into_any_element(),
+    ];
     match space_tree(project, gap, plane) {
         None => {}
         Some(Err(error)) => {
@@ -280,7 +277,14 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             }
             // The rail outline joins the focused card with the window sidebars that its plugin overrides, over the cards
             // ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
-            if let Some(path) = rail_outline(&tree, focused, fullscreen, &sidebars, gap, &p, seam) {
+            // The plane reports the outline that it draws, which the status core.rail reads (railStatus of mygo).
+            let rail_drawn = rail_outline(&tree, focused, fullscreen, &sidebars, gap, &p, seam);
+            let groups = rail_drawn
+                .as_ref()
+                .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
+            draw.binder
+                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            if let Some((path, _)) = rail_drawn {
                 parts.push(
                     gpui_kit::div()
                         .absolute()
@@ -343,7 +347,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         }
     }
     dragged(
-        stage(edge, share, width, height, parts),
+        PlaneGutter::stage(edge, share, width, height, parts),
         draw.stage_drag(px(inset)),
     )
 }
@@ -641,7 +645,8 @@ pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<Grou
 
 /// rail_outline returns the path text of the rail outline in plane points: the outline of the focused card and the window sidebars
 /// whose set the plugin of its active tab overrides, each grown by half the gap and drawn half the line width inside, with the radius of
-/// a card grown by the same, or None while no card is focused, a card is fullscreen or no sidebar is overridden, as railGroups of mygo.
+/// a card grown by the same, with its group as the status `core.rail` reports it: the outline, its `card`, its `sidebars` and the
+/// `rects` that it joins, or None while no card is focused, a card is fullscreen or no sidebar is overridden, as railGroups of mygo.
 fn rail_outline(
     tree: &GroupTree,
     focused: Option<&str>,
@@ -650,7 +655,7 @@ fn rail_outline(
     gap: f32,
     p: &crate::components::Palette,
     seam: bool,
-) -> Option<String> {
+) -> Option<(String, Value)> {
     let focused = focused.filter(|_| fullscreen.is_none())?;
     let sides: Vec<&str> = sidebars
         .iter()
@@ -685,8 +690,20 @@ fn rail_outline(
             inset,
         },
     );
-    Some(shape.path)
+    let group = json!({
+        "path": shape.path,
+        "loops": shape.loops.iter().map(|corners| corners.iter().map(|at| json!({"x": at.x, "y": at.y})).collect::<Vec<_>>()).collect::<Vec<_>>(),
+        "corners": shape.corners,
+        "sharp": shape.sharp,
+        "card": focused,
+        "sidebars": sides,
+        "rects": rects.iter().map(|rect| json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h})).collect::<Vec<_>>(),
+    });
+    Some((shape.path, group))
 }
+
+/// The name under which the plane reports the rail outline that the last frame drew.
+const RAIL_REPORT: &str = "core.rail";
 
 /// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
 fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
@@ -744,8 +761,8 @@ fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pix
 /// `groups`, which join a content card with the fixed window sidebars that its plugin overrides
 /// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)), and `focusMark`,
 /// the rectangle of the focus mark of the focused content card in plane points that the last frame drew, or null without one
-/// ([focus](../../../docs/spec/groups.md#focus)). The plane draws the rail outline of [rail_outline], which this status does not
-/// report yet: the path is empty and the list of the groups is empty.
+/// ([focus](../../../docs/spec/groups.md#focus)). The path and the groups are those of the rail outline that the last frame drew
+/// ([rail_outline]): the paths of the groups joined by a space, and no group while the last frame drew none.
 pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let grid = grid(model, binder, plane)?;
     let Some(cards) = grid["cards"].as_array() else {
@@ -759,7 +776,17 @@ pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .find(|mark| !mark.is_null())
         // default: no tab of the card reports a mark.
         .unwrap_or(Value::Null);
-    Ok(json!({"path": "", "groups": [], "focusMark": mark}))
+    let groups = binder
+        .reported(RAIL_REPORT, "")
+        .and_then(|report| report["groups"].as_array().cloned())
+        // default: a frame that drew no plane reported no rail.
+        .unwrap_or_default();
+    let path = groups
+        .iter()
+        .filter_map(|group| group["path"].as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    Ok(json!({"path": path, "groups": groups, "focusMark": mark}))
 }
 
 /// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with
@@ -965,14 +992,6 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
-    let p = draw.palette();
-    let (icon, tone) = match entry.kind.as_str() {
-        "success" => (p.ok, None),
-        "warning" => (p.warn, Some(p.warn)),
-        "error" => (p.no, Some(p.no)),
-        "progress" => (p.muted, None),
-        _ => (p.rail, None),
-    };
     let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
     if active.as_deref() != Some(line.tab.as_str()) {
@@ -980,6 +999,25 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         let label = entry.source["label"].as_str().unwrap_or_default();
         title = format!("{label} · {title}");
     }
+    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
+    CardLineHold::new(draw.frame)
+        .hold(draw.line_hold(&entry.id))
+        .part(notice_card(draw, line.card.clone(), title, entry))
+}
+
+/// notice_card draws the notice line of entry keyed by item, the card or the sidebar whose status line shows it: the generated
+/// NoticeCardLine with the mark of its kind, title, the text, the first action and the close control, tinted in the tone of a warning or
+/// an error ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+fn notice_card(
+    draw: &Draw,
+    item: impl Into<SharedString>,
+    title: String,
+    entry: &Notice,
+) -> NoticeCardLine {
+    let tone = match entry.kind.as_str() {
+        "warning" | "error" => entry.kind.as_str(),
+        _ => "plain",
+    };
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
         tail.push(NoticeCardText::new(entry.text.clone(), draw.frame).into_any_element());
@@ -1011,23 +1049,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
     );
-    let line = notice_card_line(
+    NoticeCardLine::new(
         draw.binder,
-        &draw.look,
-        line.card.clone(),
+        "core.card.notice",
+        item,
+        title.clone(),
         tone,
-        title,
-        notice_icon(
-            &format!("notice-{}", entry.kind),
-            declarations().length("notice-glyph"),
-            icon,
-        ),
-        tail,
-    );
-    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
-    CardLineHold::new(draw.frame)
-        .hold(draw.line_hold(&entry.id))
-        .part(line)
+        draw.frame,
+    )
+    .part(NoticeCardMark::new(entry.kind.clone(), draw.frame))
+    .part(NoticeCardTitle::new(title, draw.frame))
+    .children(tail)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
@@ -1566,11 +1598,7 @@ fn group(
     .on_hold(draw.header_hold());
     // The field of a group name has the text size of the name, and its text starts where the text of the name started.
     let head = match crate::chrome::renamed(draw, "group", id) {
-        true => head.renaming(
-            crate::chrome::rename_field(draw)
-                .text(draw.look.text("text-small-at-base"))
-                .grow(d.length("tab-pad-x") - p.bw - draw.frame.length("bar-tab-root-pad")),
-        ),
+        true => head.renaming(crate::chrome::rename_field(draw, true)),
         false => head,
     };
     // The owner offers its choices after the name; stored choices that the Segmented cannot show draw none.
@@ -1819,41 +1847,16 @@ fn card(
             // The status line of the side shows the newest notice of its sidebar `<card>:<side>` in place of its status text, keyed by
             // that sidebar, as the page paints sidebarLineOf into its footer (F1987-15.12).
             let notice = draw.model.sidebar_line(&key).map(|entry| {
-                let notice = SidebarNotice {
-                    id: entry.id.clone().into(),
-                    kind: entry.kind.clone().into(),
-                    title: counted_title(&entry.title, entry.count).into(),
-                    text: entry.text.clone().into(),
-                    // The line shows the first action only.
-                    action: entry.actions.first().map(|action| {
-                        (
-                            // default: check_action_form requires a text label of each action.
-                            action["label"]
-                                .as_str()
-                                // default: a notice action without a label shows an empty button text, as on the other hosts.
-                                .unwrap_or_default()
-                                .to_string()
-                                .into(),
-                            draw.press(
-                                // default: check_action_form requires a text command of each action.
-                                action["command"].as_str().unwrap_or_default(),
-                                // default: an action without params runs its command with the empty params.
-                                action.get("params").cloned().unwrap_or_else(|| json!({})),
-                            ),
-                        )
-                    }),
-                    close: draw.press("core.notices.close", json!({"id": entry.id})),
-                };
                 // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
                     crate::components_sidebar::SidebarLineHold::new(draw.frame)
                         .hold(draw.line_hold(&entry.id))
-                        .part(sidebar_notice_line(
-                            draw.binder,
-                            &notice,
+                        .part(notice_card(
+                            draw,
                             key.clone(),
-                            &sidebar_look,
+                            counted_title(&entry.title, entry.count),
+                            entry,
                         ))
                         .into_any_element(),
                 )
@@ -1986,7 +1989,8 @@ fn card(
                     .into_any_element(),
                     sided(
                         columns,
-                        card_body(empty.or(missing).or(shown)),
+                        // The body is cardBody of the spec.
+                        CardBody::new().children(empty.or(missing).or(shown)),
                         // The status line is cardStatus of the spec, named by its card.
                         CardStatus::new(
                             draw.binder,

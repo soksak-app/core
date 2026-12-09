@@ -9,6 +9,7 @@ import (
 // The mygo settings tab draws the page of the component sheet fixture from its declaration: the label of each item in the declared
 // order, which is the order of the design sheet, the element of each component that has one beside its label, or under it for a wide
 // component (Theme, Order, Status, Chip), and no error (docs/spec/settings.md#rows).
+// contract: form-components-sheet.every-case
 func TestThePageOfTheComponentSheetDrawsEachComponentInTheOrderOfTheSheet(t *testing.T) {
 	manifest, err := os.ReadFile("../../../docs/spec/cases/component-sheet/plugin.json")
 	if err != nil {

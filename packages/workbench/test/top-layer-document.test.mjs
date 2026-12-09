@@ -16,9 +16,9 @@ test("the layer document draws each part at its box", (t) => {
   const doc = layer(t);
   renderTopLayer(doc, { revision: 1, css: ".toast{color:red}", parts: [toast] });
   const copy = doc.querySelector('[data-part="toast 0"]');
-  assert.equal(copy.className, "toast");
+  // The copy is the generated topLayerCopy in the classes of the part; its class stands it absolute in the style sheets of the page.
+  assert.equal(copy.className, "top-layer__copy toast");
   assert.equal(copy.innerHTML, "<p><button>x</button></p>");
-  assert.equal(copy.style.position, "absolute");
   assert.equal(copy.style.left, "10px");
   assert.equal(copy.style.top, "20px");
   assert.equal(copy.style.width, "30px");

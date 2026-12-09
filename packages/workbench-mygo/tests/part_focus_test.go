@@ -14,6 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
+// contract: part-focus.every-case
 func TestTheFocusOfAPartIsTheSharedCase(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "part-focus.json"))
 	if err != nil {

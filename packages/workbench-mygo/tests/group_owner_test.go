@@ -487,7 +487,7 @@ func appliedEntry(n any) any {
 	return out
 }
 
-// contract: layout.apply.group-by-the-library
+// contract: layout.apply.group-by-the-library, group-apply.every-case
 func TestAnApplyWithGroupStoresTheTreeOfTheSharedCases(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/group-apply.json")
 	if err != nil {

@@ -344,7 +344,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "card-sidebar__status"
+          "class": "card-sidebar__status",
+          "tag": "footer"
         }
       }
     },
@@ -507,6 +508,37 @@
         "page": {
           "class": "sidebar__line-hold",
           "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "sidebarTabsBox",
+      "family": "sidebar",
+      "summary": "the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-tabs-box"
         }
       }
     }

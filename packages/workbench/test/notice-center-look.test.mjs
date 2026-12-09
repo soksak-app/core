@@ -41,10 +41,10 @@ test("the head holds three icon buttons, read-all, settings and close, and no te
   const { store, center, document } = fixture(t);
   store.show({ kind: "info", title: "one" });
   store.toggle();
-  const readAll = center().querySelector(".notice-center__read");
+  const readAll = center().querySelector('[data-expose="core.notices.read-all"]');
   assert.equal(readAll.textContent.trim(), "", "read-all is an icon button, without the text 모두 읽음");
   assert.equal(readAll.getAttribute("aria-label"), "모두 읽음으로");
-  assert.equal(center().querySelector(".notice-center__close").getAttribute("aria-label"), "알림 센터 닫기");
+  assert.equal(center().querySelector('[data-expose="core.notices.toggle"]').getAttribute("aria-label"), "알림 센터 닫기");
   assert.ok(document.querySelector('.notice-center [data-expose="core.notices.panel"]') || center().dataset.expose === "core.notices.panel");
 });
 
@@ -52,9 +52,10 @@ test("the filter is a segment of three radio buttons, and the quiet control is a
   const { store, center } = fixture(t);
   store.show({ kind: "info", title: "one" });
   store.toggle();
-  const segment = center().querySelector(".notice-center__filters");
+  const segment = center().querySelector('[data-expose="core.notices.filters"]');
   assert.equal(segment.getAttribute("role"), "radiogroup");
-  assert.deepEqual([...segment.querySelectorAll(".notice-center__filter")].map((b) => b.getAttribute("role")), ["radio", "radio", "radio"]);
+  assert.deepEqual([...segment.querySelectorAll('[data-expose="core.notices.filter"]')].map((b) => [b.getAttribute("role"), b.dataset.key]),
+    [["radio", "filter:all"], ["radio", "filter:problems"], ["radio", "filter:progress"]]);
   // The quiet control is the shared Toggle (controlsToggle) of the element core.notices.quiet.
   const quiet = center().querySelector("[data-expose=\"core.notices.quiet\"]");
   assert.equal(quiet.getAttribute("role"), "switch", "the quiet control is a switch of the do-not-disturb setting");
@@ -68,7 +69,7 @@ test("an item has a side column with its time and a close control", (t) => {
   const side = center().querySelector(".notice-center__entry .notice-center__side");
   assert.ok(side, "the entry has a side column");
   assert.ok(side.querySelector("time"), "the side column holds the time");
-  assert.ok(side.querySelector("button.notice-center__remove"), "the side column holds the close control of the entry");
+  assert.ok(side.querySelector("button.toast__close[data-expose=\"core.notices.close\"]"), "the side column holds the close control of the entry");
 });
 
 test("with no entry the center shows the empty state, and the foot has the lifetime rule without a trailing period", (t) => {
@@ -84,14 +85,15 @@ test("read-all is disabled while no notice is unread, and enabled while one is",
   const { store, center } = fixture(t);
   store.show({ kind: "info", title: "one" });
   store.toggle();
-  assert.equal(center().querySelector(".notice-center__read").disabled, false, "an unread notice enables read-all");
+  assert.equal(center().querySelector('[data-expose="core.notices.read-all"]').disabled, false, "an unread notice enables read-all");
   store.readAll();
   store.toggle();
   store.toggle();
-  assert.equal(center().querySelector(".notice-center__read").disabled, true, "no unread notice disables read-all");
+  assert.equal(center().querySelector('[data-expose="core.notices.read-all"]').disabled, true, "no unread notice disables read-all");
 });
 
 test("read-all has the disabled look of the Button component in app.css", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  assert.match(css, /\.notice-center__read:disabled \{ opacity: var\(--button-disabled-opacity\); cursor: not-allowed; \}/);
+  // The head buttons are noticeHeadButton of the spec, whose state disabled dims them (F1987-33.13).
+  assert.match(css, /button\.notice-center__head-button:disabled\{opacity:var\(--button-disabled-opacity\);cursor:not-allowed\}/);
 });

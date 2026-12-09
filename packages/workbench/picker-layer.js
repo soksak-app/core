@@ -26,8 +26,7 @@ export function fillPicker(el, ask, groups, mark) {
   for (const { heading, items } of groups) {
     if (heading) {
       // The heading is pickerGroup of the spec: the map of the plane and the name, keyed by the group.
-      el.appendChild(parts.pickerGroupElement(el.ownerDocument.createElement("div"),
-        { group: heading.id, plane: heading.map, label: heading.name, depth: heading.depth }));
+      el.appendChild(parts.pickerGroupElement(el.ownerDocument, { group: heading.id, plane: heading.map, label: heading.name, depth: heading.depth }));
     }
     for (const item of items) {
       const b = parts.pickerItem(item, heading, el.ownerDocument, grouped);

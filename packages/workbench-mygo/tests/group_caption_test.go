@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // The group caption of the project list is inset by the group padding of the design: 8 points above, 12 points at each side, inside the
@@ -32,11 +33,24 @@ func TestTheGroupCaptionIsInsetFromTheListBorder(t *testing.T) {
 	if !ok {
 		t.Fatalf("the pinned group shows no caption; the texts are %q", f.tester.Texts())
 	}
-	// The caption is a text that holds its padding, so its box starts at the list border and its text at the padding inside it.
-	if dx := caption.X + 12 - list.Bounds.X; math.Abs(float64(dx)-13) > 0.5 {
-		t.Fatalf("the caption starts %v inside the list, want 13 (border 1 and padding 12)", dx)
+	// The caption is one text whose padding stands inside its box (.home-group__title), so its box starts at the list border and is as
+	// high as the padding and the line of set-text-xs.
+	if dx, dy := caption.X-list.Bounds.X, caption.Y-list.Bounds.Y; math.Abs(float64(dx)-1) > 0.5 || math.Abs(float64(dy)-1) > 0.5 {
+		t.Fatalf("the caption box starts %v, %v inside the list, want the border 1", dx, dy)
 	}
-	if dy := caption.Y + 8 - list.Bounds.Y; math.Abs(float64(dy)-9) > 0.5 {
-		t.Fatalf("the caption starts %v below the list top, want 9 (border 1 and padding 8)", dy)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name string) float64 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("workbench.json declares no %s", name)
+		}
+		return value
+	}
+	line := math.Floor(metric("set-text-xs")*metric("line-height") + 1e-3)
+	if want := metric("home-group-pad-top") + line + metric("home-group-pad-bottom"); math.Abs(float64(caption.H)-want) > 0.5 {
+		t.Fatalf("the caption is %v high, want the padding 8 and 4 around the line %v", caption.H, line)
 	}
 }

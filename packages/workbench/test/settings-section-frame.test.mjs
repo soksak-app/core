@@ -124,11 +124,12 @@ test("the description of a section wraps within the reading width w-reading, 600
 });
 
 test("the Mark of a project and a plugin is one rule that reads mark, mark-r, mark-saturation and mark-lightness (docs/spec/projects.md#mark)", () => {
-  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  // The rule is the generated block projectMark of home.css (F1987-34.05).
+  const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
   const rule = /(?:^|\})\s*\.mark\s*\{([^}]*)\}/m.exec(css);
-  assert.ok(rule, "settings.css has the rule .mark");
+  assert.ok(rule, "home.css has the rule .mark");
   const body = rule[1].replace(/\s+/g, "");
-  for (const part of ["width:var(--mark)", "height:var(--mark)", "border-radius:var(--mark-r)", "background:hsl(var(--mark-hue)var(--mark-saturation)var(--mark-lightness))"]) {
+  for (const part of ["width:var(--mark)", "height:var(--mark)", "border-radius:var(--mark-r)", "background:hsl(var(--hue)var(--mark-saturation)var(--mark-lightness))"]) {
     assert.ok(body.includes(part), `.mark has ${part}`);
   }
   assert.deepEqual([CHROME.mark, CHROME["mark-r"], CHROME["mark-saturation"], CHROME["mark-lightness"]], ["28px", "6px", "42%", "42%"]);

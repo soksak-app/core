@@ -135,7 +135,7 @@ test("the debug view takes the layer and the dialog card from the spec in every 
   assert.deepEqual(spec.debugCard.look.radius, { ratio: "r-sm-ratio" });
   assert.equal(spec.debugCard.look.maxHeight, "set-card-max-h");
   const page = source("packages/workbench/components-debug.js");
-  assert.ok(page.includes("debugScrimElement(") && page.includes("debugCardElement("), "the page does not call the generated layer and card");
+  assert.ok(page.includes("debugScrimElement(document") && page.includes("debugCardElement(document"), "the page does not call the generated layer and card");
   const css = source("packages/workbench/app.css");
   assert.ok(!/^\.set-scrim\{/m.test(css) && !/^\.set-card\{/m.test(css) && !/^\.dbg-card\{width/m.test(css), "app.css keeps the hand scrim or card");
   const go = source("packages/workbench-mygo/src/debug_screen.go");
