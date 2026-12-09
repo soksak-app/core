@@ -115,6 +115,6 @@ test("a field draws the line of its focus as its border, and a modifier keeps it
   assert.ok(focused >= 0 && drawn.indexOf("\tif invalid {") > focused, drawn);
   assert.ok(drawn.includes("s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)"), drawn);
   const lines = rust(field).split("\n").map((line) => line.trim());
-  assert.ok(lines.includes("let ring = crate::components::edge_focus(&self.look, ring);"), rust(field));
+  assert.ok(lines.includes('let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));'), rust(field));
   assert.ok(lines.includes(".when(focused, |field| field.border_color(self.look.palette.rail))") || rust(field).includes("border_color(self.look.palette.rail)"), rust(field));
 });

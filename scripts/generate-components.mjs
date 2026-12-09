@@ -1113,21 +1113,26 @@ export function readSpec(spec, declaration) {
         if (param.kind !== "flag") refuse(name, `${where} slot needs a flag`);
       }
       for (const key of Object.keys(modifier.look)) {
-        if (key === "slot") continue;
+        // A modifier of a field may color the ring of its focus, as the invalid field rings in no (F1987-6.38).
+        if (key === "slot" || (key === "ring" && kind === "field")) continue;
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key)) {
           refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
       }
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, slot, ...rest } = modifier.look;
+      const { background, border, size, height, square, slot, ring, ...rest } = modifier.look;
+      if (ring !== undefined) {
+        color(`${where} ring`, ring);
+        if (component.look.border === undefined) refuse(name, `${where} ring needs a field of a border, which draws its focus`);
+      }
       if (rest.width === "fill") delete rest.width;
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
       if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") refuse(name, `${where} draws a background or a border only on a button part`);
       // A modifier of a field draws its colors, its weight, its font and its text size; the box of a field is that of its look.
-      if (kind === "field" && Object.keys(modifier.look).some((key) => !OVER_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "size")) {
-        refuse(name, `${where} draws only color, weight, background, border, font, mono and size on a field`);
+      if (kind === "field" && Object.keys(modifier.look).some((key) => !OVER_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "size" && key !== "ring")) {
+        refuse(name, `${where} draws only color, weight, background, border, font, mono, size and ring on a field`);
       }
       // A modifier draws the font and the text size of the look with the fields and the meaning of the look; the box of a modifier, a
       // height of a text step and a space step, the space steps of the padding and a width step, stays on a button part.
@@ -2132,12 +2137,17 @@ function pageFieldRules(component) {
   const overs = overLooks(component);
   const hover = component.states.find((state) => state.state === "hover");
   if (hover !== undefined) rules.push(`${selector}:hover:not(:focus)${overs.map((each) => `:not(${each.page})`).join("")}{${pageOver(component, hover.look)}}`);
+  // The row of a bare field draws its focus by focus-within, so the field draws none, not even the outline of the input. A field of a
+  // border draws the line of the focus as its border and the ring outside it, before the modifiers, whose border holds (F1987-6.38).
+  rules.push(bare ? `${selector}:focus{outline:none}`
+    : `${selector}:focus{outline:none;border-color:var(--${FOCUS.edge});box-shadow:0 0 0 var(--${FOCUS.width}) var(--${FOCUS.ring})}`);
   // A modifier draws its font and its text size after its colors.
   const fonts = (look) => [...(look.font === undefined ? [] : [`font-family:var(--${look.font})`]), ...(look.mono === true ? ["font-family:var(--font-mono)"] : []),
     ...(look.size === undefined ? [] : [`font-size:${pageLength(look.size)}`])];
-  for (const each of overs) rules.push(`${selector}${each.page}{${[pageOver(component, each.look), ...fonts(each.look)].filter((part) => part !== "").join(";")}}`);
-  // The row of a bare field draws its focus by focus-within, so the field draws none, not even the outline of the input.
-  rules.push(bare ? `${selector}:focus{outline:none}` : pageFocus(`${selector}:focus`));
+  for (const each of overs) {
+    rules.push(`${selector}${each.page}{${[pageOver(component, each.look), ...fonts(each.look)].filter((part) => part !== "").join(";")}}`);
+    if (each.look.ring !== undefined) rules.push(`${selector}${each.page}:focus{box-shadow:0 0 0 var(--${FOCUS.width}) ${pageColor(component, each.look.ring)}}`);
+  }
   return rules.join("\n");
 }
 
@@ -2553,11 +2563,14 @@ function goField(component) {
     ["background", "background", look.background && goColor(component, look.background)], ["border", "edge", look.border && goColor(component, look.border)],
     // The opacity starts whole.
     ["opacity", "opacity", "float32(1)"]]
-    .filter(([key, , base]) => base !== undefined && (key === "opacity" ? component.states.some((state) => state.look.opacity !== undefined) : drawn(key)));
+    // A field of a border draws the line of its focus as its border, so its border is a variable (F1987-6.38).
+    .filter(([key, , base]) => base !== undefined && (key === "opacity" ? component.states.some((state) => state.look.opacity !== undefined) : drawn(key) || key === "border"));
   const valueOf = (key, variable, base) => (variables.some(([each]) => each === key) ? variable : goColor(component, base));
   if (variables.length > 0) {
     lines.push(`\t${variables.map(([, variable]) => variable).join(", ")} := ${variables.map(([, , base]) => base).join(", ")}`);
   }
+  // The ring of the focus of a field of a border, which a modifier may color (F1987-6.38).
+  if (look.border !== undefined) lines.push(`\tring := ${goColor(component, FOCUS.ring)}`);
   // The font and the text size of a modifier replace those of the look, so the field reads them from the variables font and size.
   const fontOf = (each) => (each.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(each.font)})`);
   const fonted = modifies(component, "font") || modifies(component, "mono");
@@ -2574,6 +2587,7 @@ function goField(component) {
     }
     if (over.font !== undefined || over.mono === true) names.push("font"), values.push(fontOf(over));
     if (over.size !== undefined) names.push("size"), values.push(goLength(over.size));
+    if (over.ring !== undefined) names.push("ring"), values.push(goColor(component, over.ring));
     return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
   };
   const free = overs.map((each) => (each.go.includes(" == ") ? ` && ${each.go.replace(" == ", " != ")}` : ` && !${each.go}`)).join("");
@@ -2581,6 +2595,8 @@ function goField(component) {
     lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`} while no focus, no modifier and no state of a flag holds.`),
       `\tif field.Hovered() && !field.Focused()${free} {`, ...assign(hover.look, "\t\t"), "\t}");
   }
+  // The focus draws its line as the border of the field, under the border of a modifier (F1987-6.38).
+  if (look.border !== undefined) lines.push("\tif field.Focused() {", `\t\tedge = ${goColor(component, FOCUS.edge)}`, "\t}");
   for (const each of overs) {
     const set = assign(each.look, "\t\t");
     if (set.length > 0) lines.push(`\tif ${each.go} {`, ...set, "\t}");
@@ -2608,7 +2624,7 @@ function goField(component) {
   const cursors = [...(hover === undefined ? [] : [{ go: `field.Hovered() && !field.Focused()${free}`, look: hover.look }]), ...overs];
   for (const each of cursors.filter((item) => item.look.cursor !== undefined)) lines.push(`\tif ${each.go} {`, "\t\tfield.Cursor(ui.CursorNotAllowed)", "\t}");
   // The field draws the focus of a part while it holds the focus, by mouse or by key, as the page draws it at :focus.
-  if (!bare) lines.push(`\ts.partFocus(field, field.Focused(), ${radius === undefined ? "0" : goLength(radius)})`);
+  if (!bare) lines.push(`\ts.edgeFocus(field, field.Focused(), ${radius === undefined ? "0" : goLength(radius)}, ring)`);
   lines.push("\treturn field", "}");
   return lines.join("\n");
 }
@@ -3584,9 +3600,15 @@ function rustFieldComponent(component) {
     "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
     // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12); its hover still reads the focus.
     ...(bare && hover === undefined ? [] : ["        let focused = focus.is_focused(window);"]),
-    ...(bare ? [] : ["        let ring = crate::components::part_focus(&self.look);"]),
     ...(mixed ? ["        let p = self.look.palette;"] : []),
   ];
+  // A field of a border draws the ring of its focus outside its border, in the color of the focus or of a modifier (F1987-6.38).
+  if (!bare) {
+    const ringed = overs.filter((each) => each.look.ring !== undefined);
+    lines.push(`        let ${ringed.length > 0 ? "mut " : ""}ring = ${paint(FOCUS.ring)};`);
+    for (const each of ringed) lines.push(`        if ${each.rust} {`, `            ring = ${paint(each.look.ring)};`, "        }");
+    lines.push(`        let ring = crate::components::edge_ring(ring, declarations().length(${JSON.stringify(FOCUS.width)}));`);
+  }
   // The color of the text: the look, and the color of each modifier and each state of a flag that the caller chooses.
   // The frame keeps whether the pointer is over it, and the hover draws while no focus, no modifier and no state of a flag holds.
   if (hover !== undefined) {
@@ -3639,6 +3661,8 @@ function rustFieldComponent(component) {
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
   if (look.radius !== undefined) lines.push(`            .rounded(${fieldLength(look.radius)})`);
+  // The focus draws its line as the border, under the border of a modifier (F1987-6.38).
+  if (!bare) lines.push(...rustWhen("focused", "field", [`.border_color(${paint(FOCUS.edge)})`]));
   // The hover, then each modifier and each state of a flag, draws its background, its border and its weight over the look.
   for (const each of [...(hover === undefined ? [] : [{ rust: "hover", look: hover.look }]), ...overs]) {
     const calls = [];
