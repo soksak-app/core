@@ -37,9 +37,8 @@ func TestADiagnosticRegionShowsItsViewportMarkerAboveItsController(t *testing.T)
 	surface := testRegionHost(t)
 	host := pointerWindow(surface)
 	showRegionHost(t, surface)
-	directory := t.TempDir()
-	browser := &regionBrowser{}
-	endRegionEnvironment(t, directory, browser)
+	directory := regionDirectory(t)
+	endRegionEnvironment(t, directory)
 	states := &regionStates{}
 	document, err := implementation{}.CreateDocument(surface, platform.DocumentOptions{Directory: directory, Plugin: "probe", Label: "probe"},
 		func(text string) {
@@ -59,7 +58,6 @@ func TestADiagnosticRegionShowsItsViewportMarkerAboveItsController(t *testing.T)
 		t.Fatal("the region refused a file address")
 	}
 	states.wait(t, "the load of the edge page", func(s regionState) bool { return s.Title == "edge" && !s.Loading })
-	browser.hold(t, region)
 	controller := childrenFromTop(host)
 	for range 2 {
 		color, width, err := marker.SetDocumentViewportMarker(document, true)
