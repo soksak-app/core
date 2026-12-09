@@ -5,7 +5,9 @@
 
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
-use soksak_workbench_gpuikit::spec_surface::{SpecDrawn, SpecSurface, spec_suggest_side};
+use soksak_workbench_gpuikit::spec_surface::{
+    SpecDrawn, SpecListMeasure, SpecSurface, spec_list_measure, spec_stick_end, spec_suggest_side,
+};
 
 fn cases() -> Vec<Value> {
     let text = include_str!("../../../docs/spec/cases/spec-kinds.json");
@@ -185,6 +187,96 @@ fn a_text_area_suggests_the_rows_of_a_list_for_a_word_that_starts_with_at() {
             ),
             place["side"].as_str().unwrap(),
             "{place}"
+        );
+    }
+}
+
+/// number is the number of field of a measure of the case file.
+fn number(value: &Value, field: &str) -> f32 {
+    value[field].as_f64().unwrap() as f32
+}
+
+#[test]
+fn a_drawn_list_names_its_list_and_keeps_the_end_only_while_its_view_was_there() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.stick")
+        .unwrap();
+    let mut surface = surface(&each);
+    let drawn = surface.tree();
+    let list = drawn[0].list.clone().unwrap();
+    assert_eq!(
+        (list.surface.as_str(), list.id.as_str(), list.stick.as_str()),
+        ("tab-1", "lines", "end")
+    );
+    for step in each["view"].as_array().unwrap() {
+        assert_eq!(
+            spec_stick_end(&drawn[0], step["atEnd"].as_bool().unwrap()),
+            step["atEndAfter"].as_bool().unwrap(),
+            "{step}"
+        );
+    }
+}
+
+#[test]
+fn a_windowed_list_asks_for_the_window_of_its_view_and_an_overscan_of_one_screen() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.virtual")
+        .unwrap();
+    let mut surface = surface(&each);
+    for step in each["view"].as_array().unwrap() {
+        surface.view(
+            "lines",
+            step["first"].as_u64().unwrap() as usize,
+            step["visible"].as_u64().unwrap() as usize,
+        );
+        let rows = surface.frame().rows;
+        let asked: Vec<Value> = rows
+            .iter()
+            .map(|row| json!({"list": row.list, "from": row.from, "count": row.count}))
+            .collect();
+        assert_eq!(asked, vec![step["ask"].clone()]);
+    }
+}
+
+#[test]
+fn a_list_measures_its_view_from_its_scroll_and_the_space_of_the_rows_it_does_not_draw() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.view")
+        .unwrap();
+    for step in each["measure"].as_array().unwrap() {
+        let count = |field: &str| step[field].as_u64().unwrap() as usize;
+        let view = spec_list_measure(&SpecListMeasure {
+            from: count("from"),
+            count: count("count"),
+            length: count("length"),
+            top: number(step, "top"),
+            viewport: number(step, "viewport"),
+            content: number(step, "content"),
+            before: number(step, "before"),
+            after: number(step, "after"),
+        });
+        let want = &step["want"];
+        assert_eq!(
+            (
+                view.row,
+                view.first,
+                view.visible,
+                view.at_end,
+                view.before,
+                view.after
+            ),
+            (
+                number(want, "row"),
+                want["first"].as_u64().unwrap() as usize,
+                want["visible"].as_u64().unwrap() as usize,
+                want["atEnd"].as_bool().unwrap(),
+                number(want, "before"),
+                number(want, "after"),
+            ),
+            "{step}"
         );
     }
 }

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SpecSurface, specElapsedLabel, specSuggestSide, specSuggestWord } from "../spec-surface.js";
+import { SpecSurface, specElapsedLabel, specListMeasure, specStickEnd, specSuggestSide, specSuggestWord } from "../spec-surface.js";
 
 const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/spec-kinds.json", import.meta.url), "utf8"));
 
@@ -113,5 +113,41 @@ test("page: the suggestion list marks its first row, moves the mark with the arr
       assert.equal(surface.suggested(each.spec.expose, "", step.answer), step.answer.caret, "answer caret");
       assert.equal(surface.draft(each.spec.expose, ""), step.answer.text, "answer text");
     }
+  }
+});
+
+test("page: a drawn list names its list and its stick, which its drawer reads", () => {
+  const each = CASES.cases.find((one) => one.member === "List.stick");
+  const [drawn] = resolved(each);
+  assert.deepEqual(drawn.list, { surface: "tab-1", id: "lines", stick: "end" });
+  const [plain] = resolved(CASES.cases.find((one) => one.member === "List"));
+  assert.deepEqual(plain.list, { surface: "tab-1", id: "members", stick: "" });
+});
+
+test("page: a list of stick end keeps its view at the end only while the view was at the end", () => {
+  const each = CASES.cases.find((one) => one.member === "List.stick");
+  const [drawn] = resolved(each);
+  for (const step of each.view) assert.equal(specStickEnd(drawn, step.atEnd), step.atEndAfter, JSON.stringify(step));
+  const [plain] = resolved(CASES.cases.find((one) => one.member === "List"));
+  assert.equal(specStickEnd(plain, true), false, "a list of no stick follows nothing");
+});
+
+test("page: a windowed list asks for the window of its reported view and an overscan of one screen", () => {
+  const each = CASES.cases.find((one) => one.member === "List.virtual");
+  const surface = new SpecSurface("probe", "tab-1", each.spec);
+  surface.offer("ui.state", { surface: "tab-1", revision: 1, state: {}, lists: each.lists }, () => {});
+  surface.frame();
+  for (const step of each.view) {
+    surface.view(each.spec.id, step.first, step.visible);
+    const { rows } = surface.frame();
+    assert.deepEqual(rows.map(({ list, from, count }) => ({ list, from, count })), [step.ask]);
+  }
+});
+
+test("page: a list measures its view from its scroll and sizes the space of the rows that it does not draw", () => {
+  const each = CASES.cases.find((one) => one.member === "List.view");
+  for (const step of each.measure) {
+    const { want, ...measure } = step;
+    assert.deepEqual(specListMeasure(measure), want, JSON.stringify(measure));
   }
 });

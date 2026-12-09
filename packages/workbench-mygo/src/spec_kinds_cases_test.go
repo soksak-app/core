@@ -49,6 +49,21 @@ type specKindCase struct {
 		Window float32 `json:"window"`
 		Side   string  `json:"side"`
 	} `json:"place"`
+	View []struct {
+		AtEnd      bool `json:"atEnd"`
+		AtEndAfter bool `json:"atEndAfter"`
+		First      int  `json:"first"`
+		Visible    int  `json:"visible"`
+		Ask        *struct {
+			List  string `json:"list"`
+			From  int    `json:"from"`
+			Count int    `json:"count"`
+		} `json:"ask"`
+	} `json:"view"`
+	Measure []struct {
+		SpecListMeasure
+		Want SpecListView `json:"want"`
+	} `json:"measure"`
 }
 
 type specKindDrawn struct {
@@ -258,6 +273,49 @@ func TestSpecKindTextAreaSuggest(t *testing.T) {
 		for _, place := range each.Place {
 			if side := specSuggestSide(place.Caret.Top, place.Caret.Bottom, place.List, place.Window); side != place.Side {
 				t.Fatalf("%v: side %s, want %s", place, side, place.Side)
+			}
+		}
+	}
+}
+
+// TestSpecKindList replays the cases of List: a drawn list names its list and its stick, a list of stick end keeps the end only while
+// its view was at the end, a windowed list asks for the window of its view, and a list measures its view and the space of the rows that
+// it does not draw.
+func TestSpecKindList(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		switch each.Member {
+		case "List.stick":
+			surface := specKindSurface(t, each)
+			nodes := 0
+			drawn := surface.resolve(surface.spec, nil, "", "0", "", &nodes)
+			if len(drawn) != 1 || drawn[0].List == nil || *drawn[0].List != (SpecListOf{Surface: "tab-1", ID: "lines", Stick: "end"}) {
+				t.Fatalf("%s: drawn list %+v", each.Name, drawn)
+			}
+			for _, step := range each.View {
+				if got := specStickEnd(drawn[0], step.AtEnd); got != step.AtEndAfter {
+					t.Fatalf("%s: at end %v keeps %v, want %v", each.Name, step.AtEnd, got, step.AtEndAfter)
+				}
+			}
+		case "List.virtual":
+			surface := specKindSurface(t, each)
+			var spec struct {
+				ID string `json:"id"`
+			}
+			if err := json.Unmarshal(each.Spec, &spec); err != nil {
+				t.Fatal(err)
+			}
+			for _, step := range each.View {
+				surface.View(spec.ID, step.First, step.Visible)
+				rows := surface.Frame().Rows
+				if len(rows) != 1 || rows[0].List != step.Ask.List || rows[0].From != step.Ask.From || rows[0].Count != step.Ask.Count {
+					t.Fatalf("%s: asked %+v, want %+v", each.Name, rows, step.Ask)
+				}
+			}
+		case "List.view":
+			for _, step := range each.Measure {
+				if got := specListMeasure(step.SpecListMeasure); got != step.Want {
+					t.Fatalf("%s: %+v measures %+v, want %+v", each.Name, step.SpecListMeasure, got, step.Want)
+				}
 			}
 		}
 	}
