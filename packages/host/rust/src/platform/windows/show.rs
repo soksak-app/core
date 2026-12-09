@@ -20,6 +20,16 @@ pub(crate) fn show_command(holds_foreground: bool) -> i32 {
     if holds_foreground { 5 } else { 4 }
 }
 
+/// The ShowWindow command that brings a window, minimized (iconic) or not, to the asked state: SW_MINIMIZE (6), SW_RESTORE (9), or
+/// None when it is in that state.
+pub(crate) fn minimize_command(minimized: bool, iconic: bool) -> Option<i32> {
+    match (minimized, iconic) {
+        (true, false) => Some(6),
+        (false, true) => Some(9),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 #[path = "show_test.rs"]
 mod tests;

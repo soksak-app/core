@@ -173,6 +173,8 @@ mod webview;
 mod window;
 #[path = "window_buttons.rs"]
 mod window_buttons;
+#[path = "window_order.rs"]
+mod window_order;
 
 pub use show_windows::keep_front_on_show;
 
@@ -347,14 +349,14 @@ impl Platform for Windows {
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
         unsupported::move_window(window, x, y)
     }
-    fn raise_window(&self, _window: Handle) -> Result<(), String> {
-        Err("host.window.raise is not implemented on windows".into())
+    fn raise_window(&self, window: Handle) -> Result<(), String> {
+        window_order::raise(window)
     }
-    fn lower_window(&self, _window: Handle) -> Result<(), String> {
-        Err("host.window.lower is not implemented on windows".into())
+    fn lower_window(&self, window: Handle) -> Result<(), String> {
+        window_order::lower(window)
     }
-    fn minimize_window(&self, _window: Handle, _minimized: bool) -> Result<(), String> {
-        Err("host.window.minimize is not implemented on windows".into())
+    fn minimize_window(&self, window: Handle, minimized: bool) -> Result<(), String> {
+        window_order::minimize(window, minimized)
     }
     fn screens(&self) -> Result<Value, String> {
         unsupported::screens()
