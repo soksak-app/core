@@ -128,6 +128,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
         }
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
+        "setTheme" => decode::<soksak_host::theme::Theme>("theme", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
         "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
         "log" | "performance" => {
