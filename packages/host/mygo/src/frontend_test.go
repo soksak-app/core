@@ -169,3 +169,24 @@ func TestAHeldPresentationNamesItsHold(t *testing.T) {
 		})
 	}
 }
+
+// A window shows while it is shown, not minimized and not covered by other windows, which mygo reports only on macOS, as WebKit
+// hides the document of a covered window there (docs/spec/exposure.md#workbench-statuses).
+// contract: mygo.framework.window-operations
+func TestAWindowThatOtherWindowsCoverDoesNotShow(t *testing.T) {
+	f := &Frontend{}
+	for _, step := range []struct {
+		occluded, shown, minimized, want bool
+	}{
+		{false, true, false, true},
+		{false, false, false, false},
+		{false, true, true, false},
+		{true, true, false, false},
+		{false, true, false, true},
+	} {
+		f.occlusionChanged(step.occluded)
+		if got := f.visibleWith(step.shown, step.minimized); got != step.want {
+			t.Fatalf("occluded %t, shown %t, minimized %t: visible %t, want %t", step.occluded, step.shown, step.minimized, got, step.want)
+		}
+	}
+}

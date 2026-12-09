@@ -251,3 +251,62 @@ fn a_refused_save_names_the_command_and_keeps_the_cause_that_the_text_cuts() {
     );
     assert_eq!(cut.cause, Some(cause));
 }
+
+/// records returns the place and the text of each `workbench.record.error` record that the model queued, in order.
+fn records(model: &Model) -> Vec<(String, String)> {
+    model
+        .events
+        .iter()
+        .filter(|event| event.event == "workbench.record.error")
+        .map(|event| {
+            let text = |name: &str| event.fields[name].as_str().unwrap_or_default().to_string();
+            (text("where"), text("text"))
+        })
+        .collect()
+}
+
+/// The error of a tab writes its record `tab error <tab>` when its text appears or changes, and a set with the same error writes
+/// none, so two tabs whose errors are shown again at each change write one record each
+/// ([notices](../../../docs/spec/notifications.md#notices), F2067).
+#[test]
+fn a_tab_error_writes_its_record_once_per_text() {
+    let mut model = model();
+    model.events.clear();
+    let failed = |session: &str| TabError {
+        text: format!("terminal mount failed: attach {session}: session {session} is not open"),
+        cause: None,
+    };
+    let (first, second) = (failed("owned-a"), failed("owned-b"));
+    for _ in 0..3 {
+        model.set_tab_error("tab-aaaaaa", Some(first.clone()));
+        model.set_tab_error("tab-bbbbbb", Some(second.clone()));
+    }
+    assert_eq!(
+        records(&model),
+        vec![
+            ("tab error tab-aaaaaa".to_string(), first.text.clone()),
+            ("tab error tab-bbbbbb".to_string(), second.text.clone()),
+        ],
+        "each tab writes one record for its text"
+    );
+
+    // A new text is a change, and an error that was removed appears again.
+    let changed = failed("owned-c");
+    model.set_tab_error("tab-aaaaaa", Some(changed.clone()));
+    model.set_tab_error("tab-bbbbbb", None);
+    model.set_tab_error("tab-bbbbbb", Some(second.clone()));
+    // A cut save text carries its full cause after the text, as mygo writes it.
+    let cause = "c".repeat(LIMIT + 10);
+    let saved = tab_errors::save_failed("notes.save", &cause);
+    model.set_tab_error("tab-aaaaaa", Some(saved.clone()));
+    model.set_tab_error("tab-aaaaaa", Some(saved.clone()));
+    assert_eq!(
+        records(&model)[2..],
+        [
+            ("tab error tab-aaaaaa".to_string(), changed.text.clone()),
+            ("tab error tab-bbbbbb".to_string(), second.text.clone()),
+            ("tab error tab-aaaaaa".to_string(), format!("{}; full cause: {cause}", saved.text)),
+        ],
+        "a change and a new appearance write one record each"
+    );
+}

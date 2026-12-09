@@ -15,3 +15,12 @@ test("the plugin-facing native handle refuses every host command outside its all
   for (const name of viewCalls.PLUGIN_HOST_CALLS) await gate.call(name, {});
   assert.deepEqual(sent, [...viewCalls.PLUGIN_HOST_CALLS]);
 });
+
+// The view of the owner tab of a group subscribes to the event group-choice of the presses of the segments of its group header
+// (docs/spec/groups.md#owned-groups), as it subscribes to exposure-request.
+test("the plugin-facing native handle serves the event group-choice", { timeout: 5000 }, async () => {
+  const subscribed = [];
+  const gate = viewCalls.pluginNativeGate({ call: async () => null, on: async (name) => { subscribed.push(name); return () => {}; } });
+  await assert.doesNotReject(gate.on("group-choice", () => {}));
+  assert.deepEqual(subscribed, ["group-choice"]);
+});

@@ -1,16 +1,50 @@
 //! The keychain store of the secret settings (docs/spec/settings.md#secret-settings). The item of a plugin and a key is the
-//! generic password of SECRET_SERVICE with the account `<plugin>/<key>`. A plugin id or a key that does not match its form is
+//! generic password of the service of the configuration directory (`service_of`) with the account `<plugin>/<key>`. A plugin id or a key that does not match its form is
 //! refused before the keychain is called, and the refusal names the argument and never the value.
 
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 use regex::Regex;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 
 use crate::platform;
 
-/// The keychain service of the secret settings (docs/spec/settings.md#secret-settings).
-pub const SECRET_SERVICE: &str = "app.soksak.plugin-secret";
+/// The keychain service of the secret settings of the default configuration directory
+/// (docs/spec/settings.md#secret-settings).
+pub const PLAIN_SECRET_SERVICE: &str = "app.soksak.plugin-secret";
+
+/// The absolute path of directory without a trailing slash, with symbolic links resolved when it exists.
+fn normalized_directory(directory: &Path) -> PathBuf {
+    let absolute = if directory.is_absolute() {
+        directory.to_path_buf()
+    } else {
+        match std::env::current_dir() {
+            Ok(current) => current.join(directory),
+            Err(_) => directory.to_path_buf(),
+        }
+    };
+    let cleaned: PathBuf = absolute
+        .components()
+        .filter(|component| !matches!(component, Component::CurDir))
+        .collect();
+    dunce::canonicalize(&cleaned).unwrap_or(cleaned)
+}
+
+/// The keychain service of the configuration directory config_dir: the plain service when it is the default directory
+/// default_dir, compared after the same normalization, and otherwise the plain service with the first 12 hexadecimal
+/// digits of the SHA-256 of the normalized path. No default_dir names no default directory
+/// (docs/spec/settings.md#secret-settings).
+pub fn service_of(config_dir: &Path, default_dir: Option<&Path>) -> String {
+    let config = normalized_directory(config_dir);
+    if default_dir.is_some_and(|default| normalized_directory(default) == config) {
+        return PLAIN_SECRET_SERVICE.to_string();
+    }
+    let digest = Sha256::digest(config.as_os_str().as_encoded_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("{PLAIN_SECRET_SERVICE}.{}", &hex[..12])
+}
 
 /// The form of a plugin id, which the Go host also checks (`accountPluginIdentifier`).
 static PLUGIN_ID: LazyLock<Regex> =
@@ -45,18 +79,18 @@ pub fn account(plugin: &str, key: &str) -> Result<String, String> {
 }
 
 /// Writes the value of the secret setting of plugin and key, replacing an earlier value.
-pub fn set(plugin: &str, key: &str, value: &str) -> Result<(), String> {
+pub fn set(service: &str, plugin: &str, key: &str, value: &str) -> Result<(), String> {
     let account = account(plugin, key)?;
     platform::current()?
-        .secret_set(SECRET_SERVICE, &account, value.as_bytes())
+        .secret_set(service, &account, value.as_bytes())
         .map_err(|error| format!("secret {account}: {error}"))
 }
 
 /// Returns the value of the secret setting of plugin and key, with found false when no item exists.
-pub fn get(plugin: &str, key: &str) -> Result<SecretValue, String> {
+pub fn get(service: &str, plugin: &str, key: &str) -> Result<SecretValue, String> {
     let account = account(plugin, key)?;
     let stored = platform::current()?
-        .secret_get(SECRET_SERVICE, &account)
+        .secret_get(service, &account)
         .map_err(|error| format!("secret {account}: {error}"))?;
     match stored {
         None => Ok(SecretValue {
@@ -72,10 +106,10 @@ pub fn get(plugin: &str, key: &str) -> Result<SecretValue, String> {
 }
 
 /// Removes the secret setting of plugin and key. Removing a missing item succeeds.
-pub fn delete(plugin: &str, key: &str) -> Result<(), String> {
+pub fn delete(service: &str, plugin: &str, key: &str) -> Result<(), String> {
     let account = account(plugin, key)?;
     platform::current()?
-        .secret_delete(SECRET_SERVICE, &account)
+        .secret_delete(service, &account)
         .map_err(|error| format!("secret {account}: {error}"))
 }
 

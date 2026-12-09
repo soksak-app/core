@@ -45,7 +45,7 @@ const INPUT_ROLES = Object.freeze({
 // The implicit ARIA role of a tag that needs no attribute to have it (HTML-AAM), for the roles of the native element tree.
 const TAG_ROLES = Object.freeze({
   article: "article", dialog: "dialog", h1: "heading", h2: "heading", h3: "heading", h4: "heading", h5: "heading", h6: "heading", hr: "separator",
-  img: "img", li: "listitem", meter: "meter", nav: "navigation", ol: "list", progress: "progressbar", search: "search", table: "table", td: "cell",
+  img: "img", li: "listitem", meter: "meter", nav: "navigation", ol: "list", p: "paragraph", progress: "progressbar", search: "search", table: "table", td: "cell",
   th: "columnheader", tr: "row", ul: "list",
 });
 // The input types whose implicit role is combobox when the input names a list of suggestions (HTML-AAM).

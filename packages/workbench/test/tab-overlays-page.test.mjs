@@ -140,7 +140,8 @@ test("a tab overlay is offered on the tabs of its category whose program state n
   assert.equal(document.querySelectorAll('#plane .chrome__tabs [data-expose="core.tab.overlay"]').length, 0, "no tab draws a toggle");
   const toggle = head().querySelector('[data-expose="core.tab.overlay"]');
   assert.equal(toggle.tagName, "BUTTON", "a toggle is a control that the Tab key reaches");
-  assert.equal(toggle.getAttribute("aria-label"), "GUI");
+  // The accessible name is the text of the label of the generated part controlsOverlayToggle (docs/spec/components/controls.json).
+  assert.equal(toggle.querySelector(".set-overlay-toggle__label")?.textContent, "GUI");
   assert.equal(toggle.title, "GUI 보기");
   assert.equal(toggle.className, "set-overlay-toggle", "a toggle is not the OverlayToggle of the view kit");
   assert.ok(toggle.parentElement.nextElementSibling.classList.contains("chrome__acts"), "the toggles stand before the card tools");

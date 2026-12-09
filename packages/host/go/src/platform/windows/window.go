@@ -1016,7 +1016,9 @@ func (implementation) WindowHit(window platform.Window, x, y float64) (string, e
 		if current == top {
 			break
 		}
-		current, _, _ = procGetParent.Call(current)
+		// default: GetParent answers 0 for a top-level window, which ends the walk; its error does not change the chain.
+		parent, _, _ := procGetParent.Call(current)
+		current = parent
 	}
 	_, mainErr := mainWebviewOf(window)
 	text, err := json.Marshal(map[string]any{

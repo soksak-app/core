@@ -6,12 +6,12 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     mem,
     rc::{Rc, Weak},
 };
 
-use gpui_kit::{App, Bounds, Pixels, SharedString, Window};
+use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
 
 /// Pressing is the closure of a [Press].
 type Pressing = dyn Fn(&mut Window, &mut App);
@@ -25,10 +25,14 @@ pub type Value = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 /// Text is the handler that a change of the text of a field runs with the text: the handler that key input runs.
 pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
 
+/// Amount is the handler that takes a size in points, such as the size of a side that a drag of its grip gives.
+pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
+
 /// Element is one element of the element tree: its element name, its index among the elements of that name in the order of the
 /// prepaints, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
-/// that its component gave it, whether it holds the keyboard focus of the window, and whether an open dialog of the frame makes it
-/// inert. An element that its component keeps out of the layout has no bounds.
+/// that its component gave it, whether it holds the keyboard focus of the window, the focus handle by which it takes that focus,
+/// None for an element that takes no keyboard focus, and whether an open dialog of the frame makes it inert. An element that its
+/// component keeps out of the layout has no bounds.
 #[derive(Clone)]
 pub struct Element {
     pub name: SharedString,
@@ -39,6 +43,8 @@ pub struct Element {
     pub press: Option<Press>,
     pub value: Option<Value>,
     pub focused: bool,
+    /// focus is the focus handle of the element, or None for an element that takes no keyboard focus.
+    pub focus: Option<FocusHandle>,
     pub inert: bool,
     pub facts: Facts,
 }
@@ -48,7 +54,9 @@ pub struct Element {
 /// its font weight, its four corner radii from the top left clockwise and the params of its command. The binder element reads the
 /// font and the corner radii from the style that GPUI draws the element with; the text, the disabled state and the params are
 /// facts that the binder cannot read from that element, so the component states them. A fact that is not known is None, and an
-/// item leaves it out.
+/// item leaves it out. level is the rank of a heading, one to six, which mygo records with the role heading and the page draws as
+/// the tag h<level>, checked is the state of a radio, which mygo marks Checked and the page sets as aria-checked, and expanded is
+/// the state of a button that opens a list, which mygo marks Expanded and the page sets as aria-expanded; an item carries each.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub text: Option<String>,
@@ -56,7 +64,13 @@ pub struct Facts {
     pub font: Option<(f32, u16)>,
     pub radius: Option<[f32; 4]>,
     pub params: Option<serde_json::Value>,
+    pub level: Option<u8>,
+    pub checked: Option<bool>,
+    pub expanded: Option<bool>,
 }
+
+/// AUDIT_TEXT is the number of characters to which the text of a row of the audit is cut, as the page binder cuts it.
+const AUDIT_TEXT: usize = 40;
 
 /// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.
 const TEXT_LENGTH: usize = 120;
@@ -64,7 +78,7 @@ const TEXT_LENGTH: usize = 120;
 /// item_text returns text with each run of white space, the class `\s` of a JavaScript regular expression, joined into one space and
 /// cut to its first [TEXT_LENGTH] Unicode scalar values, as a page reads the text content of an element. The class differs from
 /// [char::is_whitespace], which holds U+0085 and not U+FEFF, so the class is written out.
-fn item_text(text: &str) -> String {
+pub fn item_text(text: &str) -> String {
     let space = |c: char| {
         matches!(
             c,
@@ -110,6 +124,7 @@ struct Report {
     name: SharedString,
     key: SharedString,
     value: serde_json::Value,
+    bounds: Option<Bounds<Pixels>>,
 }
 
 /// Commanded is the command and the params that a press runs, which the binder keeps for the press while a handle of it lives.
@@ -140,6 +155,8 @@ pub struct Binder {
     covered: Cell<bool>,
     above: Cell<usize>,
     commands: RefCell<HashMap<usize, Commanded>>,
+    failures: RefCell<Vec<(String, String)>>,
+    failed: RefCell<HashSet<String>>,
 }
 
 /// address returns the address of the closure of press, which every handle of the press shares.
@@ -175,9 +192,40 @@ impl Binder {
         self.above.set(open - 1);
     }
 
+    /// fail queues the error text of a part at the place place, once for each text, as a part draws each frame; the shell takes the
+    /// queue after the frame and reports each error as `fail` of its model, which shows it and writes its record
+    /// ([host parity](../../../docs/spec/host-parity.md)).
+    pub fn fail(&self, place: &str, text: String) {
+        if self.failed.borrow_mut().insert(text.clone()) {
+            self.failures.borrow_mut().push((place.to_string(), text));
+        }
+    }
+
+    /// take_failures returns the errors that the parts queued through fail and empties the queue.
+    pub fn take_failures(&self) -> Vec<(String, String)> {
+        mem::take(&mut *self.failures.borrow_mut())
+    }
+
     /// report adds to the frame the value that the component of the element of the name name reports for the object key.
     pub fn report(&self, name: SharedString, key: SharedString, value: serde_json::Value) {
-        self.reports.borrow_mut().push(Report { name, key, value });
+        self.report_at(name, key, value, None);
+    }
+
+    /// report_at adds to the frame the value that the component of the element of the name name reports for the object key, with the
+    /// bounds that GPUI gave that element in window points, None for an element out of the layout.
+    pub fn report_at(
+        &self,
+        name: SharedString,
+        key: SharedString,
+        value: serde_json::Value,
+        bounds: Option<Bounds<Pixels>>,
+    ) {
+        self.reports.borrow_mut().push(Report {
+            name,
+            key,
+            value,
+            bounds,
+        });
     }
 
     /// reported returns the value that the component of the element of the name name reported for the object key in the last
@@ -188,6 +236,16 @@ impl Binder {
             .iter()
             .find(|report| report.name == name && report.key == key)
             .map(|report| report.value.clone())
+    }
+
+    /// reported_bounds returns the bounds in window points of the element of the name name that reported a value for the object key
+    /// in the last frame, or None when the last frame drew no such element or kept it out of the layout.
+    pub fn reported_bounds(&self, name: &str, key: &str) -> Option<Bounds<Pixels>> {
+        self.last_reports
+            .borrow()
+            .iter()
+            .find(|report| report.name == name && report.key == key)
+            .and_then(|report| report.bounds)
     }
 
     /// record adds an element to the tree of the frame, with the next index of its name, whether it holds the keyboard focus of the
@@ -220,6 +278,7 @@ impl Binder {
                 press,
                 value,
                 focused,
+                focus: None,
                 inert: false,
                 facts: Facts {
                     text: facts.text.as_deref().map(item_text),
@@ -290,6 +349,16 @@ impl Binder {
             .collect();
     }
 
+    /// record_focus gives the element that the frame recorded last focus, the handle by which it takes the keyboard focus. It runs
+    /// right after the record of that element, and a call before any record of the frame stops the build.
+    pub fn record_focus(&self, focus: &FocusHandle) {
+        let mut frame = self.frame.borrow_mut();
+        let recorded = frame
+            .last_mut()
+            .expect("record_focus runs after the record of its element");
+        recorded.element.focus = Some(focus.clone());
+    }
+
     /// focused returns the element of the last frame that holds the keyboard focus of the window, or None when no element of the
     /// tree holds it.
     pub fn focused(&self) -> Option<Element> {
@@ -303,5 +372,33 @@ impl Binder {
     /// tree returns the elements of the last frame in the order of their prepaints.
     pub fn tree(&self) -> Vec<Element> {
         self.last.borrow().clone()
+    }
+
+    /// audit returns the rows of `core.workbench.audit` for the last frame
+    /// ([user interface](../../../docs/spec/exposure.md#user-interface)): each element that a press handler, a value handler or a
+    /// focus handle makes interactive, that no open dialog makes inert and that runs no declared command, as
+    /// `{role, expose, command, text}` with its text trimmed and cut to its first [AUDIT_TEXT] characters. Every element of the tree
+    /// has its element name, so `command` is the only part that a row lacks. GPUI gives a host no list of the interactive elements
+    /// that no binder element wraps ([gpuikit workbench](../../../docs/spec/hosts.md#gpui-framework)), so the audit reads the tree.
+    pub fn audit(&self) -> Vec<serde_json::Value> {
+        self.last
+            .borrow()
+            .iter()
+            .filter(|element| {
+                let interactive =
+                    element.press.is_some() || element.value.is_some() || element.focus.is_some();
+                interactive && !element.inert && element.command.is_none()
+            })
+            .map(|element| {
+                // default: an element whose component states no text has empty text, as the page reads an element without one.
+                let text = element.facts.text.as_deref().unwrap_or_default().trim();
+                serde_json::json!({
+                    "role": element.role,
+                    "expose": element.name.to_string(),
+                    "command": serde_json::Value::Null,
+                    "text": text.chars().take(AUDIT_TEXT).collect::<String>(),
+                })
+            })
+            .collect()
     }
 }

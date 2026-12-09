@@ -124,23 +124,9 @@ func (s *Shell) barTabText() float32 {
 // textBody is the size of the text that inherits it from the body of the page, the size setting.
 func (s *Shell) textBody() float32 { return float32(s.settings.Value("size").(float64)) }
 
-// textOrder is the size of the text of an order badge at the size setting.
-func (s *Shell) textOrder() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.orderBadgeAtBase / s.metrics.textBase
-}
-
-// textSidebarHead is the size of the name in the head of a window sidebar, and textSidebarHeadDesc the size of its layout word, at the size setting.
-func (s *Shell) textSidebarHead() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadAtBase / s.metrics.textBase
-}
-
-// textSidebarSection is the size of the caption of a section in a list sidebar at the size setting.
-func (s *Shell) textSidebarSection() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarSectionAtBase / s.metrics.textBase
-}
-
-func (s *Shell) textSidebarHeadDesc() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadDescAtBase / s.metrics.textBase
+// textAt is the size of a text whose chrome number at the base size is atBase, at the size setting (F1987-6.24).
+func (s *Shell) textAt(atBase float32) float32 {
+	return float32(s.settings.Value("size").(float64)) * atBase / s.metrics.textBase
 }
 
 // textCaption is the size of a caption at the size setting.

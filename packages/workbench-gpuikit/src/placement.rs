@@ -436,7 +436,10 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                     .any(|loaded| loaded.surface && loaded.id == plugin)
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
-            if viewed && !unloaded {
+            // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view, hidden too
+            // ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+            let mismatched = model.stored_params_problem(&tab).is_some();
+            if viewed && !unloaded && !mismatched {
                 mounts.push((project, tab));
             }
         }
@@ -463,8 +466,8 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
     })
 }
 
-/// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
-/// surface, with its project.
+/// seated_layers returns each layer of a project of the window whose tab is not unloaded, whose plugin the window loaded with a
+/// surface and whose stored params match that plugin, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
     model
         .window_layers()
@@ -479,6 +482,8 @@ fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
                     .any(|loaded| loaded.surface && loaded.id == plugin)
             })
         })
+        // A layer whose stored params do not match its plugin shows the placeholder `params` and has no view.
+        .filter(|layer| model.stored_params_problem(&layer.tab).is_none())
         .filter_map(|layer| {
             model
                 .project(&layer.project)

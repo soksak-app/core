@@ -1,8 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import declaration from "./workbench.json" with { type: "json" };
-import { CHROME } from "./chrome-metrics.js";
+import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -36,19 +35,16 @@ export function projectHome(doc = document) {
  * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
  * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
  * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
- * tile of the logo is fixed, and its letters follow the .brand colour of app.css by mode.
+ * tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
  */
 export function chromeBar(doc = document) {
   const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
-  const brand = part("div", null, "brand", { "data-expose": "core.chrome.projects", role: "img", "aria-label": "soksak" }, doc);
-  const logo = doc.createElementNS(SVG, "svg");
-  logo.setAttribute("class", "brand__logo");
-  logo.setAttribute("aria-hidden", "true");
-  brand.append(logo);
+  // The logo is the button chromeBrand of docs/spec/components/menu.json, which index.html binds to core.projects.browse.
+  const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
   bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    part("div", "chromeActs", "chrome-bar__acts", {}, doc));
+    chromeToolsElement(part("div", "chromeActs", "", {}, doc)));
   return bar;
 }
 
@@ -110,10 +106,11 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the chrome bar. */
+/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
 export function drawBrandLogo(logo) {
-  logo.setAttribute("viewBox", CHROME["brand-logo-box"]);
-  logo.innerHTML = declaration.icons["brand-logo"];
+  const { svg, box } = declaredIcon("brand-logo");
+  logo.setAttribute("viewBox", box);
+  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
@@ -124,9 +121,9 @@ export function activityIcon(expose) {
   return icon;
 }
 
-/** Draws the glyph of an activity into icon, from the body of a declared icon. */
-export function activityGlyph(icon, body) {
-  icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+/** Draws the glyph of an activity into icon, the declared icon iconName. */
+export function activityGlyph(icon, iconName) {
+  icon.innerHTML = iconMarkup(iconName);
 }
 
 /** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
@@ -144,38 +141,66 @@ export function pickerHead(ask, doc) {
   return element("div", "picker__head", ask, doc);
 }
 
-/** The heading of a picker group: its icon and its name, at the depth of the group. */
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the heading of a group of the picker, the map of its plane and its name at the depth of the group and returns root. */
+export function pickerGroupElement(root, { depth = 0 } = {}) {
+  root.className = "picker__group";
+  root.style.setProperty("--depth", String(depth));
+  return root;
+}
+// generated:end pickerGroup
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group in the document doc, showing label, exposed as the element name. */
+export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 16 16", mark, depth = 0, active = false, highlighted = false, grouped = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "picker__item";
+  el.type = "button";
+  el.toggleAttribute("data-highlighted", highlighted);
+  el.toggleAttribute("data-active", active);
+  el.classList.toggle("picker__item--grouped", grouped);
+  el.style.setProperty("--depth", String(depth));
+  el.dataset.expose = name;
+  el.dataset.key = key;
+  const iconEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  iconEl.setAttribute("viewBox", bounds);
+  iconEl.setAttribute("aria-hidden", "true");
+  iconEl.dataset.expose = "core.picker.item-icon";
+  iconEl.innerHTML = icon;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "picker__item__label";
+  labelEl.dataset.expose = "core.picker.item-name";
+  labelEl.textContent = label;
+  const markEl = doc.createElement("span");
+  markEl.className = "picker__item__mark";
+  markEl.textContent = mark;
+  el.append(iconEl, labelEl, markEl);
+  return el;
+}
+// generated:end pickerItem
+
+/** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
 export function pickerGroup(heading, doc) {
-  const title = element("div", "picker__group", null, doc);
+  const title = pickerGroupElement(element("div", "", null, doc), { depth: heading.depth });
   title.dataset.group = heading.id;
-  title.style.setProperty("--depth", String(heading.depth));
   title.innerHTML = `<svg data-expose="core.picker.group-icon" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
     '<span class="picker__group-name" data-expose="core.picker.group-name"></span>';
   title.querySelector(".picker__group-name").textContent = heading.name;
   return title;
 }
 
-/** One item of a picker: its icon, its name and its mark. The item is a button that its layer marks with a command. */
-export function pickerItem(item, heading, doc) {
+/**
+ * One item of a picker: its icon, its name and its mark, the item pickerItemElement of the spec at the depth of its heading. The item is
+ * a button that its layer marks with a command; a layer of groups widens its icon slot to the map of a heading (grouped).
+ */
+export function pickerItem(item, heading, doc, grouped = false) {
   // An item draws its icon and its mark as given: a missing value is refused here, so the text undefined never reaches the icon slot.
   if (typeof item.svg !== "string") throw new Error(`picker item "${item.key}" has no svg: pass an icon string, empty when the item has none`);
   if (typeof item.mark !== "string") throw new Error(`picker item "${item.key}" has no mark: pass a mark string, empty when the item has none`);
-  const b = element("button", "picker__item", null, doc);
-  // default: an item without its own element name is a picker item.
-  b.dataset.expose = item.expose ?? "core.picker.item";
-  b.type = "button";
-  b.dataset.key = item.key;
-  b.dataset.active = String(item.active === true);
-  if (heading) {
-    b.dataset.group = heading.id;
-    b.style.setProperty("--depth", String(heading.depth));
-  }
-  // default: a plugin mark is a 16-unit icon, and only an item that passes an icon of another size also gives a viewBox.
-  const box = item.viewBox === undefined ? "0 0 16 16" : item.viewBox;
-  b.innerHTML = `<svg data-expose="core.picker.item-icon" viewBox="${box}" aria-hidden="true">${item.svg}</svg>` +
-    '<span class="picker__name" data-expose="core.picker.item-name"></span><small></small>';
-  b.querySelector(".picker__name").textContent = item.name;
-  b.querySelector("small").textContent = item.mark;
+  // default: an item without its own element name is a picker item, and a plugin mark is a 16-unit icon, so only an item that passes an
+  // icon of another size also gives a viewBox (the default bounds of the factory).
+  const b = pickerItemElement(doc, { name: item.expose ?? "core.picker.item", key: item.key, label: item.name, icon: item.svg, bounds: item.viewBox,
+    mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
+  if (heading) b.dataset.group = heading.id;
   return b;
 }
 
@@ -226,3 +251,124 @@ export function retainedRoot() {
 export function retainedSlot() {
   return element("div");
 }
+
+// generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the logo of the workbench at the start of the title bar in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeBrandElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "brand";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = iconMarkup(icon);
+  return el;
+}
+// generated:end chromeBrand
+
+// generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates an icon button of the title bar, the settings button in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeActElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "chrome-act";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end chromeAct
+
+// generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates a side switch of the title bar, pressed while its window sidebar shows in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeSwitchElement(doc, { name, label, icon, pressed = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "tb-tg";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end chromeSwitch
+
+// generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the group of tools at the end of the title bar and returns root. */
+export function chromeToolsElement(root) {
+  root.className = "chrome-bar__acts";
+  return root;
+}
+// generated:end chromeTools
+
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the thin line of the design .tb-sep between the side switches and the settings button of the title bar in the document doc. */
+export function chromeToolSeparatorElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "chrome-sep";
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+// generated:end chromeToolSeparator
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */
+export function chromeBellCountElement(doc, { tone = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-bell__count";
+  if (tone !== null) el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBellCount
+// generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the group of the settings tab chip beside the project tabs, framed while the settings tab is in front and returns root. */
+export function chromeSettingsChipElement(root, { active = false } = {}) {
+  root.className = "settings-chip";
+  root.toggleAttribute("data-active", active);
+  return root;
+}
+// generated:end chromeSettingsChip
+// generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the open button of the settings tab chip, the gear and its label, in fg while the tab is in front in the document doc, showing label, exposed as the element name. */
+export function chromeSettingsChipOpenElement(doc, { name, label, icon, active = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "settings-chip__open";
+  el.type = "button";
+  el.toggleAttribute("data-active", active);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "act"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "settings-chip__open__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end chromeSettingsChipOpen
+// generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the close button of the settings tab chip in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeSettingsChipCloseElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "settings-chip__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end chromeSettingsChipClose
+// generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the add button + at the end of a tab strip or of the column of the projects in the document doc, showing text, exposed as the element name. */
+export function chromeBarAddElement(doc, { name, text, place = "project" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab-add";
+  el.type = "button";
+  el.dataset.place = place;
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBarAdd

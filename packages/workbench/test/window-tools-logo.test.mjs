@@ -13,6 +13,7 @@ test("the SOKSAK logo is the first element of the window tool row and carries co
   const row = document.querySelector(".chrome-bar");
   const first = row.querySelector(":scope > [data-expose]:not(.chrome-bar__drag)");
   assert.equal(first?.dataset.expose, "core.chrome.projects", "the first element of the row is not the logo");
-  assert.ok(first.querySelector("svg.brand__logo"), "the logo carries no brand-logo icon");
+  assert.equal(first.tagName, "BUTTON", "the logo is no button");
+  assert.ok(first.querySelector("svg[viewBox]"), "the logo carries no brand-logo icon");
   assert.equal(document.querySelector('[data-expose="core.brand"]'), null, "the logo still carries the obsolete name core.brand");
 });

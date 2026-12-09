@@ -57,6 +57,21 @@ pub struct Shadow {
     pub alpha: f32,
 }
 
+/// The shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image of its own
+/// colors (F1987-6.9).
+pub const ICON_SHAPES: [&str; 3] = ["stroke", "fill", "image"];
+
+/// DeclaredIcon is a declared icon of workbench.json: its SVG elements, the box of their coordinates and its shape (F1987-6.9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeclaredIcon<'a> {
+    /// svg holds the SVG elements of the icon.
+    pub svg: &'a str,
+    /// view_box is the view box of the coordinates of the elements, four numbers.
+    pub view_box: &'a str,
+    /// shape is how the elements are drawn: one of ICON_SHAPES.
+    pub shape: &'a str,
+}
+
 /// Declarations are the names and the values that the workbench reads from its declaration copies.
 pub struct Declarations {
     statuses: HashSet<String>,
@@ -68,6 +83,8 @@ pub struct Declarations {
     chrome: Map<String, Value>,
     themes: Vec<Value>,
     icons: Map<String, Value>,
+    /// icon_strokes holds the named stroke widths of an icon (`iconStrokes`), of which a place that draws an icon names one.
+    icon_strokes: Map<String, Value>,
     /// card_tools holds the names of the card tools and the reasons of their refusals (`cardTools`).
     card_tools: Map<String, Value>,
     /// activities holds the names of the activities (`activities`), which an activity icon carries as its label and its tooltip.
@@ -88,12 +105,15 @@ pub struct Declarations {
     global: HashSet<String>,
     settings_pages: Vec<Value>,
     settings_menu: Vec<Value>,
-    /// category_labels holds the label of each plugin category by its name (`categoryLabels`).
-    category_labels: HashMap<String, String>,
+    /// category_labels holds the label of each plugin category by its name (`categoryLabels`), in the order of the declaration.
+    category_labels: Vec<(String, String)>,
     /// surface_document holds, by kind, the entries of `exposure.json` that a surface document registers, in the order of the file.
     surface_document: Map<String, Value>,
     /// entries holds, by kind, every entry of `exposure.json` in the order of the file.
     entries: Map<String, Value>,
+    /// scale holds the rules of the scale (`scale`), from which [Declarations::scale_steps] gives the steps
+    /// ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+    scale: Map<String, Value>,
 }
 
 /// declarations returns the declarations of the embedded copies.
@@ -272,9 +292,73 @@ impl Declarations {
                 )),
             })
             .collect::<Result<_, String>>()?;
-        let chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let mut chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let scale = object("workbench.json", &mut workbench, "scale")?;
+        Self::steps_of_scale(&scale, 13., 10.)?;
+        // A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
+        // ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+        let unit = scale
+            .get("unit")
+            .and_then(Value::as_f64)
+            .ok_or_else(|| "workbench.json: scale declares no unit".to_string())?;
+        for k in scale
+            .get("space")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_f64)
+        {
+            chrome.insert(format!("u-{k}"), Value::String(format!("{}px", k * unit)));
+        }
+        // A mix step and an alpha step do not follow the text size or the radius either: a mix is a percent and an alpha a share of one,
+        // so a reader of a chrome share reads a mix by its name and a reader of a chrome number an alpha by its name.
+        for (kind, suffix) in [("mix", "%"), ("alpha", "")] {
+            for (at, value) in scale
+                .get(kind)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_f64)
+                .enumerate()
+            {
+                chrome.insert(
+                    format!("{kind}-{}", at + 1),
+                    Value::String(format!("{value}{suffix}")),
+                );
+            }
+        }
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
+        // Each declared icon holds its elements, a box of four numbers and one of the shapes; another declaration is refused.
+        for (name, icon) in &icons {
+            let text = |key: &str| icon.get(key).and_then(Value::as_str);
+            let boxed = text("box").is_some_and(|view_box| {
+                let numbers: Vec<&str> = view_box.split_whitespace().collect();
+                numbers.len() == 4 && numbers.iter().all(|number| number.parse::<f32>().is_ok())
+            });
+            if text("svg").is_none()
+                || !boxed
+                || !text("shape").is_some_and(|shape| ICON_SHAPES.contains(&shape))
+            {
+                return Err(format!(
+                    "workbench.json: the icon {name} is no svg, box of four numbers and shape of {}",
+                    ICON_SHAPES.join(", ")
+                ));
+            }
+        }
+        let icon_strokes = object("workbench.json", &mut workbench, "iconStrokes")?;
+        // Each named stroke of an icon is a positive number; another declaration is refused.
+        for (name, stroke) in &icon_strokes {
+            if !stroke
+                .as_str()
+                .and_then(|stroke| stroke.parse::<f32>().ok())
+                .is_some_and(|stroke| stroke > 0.)
+            {
+                return Err(format!(
+                    "workbench.json: the icon stroke {name} is {stroke}, not a positive number"
+                ));
+            }
+        }
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
         let activities = object("workbench.json", &mut workbench, "activities")?;
         let mut settings = object("workbench.json", &mut workbench, "settings")?;
@@ -306,8 +390,10 @@ impl Declarations {
             many,
             shortcuts,
             chrome,
+            scale,
             themes,
             icons,
+            icon_strokes,
             card_tools,
             activities,
             fonts,
@@ -440,6 +526,12 @@ impl Declarations {
         self.many.contains(name)
     }
 
+    /// defaults returns the declared defaults of the core settings (`settings.defaults` and the shape of the default theme) in the
+    /// order of the declaration.
+    pub fn defaults(&self) -> &Map<String, Value> {
+        &self.defaults
+    }
+
     /// default returns the declared default of the setting key (`settings.defaults`).
     pub fn default(&self, key: &str) -> &Value {
         match self.defaults.get(key) {
@@ -544,7 +636,16 @@ impl Declarations {
     /// category_label returns the label of the plugin category name, or the name for a category without a label
     /// ([installed](../../../docs/spec/settings.md#installed)).
     pub fn category_label<'a>(&'a self, name: &'a str) -> &'a str {
-        self.category_labels.get(name).map_or(name, String::as_str)
+        self.category_labels
+            .iter()
+            .find(|(known, _)| known == name)
+            .map_or(name, |(_, label)| label.as_str())
+    }
+
+    /// category_names returns the names of the plugin categories of `categoryLabels` in the order of the declaration, the order of the
+    /// chips of Browse ([browse](../../../docs/spec/settings.md#browse)).
+    pub fn category_names(&self) -> impl Iterator<Item = String> + '_ {
+        self.category_labels.iter().map(|(name, _)| name.clone())
     }
 
     /// settings_menu returns the declared groups of the menu of the settings tab (`settingsMenu`).
@@ -588,6 +689,102 @@ impl Declarations {
             _ => panic!(
                 "workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"
             ),
+        }
+    }
+
+    /// scale_steps returns the steps of the scale of the declarations at the text size and the radius in points, by
+    /// [Declarations::steps_of_scale]. The declarations refused a scale that it refuses when they were read.
+    pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {
+        Self::steps_of_scale(&self.scale, size, radius)
+            .unwrap_or_else(|refusal| panic!("{refusal}"))
+    }
+
+    /// steps_of_scale returns the steps of scale at the text size and the radius in points, by the names of scaleOf of
+    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and
+    /// bp-<role> ([the scale](../../../docs/spec/host-parity.md#the-scale)). A width or a breakpoint that is no multiple of the role
+    /// step is refused, by the first in the order of the names, with the message of scaleOf.
+    pub fn steps_of_scale(
+        scale: &Map<String, Value>,
+        size: f32,
+        radius: f32,
+    ) -> Result<HashMap<String, f32>, String> {
+        let number = |value: &Value, what: &str| {
+            value
+                .as_f64()
+                .unwrap_or_else(|| panic!("workbench.json: scale {what} is {value}, not a number"))
+        };
+        let numbers = |key: &str| -> Vec<f64> {
+            match scale.get(key) {
+                Some(Value::Array(items)) => items.iter().map(|item| number(item, key)).collect(),
+                other => panic!("workbench.json: scale {key} is {other:?}, not a list"),
+            }
+        };
+        let named = |value: Option<&Value>, key: &str| -> Vec<(String, f64)> {
+            match value {
+                Some(Value::Object(items)) => items
+                    .iter()
+                    .map(|(name, item)| (name.clone(), number(item, key)))
+                    .collect(),
+                other => panic!("workbench.json: scale {key} is {other:?}, not an object"),
+            }
+        };
+        // round_to rounds value to a multiple of step, after an error of the floating point below 1e-9 is dropped.
+        let round_to = |value: f64, step: f64, round: fn(f64) -> f64| {
+            round((value / step * 1e9).round() / 1e9) * step
+        };
+        let unit = number(&scale["unit"], "unit");
+        let line = number(&scale["line"], "line");
+        let text = &scale["text"];
+        let (ratio, half) = (
+            number(&text["ratio"], "text ratio"),
+            number(&text["round"], "text round"),
+        );
+        let mut steps = HashMap::new();
+        for k in numbers("space") {
+            steps.insert(format!("u-{k}"), (k * unit) as f32);
+        }
+        for k in numbers("inset") {
+            steps.insert(
+                format!("r-{k}"),
+                (f64::from(radius) - k * unit).max(0.) as f32,
+            );
+        }
+        for (name, n) in named(text.get("steps"), "text steps") {
+            let text_size = round_to(f64::from(size) * ratio.powf(n), half, f64::round);
+            steps.insert(format!("size-{name}"), text_size as f32);
+            steps.insert(
+                format!("line-{name}"),
+                round_to(text_size * line, unit, f64::ceil) as f32,
+            );
+        }
+        for (at, value) in numbers("mix").into_iter().enumerate() {
+            steps.insert(format!("mix-{}", at + 1), value as f32);
+        }
+        for (at, value) in numbers("alpha").into_iter().enumerate() {
+            steps.insert(format!("alpha-{}", at + 1), value as f32);
+        }
+        for (name, value) in named(scale.get("weight"), "weight") {
+            steps.insert(format!("weight-{name}"), value as f32);
+        }
+        for (name, value) in named(scale.get("ratio"), "ratio") {
+            steps.insert(format!("ratio-{name}"), value as f32);
+        }
+        let role_step = number(&scale["roleStep"], "roleStep") * unit;
+        let mut refused = Vec::new();
+        for (kind, prefix) in [("width", "w"), ("breakpoint", "bp")] {
+            for (role, value) in named(scale.get(kind), kind) {
+                if value <= 0. || value % role_step != 0. {
+                    refused.push(format!(
+                        "workbench.json: scale {kind} {role} {value} is no multiple of {role_step}"
+                    ));
+                }
+                steps.insert(format!("{prefix}-{role}"), value as f32);
+            }
+        }
+        refused.sort();
+        match refused.into_iter().next() {
+            Some(refusal) => Err(refusal),
+            None => Ok(steps),
         }
     }
 
@@ -667,6 +864,32 @@ impl Declarations {
         }
     }
 
+    /// declared_icon returns the declared icon name: its SVG elements, the box of their coordinates and its shape, which belong to
+    /// the coordinates of the icon and not to a place that draws it (F1987-6.9).
+    pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {
+        let Some(icon) = self.icons.get(name) else {
+            panic!("workbench.json declares no icon {name}")
+        };
+        let field = |key: &str| match icon.get(key) {
+            Some(Value::String(text)) => text.as_str(),
+            _ => panic!("workbench.json: icon {name} has no text {key}"),
+        };
+        DeclaredIcon {
+            svg: field("svg"),
+            view_box: field("box"),
+            shape: field("shape"),
+        }
+    }
+
+    /// icon_stroke returns the declared stroke width name of `iconStrokes`, which a place that draws an icon names, since the width of
+    /// its lines depends on the size at which the place draws the icon (F1987-6.9). A name that is not declared is refused.
+    pub fn icon_stroke(&self, name: &str) -> &str {
+        match self.icon_strokes.get(name) {
+            Some(Value::String(stroke)) => stroke,
+            _ => panic!("workbench.json declares no icon stroke {name}"),
+        }
+    }
+
     /// theme_tokens returns the names of the theme tokens that core sends to every view, in the order of `themeTokens`.
     pub fn theme_tokens(&self) -> &[String] {
         &self.theme_tokens
@@ -686,11 +909,7 @@ impl Declarations {
 
     /// icon returns the SVG elements of the declared icon name.
     pub fn icon(&self, name: &str) -> &str {
-        match self.icons.get(name) {
-            Some(Value::String(elements)) => elements,
-            Some(other) => panic!("workbench.json: icon {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no icon {name}"),
-        }
+        self.declared_icon(name).svg
     }
 
     /// card_tool returns the text name of `cardTools`: the name of a card tool or the reason of a refusal
@@ -715,7 +934,7 @@ impl Declarations {
 
     /// card_minimum_width returns the minimum width of a content card in points, the width at which the head keeps the grab width of
     /// its active tab in the menu stage ([minimum size](../../../docs/spec/groups.md#minimum-size)): two borders of the widest card
-    /// border of the declared themes, two head paddings `card-head-pad`, the lead of the head (the accent dot `card-head-dot`, the head
+    /// border of the declared themes, two head paddings `card-head-pad`, the lead of the head (the accent dot of `u-3`, the head
     /// gap after it and ≡ of `card-button`), two head gaps `card-head-gap`, ⋯ of `card-button` and `tab-grab-w`, as `minimumCardWidth`
     /// of the page sums them.
     pub fn card_minimum_width(&self) -> Result<f64, String> {
@@ -734,13 +953,23 @@ impl Declarations {
             })?
             .ok_or("workbench.json declares no theme, so no card border width")?;
         let length = |name: &str| f64::from(self.number(name));
-        let lead = length("card-head-dot") + length("card-head-gap") + length("card-button");
+        let lead = length("u-3") + length("card-head-gap") + length("card-button");
         Ok(2. * f64::from(border)
             + 2. * length("card-head-pad")
             + lead
             + 2. * length("card-head-gap")
             + length("card-button")
             + length("tab-grab-w"))
+    }
+
+    /// has_icon_stroke returns whether name is a named stroke of `iconStrokes`.
+    pub fn has_icon_stroke(&self, name: &str) -> bool {
+        self.icon_strokes.contains_key(name)
+    }
+
+    /// has_token returns whether name is a chrome token of a text.
+    pub fn has_token(&self, name: &str) -> bool {
+        matches!(self.chrome.get(name), Some(Value::String(_)))
     }
 
     /// has_icon returns whether name is a declared icon.
@@ -751,6 +980,11 @@ impl Declarations {
     /// icon_names returns the names of the declared icons in the order of the declaration.
     pub fn icon_names(&self) -> impl Iterator<Item = &str> {
         self.icons.keys().map(String::as_str)
+    }
+
+    /// themes returns the theme catalog of `workbench.json` in its order, which `core.themes` reports.
+    pub fn themes(&self) -> &[Value] {
+        &self.themes
     }
 
     /// theme returns the declared theme name.

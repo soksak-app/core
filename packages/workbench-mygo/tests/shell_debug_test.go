@@ -292,6 +292,17 @@ func TestSettingsCloseTheDebugView(t *testing.T) {
 	}
 }
 
+// TestTheLengthOfAViewedTextCountsItsCharacters checks that the length of a shown text is its number of characters, Unicode scalar
+// values (docs/spec/debug.md#status): a character outside the basic plane, a space and a word of four letters are 6 characters.
+func TestTheLengthOfAViewedTextCountsItsCharacters(t *testing.T) {
+	f, stored := debugShell(t)
+	stored.debug.files["logs/wide.log"] = "\U0001F600 line"
+	f.do("core.debug.view", map[string]string{"path": "logs/wide.log"})
+	if status := f.status("core.debug"); !strings.Contains(status, `"kind":"text","length":6,"loaded":true`) {
+		t.Fatalf("the status is %s", status)
+	}
+}
+
 func TestViewShowsATextFileAndListReturns(t *testing.T) {
 	f, _ := debugShell(t)
 	f.do("core.debug.view", map[string]string{"path": "logs/app.log"})
@@ -657,7 +668,7 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 	}
 	view := f.box("core.debug.view", "logs/app.log")
 	save := f.box("core.debug.save", "logs/app.log")
-	if view.W != metric("dbg-act-w") || save.X-view.X != metric("dbg-act-w")+metric("space-2") {
+	if view.W != metric("dbg-act-w") || save.X-view.X != metric("dbg-act-w")+metric("u-4") {
 		t.Fatalf("the actions of a file are %+v and %+v", view, save)
 	}
 }
@@ -675,9 +686,10 @@ func TestAFilterOfTheTimelineHasTheBackgroundOfThePage(t *testing.T) {
 	}
 }
 
-// The browser rings a focused input and select of the timeline outside their box, in the focus color of the system.
+// The browser rings a focused input of the timeline outside its box, in the focus color of the system. A select of the filter is the
+// select of the component set, which draws the focus of a part.
 func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
-	for _, name := range []string{"core.debug.timeline.class", "core.debug.timeline.level"} {
+	for _, name := range []string{"core.debug.timeline.class"} {
 		t.Run(name, func(t *testing.T) {
 			f, _ := timelineShell(t, logPage("null", 2, 1))
 			node, ok := exposedNode(f.tester.ElementTree(), name, "")

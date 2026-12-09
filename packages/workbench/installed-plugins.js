@@ -7,6 +7,7 @@ import { createPluginOperations } from "./plugin-operations.js";
 import { emitEvent } from "./page-log.js";
 import { showError } from "./shown-errors.js";
 import { showTabError } from "./settings-errors.js";
+import { appUpdateError } from "./settings-error-places.js";
 
 const listeners = new Set();
 const notify = () => { for (const fn of listeners) fn(); };
@@ -23,7 +24,7 @@ export const appUpdate = createAppUpdate({
   host,
   plugins: () => pluginOperations.state(),
   changed: notify,
-  failed: (text) => showTabError("core update", text),
+  failed: (operation) => { const { key, text } = appUpdateError(operation); showTabError(key, text); },
 });
 
 /** Calls fn whenever the plugin operation state changes. */

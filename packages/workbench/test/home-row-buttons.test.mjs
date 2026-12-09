@@ -1,5 +1,5 @@
 // The pin and remove buttons of a project row are the design's small icon button (docs/design/settings-projects-plugins.html, .c-btn.sm.icon at 24px,
-// and .ln-ra): the box is act-w by button-sm-h, and the icon strokes with home-icon-stroke, as the design's 16-point icons do.
+// and .ln-ra): the box is act-w by button-sm-h, and the icon strokes with the named stroke home, as the design's 16-point icons do.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -24,9 +24,9 @@ test("the remove button of a row is act-w by button-sm-h, the design's .c-btn.sm
   assert.match(ruleOf(".home-row .home-row__remove"), /height:var\(--button-sm-h\)/);
 });
 
-test("the row button icons stroke with home-icon-stroke of the design (1.6), not the act stroke", () => {
-  assert.match(ruleOf(".home-row .home-row__pin svg"), /stroke-width:var\(--home-icon-stroke\)/);
-  assert.match(ruleOf(".home-row .home-row__remove svg"), /stroke-width:var\(--home-icon-stroke\)/);
+test("the row button icons stroke with the named stroke home of the design (1.6), not the act stroke", () => {
+  assert.match(ruleOf(".home-row .home-row__pin svg"), /stroke-width:var\(--icon-stroke-home\)/);
+  assert.match(ruleOf(".home-row .home-row__remove svg"), /stroke-width:var\(--icon-stroke-home\)/);
 });
 
 // The design draws the remove button with its close icon of the 16-point grid (docs/design/settings-projects-plugins.html, icon close

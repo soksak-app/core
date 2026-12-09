@@ -406,8 +406,10 @@ func (g *Grid) SetFixed(id string, fixed bool) bool {
 	return true
 }
 
-// SetSize sets a card's px width or height, or removes it with nil, on every card in that slot. It is false for an unknown axis, a
-// size that is not a finite non-negative number, or a card spanning more than one slot on that axis.
+// SetSize sets a card's px width or height, or removes it with nil. The size belongs to that card in the tree, so the other cards of
+// its row or column keep theirs, and a card that stands across the cells of several cuts of the other axis takes it as any card
+// (docs/spec/example-model.md#card-tools). It is false for an unknown card, an unknown axis or a size that is not a finite
+// non-negative number.
 func (g *Grid) SetSize(id string, axis Axis, px *float64) bool {
 	if noAxis(axis) {
 		return false
@@ -536,6 +538,10 @@ func (g *Grid) Rect(id string) (Rect, bool) {
 	y := g.BoundaryPos("y", l[2]) + inset.y0 - g.above[id]
 	return Rect{X: x, Y: y, W: math.Max(0, g.BoundaryPos("x", l[1])-inset.x1-x), H: math.Max(0, g.BoundaryPos("y", l[3])-inset.y1-y)}, true
 }
+
+// CardFrames is the number of frames of group cards that stand between the card id and each of its lines; a card that no box holds on a
+// side, and every card at the seam, has none there (docs/spec/groups.md#drawn-rectangles).
+func (g *Grid) CardFrames(id string) Frames { return g.cardFrames[id] }
 
 // HeadsAbove is the px of the heads of the boxes around the card or the box id that the grid draws inside the top of its rectangle.
 func (g *Grid) HeadsAbove(id string) float64 { return g.above[id] }

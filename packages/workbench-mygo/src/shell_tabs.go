@@ -141,7 +141,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 		After:        tabs.after,
 	})
 	tabs.sessions = NewTabSessions(TabSessionPorts{Store: HostTabStore{s.calls}, Interaction: ports.Surfaces.Interaction, Tabs: ports.Surfaces.AttachedTabs,
-		Failed: s.writeFailed, Stored: s.writeStored, Emit: ports.Emit, After: tabs.after})
+		Failed: s.writeFailed, Stored: s.writeStored, Emit: ports.Emit, After: tabs.after, Kind: s.surfaceKind})
 	tabs.background = NewBackgroundSessions(BackgroundPorts{
 		Ready:  func() bool { return tabs.shown },
 		Failed: func() bool { return tabs.failed },
@@ -445,6 +445,10 @@ func (s *Shell) holdHiddenTabs() {
 			reason = "no-composition"
 		case unit.Background != nil:
 			reason = "background"
+		case s.storedParamsProblem(tab) != "":
+			// A tab whose stored params do not match its plugin shows the placeholder params and has no view, hidden too
+			// (docs/spec/plugins.md#plugins-that-are-not-loaded).
+			reason = "params"
 		case stopped:
 			reason = "stopped"
 		case s.surfaces.detachHeld(tab.ID):

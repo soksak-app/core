@@ -27,6 +27,7 @@ import { posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { markdownLinks } from './markdown-links.mjs';
 import { tableCells } from './markdown-table.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DOCUMENTS = ['docs/operations/private-native-apis.md', 'docs/operations/private-native-apis.ko.md'];
@@ -405,7 +406,7 @@ function main() {
   return findings.length === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

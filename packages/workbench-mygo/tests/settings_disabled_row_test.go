@@ -80,3 +80,17 @@ func TestADisabledSelectDrawsAtTheDisabledInputOpacity(t *testing.T) {
 	f := disabledRowShell(t, "behavior")
 	assertDisabledAt(t, f, "core.settings-tab.choice", "language", 0.5, selectEdge, buttonRow)
 }
+
+// A disabled Segmented dims each of its segments at the disabled opacity of an input, .set-segmented__b:disabled
+// (set-input-disabled-opacity 0.5), while its box keeps its fill: the chosen segment of the global choice toastStyle, read just inside its
+// start where its label does not reach, draws its enabled fill at that share over the box, read in the padding of the box over it.
+func TestADisabledSegmentedDrawsItsSegmentsAtTheDisabledInputOpacity(t *testing.T) {
+	f := disabledRowShell(t, "behavior")
+	now, ok := f.settingValues()["toastStyle"].(string)
+	if !ok {
+		t.Fatalf("the setting toastStyle is %v, not a text", f.settingValues()["toastStyle"])
+	}
+	segmentStart := func(box ui.Rect) (float32, float32) { return box.X + 3, box.Y + box.H/2 }
+	boxPadding := func(box ui.Rect) (float32, float32) { return box.X + box.W/2, box.Y - 1 }
+	assertDisabledAt(t, f, "core.settings-tab.choice", "toastStyle:"+now, 0.5, segmentStart, boxPadding)
+}

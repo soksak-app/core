@@ -1,6 +1,7 @@
 package host
 
 import (
+	"encoding/json"
 	"testing"
 	"unsafe"
 )
@@ -127,6 +128,8 @@ func TestAPlacedDialogSurfaceBlursTheOtherDocumentsButNotItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.images.Set(imageKey, probe.image)
+	holdView(s, "tab-1", "null")
+	holdView(s, "dialog/main/probe/edit", `{"name":"edit","opener":"tab-1"}`)
 	runOnMainThread(func() {
 		s.placedDialog([]Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/main/probe/edit", Visible: true}})
 	})
@@ -151,6 +154,8 @@ func TestAPlacedDialogSurfaceBlursTheOtherDocumentsButNotItsOwn(t *testing.T) {
 // contract: keyboard.dialog-surface-key-wait
 func TestTheKeysWaitForTheDialogSurfaceUntilItTakesTheKeyboard(t *testing.T) {
 	s := &Surfaces{invoke: func(work func()) { work() }, documents: NewDocuments(), images: NewImages()}
+	holdView(s, "tab-1", "null")
+	holdView(s, "dialog/main/probe/edit", `{"name":"edit","opener":"tab-1"}`)
 	shown := []Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/main/probe/edit", Visible: true}}
 	s.placedDialog(shown)
 	if !s.dialogKeys {
@@ -174,5 +179,39 @@ func TestTheKeysWaitForTheDialogSurfaceUntilItTakesTheKeyboard(t *testing.T) {
 	s.placedDialog(nil)
 	if s.dialogKeys {
 		t.Fatal("a placement without the dialog surface leaves its key wait")
+	}
+}
+
+// holdView records the view of surface with the start value dialog, the JSON text of {name, opener} or null, as a sync of the surfaces
+// records it.
+func holdView(s *Surfaces, surface, dialog string) {
+	s.viewRecords().track(surface, nil, "probe", "ui/page.html", true).start = ViewStart{Dialog: json.RawMessage(dialog)}
+}
+
+// The host takes a placed surface as the dialog surface of the window by the start value dialog of its view, never by the form of its id
+// (docs/spec/exposure.md#surface-ids): a shown surface whose start value dialog is set blurs and starts the key wait whatever its id, and a
+// shown tab whose id starts with dialog/ and whose start value dialog is null does neither.
+// contract: modal.dialog-surface-is-keyed-by-its-start-value
+func TestTheHostKeysADialogSurfaceByItsStartValue(t *testing.T) {
+	s := &Surfaces{invoke: func(work func()) { work() }, documents: NewDocuments(), images: NewImages()}
+	holdView(s, "dialog/x/y/z", "null")
+	holdView(s, "tab-dialog", `{"name":"@modal","opener":"core"}`)
+	runOnMainThread(func() {
+		s.placedDialog([]Placement{{ID: "dialog/x/y/z", Visible: true}})
+	})
+	if s.dialog() || s.dialogKeys || s.dialogSurface != "" {
+		t.Fatalf("a tab of the form of a dialog id is a dialog: state %v, key wait %v, surface %q", s.dialog(), s.dialogKeys, s.dialogSurface)
+	}
+	runOnMainThread(func() {
+		s.placedDialog([]Placement{{ID: "dialog/x/y/z", Visible: true}, {ID: "tab-dialog", Visible: true}})
+	})
+	if !s.dialog() || !s.dialogKeys || s.dialogSurface != "tab-dialog" {
+		t.Fatalf("a surface with the start value dialog is no dialog: state %v, key wait %v, surface %q", s.dialog(), s.dialogKeys, s.dialogSurface)
+	}
+	runOnMainThread(func() {
+		s.placedDialog([]Placement{{ID: "dialog/x/y/z", Visible: true}})
+	})
+	if s.dialog() || s.dialogKeys {
+		t.Fatalf("a placement without the dialog surface leaves the state %v and the key wait %v", s.dialog(), s.dialogKeys)
 	}
 }

@@ -30,6 +30,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const GOALS_FILE = join(ROOT, "docs", "spec", "performance-goals.json");
@@ -392,7 +393,7 @@ function main(argv) {
   return failures === 0 ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {

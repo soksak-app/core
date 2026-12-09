@@ -285,10 +285,10 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	buttons := float32(len(s.headTools(id)) + len(sides.shown))
 	group := buttons*m.cardButton + (buttons-1)*m.cardActsGap + 2*m.cardActsPad + 2*s.palette.BorderWidth + s.pairWidth(s.headTools(id))
 	kept := keptTools(s.headTools(id))
-	// The lead of the head is the accent dot, the head gap after it and the leading button, as cardHeader draws them. The fold counts the
+	// The lead of the head is the accent dot of the step u-3 (cardHeadDot), the head gap after it and the leading button, as cardHeader draws them. The fold counts the
 	// toggles of the overlays of the shown tab with the lead, with the head gap after them, and folds them into ⋯ before the tab drops
 	// (docs/spec/plugins.md#tab-overlays).
-	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
+	lead := s.step("u-3") + m.cardHeadGap + m.cardButton
 	// The badge of the owner stands in every stage, so it takes its width and the head gap from the room of the tabs
 	// (docs/spec/groups.md#owned-groups).
 	if badge := s.badgeWidth(c, id); badge > 0 {
@@ -372,7 +372,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			return
 		}
 		s.drawKeptTools(c, id, kept)
-		s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)
+		s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
 	})
 }
 
@@ -421,7 +421,7 @@ func (s *Shell) keptWidth(kept []headTool) float32 {
 // drawKeptTools draws the kept tools of the header of id before its tool menu button, while the other tools stand in the menu.
 func (s *Shell) drawKeptTools(c *ui.Context, id string, kept []headTool) {
 	for _, tool := range kept {
-		s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon, false), tool.Enabled, tool.Pressed).Checked(tool.Pressed)
+		s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon), tool.Enabled, tool.Pressed).Checked(tool.Pressed)
 	}
 }
 
@@ -481,7 +481,7 @@ func (s *Shell) drawSpaceApps(c *ui.Context, id string) {
 	s.dressHeadButton(apps, "스페이스 앱", false)
 	color := s.headIconColor(apps)
 	apps.Label("스페이스 앱").Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs", false), color)
+		s.iconMark(c, s.headIcon("card-tabs"), color)
 	})
 }
 
@@ -492,7 +492,7 @@ func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
 	s.dressHeadButton(list, "탭 목록", false)
 	color := s.headIconColor(list)
 	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs", false), color)
+		s.iconMark(c, s.headIcon("card-tabs"), color)
 	})
 }
 
@@ -555,9 +555,10 @@ func (s *Shell) radiusMiddle() float32 {
 	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusMiddleRatio)))
 }
 
-// radiusSmall is the radius of a tab, of the group of tools and of a control inside it, --r-xs of packages/workbench/app.css.
+// radiusSmall is the radius of a tab, of the group of tools and of a control inside it, the radius step r-2 of the scale, as --r-2
+// of packages/workbench/app.css.
 func (s *Shell) radiusSmall() float32 {
-	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusSmallRatio)))
+	return s.step("r-2")
 }
 
 // tabName is the name that the head shows for a tab: the title its view reported, or the mark of its plugin and its stored name,
@@ -872,7 +873,7 @@ func (s *Shell) drawTools(c *ui.Context, id string) {
 // drawToolRow draws the head buttons tools of the card or group card id in their order, the two group split buttons inside one frame.
 func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	draw := func(tool headTool) {
-		button := s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon, false), tool.Enabled, tool.Pressed)
+		button := s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon), tool.Enabled, tool.Pressed)
 		if tool.Do == "fullscreen" || tool.Do == "leader" {
 			button.Checked(tool.Pressed)
 		}
@@ -929,7 +930,7 @@ func (s *Shell) HeadToolIcon(id, status string) (string, error) {
 // headIconElements returns the SVG elements of the declared icon name. The half of a split icon is a filled part of its strokes.
 func (s *Shell) headIconElements(name string) string {
 	half := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.metrics.cardActHalfOpacity)
-	return strings.ReplaceAll(s.options.Declared.Icons[name], `class="half"`, half)
+	return strings.ReplaceAll(s.options.Declared.Icons[name].SVG, `class="half"`, half)
 }
 
 // drawSurfaceStatus draws the state of the surface of the active tab at the start of the status row of the card, as setSurfaceStatus of
@@ -995,7 +996,7 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 				text = fold
 			}
 			if text != "" {
-				s.statusNote(c, text, s.palette.Muted)
+				s.cardStatusText(c, text, s.palette.Muted)
 			}
 		}
 		// The operation error of the active tab is shown through the error display, which records it when it appears
@@ -1269,6 +1270,7 @@ func checkLayoutOpen(raw json.RawMessage, value layoutOpenParam) error {
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
 	s.registerCardBadge()
+	s.registerGroupChoices()
 	s.registerModals()
 	s.registerLayers()
 	s.registerURLOpen()
