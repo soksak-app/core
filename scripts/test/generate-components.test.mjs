@@ -1228,3 +1228,18 @@ test("a long mix let keeps a quoted argument with a comma whole", async () => {
   assert.equal(lines.length, 5, JSON.stringify(lines));
   assert.equal(lines[2], '            "a, b",');
 });
+
+// The Rust identifiers of a flag are snake_case, as clippy requires (non_snake_case): the flag iconOnly is icon_only in the struct, the
+// arguments and the conditions of gpuikit (F1987-7.110).
+test("a flag of a gpuikit part has a snake_case identifier", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = [...chip.params, { name: "iconOnly", kind: "flag" }];
+  chip.modifiers = [{ modifier: "iconOnly", look: { square: true }, textAs: "label" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const rs = Object.entries(files).filter(([path]) => path.endsWith(".rs")).map(([, body]) => body).join("\n");
+  const block = rs.slice(rs.indexOf("generated:begin chromeSettingsChipOpen"), rs.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.doesNotMatch(block, /\biconOnly\b/);
+  assert.match(block, /\bicon_only\b/);
+});
