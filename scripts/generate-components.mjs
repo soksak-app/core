@@ -87,7 +87,10 @@ const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
-const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "border", "radius"]);
+// A track may also be a chrome metric, a fixed length, and {fill: <metric>}, the one track of a grid that repeats a track of that least
+// width as often as the room holds it and shares the rest (repeat(auto-fill, minmax(m, 1fr))); rows are the row tracks of a grid of one
+// column (F1987-14.05).
+const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "rows", "border", "radius"]);
 
 // The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
 const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
@@ -115,7 +118,8 @@ const anchorSides = (anchor) => {
 export const LAYERS = Object.freeze({ base: 0, raised: 1, grip: 2, rail: 3, divider: 4, drop: 40, popup: 41, focus: 80, toast: 190, notice: 191, modal: 200 });
 
 /** Whether track is a track of a grid of the scale steps steps. */
-const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
+const isTrack = (steps, track, chrome = {}) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"))
+  || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track));
 
 /** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
 export const paddingSides = (padding) => {
@@ -816,10 +820,26 @@ export function readSpec(spec, declaration) {
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
-        for (const track of value.columns) {
-          if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
+        const fill = value.columns.find((track) => track !== null && typeof track === "object");
+        if (fill !== undefined) {
+          if (value.columns.length > 1) refuse(name, "the look columns fill is the one track of its grid");
+          onlyKeys(name, "the look columns fill", fill, ["fill"]);
+          if (typeof fill.fill !== "string" || !Object.hasOwn(chrome, fill.fill)) refuse(name, `the look columns fill ${fill.fill} is no chrome metric`);
+        } else {
+          for (const track of value.columns) {
+            if (!isTrack(steps, track, chrome)) refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or a chrome metric`);
+          }
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
+      }
+      if (value.rows !== undefined) {
+        if (value.columns?.length !== 1 || typeof value.columns[0] !== "string") refuse(name, "the look rows needs columns of one track");
+        if (!Array.isArray(value.rows) || value.rows.length === 0) refuse(name, "the look rows holds no track");
+        for (const track of value.rows) {
+          if (!(track === "fr" || track === "auto" || (typeof track === "string" && !steps.has(track) && Object.hasOwn(chrome, track)))) {
+            refuse(name, `the look rows track ${track} is not fr, auto or a chrome metric`);
+          }
+        }
       }
       if (value.border !== undefined) {
         onlyKeys(name, "the look border", value.border, ["sides", "color", "style"]);
@@ -2611,8 +2631,10 @@ function pageRules(component) {
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
-    const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
+    const track = (value) => (typeof value === "object" ? `repeat(auto-fill,minmax(var(--${value.fill}),1fr))`
+      : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
+    if (look.rows !== undefined) out.push(`grid-template-rows:${look.rows.map(track).join(" ")}`);
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
@@ -3327,8 +3349,10 @@ function goRow(component) {
   // A column of scroll is a ui.Scroll, which lays its items in a column that scrolls.
   const kindOf = look.columns !== undefined ? "Grid" : look.scroll === true ? "Scroll" : look.direction === "column" ? "Column" : "Row";
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
-  const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
+  const track = (value) => (typeof value === "object" ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
+    : value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
+  if (look.rows !== undefined) chain += `.RowTracks(${look.rows.map(track).join(", ")})`;
   // A column of scroll keeps its position in its scroll parameter across frames.
   for (const param of paramsOf(component, "scroll")) chain += `.TrackScroll(${param.name})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
@@ -5004,14 +5028,16 @@ function rustRow(component) {
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
-  if (look.direction === "column") calls.push(".flex_col()");
+  // A grid of row tracks is a column of a cell for each row track, and a grid of a fill track wraps its cells (F1987-14.05).
+  const fill = look.columns?.length === 1 && typeof look.columns[0] === "object" ? look.columns[0].fill : undefined;
+  if (look.direction === "column" || look.rows !== undefined) calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   // The box of a row: a row of grow takes the room of its container from no least size. A column of a scroll parameter draws its box
   // around the div that scrolls, so the bar of gpui_base stands over its items.
   const box = [...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   if (scrolls.length === 0) calls.push(...box);
-  if (look.wrap === true) calls.push(".flex_wrap()");
+  if (look.wrap === true || fill !== undefined) calls.push(".flex_wrap()");
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
   if (look.scroll === true && scrolls.length === 0) {
     calls.unshift(...(bare && component.parts.label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
@@ -5059,11 +5085,22 @@ function rustRow(component) {
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
   } else if (look.columns === undefined) calls.push(".children(self.children);");
-  else {
+  else if (fill !== undefined) {
+    // Each cell grows from the least width of the track, and a line holds as many as its width holds; the last line stretches its cells,
+    // where the page keeps them at the width of a track.
+    calls.push(".children(self.children.into_iter().map(|child| {", "    div()", "        .flex_grow(1.)", `        .flex_basis(${rowLength(fill)})`,
+      `        .min_w(${rowLength(fill)})`, "        .child(child)", "}));");
+  } else if (look.rows !== undefined) {
+    // gpuikit lays a grid of one column as a column of one cell for each row track: fr grows and shrinks to no height, a metric is fixed
+    // and auto fits its content; an item after the last track takes the last track.
+    const cell = (value) => (value === "fr" ? "div().flex_1().min_h_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().h(${rowLength(value)})`);
+    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
+      ...look.rows.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
+      `        _ => ${cell(look.rows.at(-1))},`, "    }", "    .child(child)", "}));");
+  } else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
-    const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()"
-      : `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`);
+    const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()" : `div().flex_none().w(${rowLength(value)})`);
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
       ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
       `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
@@ -5158,32 +5195,40 @@ function rustPlace(look, length) {
 }
 
 /**
- * The lines of the render of a row whose value, the expression after its last statement, stands in a div of the calls outer, as the
- * formatter writes them: the value as the argument of child on its own lines. No outer call leaves the lines as they are.
+ * The lines of the render of a row whose value, the expression after its last statement, is bound to name by a let, as the formatter
+ * writes it: the first line of the value after the let, its further lines as they are, and the statement end on its last line.
  */
-function rustOuter(outer, lines) {
-  if (outer.length === 0) return lines;
+function rustBind(name, lines) {
   const last = lines.findLastIndex((line) => line.endsWith(";"));
   const value = lines.slice(last + 1);
-  const one = `        div()${outer.join("")}.child(${value.map((line) => line.trim()).join("")})`;
-  if (value.length === 1 && one.length <= 100 && outer.join("").length <= 60) return [...lines.slice(0, last + 1), one];
-  return [...lines.slice(0, last + 1), "        div()", ...outer.map((call) => `            ${call}`), "            .child(",
-    ...value.map((line, at) => `        ${line}${at === value.length - 1 ? "," : ""}`), "            )"];
+  // The formatter joins a chain of at most 60 columns on the line of the let while the line fits in 100.
+  const joined = value.map((line) => line.trim()).join("");
+  if (value.slice(1).every((line) => /^ {12}\./.test(line)) && joined.length <= 60 && `        let ${name} = ${joined};`.length <= 100) {
+    return [...lines.slice(0, last + 1), `        let ${name} = ${joined};`];
+  }
+  return [...lines.slice(0, last + 1), `        let ${name} = ${value[0].trim()}`, ...value.slice(1)].map((line, at, all) => (at === all.length - 1 ? `${line};` : line));
 }
 
 /**
- * The lines of the render of a row of a layer above base, whose value stands in a deferred element of the priority of its level, as the
- * formatter writes them (LAYERS).
+ * The lines of the render of a row whose value stands in a div of the calls outer: the value is bound to placed, which the div holds as
+ * its child, so the formatter keeps each chain as it is. No outer call leaves the lines as they are.
+ */
+function rustOuter(outer, lines) {
+  if (outer.length === 0) return lines;
+  const calls = [...outer, ".child(placed)"];
+  // The formatter keeps a chain of 60 columns on one line, and else puts each call on a line of its own.
+  const chain = calls.join("").length <= 60 ? [`        div()${calls.join("")}`] : ["        div()", ...calls.map((call) => `            ${call}`)];
+  return [...rustBind("placed", lines), ...chain];
+}
+
+/**
+ * The lines of the render of a row of a layer above base, whose value is bound to layered and stands in a deferred element of the
+ * priority of its level (LAYERS).
  */
 function rustLayer(look, lines) {
   const level = look.layer === undefined ? 0 : LAYERS[look.layer];
   if (level === 0) return lines;
-  const last = lines.findLastIndex((line) => line.endsWith(";"));
-  const value = lines.slice(last + 1);
-  const one = `        gpui_kit::deferred(${value.map((line) => line.trim()).join("")}).with_priority(${level})`;
-  if (value.length === 1 && one.length <= 100) return [...lines.slice(0, last + 1), one];
-  return [...lines.slice(0, last + 1), "        gpui_kit::deferred(", ...value.map((line, at) => `    ${line}${at === value.length - 1 ? "," : ""}`), "        )",
-    `        .with_priority(${level})`];
+  return [...rustBind("layered", lines), `        gpui_kit::deferred(layered).with_priority(${level})`];
 }
 
 /**
