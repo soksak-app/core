@@ -70,6 +70,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericTextArea(c, n.Expose, &n.Draft, specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"))
 	}
+	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericAvatar(c, specText(n, "text"))
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}

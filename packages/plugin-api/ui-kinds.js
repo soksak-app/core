@@ -30,5 +30,8 @@ export const Select = kind("Select");
 /** A text field of several lines of a spec surface, at least its rows high, which commits its draft. */
 export const TextArea = kind("TextArea");
 
+/** A round badge of a spec surface with its initials centered. */
+export const Avatar = kind("Avatar");
+
 /** Draws item once per element of items, an array value, with the element as the row item:. */
 export const Each = ({ items, item }) => node("Each", { props: { items }, item });

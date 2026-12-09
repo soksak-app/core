@@ -4,16 +4,28 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
+    App, Axis, BoxShadow, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    MouseDownEvent, ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
+    Window,
+    base::{
+        Align, Placement, Positioner, Radio, RadioGroup, Select as SelectBase,
+        actions::{SelectDown, SelectUp},
+    },
+    deferred, div, point,
+    prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, StackFont},
+    components::{FontStack, FrameLook, Icon, StackFont},
     components_binder::Bound,
+    components_controls::{Choice, SelectOption},
     declarations::declarations,
 };
+
+/// Change is the handler of a control that changes a value: it runs with the new value.
+type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
@@ -1041,3 +1053,50 @@ impl RenderOnce for GenericTextArea {
 }
 
 // generated:end genericTextArea
+
+// generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericAvatar is a round badge of a spec surface with its initials centered, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct GenericAvatar {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl GenericAvatar {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl GenericAvatar {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.fg)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .min_w(declarations().length("set-badge-h"))
+            .h(declarations().length("set-badge-h"))
+            .line_height(declarations().length("set-badge-h"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("set-r-pill"))
+            .bg(self.look.palette.bg4)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for GenericAvatar {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericAvatar

@@ -670,6 +670,46 @@
           "class": "spec-textarea"
         }
       }
+    },
+    {
+      "name": "genericAvatar",
+      "kind": "Avatar",
+      "family": "generic",
+      "summary": "a round badge of a spec surface with its initials centered",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "fg",
+        "fill": "bg4",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "height": "set-badge-h",
+        "minWidth": "set-badge-h",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-avatar"
+        }
+      }
     }
   ]
 }

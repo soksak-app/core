@@ -1,5 +1,6 @@
 // The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): each factory draws one kind from its
 // component spec in docs/spec/components/generic.json.
+import { fitLines } from "./components-form.js";
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end in the document doc, showing text, exposed when name is a string. */
@@ -239,3 +240,13 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
   return el;
 }
 // generated:end genericTextArea
+
+// generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a round badge of a spec surface with its initials centered in the document doc, showing text. */
+export function genericAvatarElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-avatar";
+  el.textContent = text;
+  return el;
+}
+// generated:end genericAvatar
