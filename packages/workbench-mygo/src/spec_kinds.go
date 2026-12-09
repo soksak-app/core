@@ -358,6 +358,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeProgressBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeProgressBar(c, specFraction(n, "fraction"))
 	}
+	kinds["noticeClearAllButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeClearAllButton(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"))
+	}
+	kinds["noticeClearButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeClearButton(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
+	}
+	kinds["noticeCardAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardAction(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
+	}
+	kinds["noticeCardText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardText(c, n.Expose, specText(n, "text"))
+	}
 	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.roomStateDot(c, specText(n, "state"))
 	}
@@ -666,6 +678,10 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeEmptyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeQuietLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["noticeClearAllButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeClearButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCardAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

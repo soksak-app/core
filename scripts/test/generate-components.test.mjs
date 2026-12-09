@@ -577,9 +577,10 @@ const NOTICE_PIECES = [
   ["noticeFootText", "span", "notice-center__foot-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeEmptyText", "span", "notice-center__empty-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeQuietLabel", "span", "notice-center__quiet-label", { "font-size": "var(--text-caption)", color: "var(--fg2)" }],
+  ["noticeCardText", "span", "notice-line__text", { "font-size": "var(--text-small)", color: "var(--muted)" }],
 ];
 
-test("the spec declares the nine text pieces of the notice center in the family notice", () => {
+test("the spec declares the ten text pieces of the notice center in the family notice", () => {
   // The unread dot of an entry is a dot of the family, no text piece (F1987-6.8).
   const notice = repositorySpec().filter((component) => component.family === "notice" && component.parts.kind === "text");
   assert.deepEqual(notice.map((component) => component.name), NOTICE_PIECES.map(([name]) => name));
@@ -723,6 +724,20 @@ impl RenderOnce for ${type} {
     const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name);
     assert.equal(rustTokens(block), rustTokens(named(type, render, calls)), `${type} draws another chain`);
   }
+});
+
+test("the clear-all button of the foot is the generated part of the notice spec", async () => {
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const el = factories.noticeClearAllButtonElement(fakeDocument(), { name: "core.notices.clear-all", text: "모두 지우기" });
+  assert.equal(String(el), '<button class="notice-center__clear-all" type="button" data-expose="core.notices.clear-all">모두 지우기</button>');
+  assert.equal(read("packages/workbench/app.css").includes(".notice-center__foot button"), false);
+});
+
+test("the group clear button is the generated part of the notice spec", async () => {
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const el = factories.noticeClearButtonElement(fakeDocument(), { name: "core.notices.clear", text: "지우기" });
+  assert.equal(String(el), '<button class="notice-center__clear" type="button" data-expose="core.notices.clear">지우기</button>');
+  assert.equal(read("packages/workbench/app.css").includes(".notice-center__label button"), false);
 });
 
 test("the notice pieces have no hand-written helper beside their generated blocks", () => {
