@@ -539,23 +539,26 @@ export function readSpec(spec, declaration) {
       if (radius !== undefined && !(steps.has(radius) && radius.startsWith("r-"))) refuse(name, `the look radius ${radius} is no step r- of the scale`);
       if (align !== undefined && align !== "end") refuse(name, `the look align ${align} is not end`);
     } else if (kind === "range") {
-      // A range draws a track of a height step u-, a radius step r- and a least width step w-, in a color, filled in a color up to the
-      // value, and a thumb of a diameter step u- with a ring of a step u- inside its edge; the cursor over it is the pointer.
+      // A range draws a track of a height u-, a radius r- and a least width w-, in a color, filled in a color up to the value, and a thumb
+      // of a diameter u- with a ring u- inside its edge; the cursor over it is the pointer. Each length is a step of its kind or a declared
+      // chrome metric, as every other part takes it, so the Slider of the settings keeps its set-range metrics (F1987-6.13).
       const value = component.look;
       onlyKeys(name, "the look", value, RANGE_LOOK_KEYS);
-      const space = (where, step) => {
-        if (!(steps.has(step) && /^u-\d+$/.test(step))) refuse(name, `${where} ${step} is no step u- of the scale`);
+      const length = (where, step, kind) => {
+        const ofKind = typeof step === "string" && steps.has(step) && (kind === "u" ? /^u-\d+$/.test(step) : step.startsWith(`${kind}-`));
+        const metric = typeof step === "string" && !steps.has(step) && Object.hasOwn(chrome, step);
+        if (!ofKind && !metric) refuse(name, `${where} ${step} is no step ${kind}- of the scale and no chrome metric`);
       };
-      space("the look height", value.height);
-      if (!(steps.has(value.radius) && String(value.radius).startsWith("r-"))) refuse(name, `the look radius ${value.radius} is no step r- of the scale`);
-      structure("the look", { minWidth: value.minWidth });
+      length("the look height", value.height, "u");
+      length("the look radius", value.radius, "r");
+      if (value.minWidth !== undefined) length("the look minWidth", value.minWidth, "w");
       if (value.cursor !== undefined && value.cursor !== "pointer") refuse(name, `the look cursor ${value.cursor} is not pointer`);
       color("the look track", value.track);
       color("the look fill", value.fill);
       if (value.thumb === null || typeof value.thumb !== "object") refuse(name, "the look has no thumb");
       onlyKeys(name, "the look thumb", value.thumb, RANGE_THUMB_KEYS);
-      space("the look thumb diameter", value.thumb.diameter);
-      space("the look thumb ring", value.thumb.ring);
+      length("the look thumb diameter", value.thumb.diameter, "u");
+      length("the look thumb ring", value.thumb.ring, "u");
       for (const key of ["color", "ringColor"]) color(`the look thumb ${key}`, value.thumb[key]);
       if (value.thumb.edge !== undefined) color("the look thumb edge", value.thumb.edge);
       // A range has no modifier; its one state is disabled, which draws an opacity and a cursor.

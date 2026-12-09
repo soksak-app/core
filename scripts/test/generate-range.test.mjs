@@ -35,6 +35,11 @@ const range = (extra = {}) => ({
   ...extra,
 });
 
+// The look of the Slider of the settings in its chrome metrics, on which the three hosts agree: the track set-range-h, set-range-r and
+// set-range-min-w, the thumb set-range-thumb with the ring set-range-thumb-ring.
+const METRIC_LOOK = { ...range().look, height: "set-range-h", radius: "set-range-r", minWidth: "set-range-min-w",
+  thumb: { ...range().look.thumb, diameter: "set-range-thumb", ring: "set-range-thumb-ring" } };
+
 test("the reader takes a range of number parameters with a label, the role slider and the look of a range", () => {
   assert.equal(read(range()).parts.kind, "range");
   const look = range().look;
@@ -47,17 +52,21 @@ test("the reader takes a range of number parameters with a label, the role slide
   refused(range({ params: [...range().params, { name: "extra", kind: "number" }] }), /the number parameter extra is read by no range/);
   refused(range({ params: [...range().params.slice(0, 4), { name: "step", kind: "number", default: "1" }, ...range().params.slice(5)] }),
     /the number parameter step defaults to 1, which is no number/);
-  refused(range({ look: { ...look, height: "r-2" } }), /the look height r-2 is no step u- of the scale/);
-  refused(range({ look: { ...look, radius: "u-2" } }), /the look radius u-2 is no step r- of the scale/);
-  refused(range({ look: { ...look, minWidth: "set-range-min-w" } }), /the look minWidth set-range-min-w is no width step w- of the scale/);
+  refused(range({ look: { ...look, height: "r-2" } }), /the look height r-2 is no step u- of the scale and no chrome metric/);
+  refused(range({ look: { ...look, radius: "u-2" } }), /the look radius u-2 is no step r- of the scale and no chrome metric/);
+  refused(range({ look: { ...look, minWidth: "w-nope" } }), /the look minWidth w-nope is no step w- of the scale and no chrome metric/);
+  refused(range({ look: { ...look, minWidth: "set-range-nope" } }), /the look minWidth set-range-nope is no step w- of the scale and no chrome metric/);
   refused(range({ look: { ...look, cursor: "grab" } }), /the look cursor grab is not pointer/);
   refused(range({ look: { ...look, track: "nope" } }), /the look track color nope is no color parameter and no theme token/);
-  refused(range({ look: { ...look, thumb: { ...look.thumb, diameter: "set-range-thumb" } } }), /the look thumb diameter set-range-thumb is no step u- of the scale/);
+  refused(range({ look: { ...look, thumb: { ...look.thumb, diameter: "size-2" } } }), /the look thumb diameter size-2 is no step u- of the scale and no chrome metric/);
+  refused(range({ look: { ...look, thumb: { ...look.thumb, ring: "nope" } } }), /the look thumb ring nope is no step u- of the scale and no chrome metric/);
   refused(range({ look: { ...look, thumb: { ...look.thumb, shadow: "rail" } } }), /the look thumb has the unknown field shadow/);
   refused(range({ look: { ...look, color: "fg" } }), /the look has the unknown field color/);
   refused(range({ states: [{ state: "hover", look: { opacity: "alpha-2" } }] }), /a range has no state hover/);
   refused(range({ states: [{ state: "disabled", look: { color: "muted" } }] }), /the state disabled of a range draws only opacity and cursor/);
   refused(range({ modifiers: [{ modifier: "disabled", look: { color: "muted" } }], states: [] }), /a range has no modifier/);
+  // Each length may name a declared chrome metric, as the Slider of the settings keeps its set-range metrics (F1987-6.13).
+  assert.equal(read(range({ look: METRIC_LOOK })).look.thumb.diameter, "set-range-thumb");
   // A range without a step and without a thumb edge is a range too.
   const { step: _step, ...parts } = range().parts;
   const { edge: _edge, ...thumb } = look.thumb;
