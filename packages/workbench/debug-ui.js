@@ -1,14 +1,18 @@
 // The debug view (docs/spec/debug.md).
 //
 // A [data-native-modal] dialog: the host draws a copy of this element, so listeners on its
-// controls do not run there. Every control has data-key and points to its command with data-command, and answer()
-// runs the command of the control that answered.
+// controls do not run there. A button, the box of a select and its options have data-key, and answer() presses the element of
+// that key in this card, whose listeners run: a button runs its command (data-command), the box opens its list and an option
+// chooses. A text field has data-set, and answer() runs its command with the value that the copy answered.
 import { standIn } from "./compositor.js";
 import { debug, native, overlay } from "./host.js";
-import { commandOf, delegate, mark, run } from "./commands.js";
+import { CHROME } from "./chrome-metrics.js";
+import { bind, commandOf, delegate, mark, run } from "./commands.js";
+import { formSelect } from "./components-form.js";
+import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugOption, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSelect, debugSpacer } from "./components-debug.js";
+import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSpacer } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -38,6 +42,8 @@ let timelineRows = null;
 let stateBox = null;
 let stateTree = null;
 let stateDiffs = null;
+/** The selects of the card by key, each with the choices and now that it shows (choice). */
+let selects = new Map();
 
 /** The path of the state file that opening wrote, or null. */
 let recorded = null;
@@ -195,17 +201,8 @@ function draw() {
 
 /** Draws the filters and the rows of the timeline. Attributes carry the values because the host draws a copy of the element. */
 function drawTimeline() {
-  for (const field of timelineView.querySelectorAll("[data-set]")) {
-    const value = timeline.filter[field.dataset.set];
-    if (field.tagName === "SELECT") {
-      for (const option of field.options) {
-        if (option.value === value) option.setAttribute("selected", "");
-        else option.removeAttribute("selected");
-      }
-    } else {
-      field.setAttribute("value", value);
-    }
-  }
+  for (const [member, expose, label, values] of FILTER_SELECTS) filterSelect(member, expose, label, values, timeline.filter[member]);
+  for (const field of timelineView.querySelectorAll("input[data-set]")) field.setAttribute("value", timeline.filter[field.dataset.set]);
   const follow = timelineView.querySelector('[data-key="timeline-follow"]');
   mark(follow, "core.debug.timeline.follow", { on: !timeline.following });
   follow.textContent = timeline.following ? "따라가기 멈춤" : "따라가기 다시 시작";
@@ -234,14 +231,12 @@ function drawTimeline() {
 /** Draws the tree of the shown state file, the choice of the file to compare with, and the differences. */
 function drawState() {
   stateBox.querySelector(".dbg-card__path").textContent = stateShown.path;
-  const choice = stateBox.querySelector("select");
-  choice.textContent = "";
-  for (const [value, label] of [["", "비교 안 함"], ...stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => [path, path])]) {
-    const option = debugOption(value, label);
-    // default: a state view that compares with no other file has no selected comparison file.
-    if (value === (stateShown.with ?? "")) option.setAttribute("selected", "");
-    choice.appendChild(option);
-  }
+  const files = stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => ({ value: path, text: path }));
+  // default: a state view that compares with no other file chooses 비교 안 함, the empty value.
+  const compare = choice("state-with", "core.debug.state.with", "비교할 상태 파일", [{ value: "", text: "비교 안 함" }, ...files], stateShown.with ?? "",
+    "core.debug.state.compare", "with");
+  const place = stateBox.querySelector(".dbg-card__choice");
+  if (compare.parentElement !== place) place.replaceChildren(compare);
   stateDiffs.textContent = "";
   for (const { path, a, b } of stateShown.differences) {
     const el = debugLine("core.debug.state.difference");
@@ -273,11 +268,54 @@ function filterField(name, expose, label) {
   return filterControl(el, name, expose, label);
 }
 
-/** A selection box for a filter member of the timeline. */
-function filterSelect(name, expose, label, values) {
-  const el = debugSelect();
-  for (const value of values) el.appendChild(debugOption(value, value));
-  return filterControl(el, name, expose, label);
+/** The selects of the timeline filter: the member that each sets, its element name, its label and its values. */
+const FILTER_SELECTS = [
+  ["channel", "core.debug.timeline.channel", "channel", CHANNELS],
+  ["level", "core.debug.timeline.level", "가장 낮은 level", LEVELS],
+  ["layer", "core.debug.timeline.layer", "layer", ["all", ...LAYERS]],
+];
+
+/** The select of a filter member of the timeline, which shows now; its box carries the member as data-set, as a field of the filter does. */
+function filterSelect(name, expose, label, values, now) {
+  const wrap = choice(`filter:${name}`, expose, label, values.map((value) => ({ value, text: value })), now, "core.debug.timeline.filter", name);
+  wrap.querySelector(".set-select").dataset.set = name;
+  return wrap;
+}
+
+/**
+ * The select of the view of key (controlsSelect of docs/spec/components/controls.json): the box of the element name expose, labelled label,
+ * that shows the choice of now among choices [{value, text}], and its list of the options core.debug.option. A choice of a new value runs
+ * command with the value as the parameter valueName. key names the box, and key/index each option, for the card copy that the host draws:
+ * answer presses the element of the key in this card.
+ */
+function debugChoice(key, expose, label, choices, now, command, valueName) {
+  const { wrap, box, shown } = formSelect(document, { label, options: choices, now, report: (text) => showError(document, "debug", text),
+    chevron: designIcon("settings-down"), check: designIcon("settings-check"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]),
+    choose: (value, el) => el.dispatchEvent(new (el.ownerDocument.defaultView.CustomEvent)("debug-choose", { detail: value })),
+    option: (item, value) => {
+      item.dataset.key = `${key}/${choices.findIndex((each) => each.value === value)}`;
+      item.dataset.expose = "core.debug.option";
+    } });
+  box.dataset.key = key;
+  box.dataset.expose = expose;
+  bind(box, command, (e) => ({ [valueName]: e.detail }), { event: "debug-choose" });
+  box.dataset.value = valueName;
+  shown.dataset.expose = "core.settings-tab.select-value";
+  return wrap;
+}
+
+/**
+ * The select of key with its choices and now (debugChoice). It is drawn again only when its choices or now changed, in the place of the one
+ * drawn before, so a list that the person opened stays open across the draws of the view.
+ */
+function choice(key, expose, label, choices, now, command, valueName) {
+  const drawn = JSON.stringify([choices, now]);
+  const before = selects.get(key);
+  if (before?.drawn === drawn) return before.wrap;
+  const wrap = debugChoice(key, expose, label, choices, now, command, valueName);
+  selects.set(key, { wrap, drawn });
+  before?.wrap.replaceWith(wrap);
+  return wrap;
 }
 
 /** Records a failed step or operation and shows it. */
@@ -310,7 +348,6 @@ function makeCard() {
     debugButton("save-all", "core.debug.save-all", "모두 저장", "core.debug.save-all", {}),
     debugButton("timeline", "core.debug.timeline", "타임라인", "core.debug.timeline", {}));
   el.querySelector(".dbg-card__view .dbg-card__bar").prepend(debugButton("list", "core.debug.list", "목록", "core.debug.list", {}));
-  mark(el.querySelector(".dbg-card__state select"), "core.debug.state.compare", {}, "with");
   el.querySelector(".dbg-card__state .dbg-card__bar").prepend(debugButton("state-list", "core.debug.state.list", "목록", "core.debug.list", {}));
   el.querySelector(".dbg-card__save").prepend(debugButton("timeline-save", "core.debug.timeline.save", "선택한 행 저장", "core.debug.timeline.save", {}));
   el.querySelector('[data-expose="core.debug.timeline.warning"]').textContent = SELECTION_WARNING;
@@ -321,9 +358,8 @@ function makeCard() {
   const text = debugFilterInput();
   text.placeholder = "찾을 글자";
   el.querySelector(".dbg-card__filters").append(
-    filterSelect("channel", "core.debug.timeline.channel", "channel", CHANNELS),
-    filterSelect("level", "core.debug.timeline.level", "가장 낮은 level", LEVELS),
-    filterSelect("layer", "core.debug.timeline.layer", "layer", ["all", ...LAYERS]),
+    // default: a select drawn before the timeline shows the first value; drawTimeline shows the value of the filter.
+    ...FILTER_SELECTS.map(([member, expose, label, values]) => filterSelect(member, expose, label, values, undefined)),
     filterControl(text, "text", "core.debug.timeline.text", "찾을 글자"),
     filterField("class", "core.debug.timeline.class", "class"),
     filterField("event", "core.debug.timeline.event", "event 이름"),
@@ -354,10 +390,17 @@ function answer(key, val) {
     drawn();
     return;
   }
+  // The copy runs no listener of its own, so a press in it is the press of the same element of this card: a button runs its command
+  // (delegate), the box of a select opens or closes its list and an option chooses its value. The copy then shows what the press changed.
   const pressed = card.querySelector(`[data-key="${CSS.escape(key)}"]`);
-  const field = pressed ? null : card.querySelector(`[data-set="${CSS.escape(key)}"]`);
-  const found = pressed ? commandOf(pressed) : field ? commandOf(field, val) : null;
-  if (!found) throw new Error(`debug control ${key} is not in the card`);
+  if (pressed) {
+    pressed.click();
+    if (card) overlay.update(card);
+    return;
+  }
+  const field = card.querySelector(`input[data-set="${CSS.escape(key)}"]`);
+  if (!field) throw new Error(`debug control ${key} is not in the card`);
+  const found = commandOf(field, val);
   return run(found.name, found.params);
 }
 
@@ -372,6 +415,7 @@ export async function openDebug() {
   if (!debug) throw new Error("the debug view needs the application host");
   if (card) return;
   scrim = debugScrim();
+  selects = new Map();
   card = makeCard();
   scrim.appendChild(card);
   document.body.appendChild(scrim);

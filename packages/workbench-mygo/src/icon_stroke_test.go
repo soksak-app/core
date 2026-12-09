@@ -50,7 +50,6 @@ func TestEachPlaceDrawsItsIconAtTheWidthOfItsNamedStroke(t *testing.T) {
 		{"a notice", "notice-info", "icon", false, float64(m.noticeGlyph), 1.3 * 12 / 24},
 		{"a row of the project home", "pin", "home", false, float64(m.actIcon), 1.6 * 16 / 16},
 		{"the settings menu", "settings-look", "design", false, declared.ChromeNumber("set-menu-icon", "px"), 1.6 * 16 / 16},
-		{"the arrows of a select", "control-select-arrows", "select", false, declared.PlainNumber("select-arrows-w", "px"), 1.1 * 7.5 / 7.5},
 		{"the hide button of a sidebar head", "card-close", "icon", false, float64(m.cardIcon), 1.3 * 14 / 16},
 	} {
 		elements := declared.Icons[place.icon].SVG

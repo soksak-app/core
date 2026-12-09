@@ -877,16 +877,6 @@
     "placeholder": "#a9a9a9",
     "r": "5px",
     "ring-w": "3px",
-    "select-arrows-end": "8px",
-    "select-arrows-h": "10px",
-    "select-arrows-w": "7.5px",
-    "select-bg": "#2f2f2f",
-    "select-fg": "#dfdfdf",
-    "select-h": "23px",
-    "select-halo": "1px",
-    "select-pad": "7.5px",
-    "select-r": "5px",
-    "select-room": "34px",
     "text-w": "20ch"
   },
   "themeTokens": [

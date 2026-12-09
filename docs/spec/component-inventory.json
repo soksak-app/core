@@ -6750,30 +6750,6 @@
       "gpuikit": []
     },
     {
-      "name": "controlsPlainSelect",
-      "family": "controls",
-      "summary": "Plain select drawn as the WebKit select of the page color scheme (debug view compare and filter selects)",
-      "spec": null,
-      "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSelect"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        }
-      ],
-      "gpuikit": []
-    },
-    {
       "name": "settingsTab",
       "family": "settings",
       "summary": "the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text",
@@ -11450,33 +11426,50 @@
     {
       "name": "debugCompare",
       "family": "debug",
-      "summary": "choice of the state file to compare the shown state with (core.debug.state.with), 'no comparison' first",
+      "summary": "choice of the state file to compare the shown state with (core.debug.state.with), 'no comparison' (the empty value) first: the select of the component set",
+      "spec": "controlsSelect",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formSelect"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSelect"
+        }
+      ]
+    },
+    {
+      "name": "debugChoiceRow",
+      "family": "debug",
+      "summary": "row of the choice of the compared state file, as wide as the view, u-6 above the differences (the page rule .dbg-card__filters,.dbg-card__choice that the filter row shares)",
       "spec": null,
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__filters"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSelect"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugOption"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugCompare"
+          "symbol": "drawDebugChoiceRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_compare"
+          "symbol": "debug_choice_row"
         }
       ]
     },
@@ -11607,29 +11600,25 @@
     {
       "name": "debugFilterSelect",
       "family": "debug",
-      "summary": "select of a timeline filter member (channel, level, layer)",
-      "spec": null,
+      "summary": "select of a timeline filter member (channel, level, layer): the select of the component set",
+      "spec": "controlsSelect",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSelect"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugOption"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formSelect"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_select"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSelect"
         }
       ]
     },

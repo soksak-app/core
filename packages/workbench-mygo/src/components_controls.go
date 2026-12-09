@@ -1,6 +1,8 @@
 package workbench
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 )
 
@@ -46,18 +48,13 @@ func (p PlainControls) ring(painter *ui.Painter, box ui.Rect, radius float32, co
 	painter.Stroke(ui.Rect{X: box.X - p.RingW, Y: box.Y - p.RingW, W: box.W + 2*p.RingW, H: box.H + 2*p.RingW}, color, radius+p.RingW, p.RingW)
 }
 
-// PlainControls is the look of an input and a select of the page without a rule of their own: the controls of the color scheme of
-// the page, as WebKit draws them. The declaration holds what a window of the page measures.
+// PlainControls is the look of an input of the page without a rule of its own: the control of the color scheme of the page, as WebKit
+// draws it. The declaration holds what a window of the page measures.
 type PlainControls struct {
-	Background, Edge, Fg, Placeholder, SelectFill, SelectFg, Muted ui.Color
-	Font                                                           string
-	Size, Figures                                                  float32
-	EdgeW, PadX, PadY, Radius, Height                              float32
-	SelectH, SelectPad, SelectRoom, SelectRadius, Halo             float32
-	ArrowsW, ArrowsH, ArrowsEnd                                    float32
-	PanelGap, PanelRadius, PanelEdgeW                              float32
-	PanelFill, PanelEdge                                           ui.Color
-	Arrows                                                         *ui.SVG
+	Background, Edge, Fg, Placeholder ui.Color
+	Font                              string
+	Size, Figures                     float32
+	EdgeW, PadX, PadY, Radius, Height float32
 	// RingW is the width of the ring of the browser around a focused control. Its color is that of the system (ringColor), and
 	// Focus takes its place on a desktop without one.
 	RingW float32
@@ -76,18 +73,12 @@ func (s *Shell) plainControls() PlainControls {
 	color := func(name string) ui.Color { return ui.Hex(declared.PlainControl(name)) }
 	figures := declared.PlainNumber("text-w", "ch")
 	size := float32(s.settings.Value("size").(float64))
-	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"),
-		Placeholder: color("placeholder"), SelectFill: color("select-bg"), SelectFg: color("select-fg"), Muted: s.palette.Muted,
+	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"), Placeholder: color("placeholder"),
 		Font: s.fontFamily(), Size: size, Figures: float32(figures),
 		EdgeW: metric("edge-w"), PadX: metric("pad-x"), PadY: metric("pad-y"), Radius: metric("r"),
-		// Height is the input height of the declaration: an input and a select are 28 points high (docs/spec/settings.md#controls).
-		Height:  chrome("field-h"),
-		SelectH: metric("select-h"), SelectPad: metric("select-pad"), SelectRoom: metric("select-room"),
-		SelectRadius: metric("select-r"), Halo: metric("select-halo"), ArrowsW: metric("select-arrows-w"), ArrowsH: metric("select-arrows-h"), ArrowsEnd: metric("select-arrows-end"),
-		PanelGap: chrome("u-2"), PanelRadius: s.radiusSmall(), PanelEdgeW: s.palette.BorderWidth,
-		RingW: metric("ring-w"), Focus: s.palette.Focus,
-		PanelFill: s.palette.Card, PanelEdge: s.palette.Edge,
-		Arrows: s.declaredIcon("control-select-arrows", "select")}
+		// Height is the input height of the declaration: an input is 28 points high (docs/spec/settings.md#controls).
+		Height: chrome("field-h"),
+		RingW:  metric("ring-w"), Focus: s.palette.Focus}
 }
 
 // ringColor is the focus color of the system in the appearance of the page, which follows the accent color.

@@ -59,19 +59,6 @@ export function debugLine(expose) {
   return el;
 }
 
-/** An option of a select of the view. */
-export function debugOption(value, label) {
-  const el = document.createElement("option");
-  el.value = value;
-  el.textContent = label;
-  return el;
-}
-
-/** A select of the view. */
-export function debugSelect() {
-  return document.createElement("select");
-}
-
 /** A text field of the view. */
 export function debugFilterInput() {
   const el = document.createElement("input");
@@ -114,7 +101,7 @@ export function debugCard(name) {
       '</div>' +
       '<div class="dbg-card__state" hidden>' +
         '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
-        '<div class="dbg-card__choice"><select data-key="state-with" data-expose="core.debug.state.with" aria-label="비교할 상태 파일"></select></div>' +
+        '<div class="dbg-card__choice"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.state.differences"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
       '</div>' +

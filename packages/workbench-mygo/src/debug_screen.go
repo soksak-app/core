@@ -204,11 +204,16 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", nil)
 		s.drawDebugPath(c, st, state.Path)
 	})
-	with := state.With
-	if with == "" {
-		with = debugWithout
+	// The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends the comparison.
+	options := []RadioChoice{{Value: "", Text: "비교 안 함"}}
+	for _, file := range state.Compare {
+		options = append(options, RadioChoice{Value: file, Text: file})
 	}
-	s.drawDebugCompare(c, st, &with, state.Compare)
+	with := state.With
+	s.drawDebugChoiceRow(c, st, func() {
+		s.controlsSelect(c, "core.debug.state.with", "core.debug.option", "core.settings-tab.select-value", "비교할 상태 파일", "", options, &with, false,
+			"core.debug.state.compare", func(value string) map[string]any { return map[string]any{"with": value} }).FillWidth()
+	})
 	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.differences", ""), "차이", func() {
 		for i, difference := range state.Differences {
 			s.binder.Name(c, "core.debug.state.difference", strconv.Itoa(i))
@@ -261,10 +266,23 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 func (s *Shell) drawTimelineFilters(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
 	filter := timeline.Filter
 	s.drawDebugFilterRow(c, st, func() {
-		s.drawDebugFilterSelect(c, st, "channel", "channel", "channel", filter.Channel, []string{"other", "debug", "all"})
-		s.drawDebugFilterSelect(c, st, "level", "level", "가장 낮은 level", filter.Level, []string{"error", "warn", "info", "debug", "trace"})
-		s.drawDebugFilterSelect(c, st, "layer", "layer", "layer", filter.Layer,
-			[]string{"all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"})
+		// Each select of the filter is the select of the component set, as wide as the row, and sets its member of the filter.
+		for _, choice := range []struct {
+			member, label, now string
+			values             []string
+		}{
+			{"channel", "channel", filter.Channel, []string{"other", "debug", "all"}},
+			{"level", "가장 낮은 level", filter.Level, []string{"error", "warn", "info", "debug", "trace"}},
+			{"layer", "layer", filter.Layer, []string{"all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"}},
+		} {
+			options := make([]RadioChoice, 0, len(choice.values))
+			for _, value := range choice.values {
+				options = append(options, RadioChoice{Value: value, Text: value})
+			}
+			member, now := choice.member, choice.now
+			s.controlsSelect(c, "core.debug.timeline."+member, "core.debug.option", "core.settings-tab.select-value", choice.label, "", options, &now, false,
+				"core.debug.timeline.filter", func(value string) map[string]any { return map[string]any{member: value} }).FillWidth()
+		}
 		for _, field := range []struct{ member, name, label, value string }{
 			{"text", "text", "찾을 글자", filter.Text},
 			{"class", "class", "class", filter.Class},

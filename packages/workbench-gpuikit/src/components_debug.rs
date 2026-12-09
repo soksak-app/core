@@ -18,9 +18,7 @@ use crate::{
     binder::{Binder, Press, Text},
     components::{FrameLook, Look, Palette},
     components_binder::Bound,
-    components_controls::{
-        ControlsSelect, FieldState, SelectOption, Text as Field, WorkbenchButton, choosing,
-    },
+    components_controls::{FieldState, Text as Field, WorkbenchButton},
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -642,74 +640,14 @@ pub fn debug_group(
     .role("group")
 }
 
-/// debug_compare draws the choice of the state file that the shown state file is compared with, the select core.debug.state.with
-/// with No comparison, whose value is empty, and the other state files, in a group at the start of its row, u-6 above the differences.
-/// A choice runs choose with the chosen path.
-pub fn debug_compare(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    files: Vec<String>,
-    with: Option<&str>,
-    choose: Text,
-) -> impl IntoElement {
-    let options = std::iter::once(SelectOption {
-        value: SharedString::default(),
-        text: "비교 안 함".into(),
-        hint: None,
-    })
-    .chain(files.into_iter().map(|file| SelectOption {
-        value: file.clone().into(),
-        text: file.into(),
-        hint: None,
-    }))
-    .collect();
-    div().flex().flex_row().w_full().mb(style.space3).child(
-        ControlsSelect::new(
-            binder,
-            "core.debug.state.with",
-            "core.debug.state.with",
-            "core.settings-tab.select-value",
-            options,
-            style.look.unframed(),
-        )
-        // default: no compared file selects the empty value No comparison.
-        .now(with.unwrap_or_default().to_string())
-        .label("비교할 상태 파일")
-        .on_choose(choosing(choose)),
-    )
-}
-
-/// debug_filter_select draws a selection box of the filter of the timeline, the select of the element name with the values values,
-/// the value now chosen and the name label for assistive technology. A choice runs choose with the chosen value.
-pub fn debug_filter_select(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    name: &'static str,
-    label: &'static str,
-    values: &[&str],
-    now: &str,
-    choose: Text,
-) -> impl IntoElement {
-    let options = values
-        .iter()
-        .map(|value| SelectOption {
-            value: value.to_string().into(),
-            text: value.to_string().into(),
-            hint: None,
-        })
-        .collect();
-    ControlsSelect::new(
-        binder,
-        name,
-        name,
-        "core.settings-tab.select-value",
-        options,
-        style.look.unframed(),
-    )
-    .item(name)
-    .now(now.to_string())
-    .label(label)
-    .on_choose(choosing(choose))
+/// debug_choice_row draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
+pub fn debug_choice_row(style: &DebugStyle, choice: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .w_full()
+        .mb(style.space3)
+        .child(choice)
 }
 
 /// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the
