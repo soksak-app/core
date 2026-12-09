@@ -12418,7 +12418,7 @@ export function componentFindings(root = ROOT) {
 /** The files of the drawers of the spec kinds (docs/spec/spec-renderer.md), which the generator writes whole. */
 export const SPEC_KIND_FILES = Object.freeze({
   mygo: "packages/workbench-mygo/src/spec_kinds.go",
-  gpuikit: "packages/workbench-gpuikit/src/spec_kinds.rs",
+  gpuikit: "packages/workbench-gpuikit/src/components_spec_kinds.rs",
   page: "packages/workbench/spec-kinds.js",
   kit: "packages/plugin-api/ui-kinds.js",
 });
@@ -13005,7 +13005,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */
-const SPEC_DRAWER_HOMES = Object.freeze(["spec_surface.go", "spec_kinds.go", "spec_surface.rs", "spec_kinds.rs"]);
+const SPEC_DRAWER_HOMES = Object.freeze(["spec_surface.go", "spec_kinds.go", "spec_surface.rs", "components_spec_kinds.rs"]);
 
 /**
  * One finding per source of mygo or gpuikit under root, other than a test, the renderer and the generated kinds, that writes a

@@ -1,5 +1,5 @@
 // The kinds of the spec surface renderer (docs/spec/spec-renderer.md): the generator writes one drawer per generated component of mygo and
-// gpuikit into spec_kinds.go and spec_kinds.rs, read from the signature that its own writer emits, so a plugin spec draws each component
+// gpuikit into spec_kinds.go and components_spec_kinds.rs, read from the signature that its own writer emits, so a plugin spec draws each component
 // that core draws and no host draws a kind by hand. This test spawns nothing: it reads the spec and calls the writers of Go and Rust.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
