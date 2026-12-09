@@ -167,7 +167,7 @@ var (
 		if err != nil {
 			return 0, fmt.Errorf("double trampoline: VirtualAlloc: %w", err)
 		}
-		copy(unsafe.Slice((*uint32)(unsafe.Pointer(address)), len(code)), code)
+		copy(unsafe.Slice((*uint32)(*(*unsafe.Pointer)(unsafe.Pointer(&address))), len(code)), code)
 		var previous uint32
 		if err := sys.VirtualProtect(address, size, sys.PAGE_EXECUTE_READ, &previous); err != nil {
 			return 0, fmt.Errorf("double trampoline: VirtualProtect: %w", err)
