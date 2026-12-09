@@ -254,6 +254,7 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
             .child(section(
                 binder,
                 &pane,
+                "probe",
                 &title,
                 &description,
                 rows,
@@ -317,6 +318,7 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
             .child(section(
                 binder,
                 &pane,
+                "plain",
                 "",
                 "",
                 rows.map(|row| (false, row)),
@@ -366,6 +368,7 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
             .child(section(
                 binder,
                 &pane,
+                "untitled",
                 "",
                 "",
                 rows,
@@ -605,6 +608,7 @@ fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
             .child(section(
                 binder,
                 &pane,
+                "theme",
                 "테마",
                 "보이는 값.",
                 [(false, div().h(px(20.)))],
@@ -3082,6 +3086,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
     let rows = section(
         binder,
         &pane,
+        "rows",
         "",
         "",
         [(false, row()), (true, row())],
@@ -3336,6 +3341,7 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
             .child(section(
                 binder,
                 &pane,
+                "untitled",
                 "",
                 "",
                 [(false, div().h(px(20.)))],
@@ -3473,6 +3479,7 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
                 .child(section(
                     binder,
                     &pane,
+                    "look",
                     "모양",
                     "",
                     [(false, row)],
@@ -3633,4 +3640,64 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
         dot.origin.x + dot.size.width,
         place.origin.x + place.size.width - px(metric("u-4"))
     );
+}
+
+/// Two sections without a title are two boxes: the box of each is keyed by the key of its section, so GPUI keeps one accessible group
+/// for each and not one for both under the empty name (docs/spec/settings.md#controls, F1987-7.39).
+#[gpui_kit::test]
+fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let pane = pane();
+            let row = || {
+                settings_row(
+                    &pane,
+                    "모서리",
+                    "",
+                    div().w(px(40.)).h(px(20.)),
+                    None::<AnyElement>,
+                )
+            };
+            div()
+                .w(px(600.))
+                .child(section(
+                    binder,
+                    &pane,
+                    "first",
+                    "",
+                    "",
+                    [(false, row())],
+                    Vec::<AnyElement>::new(),
+                    false,
+                ))
+                .child(section(
+                    binder,
+                    &pane,
+                    "second",
+                    "",
+                    "",
+                    [(false, row())],
+                    Vec::<AnyElement>::new(),
+                    true,
+                ))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let groups = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| {
+                snapshot.role() == Some(gpui_kit::Role::Group)
+                    && snapshot.label().unwrap_or("").is_empty()
+            })
+            .count()
+    });
+    assert_eq!(groups, 2);
 }
