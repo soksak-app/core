@@ -26,6 +26,7 @@
 #import "document_view.h"
 #import "document_message.h"
 #import "event_ring.h"
+#import "json_write.h"
 #import "observe_objc.h"
 #import "private/webkit.h"
 #import "surface_layout.h"
@@ -34,11 +35,26 @@
 
 static NSString *const kScrollMessage = @"soksakDocumentScroll";
 
-// The callback borrows the encoded message until delivery returns.
+// The JSON text of {"error": text}.
+static NSString *errorJSON(NSString *text) {
+    NSData *data = sp_json_data(@{ @"error": text }, 0, NULL);
+    return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+}
+
+// Encodes the body of a view channel message in its envelope, or the refusal of a body that JSON cannot carry, such as a number
+// that is not finite, as {"error": reason}; view names the view in the reason when it is not nil
+// (docs/spec/native-surfaces.md#view-surfaces, view channel item 8). The callback borrows the encoded message until delivery returns.
+static NSString *viewMessageJSON(id body, NSString *view) {
+    NSString *reason = nil;
+    // default: WebKit gives no nil body; one would be the JSON null.
+    NSData *data = sp_json_data(@{ @"message": body ?: NSNull.null }, 0, &reason);
+    if (data) return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+    NSString *prefix = view ? [view stringByAppendingString:@": "] : @"";
+    return errorJSON([NSString stringWithFormat:@"%@the view channel message is not JSON: %@", prefix, reason]);
+}
+
 NSString *sp_document_view_message_json(id body) {
-    NSData *data = [NSJSONSerialization dataWithJSONObject:@{ @"message": body } options:0 error:nil];
-    NSString *json = data ? [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease] : nil;
-    return json ?: @"{\"error\":\"the view channel message is not JSON\"}";
+    return viewMessageJSON(body, nil);
 }
 
 // The script message handler of the view channel of a view configuration (docs/spec/native-surfaces.md#view-surfaces). The
@@ -984,8 +1000,7 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
     if (value[@"text"]) {
         json = [NSString stringWithFormat:@"{\"message\":%@}", value[@"text"]];
     } else {
-        NSData *data = [NSJSONSerialization dataWithJSONObject:@{ @"error": value[@"error"] } options:0 error:nil];
-        json = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+        json = errorJSON(value[@"error"]);
     }
     self.message(self.messageContext, json.UTF8String);
 }
@@ -1012,7 +1027,9 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
     if (!message.frameInfo.isMainFrame) {
         json = @"{\"error\":\"the view channel message comes from a frame that is not the main frame\"}";
     } else {
-        json = sp_document_view_message_json(message.body);
+        // default: a view without a plugin or an address is named by what it has.
+        json = viewMessageJSON(message.body, [NSString stringWithFormat:@"view %@ %@", self.plugin ?: @"(no plugin)",
+            self.URL.absoluteString ?: @"(no address)"]);
     }
     if (!self.viewMessage) {
         sp_log_error("document view", "view channel message without a receiver");
@@ -1082,8 +1099,12 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
         @"link": self.link ?: @"",
         @"navigations": @(self.navigations),
     };
-    NSData *data = [NSJSONSerialization dataWithJSONObject:state options:0 error:nil];
-    if (!data) return;
+    NSString *reason = nil;
+    NSData *data = sp_json_data(state, 0, &reason);
+    if (!data) {
+        sp_log_error("document state", [NSString stringWithFormat:@"%@: the state is not JSON: %@", self.URL.absoluteString, reason].UTF8String);
+        return;
+    }
     NSString *text = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
     self.changed(self.context, text.UTF8String);
 }
@@ -1173,9 +1194,11 @@ static NSString *senderOrigin(id<WKURLSchemeTask> task, WKWebView *view) {
 // Sends {"stream": name, "message": message} to the receiver of the streams.
 - (void)sendStream:(NSString *)name message:(NSDictionary *)message {
     if (self.closed || !self.stream) return;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:@{ @"stream": name, @"message": message } options:0 error:nil];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(@{ @"stream": name, @"message": message }, 0, &reason);
     if (!data) {
-        sp_log_error("document stream", [NSString stringWithFormat:@"%@: the message is not JSON", name].UTF8String);
+        sp_log_error("document stream", [NSString stringWithFormat:@"%@ of %@: the message is not JSON: %@", name,
+            self.URL.absoluteString, reason].UTF8String);
         return;
     }
     NSString *text = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
@@ -1769,18 +1792,21 @@ static NSString *const kBoxesScript =
 
 // Replies with the JSON text of object. An object that JSON cannot encode is replied as an error, so a reply always holds JSON.
 static void boxesReplyJSON(id object, sp_document_boxes_reply reply, void *context) {
-    if (![object isKindOfClass:NSDictionary.class] || ![NSJSONSerialization isValidJSONObject:object]) {
+    NSData *data = [object isKindOfClass:NSDictionary.class] ? sp_json_data(object, 0, NULL) : nil;
+    if (!data) {
         reply(context, "{\"error\":\"box query returned a value that is not JSON\"}");
         return;
     }
-    NSData *data = [NSJSONSerialization dataWithJSONObject:object options:0 error:nil];
     NSString *json = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
     reply(context, json.UTF8String);
 }
 
 // Replies with the JSON object of result, which the reply callback reads during its call only.
 static void replyCapture(sp_document_capture_reply reply, void *context, NSDictionary *result) {
-    NSData *data = [NSJSONSerialization dataWithJSONObject:result options:0 error:nil];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(result, 0, &reason);
+    // The result holds values of the page, such as its scroll position, so one that JSON cannot carry is replied as the error.
+    if (!data) data = sp_json_data(@{ @"error": [@"the capture result is not JSON: " stringByAppendingString:reason] }, 0, NULL);
     NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     reply(context, text.UTF8String);
     [text release];

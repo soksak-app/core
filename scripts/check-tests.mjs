@@ -231,6 +231,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go", "apps/mygo/src/main_test.go", "apps/mygo/src/locales_test.go"], { sharedTests: true }),
 
   lane("Darwin secret store", "objective-c", ["packages/native/src/platform/darwin/secret.m"], ["packages/host/go/src/platform/darwin/secret_test.go"], { testLanguage: "go", testExtensions: new Set([".go"]) }),
+  lane("Darwin JSON writer", "objective-c", ["packages/native/src/platform/darwin/json_write.m"], ["packages/native/tests/platform/darwin/json_write_test.m", "packages/native/tests/platform/darwin/view_channel_test.m"], { sharedTests: true }),
   lane("Darwin clipboard", "objective-c", ["packages/native/src/platform/darwin/clipboard.m"], ["packages/native/tests/platform/darwin/clipboard_test.m"], { sharedTests: true }),
   lane("Darwin link open", "objective-c", ["packages/native/src/platform/darwin/link.m"], ["packages/native/tests/platform/darwin/link_test.m"], { sharedTests: true }),
   lane("Darwin diagnostic reports folder", "objective-c", ["packages/native/src/platform/darwin/diagnostic_reports.m"], ["packages/native/tests/platform/darwin/diagnostic_reports_test.m"], { sharedTests: true }),

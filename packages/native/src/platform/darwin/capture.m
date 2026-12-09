@@ -16,6 +16,7 @@
 #import "capture.h"
 #import "window_reveal.h"
 #import "application_log.h"
+#import "json_write.h"
 #import "event_ring.h"
 #import "observe_objc.h"
 #import "stall_watch.h"
@@ -633,8 +634,8 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
         @"written": @(written), @"settled": @(outcomes), @"skippedWindowReads": @(skipped),
         @"reason": reason ?: null,
     };
-    NSError *encodingError = nil;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&encodingError];
+    NSString *encodingError = nil;
+    NSData *data = sp_json_data(fields, 0, &encodingError);
     if (data == nil || !sp_event(SP_CLASS_LIFECYCLE, level, "native.capture.lifecycle",
         [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease].UTF8String)) {
         NSString *message = data == nil ? [NSString stringWithFormat:@"capture lifecycle event encoding failed: %@", encodingError]

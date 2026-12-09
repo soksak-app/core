@@ -4,6 +4,7 @@
 #import "input_inject.h"
 #import "input_virtual.h"
 #import "application_log.h"
+#import "json_write.h"
 #import "event_ring.h"
 #import "input_press_context.h"
 #import "observe_objc.h"
@@ -170,10 +171,10 @@ static void configureWebViewTransparency(WKWebView *view) {
         }
         [strings addObject:path.absoluteString];
     }
-    NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"urls": strings, @"x": @(point.x), @"y": @(point.y)}
-        options:0 error:NULL];
+    NSString *reason = nil;
+    NSData *json = sp_json_data(@{@"urls": strings, @"x": @(point.x), @"y": @(point.y)}, 0, &reason);
     if (!json) {
-        sp_log_error("file drop", "the drop was refused: the dropped URLs could not be serialized");
+        sp_log_error("file drop", [@"the drop was refused: the drop could not be serialized: " stringByAppendingString:reason].UTF8String);
         return NO;
     }
     NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];

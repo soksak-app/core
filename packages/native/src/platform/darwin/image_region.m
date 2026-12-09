@@ -14,6 +14,7 @@
 #include <math.h>
 #include <stdlib.h>
 #import "application_log.h"
+#import "json_write.h"
 #import "input_virtual.h"
 #import "input_inject.h"
 #import "declared_color_space.h"
@@ -793,11 +794,11 @@ static void spEnsurePressOriginMonitor(void) {
         @"errors": self.inputErrors ?: @[],
         @"cids": @[self.activeCid],
     };
-    NSError *error = nil;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:transaction options:0 error:&error];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(transaction, 0, &reason);
     if (!data) {
         sp_log_error("input transaction", [NSString stringWithFormat:
-            @"the native input transaction could not be serialized: %@", error.localizedDescription ?: @"serialization failed"].UTF8String);
+            @"the native input transaction could not be serialized: %@", reason].UTF8String);
         return;
     }
     NSString *json = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
@@ -815,11 +816,12 @@ static void spEnsurePressOriginMonitor(void) {
     }
     NSMutableDictionary *payload = [parsed mutableCopy];
     if (cid && !payload[@"cids"]) [payload setObject:@[cid] forKey:@"cids"];
-    NSData *payloadData = [NSJSONSerialization dataWithJSONObject:payload options:0 error:&error];
+    NSString *reason = nil;
+    NSData *payloadData = sp_json_data(payload, 0, &reason);
     [payload release];
     if (!payloadData) {
         sp_log_error("input transaction", [NSString stringWithFormat:
-            @"native input report cannot be serialized: %@", error.localizedDescription ?: @"serialization failed"].UTF8String);
+            @"native input report cannot be serialized: %@", reason].UTF8String);
         return;
     }
     NSString *report = [[[NSString alloc] initWithData:payloadData encoding:NSUTF8StringEncoding] autorelease];

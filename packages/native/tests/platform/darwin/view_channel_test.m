@@ -191,6 +191,17 @@ int main(void) { @autoreleasepool {
         check([viewMessages[0][@"message"][@"event"] isEqual:@"view.ready"]
             && [viewMessages[0][@"message"][@"document"] isEqual:@"doc-1"],
             [NSString stringWithFormat:@"the view receives the ready message: %@", viewMessages[0]]);
+        // A message with a number that JSON cannot carry reaches the receiver as the refusal that names the view and the path, and the
+        // view keeps its channel (docs/spec/native-surfaces.md#view-surfaces, view channel item 8).
+        NSUInteger beforeInfinite = viewMessages.count;
+        [(WKWebView *)view evaluateJavaScript:@"window.webkit.messageHandlers['sok-view'].postMessage({sok: 1, id: 7, command: "
+            "'runtime.native.call', params: {name: 'changed', payload: {name: 'probe.count', value: Infinity, version: 1}}}); 1"
+            completionHandler:nil];
+        eventWait(@"the refused message reaches the view receiver", ^BOOL{ return viewMessages.count > beforeInfinite; });
+        NSString *refusal = viewMessages.lastObject[@"error"];
+        check([refusal isEqual:@"view probe soksak://probe/ui/page.html: the view channel message is not JSON: "
+            "message.params.payload.value is Infinity"],
+            [NSString stringWithFormat:@"a view message with an infinite number is refused with the view and the path: %@", viewMessages.lastObject]);
         // A file of the page that failed to load has its cause beside the report: the outcome of each request of the page.
         NSString *absent = @"soksak://probe/ui/absent.js";
         NSUInteger beforeFailure = viewMessages.count;

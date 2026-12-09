@@ -387,6 +387,7 @@ NATIVE_TESTS = observe_test \
   document_view_held_close_test \
   view_shared_load_test \
   view_channel_test \
+  json_write_test \
   view_focus_test \
   view_focus_test,--activation \
   window_facts_blur_test \

@@ -12,6 +12,7 @@
 #import "observe_objc.h"
 #import "activity_observers.h"
 #import "application_log.h"
+#import "json_write.h"
 #import "event_ring.h"
 #import "webview_geometry.h"
 #import "private/webkit.h"
@@ -101,9 +102,10 @@ static BOOL webviewFocused(NSView *view) {
 // The JSON text of value, which the caller frees with free, or NULL with *error set to the reason, which the caller frees with free.
 static char *serializedJSON(id value, char **error) {
     *error = NULL;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:nil];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(value, 0, &reason);
     if (!data) {
-        *error = strdup("the facts could not be serialized");
+        *error = strdup([@"the facts could not be serialized: " stringByAppendingString:reason].UTF8String);
         return NULL;
     }
     char *text = malloc(data.length + 1);
