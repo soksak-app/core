@@ -156,7 +156,7 @@ export const generatedSpecKinds = () => ({
   "settingsPluginHead": (doc, n, children, ctx) => specParent(settingsPluginHeadElement(specRoot(doc, n)), children),
   "settingsPluginLab": (doc, n, children, ctx) => specParent(settingsPluginLabElement(specRoot(doc, n)), children),
   "settingsStatusList": (doc, n, children, ctx) => specParent(settingsStatusListElement(specRoot(doc, n), { label: specText(n, "label") }), children),
-  "settingsFold": (doc, n, children, ctx) => settingsFoldElement(doc, { name: n.expose, label: specText(n, "label"), chevron: specTextOr(n, "chevron", "chevron-right"), expanded: specFlag(n, "expanded"), summary: specText(n, "summary"), end: specSlot(doc, children) }),
+  "settingsFold": (doc, n, children, ctx) => settingsFoldElement(doc, { name: n.expose, label: specText(n, "label"), chevron: designIcon(specTextOr(n, "chevron", "chevron-right"), "icon"), expanded: specFlag(n, "expanded"), summary: specText(n, "summary"), end: specSlot(doc, children) }),
   "settingsPluginMeta": (doc, n, children, ctx) => settingsPluginMetaElement(doc, { text: specText(n, "text") }),
   "settingsPluginList": (doc, n, children, ctx) => specParent(settingsPluginListElement(specRoot(doc, n)), children),
   "settingsAccountList": (doc, n, children, ctx) => specParent(settingsAccountListElement(specRoot(doc, n)), children),

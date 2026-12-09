@@ -691,7 +691,9 @@ export function readSpec(spec, declaration) {
         : param.kind === "depth" || param.kind === "item" || param.kind === "svg" || param.kind === "scroll" ? ["name", "kind"]
         // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
         : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
-        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into", "clock"] : [])];
+        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into", "clock"] : []), ...(param.kind === "icon" ? ["markup"] : [])];
+      // A markup icon takes the markup of its icon from the caller; its default name stays the name the other hosts draw (F1987-8.100).
+      if (param.markup !== undefined && (param.kind !== "icon" || typeof param.markup !== "boolean")) refuse(name, `the parameter ${param.name} takes markup only as an icon without a default`);
       // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
       // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
       const keys = component.family === "generic" ? [...paramKeys, "prop"] : paramKeys;
@@ -5721,7 +5723,8 @@ function pageTextFactory(component, kit = false) {
     if (param.kind === "depth") return `${param.name} = 0`;
     // The parts of a slot child are none by default.
     if (param.kind === "children") return `${param.name} = []`;
-    if (param.default !== undefined) return `${param.name} = ${JSON.stringify(param.default)}`;
+    // A markup icon is the markup of its icon, so its default name is not a parameter default in the page (F1987-8.100).
+    if (param.default !== undefined && param.markup !== true) return `${param.name} = ${JSON.stringify(param.default)}`;
     if (param.optional) return `${param.name} = null`;
     if (param.kind === "flag") return `${param.name} = false`;
     return param.name;
@@ -5809,7 +5812,8 @@ function pageChildNodes(component, list, holder, row, kit = false) {
     if (child.kind === "icon") {
       // A page file that imports nothing takes the markup of the icon from its caller, as the icon part does; the other files draw the
       // declared icon with designIcon of icons.js (F1987-7.113).
-      const markup = FAMILIES[component.family]?.page === "packages/workbench/components-form.js" ? child.icon : `designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})`;
+      // An icon parameter of markup is the markup itself, which the caller gives.
+      const markup = FAMILIES[component.family]?.page === "packages/workbench/components-form.js" || component.params.find((param) => param.name === child.icon)?.markup === true ? child.icon : `designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})`;
       lines.push(`  ${optionalIcon(component, child) ? `if (${child.icon}) ` : ""}${holder}.insertAdjacentHTML("beforeend", ${markup});`);
       continue;
     }
@@ -12157,6 +12161,12 @@ export function pageSpecArg(component, name) {
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
   // A text of the clock is the label that the renderer draws from its frame clock (F1987-6.98).
   if (param.clock === true) return "ctx.clock(n)";
+  // A markup icon is the designIcon markup of its declared icon, drawn at the stroke of the icon child that names it (F1987-8.100).
+  if (param.markup === true) {
+    const child = childrenOf(component).find((each) => each.kind === "icon" && each.icon === name);
+    const read = param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
+    return `designIcon(${read}, ${JSON.stringify(child?.look.stroke ?? "icon")})`;
+  }
   if (["text", "icon", "svg"].includes(param.kind)) {
     if (param.optional) return `specNow(n, ${prop})`;
     return specTextDefault(component, name) === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${specTextDefault(component, name)})`;

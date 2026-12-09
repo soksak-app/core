@@ -620,7 +620,8 @@
         {
           "name": "chevron",
           "kind": "icon",
-          "default": "chevron-right"
+          "default": "chevron-right",
+          "markup": true
         },
         {
           "name": "expanded",
