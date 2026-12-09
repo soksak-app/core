@@ -10142,9 +10142,28 @@ impl Shell {
     ) -> Result<Value, String> {
         let before = self.model.layout_write();
         let answer = match checked {
-            Checked::Card => self
-                .model
-                .card_command(command, params, &self.binder, self.plane),
+            Checked::Card => {
+                let value = self
+                    .model
+                    .card_command(command, params, &self.binder, self.plane)?;
+                // The pick of a folded choice of a group header asks the owner as a press of its segment does
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                match value.get("groupChoice") {
+                    Some(choice) => {
+                        match self.model.choice_command(
+                            "core.group.choice",
+                            choice,
+                            &self.caller,
+                        )? {
+                            Asked::Stored => cx.notify(),
+                            Asked::Kept => {}
+                            Asked::Ask { owner, data } => self.ask_owner(owner, data, cx),
+                        }
+                        Ok(Value::Null)
+                    }
+                    None => Ok(value),
+                }
+            }
             Checked::Layout => {
                 self.model
                     .layout_command(command, params, &self.caller, &self.binder, self.plane)

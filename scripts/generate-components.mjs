@@ -8565,8 +8565,9 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.grow === 1) chain += ".Grow(1)";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
-  // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere.
-  if (look.wrap === "anywhere") chain += ".Wrap().MinWidth(0).Shrink(1)";
+  // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere; across a column
+  // that aligns it at the start it is at most as wide as the column, as the fit-content width of the page (F1987-25.51).
+  if (look.wrap === "anywhere") chain += ".Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100)";
   // A text pre keeps its lines, which ui.Text does, and wraps each as anywhere.
   if (look.wrap === "pre") chain += ".Wrap().MinWidth(0).Shrink(1)";
   if (look.selectable === true) chain += `.Selectable().SelectionColor(${goColor(component, SELECTION)})`;
@@ -9747,7 +9748,7 @@ function goTextMethod(component) {
   // The font of a modifier of mono replaces that of the look, so the label reads it from the variable font.
   const fonted = modifies(component, "mono") || modifies(component, "font");
   if (fonted) declared.push("font"), bases.push(look.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(look.font)})`);
-  if (sized) declared.push(sizeName), bases.push(look.size !== undefined ? length(look.size) : look.scale !== undefined ? scaled(`s.text${goName(scaleStep(look.scale), true)}()`) : length((childrenOf(component) ?? []).find((child) => child.kind === "text")?.look.size));
+  if (sized) declared.push(sizeName), bases.push(look.size !== undefined ? length(look.size) : look.scale !== undefined ? scaled(goScale(look.scale)) : length((childrenOf(component) ?? []).find((child) => child.kind === "text")?.look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
   // Each modifier, then each state of a flag before the hover, sets the variables while the caller chooses it.
@@ -9820,7 +9821,9 @@ function goTextMethod(component) {
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
   // A text of a path draws the zero-width space after each separator (F1987-8.18); the binder keeps the text.
   const shown = look.breaks === "keep" ? `keptLines(${text.name})` : look.breaks === "path" ? `pathBreaks(${text.name})` : text.name;
-  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  // A path drawn with its break marks is named by the path itself, so the element tree reads the text that was given (F1987-25.51).
+  const pathLabel = look.breaks === "path" ? `.Label(${text.name})` : "";
+  const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${pathLabel}${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? sizeName : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
     // (F1987-6.26).
@@ -9845,8 +9848,10 @@ function goTextMethod(component) {
     const local = href === undefined ? "button" : "link";
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
-    if (look.size !== undefined) font += `.FontSize(${sized ? "size" : length(look.size)})`;
-    if (look.scale !== undefined) font += `.FontSize(${sized ? "size" : scaled(goScale(look.scale))})`;
+    // A variable size, of the look or of the text child, is the size of the label, named textSize beside a size choice.
+    if (sized) font += `.FontSize(${sizeName})`;
+    else if (look.size !== undefined) font += `.FontSize(${length(look.size)})`;
+    else if (look.scale !== undefined) font += `.FontSize(${scaled(goScale(look.scale))})`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => flagState(component, state.state).mygo(flagOf(component, state.state).name)).join("");

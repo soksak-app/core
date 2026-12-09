@@ -1364,7 +1364,8 @@
       },
       "look": {
         "direction": "column",
-        "align": "start"
+        "align": "start",
+        "shrink": "width"
       },
       "states": [],
       "behaviors": [],

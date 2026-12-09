@@ -1884,30 +1884,36 @@ function fitGroupHead(head) {
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
   const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
-  // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the elements
-  // that lead it do (docs/spec/groups.md#owned-groups).
+  // The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do, and fold
+  // into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them (docs/spec/groups.md#owned-groups); they are
+  // measured shown.
   const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
-  const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
+  if (choices) choices.hidden = false;
+  const offered = choices ? choices.getBoundingClientRect().width : 0;
   // The padding of the header is card-head-pad plus the border of a card on each side, none at the seam, the padding of groupHead; both
   // are read from the declared metrics, so the fold reads no computed style (docs/spec/groups.md#drawing).
   const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());
-  foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  const fit = foldHead(head, { ...edges, lead: 0, choicesWidth: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  if (choices) choices.hidden = fit.choices === "menu";
   // In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places.
   parts.groupNameDraw(nameEl, { fold: head.dataset.fit === "ham" });
 }
 
 /**
- * Writes the stage of fitHead to the head row. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
+ * Writes the stage of fitHead to the head row and returns it. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
  * the measured rects; the side margins and the gaps are the declared values, so they cannot diverge from the stylesheet.
  */
 function foldHead(row, edges) {
   const mark = leaderMark(row.querySelector(".chrome__acts"));
-  const { fit, tools, overlays } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const stage = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const { fit, tools, overlays, choices } = stage;
   row.dataset.fit = fit;
   row.dataset.tools = tools;
   row.dataset.overlays = overlays;
+  row.dataset.choices = choices;
   if (mark && tools === "menu") row.dataset.mark = "leader";
   else delete row.dataset.mark;
+  return stage;
 }
 
 /** The pressed leader button of the tool row acts, the leader mark, or null on a card that does not lead. */
@@ -2663,7 +2669,11 @@ export function openCardTools(id) {
     ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .set-overlay-toggle")] : [];
   const overlayItems = toggles.map((b, index) => ({ key: `overlay-${index}`, name: b.title, mark: "", svg: "",
     active: b.getAttribute("aria-pressed") === "true" }));
-  const items = [...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
+  // A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
+  const owned = group && holder.dataset.choices === "menu" ? ownedGroup(id).owned : null;
+  const choiceItems = (owned?.choices ?? []).map((choice) => ({ key: `choice-${choice}`, name: choice, mark: "", svg: "",
+    active: choice === owned.choice }));
+  const items = [...choiceItems, ...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
     // A sidebar button has no data-do and points to a side with data-side.
     key: b.classList.contains("chrome__side") ? `side-${b.dataset.side}` : b.dataset.do,
     name: b.title,
@@ -2675,6 +2685,8 @@ export function openCardTools(id) {
   focusOn(group ? tree.focusable(id) : id);
   settle();
   openLayer(anchor, "카드 도구", items, (key) => {
+    // The item of a folded choice runs core.group.choice, as its segment does.
+    if (key.startsWith("choice-")) return run("core.group.choice", { group: id, choice: key.slice(7) });
     // The item of a folded toggle runs the command of the toggle with its parameters.
     if (key.startsWith("overlay-")) return run("core.tab.overlay", JSON.parse(toggles[Number(key.slice(8))].dataset.params));
     if (key.startsWith("side-")) return run("core.card.sidebar.toggle", { card: id, side: key.slice(5) });
