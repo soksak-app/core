@@ -1564,3 +1564,20 @@ test("a tab marks selected by aria-selected and missing by data-missing, on ever
   assert.match(read("packages/workbench-gpuikit/src/components.rs"), /"tab" => Role::Tab,/);
   assert.match(writerOf("page")(readSpec({ components: [item] }, DECLARATION)[0]), /el\.dataset\.on = String\(selected\);/);
 });
+
+// A row is as high as a child of a chrome height, its padding and its line, as .tabs--space holds the space tabs at
+// calc(space-tab-h + 2 * space-tabs-pad-y + bw) and stays at that height, flex 0 0 auto (app.css .tabs--space, F1987-25.08).
+test("a row takes the height of a chrome metric between its padding and a border line, on every host", () => {
+  const [row] = readSpec({ components: [bareRow({ fixed: true, padding: ["space-tabs-pad-y", "space-tabs-pad-x"],
+    height: { space: "padding", metric: "space-tab-h", border: "bw" } })] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /^:root\{--sample-tools-height:calc\(var\(--space-tab-h\) \+ var\(--space-tabs-pad-y\) \+ var\(--space-tabs-pad-y\) \+ var\(--bw\)\)\}$/m);
+  assert.match(rules, /^\.sample-tools\{[^}]*flex:0 0 auto[^}]*\}$/m);
+  assert.match(rules, /height:var\(--sample-tools-height\)/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ s\.metrics\.spaceTabsPadY \+ s\.metrics\.spaceTabsPadY \+ /);
+  assert.match(rustTokens(writerOf("gpuikit")(row)),
+    /pubfnsample_tools_height\(look:&FrameLook\)->Pixels\{(letlook=look\.unframed\(\);)?look\.length\("space-tab-h"\)\+look\.length\("space-tabs-pad-y"\)\+look\.length\("space-tabs-pad-y"\)\+/);
+  assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "space-tab-h", text: "small" } })] }, DECLARATION), /names either a text, a line or a metric/);
+});
