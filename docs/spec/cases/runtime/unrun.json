@@ -121,6 +121,9 @@
     "core.url.open": "no runtime case runs it yet",
     "core.window.new": "no runtime case runs it yet",
     "core.settings-tab.account-id": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one",
-    "core.settings-tab.account-kind": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one"
+    "core.settings-tab.account-kind": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one",
+    "core.settings.choose-folder": "[settings](settings.md#pages): needs a person to pick a folder in the system dialog",
+    "core.settings.secret.set": "[secret settings](settings.md#secret-settings): needs the OS keychain",
+    "core.settings.secret.clear": "[secret settings](settings.md#secret-settings): needs the OS keychain"
   }
 }
