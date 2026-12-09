@@ -506,8 +506,7 @@ unsafe extern "system" fn native_view_procedure(
 pub fn native_view(window: Handle) -> Result<Handle, String> {
     use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use ::windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN,
-        WS_CLIPSIBLINGS,
+        CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
     };
     let top = HWND(window as *mut c_void);
     if !unsafe { IsWindow(Some(top)) }.as_bool() {
@@ -517,8 +516,8 @@ pub fn native_view(window: Handle) -> Result<Handle, String> {
         return Ok(view.0 as Handle);
     }
     register_native_view_class()?;
-    let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
-        .map_err(|e| error("native view module", e))?;
+    let instance =
+        unsafe { GetModuleHandleW(PCWSTR::null()) }.map_err(|e| error("native view module", e))?;
     let view = unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -585,7 +584,8 @@ pub fn fill_native_view(window: Handle) -> Result<Handle, String> {
 pub(super) fn known_native_view(window: HWND) -> Option<HWND> {
     let key = window.0 as Handle;
     let view = HWND(NATIVE_VIEWS.with(|views| views.borrow().get(&key).copied())? as *mut c_void);
-    if unsafe { IsWindow(Some(view)) }.as_bool() && unsafe { GetAncestor(view, GA_ROOT) } == window {
+    if unsafe { IsWindow(Some(view)) }.as_bool() && unsafe { GetAncestor(view, GA_ROOT) } == window
+    {
         return Some(view);
     }
     NATIVE_VIEWS.with(|views| views.borrow_mut().remove(&key));

@@ -261,25 +261,31 @@ fn the_region_of_a_native_view_is_its_shown_child_windows() {
     let _was_shown = unsafe { ShowWindow(content, SW_HIDE) };
     require_region(view, "a hidden child", NULLREGION, RECT::default());
     let _was_shown = unsafe { ShowWindow(content, SW_SHOWNA) };
-    require_region(view, "a child shown again", SIMPLEREGION, rect(10, 20, 110, 70));
-    unsafe {
-        SetWindowPos(
-            content,
-            None,
-            30,
-            40,
-            60,
-            20,
-            SWP_NOZORDER | SWP_NOACTIVATE,
-        )
-    }
-    .expect("the child was not placed");
+    require_region(
+        view,
+        "a child shown again",
+        SIMPLEREGION,
+        rect(10, 20, 110, 70),
+    );
+    unsafe { SetWindowPos(content, None, 30, 40, 60, 20, SWP_NOZORDER | SWP_NOACTIVATE) }
+        .expect("the child was not placed");
     require_region(view, "a moved child", SIMPLEREGION, rect(30, 40, 90, 60));
     let cut = Region::new(0, 0, 20, 10).expect("a region was not created");
-    cut.give(content).expect("the region of the child was not set");
-    require_region(view, "a child with a region", SIMPLEREGION, rect(30, 40, 50, 50));
+    cut.give(content)
+        .expect("the region of the child was not set");
+    require_region(
+        view,
+        "a child with a region",
+        SIMPLEREGION,
+        rect(30, 40, 50, 50),
+    );
     let second = child(view, WS_CHILD | WS_VISIBLE, 200, 100, 10, 10);
-    require_region(view, "two shown children", COMPLEXREGION, rect(30, 40, 210, 110));
+    require_region(
+        view,
+        "two shown children",
+        COMPLEXREGION,
+        rect(30, 40, 210, 110),
+    );
     unsafe { DestroyWindow(second) }.expect("the second child was not destroyed");
     unsafe { DestroyWindow(content) }.expect("the child was not destroyed");
     require_region(view, "no child", NULLREGION, RECT::default());
@@ -1267,19 +1273,35 @@ fn the_facts_of_a_window_list_its_surface_hosts_from_the_bottom() {
     place_surface(lower.0, 5.0, 6.0, 50.0, 40.0).expect("the lower host was not placed");
     place_surface(upper.0, 10.0, 20.0, 30.0, 30.0).expect("the upper host was not placed");
     set_surface_hidden_handle(upper.0, false).expect("the upper host was not shown");
-    let read = super::window::window_facts_begin(window.handle()).expect("the facts were not begun");
+    let read =
+        super::window::window_facts_begin(window.handle()).expect("the facts were not begun");
     let facts = super::window::window_facts_finish(read).expect("the facts were not finished");
-    let surfaces = facts["nativeSurfaces"].as_array().expect("the facts list no surface hosts");
-    let views: Vec<u64> = surfaces.iter().filter_map(|surface| surface["view"].as_u64()).collect();
-    assert_eq!(views, vec![lower.0 as u64, upper.0 as u64], "the hosts are not listed from the bottom");
+    let surfaces = facts["nativeSurfaces"]
+        .as_array()
+        .expect("the facts list no surface hosts");
+    let views: Vec<u64> = surfaces
+        .iter()
+        .filter_map(|surface| surface["view"].as_u64())
+        .collect();
+    assert_eq!(
+        views,
+        vec![lower.0 as u64, upper.0 as u64],
+        "the hosts are not listed from the bottom"
+    );
     assert_eq!(surfaces[0]["hidden"], true);
     assert_eq!(surfaces[1]["hidden"], false);
     let scale = scale_of(window.0).expect("the window has no scale");
     for (surface, listed) in [(&lower, &surfaces[0]), (&upper, &surfaces[1])] {
         let frame = window_rect(surface.window()).expect("the host has no frame");
         let mut corners = [
-            POINT { x: frame.left, y: frame.top },
-            POINT { x: frame.right, y: frame.bottom },
+            POINT {
+                x: frame.left,
+                y: frame.top,
+            },
+            POINT {
+                x: frame.right,
+                y: frame.bottom,
+            },
         ];
         let _mapped = unsafe { MapWindowPoints(None, Some(window.0), &mut corners) };
         let expected = [
@@ -1290,7 +1312,10 @@ fn the_facts_of_a_window_list_its_surface_hosts_from_the_bottom() {
         ];
         for (key, value) in ["x", "y", "width", "height"].into_iter().zip(expected) {
             let read = listed[key].as_f64().expect("the host has no frame value");
-            assert!((read - value).abs() < 0.01, "{key} of {listed} is not {value}");
+            assert!(
+                (read - value).abs() < 0.01,
+                "{key} of {listed} is not {value}"
+            );
         }
     }
 }

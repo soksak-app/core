@@ -560,9 +560,16 @@ fn client_on_screen(window: usize) -> Result<(i32, i32, i32, i32), String> {
     let mut origin = POINT::default();
     // SAFETY: ClientToScreen writes one POINT.
     if !unsafe { ClientToScreen(window, &mut origin) }.as_bool() {
-        return Err(format!("the client area of {window:?} has no place on the screen"));
+        return Err(format!(
+            "the client area of {window:?} has no place on the screen"
+        ));
     }
-    Ok((origin.x, origin.y, client.right - client.left, client.bottom - client.top))
+    Ok((
+        origin.x,
+        origin.y,
+        client.right - client.left,
+        client.bottom - client.top,
+    ))
 }
 
 /// The native view of the composition of window, checked to be a shown child window of window over its whole client area at the
@@ -576,7 +583,9 @@ fn composed_view(window: usize, step: &str) -> Result<usize, String> {
     // SAFETY: GetParent accepts any handle.
     let parent = unsafe { GetParent(HWND(view as *mut std::ffi::c_void)) }
         .map(|parent| parent.0 as usize)
-        .map_err(|error| format!("after {step} the native view {view:#x} has no parent: {error}"))?;
+        .map_err(|error| {
+            format!("after {step} the native view {view:#x} has no parent: {error}")
+        })?;
     if parent != window {
         return Err(format!(
             "after {step} the native view {view:#x} is a child of {parent:#x}, not of the GPUI window {window:#x}"
@@ -626,7 +635,10 @@ pub fn the_composition_of_a_window_is_the_native_view_over_its_client_area() -> 
             ));
         }
         if *insets.borrow() != [0.0] {
-            return Err(format!("the composition gave the insets {:?}, not 0", insets.borrow()));
+            return Err(format!(
+                "the composition gave the insets {:?}, not 0",
+                insets.borrow()
+            ));
         }
         let view = composed_view(handle as usize, "the composition")?;
         window::set_size(handle, LogicalSize::new(RESIZED.0, RESIZED.1))?;
@@ -635,7 +647,9 @@ pub fn the_composition_of_a_window_is_the_native_view_over_its_client_area() -> 
         }
         let again = windows::compose(gpui_window, Box::new(|_| {}))?;
         if again != handle || composed_view(handle as usize, "a second composition")? != view {
-            return Err("a second composition gave another window or another native view".to_string());
+            return Err(
+                "a second composition gave another window or another native view".to_string(),
+            );
         }
         window::close_window(handle)
     })

@@ -781,15 +781,19 @@ fn the_hit_of_a_point_is_the_deepest_shown_window_that_holds_it() {
     let _desktop = hold_desktop();
     let window = TestWindow::new();
     let view = HWND(
-        super::super::webview::fill_native_view(window.handle()).expect("the native view was not placed")
-            as *mut c_void,
+        super::super::webview::fill_native_view(window.handle())
+            .expect("the native view was not placed") as *mut c_void,
     );
     let scale = pixels_per_point(window.0);
     let point = |pixels: i32| f64::from(pixels) / scale;
     let inner = shown_static(view, w!("surface"), 40, 30, 120, 60);
     let leaf = shown_static(inner, w!("leaf"), 10, 10, 20, 20);
     let found = hit(window.handle(), point(55), point(45)).expect("the hit failed");
-    assert_eq!(found.view_class.as_deref(), Some("Static"), "the leaf class");
+    assert_eq!(
+        found.view_class.as_deref(),
+        Some("Static"),
+        "the leaf class"
+    );
     assert_eq!(found.identifier, "leaf", "the identifier of the leaf");
     let (x, y, width, height) = found.view_frame.expect("the leaf has no frame");
     assert!(
@@ -800,15 +804,25 @@ fn the_hit_of_a_point_is_the_deepest_shown_window_that_holds_it() {
         (width - point(20)).abs() < 1e-6 && (height - point(20)).abs() < 1e-6,
         "the frame of the leaf is {width} by {height}"
     );
-    assert!(found.chain.is_empty(), "a window without web views has no web view in the chain");
+    assert!(
+        found.chain.is_empty(),
+        "a window without web views has no web view in the chain"
+    );
     let surface = hit(window.handle(), point(150), point(80)).expect("the hit failed");
-    assert_eq!(surface.identifier, "surface", "a point of the child outside the leaf hits the child");
+    assert_eq!(
+        surface.identifier, "surface",
+        "a point of the child outside the leaf hits the child"
+    );
     let outside = hit(window.handle(), point(300), point(200)).expect("the hit failed");
     assert_eq!(
         outside.identifier, "soksak test window",
         "a point outside every child window of the native view hits the window itself"
     );
-    assert_eq!(outside.view_frame.map(|frame| (frame.0, frame.1)), Some((0.0, 0.0)), "the frame of the window");
+    assert_eq!(
+        outside.view_frame.map(|frame| (frame.0, frame.1)),
+        Some((0.0, 0.0)),
+        "the frame of the window"
+    );
     assert_ne!(leaf, inner, "the leaf is a window of its own");
 }
 
@@ -821,8 +835,8 @@ fn a_hidden_window_and_the_outside_of_a_region_hold_no_point() {
     let _desktop = hold_desktop();
     let window = TestWindow::new();
     let view = HWND(
-        super::super::webview::fill_native_view(window.handle()).expect("the native view was not placed")
-            as *mut c_void,
+        super::super::webview::fill_native_view(window.handle())
+            .expect("the native view was not placed") as *mut c_void,
     );
     let scale = pixels_per_point(window.0);
     let point = |pixels: i32| f64::from(pixels) / scale;
@@ -831,13 +845,23 @@ fn a_hidden_window_and_the_outside_of_a_region_hold_no_point() {
     let cut = shown_static(view, w!("cut"), 200, 0, 100, 100);
     // The region of the child holds only its left half, in the coordinates of the child window.
     let region = unsafe { CreateRectRgn(0, 0, 50, 100) };
-    assert_ne!(unsafe { SetWindowRgn(cut, Some(region), true) }, 0, "the region was not set");
+    assert_ne!(
+        unsafe { SetWindowRgn(cut, Some(region), true) },
+        0,
+        "the region was not set"
+    );
     let found = hit(window.handle(), point(50), point(50)).expect("the hit failed");
-    assert_ne!(found.identifier, "hidden", "a hidden child window held the point");
+    assert_ne!(
+        found.identifier, "hidden",
+        "a hidden child window held the point"
+    );
     let inside = hit(window.handle(), point(220), point(50)).expect("the hit failed");
     assert_eq!(inside.identifier, "cut", "the inside of the region");
     let outside = hit(window.handle(), point(280), point(50)).expect("the hit failed");
-    assert_ne!(outside.identifier, "cut", "the outside of the region held the point");
+    assert_ne!(
+        outside.identifier, "cut",
+        "the outside of the region held the point"
+    );
 }
 
 // A point that no child window holds is the workbench of a window without a main web view, and a point on a child window is not.
@@ -847,16 +871,22 @@ fn the_window_itself_is_the_workbench_of_a_window_without_a_main_web_view() {
     let _desktop = hold_desktop();
     let window = TestWindow::new();
     let view = HWND(
-        super::super::webview::fill_native_view(window.handle()).expect("the native view was not placed")
-            as *mut c_void,
+        super::super::webview::fill_native_view(window.handle())
+            .expect("the native view was not placed") as *mut c_void,
     );
     let scale = pixels_per_point(window.0);
     let point = |pixels: i32| f64::from(pixels) / scale;
     let _surface = shown_static(view, w!("surface"), 40, 30, 120, 60);
     let on_child = hit(window.handle(), point(55), point(45)).expect("the hit failed");
-    assert!(!on_child.workbench, "a point on a child window of the native view is the workbench");
+    assert!(
+        !on_child.workbench,
+        "a point on a child window of the native view is the workbench"
+    );
     let outside = hit(window.handle(), point(300), point(200)).expect("the hit failed");
-    assert!(outside.workbench, "a point that no child window holds is not the workbench");
+    assert!(
+        outside.workbench,
+        "a point that no child window holds is not the workbench"
+    );
 }
 
 // A handle that names no window and a point that is not finite have no hit.
@@ -870,7 +900,10 @@ fn a_hit_needs_a_window_and_a_finite_point() {
     let handle = window.handle();
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
     let refused = hit(handle, 0.0, 0.0).expect_err("a destroyed window hit");
-    assert!(refused.contains("names no window"), "the hit answered {refused}");
+    assert!(
+        refused.contains("names no window"),
+        "the hit answered {refused}"
+    );
 }
 
 // contract: platform.windows.displays.lists-the-monitors
@@ -881,9 +914,15 @@ fn the_displays_are_the_monitors_with_their_size_and_scale() {
     assert!(!screens.is_empty(), "the desktop has no display");
     for screen in screens {
         for key in ["x", "y", "width", "height", "scale"] {
-            assert!(screen[key].as_f64().is_some_and(f64::is_finite), "{key} of {screen} is no number");
+            assert!(
+                screen[key].as_f64().is_some_and(f64::is_finite),
+                "{key} of {screen} is no number"
+            );
         }
-        assert!(screen["width"].as_f64().unwrap() > 0.0 && screen["height"].as_f64().unwrap() > 0.0, "{screen}");
+        assert!(
+            screen["width"].as_f64().unwrap() > 0.0 && screen["height"].as_f64().unwrap() > 0.0,
+            "{screen}"
+        );
         assert!(screen["scale"].as_f64().unwrap() > 0.0, "{screen}");
     }
 }
@@ -895,8 +934,14 @@ fn the_refresh_rate_of_a_shown_window_is_none_or_above_one() {
     let window = TestWindow::new();
     let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
     let rate = window_refresh_rate(window.handle()).expect("the refresh rate was not read");
-    assert!(rate.is_none_or(|rate| rate > 1), "the refresh rate {rate:?} names no rate");
+    assert!(
+        rate.is_none_or(|rate| rate > 1),
+        "the refresh rate {rate:?} names no rate"
+    );
     let handle = window.handle();
     drop(window);
-    assert!(window_refresh_rate(handle).is_err(), "a destroyed window has a refresh rate");
+    assert!(
+        window_refresh_rate(handle).is_err(),
+        "a destroyed window has a refresh rate"
+    );
 }

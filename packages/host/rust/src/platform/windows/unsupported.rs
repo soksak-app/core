@@ -4,8 +4,7 @@
 use crate::framework::PlatformWebview;
 
 use super::super::{
-    ClipboardValue, DocumentOptions, Frame, Handle, ImagePresentation, Insets,
-    ProcessFootprint,
+    ClipboardValue, DocumentOptions, Frame, Handle, ImagePresentation, Insets, ProcessFootprint,
 };
 
 /// Returns an error that contains operation in its name.

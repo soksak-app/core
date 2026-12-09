@@ -316,8 +316,7 @@ fn the_native_view_leaves_the_pointer_to_the_window_under_it() {
     let view = native_view_window(window.handle());
     let hit = unsafe { SendMessageW(view, WM_NCHITTEST, Some(WPARAM(0)), Some(LPARAM(0))) };
     assert_eq!(
-        hit.0,
-        HTTRANSPARENT as isize,
+        hit.0, HTTRANSPARENT as isize,
         "the hit test of the native view did not answer HTTRANSPARENT"
     );
 }
@@ -349,7 +348,12 @@ fn client_on_screen(window: HWND) -> (i32, i32, i32, i32) {
         unsafe { ClientToScreen(window, &mut origin) }.as_bool(),
         "the client area of {window:?} has no place on the screen"
     );
-    (origin.x, origin.y, client.right - client.left, client.bottom - client.top)
+    (
+        origin.x,
+        origin.y,
+        client.right - client.left,
+        client.bottom - client.top,
+    )
 }
 
 /// The child windows of parent from the top of their order.
@@ -390,28 +394,54 @@ fn the_filled_native_view_covers_the_client_area_below_the_buttons() {
     let view = HWND(
         fill_native_view(window.handle()).expect("the native view was not placed") as *mut c_void,
     );
-    assert_eq!(view, native_view_window(window.handle()), "the placed view is not the native view");
+    assert_eq!(
+        view,
+        native_view_window(window.handle()),
+        "the placed view is not the native view"
+    );
     // The test window is hidden, so IsWindowVisible answers false for every child; the view itself carries WS_VISIBLE.
     assert_ne!(
         (unsafe { GetWindowLongPtrW(view, GWL_STYLE) }) as u32 & WS_VISIBLE.0,
         0,
         "the placed native view is not shown"
     );
-    assert_eq!(client_on_screen(view), client_on_screen(window.0), "the view does not cover the client area");
+    assert_eq!(
+        client_on_screen(view),
+        client_on_screen(window.0),
+        "the view does not cover the client area"
+    );
     assert_eq!(
         &children_from_top(window.0)[..2],
         &[buttons, view],
         "the view is not directly below the window buttons"
     );
-    unsafe { SetWindowPos(window.0, None, 0, 0, 500, 300, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) }
-        .expect("the test window was not resized");
-    assert_eq!(fill_native_view(window.handle()), Ok(view.0 as Handle), "the second placement gave another view");
+    unsafe {
+        SetWindowPos(
+            window.0,
+            None,
+            0,
+            0,
+            500,
+            300,
+            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the test window was not resized");
+    assert_eq!(
+        fill_native_view(window.handle()),
+        Ok(view.0 as Handle),
+        "the second placement gave another view"
+    );
     assert_eq!(
         client_on_screen(view),
         client_on_screen(window.0),
         "the view does not cover the client area after the resize"
     );
-    assert_eq!(&children_from_top(window.0)[..2], &[buttons, view], "the resize moved the view in the order");
+    assert_eq!(
+        &children_from_top(window.0)[..2],
+        &[buttons, view],
+        "the resize moved the view in the order"
+    );
 }
 
 // A window without window buttons has its native view at the top of its child windows.
@@ -424,8 +454,16 @@ fn the_filled_native_view_of_a_window_without_buttons_is_its_top_child() {
     let view = HWND(
         fill_native_view(window.handle()).expect("the native view was not placed") as *mut c_void,
     );
-    assert_eq!(children_from_top(window.0).first(), Some(&view), "the view is not the top child window");
-    assert_eq!(client_on_screen(view), client_on_screen(window.0), "the view does not cover the client area");
+    assert_eq!(
+        children_from_top(window.0).first(),
+        Some(&view),
+        "the view is not the top child window"
+    );
+    assert_eq!(
+        client_on_screen(view),
+        client_on_screen(window.0),
+        "the view does not cover the client area"
+    );
 }
 
 // A handle that names no window has no native view to place.
@@ -438,5 +476,8 @@ fn a_destroyed_window_places_no_native_view() {
     let handle = window.handle();
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
     let refused = fill_native_view(handle).expect_err("a destroyed window placed a native view");
-    assert!(refused.contains("names no window"), "the placement answered {refused}");
+    assert!(
+        refused.contains("names no window"),
+        "the placement answered {refused}"
+    );
 }

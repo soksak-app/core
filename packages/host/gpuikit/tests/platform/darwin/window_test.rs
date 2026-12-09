@@ -72,7 +72,9 @@ fn composition_of(pointer: *mut c_void, content: &Retained<AnyObject>) -> Result
     // SAFETY: the composition is a live NSView of the window, which the window holds until its close below.
     let view: &AnyObject = unsafe { &*(composition as *const AnyObject) };
     let superview: Option<Retained<AnyObject>> = unsafe { msg_send![view, superview] };
-    if superview.as_deref().map(|parent| parent as *const AnyObject)
+    if superview
+        .as_deref()
+        .map(|parent| parent as *const AnyObject)
         != Some(Retained::as_ptr(content))
     {
         return Err("the composition does not lie in the content view".to_string());
@@ -80,7 +82,9 @@ fn composition_of(pointer: *mut c_void, content: &Retained<AnyObject>) -> Result
     let subviews: Retained<AnyObject> = unsafe { msg_send![&**content, subviews] };
     let last: Option<Retained<AnyObject>> = unsafe { msg_send![&*subviews, lastObject] };
     if last.as_deref().map(|top| top as *const AnyObject) != Some(view as *const AnyObject) {
-        return Err("the composition does not lie above the other views of the content view".to_string());
+        return Err(
+            "the composition does not lie above the other views of the content view".to_string(),
+        );
     }
     let frame: NSRect = unsafe { msg_send![view, frame] };
     let bounds: NSRect = unsafe { msg_send![&**content, bounds] };

@@ -755,9 +755,7 @@ fn end_wait(number: u64, result: Result<f64, String>) {
         return;
     };
     let result = match result {
-        Ok(_) if wait.injected => {
-            Err("the settled wait failed by an injected failure".to_string())
-        }
+        Ok(_) if wait.injected => Err("the settled wait failed by an injected failure".to_string()),
         other => other,
     };
     (wait.done)(result);
@@ -862,7 +860,9 @@ fn end_waits(window: Handle) {
     for number in ended {
         end_wait(
             number,
-            Err(format!("the window {window:#x} closed before its wait ended")),
+            Err(format!(
+                "the window {window:#x} closed before its wait ended"
+            )),
         );
     }
 }

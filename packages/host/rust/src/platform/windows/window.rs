@@ -918,15 +918,21 @@ pub fn hit(window: Handle, x: f64, y: f64) -> Result<crate::platform::Hit, Strin
         return Err(format!("window hit testing: {window:#x} names no window"));
     }
     if !x.is_finite() || !y.is_finite() {
-        return Err(format!("window hit testing: the point ({x}, {y}) is not finite"));
+        return Err(format!(
+            "window hit testing: the point ({x}, {y}) is not finite"
+        ));
     }
     let scale = f64::from(unsafe { GetDpiForWindow(top) }) / 96.0;
     if scale <= 0.0 {
-        return Err(format!("window hit testing: the window {window:#x} has no DPI"));
+        return Err(format!(
+            "window hit testing: the window {window:#x} has no DPI"
+        ));
     }
     let mut origin = POINT::default();
     if !unsafe { ClientToScreen(top, &mut origin) }.as_bool() {
-        return Err(format!("window hit testing: the client area of {window:#x} has no place on the screen"));
+        return Err(format!(
+            "window hit testing: the client area of {window:#x} has no place on the screen"
+        ));
     }
     let point = POINT {
         x: origin.x + (x * scale).floor() as i32,
