@@ -1,10 +1,13 @@
 //! The statuses of the workbench that the model of the window answers alone ([exposure](../../../docs/spec/exposure.md)):
-//! `core.screen`, the shown screen and the open modal, `core.projects`, each saved project with its pin and its open state, and
-//! `core.project`, the shown project.
+//! `core.screen`, the shown screen and the open modal, `core.projects`, each saved project with its pin and its open state,
+//! `core.project`, the shown project, and `core.settings`, the values of the settings.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
-use crate::shell::{Model, Project, Screen};
+use crate::{
+    declarations::declarations,
+    shell::{Model, Project, Screen},
+};
 
 impl Model {
     /// screen_status returns the value of `core.screen`: `home` while the window shows the project home and `workspace` while it
@@ -54,5 +57,41 @@ impl Model {
             members.insert("open".into(), json!(self.open.contains(&project.id)));
         }
         entry
+    }
+
+    /// settings_status returns the value of `core.settings`: `values`, the applied value of each setting of the declaration and of
+    /// the loaded plugins, without a missing plugin setting, which has no value
+    /// ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)); `common`, the common value or the default of each;
+    /// `project`, the selected project whose values the window applies, or null; `overridden`, the keys that it overrides in their
+    /// order; and `saving`, whether a write of the settings is still being saved
+    /// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+    pub fn settings_status(&self) -> Value {
+        let missing: Vec<&str> = self.missing().map(|(key, _)| key).collect();
+        let mut values = Map::new();
+        let mut common = Map::new();
+        let keys = declarations().defaults().keys().chain(
+            self.defaults
+                .keys()
+                .filter(|key| !declarations().defaults().contains_key(*key)),
+        );
+        for key in keys {
+            if !missing.contains(&key.as_str()) {
+                values.insert(key.clone(), self.applied(key).0);
+            }
+            let stored = self
+                .common
+                .get(key)
+                // default: a key that the common settings do not store takes its default.
+                .unwrap_or_else(|| self.default(key));
+            common.insert(key.clone(), stored.clone());
+        }
+        let project = self.settings_project();
+        json!({
+            "values": values,
+            "common": common,
+            "project": project.map(|project| project.id.clone()),
+            "overridden": project.map_or_else(Vec::<String>::new, |project| project.settings.keys().cloned().collect()),
+            "saving": self.settings_saving > 0,
+        })
     }
 }

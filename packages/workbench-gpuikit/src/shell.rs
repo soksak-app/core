@@ -389,6 +389,9 @@ pub struct Model {
     pub packages: BTreeMap<String, String>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
+    /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
+    /// reports as `saving`.
+    pub settings_saving: usize,
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
     /// such as `secret <plugin>.<key>`, until its request answers with the error of that place.
     pub request_places: HashMap<String, String>,
@@ -626,6 +629,7 @@ impl Model {
             roles: None,
             packages: BTreeMap::new(),
             answers: HashMap::new(),
+            settings_saving: 0,
             request_places: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
@@ -7654,6 +7658,11 @@ impl Shell {
     ) {
         let previous = self.orders.remove(order);
         let calls = self.calls.clone();
+        // A write of the settings is being saved from its start until its answer ([settings](../../../docs/spec/projects.md#settings)).
+        let saving = order == "settings";
+        if saving {
+            self.model.settings_saving += 1;
+        }
         let task = cx.spawn(async move |shell, cx| {
             if let Some(previous) = previous {
                 previous.await;
@@ -7663,7 +7672,12 @@ impl Shell {
                 .spawn(async move { work(&calls) })
                 .await;
             shell
-                .update(cx, |shell, cx| answered(shell, answer, cx))
+                .update(cx, |shell, cx| {
+                    if saving {
+                        shell.model.settings_saving = shell.model.settings_saving.saturating_sub(1);
+                    }
+                    answered(shell, answer, cx)
+                })
                 // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
                 // call of an ended workbench states nothing.
                 .unwrap_or_default();
@@ -7830,6 +7844,7 @@ fn read_status(
         "core.themes" => Some(Ok(json!(declarations().themes()))),
         "core.projects" => Some(Ok(model.projects_status())),
         "core.project" => Some(Ok(model.project_status())),
+        "core.settings" => Some(Ok(model.settings_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
         )),

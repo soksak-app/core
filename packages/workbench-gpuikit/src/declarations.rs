@@ -418,6 +418,12 @@ impl Declarations {
         self.many.contains(name)
     }
 
+    /// defaults returns the declared defaults of the core settings (`settings.defaults` and the shape of the default theme) in the
+    /// order of the declaration.
+    pub fn defaults(&self) -> &Map<String, Value> {
+        &self.defaults
+    }
+
     /// default returns the declared default of the setting key (`settings.defaults`).
     pub fn default(&self, key: &str) -> &Value {
         match self.defaults.get(key) {
