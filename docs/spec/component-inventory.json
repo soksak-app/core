@@ -11271,28 +11271,24 @@
       "name": "debugButton",
       "family": "debug",
       "summary": "text button of the view (.ui-button): list actions, bar actions, file actions, timeline select/context/save",
-      "spec": null,
+      "spec": "cardButton",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugButton"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardButtonElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugButton"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardButton"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugButton"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "CardButton"
         }
       ]
     },

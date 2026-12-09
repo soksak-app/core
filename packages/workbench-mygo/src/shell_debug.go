@@ -1219,11 +1219,11 @@ func (s *Shell) debugStyle() DebugStyle {
 		Border: s.palette.BorderWidth, Radius: s.radiusMiddle(), ButtonRadius: s.radiusSmall(), Top: metric("set-card-top"),
 		ShadowY: pane.shadowY, ShadowBlur: pane.shadowBlur, ShadowAlpha: pane.shadowAlpha,
 		PanePadX: metric("dbg-pane-pad-x"), PaneTop: metric("dbg-pane-pad-top"), PaneBottom: metric("dbg-pane-pad-bottom"),
-		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), ActW: metric("dbg-act-w"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
+		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
 		FieldPadY: metric("field-pad-y"),
 		Space1:    metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
 		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
-		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }, Button: s.cardButton}
+		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
 }
 
 // debugScreen is what DrawDebugView draws.
