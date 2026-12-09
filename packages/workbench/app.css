@@ -314,6 +314,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   color:var(--fg2);cursor:grab;user-select:none}
 /* The fit of a group header measures the name at the width of its text (docs/spec/groups.md#headers). */
 .group__head[data-measure] .group__name{flex:0 0 auto}
+/* In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places (docs/spec/groups.md#headers). */
+.group__head[data-fit=ham] .group__name{padding-left:0;padding-right:0}
 
 /* The focus mark is shown only at the four corners of the body. A native surface is outside the CSS stack, so a mark drawn inside the
    card would be hidden under the surface; it is placed on the same layer as the surface. */
