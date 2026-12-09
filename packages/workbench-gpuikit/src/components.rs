@@ -468,9 +468,14 @@ impl FrameLook {
         )
     }
 
-    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-5`, the opacity of a disabled control.
+    /// opacity returns the opacity name: an alpha step of the scale, such as `alpha-5`, or a chrome opacity token, such as
+    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)).
     pub fn opacity(&self, name: &str) -> f32 {
-        scale_step(self.size, f32::from(self.palette.r), name)
+        if name.starts_with("alpha-") {
+            scale_step(self.size, f32::from(self.palette.r), name)
+        } else {
+            declarations().number(name)
+        }
     }
 
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
