@@ -3350,24 +3350,24 @@
       "name": "planeRule",
       "family": "card",
       "summary": "a boundary line of the plane at the seam; solid where cards meet, faded where a card crosses it",
-      "spec": null,
+      "spec": "planeRule",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ":root[data-full-rule=over] .sp-rule[data-virtual=true]"
+          "symbol": ".sp-rule"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRules"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeRule"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "rule"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneRule"
         }
       ]
     },

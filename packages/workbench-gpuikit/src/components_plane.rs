@@ -34,27 +34,6 @@ pub fn plane_element(
         .child(Bound::new(binder.clone(), "core.plane", div().w(width).h(height)).role("group"))
 }
 
-/// rule draws a stretch of a boundary line at its rectangle in the stage in the rule color of the theme: solid, or, where a card
-/// crosses the line, at the share `sp-line-crossing-mix` of that color.
-pub fn rule(look: &Look, rect: Bounds<Pixels>, crossing: bool) -> impl IntoElement {
-    let color = if crossing {
-        mix(
-            look.palette.rule,
-            declarations().share("sp-line-crossing-mix"),
-            transparent(),
-        )
-    } else {
-        look.palette.rule
-    };
-    div()
-        .absolute()
-        .left(rect.origin.x)
-        .top(rect.origin.y)
-        .w(rect.size.width)
-        .h(rect.size.height)
-        .bg(color)
-}
-
 /// drop_preview draws the drop preview at its rectangle rect in the stage, the element `core.drop`: the focus color at the share
 /// `drop-mix` as its fill, a border of `drop-border` in the focus color and the radius of a card, and at the seam no radius and a
 /// border of the theme border width, the shape of the seam. It takes no pointer, so the drag goes on over it

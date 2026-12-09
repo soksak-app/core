@@ -343,3 +343,15 @@ export function planeFocusMarkElement(root) {
   return root;
 }
 // generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line, and
+ * returns root; its caller places root over its rectangle.
+ */
+export function planeRuleElement(root, { virtual = false } = {}) {
+  root.className = "sp-rule";
+  root.dataset.virtual = String(virtual);
+  return root;
+}
+// generated:end planeRule

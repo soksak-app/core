@@ -2417,3 +2417,48 @@ impl RenderOnce for PlaneFocusMark {
 }
 
 // generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneRule is a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line, placed by its
+/// caller at its rectangle in the stage.
+#[derive(IntoElement)]
+pub struct PlaneRule {
+    rect: Bounds<Pixels>,
+    r#virtual: bool,
+    look: FrameLook,
+}
+
+impl PlaneRule {
+    /// new returns a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line at rect in the
+    /// stage.
+    pub fn new(rect: Bounds<Pixels>, r#virtual: bool, look: FrameLook) -> Self {
+        Self {
+            rect,
+            r#virtual,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for PlaneRule {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let mut fill = self.look.palette.rule;
+        if self.r#virtual {
+            fill = crate::components::mix(
+                self.look.palette.rule,
+                declarations().share("sp-line-crossing-mix"),
+                crate::components::transparent(),
+            );
+        }
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .bg(fill)
+    }
+}
+
+// generated:end planeRule

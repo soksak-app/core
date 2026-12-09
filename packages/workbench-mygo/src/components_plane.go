@@ -57,16 +57,11 @@ func paintGrips(p *ui.Painter, stage ui.Rect, inset float32, grips []dividerGrip
 func (s *Shell) drawRules(p *ui.Painter, stage ui.Rect, inset float32, rules []planeRule, over bool) {
 	place, _ := s.settings.Value("fullRule").(string) // silent: the settings store checks the type of the value.
 	for _, rule := range rules {
-		color := s.palette.Rule
-		if rule.Virtual {
-			if place == "none" || (place == "over") != over {
-				continue
-			}
-			color = faded(color, s.metrics.lineCrossingMix)
-		} else if over {
+		if (rule.Virtual && (place == "none" || (place == "over") != over)) || (!rule.Virtual && over) {
 			continue
 		}
-		p.Fill(ruleRect(rule, s.plane.Width(), s.plane.Height(), stage, inset, s.palette.StagePad()), color, 0)
+		// The stretch is planeRule of the spec.
+		s.planeRule(p, ruleRect(rule, s.plane.Width(), s.plane.Height(), stage, inset, s.palette.StagePad()), rule.Virtual)
 	}
 }
 

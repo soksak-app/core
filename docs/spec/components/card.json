@@ -264,6 +264,43 @@
           "class": "focus-mark"
         }
       }
+    },
+    {
+      "name": "planeRule",
+      "family": "card",
+      "summary": "a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "virtual",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "plate"
+      },
+      "look": {
+        "fill": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "virtual",
+          "look": {
+            "fill": {
+              "of": "rule",
+              "alpha": "sp-line-crossing-mix"
+            }
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "sp-rule"
+        }
+      }
     }
   ]
 }

@@ -45,8 +45,6 @@
   --inset:color-mix(in srgb,var(--fg) var(--inset-mix),transparent);
 
   /* The view draws the line and the divider. This document specifies only the color; the view owns the shape and the cursor. */
-  --sp-line:var(--rule);
-  --sp-line-crossing:color-mix(in srgb,var(--rule) var(--sp-line-crossing-mix),transparent);
   --sp-grip:color-mix(in srgb,var(--muted) var(--sp-grip-mix),transparent);
   --sp-grip-active:var(--focus);
 }
@@ -962,3 +960,7 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .focus-mark{position:absolute;z-index:80;pointer-events:none;background-image:linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus));background-size:var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len);background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom;background-repeat:no-repeat}
 /* generated:end planeFocusMark */
+/* generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.sp-rule{position:absolute;pointer-events:none;background:var(--rule)}
+.sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}
+/* generated:end planeRule */

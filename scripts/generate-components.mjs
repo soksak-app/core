@@ -130,7 +130,9 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners", "plate"]);
+// A plate fills a rectangle that the caller places, as a stretch of a boundary line of the plane; a flag modifier changes its fill
+// (F1987-8.26).
 // Corners are the two arms at each of the four corners of a rectangle that the caller places, as the focus mark of a card (F1987-8.25).
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
@@ -227,6 +229,8 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 // the shadow of an item, each a chrome metric; the scale and the share are chrome numbers (F1987-7.53).
 // The look of corners: the theme token of the arms, the chrome metric of the length of an arm and that of its thickness.
 const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
+// The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share.
+const PLATE_LOOK_KEYS = Object.freeze(["fill"]);
 const STACK_LOOK_KEYS = Object.freeze(["width", "side", "bottom", "centerBottom", "gap", "lift", "scale", "share", "bleed"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
 const TONE_FIELDS = Object.freeze(["fill", "color"]);
@@ -488,8 +492,10 @@ export function readSpec(spec, declaration) {
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     // Corners are no element: they mark the rectangle of another element and take no pointer (F1987-8.25).
     if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
+    // A plate is no element: the caller places it and it takes no pointer (F1987-8.26).
+    if (kind === "plate" && component.element !== null) refuse(name, "a plate has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown" || kind === "stack" || kind === "corners");
+      || kind === "countdown" || kind === "stack" || kind === "corners" || kind === "plate");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -654,6 +660,12 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.role !== null) refuse(name, "corners have no role");
       if (component.params.length > 0) refuse(name, "corners take no parameter: the caller gives the rectangle");
+    } else if (kind === "plate") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.role !== null) refuse(name, "a plate has no role");
+      for (const param of component.params) {
+        if (param.kind !== "flag" || param.state !== undefined) refuse(name, `a plate takes flag parameters only, and ${param.name} is no flag`);
+      }
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -1075,6 +1087,16 @@ export function readSpec(spec, declaration) {
       for (const key of ["length", "thick"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
       if (component.states.length > 0) refuse(name, "corners have no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "corners have no modifier");
+    } else if (kind === "plate") {
+      // A plate has a fill, a theme token or a color of a step or a share, which a flag modifier may change; it has no state.
+      onlyKeys(name, "the look", component.look, PLATE_LOOK_KEYS);
+      if (component.look.fill === undefined) refuse(name, "the look of a plate needs a fill");
+      color("the look", component.look.fill);
+      if (component.states.length > 0) refuse(name, "a plate has no state");
+      for (const modifier of component.modifiers ?? []) {
+        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, PLATE_LOOK_KEYS);
+        if (modifier.look.fill !== undefined) color(`the modifier ${modifier.modifier}`, modifier.look.fill);
+      }
     } else if (kind === "stack") {
       // Every length of a stack is a chrome metric, and its scale and its share are chrome numbers, the share above none and below one.
       onlyKeys(name, "the look", component.look, STACK_LOOK_KEYS);
@@ -1419,6 +1441,8 @@ export function readSpec(spec, declaration) {
       if (param.kind === "flag" && modifier.value !== undefined) refuse(name, `${where} of a flag takes no value`);
       if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
       if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
+      // The look of a modifier of a plate is its fill, which the reader of the plate checks (F1987-8.26).
+      if (kind === "plate") continue;
       // A flag modifier of a button with an svg child may widen the slot of the child by a space step (F1987-6.35).
       if (modifier.look.slot !== undefined) {
         if (!(steps.has(modifier.look.slot) && modifier.look.slot.startsWith("u-"))) refuse(name, `${where} slot ${modifier.look.slot} is no step u- of the scale`);
@@ -1881,6 +1905,7 @@ function pageFactory(component) {
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.kind === "stack") return pageStackFactory(component);
   if (component.parts.kind === "corners") return pageCornersFactory(component);
+  if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -2831,6 +2856,119 @@ function rustCorners(component) {
   ].join("\n");
 }
 
+// ---- plate (F1987-8.26) ---------------------------------------------------------------------------------------------------------------
+
+/** The flags of a plate, in the order of its parameters. */
+const plateFlags = (component) => component.params.map((param) => param.name);
+/** The fill of a plate while flag is set, or undefined when its modifier changes no fill. */
+const plateFill = (component, flag) => (component.modifiers ?? []).find((modifier) => modifier.modifier === flag)?.look.fill;
+/** A Rust identifier for a name of the spec: a raw identifier for a reserved word. */
+const rustIdent = (name) => (["virtual", "type", "move", "ref", "box", "final", "override", "priv", "abstract"].includes(name) ? `r#${name}` : name);
+
+/** Sets the class of root to a plate (F1987-8.26) and its data of each flag, and returns root; its caller places root. */
+function pagePlateFactory(component) {
+  const flags = plateFlags(component);
+  const options = flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag} = false`).join(", ")} } = {}`;
+  return [
+    "/**",
+    ...commentLines(" *", `Sets the class of root to ${component.summary}, and returns root; its caller places root over its rectangle.`),
+    " */",
+    `export function ${component.name}Element(root${options}) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...flags.map((flag) => `  root.dataset.${flag} = String(${flag});`),
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a plate on the page: an absolute box that takes no pointer in its fill, and the fill of each flag by its data. */
+function pagePlateRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  return [
+    `${selector}{position:absolute;pointer-events:none;background:${cssColor(component.look.fill)}}`,
+    ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
+      .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
+  ].join("\n");
+}
+
+/** The paint method of a plate on the Shell of mygo (F1987-8.26): it fills rect with the painter p in the fill of its flags. */
+function goPlate(component) {
+  const flags = plateFlags(component);
+  const args = flags.length === 0 ? "" : `, ${flags.join(", ")} bool`;
+  return [
+    ...commentLines("//", `${component.name} paints ${component.summary} in rect with p.`),
+    `func (s *Shell) ${component.name}(p *ui.Painter, rect ui.Rect${args}) {`,
+    `\tfill := ${goColor(component, component.look.fill)}`,
+    ...flags.filter((flag) => plateFill(component, flag) !== undefined)
+      .flatMap((flag) => [`\tif ${flag} {`, `\t\tfill = ${goColor(component, plateFill(component, flag))}`, "\t}"]),
+    "\tp.Fill(rect, fill, 0)",
+    "}",
+  ].join("\n");
+}
+
+/** The statement `target = value;` at indent as rustfmt writes it: on one line within 100 columns, else one argument of the call a line. */
+function rustAssign(indent, target, value) {
+  const line = `${indent}${target} = ${value};`;
+  const call = /^([\w:.]+)\((.*)\)$/.exec(value);
+  if (line.length <= 100 || call === null) return [line];
+  const args = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < call[2].length; index += 1) {
+    const ch = call[2][index];
+    if (ch === "(") depth += 1;
+    if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) { args.push(call[2].slice(start, index).trim()); start = index + 1; }
+  }
+  args.push(call[2].slice(start).trim());
+  return [`${indent}${target} = ${call[1]}(`, ...args.map((arg) => `${indent}    ${arg},`), `${indent});`];
+}
+
+/** The component of a plate in gpuikit (F1987-8.26): a struct of its rectangle in the stage and its flags, whose render fills it. */
+function rustPlate(component) {
+  const type = rustType(component.name);
+  const flags = plateFlags(component);
+  const fields = flags.map(rustIdent);
+  const args = ["rect: Bounds<Pixels>", ...fields.map((field) => `${field}: bool`), "look: FrameLook"];
+  const filled = flags.filter((flag) => plateFill(component, flag) !== undefined);
+  return [
+    ...rustDoc("", `${type} is ${component.summary}, placed by its caller at its rectangle in the stage.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    rect: Bounds<Pixels>,",
+    ...fields.map((field) => `    ${field}: bool,`),
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary} at rect in the stage.`),
+    ...rustSignature(args),
+    // rustfmt keeps a struct literal of at most 18 columns on one line, and else writes a field a line.
+    ...(["rect", ...fields, "look"].join(", ").length <= 18 ? [`        Self { ${["rect", ...fields, "look"].join(", ")} }`]
+      : ["        Self {", ...["rect", ...fields, "look"].map((field) => `            ${field},`), "        }"]),
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    `        let ${filled.length === 0 ? "" : "mut "}fill = ${rustColor(component, component.look.fill)};`,
+    ...filled.flatMap((flag) => [
+      `        if self.${rustIdent(flag)} {`,
+      ...rustAssign("            ", "fill", rustColor(component, plateFill(component, flag))),
+      "        }",
+    ]),
+    "        div()",
+    "            .absolute()",
+    "            .left(self.rect.origin.x)",
+    "            .top(self.rect.origin.y)",
+    "            .w(self.rect.size.width)",
+    "            .h(self.rect.size.height)",
+    "            .bg(fill)",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 /**
  * The rules of a stack on the page: a reversed column fixed above the status bar (absolute in a native modal dialog), the first child the
  * lowest, at most its share of the height of the window high and scrolled when taller, wider by the bleed on each side and padded by it so
@@ -3541,6 +3679,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.kind === "stack") return pageStackRules(component);
   if (component.parts.kind === "corners") return pageCornersRules(component);
+  if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -4230,6 +4369,7 @@ function goMethod(component) {
   if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.kind === "stack") return goStack(component);
   if (component.parts.kind === "corners") return goCorners(component);
+  if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -5897,6 +6037,7 @@ function rustComponent(component) {
   if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.kind === "stack") return rustStackComponent(component);
   if (component.parts.kind === "corners") return rustCorners(component);
+  if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
@@ -7449,7 +7590,8 @@ function pageSpecKinds(components) {
 // A stack is the top layer of a window that holds the toasts of the workbench, and a countdown is the bar of a toast that the timer of
 // the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
-  && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "corners";
+  && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "corners"
+  && component.parts.kind !== "plate";
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme

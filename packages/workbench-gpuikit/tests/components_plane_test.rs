@@ -12,7 +12,8 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
     components::{Look, Palette},
     components_binder::Root,
-    components_plane::{Axis, Boundary, divider, focus_mark, plane_element, rule},
+    components_cards::{PlaneFocusMark, PlaneRule},
+    components_plane::{Axis, Boundary, divider, plane_element},
     declarations::declarations,
 };
 
@@ -41,8 +42,15 @@ impl Render for Plane {
         let divide: f32 = declarations().length("divider").into();
         Root::new(binder.clone())
             .child(plane_element(binder, px(6.), px(400.), px(300.)))
-            .child(rule(&look, rect(206., 6., 1., 300.), false))
-            .child(focus_mark(&look, rect(6., 6., 200., 300.)))
+            .child(PlaneRule::new(
+                rect(206., 6., 1., 300.),
+                false,
+                look.unframed(),
+            ))
+            .child(PlaneFocusMark::new(
+                rect(6., 6., 200., 300.),
+                look.unframed(),
+            ))
             .child(divider(
                 binder,
                 &look,

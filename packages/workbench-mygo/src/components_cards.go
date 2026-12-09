@@ -555,3 +555,17 @@ func (s *Shell) planeFocusMark(p *ui.Painter, rect ui.Rect) {
 }
 
 // generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeRule paints a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line in rect with
+// p.
+func (s *Shell) planeRule(p *ui.Painter, rect ui.Rect, virtual bool) {
+	fill := s.palette.Rule
+	if virtual {
+		fill = faded(s.palette.Rule, s.chromePercent("sp-line-crossing-mix"))
+	}
+	p.Fill(rect, fill, 0)
+}
+
+// generated:end planeRule
