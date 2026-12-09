@@ -432,8 +432,8 @@ pub fn take_draw_errors() -> Vec<String> {
     DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))
 }
 
-/// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
-/// that the build declares, so an unknown name is a defect of the build.
+/// scale_step returns the step name of the scale at the text size size and the radius radius. A name that the scale does not hold
+/// is a defect of the build, which draws 0 and queues its error once instead of stopping the frame.
 pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
     SCALE_STEPS.with(|cache| {
         let mut cache = cache.borrow_mut();
@@ -441,10 +441,14 @@ pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
         if cache.as_ref().map(|(at, _)| *at) != Some(key) {
             *cache = Some((key, declarations().scale_steps(size, radius)));
         }
-        let (_, steps) = cache.as_ref().expect("the steps were computed above");
-        *steps
-            .get(name)
-            .unwrap_or_else(|| panic!("the scale has no step {name}"))
+        match cache.as_ref().and_then(|(_, steps)| steps.get(name)) {
+            Some(step) => *step,
+            // A step that the scale does not hold draws 0 and queues its error once.
+            None => {
+                draw_error(format!("the scale has no step {name}"));
+                0.
+            }
+        }
     })
 }
 
