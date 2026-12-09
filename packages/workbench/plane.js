@@ -467,8 +467,7 @@ function updateCard(el, card, rect) {
     return;
   }
   slot.querySelector(":scope > [data-empty-card]")?.remove();
-  const paramsProblem = hasPlugin(shown.plugin) ? storedParamsProblem(shown.plugin,
-    pluginUnits().find((unit) => unit.id === shown.plugin).version, plugin(shown.plugin).params, shown.params) : null;
+  const paramsProblem = hasPlugin(shown.plugin) ? paramsProblemOf(shown) : null;
   // A tab whose image detach is pending is not placed, so the host creates no view for it, and it shows its starting state;
   // a tab whose detach failed shows that error until it is opened again (docs/spec/sidecars.md).
   const held = imageDetachHold(shown.id);
@@ -593,6 +592,33 @@ function placeholderReason(id) {
   if (row.state === "refused") return "refused";
   if (row.state === "requires") return "requires";
   return row.installed.enabled ? "reload" : "disabled";
+}
+
+/**
+ * The placeholder reason of a tab, or null for a tab that has a view: a tab of a plugin that is not loaded has the reason of its plugin, and a
+ * tab whose stored params do not match its loaded plugin has params, shown or hidden (docs/spec/plugins.md#plugins-that-are-not-loaded).
+ */
+export function placeholderOf(tab) {
+  if (!hasPlugin(tab.plugin)) return placeholderReason(tab.plugin);
+  return paramsProblemOf(tab) ? "params" : null;
+}
+
+/** The problem of the stored params of a tab of a loaded plugin, or null when they match its declaration. */
+function paramsProblemOf(tab) {
+  return storedParamsProblem(tab.plugin, pluginUnits().find((unit) => unit.id === tab.plugin).version, plugin(tab.plugin).params, tab.params);
+}
+
+/**
+ * The shown tabs of the layout that the plane holds which show a placeholder, each with its reason: the active tab of each card. They are read
+ * from the layout and not from a drawn frame, so core.surfaces lists them before the draw of the layout (docs/spec/exposure.md#plugin-processes).
+ */
+export function placeholderTabs() {
+  // default: a window without a plane shows no tab.
+  return (grid?.cards ?? []).flatMap((card) => {
+    const tab = activeTab(card);
+    const reason = tab ? placeholderOf(tab) : null;
+    return reason ? [{ tab, reason }] : [];
+  });
 }
 
 /**

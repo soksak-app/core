@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, placeholderOf, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -212,8 +212,9 @@ function dormant(shown, holders = null) {
   const seen = new Set(shown.map((s) => s.id));
   const out = [];
   const add = (tab, card, holder) => {
-    // A tab of a plugin that is not loaded has no surface, only a placeholder (docs/spec/plugins.md).
-    if (seen.has(tab.id) || !registry.hasPlugin(tab.plugin)) return;
+    // A tab of a plugin that is not loaded, or whose stored params do not match its plugin, has no surface, only a placeholder, hidden
+    // too (docs/spec/plugins.md#plugins-that-are-not-loaded).
+    if (seen.has(tab.id) || placeholderOf(tab) !== null) return;
     seen.add(tab.id);
     holders?.set(tab.id, holder);
     const surface = surfaceForTab(tab);
@@ -377,9 +378,9 @@ onCommit((record) => {
     // it is retained so that it is not released as a closed tab.
     // A tab of a plugin that is not loaded is not a surface, but its placeholder must stay alive (docs/spec/plugins.md).
     for (const card of currentGrid()?.cards ?? []) {
-      for (const tab of tabsOf(card)) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
+      for (const tab of tabsOf(card)) if (placeholderOf(tab) !== null) ids.add(tab.id);
     }
-    for (const tab of looseLayerTabs()) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
+    for (const tab of looseLayerTabs()) if (placeholderOf(tab) !== null) ids.add(tab.id);
     // The surfaces that the place leaves out are released only after it succeeds; a failed place keeps them mounted.
     // A refused view keeps its tab in the layout, which shows its text (docs/spec/projects.md#tab-origin), as a placeholder does.
     const refusedViews = new Set(all.filter((entry) => entry.refused).map((entry) => entry.surface.surfaceId));

@@ -33,7 +33,7 @@ import {
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
   setGroupChoices, chooseGroupChoice,
-  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen,
+  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen, placeholderTabs,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -495,8 +495,9 @@ function memoryTab(tab) {
 
 function surfacesState() {
   // The tab of a plugin that is not loaded shows a placeholder instead of a surface, and the placeholder reports the reason (docs/spec/plugins.md).
-  const placeholders = [...document.querySelectorAll("[data-plugin-placeholder]")].map((el) => ({
-    surface: el.dataset.surfaceId, plugin: el.dataset.plugin, visible: true, placeholder: el.dataset.pluginPlaceholder,
+  // The rows follow the layout that the plane holds, not a drawn frame (docs/spec/exposure.md#plugin-processes).
+  const placeholders = placeholderTabs().map(({ tab, reason }) => ({
+    surface: tab.id, plugin: tab.plugin, visible: true, placeholder: reason,
     composition: null, kind: "tab", sidebar: null,
   }));
   const record = seated();
