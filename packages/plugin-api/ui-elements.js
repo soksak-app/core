@@ -544,7 +544,7 @@ ELEMENTS.set("sok-controls-button", (Base) => class extends Base {
   get disabled() { return this.hasAttribute("disabled"); }
   set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
   draw(doc) {
-    return this.pressOn(shapes.controlsButtonElement(doc, { name: this.name, label: this.label, icon: this.icon, variant: this.variant, size: this.size, iconOnly: this.iconOnly, disabled: this.disabled }));
+    return this.pressOn(shapes.controlsButtonElement(doc, { name: this.name, label: this.label, icon: this.icon === null ? null : this.iconOf(this.icon, "design"), variant: this.variant, size: this.size, iconOnly: this.iconOnly, disabled: this.disabled }));
   }
 });
 // generated:end controlsButton

@@ -5736,7 +5736,12 @@ function pluginDraw(component) {
     lines.push(`    return ${pressed(component) ? "this.pressOn(el)" : "el"};`);
     return lines;
   }
-  const call = `${factory}(doc, { ${pageOptions(component).filter((param) => param.kind !== "depth").map((param) => `${param.name}: this.${param.name}`).join(", ")} })`;
+  // The page factory of an import-free file takes the markup of an icon from the element, which draws it with iconOf (F1987-7.115).
+  const iconStroke = (param) => component.parts.kind === "button" ? (childrenOf(component) ?? []).find((child) => child.kind === "icon" && child.icon === param.name)?.look.stroke ?? "design" : "design";
+  const markupOf = (param) => (param.kind === "icon" && FAMILIES[component.family]?.page === "packages/workbench/components-form.js"
+    ? `${param.name}: this.${param.name} === null ? null : this.iconOf(this.${param.name}, ${JSON.stringify(iconStroke(param))})`
+    : `${param.name}: this.${param.name}`);
+  const call = `${factory}(doc, { ${pageOptions(component).filter((param) => param.kind !== "depth").map(markupOf).join(", ")} })`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
 }
 
