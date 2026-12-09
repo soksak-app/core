@@ -27,7 +27,7 @@ func (s *Shell) drawWorkArea(c *ui.Context, width, height float32) {
 				}
 			})
 			if bottom > 0 {
-				s.drawProjectRow(c, width, bottom)
+				s.drawProjectRow(c)
 			}
 		})
 	}

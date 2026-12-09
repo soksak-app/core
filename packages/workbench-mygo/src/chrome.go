@@ -136,13 +136,13 @@ func (s *Shell) sideColumnWidth(place string) float32 {
 	return s.frameLength(s.metrics.projectColumnW)
 }
 
-// bottomRowHeight is the height of the row of the project tabs under the work area, and 0 while the window has none there: a project tab,
-// the padding above and below it, and the border of the top edge (docs/spec/settings.md#values, projectTabs = bottom).
+// bottomRowHeight is the height of the row of the project tabs under the work area, and 0 while the window has none there: a project tab
+// of the chip height, the padding above and below it, and the border of the top edge, the height of the component projectRow (docs/spec/settings.md#values, projectTabs = bottom).
 func (s *Shell) bottomRowHeight() float32 {
 	if s.inHome() || s.projectTabsPlace() != "bottom" {
 		return 0
 	}
-	return s.frameLength(s.metrics.projectTabH) + 2*s.frameLength(s.metrics.projectColumnPad) + s.palette.BorderWidth
+	return s.frameLength(s.metrics.projectChipH) + 2*s.frameLength(s.metrics.projectColumnPad) + s.palette.BorderWidth
 }
 
 // BalanceIcon is the icon of the card auto-arrange button for the arrangement that its command runs: layout-grid for even, and

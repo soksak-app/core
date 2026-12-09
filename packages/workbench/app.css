@@ -221,8 +221,6 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 .project-column .bar-tab:hover .bar-tab__x,
 .project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
-.tabs--bottom{align-self:stretch;flex:0 0 auto;padding:var(--project-column-pad);border-top:var(--bw) solid var(--edge)}
-.tabs--bottom[hidden]{display:none}
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
 .closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3}

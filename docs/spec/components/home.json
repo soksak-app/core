@@ -1324,6 +1324,52 @@
       }
     },
     {
+      "name": "projectRow",
+      "family": "home",
+      "summary": "the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "tabs-gap",
+        "padding": [
+          "project-column-pad"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "edge"
+        },
+        "fixed": true,
+        "clip": true,
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "project-row"
+        }
+      }
+    },
+    {
       "name": "setupControl",
       "family": "home",
       "summary": "the control of a setup row: the state badge of the part over its file, set-caption-gap apart",

@@ -9,7 +9,7 @@ import "github.com/egoist/mygo/ui"
 // stretches the column to the height of the work area.
 func (s *Shell) drawProjectColumn(c *ui.Context, width float32, place string) {
 	pad := s.frameLength(s.metrics.projectColumnPad)
-	ui.Row(c).Shrink(0).ObserveInput(s.placeInput(FrameScope())).Children(func() {
+	ui.Row(c).Shrink(0).FillHeight().AlignItems(ui.Stretch).ObserveInput(s.placeInput(FrameScope())).Children(func() {
 		s.projectColumn(c, "core.projects.column", func() {
 			for _, project := range s.projects {
 				s.drawColumnTab(c, s.projectTab(c, project), width-2*pad-s.palette.BorderWidth)
@@ -19,17 +19,15 @@ func (s *Shell) drawProjectColumn(c *ui.Context, width float32, place string) {
 	})
 }
 
-// drawProjectRow draws the row of the project tabs under the work area: the tabs in one line, then the add button, with the border of its top
-// edge (docs/spec/settings.md#values, projectTabs = bottom).
-func (s *Shell) drawProjectRow(c *ui.Context, width, height float32) {
-	pad := s.frameLength(s.metrics.projectColumnPad)
-	ui.Row(c).Size(width, height).Padding(pad).Gap(s.frameLength(s.metrics.tabsGap)).AlignItems(ui.Center).Clip().Background(s.palette.Card).
-		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label("프로젝트 탭").Children(func() {
+// drawProjectRow draws the row of the project tabs under the work area, the component projectRow: the tabs in one line, then the add button
+// (docs/spec/settings.md#values, projectTabs = bottom). The column around it stretches it across the window.
+func (s *Shell) drawProjectRow(c *ui.Context) {
+	s.projectRow(c, func() {
 		for _, project := range s.projects {
 			s.drawBarTab(c, s.projectTab(c, project))
 		}
 		s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "project")
-	})
+	}, "프로젝트 탭")
 }
 
 // drawColumnTab draws a tab of the column. The column is wide enough only for the name, so the close button stands over the name until

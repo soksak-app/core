@@ -589,6 +589,16 @@ func (s *Shell) projectColumn(c *ui.Context, name string, children func(), label
 
 // generated:end projectColumn
 
+// generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectRow draws the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the
+// line: a row of no element name, and children draws its items.
+func (s *Shell) projectRow(c *ui.Context, children func(), label string) {
+	ui.Row(c).Shrink(0).Padding(s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad)).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Edge).Clip().Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end projectRow
+
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 // setupControl draws the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element

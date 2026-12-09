@@ -2492,6 +2492,73 @@ impl RenderOnce for ProjectColumn {
 
 // generated:end projectColumn
 
+// generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectRow is the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the
+/// line: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ProjectRow {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl ProjectRow {
+    /// new returns the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look,
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for ProjectRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ProjectRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("tabs-gap"))
+            .pt(self.look.length("project-column-pad"))
+            .pr(self.look.length("project-column-pad"))
+            .pb(self.look.length("project-column-pad"))
+            .pl(self.look.length("project-column-pad"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_color(p.edge)
+            .children(self.children)
+    }
+}
+
+// generated:end projectRow
+
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 /// SetupControl is the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element name.

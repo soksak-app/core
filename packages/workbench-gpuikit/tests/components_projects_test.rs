@@ -12,8 +12,8 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FrameLook, Palette},
     components_chrome::ChromeBarAdd,
-    components_home::ProjectColumn,
-    components_projects::{ProjectTab, ProjectsLook, column_tab, project_row},
+    components_home::{ProjectColumn, ProjectRow},
+    components_projects::{ProjectTab, ProjectsLook, column_tab},
     declarations::declarations,
 };
 
@@ -126,17 +126,18 @@ fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
 fn the_row_of_the_project_tabs_lays_its_children_in_one_line() {
     let look = look();
     let (binder, _cx) = draw(move |binder| {
-        project_row(
-            300.,
-            31.,
-            &look,
-            [soksak_workbench_gpuikit::components_binder::Bound::new(
-                binder.clone(),
-                "core.project-tab",
-                div().w(px(40.)).h(px(20.)),
-            )],
-        )
-        .into_any_element()
+        div()
+            .flex()
+            .flex_col()
+            .w(px(300.))
+            .child(ProjectRow::new("프로젝트 탭", look.frame).child(
+                soksak_workbench_gpuikit::components_binder::Bound::new(
+                    binder.clone(),
+                    "core.project-tab",
+                    div().w(px(40.)).h(px(20.)),
+                ),
+            ))
+            .into_any_element()
     });
     // The child stands inside the padding, below the line of the top edge.
     assert_eq!(

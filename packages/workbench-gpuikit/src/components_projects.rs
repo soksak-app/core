@@ -1,5 +1,5 @@
-//! The project tab components of the gpuikit workbench: a tab of the column of the project tabs with its close control, and the row
-//! of the project tabs under the work area; the column itself is the component ProjectColumn of components_home
+//! The project tab components of the gpuikit workbench: a tab of the column of the project tabs with its close control; the column
+//! and the row of the project tabs under the work area are the components ProjectColumn and ProjectRow of components_home
 //! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set), [values](../../../docs/spec/settings.md#values),
 //! `projectTabs`). Each component takes its measures and colors from a [`ProjectsLook`], which reads the chrome metrics of the
 //! declarations and the theme of the window, and records each element of a declared element name through
@@ -22,11 +22,9 @@ use crate::{
 /// the window, and the colors of the theme that they draw with.
 #[derive(Clone)]
 pub struct ProjectsLook {
-    /// column_pad is the padding of the row (`project-column-pad`), column_gap the gap of the column, which a tab of the column keeps
-    /// between its activity mark and its name (`project-column-gap`), and tabs_gap the gap of the row (`tabs-gap`).
-    pub column_pad: f32,
+    /// column_gap is the gap of the column, which a tab of the column keeps between its activity mark and its name
+    /// (`project-column-gap`).
     pub column_gap: f32,
-    pub tabs_gap: f32,
     /// tab_h is the height of a tab of the column (`project-tab-h`), tab_pad its side padding (`project-tab-pad`), tab_x_inset the
     /// inset of its close control (`project-tab-x-inset`) and bar_x_pad the side padding of that control (`bar-tab-x-pad`).
     pub tab_h: f32,
@@ -52,9 +50,7 @@ impl ProjectsLook {
         let length = |name: &str| f32::from(look.length(name));
         let palette = &look.palette;
         Self {
-            column_pad: length("project-column-pad"),
             column_gap: length("project-column-gap"),
-            tabs_gap: length("tabs-gap"),
             tab_h: length("project-tab-h"),
             tab_pad: length("project-tab-pad"),
             tab_x_inset: length("project-tab-x-inset"),
@@ -157,28 +153,4 @@ pub fn column_tab(
         .bg(tab.fill)
         .child(name)
         .child(closing)
-}
-
-/// project_row draws the row of the project tabs under the work area: the tabs in one line and then the add button, with the line
-/// of its top edge ([values](../../../docs/spec/settings.md#values), `projectTabs` = `bottom`). The tabs and the add button are the
-/// bar tab components.
-pub fn project_row(
-    width: f32,
-    height: f32,
-    look: &ProjectsLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w(px(width))
-        .h(px(height))
-        .overflow_hidden()
-        .p(px(look.column_pad))
-        .gap(px(look.tabs_gap))
-        .bg(look.card)
-        .border_t(px(look.border_width))
-        .border_color(look.edge)
-        .children(children)
 }

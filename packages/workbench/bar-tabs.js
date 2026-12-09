@@ -16,6 +16,9 @@ const PLACES = ["top", "bottom", "left", "right"];
  * the plane that shows the rename field in the header of the group card.
  */
 export function createBarTabs({ projects, projectBar, projectRow, spaceBar, workarea, bind, run, redraw, keyboardOwed, changed, activities, groups }) {
+  // The bottom row stands in its holder only in the bottom mode, so it leaves the holder until a draw in that mode puts it back.
+  const rowHolder = projectRow.parentElement;
+  projectRow.remove();
   /**
    * Creates one tab. A click switches, a double click renames, and ✕ closes. All three are commands.
    *
@@ -196,7 +199,9 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     // The strips that the position does not use hold no project tab.
     if (into !== projectBar) keepChildren(projectBar, []);
     if (into !== projectRow) keepChildren(projectRow, []);
-    projectRow.hidden = place !== "bottom";
+    // The bottom row stands in the work screen only in the bottom mode; it is removed, not hidden, as the column is.
+    if (place === "bottom" && !projectRow.isConnected) rowHolder?.append(projectRow);
+    else if (place !== "bottom") projectRow.remove();
 
     const spaces = here?.spaces ?? []; // default: a window with no project has no space tabs.
     const spaceTabs = spaces.map((sp) => ({

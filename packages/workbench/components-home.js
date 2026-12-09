@@ -436,6 +436,18 @@ export function projectColumnElement(root, { name, label = "", place = "left" } 
   return root;
 }
 // generated:end projectColumn
+
+// generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line, a group named label, and returns root. */
+export function projectRowElement(root, { label = "" } = {}) {
+  root.className = "project-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end projectRow
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Sets the class of root to the control of a setup row: the state badge of the part over its file, set-caption-gap apart and returns root. */
 export function setupControlElement(root) {
