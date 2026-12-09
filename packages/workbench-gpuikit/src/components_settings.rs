@@ -7190,6 +7190,7 @@ impl RenderOnce for SettingsBackLink {
 pub struct SettingsMenu {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    scroll: Option<gpui_kit::ScrollHandle>,
 }
 
 impl SettingsMenu {
@@ -7198,6 +7199,7 @@ impl SettingsMenu {
         Self {
             look: look.unframed(),
             children: Vec::new(),
+            scroll: None,
         }
     }
 
@@ -7205,6 +7207,12 @@ impl SettingsMenu {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// scrolled_by makes the row scroll by the scroll handle scroll of its caller, which the rows inside it scroll into view.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 }
@@ -7225,6 +7233,7 @@ impl RenderOnce for SettingsMenu {
             .flex_none()
             .h_full()
             .overflow_y_scroll()
+            .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
             .gap(self.look.length("set-menu-gap"))
             .pt(self.look.length("set-menu-pad-y"))
             .pr(self.look.length("set-menu-pad-x"))

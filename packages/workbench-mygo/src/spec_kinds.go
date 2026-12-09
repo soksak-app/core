@@ -513,6 +513,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
 	}
+	kinds["noticePanel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticePanel(c, n.Expose, specText(n, "label"), children, specLength(n, "below"), specLength(n, "room"), specTextOr(n, "style", "popover"))
+	}
 	kinds["noticeGroupName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeGroupName(c, n.Expose, specText(n, "text"))
 	}
@@ -569,6 +572,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["noticeEntryMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeEntryMark(c, n.Expose, n.Item, specText(n, "icon"), specTextOr(n, "kind", "rail"), specFlag(n, "turning"))
+	}
+	kinds["noticeEntryBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeEntryBody(c, children)
 	}
 	kinds["noticeEmpty"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeEmpty(c, children)
@@ -1102,6 +1108,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["closedHint"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["topLayerCopy"] = []SpecProp{{Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}, {Name: "markup", Kind: "text", Required: true}, {Name: "classes", Kind: "text", Required: true}}
 	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticePanel"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "below", Kind: "length", Required: true}, {Name: "room", Kind: "length", Required: true}}
 	props["noticeGroupName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeEntryTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeEntryText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

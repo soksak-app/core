@@ -100,7 +100,8 @@ func TestTheNoticeCenterDrawsTheLinesAndTextButtonsOfThePage(t *testing.T) {
 	if p := frame.at(row.X+row.W/2, row.Y+row.H-0.25); !sameAs(p, palette.Rule) {
 		t.Errorf("the filter row draws %v at its bottom, the page draws a line in rule %v under it", p, palette.Rule)
 	}
-	entry := node("core.notices.entry", "").Bounds
+	// An entry is keyed by its id, as the center draws it on every host.
+	entry := node("core.notices.entry", entryTitled(t, f.shellFixture, "Shown").ID).Bounds
 	if p := frame.at(entry.X+entry.W/2, entry.Y+0.25); !sameAs(p, palette.Rule) {
 		t.Errorf("the entry draws %v at its top, the page draws a line in rule %v above it", p, palette.Rule)
 	}
@@ -163,7 +164,7 @@ func TestTheNoticeActionInTheCenterIsTheTextButtonOfThePage(t *testing.T) {
 	smallAt, _ := declared.Metric("text-small-at-base")
 	size := status[map[string]any](t, r.f, "core.settings")["values"].(map[string]any)["size"].(float64)
 	small := float32(size * smallAt / textBase)
-	action, ok := keyed(r.f.tester.ElementTree(), "core.notices.action", r.f.noticeFor("the drop waits"))
+	action, ok := keyed(r.f.tester.ElementTree(), "core.notices.action", entryTitled(t, r.f, "the drop waits").ID)
 	if !ok {
 		t.Fatalf("the center draws no action 버리기: %q", r.f.tester.Texts())
 	}
