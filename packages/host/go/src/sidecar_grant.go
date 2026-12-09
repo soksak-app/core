@@ -68,8 +68,8 @@ func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error) 
 	default:
 		return "", fmt.Errorf("plugin %s grant %s: %s is not an absolute path", plugin, key, text)
 	}
-	if utf8.RuneCountInString(text) > maxGrantValueLength {
-		return "", fmt.Errorf("plugin %s grant %s: folder value is longer than %d characters", plugin, key, maxGrantValueLength)
+	if err := CheckGrantValueLength(plugin, key, text); err != nil {
+		return "", err
 	}
 	path = filepath.Clean(path)
 	real, err := filepath.EvalSymlinks(path)
@@ -97,6 +97,15 @@ func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error) 
 		return "", fmt.Errorf("plugin %s grant %s: %s is not grantable", plugin, key, path)
 	}
 	return real, nil
+}
+
+// CheckGrantValueLength refuses a folder value of a grant that is longer than maxGrantValueLength characters, Unicode scalar
+// values (docs/spec/sidecars.md#requests).
+func CheckGrantValueLength(plugin, key, text string) error {
+	if utf8.RuneCountInString(text) > maxGrantValueLength {
+		return fmt.Errorf("plugin %s grant %s: folder value is longer than %d characters", plugin, key, maxGrantValueLength)
+	}
+	return nil
 }
 
 // jsonTypeName names the JSON type of a decoded setting value, which a refusal shows in place of the value.

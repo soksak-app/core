@@ -73,9 +73,13 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
     held?.();
     const top = planeEl.querySelector('.card[data-card-id="top"]');
     assert.ok(top, "the top sidebar stands");
-    // Without a set the head shows the side name and no layout badge (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    // Without a set the head shows the side name and no layout word (docs/spec/external-sidebars.md#sidebar-head-and-edge).
     assert.equal(top.querySelector(".sidebar-head__name").textContent, "위", "the head of the top sidebar does not show the side name");
     assert.equal(top.querySelector(".sidebar-head__layout").textContent, "", "the head of a sidebar without a set shows a layout badge");
+    // The order badge stays, as the side keeps its place in sidebarOrder, and the set area shows where a set is chosen.
+    assert.notEqual(top.querySelector(".sidebar-head__order").textContent, "", "the head of a sidebar without a set shows no order badge");
+    assert.equal(top.querySelector(".set > .sidebar-none")?.textContent, "세트 없음 — 설정 › 작업 공간에서 고른다",
+      "the set area of a sidebar without a set does not show where a set is chosen");
     const reported = sidebarsState().find((entry) => entry.sidebar === "top");
     assert.ok(reported, `core.sidebars omits the drawn top sidebar: ${JSON.stringify(sidebarsState())}`);
     // A window sidebar holds no status and notice field: its status line is gone (docs/spec/external-sidebars.md#sidebar-head-and-edge).

@@ -72,7 +72,7 @@ pub fn start_document(
         Ok(workspace) => (Some(workspace), None),
         Err(error) => (None, Some(error.as_str())),
     };
-    serde_json::to_vec(&Document {
+    crate::json_write::write_json(&Document {
         workspace,
         error,
         controls,
@@ -206,7 +206,7 @@ pub fn start_page(app: &AppHandle, webview: &str) -> Result<Vec<u8>, String> {
                 snapshot,
                 |common| crate::windows::start_titlebar(&window, common, false),
                 || {
-                    serde_json::to_value(crate::windows::window_chrome(&window)?)
+                    crate::json_write::json_value(crate::windows::window_chrome(&window)?)
                         .map_err(|error| error.to_string())
                 },
             )

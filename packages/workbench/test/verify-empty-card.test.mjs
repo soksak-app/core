@@ -9,6 +9,7 @@ const { verify } = await import("../verify.js");
 const empty = (id) => ({ card: id, data: { tabs: [], activeId: null } });
 const t5 = () => verify().find((entry) => entry.name === "T5 빈 카드 0");
 
+// contract: verify.empty-card-counts-only-a-closable-card
 test("T5 accepts the empty card of a layout that cannot close it", { timeout: 5000 }, () => {
   plane.adopt({ focusedId: "card-1", named: 0, windowSidebars: {}, sidebars: {}, lastCard: 1, leader: "card-1",
     state: { root: empty("card-1") } }, "spc-aaaaaa");

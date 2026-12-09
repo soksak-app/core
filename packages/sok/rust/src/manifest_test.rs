@@ -69,7 +69,7 @@ fn the_text_of_a_value_is_the_text_of_the_reader() {
     for (key, want) in cases {
         assert_eq!(js_field_text(&value, key), want, "{key}");
     }
-    assert_eq!(utf16_length("a\u{e9}\u{1F600}"), 4);
+    assert_eq!(char_length("a\u{e9}\u{1F600}"), 3);
 }
 
 // A side order holds left, right, top and bottom once each, and a module path is a .js path inside the package.

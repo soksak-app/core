@@ -14,6 +14,7 @@ import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./sect
 import { mountSurface } from "./surface-modules.js";
 import { notificationStore, onTabReports } from "./tab-reports.js";
 import * as parts from "./components-sidebar.js";
+import * as cardParts from "./components-card.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
 const choices = new Map();
@@ -193,6 +194,9 @@ function apply(record) {
   }
 }
 
+/** The text of a window sidebar of no set, which names where a set is chosen. */
+const NO_SET = "세트 없음 — 설정 › 작업 공간에서 고른다";
+
 /**
  * Draws the set set of sidebar sidebar in container. context is {card, surface, orientation, window, plugin, side} of the sidebar.
  * If the set, layout, section list and context are the same, the elements and mounts are kept.
@@ -212,7 +216,9 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       return;
     }
     if (record) clearSet(container);
-    container.replaceChildren();
+    // A window sidebar of no set shows where a set is chosen in place of its sections (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    if (context.window) container.replaceChildren(parts.sidebarNoSetElement(container.ownerDocument, { text: NO_SET }));
+    else container.replaceChildren();
     drawn.set(container, { container, sidebar, key: null, set: null, layout: null, context, entries: [] });
     container.dataset.sidebar = sidebar;
     notify();
@@ -395,13 +401,20 @@ function paintStatus(container, footer, sidebar, text) {
 
 function paintFooter(footer, sidebar, text) {
   const notice = notificationStore().sidebarLineOf(sidebar);
+  const line = footer.querySelector(":scope > .notice-line");
+  // The line of the same notice stays, so the pointer over it and the focus in it keep holding its timers.
+  if (notice !== null && line?.dataset.notice === notice.id) return;
+  line?.release();
   footer.replaceChildren();
+  // The status line is labelled by what it shows: the status text, or the title of the notice in place of it.
   if (notice === null) {
     footer.title = text;
-    footer.textContent = text;
+    footer.setAttribute("aria-label", text);
+    footer.append(cardParts.cardStatusTextElement(document, { text }));
     return;
   }
   footer.removeAttribute("title");
+  footer.setAttribute("aria-label", notice.base);
   footer.append(cardNoticeLine(document, notificationStore(), notice));
 }
 

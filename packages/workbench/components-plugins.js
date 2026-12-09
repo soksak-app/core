@@ -146,11 +146,6 @@ export function plugNeed(name, badge) {
   return el;
 }
 
-/** The line under the box of a plugin before installation (docs/spec/settings.md#plugin-page). */
-export function plugAfter(text) {
-  return element("p", "set-group__desc set-group__desc--after", text);
-}
-
 /** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */
 export function plugAccount({ id, children }) {
   const el = element("div", "set-account");

@@ -582,6 +582,32 @@ func TestViewCompositionDeclaresPageWithOptionalRegions(t *testing.T) {
 	}
 }
 
+// A spec composition names a surface of the ui of its plugin and has no page, regions or overlays; another kind is refused.
+// contract: view.composition.spec
+func TestSpecCompositionNamesItsUISurface(t *testing.T) {
+	if err := validateComposition("probe", SurfaceComposition{Kind: "spec", UI: "room"}); err != nil {
+		t.Fatalf("spec composition: %v", err)
+	}
+	document := SurfaceRegion{Name: "page", Kind: "document", Input: "native"}
+	for _, item := range []struct {
+		composition SurfaceComposition
+		want        string
+	}{
+		{SurfaceComposition{Kind: "spec", UI: "room", Page: "ui/page.html"}, "spec composition must be {kind, ui}"},
+		{SurfaceComposition{Kind: "spec", UI: "room", Regions: []SurfaceRegion{document}}, "spec composition must be {kind, ui}"},
+		{SurfaceComposition{Kind: "spec", UI: "room", Overlays: []string{}}, "spec composition must be {kind, ui}"},
+		{SurfaceComposition{Kind: "spec"}, "spec composition ui \"\" must match ^[a-z][a-z0-9-]{0,63}$"},
+		{SurfaceComposition{Kind: "spec", UI: "Room"}, "spec composition ui \"Room\" must match ^[a-z][a-z0-9-]{0,63}$"},
+		{SurfaceComposition{Kind: "spec", UI: "9room"}, "spec composition ui \"9room\" must match ^[a-z][a-z0-9-]{0,63}$"},
+		{SurfaceComposition{Kind: "native"}, "surface composition must be view or spec"},
+	} {
+		err := validateComposition("probe", item.composition)
+		if err == nil || err.Error() != item.want {
+			t.Fatalf("composition %+v error %v, want %q", item.composition, err, item.want)
+		}
+	}
+}
+
 // contract: view.composition.image-region-declares-present
 func TestImageRegionDeclaresItsPresentationMode(t *testing.T) {
 	compose := func(region SurfaceRegion) error {

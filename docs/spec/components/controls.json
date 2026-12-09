@@ -293,6 +293,247 @@
           "kit": "formOverlayToggle"
         }
       }
+    },
+    {
+      "name": "controlsSelect",
+      "family": "controls",
+      "summary": "the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it",
+      "element": "name",
+      "role": "combobox",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "option",
+          "kind": "element"
+        },
+        {
+          "name": "current",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "select",
+        "options": "options",
+        "now": "now",
+        "value": {
+          "element": "current"
+        },
+        "chevron": {
+          "icon": "settings-down",
+          "stroke": "design",
+          "size": "set-menu-icon",
+          "color": "muted"
+        },
+        "list": {
+          "look": {
+            "padding": [
+              "u-2"
+            ],
+            "border": "edge",
+            "radius": "set-pop-r",
+            "background": "card",
+            "maxHeight": "set-pop-max-h",
+            "shadow": "set-pop-shadow",
+            "gap": "set-pop-gap",
+            "edge": "set-pop-edge"
+          }
+        },
+        "item": {
+          "element": "option",
+          "look": {
+            "height": "field-h",
+            "padding": [
+              "u-0",
+              "set-input-pad",
+              "u-0",
+              "set-opt-pad-start"
+            ],
+            "gap": "set-btn-gap",
+            "radius": "set-r-chip",
+            "color": "fg"
+          },
+          "check": {
+            "icon": "settings-check",
+            "stroke": "design",
+            "size": "set-menu-icon",
+            "color": "rail"
+          },
+          "hint": {
+            "font": "ui-mono-font",
+            "size": "set-text-xs",
+            "color": "muted",
+            "gap": "set-opt-hint-gap"
+          },
+          "states": [
+            {
+              "state": "highlighted",
+              "look": {
+                "background": "acc-soft"
+              },
+              "design": "docs/design/settings-projects-plugins.html:214 .c-opt.hi"
+            }
+          ],
+          "design": "docs/design/settings-projects-plugins.html:213 .c-opt"
+        }
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-input-pad"
+        ],
+        "gap": "u-4",
+        "radius": "set-r",
+        "border": "edge",
+        "background": "bg",
+        "color": "fg",
+        "font": "ui-font",
+        "size": "set-text"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:206 .c-select:hover"
+        },
+        {
+          "state": "expanded",
+          "look": {
+            "border": "rail",
+            "ring": {
+              "color": "acc-soft",
+              "width": "set-focus-ring"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:207 .c-select[aria-expanded=true]"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "set-input-disabled-opacity",
+            "cursor": "not-allowed"
+          },
+          "design": "packages/workbench/settings.css .set-select:disabled"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-select",
+          "list": "set-pop",
+          "item": "set-opt",
+          "kit": "formSelect"
+        }
+      }
+    },
+    {
+      "name": "controlsSectionTitle",
+      "family": "controls",
+      "summary": "the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an ellipsis; a named title is the element of its name",
+      "element": "name",
+      "role": "heading",
+      "level": 3,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "weight": "set-grp-t-weight",
+        "wrap": "ellipsis",
+        "color": "fg",
+        "padding": [
+          "u-0",
+          "u-0",
+          "set-grp-t-gap",
+          "set-grp-indent"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-group__name"
+        }
+      }
+    },
+    {
+      "name": "controlsSectionDescription",
+      "family": "controls",
+      "summary": "the description of a Section of the component set under its title, one paragraph that wraps within the reading width",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "muted",
+        "maxWidth": "w-reading",
+        "padding": [
+          "u-0",
+          "u-0",
+          "set-grp-d-gap",
+          "set-grp-indent"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-group__desc"
+        }
+      }
     }
   ]
 }

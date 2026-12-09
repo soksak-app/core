@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     binder::Binder,
-    cards::shown_cards,
+    cards::{shown_cards, shown_places},
     layout::{card_data, groups::GroupTree, sidebars::SIDES, tree::is_place},
     plugins::{Section, SectionHeight},
     settings_sets::side_name,
@@ -326,14 +326,13 @@ impl Model {
         let focused = self.focused(&tree);
         let sets = self.sidebar_sets();
         let mut drawn = Vec::new();
+        for (id, _) in shown_places(&tree, fullscreen.as_deref()) {
+            if let Some(side) = SIDES.into_iter().find(|side| *side == id) {
+                drawn.push(self.window_sidebar(&space, side, &focused, true));
+            }
+        }
         for (id, rect) in shown_cards(&tree, fullscreen.as_deref()) {
             if tree.is_group(&id) {
-                continue;
-            }
-            if is_place(&id) {
-                if let Some(side) = SIDES.into_iter().find(|side| *side == id) {
-                    drawn.push(self.window_sidebar(&space, side, &focused, true));
-                }
                 continue;
             }
             let data = tree

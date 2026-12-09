@@ -194,8 +194,8 @@ func (s *Shell) projectStatus(record projectRecord) (map[string]any, error) {
 	return status, nil
 }
 
-// cardStatusText is the text that the status line of a card shows: the footer that the active tab reported.
-func (s *Shell) cardStatusText(data *layout.CardData) string {
+// cardFooterText is the text that the status line of a card shows: the footer that the active tab reported.
+func (s *Shell) cardFooterText(data *layout.CardData) string {
 	if data == nil || data.ActiveTab() == nil {
 		return ""
 	}
@@ -295,7 +295,7 @@ func (s *Shell) gridState() (any, error) {
 		notice := s.errors.cardNotice(card.ID)
 		entry := gridCardStatus{Fullscreen: card.ID == s.fullscreen, ID: card.ID, X: rect.X, Y: rect.Y, W: rect.W, H: rect.H,
 			C0: card.C0, C1: card.C1, R0: card.R0, R1: card.R1, Fixed: card.Fixed, Width: card.Width, Focused: card.ID == s.focused,
-			Tabs: []gridTabStatus{}, Status: gridCardStatusText(s.cardStatusText(data), notice), Notice: gridNoticeOf(notice), Acts: s.cardActs(card.ID), Sidebars: map[layout.Side]layout.PresentedSidebar{},
+			Tabs: []gridTabStatus{}, Status: gridCardStatusText(s.cardFooterText(data), notice), Notice: gridNoticeOf(notice), Acts: s.cardActs(card.ID), Sidebars: map[layout.Side]layout.PresentedSidebar{},
 			Parent: parent, Leader: leader == card.ID, Badge: s.CardBadgeOf(card.ID)}
 		if data != nil {
 			if entry.Sidebars, err = s.presentCard(card.ID, data, rect); err != nil {

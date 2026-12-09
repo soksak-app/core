@@ -13,26 +13,19 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// drawBell draws the bell of the title bar: its unread count in the error token while an unread warning or error exists, else in the accent
-// (docs/spec/notifications.md#bell).
-func (s *Shell) drawBell(c *ui.Context) {
-	scale := float32(s.text.Frame())
+// bellCount draws the count of the unread notices, the badge of the bell chromeBell: chromeBellCount in the tone problem while an unread
+// notice is a warning or an error, else in its default tone, the accent (docs/spec/notifications.md#bell). It is nil while every notice
+// is read, and the bell then holds no badge.
+func (s *Shell) bellCount(c *ui.Context) func() {
 	unread, problems := s.errors.UnreadNotices()
-	// The count is the badge chromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; its place
-	// over the corner of the bell stays here.
-	badge := func() {
-		if unread == 0 {
-			return
-		}
-		tone := ""
-		if problems {
-			tone = "problem"
-		}
-		ui.Box(c).Absolute().Top(0).Right(0).Children(func() {
-			s.chromeBellCount(c, tone, strconv.Itoa(unread))
-		})
+	if unread == 0 {
+		return nil
 	}
-	s.drawAct(c, s.binder.Press(c, "core.chrome.notices", "core.notices.toggle", "", nil), s.bellTitle(), "bell", s.errors.noticeOpen, scale, badge)
+	tone := ""
+	if problems {
+		tone = "problem"
+	}
+	return func() { s.chromeBellCount(c, tone, strconv.Itoa(unread)) }
 }
 
 // drawSettingsChip draws the chip of the settings tab beside the project tabs while the window has a settings tab
@@ -51,7 +44,7 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 }
 
 // drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale.
-func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32, badges ...func()) {
+func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32) {
 	m := s.metrics
 	button.Size(scale*m.actW, scale*m.actH).Shrink(0).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
 	color := s.actColor(on, button.Hovered())
@@ -61,9 +54,6 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	button.Children(func() {
 		size := scale * m.actIcon
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
-		for _, badge := range badges {
-			badge()
-		}
 	})
 }
 
@@ -124,10 +114,17 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 // tab shows none.
 func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 	// The settings tab in front shows no tool, and its settings entry is the chip beside the project tabs. The bell is drawn on every screen.
-	if s.settingsTabInFront() {
-		s.drawBell(c)
-		return
+	if !s.settingsTabInFront() {
+		s.drawTools(c, browsing)
 	}
+	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell), chromeBell of
+	// docs/spec/components/menu.json, pressed while the notice center is open.
+	s.chromeBell(c, "core.chrome.notices", "core.notices.toggle", s.bellTitle(), "bell", nil, s.errors.noticeOpen, s.bellCount(c))
+}
+
+// drawTools draws the tools of the work screen or the project home: the side switches and their separator on the work screen, then the
+// settings button.
+func (s *Shell) drawTools(c *ui.Context, browsing bool) {
 	if !browsing {
 		// The switch of each side shows or hides its window sidebar, in the order left, right, top, bottom. It shows the applied value of
 		// its side and writes the negated value to the scope that the applied value comes from.
@@ -136,12 +133,10 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 			s.chromeSwitch(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side,
 				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)}, on)
 		}
-		// The separator is the design .tb-sep: 1 point wide, u-8 high, line2, with u-2 on both sides.
-		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
+		// The separator is chromeToolSeparator of docs/spec/components/menu.json, the design .tb-sep.
+		s.chromeToolSeparator(c)
 	}
 	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", nil)
-	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
-	s.drawBell(c)
 }
 
 // generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
@@ -169,11 +164,11 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
-	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	button.Children(func() {
 		size := s.frameLength(s.metrics.actIcon)
@@ -192,11 +187,11 @@ func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, p
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
-	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	button.Children(func() {
 		size := s.frameLength(s.metrics.actIcon)
@@ -230,6 +225,42 @@ func (s *Shell) chromeTools(c *ui.Context, children func()) {
 }
 
 // generated:end chromeTools
+
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeToolSeparator draws the thin line of the design .tb-sep between the side switches and the settings button of the title bar.
+func (s *Shell) chromeToolSeparator(c *ui.Context) {
+	ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
+}
+
+// generated:end chromeToolSeparator
+
+// generated:begin chromeBell by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBell draws the bell at the end of the title bar, pressed while the notice center is open, which toggles the notice center and holds
+// the count of the unread notices over its corner: the declared icon icon at the named stroke act in the color fg2, and label is its name
+// and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) chromeBell(c *ui.Context, name, command, label, icon string, params any, pressed bool, count func()) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
+	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
+	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
+	// .c-btn.ghost:hover:not(:disabled)).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(s.palette.Bg4)
+	}
+	button.Children(func() {
+		size := s.frameLength(s.metrics.actIcon)
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
+		if count != nil {
+			ui.Box(c).Absolute().Top(0).Right(0).Children(count)
+		}
+	})
+}
+
+// generated:end chromeBell
 
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -266,7 +297,7 @@ func (s *Shell) chromeSettingsChip(c *ui.Context, children func(), active bool) 
 
 // chromeSettingsChipOpen draws the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 // label in the color fg2. It presses the command command with params under the element name name.
-func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) {
+func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) ui.Element {
 	color, edge := s.palette.Fg2, ui.Color{}
 	if active {
 		color = s.palette.Fg
@@ -279,6 +310,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)
 		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).TextColor(color)
 	})
+	return button
 }
 
 // generated:end chromeSettingsChipOpen
@@ -289,7 +321,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))
-	button.Size(s.frameLength(s.step("size-control")+2*s.step("u-2")), s.frameLength(s.step("size-control")+2*s.step("u-2"))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
+	button.Size(s.frameLength(whole(s.step("size-control")+2*s.step("u-2"))), s.frameLength(whole(s.step("size-control")+2*s.step("u-2")))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
 	color := s.palette.Fg3
 	// The hover draws the icon in the token fg and the background in line2 (docs/design/settings-projects-plugins.html, .tchip-x:hover).
 	if button.Hovered() {
@@ -307,7 +339,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
 // presses the command command with params under the element name name.
-func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) {
+func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) ui.Element {
 	background := ui.Color{}
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))
@@ -320,15 +352,68 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 	if place == "column" {
 		button.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()
 	}
-	// The hover draws the background in fg at alpha-2.
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)).
 	hovered := button.Hovered()
 	if hovered {
-		background = s.alpha(s.palette.Fg, "alpha-2")
+		background = s.palette.Bg4
 	}
 	button.Background(background)
 	button.Children(func() {
 		ui.Text(c, text).Padding(0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.frameLength(s.step("size-title"))).TextColor(s.palette.Muted)
 	})
+	return button
 }
 
 // generated:end chromeBarAdd
+
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
+// name, and children draws its items.
+func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
+	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(children)
+}
+
+// generated:end pickerGroup
+
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerItem draws an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group, showing label
+// in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bounds, mark string, params any, active, grouped bool, depth int, focus func(ui.Element) bool) ui.Element {
+	background := ui.Color{}
+	slot := s.frameLength(s.step("size-lead"))
+	if grouped {
+		slot = s.frameLength(s.step("u-12"))
+	}
+	var button ui.Element
+	ui.Box(c).FillWidth().Children(func() {
+		row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).Radius(s.frameLength(s.step("r-2")))
+		button = s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)
+		button.Absolute().Left(0).Top(0).Right(0).Bottom(0).FocusRing(false)
+		highlighted := focus(button)
+		// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, .br-row:hover and .vs-ext:hover).
+		if button.Hovered() {
+			background = s.palette.Bg4
+		}
+		if highlighted || button.FocusVisible() {
+			background = s.palette.Bg4
+		}
+		if active {
+			background = s.palette.AccSoft
+		}
+		row.Background(background)
+		row.Children(func() {
+			ui.Box(s.binder.Name(c, "core.picker.item-icon", key)).Size(slot, s.frameLength(s.step("size-lead"))).Role(ui.RoleGroup).Label(label).Center().Children(func() {
+				if svg := s.svgIcon(icon, bounds, "icon"); svg != nil {
+					ui.Icon(c, svg).Size(s.frameLength(s.step("size-lead")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Fg)
+				}
+			})
+			ui.Text(s.binder.Name(c, "core.picker.item-name", key), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.textControl())).TextColor(s.palette.Fg)
+			ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step("u-4"))).Margin(0, 0, 0, ui.Auto).SingleLine().FontSize(s.frameLength(s.textCaption())).TextColor(s.palette.Muted)
+		})
+	})
+	return button
+}
+
+// generated:end pickerItem

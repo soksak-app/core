@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Palette},
     components_binder::Root,
     components_picker::{
-        PickerItem, PickerPlace, picker_group, picker_head, picker_item, picker_layer,
+        PickerEntry, PickerPlace, picker_group, picker_head, picker_item, picker_layer,
         picker_lengths, picker_list, picker_size,
     },
     declarations::declarations,
@@ -39,7 +39,7 @@ struct Picker {
 impl Render for Picker {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let binder = &self.binder;
-        let item = |key: &str, depth| PickerItem {
+        let item = |key: &str, depth| PickerEntry {
             expose: "core.picker.item".into(),
             key: key.to_string().into(),
             name: format!("Item {key}").into(),
@@ -75,8 +75,8 @@ impl Render for Picker {
                 .child(picker_list(
                     div()
                         .child(picker_group(binder, &look, 0, "map", "Group"))
-                        .child(picker_item(binder, &look, radius, item("a", 1), pick("a")))
-                        .child(picker_item(binder, &look, radius, item("b", 1), pick("b"))),
+                        .child(picker_item(binder, &look, item("a", 1), pick("a")))
+                        .child(picker_item(binder, &look, item("b", 1), pick("b"))),
                 )),
         ))
     }

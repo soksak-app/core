@@ -33,6 +33,26 @@ export function createSecretSettings({ call, definitions, surfacePlugin, changed
     }
   }
 
+  /** Refuses a key that is not a declared secret setting, and a caller surface whose plugin is not the consumer of the setting. */
+  function consumes({ plugin, key }, surface) {
+    const definition = declared(plugin, key);
+    if (surface === undefined || surfacePlugin(surface) !== definition.consumer) {
+      throw new Error(`secret ${plugin}.${key} is read by ${definition.consumer} only`);
+    }
+  }
+
+  /**
+   * The stored value of a declared key, or null when the keychain holds none. The core reads it for the consumer, which consumes()
+   * checked: core.settings.secret.read returns it, and core.session.secrets sends it only to the sidecar of a session.
+   */
+  async function stored({ plugin, key }) {
+    declared(plugin, key);
+    const answer = await host(plugin, key, "secretGet", { plugin, key });
+    states.set(`${plugin}.${key}`, answer.found ? "set" : "unset");
+    changed();
+    return answer.found ? answer.value : null;
+  }
+
   return {
     async set({ plugin, key, value }) {
       declared(plugin, key);
@@ -49,15 +69,11 @@ export function createSecretSettings({ call, definitions, surfacePlugin, changed
     },
     // The value goes only to the plugin named by the consumer of the setting, the caller surface of the command.
     async read({ plugin, key }, surface) {
-      const definition = declared(plugin, key);
-      if (surface === undefined || surfacePlugin(surface) !== definition.consumer) {
-        throw new Error(`secret ${plugin}.${key} is read by ${definition.consumer} only`);
-      }
-      const stored = await host(plugin, key, "secretGet", { plugin, key });
-      states.set(`${plugin}.${key}`, stored.found ? "set" : "unset");
-      changed();
-      return { value: stored.found ? stored.value : null };
+      consumes({ plugin, key }, surface);
+      return { value: await stored({ plugin, key }) };
     },
+    consumes,
+    stored,
     // Reads each declared secret key from the keychain, so the status holds the stored state of a key that no command touched
     // (docs/spec/settings.md#secret-settings). A key whose read fails has no state; its failure is returned for the error display path.
     async load() {

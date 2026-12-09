@@ -8,8 +8,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -75,10 +73,11 @@ func (s *Shell) readPlanScope(raw json.RawMessage) (*planScope, error) {
 	if !named || !isCard {
 		return nil, form
 	}
-	text, isText := given.(string)
-	name := strings.TrimSpace(text)
-	if count := utf8.RuneCountInString(name); !isText || count < 1 || count > 40 {
-		return nil, fmt.Errorf("group name must be 1 to 40 characters: %s", name)
+	// A name that is no text has no characters, and layout.GroupName refuses the empty name.
+	text, _ := given.(string)
+	name, err := layout.GroupName(text)
+	if err != nil {
+		return nil, err
 	}
 	if s.planes != nil && s.planes.IsGroup(card) {
 		return nil, fmt.Errorf("card %s is a group card; a new group card takes the place of a content card", card)

@@ -187,6 +187,14 @@ pub struct ViewStart {
     pub(crate) icon: Option<Value>,
 }
 
+impl ViewStart {
+    /// Whether the start values are those of a dialog surface: a dialog other than null, which a dialog and a modal carry as
+    /// `{name, opener}` (docs/spec/plugins.md#dialogs).
+    pub fn is_dialog(&self) -> bool {
+        self.dialog.as_ref().is_some_and(|dialog| !dialog.is_null())
+    }
+}
+
 /// The wire start values of a view. `declarations` is an index into the request-local table and has no default, so a
 /// missing, null, non-integer, negative or nested legacy value is refused before sync can mutate surfaces.
 #[derive(Clone, Debug)]
@@ -486,6 +494,9 @@ pub(crate) struct SurfaceRegion {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct SurfaceComposition {
     pub(crate) kind: String,
+    /// The surface of the ui of the plugin that a spec composition draws (docs/spec/plugin-ui.md#declaration).
+    #[serde(default)]
+    pub(crate) ui: String,
     /// The page of a view composition: a path inside the plugin release (docs/spec/plugins.md#view-surfaces).
     #[serde(default)]
     pub(crate) page: String,
@@ -527,6 +538,15 @@ fn valid_view_page(page: &str) -> bool {
             .all(|segment| !matches!(segment, "" | "." | ".." | ".binary"))
 }
 
+/// Reports whether name is a name of ui.surfaces: ^[a-z][a-z0-9-]{0,63}$ (docs/spec/plugin-ui.md#declaration).
+fn valid_spec_ui_name(name: &str) -> bool {
+    name.len() <= 64
+        && name.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+        && name
+            .bytes()
+            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == b'-')
+}
+
 fn validate_composition(plugin: &str, composition: &SurfaceComposition) -> Result<(), String> {
     if composition.kind == "dom" || composition.kind == "hybrid" {
         return Err(format!(
@@ -534,8 +554,24 @@ fn validate_composition(plugin: &str, composition: &SurfaceComposition) -> Resul
             composition.kind
         ));
     }
+    if composition.kind == "spec" {
+        // A spec surface is drawn by the renderer of the host and has no page (docs/spec/native-surfaces.md#view-surfaces).
+        if !composition.page.is_empty()
+            || !composition.regions.is_empty()
+            || composition.overlays.is_some()
+        {
+            return Err("spec composition must be {kind, ui}".into());
+        }
+        if !valid_spec_ui_name(&composition.ui) {
+            return Err(format!(
+                "spec composition ui {:?} must match ^[a-z][a-z0-9-]{{0,63}}$",
+                composition.ui
+            ));
+        }
+        return Ok(());
+    }
     if composition.kind != "view" {
-        return Err("surface composition must be view".into());
+        return Err("surface composition must be view or spec".into());
     }
     if !valid_view_page(&composition.page) {
         return Err(format!(
@@ -2287,7 +2323,11 @@ fn apply_layout(
             |change: &TitlebarChange| {
                 let placements = apply_surfaces(turn, request, &mut opened, &mut removed)?;
                 // A dialog surface that the placement shows or hides changes the blur of the window.
-                let dialog = turn.context.overlay.placed_dialog(&placements);
+                let lifecycle = turn.context.documents.lifecycle();
+                let dialog = turn
+                    .context
+                    .overlay
+                    .placed_dialog(&placements, |surface| lifecycle.is_dialog(surface));
                 if dialog.changed {
                     log_failure(
                         "dialog background",

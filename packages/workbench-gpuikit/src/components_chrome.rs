@@ -6,27 +6,17 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
-    prelude::FluentBuilder, px,
+    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window, WindowControlArea, base::Button, div,
+    prelude::FluentBuilder, px, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, StackFont, Tipped, hovered, mix, transparent},
+    components::{FontStack, FrameLook, StackFont, Tipped, hovered, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
-
-/// act_color returns the color of the icon or the text of a switch of the title bar: fg2 at rest and fg while the pointer stands on
-/// it. The on state keeps fg2, as the cascade of the design draws it.
-pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
-    if hover {
-        look.palette.fg
-    } else {
-        look.palette.fg2
-    }
-}
 
 /// chrome_height returns the height of the first row: round(max(chrome-h, chrome-row-h × frame factor))
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).
@@ -35,214 +25,6 @@ pub fn chrome_height(look: &FrameLook) -> Pixels {
     px(f32::from(d.length("chrome-h"))
         .max(f32::from(look.length("chrome-row-h")))
         .round())
-}
-
-/// pressed returns the click listener that runs press.
-fn pressed(
-    press: Option<Press>,
-) -> impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static {
-    move |_, window, cx| {
-        if let Some(press) = press.as_ref() {
-            press(window, cx);
-        }
-    }
-}
-
-/// bound records element as the element name with the role button, the text text that it draws and the press press; an element
-/// without a press does not act.
-fn bound(
-    binder: Rc<Binder>,
-    name: SharedString,
-    element: impl IntoElement + Styled,
-    text: impl Into<String>,
-    press: Option<Press>,
-) -> Bound {
-    let bound = Bound::new(binder, name, element)
-        .role("button")
-        .text(text)
-        .disabled(press.is_none());
-    match press {
-        Some(press) => bound.on_press(press),
-        None => bound,
-    }
-}
-
-/// Act is an icon switch of the title bar: the declared icon in its box at the named stroke act in a button of act-w by act-h,
-/// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
-/// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
-/// its `data-on`; the on state keeps the color of [`act_color`].
-#[derive(IntoElement)]
-pub struct Act {
-    binder: Rc<Binder>,
-    name: SharedString,
-    icon: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-    badge: Option<(AnyElement, SharedString)>,
-    title: SharedString,
-    on: Option<bool>,
-}
-
-impl Act {
-    /// new returns the switch of the element name name with the declared icon icon.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        icon: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            icon: icon.into(),
-            look,
-            press: None,
-            badge: None,
-            title: SharedString::default(),
-            on: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-
-    /// title sets the label of the act, the title of the `.act` of the page workbench.
-    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
-        self.title = title.into();
-        self
-    }
-
-    /// on makes the act a switch in the state on.
-    pub fn on(mut self, on: bool) -> Self {
-        self.on = Some(on);
-        self
-    }
-
-    /// badge stands badge, which shows the text text, over the corner of the act.
-    fn badge(mut self, badge: impl IntoElement, text: SharedString) -> Self {
-        self.badge = Some((badge.into_any_element(), text));
-        self
-    }
-}
-
-impl RenderOnce for Act {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("{}/hover", self.name).into()),
-            window,
-            cx,
-        );
-        let act = Button::new(ElementId::Name(self.name.clone()))
-            .when(!self.title.is_empty(), |act| {
-                act.accessibility_label(self.title.clone())
-            })
-            .when_some(self.on, |act, on| {
-                act.aria_toggled(if on { Toggled::True } else { Toggled::False })
-            })
-            .relative()
-            .flex_none()
-            .w(look.length("act-w"))
-            .h(look.length("act-h"))
-            .rounded(look.radius_small())
-            .when(hover, |act| {
-                act.bg(mix(
-                    look.palette.fg,
-                    declarations().share("inset-mix"),
-                    transparent(),
-                ))
-            })
-            .on_hover(on_hover)
-            .on_click(pressed(self.press.clone()))
-            .child(
-                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover)).drawn("act"),
-            );
-        let (act, text) = match self.badge {
-            Some((badge, text)) => (act.child(badge), text),
-            None => (act, SharedString::default()),
-        };
-        bound(self.binder, self.name, act, text, self.press)
-    }
-}
-
-/// Bell is the bell of the title bar: an act with the icon bell and, while notices are unread, their count in the error color while
-/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
-/// notice center and the count of the unread notices, and it is on while the notice center is open.
-#[derive(IntoElement)]
-pub struct Bell {
-    binder: Rc<Binder>,
-    name: SharedString,
-    unread: usize,
-    problems: bool,
-    look: FrameLook,
-    press: Option<Press>,
-    open: bool,
-}
-
-impl Bell {
-    /// new returns the bell of the element name name with unread unread notices, of which problems tells whether one is a warning or
-    /// an error.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        (unread, problems): (usize, bool),
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            unread,
-            problems,
-            look,
-            press: None,
-            open: false,
-        }
-    }
-
-    /// open sets whether the notice center is open, the on state of the bell.
-    pub fn open(mut self, open: bool) -> Self {
-        self.open = open;
-        self
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for Bell {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let title = match self.unread {
-            0 => "알림 센터".to_string(),
-            unread => format!("알림 센터, 읽지 않음 {unread}개"),
-        };
-        let act = Act::new(&self.binder, self.name, "bell", look)
-            .title(title)
-            .on(self.open);
-        let act = match self.press {
-            Some(press) => act.on_press(press),
-            None => act,
-        };
-        if self.unread == 0 {
-            return act;
-        }
-        // The count is the badge ChromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; its
-        // place over the corner of the bell stays here.
-        let count = SharedString::from(self.unread.to_string());
-        let tone = if self.problems { "problem" } else { "" };
-        act.badge(
-            div()
-                .absolute()
-                .top_0()
-                .right_0()
-                .child(ChromeBellCount::new(tone, count.clone(), look)),
-            count,
-        )
-    }
 }
 
 /// SettingsChip is the chip of the settings tab beside the project tabs: the group ChromeSettingsChip of the open button, the gear and
@@ -323,30 +105,32 @@ impl RenderOnce for SettingsChip {
     }
 }
 
-/// ToolSeparator is the separator of the tools of the title bar: one point wide, the step u-8 high in line2, with u-2 on both
-/// sides.
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeToolSeparator is the thin line of the design .tb-sep between the side switches and the settings button of the title bar.
 #[derive(IntoElement)]
-pub struct ToolSeparator {
+pub struct ChromeToolSeparator {
     look: FrameLook,
 }
 
-impl ToolSeparator {
+impl ChromeToolSeparator {
     pub fn new(look: FrameLook) -> Self {
         Self { look }
     }
 }
 
-impl RenderOnce for ToolSeparator {
+impl RenderOnce for ChromeToolSeparator {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
         div()
             .flex_none()
-            .w(px(look.frame))
-            .h(look.step("u-8"))
-            .mx(look.step("u-2"))
-            .bg(look.palette.line2)
+            .w(px(self.look.frame))
+            .h(self.look.step("u-8"))
+            .mx(self.look.step("u-2"))
+            .bg(self.look.palette.line2)
     }
 }
+
+// generated:end chromeToolSeparator
 
 /// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
 /// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
@@ -451,9 +235,13 @@ type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 /// Release is the handler that the release of the left button runs.
 type Release = Rc<dyn Fn(&mut Window, &mut App)>;
 
+/// Up is the handler of the release of any button in a window: it gets the place of the release in the window and whether the
+/// button is the primary one.
+type Up = Rc<dyn Fn(Point<Pixels>, bool, &mut Window, &mut App)>;
+
 /// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
-/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it and the handler
-/// of on_left_release when the left button rises in it.
+/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it, the handler of
+/// on_up when a button rises in it and the handler of on_left_release when the left button rises in it.
 #[derive(IntoElement)]
 pub struct WindowRoot {
     size: (Pixels, Pixels),
@@ -462,6 +250,7 @@ pub struct WindowRoot {
     children: Vec<AnyElement>,
     down: Option<Down>,
     release: Option<Release>,
+    up: Option<Up>,
     keys: Option<(FocusHandle, Key)>,
 }
 
@@ -480,6 +269,7 @@ impl WindowRoot {
             children: Vec::new(),
             down: None,
             release: None,
+            up: None,
             keys: None,
         }
     }
@@ -501,6 +291,16 @@ impl WindowRoot {
         down: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.down = Some(Rc::new(down));
+        self
+    }
+
+    /// on_up runs up with the place in the window where a button rises and whether it is the primary button, before the elements
+    /// under the pointer handle the release.
+    pub fn on_up(
+        mut self,
+        up: impl Fn(Point<Pixels>, bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.up = Some(Rc::new(up));
         self
     }
 
@@ -553,6 +353,16 @@ impl RenderOnce for WindowRoot {
                     if event.button == MouseButton::Left {
                         release(window, cx)
                     }
+                })
+            })
+            .when_some(self.up, |root, up| {
+                root.capture_any_mouse_up(move |event, window, cx| {
+                    up(
+                        event.position,
+                        event.button == MouseButton::Left,
+                        window,
+                        cx,
+                    )
                 })
             })
             .when_some(self.keys, |root, (focus, key)| {
@@ -657,8 +467,8 @@ impl RenderOnce for ChromeBrand {
 // generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeAct is an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
-/// which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is its name and
-/// its tooltip.
+/// which the hover draws in fg and the background in bg4. It is the element of its name with the role button, and label is its name and its
+/// tooltip.
 #[derive(IntoElement)]
 pub struct ChromeAct {
     binder: Rc<Binder>,
@@ -708,11 +518,7 @@ impl RenderOnce for ChromeAct {
         } else {
             self.look.palette.fg2
         };
-        let background = crate::components::mix(
-            self.look.palette.fg,
-            declarations().share("inset-mix"),
-            crate::components::transparent(),
-        );
+        let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
@@ -750,7 +556,7 @@ impl RenderOnce for ChromeAct {
 // generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeSwitch is a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
-/// in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label
+/// in the color fg2, which the hover draws in fg and the background in bg4. It is the element of its name with the role button, and label
 /// is its name and its tooltip.
 #[derive(IntoElement)]
 pub struct ChromeSwitch {
@@ -804,11 +610,7 @@ impl RenderOnce for ChromeSwitch {
         } else {
             self.look.palette.fg2
         };
-        let background = crate::components::mix(
-            self.look.palette.fg,
-            declarations().share("inset-mix"),
-            crate::components::transparent(),
-        );
+        let background = self.look.palette.bg4;
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
@@ -890,6 +692,110 @@ impl RenderOnce for ChromeTools {
 
 // generated:end chromeTools
 
+// generated:begin chromeBell by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBell is the bell at the end of the title bar, pressed while the notice center is open, which toggles the notice center and holds
+/// the count of the unread notices over its corner: the declared icon icon at the named stroke act in the color fg2, which the hover draws
+/// in fg and the background in bg4. It is the element of its name with the role button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeBell {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    count: Option<gpui_kit::AnyElement>,
+}
+
+impl ChromeBell {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            pressed,
+            look,
+            press: None,
+            count: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    pub fn count(mut self, count: impl IntoElement) -> Self {
+        self.count = Some(count.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for ChromeBell {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = self.look.palette.bg4;
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon)
+            .when_some(self.count, |button, count| {
+                button.child(div().absolute().top_0().right_0().child(count))
+            });
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeBell
+
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeBellCount is the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an
@@ -915,8 +821,8 @@ impl ChromeBellCount {
     }
 }
 
-impl RenderOnce for ChromeBellCount {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ChromeBellCount {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let fill = match self.tone.as_ref() {
             "problem" => self.look.palette.no,
             _ => self.look.palette.focus,
@@ -936,6 +842,13 @@ impl RenderOnce for ChromeBellCount {
             .rounded(self.look.length("notice-badge-radius"))
             .bg(fill)
             .child(self.text)
+    }
+}
+
+impl RenderOnce for ChromeBellCount {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -1033,8 +946,8 @@ impl ChromeSettingsChipOpen {
     }
 }
 
-impl RenderOnce for ChromeSettingsChipOpen {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ChromeSettingsChipOpen {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1087,6 +1000,13 @@ impl RenderOnce for ChromeSettingsChipOpen {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipOpen {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -1155,8 +1075,8 @@ impl RenderOnce for ChromeSettingsChipClose {
             .flex_none()
             .items_center()
             .justify_center()
-            .w(self.look.step("size-control") + self.look.step("u-2") * 2.)
-            .h(self.look.step("size-control") + self.look.step("u-2") * 2.)
+            .w((self.look.step("size-control") + self.look.step("u-2") * 2.).round())
+            .h((self.look.step("size-control") + self.look.step("u-2") * 2.).round())
             .rounded(self.look.length("set-r-in"))
             .tipped(self.label.clone(), self.look.look())
             .when(hover, |button| button.bg(background))
@@ -1182,7 +1102,7 @@ impl RenderOnce for ChromeSettingsChipClose {
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
-/// hover draws the background in fg at alpha-2. It is the element of its name with the role button.
+/// hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct ChromeBarAdd {
     binder: Rc<Binder>,
@@ -1217,13 +1137,12 @@ impl ChromeBarAdd {
     }
 }
 
-impl RenderOnce for ChromeBarAdd {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ChromeBarAdd {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
-        let p = self.look.palette;
-        let hover_background = self.look.alpha(p.fg, "alpha-2");
+        let hover_background = self.look.palette.bg4;
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1267,4 +1186,233 @@ impl RenderOnce for ChromeBarAdd {
     }
 }
 
+impl RenderOnce for ChromeBarAdd {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
 // generated:end chromeBarAdd
+
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct PickerGroup {
+    depth: u32,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl PickerGroup {
+    /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
+    pub fn new(depth: u32, look: FrameLook) -> Self {
+        Self {
+            depth,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for PickerGroup {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for PickerGroup {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-2"))
+            .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end pickerGroup
+
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerItem is an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group, showing label in
+/// the color fg, which the hover draws the background in bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct PickerItem {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    mark: SharedString,
+    icon: Option<SharedString>,
+    active: bool,
+    highlighted: bool,
+    grouped: bool,
+    depth: u32,
+    look: FrameLook,
+    press: Option<Press>,
+    focus: Option<FocusHandle>,
+}
+
+impl PickerItem {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        mark: impl Into<SharedString>,
+        icon: Option<SharedString>,
+        active: bool,
+        highlighted: bool,
+        grouped: bool,
+        depth: u32,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            label: label.into(),
+            mark: mark.into(),
+            icon,
+            active,
+            highlighted,
+            grouped,
+            depth,
+            look,
+            press: None,
+            focus: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    pub fn focus(mut self, focus: FocusHandle) -> Self {
+        self.focus = Some(focus);
+        self
+    }
+}
+
+impl PickerItem {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let focus = self
+            .focus
+            .clone()
+            .unwrap_or_else(|| crate::components::part_focus_handle(id.clone(), true, window, cx));
+        let hover_background = self.look.palette.bg4;
+        let highlighted_hover_background = self.look.palette.bg4;
+        let active_hover_background = self.look.palette.acc_soft;
+        let slot = if self.grouped {
+            self.look.step("u-12")
+        } else {
+            self.look.step("size-lead")
+        };
+        let color = self.look.palette.fg;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .text_color(self.look.palette.fg)
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
+            .w_full()
+            .rounded(self.look.step("r-2"))
+            .hover(move |style| style.bg(hover_background))
+            .when(self.highlighted, |button| {
+                button.hover(move |style| style.bg(highlighted_hover_background))
+            })
+            .when(self.active, |button| {
+                button.hover(move |style| style.bg(active_hover_background))
+            })
+            .when(self.highlighted, |button| button.bg(self.look.palette.bg4))
+            .when(self.active, |button| button.bg(self.look.palette.acc_soft))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(Bound::new(
+                self.binder.clone(),
+                "core.picker.item-icon",
+                div()
+                    .w(slot)
+                    .h(self.look.step("size-lead"))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .when_some(self.icon.clone(), |slot, path| {
+                        slot.child(
+                            svg()
+                                .path(path)
+                                .w(self.look.step("size-lead"))
+                                .h(self.look.step("size-lead"))
+                                .text_color(color),
+                        )
+                    }),
+            ))
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.item-name",
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(self.look.text("text-control-at-base"))
+                        .child(self.label.clone()),
+                )
+                .text(self.label.clone()),
+            )
+            .child(
+                div()
+                    .ml_auto()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-caption-at-base"))
+                    .text_color(self.look.palette.muted)
+                    .pl(self.look.step("u-4"))
+                    .child(self.mark.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for PickerItem {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end pickerItem

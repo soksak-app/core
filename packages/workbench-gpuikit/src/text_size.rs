@@ -5,6 +5,8 @@
 //! is saved with the space. A group card is no scope, because its data is exactly its name and its leader, and a place of a window
 //! sidebar is no scope, because a section is in no card; a press on them is a press inside the plane that no card takes.
 
+use std::collections::HashMap;
+
 use serde_json::{Value, json};
 
 use crate::{
@@ -12,6 +14,7 @@ use crate::{
     declarations::declarations,
     layout::{card_data::card_text_size, state::read_state, tree::is_place},
     shell::{Model, Screen, SettingChange},
+    tab_overlays::cards_of,
 };
 
 /// TEXT_COMMANDS are the commands that change the factor of the scope.
@@ -33,6 +36,23 @@ pub enum Pressed {
 pub enum Scope {
     Frame,
     Card(String),
+}
+
+/// ViewScale is the text scale that the view of a surface read last, with the generation of its document and whether it follows
+/// the changes of its scale through `runtime.textSize.on` ([rendering](../../../docs/spec/text-size.md#rendering)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ViewScale {
+    pub generation: u64,
+    pub scale: f64,
+    pub follows: bool,
+}
+
+/// ViewScales holds the scale of each view by its surface, and the error of the last follow that failed, which the window shows
+/// once.
+#[derive(Debug, Default)]
+pub struct ViewScales {
+    pub views: HashMap<String, ViewScale>,
+    pub failed: Option<String>,
 }
 
 impl Model {
@@ -113,6 +133,81 @@ impl Model {
                 node["data"]["textSize"] = json!(next);
                 Ok(None)
             }
+        }
+    }
+
+    /// surface_text_size returns the text scale of the view of surface in the shown space ([rendering](../../../docs/spec/text-size.md#rendering)):
+    /// the frame factor for a section of sections, the section surfaces of the drawn sidebars, and for the tab of a layer without a
+    /// home and its tab overlays, because they are in no card; the frame factor multiplied by the card factor of the card that holds
+    /// the tab, the covered tab for a tab overlay, whose home card holds the tab of a layer with a home; and None for a surface that
+    /// the shown space does not hold.
+    pub fn surface_text_size(
+        &self,
+        surface: &str,
+        sections: &[String],
+    ) -> Result<Option<f64>, String> {
+        if sections.iter().any(|section| section == surface) {
+            return self.frame_factor().map(Some);
+        }
+        let Some(space) = self.opened().and_then(|project| project.active_space()) else {
+            return Ok(None);
+        };
+        self.space_text_size(space, self.covered_tab(surface))
+    }
+
+    /// stored_text_size returns the text scale of the view of surface in a space of the window that is off the screen, which a view
+    /// reads before it has read a scale: the frame factor multiplied by the factor of its stored card, the frame factor for a stored
+    /// layer without a home and its overlays, and None for a surface that no such space holds
+    /// ([rendering](../../../docs/spec/text-size.md#rendering)).
+    pub fn stored_text_size(&self, surface: &str) -> Result<Option<f64>, String> {
+        let tab = self.covered_tab(surface);
+        let shown = self.shown_project_and_space();
+        for project in self.open.iter().filter_map(|id| self.project(id)) {
+            for space in project.record["spaces"].as_array().into_iter().flatten() {
+                // The shown space is read by surface_text_size.
+                if shown
+                    .as_ref()
+                    .is_some_and(|(id, at)| *id == project.id && space["id"] == at.as_str())
+                {
+                    continue;
+                }
+                if let Some(scale) = self.space_text_size(space, tab)? {
+                    return Ok(Some(scale));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// covered_tab returns the tab whose text scale the view of surface reads: the covered tab for a tab overlay, and the tab
+    /// surface itself otherwise ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    fn covered_tab<'a>(&self, surface: &'a str) -> &'a str {
+        self.overlay_parts(surface).map_or(surface, |(tab, _)| tab)
+    }
+
+    /// space_text_size returns the text scale of the tab tab in the stored space space: the frame factor for the tab of a layer
+    /// without a home, the frame factor multiplied by the card factor of the card that holds the tab, and None for a tab that the
+    /// space does not hold.
+    fn space_text_size(&self, space: &Value, tab: &str) -> Result<Option<f64>, String> {
+        let layout = &space["layout"];
+        if layout["layers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|layer| layer["id"] == tab)
+        {
+            return self.frame_factor().map(Some);
+        }
+        let card = cards_of(&layout["state"]["root"]).into_iter().find(|card| {
+            card["data"]["tabs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|held| held["id"] == tab)
+        });
+        match card {
+            Some(card) => Ok(Some(self.frame_factor()? * card_text_size(&card["data"]))),
+            None => Ok(None),
         }
     }
 

@@ -12,14 +12,22 @@
           "name": "state",
           "kind": "tone",
           "tones": {
-            "work": "rail",
-            "wait": "warn",
-            "idle": "edge",
+            "work": {
+              "fill": "rail"
+            },
+            "wait": {
+              "fill": "warn"
+            },
+            "idle": {
+              "fill": "edge"
+            },
             "none": {
               "ring": "muted"
             }
           },
-          "default": "edge"
+          "default": {
+            "fill": "edge"
+          }
         }
       ],
       "parts": {

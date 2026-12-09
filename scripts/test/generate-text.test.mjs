@@ -64,7 +64,7 @@ test("a radio draws its checked state from its flag parameter on the page", asyn
 test("a radio of mygo is a radio element checked by its flag, and its label takes the checked look", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const go = writerOf("mygo")(component);
-  assert.ok(go.includes("func (s *Shell) sampleRadio(c *ui.Context, name, command, label string, params any, checked bool) {"), go);
+  assert.ok(go.includes("func (s *Shell) sampleRadio(c *ui.Context, name, command, label string, params any, checked bool) ui.Element {"), go);
   for (const line of [
     '\tcolor, weight := s.palette.Muted, s.weight("weight-regular")',
     "\tif checked {",
@@ -189,4 +189,85 @@ test("the reader takes a scale of a text chrome metric and refuses another", () 
   for (const scale of ["caption", "set-text"]) {
     assert.throws(() => read(scale), new RegExp(`the look scale ${scale} is not text-caption-at-base or text-small-at-base`));
   }
+});
+
+// F1987-7.22: the browser gives h<level> and p a margin by default, and mygo and gpuikit draw no space around a text, so the rule of a
+// heading and of a paragraph on the page sets the margin to 0; a text of another tag has no margin to reset.
+test("the page rule of a heading and of a paragraph draws no margin", () => {
+  const text = (change) => ({
+    name: "sampleTitle",
+    family: "settings",
+    summary: "a sample title",
+    element: "name",
+    role: null,
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-title", wrap: "wrap", color: "fg" },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-title" } },
+    ...change,
+  });
+  const rule = (change) => writerOf("page", 1)(readSpec({ components: [text(change)] }, DECLARATION)[0]);
+  assert.equal(rule({ role: "heading", level: 2 }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
+  assert.equal(rule({ role: "paragraph" }), ".sample-title{font-size:var(--size-title);margin:0;color:var(--fg)}");
+  assert.equal(rule({}), ".sample-title{font-size:var(--size-title);color:var(--fg)}");
+});
+
+// F1987-7.26: a text whose look keeps its breaks shows each line break of its text as a break of its lines, as the description of a
+// settings page shows the lines of a manifest description in one paragraph. The text layout of mygo and gpuikit breaks a line at each
+// newline of a text, so they write nothing for it; the page keeps the breaks with white-space:pre-line, which still wraps a long line.
+test("a text that keeps its breaks shows each newline as a line break in the three hosts", () => {
+  const text = (look) => ({
+    name: "sampleAbout",
+    family: "settings",
+    summary: "a sample description",
+    element: null,
+    role: "paragraph",
+    params: [{ name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-small", wrap: "anywhere", color: "fg2", ...look },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-about" } },
+  });
+  const [kept] = readSpec({ components: [text({ breaks: "keep" })] }, DECLARATION);
+  const [plain] = readSpec({ components: [text({})] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(kept), ".sample-about{font-size:var(--size-small);overflow-wrap:anywhere;white-space:pre-line;margin:0;color:var(--fg2)}");
+  // mygo and gpuikit write no look for the breaks; only the text that they show differs (F1987-7.29).
+  assert.equal(writerOf("mygo")(kept).replace("keptLines(text)", "text"), writerOf("mygo")(plain));
+  assert.equal(writerOf("gpuikit")(kept).replace("crate::components::kept_lines(text.into())", "text.into()"), writerOf("gpuikit")(plain));
+  const read = (look) => readSpec({ components: [text(look)] }, DECLARATION);
+  assert.throws(() => read({ breaks: "drop" }), /the look breaks drop is not keep/);
+  assert.throws(() => read({ breaks: "keep", wrap: "ellipsis" }), /a text of one line keeps no breaks/);
+});
+
+// F1987-7.29: a text that keeps its breaks is one paragraph, which holds no empty line. Each host shows the lines of the text with the
+// space at their ends dropped, one space between words, and no blank line, so a run of newlines is one break: the page through the
+// expression of its element, mygo through keptLines and gpuikit through kept_lines of their components files.
+test("a text that keeps its breaks shows its lines without blank ones in the three hosts", () => {
+  const [kept] = readSpec({ components: [{
+    name: "sampleAbout",
+    family: "settings",
+    summary: "a sample description",
+    element: null,
+    role: "paragraph",
+    params: [{ name: "text", kind: "text" }],
+    parts: { kind: "text", text: "text" },
+    look: { size: "size-small", wrap: "anywhere", color: "fg2", breaks: "keep" },
+    states: [],
+    behaviors: [],
+    targets: { page: { class: "sample-about" } },
+  }] }, DECLARATION);
+  const page = writerOf("page")(kept);
+  const expression = 'text.split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter((line) => line !== "").join("\\n")';
+  assert.ok(page.includes(`  el.textContent = ${expression};\n`), page);
+  const lines = new Function("text", `return ${expression};`);
+  assert.equal(lines("  First line  of it.\n\n\n\tSecond\r\n  \nthird \n"), "First line of it.\nSecond\nthird");
+  assert.ok(writerOf("mygo")(kept).includes("ui.Text(c, keptLines(text))"), writerOf("mygo")(kept));
+  assert.ok(writerOf("gpuikit")(kept).includes("text: crate::components::kept_lines(text.into()),"), writerOf("gpuikit")(kept));
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_text.go"), "utf8");
+  assert.match(go, /\nfunc keptLines\(text string\) string \{\n/);
+  const rs = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
+  assert.match(rs, /\npub fn kept_lines\(text: SharedString\) -> SharedString \{\n/);
 });

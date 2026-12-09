@@ -207,7 +207,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	}
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
-    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
+    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
@@ -220,6 +220,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 			text = text.Underline()
 		}
 	})
+	return button
 }`,
   };
   for (const [name, text] of Object.entries(hand)) {
@@ -267,8 +268,8 @@ impl StatusText {
     }
 }
 
-impl RenderOnce for StatusText {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl StatusText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -282,6 +283,13 @@ impl RenderOnce for StatusText {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for StatusText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -319,8 +327,8 @@ impl StatusButton {
     }
 }
 
-impl RenderOnce for StatusButton {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl StatusButton {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -348,6 +356,13 @@ impl RenderOnce for StatusButton {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for StatusButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }`;
   assert.equal(rustTokens(`${block("statusText")}\n${block("statusButton")}`), rustTokens(hand));
@@ -617,8 +632,8 @@ impl ${type} {
     }
 }
 
-impl RenderOnce for ${type} {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ${type} {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         ${render}let text = div()
             ${calls.join("\n            ")}
             .child(self.text.clone());
@@ -628,6 +643,13 @@ impl RenderOnce for ${type} {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for ${type} {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }`;
   const line = [".flex_none()", ".whitespace_nowrap()"];
@@ -981,12 +1003,19 @@ impl SampleNote {
     }
 }
 
-impl RenderOnce for SampleNote {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl SampleNote {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.text("text-caption-at-base"))
             .text_color(self.look.palette.muted)
             .child(self.text)
+    }
+}
+
+impl RenderOnce for SampleNote {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }`));
 });

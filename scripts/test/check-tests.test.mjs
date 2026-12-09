@@ -303,7 +303,7 @@ test("feature-link audit self-check detects an omitted error and response", { ti
   // Import the real audit module from an isolated copy. Its unchanged dependency
   // remains at its owning path; no implementation is extracted or re-created.
   symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(root, "node_modules"));
-  for (const dependency of ["check-boundaries.mjs", "checklist.mjs", "workbench-implementations.mjs", "workbench-exemptions.mjs"]) {
+  for (const dependency of ["check-boundaries.mjs", "checklist.mjs", "program.mjs", "workbench-implementations.mjs", "workbench-exemptions.mjs"]) {
     symlinkSync(fileURLToPath(new URL(`../${dependency}`, import.meta.url)), join(directory, dependency));
   }
   const original = readFileSync(new URL("../check-tests.mjs", import.meta.url), "utf8");
@@ -749,7 +749,7 @@ test("a case that an open item of a workbench lists is pending, and the item is 
     "- [ ] F2 — A recording replays. Cases: `area.shared`.",
   ].join("\n") }];
   const pending = workbenchExemptions(checklists, ROWS);
-  assert.deepEqual(pending, [{ file: "docs/features.md", item: "F1", open: true, workbench: "rustbench", lists: { cases: ["area.shared", "area.other"], names: [], hostCalls: [] } }]);
+  assert.deepEqual(pending, [{ file: "docs/features.md", item: "F1", open: true, workbench: "rustbench", lists: { cases: ["area.shared", "area.other"], names: [], hostCalls: [], viewCalls: [] } }]);
   assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST], SIDES, pending),
     ["docs/features.md: F1 lists the workbench case area.other under Cases:, and rustbench is not missing it"]);
 });

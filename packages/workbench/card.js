@@ -6,6 +6,13 @@
 /** The key of the answer of an Escape in a native menu. It is the declared command that closes the menu (docs/spec/exposure.md). */
 export const MODAL_DISMISS = "core.modal.dismiss";
 
+/** The start of the value of a key answer: a key on a select box of the copy answers the key of the box with `key:<key>`. */
+export const MODAL_KEY = "key:";
+
+/** The keys of a select box that the copy answers: the arrows always, the others only while the list is open. */
+const BOX_KEYS = new Set(["ArrowDown", "ArrowUp"]);
+const OPEN_BOX_KEYS = new Set(["Enter", " ", "Escape"]);
+
 /**
  * Passes the (key, value) that a control inside root answered to send.
  *
@@ -26,9 +33,19 @@ export function onAnswer(root, send) {
   // WebKit sends a key whose default was not prevented again through the application, and the document region could receive it.
   root.addEventListener("keydown", (e) => {
     const menu = '[data-native-modal="menu"]';
-    if (e.key !== "Escape" || !root.querySelector(menu)) return;
+    if (e.key === "Escape" && root.querySelector(menu)) {
+      e.preventDefault();
+      send(MODAL_DISMISS, "");
+      return;
+    }
+    // The select box of the copy has no listener, so its keys go to the box of the main card, which moves, chooses or closes its list.
+    const box = e.target.closest?.('[role="combobox"][data-key]');
+    if (!box) return;
+    const open = box.getAttribute("aria-expanded") === "true";
+    if (!BOX_KEYS.has(e.key) && !(open && OPEN_BOX_KEYS.has(e.key))) return;
     e.preventDefault();
-    send(MODAL_DISMISS, "");
+    e.stopPropagation();
+    send(box.dataset.key, MODAL_KEY + e.key);
   });
 }
 

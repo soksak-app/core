@@ -302,6 +302,7 @@ NATIVE_TESTS = observe_test \
   surface_keyboard_test \
   press_tracking_test \
   surface_container_test \
+  composition_view_test \
   surface_layout_observe_test \
   surface_monitor_test \
   ui_queue_test \
@@ -387,6 +388,7 @@ NATIVE_TESTS = observe_test \
   document_view_held_close_test \
   view_shared_load_test \
   view_channel_test \
+  json_write_test \
   view_focus_test \
   view_focus_test,--activation \
   window_facts_blur_test \

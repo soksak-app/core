@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::{
     layout::{card_data::active_tab, state::read_state},
+    modals::MODAL_NAME,
     placement::{Held, SurfaceKind, declarations_of, service_id},
     registry::{FAILED, Refusal, UNREGISTERED},
     shell::Model,
@@ -37,6 +38,13 @@ fn member_of(kind: &str) -> &str {
 /// of surface: the request is the origin of the forward, so the forward ends when the request ends.
 pub fn forward(surface: &str, id: u64, method: &str, params: &Value) -> Value {
     json!({"surface": surface, "method": method, "params": params, "origin": id})
+}
+
+/// forward_served returns the argument of the host call `exposureForward` that forwards the request id of a status of the spec
+/// surface served to the view of service, the service that registered the status there, which reads the spec surface from `served`
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn forward_served(service: &str, served: &str, id: u64, method: &str, params: &Value) -> Value {
+    json!({"surface": service, "served": served, "method": method, "params": params, "origin": id})
 }
 
 /// start returns the argument of the host call `exposureForward` that sends a request of the window itself with method and params to
@@ -83,7 +91,8 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
 
 /// surfaces_status returns the status `core.surfaces` of the window whose placement held holds and whose views registered the
 /// entries of model ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)): each surface of the placement in its
-/// order as a surface of a view composition, with its kind, `tab`, `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
+/// order as a surface of a view composition, with its kind, `tab`, `section` with its sidebar, `dialog` or `modal` with its dialog,
+/// `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
 /// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
 /// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
 /// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
@@ -101,12 +110,31 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
                 .map(|entry| format!("{} {}", entry.kind, entry.name))
                 .collect();
             exposes.sort();
+            // A section surface takes its kind and its sidebar from the section that its start values name, and a dialog surface its
+            // kind and its dialog `{name, opener}` from the dialog that they name, `modal` for the dialog `@modal` of a modal, not from
+            // the form of its id ([surface ids](../../../docs/spec/exposure.md#surface-ids),
+            // [presentations](../../../docs/spec/plugins.md#presentations)).
+            let start = held.starts.get(id);
+            let section = start
+                .map(|start| &start["section"])
+                .filter(|section| !section.is_null());
+            let dialog = start
+                .map(|start| &start["dialog"])
+                .filter(|dialog| !dialog.is_null());
+            let (kind, sidebar) = match (section, dialog) {
+                (Some(section), _) => ("section", section["sidebar"].clone()),
+                (None, Some(dialog)) if dialog["name"] == MODAL_NAME => ("modal", Value::Null),
+                (None, Some(_)) => ("dialog", Value::Null),
+                (None, None) => (model.surface_kind(id).name(), Value::Null),
+            };
+            // default: a surface whose start values name no dialog reports the dialog null.
+            let dialog = dialog.cloned().unwrap_or(Value::Null);
             json!({
                 "surface": id,
                 "plugin": placed["plugin"],
-                "kind": model.surface_kind(id).name(),
-                "sidebar": null,
-                "dialog": null,
+                "kind": kind,
+                "sidebar": sidebar,
+                "dialog": dialog,
                 "composition": placed["composition"]["kind"],
                 "state": "loaded",
                 "visible": placed["visible"],

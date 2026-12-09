@@ -2,6 +2,7 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -394,6 +395,18 @@ func TestATabThatCanNeverUnloadHasNoMenu(t *testing.T) {
 	_, err := f.shell.Registry().Run("core.tab.menu", json.RawMessage(`{"tab":"tab-aaaaaa","x":1,"y":1}`))
 	if err == nil || !strings.Contains(err.Error(), "no menu items") {
 		t.Fatalf("the menu answered %v", err)
+	}
+}
+
+// core.tab.menu refuses a tab that the window does not hold as invalid params, as the other commands of the tab memory refuse it
+// (docs/spec/exposure.md#tab-memory).
+func TestTheTabMenuRefusesAnUnknownTabAsInvalidParams(t *testing.T) {
+	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "other"))}})
+	f.open(t)
+	_, err := f.shell.Registry().Run("core.tab.menu", json.RawMessage(`{"tab":"x9","x":1,"y":1}`))
+	var refusal *workbench.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != workbench.InvalidParams || refusal.Message != `unknown tab "x9"` {
+		t.Fatalf("the menu of an unknown tab answered %v, want the refusal -32602 unknown tab \"x9\"", err)
 	}
 }
 

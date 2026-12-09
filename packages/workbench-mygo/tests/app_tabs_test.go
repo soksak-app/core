@@ -566,6 +566,32 @@ func TestOnlyAnUndeclaredHiddenTabMountsWhileTheMemorySaverIsOn(t *testing.T) {
 	}
 }
 
+// A hidden tab whose stored params do not match the declaration of its plugin mounts no view while the memory saver is off, as its card
+// would show the placeholder params and hold no view, and a hidden tab of the same plugin whose params match mounts hidden
+// (docs/spec/plugins.md#plugins-that-are-not-loaded, docs/spec/plugins.md#memory-saver).
+// contract: placeholder.params-hidden-tab-mounts-no-view
+func TestAHiddenTabWhoseParamsDoNotMatchItsPluginMountsNoView(t *testing.T) {
+	stored := &surfaceHost{}
+	stored.installed = hiddenTabsDocument
+	stored.common = map[string]any{"memorySaver": false}
+	// The plugin plain declares no tab params, so stored params do not match it.
+	mismatched := tab("tab-dddddd", "plain")
+	mismatched["params"] = map[string]any{"path": 5}
+	stored.projects = []map[string]any{storedProject(tab("tab-aaaaaa", "notes"), tab("tab-cccccc", "plain"), mismatched)}
+	f := newTabApp(t, stored, hiddenTabsDocument)
+	f.command("core.project.activate", map[string]string{"id": "prj-a"})
+	if surface := stored.lastSurfaces(t)["tab-cccccc"]; surface == nil || surface["visible"] != false {
+		t.Fatalf("the hidden tab whose params match is %v", surface)
+	}
+	for at, request := range stored.requests {
+		for _, item := range request["surfaces"].([]any) {
+			if surface := item.(map[string]any); surface["id"] == "tab-dddddd" {
+				t.Fatalf("placement %d holds the hidden tab whose params do not match: %v", at, surface)
+			}
+		}
+	}
+}
+
 // A hidden tab of another space mounts at startup, and its view reads the text scale of its stored card.
 func TestAHiddenTabOfAnotherSpaceReadsTheTextScaleOfItsCard(t *testing.T) {
 	stored := &surfaceHost{}

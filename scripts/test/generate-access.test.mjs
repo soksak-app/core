@@ -61,8 +61,19 @@ test("components.rs maps each role of Bound to the role of the accessibility tre
   const source = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
   assert.match(source, /pub fn accessible\(\n?\s*element: Stateful<Div>,\n?\s*role: &str,\n?\s*label: impl Into<SharedString>,?\n?\) -> ObservedElement<Stateful<Div>> \{/);
   for (const [role, kit] of [["button", "Button"], ["link", "Link"], ["radio", "RadioButton"], ["radiogroup", "RadioGroup"], ["group", "Group"],
-    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"]]) {
+    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"], ["combobox", "ComboBox"]]) {
     assert.ok(source.includes(`"${role}" => Role::${kit},`), `${role} → Role::${kit}`);
   }
   assert.match(source, /pub fn toggled\(on: bool\) -> Toggled \{/);
+});
+
+test("the gpuikit select gives its box the expanded state that Bound records", () => {
+  // A ComboBox of the accessibility tree is heard open or closed by its expanded state (gpui-pre 0.3.15 src/elements/div.rs:1447
+  // aria_expanded), which Bound records as expanded(open) and the div gives the tree only when it is set on the div.
+  const select = repositorySpec().find((component) => component.parts.kind === "select");
+  assert.ok(select !== undefined, "the spec holds a select");
+  const written = rust(select);
+  const line = '        let face =\n            crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);';
+  assert.ok(written.includes(`${line}\n`), `${line}\n${written}`);
+  assert.ok(written.includes("            .expanded(open)\n"), `Bound records the same state\n${written}`);
 });

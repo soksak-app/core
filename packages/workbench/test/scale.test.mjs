@@ -14,6 +14,8 @@ test("the scale gives the steps of space, radius, text, line, mix and alpha at t
     "r-0": 10, "r-1": 8, "r-2": 6, "r-3": 4, "r-4": 2,
     "size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
     "line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
+    "line-loose-caption": 16, "line-loose-small": 17, "line-loose-control": 18, "line-loose-base": 20, "line-loose-lead": 21,
+    "line-loose-title": 23, "line-loose-heading": 26,
     "mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
     "alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7,
     "weight-regular": 400, "weight-strong": 600,
@@ -31,6 +33,11 @@ test("the text, line and radius steps follow the text size and the radius, and a
     ["caption", "small", "control", "base", "lead", "title", "heading"].map((name) => [steps[`size-${name}`], steps[`line-${name}`]]),
     [[12.5, 20], [13.5, 20], [15, 22], [16, 24], [17.5, 26], [18.5, 28], [22, 32]],
   );
+  // The loose line is the text step times 1.5, rounded to the nearest whole pixel with a half up, as every length of the layout is.
+  assert.deepEqual(
+    ["caption", "small", "control", "base", "lead", "title", "heading"].map((name) => steps[`line-loose-${name}`]),
+    [19, 20, 23, 24, 26, 28, 33],
+  );
   assert.deepEqual([steps["r-0"], steps["r-1"], steps["r-2"], steps["r-3"], steps["r-4"]], [4, 2, 0, 0, 0]);
   assert.equal(steps["u-4"], 8, "the space steps do not follow the text size");
 });
@@ -47,7 +54,7 @@ test("a height is the line of a text step and twice a space step", async () => {
 
 test("workbench.json declares the scale once, and its line ratio is the line height of the chrome metrics", () => {
   const { scale, chrome } = declared();
-  assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "mix", "alpha", "weight", "ratio", "roleStep", "width", "breakpoint"]);
+  assert.deepEqual(Object.keys(scale), ["unit", "space", "inset", "text", "line", "loose", "mix", "alpha", "weight", "ratio", "roleStep", "width", "breakpoint"]);
   assert.equal(Number(chrome["line-height"]), scale.line);
 });
 
@@ -87,6 +94,8 @@ test("the page sets each step of the scale on the root as a CSS value computed f
   assert.equal(properties["r-1"], "max(0px, calc(var(--r) - 2px))");
   assert.equal(properties["size-base"], "round(nearest, calc(var(--size) * 1), 0.5px)");
   assert.equal(properties["line-small"], "round(up, calc(var(--size-small) * 1.45), 2px)");
+  // The loose line lands on the whole pixel, a half up, as round nearest of CSS rounds a tie up.
+  assert.equal(properties["line-loose-caption"], "round(nearest, calc(var(--size-caption) * 1.5), 1px)");
   assert.deepEqual([properties["mix-2"], properties["alpha-3"], properties["weight-strong"]], ["15%", "25%", "600"]);
   // An alpha step is a percentage, so a color-mix reads it with no literal factor; 0.15 gives 15%, not 15.000000000000002%.
   assert.deepEqual([1, 2, 3, 4, 5, 6].map((k) => properties[`alpha-${k}`]), ["8%", "15%", "25%", "45%", "50%", "70%"]);
@@ -106,6 +115,9 @@ test("an icon box is the size of its text step and twice a space step, not a lin
   assert.equal(iconBoxOf(steps, "lead", "u-1"), 18, "a fold button");
   assert.equal(iconBoxOf(steps, "lead", "u-2"), 22, "a card button");
   assert.equal(iconBoxOf(steps, "lead", "u-0"), 14);
+  // A box of a text size of a half pixel lands on the whole pixel, a half up: 10.5 + 2 x 2 = 14.5 is 15, and 10.5 alone is 11.
+  assert.equal(iconBoxOf(steps, "caption", "u-1"), 15);
+  assert.equal(iconBoxOf(steps, "caption", "u-0"), 11);
   assert.throws(() => iconBoxOf(steps, "lead", "u-5"), /u-5/);
 });
 

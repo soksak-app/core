@@ -11,13 +11,14 @@ use std::{
 
 use gpui_kit::{
     App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
-    FontWeight, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, Role,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window,
+    FontWeight, Global, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, Role,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window, WindowId,
     base::{
         ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
     },
     img, point, px, svg,
 };
+use serde_json::Value;
 use svgtypes::FontFamily;
 
 use crate::declarations::{declarations, rgba};
@@ -134,6 +135,9 @@ pub struct Palette {
     pub fg2: Rgba,
     pub fg3: Rgba,
     pub acc_soft: Rgba,
+    /// fg2_inv is the inverted secondary foreground, the secondary text on an inverted surface that fg fills
+    /// ([theme](../../../docs/spec/settings.md#theme)).
+    pub fg2_inv: Rgba,
     /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
     pub acc_fg: Rgba,
     pub bw: Pixels,
@@ -182,6 +186,7 @@ impl Palette {
             fg2: color("fg2")?,
             fg3: color("fg3")?,
             acc_soft: color("acc-soft")?,
+            fg2_inv: color("fg2-inv")?,
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
@@ -252,10 +257,15 @@ pub fn accessible(
         "link" => Role::Link,
         "radio" => Role::RadioButton,
         "radiogroup" => Role::RadioGroup,
+        "listbox" => Role::ListBox,
+        "list" => Role::List,
         "group" => Role::Group,
         "img" => Role::Image,
         "heading" => Role::Heading,
         "paragraph" => Role::Paragraph,
+        "combobox" => Role::ComboBox,
+        "listitem" => Role::ListItem,
+        "status" => Role::Status,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)
@@ -279,6 +289,18 @@ pub fn progressbar(element: Stateful<Div>, share: Option<f32>) -> ObservedElemen
 /// toggled returns the toggled state of the accessibility tree of a pressed or a checked flag of a generated part.
 pub fn toggled(on: bool) -> Toggled {
     if on { Toggled::True } else { Toggled::False }
+}
+
+/// kept_lines returns the text of a generated text that keeps its breaks, one paragraph, which holds no blank line: each line without the
+/// space at its ends and with one space between words, and no empty line, so a run of newlines is one break
+/// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn kept_lines(text: SharedString) -> SharedString {
+    text.split('\n')
+        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+        .into()
 }
 
 /// SelectState is the state of a generated select between frames ([host parity](../../../docs/spec/host-parity.md)): whether its list is
@@ -446,6 +468,39 @@ impl FrameLook {
     pub fn radius_small(&self) -> Pixels {
         px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
     }
+}
+
+/// MotionOverrides holds the reduced motion override of each window that the `motion` event of `diagnostics.motion` set
+/// ([diagnostic builds](../../../docs/spec/endpoint.md#diagnostic-builds)); a window without one reads the platform value.
+#[derive(Default)]
+struct MotionOverrides(HashMap<WindowId, bool>);
+
+impl Global for MotionOverrides {}
+
+/// reduce_motion returns whether the window draws no motion: the override of the window when the host set one, else the platform value
+/// that `gpui_base` reads into [App::reduce_motion] at the start of the application. The turning mark and the remaining-time bar of a
+/// toast read it ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn reduce_motion(window: &Window, cx: &App) -> bool {
+    let id = window.window_handle().window_id();
+    cx.try_global::<MotionOverrides>()
+        .and_then(|overrides| overrides.0.get(&id).copied())
+        .unwrap_or_else(|| cx.reduce_motion())
+}
+
+/// set_reduce_motion records the override of the `motion` event `{reduce}` for the window, a boolean, or null for the platform value, and
+/// draws the window again.
+pub fn set_reduce_motion(window: &mut Window, payload: &Value, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    let overrides = &mut cx.default_global::<MotionOverrides>().0;
+    match payload["reduce"].as_bool() {
+        Some(reduce) => {
+            overrides.insert(id, reduce);
+        }
+        None => {
+            overrides.remove(&id);
+        }
+    }
+    window.refresh();
 }
 
 /// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose

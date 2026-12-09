@@ -127,8 +127,8 @@ test("a badge of gpuikit is a div of the fill of its tone that centers its text 
     "    }",
     "}",
     "",
-    "impl RenderOnce for SampleBadge {",
-    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "impl SampleBadge {",
+    "    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     "        let fill = match self.tone.as_ref() {",
     '            "problem" => self.look.palette.no,',
     "            _ => self.look.palette.focus,",
@@ -150,6 +150,13 @@ test("a badge of gpuikit is a div of the fill of its tone that centers its text 
     "            .child(self.text)",
     "    }",
     "}",
+    "",
+    "impl RenderOnce for SampleBadge {",
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let shown = self.text.clone();",
+    "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)",
+    "    }",
+    "}",
   ].join("\n"));
 });
 
@@ -168,16 +175,16 @@ test("the count of the bell is the badge chromeBellCount of the spec, which ever
   assert.equal(spec.targets.page.class, "notice-bell__count");
   assert.equal(DECLARATION.chrome["notice-badge-min"], "14px");
   assert.equal(DECLARATION.chrome["notice-badge-radius"], "7px");
-  // The page creates the count with the factory and keeps only its place over the corner of the bell by hand.
+  // The page creates the count with the factory, and the badge of chromeBell places it over the corner of the bell (F1987-7.12).
   assert.match(read("packages/workbench/notice-view.js"), /chromeBellCountElement\(document, \{ tone: problems \? "problem" : null, text: String\(unread\) \}\)/);
   const css = read("packages/workbench/app.css");
   assert.doesNotMatch(css, /\.notice-bell\[data-tone="problem"\] \.notice-bell__count/);
-  assert.match(css, /\.notice-bell > \.notice-bell__count \{ position: absolute; top: 0; right: 0; \}/);
+  assert.match(css, /button\.notice-bell > \.notice-bell__badge\{position:absolute;top:0;right:0;display:flex\}/);
   // mygo and gpuikit draw the generated badge in place of the hand box.
   const go = read("packages/workbench-mygo/src/components_chrome.go");
   assert.match(go, /s\.chromeBellCount\(c, tone, strconv\.Itoa\(unread\)\)/);
   assert.doesNotMatch(go, /MinWidth\(h\)\.Height\(h\)/);
   const rust = read("packages/workbench-gpuikit/src/components_chrome.rs");
-  assert.match(rust, /ChromeBellCount::new\(/);
+  assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /ChromeBellCount::new\(/);
   assert.doesNotMatch(rust, /look\.length\("notice-glyph"\)/);
 });

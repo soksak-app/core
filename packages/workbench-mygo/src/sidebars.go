@@ -64,14 +64,10 @@ type SidebarChoice struct {
 
 // SidebarsOptions is what the sidebars of a window need.
 type SidebarsOptions struct {
+	// Shell is the shell of the window, which draws each sidebar, so its parts read the steps of the scale of the shell.
+	Shell *Shell
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
-	// OrderText is the text size of the order badge of a head at the size setting.
-	OrderText func() float32
-	// HeadText returns the sizes of the name and of the layout word of a window sidebar head.
-	HeadText func() (float32, float32)
-	// SectionCapText returns the size of the caption of a section in a list sidebar.
-	SectionCapText func() float32
 	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
 	// (sidebarColors).
 	Palette  func() Palette
@@ -187,55 +183,7 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("sidebar-section-mt", &m.SectionCapTop)
-	read("sidebar-section-mb", &m.SectionCapBottom)
-	read("sidebar-section-line", &m.SectionCapLine)
-	read("section-head-gap", &m.SectionHeadGap)
-	read("section-head-pad", &m.SectionHeadPad)
-	read("section-head-text", &m.SectionHeadText)
 	read("section-head-weight", &m.SectionHeadWeight)
-	read("order-badge-min", &m.OrderMin)
-	read("order-badge-pad", &m.OrderPad)
-	read("order-badge-radius", &m.OrderRadius)
-	if weight, ok := declared.Metric("order-badge-weight"); ok {
-		m.OrderWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric order-badge-weight has no number")
-	}
-	if weight, ok := declared.Metric("sidebar-head-weight"); ok {
-		m.HeadWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-head-weight has no number")
-	}
-	if weight, ok := declared.Metric("sidebar-section-weight"); ok {
-		m.SectionCapWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-section-weight has no number")
-	}
-	m.SectionCapFont = declared.ChromeValue("sidebar-section-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.SectionCapFont); !ok {
-		failed = fmt.Errorf("the section caption font %s is not in the font catalog", m.SectionCapFont)
-	} else {
-		m.SectionCapFont = stack
-	}
-	m.HeadFont = declared.ChromeValue("sidebar-head-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.HeadFont); !ok {
-		failed = fmt.Errorf("the sidebar head font %s is not in the font catalog", m.HeadFont)
-	} else {
-		m.HeadFont = stack
-	}
-	m.OrderFont = declared.ChromeValue("order-badge-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.OrderFont); !ok {
-		failed = fmt.Errorf("the order badge font %s is not in the font catalog", m.OrderFont)
-	} else {
-		m.OrderFont = stack
-	}
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
 	read("sidebar-tab-pad-y", &m.TabPadY)
@@ -613,8 +561,6 @@ func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
-	metrics.OrderText, metrics.SectionCapText = s.options.OrderText(), s.options.SectionCapText()
-	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
 	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }
@@ -713,7 +659,7 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
 		}

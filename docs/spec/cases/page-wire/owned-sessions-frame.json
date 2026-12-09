@@ -2,7 +2,7 @@
   "name": "owned-sessions-frame",
   "description": "The page opens a session, shows it in its owner tab, sends the card size of the shown tab at once, sends a resize only when a card frame changes the size, and ends the session through the owner surface.",
   "replay": false,
-  "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers the owned session messages.",
+  "reason": "The host serves sidecarSessions, sidecarSend and sidecarListen only to a window, the producers without a window run only log and workspace, and the windowed producer installs no plugin and no sidecar, so no producer runs the owned session calls of this case (F795-10).",
   "variables": {
     "owned-cid-1": {
       "type": "string",

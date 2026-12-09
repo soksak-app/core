@@ -21,11 +21,13 @@ Notice는 다음 필드를 가진 기록이다.
 | `count` | 합친 발생 횟수 |
 | `read` | 사용자가 보았는지. 알림 센터에서 보았거나, 카드가 focus를 가진 동안 그 카드에서 보았을 때 |
 
-error notice는 두 workbench 모두 error line에서 title과 text를 얻는다. line의 control character는 줄바꿈을 포함해 ` · `가 된다. title은 첫 `: ` 앞의 text가 1에서 120 character이면 그 text이고, 아니면 120 character 안에 들어가는 line의 단어들이며, 첫 단어가 더 길면 처음 120 character다. text는 title과 그 뒤의 `: ` 또는 공백 다음의 나머지 line이고 1024 character까지다. 그래서 title은 단어에서 끝나고, `<where>: <reason>` error는 자리를 title로, 이유를 text로 보인다. application log는 보고된 line을 그대로 둔다.
+이 field들과 아래의 오류 줄 자르기에서 글자 수는 [텍스트 한도](text-limits.ko.md#단위)가 모든 텍스트에 정한 대로 Unicode scalar value로 센다. 모든 워크벤치와 plugin SDK가 같은 방식으로 세며, [글 길이](cases/text-lengths.json)가 한도마다 그것을 밝힌다.
+
+error notice는 두 workbench 모두 error line에서 title과 text를 얻는다. line의 control character는 줄바꿈을 포함해 ` · `가 된다. title은 첫 `: ` 앞의 text가 알림 title 한도인 1자에서 120자이면([field](#알림-기록)) 그 text이고, 아니면 120자 안에 들어가는 line의 단어들이며, 첫 단어가 더 길면 처음 120자다. text는 title과 그 뒤의 `: ` 또는 공백 다음의 나머지 line이고, 알림 text 한도인 1024자까지다([field](#알림-기록)). 그래서 title은 단어에서 끝나고, `<where>: <reason>` error는 자리를 title로, 이유를 text로 보인다. application log는 보고된 line을 그대로 둔다.
 
 각 kind는 자기 아이콘 모양과 색 token을 가진다. `success`는 success token의 체크, `info`는 accent의 `i`, `warning`은 warning token의 삼각형, `error`는 error token의 ×, `progress`는 도는 고리이며 작업이 끝나면 success 또는 error 아이콘이 된다. 색만으로 표시하지 않는다. 사용자의 확인을 기다리는 요청, 예컨대 사용자를 기다리는 agent는 그 답을 실행하는 action을 가진 `warning` notice다.
 
-같은 kind와 title을 가진 발생은, 아직 toast나 status line에 떠 있는 notice가 있으면 그 notice에 합쳐진다. `count`는 늘고, `at`, `text`, `source`, `actions`는 새 값을 가지며, title은 `<title> ×<count>`로 읽힌다. 사용자가 닫은 발생을 다시 그려도 닫힌 채로 남는다. 출처가 바뀌거나 회복된 뒤의 다음 발생은 새 toast를 열고 알림 센터에 새 항목을 추가한다. card notice(source `card`)는 같은 card의 떠 있는 notice하고만 합쳐진다. 그래서 두 card에 같은 kind와 title이 있으면 notice가 두 개다. app notice(card 없음)는 app notice하고만 합쳐진다.
+발생은 같은 key를 가진 알림 센터 항목에 합쳐진다. 그 항목이 아직 toast나 status line에 떠 있든 아니든 합쳐지므로, 되풀이되는 오류 하나는 횟수를 가진 항목 하나다. Key는 kind, 0부터 9까지의 숫자가 이어진 부분을 값과 상관없이 하나로 본 title, 그리고 card다. 길이, 개수, port처럼 발생마다 바뀌는 숫자는 다른 항목을 만들지 않는다. Card notice(source `card`)는 그 card를, sidebar notice는 그 sidebar를 key에 넣는다. 그래서 두 card에 같은 kind와 title이 있으면 항목이 두 개다. App notice(card 없음)는 app notice하고만 합쳐진다. Progress notice는 합쳐지지 않는다. 합쳐지면 `count`가 늘고, title, `at`, `text`, `source`, `actions`는 새 값을 가지며, 항목은 읽지 않음이 되어 가장 새 항목으로 옮겨지고, title은 `<title> ×<count>`로 읽힌다. 떠 있는 항목을 가진 출처의 발생은 새 내용을 가진 같은 발생이므로 수를 더하지 않는다. 출처가 마지막으로 보인 kind, title, text로 다시 보이는 것은 그 항목이 다른 text를 가진 다른 출처의 나중 발생을 받았더라도 자기 발생을 다시 그리는 것이다. 로그 줄을 쓰지 않고, count를 늘리지 않고, notice를 바꾸지 않으며, watcher에 알리지 않는다. 그래서 같은 title을 가진 두 tab의 operation error처럼 한 항목으로 합쳐진 여러 출처의 오류는 watcher가 각각을 다시 보여도 합쳐진 항목을 유지하고, notice의 변경이 시작한 다시 그리기는 한 번에 끝난다. 사용자가 닫은 발생을 다시 그려도 닫힌 채로 남는다. 출처가 바뀌거나 회복된 뒤의 다음 발생은 새 notice처럼 항목을 toast나 status line에 다시 보이고, 수를 더한다. 이때 항목은 새 id를 가지므로, 앞서 보였을 때 그린 control은 그 항목에 작용하지 않는다. `notices.json`에서 되살린 항목도 같은 key로 합쳐진다. 수는 더해지고, 가장 새 항목이 title, `at`, `text`, `source`, `actions`를 주며, 합쳐진 항목은 모든 항목이 읽혔을 때만 읽음이다.
 
 워크벤치는 notice가 나타나거나 합쳐질 때 애플리케이션 log에 한 줄을 쓴다. Source의 class에 따라 쓰는 줄이 다르다. 오류는 `error: <where>: <text>` 줄을 level `error`로 쓰고, 기본 정책이 이를 저장한다([logging](logging.ko.md#정책)). 나머지 kind는 `notice <kind>: <where>: <title>` 줄을 level `info`로 쓰며, 정책이 `info`로 이 class를 지정할 때 저장한다. `<where>`는 source를 가리킨다.
 
@@ -45,11 +47,11 @@ Toast나 status line의 notice를 닫으면 그 자리에서 빠지고 알림 �
 
 ## 카드 상태줄
 
-Card의 content footer([탭 알림](plugins.ko.md#탭-알림))는 그 card의 어느 tab이든 가장 최근의 닫히지 않은 notice를 보인다. 닫히지 않은 notice가 없으면 활성 tab의 footer 글을 보인다. Notice 줄은 `● <title> · <text> · [<action>] · ×`로 읽힌다. 점은 kind의 아이콘이다. 줄은 첫 action만 보인다. Notice가 활성 tab이 아닌 tab에서 왔으면 title 앞에 tab 이름이 붙는다. `warning`이나 `error` 줄은 배경을 그 kind의 옅은 tone으로 칠한다. 이 줄은 parameter `card`를 가진 element `core.card.notice`이고, 닫기 control은 `core.notices.close {id}`를 실행한다. `core.grid`는 각 card마다 `notice`(보이는 notice의 `id`, `kind`, `title`, 없으면 `null`)를 `status`(보이는 footer 글, notice가 보이는 동안은 `null`)와 함께 보고한다.
+Card의 content footer([탭 알림](plugins.ko.md#탭-알림))는 그 card의 어느 tab이든 가장 최근의 닫히지 않은 notice를 보인다. 닫히지 않은 notice가 없으면 활성 tab의 footer 글을 보인다. footer 글은 [card 묶음](components/card.json)의 부품 `cardStatusText`다: caption 크기 `text-caption-at-base`로 줄이 주는 색에 그리는 한 줄이며, 줄이 자르는 곳에서 말줄임표로 끝난다. Notice 줄은 `● <title> · <text> · [<action>] · ×`로 읽힌다. 점은 kind의 아이콘이다. 줄은 첫 action만 보인다. Notice가 활성 tab이 아닌 tab에서 왔으면 title 앞에 tab 이름이 붙는다. `warning`이나 `error` 줄은 배경을 그 kind의 옅은 tone으로 칠한다. 이 줄은 parameter `card`를 가진 element `core.card.notice`이고, 닫기 control은 `core.notices.close {id}`를 실행한다. `core.grid`는 각 card마다 `notice`(보이는 notice의 `id`, `kind`, `title`, 없으면 `null`)를 `status`(보이는 footer 글, notice가 보이는 동안은 `null`)와 함께 보고한다.
 
 ## Sidebar notice
 
-Sidebar notice(source `sidebar`)는 card sidebar의 상태줄에 card 상태줄과 같은 형태로 보이며, 닫기 컨트롤은 `core.notices.close`를 실행한다. 같은 sidebar의 보이는 notice하고만 합쳐진다. `card`는 card sidebar의 카드이고, 창 사이드바에서는 null이다. 창 사이드바에는 상태줄이 없고, 그 notice는 토스트가 되지 않으며 알림 센터에만 보인다. card sidebar의 notice는 그 카드에 focus가 없는 동안만 토스트로 보이며, `card`가 null이 아니면 그 토스트는 `카드로 가기`를 가진다. 철회되면 상태줄과 토스트에서 빠지고 알림 센터는 항목을 유지한다. 빠진 플러그인의 경고도 이 형태의 sidebar notice다([없는 플러그인](plugins.ko.md#없는-플러그인)).
+Sidebar notice(source `sidebar`)는 card sidebar의 상태줄에 card 상태줄과 같은 형태로 보이며, 닫기 컨트롤은 `core.notices.close`를 실행한다. 같은 sidebar의 항목하고만 합쳐진다([알림 기록](#알림-기록)). `card`는 card sidebar의 카드이고, 창 사이드바에서는 null이다. 창 사이드바에는 상태줄이 없고, 그 notice는 토스트가 되지 않으며 알림 센터에만 보인다. card sidebar의 notice는 그 카드에 focus가 없는 동안만 토스트로 보이며, `card`가 null이 아니면 그 토스트는 `카드로 가기`를 가진다. 철회되면 상태줄과 토스트에서 빠지고 알림 센터는 항목을 유지한다. 빠진 플러그인의 경고도 이 형태의 sidebar notice다([없는 플러그인](plugins.ko.md#없는-플러그인)).
 
 ## 토스트
 
@@ -58,18 +60,20 @@ Toast는 창 아래쪽 상태줄 위에 있으며, 모든 card와 surface 위에
 | 값 | 라벨 | 모양 |
 | --- | --- | --- |
 | `card` | 카드 | 오른쪽 아래의 열. 새것이 가장 아래에 오므로 새 토스트는 아래에 붙는다. 토스트 셋을 보이고, 그 위의 `+<n>개 더` 줄이 나머지를 센다. 스스로 닫히는 토스트는 남은 시간을 아래쪽의 얇은 막대로 보인다 |
-| `line` | 한 줄 | 상태줄 바로 위, 아래쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 줄 위에 카드 형식의 열로 보인다. 줄은 action 하나를 보인다 |
-| `deck` | 덱 | 오른쪽 아래의 더미. 앞의 토스트는 가장 새롭고 가장 아래에 있으며 온전히 보이고, 그 뒤의 토스트는 각각 `toast-deck-lift`만큼 올라간다. 더미 위에 포인터를 두면 위로 펼쳐진다 |
+| `line` | 한 줄 | 상태줄 바로 위, 아래쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 줄 안, 닫기 control 앞의 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 줄 위에 카드 형식의 열로 보인다. 줄은 action 하나를 보인다 |
+| `deck` | 덱 | 오른쪽 아래의 더미. 앞의 토스트는 가장 새롭고 가장 아래에 있으며 온전히 보이고, 그 뒤의 토스트는 각각 `toast-deck-lift`만큼 올라가고 `toast-deck-scale` 배율로 그려진다. 더미 위에 포인터를 두거나 그 토스트에 키보드 포커스가 있으면 위로 펼쳐져, 각 토스트가 온전히 `toast-gap` 간격으로 보인다 |
+
+모든 모양은 하나의 더미, component `toastStack`이다([component](host-parity.ko.md#하나의-spec에서-만드는-component)). 폭은 `toast-width`이고 창 폭에서 양쪽 `toast-right`를 뺀 폭을 넘지 않으며, 높이는 창 높이의 `toast-stack-share`를 넘지 않는다. 이보다 높은 더미는 그 높이 안에서 스크롤되므로, 어떤 토스트도 창 위쪽 밖에 놓이지 않는다. 스크롤은 가장 새 toast에서 시작한다. 가장 새 toast는 가장 아래에 있고, 사람이 그곳에서 스크롤해 벗어나지 않은 동안에는 새 toast가 와도 가장 새 toast가 보인다. 카드 모양의 수 `+<n>개 더`는 더미에서 토스트 위의 부분이고, 한 줄 모양의 열린 목록은 같은 더미에서 줄 위에 놓인 카드 모양의 토스트들이다. 더미는 토스트와 수 위에서만 포인터를 받는다.
 
 Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
 
 알림 센터가 열려 있으면 toast는 나타나지 않으며, 새 notice는 알림 센터에만 보인다. 알림 센터가 서랍이면 toast는 그 왼쪽에 놓인다. 조용히(`quietToasts`)를 켜면 `error` notice만 toast로 보이고, 나머지 notice는 알림 센터와 그 card의 status line에만 간다.
 
-오류 toast는 `role="alert"`, 나머지 toast는 `role="status"`를 가진다. Reduced motion이 켜져 있으면 toast는 애니메이션 없이 나타나고 닫힌다.
+오류 toast는 `role="alert"`, 나머지 toast는 `role="status"`를 가진다. Reduced motion이 켜져 있으면 toast는 애니메이션 없이 나타나고 닫히며, 진행 toast의 표식은 돌지 않고, 어느 toast도 남은 시간 막대를 보여 주지 않는다.
 
 ## 종
 
-종은 모든 화면, 즉 작업 화면, 설정 탭, 프로젝트 홈에서 제목줄의 마지막 element다. 화면의 도구([창 도구](external-sidebars.ko.md#창-도구)) 뒤에 놓이므로, card의 분할이나 사이드바 숨김이 종의 위치를 바꾸지 않는다. Element는 `core.chrome.notices`이고 `core.notices.toggle`을 실행한다. 읽지 않은 notice의 수를 보인다. 읽지 않은 notice가 `warning`이나 `error`이면 error token으로, 그 밖에는 accent로 보인다. 모두 읽었으면 수를 보이지 않는다. 툴팁은 `알림 센터`이고, 읽지 않은 notice가 있으면 `알림 센터, 읽지 않음 <n>개`다.
+종은 모든 화면, 즉 작업 화면, 설정 탭, 프로젝트 홈에서 제목줄의 마지막 element다. 화면의 도구([창 도구](external-sidebars.ko.md#창-도구)) 뒤에 놓이므로, card의 분할이나 사이드바 숨김이 종의 위치를 바꾸지 않는다. Element는 `core.chrome.notices`이고 `core.notices.toggle`을 실행한다. 읽지 않은 notice의 수를 보인다. 읽지 않은 notice가 `warning`이나 `error`이면 error token으로, 그 밖에는 accent로 보인다. 모두 읽었으면 수를 보이지 않는다. 툴팁은 `알림 센터`이고, 읽지 않은 notice가 있으면 `알림 센터, 읽지 않음 <n>개`다. 알림 센터가 열려 있는 동안 눌린 상태다. 종은 `docs/spec/components/menu.json`의 `chromeBell`이고, 제목줄의 다른 도구와 같은 ghost 아이콘 버튼이며, 위쪽 끝 모서리의 badge가 수(`chromeBellCount`)를 담는다.
 
 ## 알림 센터
 
@@ -83,7 +87,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 - 바닥글은 `오류는 지울 때까지, 나머지는 7일 동안 남는다`와 버튼 `모두 지우기`(`core.notices.clear-all`)를 보인다.
 - 센터가 열린 동안 도착한 항목은 1초 동안 그 묶음의 맨 위에서 강조된다.
 
-알림 센터는 항목을 애플리케이션 설정 디렉터리의 `notices.json`에 보관한다([프로젝트 식별](projects.ko.md#프로젝트-식별)). 설계상 notice는 며칠 남아야 하므로 재시작이 이를 지우면 안 된다. 파일은 `{format: 2, notices}`를 담으며, 현재 형식으로만 읽는다. 다른 형식은 파일 이름과 발견한 형식을 밝히는 오류로 거부한다. Card 항목은 추가될 때 tab의 제목을 `source.label`에 보관하며, chip은 그 이름을 보인다. label이 없는 card 항목은 거부한다. 재시작 뒤 card나 tab이 더 없는 항목은 글과 source chip을 유지하며, action과 focus 누르기가 없다. 워크벤치는 파일을 읽을 때, 쓸 때, 센터를 열 때 만료된 항목을 제거하므로 만료를 위한 timer가 돌지 않는다.
+알림 센터는 항목을 애플리케이션 설정 디렉터리의 `notices.json`에 보관한다([프로젝트 식별](projects.ko.md#프로젝트-식별)). 설계상 notice는 며칠 남아야 하므로 재시작이 이를 지우면 안 된다. 파일은 `{format: 2, notices}`를 담으며, 현재 형식으로만 읽는다. 다른 형식은 파일 이름과 발견한 형식을 밝히는 오류로 거부한다. Card 항목은 추가될 때 tab의 제목을 `source.label`에 보관하며, chip은 그 이름을 보인다. label이 없는 card 항목은 거부한다. 재시작 뒤 card나 tab이 더 없는 항목은 글과 source chip을 유지하며, action과 focus 누르기가 없다. 워크벤치는 파일을 읽을 때, 쓸 때, 센터를 열 때 만료된 항목을 제거하므로 만료를 위한 timer가 돌지 않는다. 센터가 닫힌 동안 notice의 변경은 view를 위해 항목 목록을 복사하지 않는다. 종은 읽지 않은 수와 문제 표시를 항목에서 그대로 읽고, 센터는 열린 동안에만 그린다.
 
 ## 설정
 
@@ -134,6 +138,6 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 - 센터는 저장한다. 설계상 오류는 지울 때까지, 나머지 kind는 7일 동안 남는데, 재시작이 이를 끊으면 안 되기 때문이다. 이는 사용자의 데이터이지 진단 기록이 아니다. 애플리케이션 log가 진단 기록으로 남고, notice마다 그 log에 한 줄을 쓴다.
 - 종과 status line은 error token을 쓰며 status line은 오류 글을 보인다. 둘 다 오류 표시 경로의 자리이기 때문이다. 이 경로 밖의 어떤 element도 error token을 쓰지 않는다. 설계는 읽지 않은 warning에도 종을 error token으로 두라고 하므로, 종은 notice 하나의 kind가 아니라 읽지 않은 문제가 있음을 표시한다.
-- Notice는 설계가 정한 대로 kind와 title로 합친다. 합쳐진 notice는 가장 최근 발생의 source를 가진다.
+- Notice는 설계가 정한 대로 kind와 title로 합친다. 합쳐진 notice는 가장 최근 발생의 source를 가진다. Key는 title의 이어진 숫자를 하나로 보고, occurrence는 더 이상 떠 있지 않은 항목에도 합쳐진다. 거부된 문서 제목의 길이처럼 바뀌는 숫자를 담은 title은 발생마다 새 항목을 만들었으므로, 오류 하나의 항목 679개가 712개의 센터를 채웠고 변경마다 그 모두를 복사했다.
 - `tab.notify`는 기록을 받는다. `tab`이나 `system` 정책으로는 다섯 kind를 표현할 수 없기 때문이다. System notification의 게시 조건은 바뀌지 않으며, plugin은 자기 설정을 `system`에 대응시킨다.
 - 설정 키는 설계의 점 이름이 아니라 camelCase를 유지한다. 점이 있는 키는 플러그인 키이기 때문이다. `autoDismissErrorToasts`와 `errorToastDismissSeconds`는 이제 경고에도 적용되므로 이름을 바꾸었다. 저장된 파일은 같은 변경에서 새 키로 고친다.

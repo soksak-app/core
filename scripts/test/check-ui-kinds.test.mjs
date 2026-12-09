@@ -14,16 +14,16 @@ const part = (look) => ({
   name: "sampleLine", family: "room", summary: "a sample line", element: null, role: null, params: [{ name: "text", kind: "text" }],
   parts: { kind: "text", text: "text" }, look, states: [], behaviors: [], targets: { page: { class: "sample-line" } },
 });
-const PRE = { scale: "text-small-at-base", color: "muted", wrap: "pre" };
+const ANY = { scale: "text-small-at-base", color: "muted", wrap: "anywhere" };
 const fixture = (cases) => [{ file: "sample.json", fixture: { kind: "sample", cases } }];
 const failures = (cases) => uiKindFindings(fixture(cases), DECLARATION).map((each) => each.failure);
 
 test("a case passes when every host writer emits its fragments", () => {
-  assert.deepEqual(failures([{ name: "ok", part: part(PRE), expect: { page: ["white-space:pre-wrap"], mygo: [".Wrap()"], gpuikit: [".min_w_0()"] } }]), []);
+  assert.deepEqual(failures([{ name: "ok", part: part(ANY), expect: { page: ["overflow-wrap:anywhere"], mygo: [".Wrap()"], gpuikit: [".min_w_0()"] } }]), []);
 });
 
 test("a fragment no writer emits, a missing host and a missing case are findings", () => {
-  assert.deepEqual(failures([{ name: "miss", part: part(PRE), expect: { page: ["no-such-rule"], mygo: [".Wrap()"] } }]), [
+  assert.deepEqual(failures([{ name: "miss", part: part(ANY), expect: { page: ["no-such-rule"], mygo: [".Wrap()"] } }]), [
     "the case expects nothing of the host gpuikit",
     "the page writer does not emit no-such-rule",
   ]);
@@ -31,10 +31,10 @@ test("a fragment no writer emits, a missing host and a missing case are findings
 });
 
 test("a refusal case passes only on the reader's refusal with its message", () => {
-  const wrong = part({ ...PRE, wrap: "pre-line" });
+  const wrong = part({ ...ANY, wrap: "pre-line" });
   assert.deepEqual(failures([{ name: "refused", part: wrong, refusal: "the look wrap pre-line is not" }]), []);
   assert.match(failures([{ name: "other", part: wrong, refusal: "another message" }])[0], /^the reader refuses with another message/);
-  assert.match(failures([{ name: "taken", part: part(PRE), refusal: "anything" }])[0], /^the reader takes the part/);
+  assert.match(failures([{ name: "taken", part: part(ANY), refusal: "anything" }])[0], /^the reader takes the part/);
   assert.match(failures([{ name: "unwanted", part: wrong, expect: { page: [], mygo: [], gpuikit: [] } }])[0], /^the reader refuses: /);
 });
 

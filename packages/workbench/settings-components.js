@@ -29,6 +29,7 @@ export function letterMark({ name, id }) {
   const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
   el.setAttribute("aria-hidden", "true");
   let hue = 0;
+  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
   for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
   el.style.setProperty("--mark-hue", String(hue));
   return el;
@@ -51,7 +52,8 @@ export function section({ id = null, label = null, description = null, rows = nu
   const { end = [], summary = null } = fold === null ? {} : fold;
   const shapeFold = fold === null ? null : { folded: fold.folded, chevron: icon("chevron-right"), end, summary, id: `set-fold-${++foldCount}` };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
-  const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
+  // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
+  const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
   if (id !== null) el.dataset.group = id;
   // A section whose parts all follow one key, such as an Order with the line after its box, is drawn again as a whole for that key.
   if (row !== null) el.dataset.row = row;
@@ -234,7 +236,7 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "ui-button set-button--chip set-chip set-chip--warn", text);
+  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
   el.type = "button";
   el.dataset.expose = "core.settings-tab.applied";
   el.dataset.key = key;
@@ -244,7 +246,7 @@ export function appliedChip({ text, key }) {
 
 /** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
 export function entryName({ label, expose, command, params, key }) {
-  const el = element("button", "ui-button set-button--name", label);
+  const el = element("button", "set-button--name", label);
   el.type = "button";
   el.dataset.expose = expose;
   el.dataset.key = key;
@@ -301,15 +303,18 @@ export function categoryChips({ options, now, command, params = (value) => ({ ca
 
 export function select({ key, options, now, label = null, disabled = false, command = "core.settings.change", params = null, scope = "common",
   valueName = "value", expose = "core.settings-tab.choice" }) {
-  if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
+  // A choice of the select is {value, text, hint?}. A now that is no value and an empty list are shown as an error of the workbench, and
+  // the box is drawn disabled with no text (docs/spec/host-parity.md).
+  const choices = options.map(([value, text, hint]) => ({ value, text, ...(hint === undefined ? {} : { hint }) }));
   // A chosen option sends the event settings-choose with its value to the box, which runs the command with that value.
   const choose = (value, box) => box.dispatchEvent(new (box.ownerDocument.defaultView.CustomEvent)("settings-choose", { detail: value }));
   const option = (item) => {
     item.dataset.expose = expose;
     item.dataset.set = key;
   };
-  const { wrap, box, shown } = formSelect(document, { options, now, label, disabled, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
-    gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose, option });
+  const { wrap, box, shown } = formSelect(document, { options: choices, now, label, disabled, report: (text) => showError(document, "workbench", text),
+    chevron: designIcon("settings-down"), check: designIcon("settings-check"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]),
+    choose, option });
   box.dataset.expose = expose;
   box.dataset.set = key;
   box.dataset.options = JSON.stringify(options.map(([value]) => String(value)));
@@ -703,10 +708,13 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
- * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
+ * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}. The box is a list named by label,
+ * the label of the item, in every host (docs/spec/settings.md#controls).
  */
-export function status({ rows, expose = "core.settings-tab.setup" }) {
+export function status({ rows, label, expose = "core.settings-tab.setup" }) {
   const list = element("div", "set-status");
+  list.setAttribute("role", "list");
+  list.setAttribute("aria-label", label);
   for (const part of rows) {
     const row = element("div", "set-status__row");
     row.dataset.expose = expose;
@@ -838,6 +846,48 @@ export function setList({ sets, editingId = null, confirmingId = null, usedBy, r
   return list;
 }
 
+// generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the title of the head of a settings page, the name of a plugin on its page in the document doc, showing text, exposed as the element name. */
+export function settingsPageTitleElement(doc, { name, text } = {}) {
+  const el = doc.createElement("h2");
+  el.className = "set-head__title";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPageTitle
+
+// generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the description of the head of a settings page, one paragraph whose line breaks stay inside it in the document doc, showing text, exposed when name is a string. */
+export function settingsPageDescriptionElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-head__desc";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line !== "").join("\n");
+  return el;
+}
+// generated:end settingsPageDescription
+
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width in the document doc, showing text. */
+export function settingsSectionNoteElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-group__note";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSectionNote
+
+// generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
+export function settingsMenuLabelElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-menu__label";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsMenuLabel
+
 /**
  * Page head: the back link and the title with its description at the left, and the scope control and the folder caption at the right.
  * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
@@ -846,14 +896,12 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   const head = element("header", "set-head");
   const text = element("div", "set-head__text");
   if (back !== null) text.append(back);
-  text.append(element("h2", "set-head__title", title));
+  // The title is the heading core.settings-tab.title (docs/spec/settings.md#page-head).
+  text.append(settingsPageTitleElement(document, { name: "core.settings-tab.title", text: title }));
   // default: a head without a description, such as the page of a plugin without one, draws no description line.
-  if (description) {
-    const line = element("p", "set-head__desc", description);
-    // The description of a plugin is its description line, drawn once in the head (docs/spec/settings.md#plugin-page).
-    if (descriptionExpose !== null) line.dataset.expose = descriptionExpose;
-    text.append(line);
-  }
+  // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is the element descriptionExpose
+  // (docs/spec/settings.md#page-head).
+  if (description) text.append(settingsPageDescriptionElement(document, { name: descriptionExpose, text: description }));
   const side = element("div", "set-head__scope");
   if (scope !== null) side.append(scope);
   if (folder !== null) side.append(folderCaption(folder));
@@ -881,10 +929,10 @@ export function menu(search, groups) {
   return nav;
 }
 
-/** A menu group: its label in bold small muted text, and its items. */
+/** A menu group: its label, settingsMenuLabel of the spec, and its items. */
 export function menuGroup(label, items) {
   const group = element("div", "set-menu__group");
-  group.append(element("p", "set-menu__label", label), ...items);
+  group.append(settingsMenuLabelElement(document, { text: label }), ...items);
   return group;
 }
 
@@ -893,7 +941,7 @@ export function menuGroup(label, items) {
  * the tab shows; its press runs command with params.
  */
 export function navButton({ label, iconName, expose, command, params = {}, key, selected, trailing = [] }) {
-  const item = element("button", "ui-button set-button--nav", label);
+  const item = element("button", "set-button--nav", label);
   item.type = "button";
   item.dataset.expose = expose;
   item.dataset.key = key;

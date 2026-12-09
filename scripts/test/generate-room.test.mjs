@@ -26,7 +26,7 @@ const ringDot = (change = {}) => ({
   summary: "a sample dot of a member state",
   element: null,
   role: null,
-  params: [{ name: "state", kind: "tone", tones: { work: "rail", none: { ring: "muted" } }, default: "edge" }],
+  params: [{ name: "state", kind: "tone", tones: { work: { fill: "rail" }, none: { ring: "muted" } }, default: { fill: "edge" } }],
   parts: { kind: "dot" },
   look: { diameter: "u-3", fill: "state" },
   states: [],
@@ -39,11 +39,11 @@ const ringDot = (change = {}) => ({
 // an open session (F1987-6.81).
 test("the reader takes a ring tone of a dot and refuses a ring of no token and a ring on a box", () => {
   assert.doesNotThrow(() => one(ringDot()));
-  assert.doesNotThrow(() => one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: { ring: "muted" } }] })));
+  assert.doesNotThrow(() => one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: { fill: "rail" } }, default: { ring: "muted" } }] })));
   for (const [component, refusal] of [
-    [ringDot({ params: [{ name: "state", kind: "tone", tones: { none: { ring: "mute" } }, default: "edge" }] }), /the tone none of state is a ring of mute, which is no theme token/],
-    [ringDot({ params: [{ name: "state", kind: "tone", tones: { none: { ring: "muted", fill: "rail" } }, default: "edge" }] }), /the tone none of state has the unknown field fill/],
-    [ringDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: { ring: "mute" } }] }), /the parameter state defaults to a ring of mute, which is no theme token/],
+    [ringDot({ params: [{ name: "state", kind: "tone", tones: { none: { ring: "mute" } }, default: { fill: "edge" } }] }), /the tone none of state ring mute is no theme token/],
+    [ringDot({ params: [{ name: "state", kind: "tone", tones: { none: { ring: "muted", fill: "rail" } }, default: { fill: "edge" } }] }), /the tone none of state of a dot sets not one of a fill and a ring/],
+    [ringDot({ params: [{ name: "state", kind: "tone", tones: { work: { fill: "rail" } }, default: { ring: "mute" } }] }), /the default of the tone parameter state ring mute is no theme token/],
     [{ ...ringDot(), parts: { kind: "text", text: "text" }, params: [...ringDot().params, { name: "text", kind: "text" }],
       look: { scale: "text-small-at-base", fill: "state", padding: ["u-1"], radius: "r-3" } }, /the tone parameter state draws a ring, which only a dot draws/],
   ]) {
@@ -57,7 +57,7 @@ test("a ring tone of a dot on the page is an inset shadow of the width bw and no
     '.sample-ring-dot[data-state="work"]{background:var(--rail)}',
     '.sample-ring-dot[data-state="none"]{background:none;box-shadow:inset 0 0 0 var(--bw) var(--muted)}',
   ].join("\n"));
-  const ringDefault = one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: { ring: "muted" } }] }));
+  const ringDefault = one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: { fill: "rail" } }, default: { ring: "muted" } }] }));
   assert.match(pageCss(ringDefault), /^\.sample-ring-dot\{flex:none;width:var\(--u-3\);height:var\(--u-3\);border-radius:var\(--circle\);background:none;box-shadow:inset 0 0 0 var\(--bw\) var\(--muted\)\}\n\.sample-ring-dot\[data-state="work"\]\{background:var\(--rail\);box-shadow:none\}$/);
 });
 
@@ -81,7 +81,7 @@ test("the writer of mygo draws a ring tone as a border of the line width with no
 });
 
 test("the writer of gpuikit draws a ring tone as a border of the line width with no fill", () => {
-  const ringDefault = one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: { ring: "muted" } }] }));
+  const ringDefault = one(ringDot({ params: [{ name: "state", kind: "tone", tones: { work: { fill: "rail" } }, default: { ring: "muted" } }] }));
   assert.match(gpuikit(ringDefault), new RegExp([
     "        let \\(fill, ring\\) = match self\\.state\\.as_ref\\(\\) \\{",
     '            "work" => \\(self\\.look\\.palette\\.rail, crate::components::transparent\\(\\)\\),',
@@ -141,7 +141,7 @@ test("the room family has a file of mygo and of gpuikit, and every room componen
 test("the state dot of a member is a dot u-3: work rail, wait warn, idle edge, none a ring of muted", () => {
   const dot = byName("roomStateDot");
   assert.deepEqual(dot.look, { diameter: "u-3", fill: "state" });
-  assert.deepEqual(dot.params, [{ name: "state", kind: "tone", tones: { work: "rail", wait: "warn", idle: "edge", none: { ring: "muted" } }, default: "edge" }]);
+  assert.deepEqual(dot.params, [{ name: "state", kind: "tone", tones: { work: { fill: "rail" }, wait: { fill: "warn" }, idle: { fill: "edge" }, none: { ring: "muted" } }, default: { fill: "edge" } }]);
   assert.equal(dot.targets.page.class, "room-dot");
 });
 

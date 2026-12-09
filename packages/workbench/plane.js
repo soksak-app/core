@@ -23,12 +23,13 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { badgeText, cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupRequest, memberId, readGroupTree, storedGroupName, targetIds } from "./group-tree.js";
+import { onGroupChoice, sendGroupChoice } from "./group-choices.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTabs, layoutTree, sameJson, stateCards } from "./layout-tree.js";
-import { buildTree, planArrangement, readGroupName, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
+import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
@@ -364,7 +365,7 @@ function updateCard(el, card, rect) {
   const status = el.querySelector(".status");
   let statusText = status.querySelector(".status__text");
   if (!statusText) {
-    statusText = parts.statusText();
+    statusText = parts.cardStatusTextElement(document);
     status.appendChild(statusText);
   }
   const folded = drawCardSidebars(el, card, rect);
@@ -466,8 +467,7 @@ function updateCard(el, card, rect) {
     return;
   }
   slot.querySelector(":scope > [data-empty-card]")?.remove();
-  const paramsProblem = hasPlugin(shown.plugin) ? storedParamsProblem(shown.plugin,
-    pluginUnits().find((unit) => unit.id === shown.plugin).version, plugin(shown.plugin).params, shown.params) : null;
+  const paramsProblem = hasPlugin(shown.plugin) ? paramsProblemOf(shown) : null;
   // A tab whose image detach is pending is not placed, so the host creates no view for it, and it shows its starting state;
   // a tab whose detach failed shows that error until it is opened again (docs/spec/sidecars.md).
   const held = imageDetachHold(shown.id);
@@ -544,6 +544,7 @@ function paintFoot(statusText, card, text) {
   const notice = notificationStore().lineOf(card.id);
   const line = foot.querySelector(":scope > .notice-line");
   if (notice === null) {
+    line?.release();
     line?.remove();
     statusText.hidden = false;
     setText(statusText, text);
@@ -551,6 +552,7 @@ function paintFoot(statusText, card, text) {
   }
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
+  line?.release();
   line?.remove();
   foot.append(cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice)));
 }
@@ -592,6 +594,33 @@ function placeholderReason(id) {
   if (row.state === "refused") return "refused";
   if (row.state === "requires") return "requires";
   return row.installed.enabled ? "reload" : "disabled";
+}
+
+/**
+ * The placeholder reason of a tab, or null for a tab that has a view: a tab of a plugin that is not loaded has the reason of its plugin, and a
+ * tab whose stored params do not match its loaded plugin has params, shown or hidden (docs/spec/plugins.md#plugins-that-are-not-loaded).
+ */
+export function placeholderOf(tab) {
+  if (!hasPlugin(tab.plugin)) return placeholderReason(tab.plugin);
+  return paramsProblemOf(tab) ? "params" : null;
+}
+
+/** The problem of the stored params of a tab of a loaded plugin, or null when they match its declaration. */
+function paramsProblemOf(tab) {
+  return storedParamsProblem(tab.plugin, pluginUnits().find((unit) => unit.id === tab.plugin).version, plugin(tab.plugin).params, tab.params);
+}
+
+/**
+ * The shown tabs of the layout that the plane holds which show a placeholder, each with its reason: the active tab of each card. They are read
+ * from the layout and not from a drawn frame, so core.surfaces lists them before the draw of the layout (docs/spec/exposure.md#plugin-processes).
+ */
+export function placeholderTabs() {
+  // default: a window without a plane shows no tab.
+  return (grid?.cards ?? []).flatMap((card) => {
+    const tab = activeTab(card);
+    const reason = tab ? placeholderOf(tab) : null;
+    return reason ? [{ tab, reason }] : [];
+  });
 }
 
 /**
@@ -1068,7 +1097,7 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   // hidden DOM item, the first responder would return to the main WebView, and Escape would be lost before the native picker closes.
   if (!native) {
     // default: a picker with no chosen item focuses the first item.
-    (pickerEl.querySelector('.picker__item[data-active=true]') ??
+    (pickerEl.querySelector('.picker__item[data-active]') ??
      pickerEl.querySelector(".picker__item"))?.focus();
   }
 }
@@ -1830,10 +1859,14 @@ function fitGroupHead(head) {
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
   const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
+  // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the elements
+  // that lead it do (docs/spec/groups.md#owned-groups).
+  const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
+  const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
   // The padding of the header is card-head-pad plus the theme border width on each side, the rule of .group__head; both are read from the
   // declared metrics, so the fold reads no computed style (docs/spec/groups.md#headers).
   const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();
-  foldHead(head, { ...edges, lead: 0, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
 }
 
 /**
@@ -2229,8 +2262,12 @@ function build(kept) {
     // The render of the plane consists of what the view draws and what this document draws. onChange fires right after the
     // view draws, so the rest is drawn here and the receiver is called afterward.
     onChange: (reason) => {
-      // A group whose owner went is released before the draw; its write draws the plane again (docs/spec/groups.md#owned-groups).
-      if (releaseGroups()) return;
+      // A group whose owner went is released before the draw (docs/spec/groups.md#owned-groups). The write of its box data draws nothing,
+      // so the plane settles again after this draw and draws the released headers.
+      if (releaseGroups()) {
+        queueMicrotask(settle);
+        return;
+      }
       // The first size of a plane that was adopted while hidden places the window sidebars that waited for it; the settle runs after
       // this draw, which it draws again.
       if (reason === "resize" && unsized && grid.width > 0 && grid.height > 0) {
@@ -3490,7 +3527,7 @@ function planScope(group) {
   const unknown = Object.keys(rest).sort()[0];
   if (unknown !== undefined) throw new Error(`group has the unknown member ${unknown}`);
   if (name === undefined || typeof card !== "string") throw new Error(form);
-  const named = readGroupName(name);
+  const named = groupName(name);
   if (grid && tree.isGroup(card)) throw new Error(`card ${card} is a group card; a new group card takes the place of a content card`);
   const place = layoutCard(card).id;
   const holder = tree.path(place).reverse().find((node) => node.name === named);
@@ -3639,6 +3676,60 @@ export function groupOwner(id) {
   return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
 }
 
+// The view of an owner tab subscribes to the presses of the choices of its group (docs/spec/groups.md#owned-groups).
+export { onGroupChoice };
+
+/** The JSON text of value, the form of a value in a refusal of the choices of a group. */
+// default: a value that JSON does not write, such as an absent one, is written as undefined.
+const jsonText = (value) => JSON.stringify(value) ?? "undefined";
+
+/**
+ * The group card id of the shown space with the members of its owner, {card, owned}: an identifier that names no group card is refused
+ * with the texts of the group commands, and a group of the person with `group <id> has no owner` (docs/spec/groups.md#owned-groups).
+ */
+function ownedGroup(id) {
+  const card = treeCard(id);
+  tree.requireGroup(card);
+  const owned = ownedOf(boxDataIn(grid.toJSON().root, card));
+  if (owned.owner === undefined) throw new Error(`group ${card} has no owner`);
+  return { card, owned };
+}
+
+/**
+ * core.group.choices: stores choices, the arrangements that the owner offers in the header of the group, and choice, the one that the group
+ * shows, in the box of the group card group, or removes both with choices null. Only the owner tab, as the caller, may
+ * (docs/spec/groups.md#owned-groups). Values equal to the stored ones write nothing.
+ */
+export function setGroupChoices({ group, choices, choice }, caller) {
+  const { card, owned } = ownedGroup(group);
+  // default: a caller that is no surface is no owner.
+  const surface = caller?.kind === "surface" ? caller.surface : null;
+  if (surface !== owned.owner) throw new Error(`group ${card} belongs to ${owned.owner}; only its owner changes it`);
+  const named = choices === null
+    || (Array.isArray(choices) && choices.length >= 2 && choices.every(storedGroupName) && new Set(choices).size === choices.length);
+  if (!named) throw new Error("choices must be two or more different names of 1 to 40 characters");
+  const held = choices === null ? choice === undefined || choice === null : choices.includes(choice);
+  if (!held) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
+  const { choices: _choices, choice: _choice, ...kept } = owned;
+  const next = choices === null ? kept : { ...kept, choices, choice };
+  if (sameJson(next, owned)) return;
+  tree.setOwned(card, next);
+  settle();
+}
+
+/**
+ * core.group.choice: asks the owner of the group card group for the arrangement choice, one of the choices of its header. It stores
+ * nothing: it sends the event group-choice {group, choice} to the view of the owner tab when it subscribed to it, and a choice equal to
+ * the stored one sends nothing (docs/spec/groups.md#owned-groups).
+ */
+export function chooseGroupChoice({ group, choice }) {
+  const { card, owned } = ownedGroup(group);
+  if (owned.choices === undefined) throw new Error(`group ${card} offers no choices`);
+  if (!owned.choices.includes(choice)) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
+  if (choice === owned.choice) return;
+  sendGroupChoice(owned.owner, { group: card, choice });
+}
+
 /* The badges of the card heads by card: {text, tone, group, owner}. The window holds them and stores none (docs/spec/groups.md#owned-groups). */
 const badges = new Map();
 
@@ -3682,8 +3773,7 @@ export function setCardBadge({ card: id, text, tone }, caller) {
   if (text === null) {
     badges.delete(id);
   } else {
-    const trimmed = typeof text === "string" ? text.trim() : "";
-    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    const trimmed = badgeText(text);
     // default: a badge without a tone takes the accent tone.
     const shade = tone ?? "acc";
     if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
@@ -3729,6 +3819,9 @@ function releaseGroups() {
     const owner = data?.owner;
     if (owner === undefined || (holders.has(owner) && hasPlugin(holders.get(owner)))) continue;
     grid.setData(box, { name: data.name, leader: data.leader });
+    // The node of the group card keeps the members of its owner for the drawing of its header, so they go with the box data.
+    const node = tree.node(box);
+    if (node) node.owned = {};
     released = true;
   }
   // A released group of one member is no group of the person, so its member takes its place (docs/spec/groups.md#owned-groups).
@@ -4557,7 +4650,7 @@ export const newGroupRequest = () => issueId("request", (id) => groupRequests.ge
 export function createGroup(id, side, kind, params, request) {
   // A request that is no string of 1 to 128 characters is refused after the layout and the drawn minimum, in the order of the refusals
   // (docs/spec/groups.md#commands); no answer is kept under such a request, so it finds none.
-  const validRequest = request === undefined || (typeof request === "string" && request.length > 0 && [...request].length <= 128);
+  const validRequest = request === undefined || isGroupRequest(request);
   const answered = request === undefined || !validRequest ? undefined : groupRequests.get(heldSpace)?.get(request);
   if (answered) return answered;
   if (!SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
@@ -4575,7 +4668,7 @@ export function createGroup(id, side, kind, params, request) {
     if (found) return { group: parent.card, card: other, tab: found.id };
   }
   tree.probe(() => tree.create(card, side, undefined));
-  if (!validRequest) throw new Error("core.group.create: request must be a string of 1 to 128 characters");
+  if (!validRequest) throw new Error(`core.group.create: request must be a string of 1 to ${GROUP_REQUEST_LIMIT} characters`);
   knownPlugin(kind);
   const wanted = checkTabParams(kind, plugin(kind).params, params);
   const t = newTab(kind, wanted, sourceTabOf(card), "split");

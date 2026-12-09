@@ -117,6 +117,7 @@ pub fn placeholder(
     button: Option<AnyElement>,
 ) -> impl IntoElement {
     let declared = declarations();
+    let line: SharedString = line.into();
     div()
         .size_full()
         .flex()
@@ -129,7 +130,8 @@ pub fn placeholder(
                 .text_size(px(look.size))
                 .line_height(relative(declared.number("line-height")))
                 .text_color(look.palette.muted)
-                .child(line.into()),
+                .child(line.clone())
+                .test_text(line),
         )
         .children(button)
 }

@@ -252,6 +252,7 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
         div()
             .w_full()
             .child(section(
+                binder,
                 &pane,
                 &title,
                 &description,
@@ -314,6 +315,7 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
         div()
             .w(px(600.))
             .child(section(
+                binder,
                 &pane,
                 "",
                 "",
@@ -361,7 +363,15 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
         });
         div()
             .w(px(600.))
-            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .child(section(
+                binder,
+                &pane,
+                "",
+                "",
+                rows,
+                Vec::<AnyElement>::new(),
+                true,
+            ))
             .into_any_element()
     });
     let border: f32 = Palette::declared("midnight", "dark")
@@ -503,7 +513,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     let drawn_pane = pane.clone();
     let pressed = Rc::new(RefCell::new(0));
     let log = pressed.clone();
-    let (tree, texts) = drawn_and_pressed(
+    let (tree, _) = drawn_and_pressed(
         SHEET_WINDOW.0,
         SHEET_WINDOW.1,
         move |binder| {
@@ -519,7 +529,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
                 width: 160.,
                 height: 28.,
             };
-            let head = PageHead::plugin(back, "프로브", vec!["첫 줄".into(), "둘째 줄".into()])
+            let head = PageHead::plugin(back, "프로브", "첫 줄\n\n  둘째 줄 \n")
                 .scope(scope)
                 .folder("~/project");
             div()
@@ -551,25 +561,27 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         (back.origin.x, back.origin.y),
         (px(metric("set-pad-x")), px(metric("u-8")))
     );
-    let name = text(&texts, "프로브").bounds();
+    // The name of the plugin is the title, the heading core.settings-tab.title of settingsPageTitle (F1987-7.23).
+    let title = element(&tree, "core.settings-tab.title");
+    assert_eq!(
+        (title.role, title.facts.level, title.facts.text.as_deref()),
+        (Some("heading"), Some(2), Some("프로브"))
+    );
+    let name = bounds(&tree, "core.settings-tab.title");
     assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
     let about: Vec<&Recorded> = tree
         .iter()
         .filter(|element| element.name == "core.settings-tab.plugins.about")
         .collect();
-    assert_eq!(about.len(), 2);
+    // The description is one paragraph whose line breaks stay inside it, settingsPageDescription of the spec (F1987-7.27); the
+    // gap under the title is its top padding.
+    assert_eq!(about.len(), 1);
     assert_eq!(
-        about
-            .iter()
-            .map(|line| line.facts.text.as_deref())
-            .collect::<Vec<_>>(),
-        [Some("첫 줄"), Some("둘째 줄")]
+        (about[0].role, about[0].facts.text.as_deref()),
+        (Some("paragraph"), Some("첫 줄\n둘째 줄"))
     );
-    let first = about[0].bounds.expect("a line in the layout");
-    assert_eq!(
-        first.origin.y,
-        name.origin.y + name.size.height + px(metric("set-head-desc-gap"))
-    );
+    let first = about[0].bounds.expect("the description in the layout");
+    assert_eq!(first.origin.y, name.origin.y + name.size.height);
     let scope = bounds(&tree, "scope");
     let folder = bounds(&tree, "core.settings-tab.folder");
     assert_eq!(
@@ -581,6 +593,39 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         "the side stands beside the title block"
     );
     assert_eq!(folder.origin.y, scope.origin.y + scope.size.height);
+}
+
+/// The title of a section is the heading of level 3 core.settings-tab.section-title of controlsSectionTitle, and its description stands
+/// under it (docs/spec/settings.md#controls, F1987-7.30).
+#[test]
+fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
+    let pane = pane();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(section(
+                binder,
+                &pane,
+                "테마",
+                "보이는 값.",
+                [(false, div().h(px(20.)))],
+                Vec::<AnyElement>::new(),
+                true,
+            ))
+            .into_any_element()
+    });
+    let heading = element(&tree, "core.settings-tab.section-title");
+    assert_eq!(
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(3), Some("테마"))
+    );
+    let title = bounds(&tree, "core.settings-tab.section-title");
+    let description = text(&texts, "보이는 값.").bounds();
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
 }
 
 /// The head of a core page draws its title and its description, and a narrow head puts its side below the title block
@@ -601,12 +646,19 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
             .child(page_head(binder, &pane, head))
             .into_any_element()
     });
-    let title = text(&texts, "모양").bounds();
-    let description = text(&texts, "테마와 글자 크기").bounds();
+    let heading = element(&tree, "core.settings-tab.title");
     assert_eq!(
-        description.origin.y,
-        title.origin.y + title.size.height + px(metric("set-head-desc-gap"))
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(2), Some("모양"))
     );
+    let title = bounds(&tree, "core.settings-tab.title");
+    // The gap under the title is the top padding of the description (F1987-7.27).
+    let description = text(&texts, "테마와 글자 크기").bounds();
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
     let badge = bounds(&tree, "badge");
     assert_eq!(
         badge.origin.y,
@@ -745,7 +797,7 @@ fn the_key_line_wraps_its_pairs() {
         ];
         div()
             .w(px(150.))
-            .child(key_line(&pane, keys))
+            .child(key_line(&pane, keys, Vec::new()))
             .into_any_element()
     });
     let (first, label) = (
@@ -816,6 +868,43 @@ fn the_look_preview_is_a_group_named_by_the_label_of_its_section(app: &mut TestA
             .collect()
     });
     assert_eq!(groups, [Some("미리보기".to_string())]);
+}
+
+/// The box of the rows of a Status is a list of the accessibility tree named by the label of its item, as in every host
+/// (docs/spec/settings.md#controls).
+#[gpui_kit::test]
+fn a_status_is_a_list_named_by_the_label_of_its_item(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let look = look();
+            let lines = vec![StatusLine {
+                state: "설치됨".into(),
+                tone: Tone::Ok,
+                label: "MCP 등록".into(),
+                path: "~/.claude.json".into(),
+                action: None,
+            }];
+            div()
+                .w(px(600.))
+                .child(status(binder, &look, "에이전트 설정", lines))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let lists: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::List))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert_eq!(lists, [Some("에이전트 설정".to_string())]);
 }
 
 /// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
@@ -1132,8 +1221,8 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         ];
         div()
             .w(px(600.))
-            .child(status(binder, &look, lines))
-            .child(status(binder, &look, Vec::new()))
+            .child(status(binder, &look, "상태", lines))
+            .child(status(binder, &look, "상태", Vec::new()))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
@@ -1975,7 +2064,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, Select, Toggle,
+    Button, Chip, Choice, ControlsSegmented, ControlsSelect, Toggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2046,17 +2135,21 @@ fn sheet_drawn() -> SheetDrawn {
                 )
                 .now("turn"),
             )
-            .child(Select::new(
-                binder,
-                "core.settings-tab.choice",
-                vec![SelectOption {
-                    value: "open".into(),
-                    text: "열기".into(),
-                    hint: None,
-                }],
-                "open",
-                look,
-            ))
+            .child(
+                ControlsSelect::new(
+                    binder,
+                    "core.settings-tab.choice",
+                    "core.settings-tab.choice",
+                    "core.settings-tab.select-value",
+                    vec![SelectOption {
+                        value: "open".into(),
+                        text: "열기".into(),
+                        hint: None,
+                    }],
+                    look.unframed(),
+                )
+                .now("open"),
+            )
             .child(Chip::new(
                 binder,
                 "core.settings-tab.value-chip",
@@ -2071,6 +2164,7 @@ fn sheet_drawn() -> SheetDrawn {
             .child(div().w(px(600.)).child(status(
                 binder,
                 &look,
+                "상태",
                 vec![StatusLine {
                     state: "설치됨".into(),
                     tone: Tone::Ok,
@@ -2417,7 +2511,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .child(page_head(binder, &drawn_pane, head))
                 .child(order(binder, &look, "order", rows))
                 .child(side_list(binder, &look, "sides", sides))
-                .child(status(binder, &look, lines))
+                .child(status(binder, &look, "상태", lines))
                 .child(plugin_row(binder, &look, plugin))
                 .child(account_list(binder, &look, accounts, div()))
                 .into_any_element()
@@ -2498,7 +2592,7 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
                     },
                     head,
                 ))
-                .child(key_line(&pane, keys))
+                .child(key_line(&pane, keys, Vec::new()))
                 .into_any_element()
         }),
     });
@@ -3025,6 +3119,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         }],
     );
     let rows = section(
+        binder,
         &pane,
         "",
         "",
@@ -3264,4 +3359,36 @@ fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
         found.len(),
         found.join("\n")
     );
+}
+
+use soksak_workbench_gpuikit::components_settings::SettingsSectionNote;
+
+/// The note line under the box of a section is SettingsSectionNote of the spec: it follows the box, and its frame holds set-desc-after-gap
+/// above the text and set-grp-d-gap under it (docs/spec/settings.md#plugin-page, F1987-7.31).
+#[test]
+fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box() {
+    let pane = pane();
+    let note = "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.";
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(section(
+                binder,
+                &pane,
+                "",
+                "",
+                [(false, div().h(px(20.)))],
+                [SettingsSectionNote::new(note, pane.parts)],
+                true,
+            ))
+            .into_any_element()
+    });
+    let line = text(&texts, note).bounds();
+    assert!(line.origin.y >= px(20.), "the note stands under the box");
+    assert!(
+        line.size.height
+            > px(metric("set-desc-after-gap") + metric("set-grp-d-gap") + metric("set-text-help")),
+        "the frame of the note holds its gaps and its line"
+    );
+    assert!(line.size.width <= px(metric("w-reading")));
 }

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // The entries of the notice center and their persistence (docs/spec/notifications.md#notice-center). The entries merge into the shown
@@ -42,9 +42,31 @@ type noticeFields struct {
 	System *bool
 }
 
-// utf16Length is the length of s in UTF-16 units, which is the length that the notice rule counts.
-func utf16Length(s string) int {
-	return len(utf16.Encode([]rune(s)))
+// scalarLength is the length of s in Unicode scalar values, the unit of every length in characters (docs/spec/plugins.md#tab-reports):
+// a character outside the basic plane counts once.
+func scalarLength(s string) int {
+	return utf8.RuneCountInString(s)
+}
+
+// The most characters of the title, of the text and of the label of an action of a notice (docs/spec/notifications.md#notices).
+const (
+	noticeTitleLimit = 120
+	noticeTextLimit  = 1024
+	noticeLabelLimit = 24
+)
+
+// tabReportLimits are the longest texts of the tab reports in characters (docs/spec/plugins.md#tab-reports). The error of a tab shows as
+// the text of a notice, so its limit is the text limit of a notice.
+var tabReportLimits = map[string]int{"tab.title": 256, "tab.footer": 1024, "tab.error": noticeTextLimit}
+
+// checkTabReport refuses a text of the tab report command that is empty, longer than its limit or holds a control character, with
+// the text of packages/workbench/tab-reports.js.
+func checkTabReport(command, text string) error {
+	limit := tabReportLimits[command]
+	if text == "" || scalarLength(text) > limit || hasControl(text) {
+		return fmt.Errorf("a %s must be 1 to %d characters without control characters", strings.Replace(command, ".", " ", 1), limit)
+	}
+	return nil
 }
 
 // hasControl reports whether s holds a control character: U+0000 to U+001F or U+007F to U+009F.
@@ -82,15 +104,15 @@ func checkNoticeFields(raw map[string]json.RawMessage) (noticeFields, error) {
 		return fields, fmt.Errorf("a notice kind must be success, info, warning, error or progress")
 	}
 	title, ok := decodeString(raw["title"])
-	if !ok || utf16Length(title) < 1 || utf16Length(title) > 120 || hasControl(title) {
-		return fields, fmt.Errorf("a notice title must be 1 to 120 characters without control characters")
+	if !ok || scalarLength(title) < 1 || scalarLength(title) > noticeTitleLimit || hasControl(title) {
+		return fields, fmt.Errorf("a notice title must be 1 to %d characters without control characters", noticeTitleLimit)
 	}
 	text := ""
 	if value, present := raw["text"]; present {
 		var ok bool
 		text, ok = decodeString(value)
-		if !ok || utf16Length(text) > 1024 || hasControl(text) {
-			return fields, fmt.Errorf("a notice text must be 0 to 1024 characters without control characters")
+		if !ok || scalarLength(text) > noticeTextLimit || hasControl(text) {
+			return fields, fmt.Errorf("a notice text must be 0 to %d characters without control characters", noticeTextLimit)
 		}
 	}
 	fields.Kind, fields.Title, fields.Text = kind, title, text
@@ -111,15 +133,15 @@ func checkNoticeFields(raw map[string]json.RawMessage) (noticeFields, error) {
 	return fields, nil
 }
 
-// checkNoticeAction checks an action of a notice: a label of 1 to 24 characters, a declared command and optional params.
+// checkNoticeAction checks an action of a notice: a label of 1 to noticeLabelLimit characters, a declared command and optional params.
 func checkNoticeAction(raw json.RawMessage) (*NoticeAction, error) {
 	object, err := plainObject(raw, []string{"label", "command", "params"}, "a notice action")
 	if err != nil {
 		return nil, err
 	}
 	label, ok := decodeString(object["label"])
-	if !ok || utf16Length(label) < 1 || utf16Length(label) > 24 {
-		return nil, fmt.Errorf("a notice action label must be 1 to 24 characters")
+	if !ok || scalarLength(label) < 1 || scalarLength(label) > noticeLabelLimit {
+		return nil, fmt.Errorf("a notice action label must be 1 to %d characters", noticeLabelLimit)
 	}
 	command, ok := decodeString(object["command"])
 	if !ok || command == "" {

@@ -132,7 +132,8 @@ type tabReport struct {
 type viewAnswer func(result any, err error)
 
 // viewEvents are the native events that a view subscribes to (PLUGIN_NATIVE_EVENTS of view-answer.js).
-var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true}
+var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true,
+	"group-choice": true}
 
 // regionCalls are the host calls of the composition and the regions (REGION_HOST_CALLS of view-answer.js).
 var regionCalls = map[string]bool{"compositionDeclare": true, "compositionPlace": true, "documentAttach": true, "documentLoad": true,
@@ -410,8 +411,14 @@ func (s *Shell) runRegion(call viewCallEvent, answer viewAnswer) error {
 	case "document.unsubscribe":
 		document("documentUnsubscribe", map[string]any{"handle": fields.Handle})
 	case "document.detach":
-		delete(s.surfaces.documents[call.Surface], fields.Name)
-		document("documentDetach", map[string]any{})
+		// The region leaves the region record when the host answers its detach; a refused detach keeps it, because the host still
+		// holds the region (docs/spec/native-surfaces.md#view-surfaces, regions).
+		s.surfaceCall(call, "documentDetach", map[string]any{"document": fields.Name}, func(value any, err error) {
+			if err == nil {
+				delete(s.surfaces.documents[call.Surface], fields.Name)
+			}
+			answer(value, err)
+		})
 	case "image.attach":
 		image("imageAttach", map[string]any{"sidecar": fields.Sidecar})
 	case "image.focus":
@@ -444,6 +451,21 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 	}
 	// A service presents nothing, so the calls that present are refused to it (docs/spec/plugins.md#services).
 	service := s.isService(call.Surface)
+	if service {
+		// A service reads and writes the tab state and the params of a spec surface of its plugin
+		// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+		spec, err := s.specTabCall(call)
+		if err != nil {
+			return err
+		}
+		if spec != nil {
+			call, service = *spec, false
+		}
+	}
+	// The messages of the spec surfaces are served to a service only (docs/spec/plugin-ui.md#messages).
+	if served, err := s.runSpecCall(call, service, answer); served || err != nil {
+		return err
+	}
 	if service {
 		if err := serviceRefusal(call.Command); err != nil {
 			return err
@@ -499,11 +521,13 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		s.surfaces.compositionRevision++
 		s.surfaceCall(call, "compositionPlace", map[string]any{"revision": s.surfaces.compositionRevision, "regions": fields.Regions, "overlays": fields.Overlays}, answer)
 	case "composition.report":
-		line, err := text()
-		if err != nil {
-			return err
+		// A report is the error record of its place, as the report host call of the page records a line, and shows nothing
+		// (docs/spec/native-surfaces.md#view-surfaces, regions).
+		var line string
+		if err := json.Unmarshal(call.Params, &line); err != nil || line == "" {
+			return fmt.Errorf("view call %s requires a non-empty text", call.Command)
 		}
-		s.options.Report(line)
+		s.events.Error(line)
 		done()
 	case "runtime.native.call":
 		return s.runNativeCall(call, view, unit, answer)
@@ -939,6 +963,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if err != nil {
 			return err
 		}
+		// null removes the report; a text is checked against the limit of its report (docs/spec/plugins.md#tab-reports).
+		if call.Command != "tab.directory" && strings.TrimSpace(string(call.Params)) != "null" {
+			if err := checkTabReport(call.Command, value); err != nil {
+				return err
+			}
+		}
 		report := s.report(call.Surface)
 		if call.Command == "tab.title" && s.tabs != nil {
 			s.tabs.states.CacheLabel(call.Surface, call.Plugin, &value)
@@ -1022,7 +1052,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 // runViewCommand sends a command that the view of surface registered to that view. The reply arrives as the event view-reply, and
 // the post may instead settle the command, for a view whose source was replaced. The command has no time limit: the reply, the
 // post that settles it or the end of the view ends it (docs/spec/exposure.md, command timeout).
-func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids, caller json.RawMessage, answer viewAnswer) {
+func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids, caller, marks json.RawMessage, answer viewAnswer) {
 	s.surfaces.command++
 	id := s.surfaces.command
 	ended := false
@@ -1046,6 +1076,10 @@ func (s *Shell) runViewCommand(surface string, view *viewState, name string, par
 	request := map[string]any{"surface": surface, "generation": view.generation, "id": id, "command": name, "params": rawOrNull(params), "caller": caller}
 	if len(cids) > 0 {
 		request["cids"] = cids
+	}
+	// A run of an event of a spec surface carries ui {surface, revision}, the drawn revision (docs/spec/plugin-ui.md#events-of-the-tree).
+	if len(marks) > 0 {
+		request["ui"] = marks
 	}
 	s.calls.CallInOrder("view:"+surface, "viewRequest", request, func(value any, err error) {
 		if err != nil {
@@ -1116,6 +1150,7 @@ func (s *Shell) viewExposure(data []any) bool {
 			Params json.RawMessage `json:"params"`
 			Cids   json.RawMessage `json:"cids"`
 			Caller json.RawMessage `json:"caller"`
+			UI     json.RawMessage `json:"ui"`
 		} `json:"params"`
 	}](data[0])
 	if err != nil || request.Surface == "" {
@@ -1123,7 +1158,7 @@ func (s *Shell) viewExposure(data []any) bool {
 	}
 	answer := func(result any, err error) { s.requests.ReplyFor(request.Surface, request.ID, result, err) }
 	if view := s.surfaces.views[request.Surface]; view != nil && request.Method == "command.run" && view.commands[request.Params.Name] {
-		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, request.Params.Caller, answer)
+		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, request.Params.Caller, request.Params.UI, answer)
 		return true
 	}
 	if !s.viewEvent("exposure-request", data) {
@@ -1486,15 +1521,41 @@ func (s *Shell) runNativeCall(call viewCallEvent, view *viewState, unit *install
 		if kind == "element" && s.isService(call.Surface) {
 			return fmt.Errorf("view call %s element %s is not served to a service", fields.Name, name)
 		}
+		// A service registers a status that its plugin keeps per spec surface on that surface; the host records it with the view of the
+		// service, which has the view (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+		// The host records it with the service and announces it with served, so the registry holds it on the spec surface.
+		served := ""
+		if spec, named := payload["surface"]; named && kind == "status" && s.isService(call.Surface) {
+			surface, _ := spec.(string) // silent: a surface that is no text is refused below as no spec surface.
+			if !s.isSpecSurface(call.Plugin, surface) {
+				return fmt.Errorf("view call %s status %s surface %v is not a spec surface of %s", fields.Name, name, spec, call.Plugin)
+			}
+			served = surface
+		}
 		// The registry applies the registration, then the host records it, as the page does.
-		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: kind, Name: name}); err != nil {
+		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: kind, Name: name, Served: served}); err != nil {
 			return err
 		}
-		s.surfaceCall(call, "exposureRegister", map[string]any{"kind": kind, "name": name}, func(_ any, err error) { answer(nil, err) })
+		request := map[string]any{"kind": kind, "name": name}
+		if served != "" {
+			request["served"] = served
+		}
+		s.surfaceCall(call, "exposureRegister", request, func(_ any, err error) { answer(nil, err) })
 	case "changed":
 		change, err := changeOf(call.Surface, fields.Payload)
 		if err != nil {
 			return err
+		}
+		// A service sends the value of a status of a spec surface of its plugin with that surface
+		// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+		var named struct {
+			Surface *string `json:"surface"`
+		}
+		if json.Unmarshal(fields.Payload, &named) == nil && named.Surface != nil { // silent: changeOf refused a payload that is no object.
+			if !s.isService(call.Surface) || !s.isSpecSurface(call.Plugin, *named.Surface) {
+				return fmt.Errorf("view call changed status %s surface %s is not a spec surface of %s", change.Name, *named.Surface, call.Plugin)
+			}
+			change.Surface = *named.Surface
 		}
 		s.registry.Deliver(change)
 		answer(nil, nil)
@@ -1578,12 +1639,14 @@ func (s *Shell) viewEvent(name string, data []any) bool {
 	return true
 }
 
-// pushView sends one event to a view.
+// pushView sends one event to a view. A refused delivery to the current view of a held surface is a shown error, and one to a view that
+// ended or of a surface that left is dropped (docs/spec/native-surfaces.md#view-surfaces, regions).
 func (s *Shell) pushView(surface string, view *viewState, name string, data any) {
-	s.calls.CallInOrder("event:"+surface, "viewEvent", map[string]any{"surface": surface, "generation": view.generation, "event": name, "data": data},
+	generation := view.generation
+	s.calls.CallInOrder("event:"+surface, "viewEvent", map[string]any{"surface": surface, "generation": generation, "event": name, "data": data},
 		func(_ any, err error) {
-			if err != nil && s.surfaces.held[surface] != nil {
-				s.options.Report(fmt.Sprintf("view event %s: %v", name, err))
+			if err != nil && s.surfaces.held[surface] != nil && s.surfaces.views[surface] == view && view.generation == generation {
+				s.fail(fmt.Errorf("view event %s: %v", name, err))
 			}
 		})
 }
@@ -1683,6 +1746,10 @@ func (s *Shell) viewEnded(data []any) {
 		return
 	}
 	s.forgetView(event.Surface, view)
+	// The spec surfaces that the service served stay drawn and become inert (docs/spec/plugin-ui.md#service-end).
+	if held := s.surfaces.held[event.Surface]; held != nil && held.service {
+		s.specServiceEnded(held.tab.Plugin)
+	}
 }
 
 // forgetView ends what the page of a view held, its registrations among them.

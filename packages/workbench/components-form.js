@@ -65,9 +65,10 @@ export function formBox(doc, children) {
  * Section: the group of the settings design (.set-group): the title and the description outside the box, then the parts before the box,
  * the box of the rows (or no box when box is null), and the parts after it. fold makes the whole head row the toggle of the box:
  * {folded, chevron, end, summary, id}; the head is a button in the title heading with the chevron, the title and the end slot, and
- * folded hides the box only and shows the summary in the end slot. Returns {el, head}: head is the fold button, or null.
+ * folded hides the box only and shows the summary in the end slot. titleName names the title, controlsSectionTitle of the spec, as the
+ * element of that name. Returns {el, head}: head is the fold button, or null.
  */
-export function formSection(doc, { label = null, description = null, before = [], box = null, after = [], fold = null }) {
+export function formSection(doc, { label = null, titleName = null, description = null, before = [], box = null, after = [], fold = null }) {
   const el = part(doc, "section", "set-group");
   let head = null;
   if (fold !== null) {
@@ -89,8 +90,9 @@ export function formSection(doc, { label = null, description = null, before = []
     head.append(part(doc, "span", "set-fold__title", label), end);
     title.append(head);
     el.append(title);
-  } else if (label !== null && label !== "") el.append(part(doc, "h3", "set-group__name", label));
-  if (description !== null && description !== "") el.append(part(doc, "p", "set-group__desc", description));
+  } else if (label !== null && label !== "") el.append(controlsSectionTitleElement(doc, { name: titleName, text: label }));
+  // The description is one paragraph, controlsSectionDescription of the spec (docs/spec/settings.md#controls).
+  if (description !== null && description !== "") el.append(controlsSectionDescriptionElement(doc, { text: description }));
   el.append(...before);
   if (box !== null) {
     const holder = formBox(doc, box);
@@ -359,10 +361,33 @@ export function formField(doc, { now = "", secret = false, multiline = false, ro
   input.spellcheck = false;
   input.autocomplete = "off";
   if (placeholder !== null) input.placeholder = placeholder;
-  if (maxLength !== null) input.maxLength = maxLength;
+  if (maxLength !== null) cutAtLength(input, maxLength);
   if (label !== null) input.setAttribute("aria-label", label);
   input.disabled = disabled;
   return input;
+}
+
+/**
+ * Holds the text of a field to maxLength characters, Unicode scalar values (docs/spec/text-limits.md#unit), where the maxlength
+ * attribute would count UTF-16 units: a longer text keeps its first maxLength characters and the caret at the same place or at the
+ * end of the cut. A text that an input method still composes is not cut, which would break a Hangul syllable in the middle; the cut
+ * runs when the composition ends.
+ */
+function cutAtLength(input, maxLength) {
+  let composing = false;
+  const cut = () => {
+    const characters = [...input.value];
+    // counts items: the characters spread from the text.
+    if (characters.length <= maxLength) return;
+    // default: a field without a caret, such as one that is not focused, keeps the caret at the end of the cut.
+    const caret = input.selectionStart ?? input.value.length;
+    input.value = characters.slice(0, maxLength).join("");
+    const end = Math.min(caret, input.value.length);
+    input.setSelectionRange(end, end);
+  };
+  input.addEventListener("compositionstart", () => { composing = true; });
+  input.addEventListener("compositionend", () => { composing = false; cut(); });
+  input.addEventListener("input", (event) => { if (!composing && !event.isComposing) cut(); });
 }
 
 /**
@@ -412,24 +437,35 @@ export function formHelpText(line, icon, message) {
   line.append(message);
 }
 
-/**
- * Select: the value and the chevron in one box, and the list of its options under the box, or over it when no room is below
- * (docs/spec/settings.md#controls). ↑ and ↓ move the highlight, Enter chooses, Escape closes and Tab leaves; only a choice calls
- * choose(value, box). An option is [value, label] or [value, label, hint]; option(item, value) completes each drawn option. gap and edge are
- * the distances of the list from the box and from the edge of the window. Returns {wrap, box, shown}.
+// generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it in
+ * the document doc: the box of the chosen choice {value, text, hint?} of options and the list of every choice. chevron and check are the
+ * markup of the declared icons settings-down and settings-check at the strokes design and design, gap and edge the numbers of set-pop-gap
+ * and set-pop-edge; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box,
+ * shown}.
  */
-export function formSelect(doc, { options, now, label = null, disabled = false, chevron, check, gap, edge, choose, option = () => {} }) {
-  const chosen = options.find(([value]) => value === now);
-  if (!chosen) throw new Error(`the choice ${String(now)} is not an option of the Select`);
-  const wrap = part(doc, "div", "set-select-w");
-  const box = part(doc, "button", "set-select");
+export function formSelect(doc, { label, options, now, disabled = false, report, chevron, check, gap, edge, choose, option = () => {} }) {
+  // A now that is no value of the choices and an empty list are reported once, and the box is then disabled and shows no text.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "controlsSelect: the options are empty"
+    : now !== undefined && !known ? `controlsSelect: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  // An absent now shows the text of the first choice and checks no option.
+  const chosen = error !== null ? undefined : known ? options.find((choice) => choice.value === now) : options[0];
+  const wrap = doc.createElement("div");
+  wrap.className = "set-select-w";
+  const box = doc.createElement("button");
   box.type = "button";
-  box.value = String(now);
+  box.className = "set-select";
+  box.setAttribute("role", "combobox");
   box.setAttribute("aria-haspopup", "listbox");
   box.setAttribute("aria-expanded", "false");
-  if (label !== null) box.setAttribute("aria-label", label);
-  box.disabled = disabled;
-  const shown = part(doc, "span", "set-select__v", chosen[1]);
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  box.value = known ? String(now) : "";
+  box.disabled = disabled || error !== null;
+  const shown = doc.createElement("span");
+  shown.className = "set-select__v";
+  shown.textContent = chosen?.text ?? "";
   box.append(shown);
   box.insertAdjacentHTML("beforeend", chevron);
   wrap.append(box);
@@ -437,7 +473,7 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
   let at = 0;
   const view = () => wrap.ownerDocument.defaultView;
   // The path of an event names the elements inside a shadow root too, where the target of a window listener is the host.
-  const within = (e, el) => e.composedPath().includes(el);
+  const within = (event, el) => event.composedPath().includes(el);
   const close = () => {
     if (list === null) return;
     list.remove();
@@ -446,58 +482,99 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
     view().removeEventListener("mousedown", outside, true);
     view().removeEventListener("click", afterChoice);
   };
-  const outside = (e) => { if (!within(e, wrap)) close(); };
+  const outside = (event) => {
+    if (!within(event, wrap)) close();
+  };
   // The list closes after the command of the option ran: the window hears the click after the root of the document.
-  const afterChoice = (e) => { if (list !== null && within(e, list)) { close(); box.focus(); } };
+  const afterChoice = (event) => {
+    if (list === null || !within(event, list)) return;
+    close();
+    box.focus();
+  };
   const highlight = (index) => {
     at = index;
-    [...list.children].forEach((item, i) => item.classList.toggle("set-opt--hi", i === index));
-    list.children[index].scrollIntoView({ block: "nearest" });
+    [...list.children].forEach((each, i) => each.classList.toggle("set-opt--hi", i === index));
+    list.children[index].scrollIntoView?.({ block: "nearest" });
   };
   const open = () => {
     const r = box.getBoundingClientRect();
-    list = part(doc, "div", "set-pop");
+    list = doc.createElement("div");
+    list.className = "set-pop";
     list.setAttribute("role", "listbox");
     list.style.left = `${r.left}px`;
     list.style.top = `${r.bottom + gap}px`;
     list.style.minWidth = `${r.width}px`;
-    for (const [value, text, hint] of options) {
-      const item = part(doc, "div", "set-opt");
+    for (const { value, text, hint } of options) {
+      const on = known && value === now;
+      const item = doc.createElement("div");
+      item.className = "set-opt";
       item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", String(value === now));
+      item.setAttribute("aria-selected", String(on));
       option(item, value);
-      const mark = part(doc, "span", "set-opt__check");
-      if (value === now) mark.innerHTML = check;
-      item.append(mark, part(doc, "span", "", text));
-      if (hint !== undefined) item.append(part(doc, "span", "set-opt__hint", hint));
-      // The press keeps the focus on the box, so ↑, ↓, Enter and Escape stay with it.
-      item.addEventListener("mousedown", (e) => e.preventDefault());
+      const mark = doc.createElement("span");
+      mark.className = "set-opt__check";
+      if (on) mark.innerHTML = check;
+      const words = doc.createElement("span");
+      words.textContent = text;
+      item.append(mark, words);
+      if (hint !== undefined) {
+        const end = doc.createElement("span");
+        end.className = "set-opt__hint";
+        end.textContent = hint;
+        item.append(end);
+      }
+      // The press keeps the focus on the box, so the keys stay with it; a choice of the value now presses nothing.
+      item.addEventListener("mousedown", (event) => event.preventDefault());
       item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));
-      item.addEventListener("click", () => choose(value, box));
+      item.addEventListener("click", () => {
+        if (!on) choose(value, box);
+      });
       list.append(item);
     }
     wrap.append(list);
     const placed = list.getBoundingClientRect();
     if (placed.bottom > view().innerHeight - edge) list.style.top = `${Math.max(edge, r.top - gap - placed.height)}px`;
     box.setAttribute("aria-expanded", "true");
-    highlight(Math.max(0, options.findIndex(([value]) => value === now)));
+    highlight(Math.max(0, options.findIndex((choice) => known && choice.value === now)));
     view().addEventListener("mousedown", outside, true);
     view().addEventListener("click", afterChoice);
   };
   box.addEventListener("click", () => (list === null ? open() : close()));
-  box.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
+  box.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
       if (list === null) open();
-      else highlight((at + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
-    } else if ((e.key === "Enter" || e.key === " ") && list !== null) {
-      e.preventDefault();
+      else highlight((at + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+    } else if ((event.key === "Enter" || event.key === " ") && list !== null) {
+      event.preventDefault();
       list.children[at].click();
-    } else if (e.key === "Escape" && list !== null) {
-      e.preventDefault();
-      e.stopPropagation();
+    } else if (event.key === "Escape" && list !== null) {
+      event.preventDefault();
+      event.stopPropagation();
       close();
-    } else if (e.key === "Tab") close();
+    } else if (event.key === "Tab") close();
   });
   return { wrap, box, shown };
 }
+// generated:end controlsSelect
+
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an ellipsis; a named title is the element of its name in the document doc, showing text, exposed when name is a string. */
+export function controlsSectionTitleElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("h3");
+  el.className = "set-group__name";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the description of a Section of the component set under its title, one paragraph that wraps within the reading width in the document doc, showing text. */
+export function controlsSectionDescriptionElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-group__desc";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSectionDescription
