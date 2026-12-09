@@ -169,7 +169,6 @@ export function mountNoticeView(document, store) {
     }
     const bar = node.querySelector(".toast__bar");
     if (style === "line") {
-      toastLineElement(node);
       // The count of the other toasts is a part of the line before its close control (docs/spec/notifications.md#toasts).
       node.replaceChildren(head, ...actions.children, ...counted, lineClose, bar);
     } else {

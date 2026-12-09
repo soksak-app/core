@@ -1365,7 +1365,7 @@ impl RenderOnce for SettingsMenuCount {
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsSearchCrumb is the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
-/// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+/// one line that ends with an ellipsis, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsSearchCrumb {
     text: SharedString,
@@ -1389,7 +1389,7 @@ impl SettingsSearchCrumb {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-help"))
-            .text_color(self.look.palette.fg3)
+            .text_color(self.look.palette.muted)
             .child(self.text)
     }
 }

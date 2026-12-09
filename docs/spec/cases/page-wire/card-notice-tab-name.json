@@ -35,45 +35,6 @@
       "reply": {
         "result": "$notices-bytes"
       }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": "<measured>"
-              }
-            },
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "lifecycle",
-                "level": "info",
-                "count": "<measured>"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
     }
   ],
   "filter": [
@@ -84,12 +45,7 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:28:44.831+09:00",
-      "source": "page"
-    },
-    "page-identity": {
-      "type": "string",
-      "example": "99adb121-9728-4743-b3ed-a0714c681ff5",
+      "example": "2026-12-09T23:14:00.988+09:00",
       "source": "page"
     },
     "notices-bytes": {

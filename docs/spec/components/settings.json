@@ -1201,7 +1201,7 @@
       "look": {
         "size": "set-text-help",
         "wrap": "ellipsis",
-        "color": "fg3"
+        "color": "muted"
       },
       "states": [],
       "behaviors": [],

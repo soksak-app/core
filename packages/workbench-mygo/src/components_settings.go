@@ -782,9 +782,9 @@ func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsSearchCrumb draws the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
-// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+// one line that ends with an ellipsis, showing text in the color muted. It is no element.
 func (s *Shell) settingsSearchCrumb(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3).Role(ui.RoleParagraph)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSearchCrumb
