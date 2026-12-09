@@ -234,16 +234,9 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
         .flex_basis(px(0.))
         .min_w(px(0.))
         .gap(pane.name_gap)
+        // The name line is the text ControlsRowName of the spec, the .c-lab of the design.
         .when(!name.is_empty(), |area| {
-            area.child(
-                div()
-                    .truncate()
-                    .text_size(pane.text)
-                    .font_weight(FontWeight(550.))
-                    .text_color(pane.fg)
-                    .child(shown(name))
-                    .test_text(shown(name)),
-            )
+            area.child(controls::ControlsRowName::new(shown(name), pane.parts))
         })
         // The description of a row is the paragraph ControlsRowDescription of the spec, the .c-desc of the design.
         .when(!description.is_empty(), |area| {

@@ -29,7 +29,9 @@ test("the rule of the name is the generated block of controlsRowName", () => {
   const rules = css.map((line, index) => ({ line, index })).filter(({ line }) => /^\.set-row__name\s*\{/.test(line));
   assert.equal(rules.length, 1);
   assert.ok(rules[0].index > start && rules[0].index < end);
-  assert.match(rules[0].line, /font-size:var\(--set-text\);font-weight:550;/);
+  assert.match(rules[0].line, /font-size:var\(--set-text\);font-weight:var\(--set-row-name-weight\);/);
+  const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
+  assert.equal(chrome["set-row-name-weight"], "550", "the weight of the name is the 550 of .c-lab");
   assert.match(rules[0].line, /text-overflow:ellipsis/);
   assert.match(rules[0].line, /color:var\(--fg\)/);
 });

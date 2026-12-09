@@ -384,15 +384,9 @@
   gap: var(--u-2);
 }
 
-.set-row__name {
-  /* The row label of the design: .c-lab{font-weight:550;font-size:12.5px} in the text color. */
-  font-size: var(--set-text);
-  font-weight: 550;
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end controlsRowName */
 
 .set-row__control {
   display: flex;

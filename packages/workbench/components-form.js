@@ -270,7 +270,8 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   if (wide) el.classList.add("set-row--wide");
   if (indent) el.classList.add("set-row--indent");
   const head = part(doc, "div", "set-row__label");
-  head.append(part(doc, "span", "set-row__name", label), ...badges);
+  // The name line is the text controlsRowName of the spec.
+  head.append(controlsRowNameElement(doc, { text: label }), ...badges);
   // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
   if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
@@ -556,6 +557,16 @@ export function controlsSectionDescriptionElement(doc, { text } = {}) {
   return el;
 }
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the name line of a Row of the component set at the top of its label, one line of the row label of the design (.c-lab) that ends in an ellipsis in the document doc, showing text. */
+export function controlsRowNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-row__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsRowName
 
 // generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column in the document doc, showing text. */

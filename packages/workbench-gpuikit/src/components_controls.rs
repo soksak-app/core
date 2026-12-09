@@ -3070,6 +3070,48 @@ impl RenderOnce for ControlsSectionDescription {
 
 // generated:end controlsSectionDescription
 
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsRowName is the name line of a Row of the component set at the top of its label, one line of the row label of the design (.c-lab)
+/// that ends in an ellipsis, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsRowName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsRowName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsRowName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text"))
+            .font_weight(FontWeight(declarations().number("set-row-name-weight")))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsRowName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsRowName
+
 // generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsRowDescription is the description of a Row of the component set under its label, one paragraph of help text that wraps within

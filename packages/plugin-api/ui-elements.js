@@ -294,6 +294,19 @@ ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
 });
 // generated:end controlsSectionDescription
 
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-row-name>: the name line of a Row of the component set at the top of its label, one line of the row label of the design (.c-lab) that ends in an ellipsis. */
+ELEMENTS.set("sok-controls-row-name", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsRowNameElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsRowName
+
 // generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-row-description>: the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column. */
 ELEMENTS.set("sok-controls-row-description", (Base) => class extends Base {

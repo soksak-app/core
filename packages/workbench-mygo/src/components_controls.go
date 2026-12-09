@@ -348,6 +348,16 @@ func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
 
 // generated:end controlsSectionDescription
 
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsRowName draws the name line of a Row of the component set at the top of its label, one line of the row label of the design
+// (.c-lab) that ends in an ellipsis, showing text in the color fg. It is no element.
+func (s *Shell) controlsRowName(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsRowName
+
 // generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsRowDescription draws the description of a Row of the component set under its label, one paragraph of help text that wraps within

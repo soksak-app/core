@@ -7785,6 +7785,14 @@
         {
           "file": "packages/workbench/chrome-metrics.js",
           "symbol": "ROW_WIDTH_RULES"
+        },
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row__label"
+        },
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row__lead"
         }
       ],
       "mygo": [
@@ -7855,8 +7863,8 @@
     {
       "name": "settingsRowLabel",
       "family": "settings",
-      "summary": "the label area of a row: the name line (name plus scope marks in the design) and the description under it",
-      "spec": null,
+      "summary": "the label area of a row: the name line (controlsRowName) and the description under it (controlsRowDescription)",
+      "spec": "controlsRowName",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7882,31 +7890,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__label"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-row__name"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__lead"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
+          "symbol": "controlsRowNameElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawLabelArea"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsRowName"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "label_area"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsRowName"
         }
       ]
     },

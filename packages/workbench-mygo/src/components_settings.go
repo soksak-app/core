@@ -203,9 +203,9 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane sett
 	}
 	ui.Column(c).Grow(1).Basis(0).Gap(pane.nameGap).Children(func() {
 		if name != "" {
-			// .set-row__name: one line that ends with an ellipsis, so a long label does not grow the row.
-			// The row label of the design (.c-lab): set-text at weight 550 in the text color.
-			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
+			// The name line is the text controlsRowName of the spec, the .c-lab of the design: one line that ends with an ellipsis, so a
+			// long label does not grow the row.
+			s.controlsRowName(c, name)
 		}
 		if description != "" {
 			// The description of a row is the paragraph controlsRowDescription of the spec, the .c-desc of the design.
