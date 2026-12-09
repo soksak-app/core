@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"unsafe"
 
@@ -140,6 +141,194 @@ func TestARegionLoadsThePageOfItsPlugin(t *testing.T) {
 	// The first environment of a test process starts the browser process of WebView2, which can take longer than one wait.
 	if !runMessagesUntil(served) && !runMessagesUntil(served) {
 		t.Fatalf("the page was not served: %v", states)
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The store mints a 32-character lowercase hexadecimal id for each bytes, keeps their type, and releases an id at its take.
+// contract: platform.windows.document.keeps-the-binary-store
+func TestTheStoreMintsAnIDAndReleasesItAtItsTake(t *testing.T) {
+	var store binaryStore
+	first := store.add([]byte{1, 2, 3}, "image/png")
+	second := store.add([]byte{4}, "application/octet-stream")
+	for _, id := range []string{first, second} {
+		if len(id) != 32 || strings.Trim(id, "0123456789abcdef") != "" {
+			t.Fatalf("the id %q", id)
+		}
+	}
+	if first == second || store.total != 4 {
+		t.Fatalf("the ids %q %q, total %d", first, second, store.total)
+	}
+	if bytes, kind, found := store.take(first); !found || string(bytes) != "\x01\x02\x03" || kind != "image/png" {
+		t.Fatalf("the take %v %q %v", bytes, kind, found)
+	}
+	if _, _, found := store.take(first); found || store.total != 1 {
+		t.Fatalf("the id stayed: %v, total %d", found, store.total)
+	}
+}
+
+// The bounds of Linux: no bytes, over 16 MiB, and a store that would hold over 64 MiB are refused with the texts and statuses of
+// Linux, named by the operation.
+// contract: platform.windows.document.keeps-the-binary-store
+func TestTheStoreRefusesEmptyOversizedAndOverfullBytes(t *testing.T) {
+	if binaryPutLimit != 16777216 || binaryStoreLimit != 67108864 {
+		t.Fatalf("the limits %d %d", binaryPutLimit, binaryStoreLimit)
+	}
+	for _, check := range []struct {
+		total, length int
+		operation     string
+		status        int
+		reason        string
+	}{
+		{0, 0, "upload", 400, "the upload holds no bytes"},
+		{0, binaryPutLimit + 1, "put", 413, "the put is over the limit of 16777216 bytes"},
+		{binaryStoreLimit - 1, 2, "upload", 413, "the binary store of the page would hold 67108865 bytes, over the limit of 67108864 bytes"},
+		{binaryStoreLimit - binaryPutLimit, binaryPutLimit, "put", 0, ""},
+	} {
+		if status, reason := binaryRefusal(check.total, check.length, check.operation); status != check.status || reason != check.reason {
+			t.Fatalf("%v: %d %q", check, status, reason)
+		}
+	}
+	if body := binaryErrorBody(`a "b"`); body != `{"error":"a \"b\""}` {
+		t.Fatalf("the body %s", body)
+	}
+}
+
+// The sender is the Origin header, else the origin of the main document; a navigation has no sender.
+// contract: platform.windows.document.keeps-the-binary-store
+func TestTheSenderIsTheOriginHeaderOrElseTheMainDocument(t *testing.T) {
+	for _, check := range []struct {
+		origin     string
+		hasOrigin  bool
+		source     string
+		navigation bool
+		sender     string
+		sent       bool
+	}{
+		{"https://example.com", true, "soksak://notes/index.html", false, "https://example.com", true},
+		{"", false, "soksak://notes/index.html?a#b", false, "soksak://notes", true},
+		{"", false, "http://localhost:8080/a", false, "http://localhost:8080", true},
+		{"", false, "about:blank", false, "null", true},
+		{"soksak://notes", true, "soksak://notes/index.html", true, "", false},
+	} {
+		if sender, sent := binarySender(check.origin, check.hasOrigin, check.source, check.navigation); sender != check.sender || sent != check.sent {
+			t.Fatalf("%v: %q %v", check, sender, sent)
+		}
+	}
+}
+
+// The binary path answers only a document of the plugin of the region: another host, a navigation and another sender are refused
+// with 403 before the method, a wrong method with 405; other paths are no binary path.
+// contract: platform.windows.document.keeps-the-binary-store
+func TestABinaryRequestIsAnsweredOnlyForADocumentOfItsPlugin(t *testing.T) {
+	for _, check := range []struct {
+		address, method, sender string
+		sent                    bool
+		kind                    binaryKind
+		id                      string
+		status                  int
+		reason                  string
+	}{
+		{"soksak://notes/.binary", "POST", "soksak://notes", true, binaryUpload, "", 0, ""},
+		{"soksak://notes/.binary/abc?x", "GET", "soksak://notes", true, binaryDownload, "abc", 0, ""},
+		{"soksak://notes/index.html", "GET", "soksak://notes", true, binaryNone, "", 0, ""},
+		{"soksak://notes/.binaryx", "GET", "soksak://notes", true, binaryNone, "", 0, ""},
+		{"soksak://other/.binary", "POST", "soksak://notes", true, binaryRefused, "", 403,
+			"soksak://other/.binary is not a binary path of plugin notes"},
+		{"soksak://notes/.binary/abc", "GET", "", false, binaryRefused, "", 403,
+			"soksak://notes/.binary/abc is a navigation, not a request of a document of plugin notes"},
+		{"soksak://notes/.binary", "PUT", "https://example.com", true, binaryRefused, "", 403,
+			"soksak://notes/.binary is sent by https://example.com, not by a document of plugin notes"},
+		{"soksak://notes/.binary", "GET", "soksak://notes", true, binaryRefused, "", 405, "soksak://notes/.binary does not take GET"},
+		{"soksak://notes/.binary/abc", "POST", "soksak://notes", true, binaryRefused, "", 405, "soksak://notes/.binary/abc does not take POST"},
+	} {
+		kind, id, status, reason := binaryRequest("notes", check.address, check.method, check.sender, check.sent)
+		if kind != check.kind || id != check.id || status != check.status || reason != check.reason {
+			t.Fatalf("%v: %v %q %d %q", check, kind, id, status, reason)
+		}
+	}
+}
+
+// The native put and take of a region keep the bytes under a minted id once; a closed region refuses both with the texts of Linux.
+// contract: platform.windows.document.keeps-the-binary-store
+func TestARegionPutsAndTakesItsBinaries(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	document, _ := testRegion(t, host, "binary")
+	if _, err := (implementation{}).PutDocumentBinary(document, nil, "text/plain"); err == nil || err.Error() != "the put holds no bytes" {
+		t.Fatalf("an empty put: %v", err)
+	}
+	id, err := implementation{}.PutDocumentBinary(document, []byte("abc"), "text/plain")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes, err := (implementation{}).TakeDocumentBinary(document, id); err != nil || string(bytes) != "abc" {
+		t.Fatalf("the take %q %v", bytes, err)
+	}
+	if _, err := (implementation{}).TakeDocumentBinary(document, id); err == nil || err.Error() != "the binary id is not stored" {
+		t.Fatalf("a second take: %v", err)
+	}
+	kept, err := implementation{}.PutDocumentBinary(document, []byte("d"), "text/plain")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (implementation{}).TakeDocumentBinary(document, kept); err == nil || err.Error() != "the document region is closed" {
+		t.Fatalf("a take of a closed region: %v", err)
+	}
+	if _, err := (implementation{}).PutDocumentBinary(document, []byte("d"), "text/plain"); err == nil ||
+		err.Error() != "the document region is closed" {
+		t.Fatalf("a put of a closed region: %v", err)
+	}
+}
+
+// A page of the plugin uploads bytes with their type and downloads them once through the scheme.
+// contract: platform.windows.document.keeps-the-binary-store
+func TestAPageOfThePluginUploadsAndDownloadsItsBytes(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	root := filepath.Join(os.TempDir(), fmt.Sprintf("soksak-document-binary-%d", os.Getpid()))
+	folder := filepath.Join(root, "plugin")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	page := `<!doctype html><script>(async () => {
+const up = await fetch('/.binary', {method: 'POST', body: new Uint8Array([1, 2, 3]), headers: {'Content-Type': 'application/x-test'}}).then((r) => r.json());
+const down = await fetch('/.binary/' + up.id);
+const bytes = new Uint8Array(await down.arrayBuffer());
+const again = await fetch('/.binary/' + up.id);
+document.title = [up.length, down.headers.get('content-type'), bytes.join(','), again.status].join(' ');
+})()</script>`
+	if err := os.WriteFile(filepath.Join(folder, "index.html"), []byte(page), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var states []string
+	document, err := implementation{}.CreateDocument(windowPointer(host), platform.DocumentOptions{Directory: filepath.Join(root, "store"),
+		Folder: folder, Plugin: "test", Label: "test"}, func(state string) { states = append(states, state) })
+	if err != nil {
+		t.Fatalf("the document region was not created: %v", err)
+	}
+	if loaded, err := loadDocument(document, "soksak://test/index.html"); !loaded || err != nil {
+		t.Fatalf("the page was not loaded: %v, %v", loaded, err)
+	}
+	answered := func() bool {
+		for _, text := range states {
+			var state map[string]any
+			if json.Unmarshal([]byte(text), &state) == nil && state["title"] == "3 application/x-test 1,2,3 404" {
+				return true
+			}
+		}
+		return false
+	}
+	// The first environment of a test process starts the browser process of WebView2, which can take longer than one wait.
+	if !runMessagesUntil(answered) && !runMessagesUntil(answered) {
+		t.Fatalf("the bytes did not pass: %v", states)
 	}
 	if err := closeDocument(document); err != nil {
 		t.Fatal(err)
