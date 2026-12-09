@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
+use soksak_sok::json_write::Finite;
 
 use super::cuts::{self, Input, Side, unknown_side};
 use super::geometry::{self, Cell, End, Frames, Plane, ix, other};
@@ -160,8 +161,16 @@ pub fn node_of(value: &Value) -> Result<Node, String> {
             data: value.get("data").cloned(),
             // default: a card without the member fixed is not fixed ({card, fixed?}).
             fixed: value.get("fixed").and_then(Value::as_bool).unwrap_or(false),
-            width: value.get("width").and_then(Value::as_f64),
-            height: value.get("height").and_then(Value::as_f64),
+            width: value
+                .get("width")
+                .and_then(Value::as_f64)
+                .map(|width| Finite::at("card.width", width))
+                .transpose()?,
+            height: value
+                .get("height")
+                .and_then(Value::as_f64)
+                .map(|height| Finite::at("card.height", height))
+                .transpose()?,
         }));
     }
     if let Some(id) = value.get("box").and_then(Value::as_str) {
@@ -1069,11 +1078,11 @@ impl Grid {
         let Some(&i) = self.by_id.get(id) else {
             return false;
         };
-        if let Some(px) = px
-            && (!px.is_finite() || px < 0.0)
-        {
-            return false;
-        }
+        let px = match px.map(Finite::try_from) {
+            Some(Ok(px)) if px.get() >= 0.0 => Some(px),
+            Some(_) => return false,
+            None => None,
+        };
         match axis {
             Axis::X => self.list[i].width = px,
             Axis::Y => self.list[i].height = px,
@@ -2214,15 +2223,17 @@ impl Grid {
             height: None,
         };
         if let Some(alongside) = card.size(other(axis)) {
-            fresh.set_size(other(axis), Some(alongside));
+            // a declared size is finite, so it stays finite here.
+            fresh.set_size(other(axis), Finite::try_from(alongside).ok());
         }
         let whole = card.size(axis);
         if let Some(whole) = whole {
             let (mine, theirs) = if first { (1.0 - f, f) } else { (f, 1.0 - f) };
             if let Item::Card(node) = self.arena.get_mut(leaf) {
-                node.set_size(axis, Some(whole * mine));
+                // a finite size times a fraction from 0 to 1 is finite.
+                node.set_size(axis, Finite::try_from(whole * mine).ok());
             }
-            fresh.set_size(axis, Some(whole * theirs));
+            fresh.set_size(axis, Finite::try_from(whole * theirs).ok());
         }
         if whole.is_none() && line.is_none() {
             let side = match (axis, first) {
@@ -2456,7 +2467,8 @@ impl Grid {
             width: None,
             height: None,
         };
-        fresh.set_size(axis, Some(size));
+        // size is finite: a size that is not was refused above.
+        fresh.set_size(axis, Finite::try_from(size).ok());
         let (before, after) = match axis {
             Axis::X => (Side::Left, Side::Right),
             Axis::Y => (Side::Top, Side::Bottom),

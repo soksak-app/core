@@ -783,9 +783,9 @@ impl GroupTree {
             return Ok(None);
         };
         let options = json!({
-            "gap": self.grid.gap(),
-            "minWidth": self.grid.min_width(),
-            "minHeight": self.grid.min_height(),
+            "gap": Finite::at("fullscreen.gap", self.grid.gap())?,
+            "minWidth": Finite::at("fullscreen.minWidth", self.grid.min_width())?,
+            "minHeight": Finite::at("fullscreen.minHeight", self.grid.min_height())?,
             "frames": self.grid.frames(),
             "width": Finite::at("fullscreen.width", area.w)?,
             "height": Finite::at("fullscreen.height", area.h)?,

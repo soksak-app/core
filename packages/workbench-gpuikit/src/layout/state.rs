@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use super::number::text;
 
@@ -38,8 +39,10 @@ pub struct Card {
     pub id: String,
     pub data: Option<Value>,
     pub fixed: bool,
-    pub width: Option<f64>,
-    pub height: Option<f64>,
+    /// The declared px sizes: finite, refused with their path where they enter, so the tree writes them into JSON as
+    /// they are ([rules](../../../../docs/spec/hosts.md#rules)).
+    pub width: Option<Finite>,
+    pub height: Option<Finite>,
 }
 
 impl Card {
@@ -49,10 +52,11 @@ impl Card {
             Axis::X => self.width,
             Axis::Y => self.height,
         }
+        .map(Finite::get)
     }
 
     /// Declares the px size of the card on `axis`, or removes it with `None`.
-    pub fn set_size(&mut self, axis: Axis, size: Option<f64>) {
+    pub fn set_size(&mut self, axis: Axis, size: Option<Finite>) {
         match axis {
             Axis::X => self.width = size,
             Axis::Y => self.height = size,
@@ -179,11 +183,11 @@ fn not_a_node(value: &Value) -> String {
 }
 
 /// A px size of a card node: absent, or a finite number.
-fn size(value: Option<&Value>, node: &Value) -> Result<Option<f64>, String> {
+fn size(value: Option<&Value>, node: &Value) -> Result<Option<Finite>, String> {
     match value {
         None => Ok(None),
-        Some(Value::Number(number)) => match number.as_f64() {
-            Some(px) if px.is_finite() => Ok(Some(px)),
+        Some(Value::Number(number)) => match number.as_f64().map(Finite::try_from) {
+            Some(Ok(px)) => Ok(Some(px)),
             _ => Err(not_a_node(node)),
         },
         Some(_) => Err(not_a_node(node)),

@@ -688,7 +688,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "frame": {"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
         "pointer": pointer,
         "content": {"width": width, "height": height},
-        "scale": scale,
+        "scale": crate::json_write::Finite::at("scale", scale)?,
         "refreshRate": rate,
         "zoomed": unsafe { IsZoomed(window) }.as_bool(),
         "key": foreground == window,

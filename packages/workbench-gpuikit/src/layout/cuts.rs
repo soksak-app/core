@@ -8,6 +8,8 @@
 
 use std::collections::HashMap;
 
+use soksak_sok::json_write::Finite;
+
 use super::state::{Axis, Node};
 use super::tree_arena::{Arena, Item, Kid, NodeId};
 
@@ -126,8 +128,9 @@ impl Index {
                 if card.fixed || card.size(axis).is_none() {
                     return;
                 }
-                let drawn = input.content(arena, node, axis);
-                if drawn > 0.0
+                // a drawn size JSON cannot carry is not kept: the card keeps the size it declares.
+                if let Ok(drawn) = Finite::try_from(input.content(arena, node, axis))
+                    && drawn.get() > 0.0
                     && let Item::Card(card) = arena.get_mut(node)
                 {
                     card.set_size(axis, Some(drawn));

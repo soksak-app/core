@@ -21,8 +21,9 @@ pub struct Cell {
     pub r1: usize,
     pub fixed: bool,
     pub data: Option<Value>,
-    pub width: Option<f64>,
-    pub height: Option<f64>,
+    /// The declared px sizes, finite where they entered the tree, so the card writes them into JSON as they are.
+    pub width: Option<Finite>,
+    pub height: Option<Finite>,
 }
 
 impl Cell {
@@ -48,8 +49,7 @@ impl Cell {
             Axis::X => self.width,
             Axis::Y => self.height,
         };
-        size.filter(|size| size.is_finite())
-            .map(|size| size.max(0.0))
+        size.map(|size| size.get().max(0.0))
     }
 
     /// The card as a reader of the grid receives it.

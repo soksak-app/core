@@ -86,3 +86,33 @@ fn a_rule_refuses_a_number_json_cannot_carry_with_its_path_and_the_drawing_keeps
         "a rule whose position JSON cannot carry is refused with its path, not written as null: {refused}"
     );
 }
+
+#[test]
+fn a_card_size_json_cannot_carry_is_refused_and_a_finite_one_is_written_as_it_is() {
+    use serde_json::json;
+    use soksak_workbench_gpuikit::layout::{grid::Grid, state::Axis};
+
+    let mut grid = Grid::new(
+        Some(&json!({"root": {"card": "a"}})),
+        &json!({"width": 800, "height": 600}),
+    )
+    .expect("a grid of one card");
+    for refused in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(
+            !grid.set_size("a", Some(Axis::X), Some(refused)),
+            "the size {refused} is refused"
+        );
+        assert_eq!(
+            grid.cards()[0].size(Axis::X),
+            None,
+            "a refused size {refused} is not kept"
+        );
+    }
+    assert!(grid.set_size("a", Some(Axis::X), Some(120.0)));
+    assert_eq!(grid.cards()[0].size(Axis::X), Some(120.0));
+    let stored = grid.to_json().to_string();
+    assert!(
+        stored.contains(r#""width":120.0"#),
+        "the stored tree writes the size: {stored}"
+    );
+}

@@ -567,7 +567,7 @@ pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<Grou
     GroupTree::read(
         layout,
         &json!({
-            "gap": json_number("gap", gap)?, "minWidth": d.card_minimum_width()?,
+            "gap": json_number("gap", gap)?, "minWidth": Finite::at("minWidth", d.card_minimum_width()?)?,
             "width": json_number("width", f32::from(plane.width))?,
             "height": json_number("height", f32::from(plane.height))?,
         }),

@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     card_commands::card_node_mut,
@@ -106,9 +107,13 @@ impl Model {
         let cards: serde_json::Map<String, Value> = self
             .content_factors()?
             .into_iter()
-            .map(|(id, factor)| (id, json!(factor)))
-            .collect();
-        Ok(json!({"scope": scope, "frame": self.frame_factor()?, "cards": cards}))
+            .map(|(id, factor)| {
+                let factor = Finite::at(&format!("core.text.cards.{id}"), factor)?;
+                Ok((id, json!(factor)))
+            })
+            .collect::<Result<_, String>>()?;
+        let frame = Finite::at("core.text.frame", self.frame_factor()?)?;
+        Ok(json!({"scope": scope, "frame": frame, "cards": cards}))
     }
 
     /// text_change runs the text command command on the scope. A card factor changes in the layout data of the card at once and
@@ -122,7 +127,8 @@ impl Model {
                 if next == current {
                     return Ok(None);
                 }
-                self.setting_change(&json!({"key": "textSize", "value": next}))
+                let value = Finite::at("textSize", next)?;
+                self.setting_change(&json!({"key": "textSize", "value": value}))
                     .map(Some)
             }
             Scope::Card(card) => {
@@ -130,7 +136,8 @@ impl Model {
                 let node = card_node_mut(&mut layout["state"]["root"], &card)
                     .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
                 let next = step(command, card_text_size(&node["data"]))?;
-                node["data"]["textSize"] = json!(next);
+                node["data"]["textSize"] =
+                    json!(Finite::at(&format!("card {card} textSize"), next)?);
                 Ok(None)
             }
         }
