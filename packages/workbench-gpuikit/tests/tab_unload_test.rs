@@ -3,6 +3,8 @@
 //! tab places its surface again with its start values and emits `workbench.tab.restored`; a protected tab is refused with its
 //! reasons, and a placement that the host refuses returns the tab to loaded with `workbench.tab.unload.failed` through the error
 //! display ([memory saver](../../../docs/spec/plugins.md#memory-saver), [memory saver events](../../../docs/spec/logging.md#memory-saver-events)).
+//! The requests `core.tab.unload`, `core.tab.keep` and `core.tab.menu` run them as the page and mygo run them
+//! ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
@@ -68,18 +70,21 @@ fn model() -> Model {
     model
 }
 
-/// Host is what the host of a test window received: the surfaces `{id, visible, start}` of each `syncSurfaces` request and the name
-/// and the fields of each logged event, and whether it refuses the next requests `syncSurfaces`.
+/// Host is what the host of a test window received: the surfaces `{id, visible, start}` of each `syncSurfaces` request, the name
+/// and the fields of each logged event and each reply of an exposure request, and whether it refuses the next requests
+/// `syncSurfaces`.
 #[derive(Default)]
 struct Host {
     placements: Mutex<Vec<Vec<Value>>>,
     events: Mutex<Vec<(String, Value)>>,
+    replies: Mutex<Vec<Value>>,
     refuse: AtomicBool,
 }
 
-/// Window is a window of the tests: its shell and its host.
+/// Window is a window of the tests: its shell, its binder and its host.
 struct Window<'a> {
     shell: Entity<Shell>,
+    binder: Rc<Binder>,
     host: Arc<Host>,
     cx: &'a mut VisualTestContext,
 }
@@ -93,8 +98,9 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
 fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
     app.update(gpui_kit::init);
     let host = Arc::new(Host::default());
+    let binder = Rc::new(Binder::default());
     let (shell, cx) = app.add_window_view({
-        let host = host.clone();
+        let (host, binder) = (host.clone(), binder.clone());
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
@@ -113,6 +119,12 @@ fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
                     host.placements.lock().expect("the placements").push(surfaces);
                     Ok(json!({"ticket": 1, "placements": []}))
                 }
+                "exposureReply" => {
+                    let text = argument.as_str().ok_or("the reply is no text")?;
+                    let reply = serde_json::from_str(text).map_err(|error| error.to_string())?;
+                    host.replies.lock().expect("the replies").push(reply);
+                    Ok(Value::Null)
+                }
                 "log" => {
                     let mut events = host.events.lock().expect("the events");
                     for event in argument["request"]["events"].as_array().into_iter().flatten() {
@@ -124,12 +136,17 @@ fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
                 }
                 _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
             });
-            Shell::new(Rc::new(Binder::default()), model, calls, window, cx)
+            Shell::new(binder, model, calls, window, cx)
         }
     });
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
     redraw(cx);
-    Window { shell, host, cx }
+    Window {
+        shell,
+        binder,
+        host,
+        cx,
+    }
 }
 
 /// redraw runs the pending work of the window, draws the next frame and runs the work that the frame started.
@@ -163,6 +180,58 @@ impl Window<'_> {
     /// unload starts the unload of tab with the trigger command.
     fn unload(&mut self, tab: &str) -> Result<(), String> {
         self.update(|shell, cx| shell.unload_tab(tab, "command", cx))
+    }
+
+    /// request sends the exposure request command.run id of command with params from core, runs the window until it rests and
+    /// returns the result or the code and the message of the error of its reply.
+    fn request(&mut self, id: u64, command: &str, params: Value) -> Result<Value, (i64, String)> {
+        let request = json!({"id": id, "method": "command.run", "params": {"name": command, "params": params, "caller": {"kind": "core"}}});
+        let shell = self.shell.clone();
+        self.cx.update(|window, cx| {
+            shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+        });
+        redraw(self.cx);
+        redraw(self.cx);
+        let reply = self
+            .host
+            .replies
+            .lock()
+            .expect("the replies")
+            .iter()
+            .find(|reply| reply["id"] == json!(id))
+            .cloned()
+            .unwrap_or_else(|| panic!("no reply to the request {id} {command}"));
+        match reply.get("error") {
+            Some(error) => Err((
+                error["code"].as_i64().expect("a code"),
+                error["message"].as_str().expect("a message").to_string(),
+            )),
+            None => Ok(reply["result"].clone()),
+        }
+    }
+
+    /// picker returns the status core.picker.
+    fn picker(&mut self) -> Value {
+        let shell = self.shell.clone();
+        self.cx
+            .update(|_, cx| shell.read(cx).model().picker_status())
+            .expect("the status core.picker")
+    }
+
+    /// reasons returns the reasons that protect the tab tab.
+    fn reasons(&mut self, tab: &str) -> Vec<&'static str> {
+        let shell = self.shell.clone();
+        self.cx
+            .update(|_, cx| shell.read(cx).model().memory_reasons(tab))
+            .expect("the reasons of the tab")
+    }
+
+    /// named returns whether the last frame drew an element of the name name.
+    fn named(&self, name: &str) -> bool {
+        self.binder
+            .tree()
+            .iter()
+            .any(|element| element.name == name)
     }
 
     /// state returns the memory state of the tab tab.
@@ -380,5 +449,184 @@ fn hidden_tabs_mount_at_startup_while_the_memory_saver_is_off(app: &mut TestAppC
             json!({"id": "a3", "visible": false, "start": true}),
         ]),
         "the hidden tabs a2 and a3 mount with their start values"
+    );
+}
+
+/// The requests `core.tab.unload`, `core.tab.keep` and `core.tab.menu` refuse a tab that no space of the window holds with -32602 and
+/// `unknown tab "<id>"`, as the page and mygo refuse it ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+#[gpui_kit::test]
+fn the_tab_memory_commands_refuse_an_unknown_tab(app: &mut TestAppContext) {
+    let mut window = open(app);
+    let requests = [
+        ("core.tab.unload", json!({"tab": "x9"})),
+        ("core.tab.keep", json!({"tab": "x9", "keep": true})),
+        ("core.tab.menu", json!({"tab": "x9", "x": 10, "y": 10})),
+    ];
+    for (id, (command, params)) in (1..).zip(requests) {
+        assert_eq!(
+            window.request(id, command, params),
+            Err((-32602, "unknown tab \"x9\"".to_string())),
+            "{command}"
+        );
+    }
+}
+
+/// The request `core.tab.unload` unloads a hidden tab and answers null after the host took the placement without it, refuses a
+/// protected tab with its reasons and answers null for a tab that is unloaded already, as the page and mygo answer it.
+#[gpui_kit::test]
+fn core_tab_unload_unloads_a_hidden_tab_and_answers_null(app: &mut TestAppContext) {
+    let mut window = open(app);
+    assert_eq!(
+        window.request(1, "core.tab.unload", json!({"tab": "a1"})),
+        Err((-32000, "tab a1 is protected: shown".to_string()))
+    );
+    window.select("a2");
+    window.events();
+    assert_eq!(
+        window.request(2, "core.tab.unload", json!({"tab": "a1"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(window.state("a1"), "unloaded");
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.unloaded".to_string(),
+            json!({"tab": "a1", "plugin": "keeper", "trigger": "command"})
+        )]
+    );
+    assert_eq!(
+        window.request(3, "core.tab.unload", json!({"tab": "a1"})),
+        Ok(Value::Null),
+        "an unloaded tab is unloaded already"
+    );
+    assert_eq!(window.events(), []);
+}
+
+/// A placement that the host refuses fails the request `core.tab.unload` with the failure of the unload, and the tab stays loaded.
+#[gpui_kit::test]
+fn a_refused_placement_fails_the_unload_request(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.host.refuse.store(true, Ordering::SeqCst);
+    assert_eq!(
+        window.request(1, "core.tab.unload", json!({"tab": "a1"})),
+        Err((
+            -32000,
+            "tab a1: unload failed: the host refused the placement".to_string()
+        ))
+    );
+    assert_eq!(window.state("a1"), "loaded");
+}
+
+/// The request `core.tab.keep` sets and clears the mark `kept` of a tab with one `workbench.tab.keep.changed` per change, keeps it
+/// in the tab state store, and refuses a tab that can never be unloaded; a kept tab is protected from an unload.
+#[gpui_kit::test]
+fn core_tab_keep_sets_the_mark_kept_once_per_change(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.events();
+    assert_eq!(
+        window.request(1, "core.tab.keep", json!({"tab": "a3", "keep": true})),
+        Err((
+            -32000,
+            "tab a3 can never be unloaded: undeclared".to_string()
+        ))
+    );
+    assert_eq!(
+        window.request(2, "core.tab.keep", json!({"tab": "a2", "keep": true})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.keep.changed".to_string(),
+            json!({"tab": "a2", "keep": true})
+        )]
+    );
+    assert_eq!(
+        window.request(3, "core.tab.keep", json!({"tab": "a2", "keep": true})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        window.events(),
+        [],
+        "a mark that does not change emits nothing"
+    );
+    assert!(window.reasons("a2").contains(&"kept"));
+    let shell = window.shell.clone();
+    let stored = window
+        .cx
+        .update(|_, cx| shell.read(cx).model().tab_states.kept("a2"));
+    assert_eq!(stored, Ok(true), "the tab state store holds the mark");
+    assert_eq!(
+        window.request(4, "core.tab.unload", json!({"tab": "a2"})),
+        Err((-32000, "tab a2 is protected: kept".to_string()))
+    );
+    assert_eq!(
+        window.request(5, "core.tab.keep", json!({"tab": "a2", "keep": false})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.keep.changed".to_string(),
+            json!({"tab": "a2", "keep": false})
+        )]
+    );
+    assert!(!window.reasons("a2").contains(&"kept"));
+}
+
+/// The request `core.tab.menu` opens the context menu of the tab at the point in the selection layer, titled with the tab name, with
+/// the item `메모리에 유지` drawn as the element `core.tab.menu-keep`, active while the tab is kept; its pick runs `core.tab.keep`
+/// with the toggled mark. A tab that can never be unloaded has no menu items.
+#[gpui_kit::test]
+fn core_tab_menu_opens_the_keep_item_whose_pick_toggles_the_mark(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.events();
+    assert_eq!(
+        window.request(1, "core.tab.menu", json!({"tab": "a3", "x": 40, "y": 50})),
+        Err((-32000, "tab a3 has no menu items".to_string()))
+    );
+    assert_eq!(window.picker()["open"], false);
+    assert_eq!(
+        window.request(2, "core.tab.menu", json!({"tab": "a2", "x": 40, "y": 50})),
+        Ok(Value::Null)
+    );
+    let item = |active: bool| json!([{"key": "keep", "name": "메모리에 유지", "active": active, "group": null, "icon": false}]);
+    let picker = window.picker();
+    assert_eq!(
+        (&picker["open"], &picker["title"], &picker["items"]),
+        (&json!(true), &json!("a2"), &item(false))
+    );
+    assert!(
+        window.named("core.tab.menu-keep"),
+        "the item is the element core.tab.menu-keep"
+    );
+    assert_eq!(
+        window.request(3, "core.picker.pick", json!({"index": 0})),
+        Ok(Value::Null)
+    );
+    assert_eq!(window.picker()["open"], false);
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.keep.changed".to_string(),
+            json!({"tab": "a2", "keep": true})
+        )]
+    );
+    assert_eq!(
+        window.request(4, "core.tab.menu", json!({"tab": "a2", "x": 40, "y": 50})),
+        Ok(Value::Null)
+    );
+    assert_eq!(window.picker()["items"], item(true));
+    assert_eq!(
+        window.request(5, "core.picker.pick", json!({"index": 0})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.keep.changed".to_string(),
+            json!({"tab": "a2", "keep": false})
+        )]
     );
 }
