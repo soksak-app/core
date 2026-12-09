@@ -54,7 +54,7 @@ body[data-screen=home] #projectBar{display:none}
 .home-row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
 /* generated:end homeRowPath */
 /* generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home-row__missing{font-size:var(--text-caption);line-height:var(--line-caption);color:var(--muted)}
+.home-row__missing{font-size:var(--size-caption);line-height:var(--line-caption);color:var(--muted)}
 /* generated:end homeRowMissing */
 /* generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__meta{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
