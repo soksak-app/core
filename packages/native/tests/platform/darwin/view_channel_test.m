@@ -126,6 +126,17 @@ static void checkNonFiniteMessage(void) {
     error = encodingError(@{ @"list": @[ @1, @(NAN) ] });
     check([error isEqual:@"the view channel message is not JSON: message.list[1] is NaN"],
         [NSString stringWithFormat:@"a view message with NaN in a list is refused with its path: %@", error]);
+    // A refused reply of the view to a request of the page is passed on as the error of the reply, so the request of the page ends.
+    NSString *json = nil;
+    @try {
+        json = sp_document_view_message_json(@{ @"sok": @1, @"reply": @9, @"result": @{ @"v": @(INFINITY) } });
+    } @catch (NSException *exception) {
+        json = [NSString stringWithFormat:@"raised %@", exception.reason];
+    }
+    NSDictionary *reply = json ? [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
+    check([reply isEqual:@{ @"message": @{ @"sok": @1, @"reply": @9, @"error": @{ @"code": @(-32000),
+        @"message": @"the view channel message is not JSON: message.result.v is Infinity" } } }],
+        [NSString stringWithFormat:@"a refused reply is passed on as the error of the reply: %@", json]);
     error = encodingError(@(-INFINITY));
     check([error isEqual:@"the view channel message is not JSON: message is -Infinity"],
         [NSString stringWithFormat:@"a view message that is -Infinity is refused: %@", error]);
@@ -202,6 +213,26 @@ int main(void) { @autoreleasepool {
         check([refusal isEqual:@"view probe soksak://probe/ui/page.html: the view channel message is not JSON: "
             "message.params.payload.value is Infinity"],
             [NSString stringWithFormat:@"a view message with an infinite number is refused with the view and the path: %@", viewMessages.lastObject]);
+        // The refused call is answered in the page with the refusal, so the call of the view ends. The page forwards each window message
+        // to the receiver; a marker that the page posts after the refusal arrived comes after the answer, because the native view posts
+        // the answer before it passes the refusal on, so the arrival of the marker ends the wait.
+        NSUInteger beforeMarker = viewMessages.count;
+        [(WKWebView *)view evaluateJavaScript:@"addEventListener('message', (event) => window.webkit.messageHandlers['sok-view']"
+            ".postMessage({event: 'probe.window', data: event.data})); window.postMessage({marker: 1}, location.origin); 1"
+            completionHandler:nil];
+        eventWait(@"the marker of the page reaches the view receiver", ^BOOL{
+            for (NSUInteger index = beforeMarker; index < viewMessages.count; index++) {
+                if ([viewMessages[index][@"message"][@"data"][@"marker"] isEqual:@1]) return YES;
+            }
+            return NO;
+        });
+        NSDictionary *answer = nil;
+        for (NSUInteger index = beforeMarker; index < viewMessages.count; index++) {
+            NSDictionary *data = viewMessages[index][@"message"][@"data"];
+            if ([data[@"id"] isEqual:@7]) answer = data;
+        }
+        check([answer isEqual:@{ @"sok": @1, @"id": @7, @"error": @{ @"code": @(-32602), @"message": refusal ?: @"" } }],
+            [NSString stringWithFormat:@"the refused call is answered in the page with the refusal: %@", answer]);
         // A file of the page that failed to load has its cause beside the report: the outcome of each request of the page.
         NSString *absent = @"soksak://probe/ui/absent.js";
         NSUInteger beforeFailure = viewMessages.count;
