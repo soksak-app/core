@@ -1890,6 +1890,19 @@ function rustFieldComponent(component) {
     const stack = rustStack(each.look);
     if (stack !== undefined) lines.push(`        let ${each.id}_stack = FontStack::declared(${stack});`);
   }
+  // The input draws its text and its placeholder at half their alpha while it is disabled (gpui-base 0.12.0
+  // src/input/base/element.rs:3792), so a disabled frame draws its background and its border at that half and its opacity over the half,
+  // and the text, the background and the border show at the opacity of the state, as on the page (F1987-6.14). The background and the
+  // border of the frame are those of the look and of each modifier and state that the caller chooses; the hover draws under no state.
+  const dimmed = disabled?.look.opacity !== undefined;
+  const frameColors = [];
+  for (const [key, name] of [["background", "background"], ["border", "border"]]) {
+    const over = overs.filter((each) => each.look[key] !== undefined);
+    if (!dimmed || (look[key] === undefined && over.length === 0)) continue;
+    frameColors.push(key);
+    lines.push(`        let ${over.length > 0 ? "mut " : ""}${name} = ${look[key] === undefined ? "crate::components::transparent()" : paint(look[key])};`);
+    for (const each of over) lines.push(`        if ${each.rust} {`, `            ${name} = ${paint(each.look[key])};`, "        }");
+  }
   lines.push("        let field = div()", ...(hover === undefined ? [] : [`            .id(gpui_kit::ElementId::Name(self.${element.name}.clone()))`]),
     "            .flex()", "            .items_center()");
   if (look.height !== undefined) {
@@ -1904,15 +1917,19 @@ function rustFieldComponent(component) {
   // The hover, then each modifier and each state of a flag, draws its background, its border and its weight over the look.
   for (const each of [...(hover === undefined ? [] : [{ rust: "hover", look: hover.look }]), ...overs]) {
     const calls = [];
-    if (each.look.background !== undefined) calls.push(`.bg(${paint(each.look.background)})`);
-    if (each.look.border !== undefined) calls.push(`.border_color(${paint(each.look.border)})`);
+    // The disabled state draws the background and the border of the frame at the half of the input, after its opacity.
+    const dimming = dimmed && each.state === disabled;
+    if (each.look.background !== undefined && !dimming) calls.push(`.bg(${paint(each.look.background)})`);
+    if (each.look.border !== undefined && !dimming) calls.push(`.border_color(${paint(each.look.border)})`);
     if (each.look.weight !== undefined) {
       calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
     }
     // The input reads the font and the text size from the text style of the frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
     if (each.id !== undefined && rustStack(each.look) !== undefined) calls.push(`.stack_font(&${each.id}_stack)`);
     if (each.look.size !== undefined) calls.push(`.text_size(${isStep(each.look.size) ? `self.look.step(${JSON.stringify(each.look.size)})` : `declarations().length(${JSON.stringify(each.look.size)})`})`);
-    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)})${dimming ? " / crate::components::INPUT_DIM" : ""})`);
+    if (dimming && frameColors.includes("background")) calls.push(".bg(crate::components::input_dim(background))");
+    if (dimming && frameColors.includes("border")) calls.push(".border_color(crate::components::input_dim(border))");
     // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));

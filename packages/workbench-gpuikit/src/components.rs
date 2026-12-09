@@ -588,6 +588,20 @@ pub trait StackFont: Styled + Sized {
 
 impl<E: Styled> StackFont for E {}
 
+/// INPUT_DIM is the alpha at which the input of gpui-base draws its text and its placeholder while it is disabled (gpui-base 0.12.0
+/// src/input/base/element.rs:3792 and :4004): a generated field draws its frame at the opacity of its disabled state over this half
+/// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub const INPUT_DIM: f32 = 0.5;
+
+/// input_dim returns color at INPUT_DIM of its alpha, the background and the border of the frame of a disabled field, so they show at
+/// the opacity of the state as its text does.
+pub fn input_dim(color: Rgba) -> Rgba {
+    Rgba {
+        a: color.a * INPUT_DIM,
+        ..color
+    }
+}
+
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
     Rgba {
