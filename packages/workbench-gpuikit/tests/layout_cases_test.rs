@@ -928,7 +928,7 @@ fn group_call(
                 w: tree.grid().width(),
                 h: tree.grid().height(),
             };
-            Ok(tree.fullscreen(word(args, "group")?, area).map(|rects| {
+            Ok(tree.fullscreen(word(args, "group")?, area)?.map(|rects| {
                 Value::Object(
                     rects
                         .into_iter()
@@ -941,7 +941,7 @@ fn group_call(
             tree.drawn_dividers(number(&measures, "grip")?)?
                 .iter()
                 .map(|divider| divider.to_json())
-                .collect(),
+                .collect::<Result<_, _>>()?,
         )),
         "drop" | "drag" => {
             let options = TargetOptions {

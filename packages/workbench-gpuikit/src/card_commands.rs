@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 use gpui_kit::{Bounds, IntoElement, Pixels, Size};
 use serde_json::{Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     binder::{Binder, Press},
@@ -327,6 +328,7 @@ impl Model {
         let plane = drawn_plane(binder)?;
         let fullscreen = self.shown_fullscreen(tree);
         let (_, mut rect) = shown_cards(tree, fullscreen.as_deref())
+            .ok()?
             .into_iter()
             .find(|(card, _)| card == id)?;
         if tree.is_group(id) {
@@ -1567,7 +1569,10 @@ impl Model {
         });
         let column = |depth: usize| {
             let start = icon + depth as f64 * number("indent");
-            json!({"icon": start, "name": start + cell + number("gap")})
+            Ok::<_, String>(json!({
+                "icon": Finite::at("columns.icon", start)?,
+                "name": Finite::at("columns.name", start + cell + number("gap"))?,
+            }))
         };
         let depth = |item: &LayerItem| item_depth(picker, item);
         Ok(json!({
@@ -1582,8 +1587,8 @@ impl Model {
                 "id": group.id, "name": group.name, "depth": group.depth,
             })).collect::<Vec<_>>(),
             "columns": {
-                "groups": picker.groups.iter().map(|group| column(group.depth)).collect::<Vec<_>>(),
-                "items": picker.items.iter().map(|item| column(depth(item))).collect::<Vec<_>>(),
+                "groups": picker.groups.iter().map(|group| column(group.depth)).collect::<Result<Vec<_>, _>>()?,
+                "items": picker.items.iter().map(|item| column(depth(item))).collect::<Result<Vec<_>, _>>()?,
             },
         }))
     }

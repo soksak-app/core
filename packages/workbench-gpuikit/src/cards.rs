@@ -5,7 +5,7 @@
 
 use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
 use serde_json::{Value, json};
-use soksak_sok::json_write::json_number;
+use soksak_sok::json_write::{Finite, json_number};
 
 use crate::{
     binder::Binder,
@@ -215,7 +215,9 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     }
                 }
             }
-            for (id, rect) in shown_cards(&tree, fullscreen) {
+            // default: the plane size is Finite where it enters (space_tree), so the drawing finds no refusal; the status
+            // core.grid reports one with its path.
+            for (id, rect) in shown_cards(&tree, fullscreen).unwrap_or_default() {
                 let tools = head_tools(draw, &tree, &id, fullscreen);
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 if tree.is_group(&id) {
@@ -406,8 +408,12 @@ fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
 /// shown_cards returns the content cards and the group cards that the plane of tree draws, in workbench order, each at its drawn
 /// rectangle in the plane ([drawn rectangles](../../../docs/spec/groups.md#drawn-rectangles)): every card and group card, or the
 /// fullscreen content card fullscreen alone at the whole plane, or the fullscreen group card fullscreen with the cards and the group
-/// cards inside it laid out across the whole plane ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
-pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, Rect)> {
+/// cards inside it laid out across the whole plane ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)),
+/// or the refusal of a plane size JSON cannot carry with its path.
+pub fn shown_cards(
+    tree: &GroupTree,
+    fullscreen: Option<&str>,
+) -> Result<Vec<(String, Rect)>, String> {
     let grid = tree.grid();
     let area = Rect {
         x: 0.,
@@ -415,17 +421,17 @@ pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, R
         w: grid.width(),
         h: grid.height(),
     };
-    match fullscreen {
+    Ok(match fullscreen {
         Some(id) if grid.card(id).is_some() => vec![(id.to_string(), area)],
         // default: a group card without a fullscreen plane draws no card.
-        Some(id) if tree.is_group(id) => tree.fullscreen(id, area).unwrap_or_default(),
+        Some(id) if tree.is_group(id) => tree.fullscreen(id, area)?.unwrap_or_default(),
         _ => tree
             .cards()
             .into_iter()
             .filter(|id| !is_place(id))
             .filter_map(|id| tree.rect(&id).map(|rect| (id, rect)))
             .collect(),
-    }
+    })
 }
 
 /// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap and the
@@ -504,15 +510,15 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         Some(tree) => tree.map_err(|error| format!("{}: {error}", project.title))?,
     };
     let grid = tree.grid();
-    let number = |pixels: Pixels| f64::from(f32::from(pixels));
-    let plane = drawn_plane(binder).map_or(json!({"x": 0., "y": 0., "w": 0., "h": 0.}), |bounds| {
-        json!({
-            "x": number(bounds.origin.x),
-            "y": number(bounds.origin.y),
-            "w": number(bounds.size.width),
-            "h": number(bounds.size.height),
-        })
-    });
+    let plane = match drawn_plane(binder) {
+        None => json!({"x": 0., "y": 0., "w": 0., "h": 0.}),
+        Some(bounds) => json!({
+            "x": Finite::at("plane.x", f32::from(bounds.origin.x))?,
+            "y": Finite::at("plane.y", f32::from(bounds.origin.y))?,
+            "w": Finite::at("plane.w", f32::from(bounds.size.width))?,
+            "h": Finite::at("plane.h", f32::from(bounds.size.height))?,
+        }),
+    };
     let lines = |axis| {
         (0..grid.lines(axis).len())
             .map(|line| grid.boundary_pos(axis, line as f64))
@@ -527,7 +533,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
     let focused = project
         .active_space()
         .and_then(|space| space["layout"]["focusedId"].as_str());
-    let shown = shown_cards(&tree, fullscreen);
+    let shown = shown_cards(&tree, fullscreen)?;
     let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
     for id in tree.cards() {
         if is_place(&id) {
@@ -544,9 +550,10 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             |(_, rect)| *rect,
         );
         let (parent, leader) = level(&id);
+        let [x, y, w, h] = rect.finite(&format!("cards.{id}"))?;
         if tree.is_group(&id) {
             groups.push(json!({
-                "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "parent": parent, "leader": leader,
+                "id": id, "x": x, "y": y, "w": w, "h": h, "parent": parent, "leader": leader,
                 "group": {
                     // default: a group without a name has the empty name.
                     "name": tree.name(&id).unwrap_or_default(),
@@ -607,7 +614,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             None => (json!(status_text(&data)), Value::Null),
         };
         cards.push(json!({
-            "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
+            "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": x, "y": y, "w": w, "h": h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
             "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status, "notice": notice,
             "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,

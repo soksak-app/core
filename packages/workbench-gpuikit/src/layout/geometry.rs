@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
-use soksak_sok::json_write::json_number;
+use soksak_sok::json_write::Finite;
 
 use super::grid::{option, value_text};
 use super::outline::Rect;
@@ -482,11 +482,9 @@ pub fn dividers(plane: &Plane, grab_size: f64) -> Result<Vec<Value>, String> {
                 let run = (end - start).max(0.0);
                 let middle = place - hit / 2.0;
                 let at = format!("dividers[{}]", out.len());
-                let number =
-                    |member: &str, value: f64| json_number(&format!("{at}.{member}"), value);
                 out.push(match axis {
-                    Axis::X => json!({"key": format!("x:{line}:{from}"), "axis": name, "line": line, "x": number("x", middle)?, "y": number("y", start)?, "w": number("w", hit)?, "h": number("h", run)?}),
-                    Axis::Y => json!({"key": format!("y:{line}:{from}"), "axis": name, "line": line, "x": number("x", start)?, "y": number("y", middle)?, "w": number("w", run)?, "h": number("h", hit)?}),
+                    Axis::X => json!({"key": format!("x:{line}:{from}"), "axis": name, "line": line, "x": Finite::at(&format!("{at}.x"), middle)?, "y": Finite::at(&format!("{at}.y"), start)?, "w": Finite::at(&format!("{at}.w"), hit)?, "h": Finite::at(&format!("{at}.h"), run)?}),
+                    Axis::Y => json!({"key": format!("y:{line}:{from}"), "axis": name, "line": line, "x": Finite::at(&format!("{at}.x"), start)?, "y": Finite::at(&format!("{at}.y"), middle)?, "w": Finite::at(&format!("{at}.w"), run)?, "h": Finite::at(&format!("{at}.h"), hit)?}),
                 });
             }
         }

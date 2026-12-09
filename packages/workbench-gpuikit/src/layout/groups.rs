@@ -6,6 +6,7 @@
 //! below its minimum.
 
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use super::cuts::{Side, unknown_side};
 use super::grid::Grid;
@@ -32,6 +33,9 @@ pub struct GroupTree {
     grid: Grid,
     head: f64,
     seam: bool,
+    /// The head step of every group card, `head_step` read once where the sizes enter: the head, and the gap where cards do
+    /// not share a seam. The grid takes it as JSON, so it holds a number JSON can carry.
+    step: Finite,
     /// The leader of the root level, or `None` while the root level holds only window sidebars.
     leader: Option<String>,
     /// The largest card number that the space issued (`lastCard`).
@@ -59,12 +63,14 @@ pub struct DrawnDivider {
 }
 
 impl DrawnDivider {
-    /// The divider in the form of the shared cases: `{key, axis, line, x, y, w, h, grip}`.
-    pub fn to_json(&self) -> Value {
-        json!({
+    /// The divider in the form of the shared cases: `{key, axis, line, x, y, w, h, grip}`, or the refusal of a rectangle JSON
+    /// cannot carry with its path.
+    pub fn to_json(&self) -> Result<Value, String> {
+        let [x, y, w, h] = self.rect.finite(&format!("dividers.{}", self.key))?;
+        Ok(json!({
             "key": self.key, "axis": self.axis.name(), "line": self.line,
-            "x": self.rect.x, "y": self.rect.y, "w": self.rect.w, "h": self.rect.h, "grip": self.grip,
-        })
+            "x": x, "y": y, "w": w, "h": h, "grip": self.grip,
+        }))
     }
 }
 
@@ -309,10 +315,19 @@ impl GroupTree {
         {
             return Err(refused());
         }
+        let step = Finite::at(
+            "head",
+            if sizes.seam {
+                sizes.head
+            } else {
+                sizes.head + grid.gap()
+            },
+        )?;
         let mut tree = GroupTree {
             grid,
             head: sizes.head,
             seam: sizes.seam,
+            step,
             leader,
             last,
         };
@@ -618,17 +633,20 @@ impl GroupTree {
     /// ([card commands on a group card](../../../../docs/spec/groups.md#card-commands-on-a-group-card)): its box is
     /// the root of a plane of the size of `area` with the gap, the minimum, the frames and the heads of the grid, so
     /// each kid takes its fraction of the extent less the fixed costs, and each card inside it stands below the
-    /// headers that the plane draws inside its top. `None` for an id that is no group card.
-    pub fn fullscreen(&self, id: &str, area: Rect) -> Option<Vec<(String, Rect)>> {
+    /// headers that the plane draws inside its top. `None` for an id that is no group card, and the refusal of an area JSON
+    /// cannot carry with its path.
+    pub fn fullscreen(&self, id: &str, area: Rect) -> Result<Option<Vec<(String, Rect)>>, String> {
         let root = self.root();
-        let whole = box_in(&root, id)?;
+        let Some(whole) = box_in(&root, id) else {
+            return Ok(None);
+        };
         let options = json!({
             "gap": self.grid.gap(),
             "minWidth": self.grid.min_width(),
             "minHeight": self.grid.min_height(),
             "frames": self.grid.frames(),
-            "width": area.w,
-            "height": area.h,
+            "width": Finite::at("fullscreen.width", area.w)?,
+            "height": Finite::at("fullscreen.height", area.h)?,
         });
         let mut plane = match Grid::new(Some(&json!({"root": whole.to_json()})), &options) {
             Ok(plane) => plane,
@@ -641,11 +659,12 @@ impl GroupTree {
                 card != id && (box_in(whole, card).is_some() || plane.card(card).is_some())
             })
             .collect();
+        let step = self.step;
         let heads: Map<String, Value> = inside
             .iter()
             .filter(|card| self.is_group(card))
-            .map(|card| (card.clone(), json!(self.head_step())))
-            .chain([(id.to_string(), json!(self.head_step()))])
+            .map(|card| (card.clone(), json!(step)))
+            .chain([(id.to_string(), json!(step))])
             .collect();
         if let Err(error) = plane.set_heads(&heads) {
             unreachable!("the heads of the group card {id}: {error}");
@@ -665,14 +684,14 @@ impl GroupTree {
                 },
             ));
         }
-        Some(out)
+        Ok(Some(out))
     }
 
     /// Gives the grid the frames of the drawing and the head of every group card: the header and the corridor below
     /// it, which the library lays inside the top of its box.
     fn reframe(&mut self) {
         let mut heads = Map::new();
-        fn visit(node: &Node, step: f64, heads: &mut Map<String, Value>) {
+        fn visit(node: &Node, step: Finite, heads: &mut Map<String, Value>) {
             match node {
                 Node::Box { id, inner, .. } => {
                     heads.insert(id.clone(), json!(step));
@@ -682,7 +701,7 @@ impl GroupTree {
                 Node::Card(_) => {}
             }
         }
-        visit(&self.root(), self.head_step(), &mut heads);
+        visit(&self.root(), self.step, &mut heads);
         let mode = if self.seam { "none" } else { "corridor" };
         if let Err(error) = self.grid.set_frames(&json!(mode)) {
             unreachable!("the frames {mode} of the grid: {error}");

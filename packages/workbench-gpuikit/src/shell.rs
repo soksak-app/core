@@ -7388,7 +7388,7 @@ fn read_status(
         "core.settings.secret" => Some(Ok(model.secrets.status())),
         "core.plugins" => Some(model.plugins_status()),
         "core.contributions" => Some(Ok(contributions::status(&model.contributions))),
-        "core.debug" => Some(Ok(model.debug_status())),
+        "core.debug" => Some(model.debug_status()),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),
             None => Err("the system appearance is read before the host reported it".to_string()),

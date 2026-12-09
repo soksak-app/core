@@ -10,6 +10,7 @@ use jiff::{Timestamp, tz::TimeZone};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{components_debug::DebugImage, debug_timeline::Timeline, shell::Model};
 
@@ -477,7 +478,7 @@ impl Model {
 
     /// debug_status returns the value of the status `core.debug`
     /// ([status](../../../docs/spec/debug.md#status)).
-    pub fn debug_status(&self) -> Value {
+    pub fn debug_status(&self) -> Result<Value, String> {
         let debug = &self.debug;
         let viewing = debug.viewing.as_ref().map(|viewing| {
             let (kind, length) = match &viewing.content {
@@ -487,7 +488,7 @@ impl Model {
             json!({"path": viewing.path, "size": viewing.size, "truncated": viewing.truncated, "kind": kind,
                 "length": length, "loaded": true})
         });
-        json!({
+        Ok(json!({
             "open": debug.open,
             "recorded": debug.recorded,
             "captures": debug.captures,
@@ -496,10 +497,10 @@ impl Model {
             "timeline": self.timeline_status(),
             "state": debug.state.as_ref().map(|state| json!({"path": state.path, "lines": state.lines.len(),
                 "with": state.with, "differences": state.differences.len()})),
-            "scroll": debug.scroll,
+            "scroll": Finite::at("scroll", debug.scroll)?,
             "operation": debug.operation,
             "error": debug.error,
-        })
+        }))
     }
 }
 

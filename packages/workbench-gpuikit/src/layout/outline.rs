@@ -4,6 +4,8 @@
 
 use std::collections::HashMap;
 
+use soksak_sok::json_write::Finite;
+
 use super::number::fixed;
 
 /// A rectangle in points.
@@ -13,6 +15,19 @@ pub struct Rect {
     pub y: f64,
     pub w: f64,
     pub h: f64,
+}
+
+impl Rect {
+    /// x, y, w and h as numbers JSON can carry, or the refusal of NaN or Infinity with `<path>.<member>`. A writer of the
+    /// rectangle into JSON takes them here; the drawing keeps the f64 fields.
+    pub fn finite(&self, path: &str) -> Result<[Finite; 4], String> {
+        Ok([
+            Finite::at(&format!("{path}.x"), self.x)?,
+            Finite::at(&format!("{path}.y"), self.y)?,
+            Finite::at(&format!("{path}.w"), self.w)?,
+            Finite::at(&format!("{path}.h"), self.h)?,
+        ])
+    }
 }
 
 /// A corner of a loop.
