@@ -17,7 +17,7 @@ use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
     components::{Look, Palette, mono_font, read_font_families},
-    components_binder::Root,
+    components_binder::{Bound, Root},
     components_cards::CardButton,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
@@ -205,6 +205,20 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     let presses = [make("add"), make("held")];
     let (binder, cx) = draw(app, move |binder| {
         vec![
+            Bound::new(
+                binder.clone(),
+                "core.control.plain",
+                div()
+                    .flex()
+                    .items_center()
+                    .pt(px(5.))
+                    .pb(px(5.))
+                    .pl(px(12.))
+                    .pr(px(12.))
+                    .border(px(1.))
+                    .child(div().flex_none().whitespace_nowrap().child("탭 추가")),
+            )
+            .into_any_element(),
             CardButton::new(
                 binder,
                 "core.card.empty-add",
@@ -233,6 +247,13 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             .into_any_element(),
         ]
     });
+    eprintln!(
+        "DBG control {:?}",
+        named(&binder, "core.control.plain")
+            .iter()
+            .map(size_of)
+            .collect::<Vec<_>>()
+    );
     let buttons = named(&binder, "core.card.empty-add");
     assert_eq!(buttons.len(), 2);
     assert!(buttons.iter().all(|button| button.role == Some("button")));
