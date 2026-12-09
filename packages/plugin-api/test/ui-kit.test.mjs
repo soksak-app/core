@@ -224,7 +224,8 @@ test("Section draws the title and description outside the box and the rows in on
   assert.equal(head.getAttribute("aria-expanded"), "true");
   assert.equal(head.getAttribute("aria-controls"), box.id);
   assert.notEqual(box.id, "");
-  assert.equal(head.querySelector("svg").outerHTML, new JSDOM(icon("chevron-right")).window.document.body.innerHTML);
+  // The chevron is the design icon at the stroke icon, which settingsFold of the spec draws in every workbench (F1987-8.84).
+  assert.equal(head.querySelector("svg").outerHTML, new JSDOM(designIcon("chevron-right", "icon")).window.document.body.innerHTML);
   assert.equal(head.querySelector(".set-fold__title").textContent, "도구 호출");
   const end = head.querySelector(".set-fold__end");
   assert.equal(end.querySelector(".set-fold__summary").textContent, "12개");
@@ -237,9 +238,9 @@ test("Section draws the title and description outside the box and the rows in on
   assert.equal(head.getAttribute("aria-expanded"), "false");
   click(window, head);
   assert.deepEqual(runs.at(-1), { name: "probe.fold", params: { id: "tools", folded: false } });
-  // The rule of the stylesheet hides the box of a folded section only, and shows the summary only while folded.
+  // The rule of the stylesheet hides the box of a folded section only, and the head shows the summary only while folded.
   assert.match(UI_STYLE, /\.set-group\[data-folded="true"\] > \.set-box \{\n {2}display: none;/);
-  assert.match(UI_STYLE, /\.set-group:not\(\[data-folded="true"\]\) \.set-fold__summary,/);
+  assert.match(UI_STYLE, /button\.set-fold\[aria-expanded="true"\] \.set-fold__summary \{\n {2}display: none;/);
   const other = ui.Section({ label: "둘째", rows: [ui.Row({ label: "x" })], fold: { folded: true, command: "probe.fold", expose: "probe.fold" } });
   assert.notEqual(other.querySelector(".set-box").id, box.id, "two folded sections control the same box id");
   assert.equal(other.querySelector(".set-fold").getAttribute("aria-expanded"), "false");

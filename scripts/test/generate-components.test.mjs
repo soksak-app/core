@@ -943,6 +943,28 @@ test("a row of the role list is a list of its label, and a row of clip and betwe
   assert.throws(() => readSpec({ components: [{ ...labelledList(), parts: { kind: "row", children: "children" } }] }, DECLARATION), /a list needs a label/);
 });
 
+test("an icon child turns while a flag state is set, and a slot child leads with a text that hides while a flag state is set", () => {
+  const spec = repositorySpec().find((component) => component.name === "settingsFold");
+  const [fold] = readSpec({ components: [spec] }, DECLARATION);
+  const rules = writerOf("page", 1)(fold);
+  assert.match(rules, /^button\.set-fold > svg\{width:var\(--set-menu-icon\);height:var\(--set-menu-icon\);flex:none;color:var\(--muted\);transition:transform var\(--set-toggle-transition\)\}$/m);
+  assert.match(rules, /^button\.set-fold\[aria-expanded="true"\] > svg\{transform:rotate\(90deg\)\}$/m);
+  assert.match(rules, /^\.set-fold__end\{display:flex;align-items:center;margin-inline-start:auto;flex:none;gap:var\(--u-4\)\}$/m);
+  assert.match(rules, /^\.set-fold__summary:empty\{display:none\}$/m);
+  assert.match(rules, /^button\.set-fold\[aria-expanded="true"\] \.set-fold__summary\{display:none\}$/m);
+  assert.match(writerOf("page")(fold), /endEl\.append\(summaryEl, \.\.\.end\);/);
+  const go = writerOf("mygo")(fold);
+  assert.match(go, /\n\t\tchevronIcon := ui\.Icon\(c, s\.declaredIcon\(chevron, "icon"\)\)[^\n]*\.TextColor\(s\.palette\.Muted\)\n\t\tif expanded \{\n\t\t\tchevronIcon\.Rotate\(90\)\n\t\t\}/);
+  assert.match(go, /ui\.Row\(c\)\.Margin\(0, 0, 0, ui\.Auto\)\.Shrink\(0\)\.AlignItems\(ui\.Center\)\.Gap\(s\.step\("u-4"\)\)\.Children\(func\(\) \{\n\t\t\tif !expanded && summary != "" \{/);
+  const rust = rustTokens(writerOf("gpuikit")(fold));
+  assert.match(rust, /\.turned\(self\.expanded,90\.\)/);
+  assert.match(rust, /\.when\(!self\.expanded&&!self\.summary\.is_empty\(\),\|row\|/);
+  const turning = { ...spec, parts: { ...spec.parts, children: spec.parts.children.map((child) => (child.kind === "icon" ? { ...child, look: { ...child.look, turn: { state: "checked", angle: 90 } } } : child)) } };
+  assert.throws(() => readSpec({ components: [turning] }, DECLARATION), /turn state checked is no state of a flag/);
+  const leading = { ...spec, parts: { ...spec.parts, children: spec.parts.children.map((child) => (child.lead === undefined ? child : { ...child, lead: { ...child.lead, unless: "checked" } })) } };
+  assert.throws(() => readSpec({ components: [leading] }, DECLARATION), /unless checked is no state of a flag/);
+});
+
 test("the hover of a button of children underlines its text children, and after is the space below the button", () => {
   const [link] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsBackLink")] }, DECLARATION);
   assert.match(writerOf("page", 1)(link), /button\.set-back\{[^}]*margin:0 0 var\(--set-back-space\)/);
