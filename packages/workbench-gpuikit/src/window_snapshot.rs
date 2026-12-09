@@ -4,6 +4,7 @@
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::json_number;
 
 use crate::{
     binder::{Binder, Element},
@@ -284,49 +285,61 @@ pub fn plugins(model: &Model) -> Value {
 /// drawn_items returns the items of the element name in tree, the elements of the last frame: each element of the name that the
 /// window draws, with a non-empty box, in document order, as `{index, role, text, rect, inert, disabled, fontSize, fontWeight,
 /// radius, command, params}` in window points, where each fact that the component of the element does not state is left out.
-pub fn drawn_items(tree: &[Element], name: &str) -> Vec<Value> {
-    tree.iter()
-        .filter(|element| element.name == name)
-        .filter_map(|element| {
-            let bounds = element.bounds?;
-            let (width, height) = (
-                f32::from(bounds.size.width),
-                f32::from(bounds.size.height),
-            );
-            (width > 0. && height > 0.).then(|| {
-                let facts = &element.facts;
-                let mut item = Map::new();
-                item.insert("index".into(), json!(element.index));
-                item.insert("role".into(), json!(element.role));
-                if let Some(text) = &facts.text {
-                    item.insert("text".into(), json!(text));
-                }
-                item.insert(
-                    "rect".into(),
-                    json!({"x": f32::from(bounds.origin.x), "y": f32::from(bounds.origin.y), "width": width, "height": height}),
-                );
-                item.insert("inert".into(), json!(element.inert));
-                if let Some(disabled) = facts.disabled {
-                    item.insert("disabled".into(), json!(disabled));
-                }
-                if let Some((size, weight)) = facts.font {
-                    item.insert("fontSize".into(), json!(size));
-                    item.insert("fontWeight".into(), json!(weight));
-                }
-                if let Some(radius) = facts.radius {
-                    item.insert("radius".into(), json!(radius));
-                }
-                item.insert(
-                    "command".into(),
-                    json!(element.command.as_ref().map(|command| command.to_string())),
-                );
-                if let Some(params) = &facts.params {
-                    item.insert("params".into(), params.clone());
-                }
-                Value::Object(item)
-            })
-        })
-        .collect()
+pub fn drawn_items(tree: &[Element], name: &str) -> Result<Vec<Value>, String> {
+    let mut items = Vec::new();
+    for element in tree.iter().filter(|element| element.name == name) {
+        let Some(bounds) = element.bounds else {
+            continue;
+        };
+        let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
+        if !(width > 0. && height > 0.) {
+            continue;
+        }
+        // A number that JSON cannot carry is refused with its path in the list of items.
+        let at = format!("items[{}]", items.len());
+        let number = |member: &str, value: f32| json_number(&format!("{at}.{member}"), value);
+        let facts = &element.facts;
+        let mut item = Map::new();
+        item.insert("index".into(), json!(element.index));
+        item.insert("role".into(), json!(element.role));
+        if let Some(text) = &facts.text {
+            item.insert("text".into(), json!(text));
+        }
+        item.insert(
+            "rect".into(),
+            json!({
+                "x": number("rect.x", f32::from(bounds.origin.x))?,
+                "y": number("rect.y", f32::from(bounds.origin.y))?,
+                "width": number("rect.width", width)?,
+                "height": number("rect.height", height)?,
+            }),
+        );
+        item.insert("inert".into(), json!(element.inert));
+        if let Some(disabled) = facts.disabled {
+            item.insert("disabled".into(), json!(disabled));
+        }
+        if let Some((size, weight)) = facts.font {
+            item.insert("fontSize".into(), number("fontSize", size)?);
+            item.insert("fontWeight".into(), json!(weight));
+        }
+        if let Some(radius) = facts.radius {
+            let corners = radius
+                .iter()
+                .enumerate()
+                .map(|(index, corner)| number(&format!("radius[{index}]"), *corner))
+                .collect::<Result<Value, String>>()?;
+            item.insert("radius".into(), corners);
+        }
+        item.insert(
+            "command".into(),
+            json!(element.command.as_ref().map(|command| command.to_string())),
+        );
+        if let Some(params) = &facts.params {
+            item.insert("params".into(), params.clone());
+        }
+        items.push(Value::Object(item));
+    }
+    Ok(items)
 }
 
 /// core_group returns the group of core from listed, the answer of `exposure.list` of the window: each core entry that core
@@ -359,7 +372,7 @@ pub fn core_group(
                     Ok(value) => entry["value"] = value,
                     Err(error) => entry["error"] = json!(error),
                 },
-                "element" => entry["items"] = Value::Array(drawn_items(tree, name)),
+                "element" => entry["items"] = Value::Array(drawn_items(tree, name)?),
                 _ => {}
             }
             kept.push(entry);
