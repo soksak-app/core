@@ -247,6 +247,8 @@ const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
 /** The fields of the list of a select, each needed: its box, its shadow, its distance from the box and from the edge of the window. */
 const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
+/** The chrome metrics of a declared shadow <name>: its offset below, its blur and its opacity of black (F1987-6.20). */
+const SHADOW_METRICS = Object.freeze(["y", "blur", "opacity"]);
 const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
@@ -502,10 +504,11 @@ export function readSpec(spec, declaration) {
         const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
         if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
         onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
-        // An alpha may also be a chrome metric of a share, as set-seg-on-mix gives the ring of a chosen segment.
-        const share = kind === "alpha" && /%$/.test(chrome[value.alpha] ?? "");
+        // A mix or an alpha may also be a chrome metric of a share, as set-seg-on-mix gives the ring of a chosen segment and
+        // set-hover-edge-mix the border of a hovered select (F1987-6.20).
+        const share = !steps.has(value[kind]) && /%$/.test(chrome[value[kind]] ?? "");
         if (!(steps.has(value[kind]) && value[kind].startsWith(`${kind}-`)) && !share) {
-          refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale${kind === "alpha" ? " and no chrome share" : ""}`);
+          refuse(name, `${where} color ${kind} ${value[kind]} is no step ${kind}- of the scale and no chrome share`);
         }
         for (const key of kind === "mix" ? ["of", "with"] : ["of"]) if (!tokens.has(value[key])) refuse(name, `${where} color ${key} ${value[key]} is no theme token`);
         return;
@@ -611,10 +614,14 @@ export function readSpec(spec, declaration) {
       color("the list look background", listLook.background);
       length("the list look radius", listLook.radius, "r");
       for (const key of ["maxHeight", "gap", "edge"]) length(`the list look ${key}`, listLook[key], "u");
-      onlyKeys(name, "the list look shadow", listLook.shadow, ["y", "blur", "color"]);
-      if (["y", "blur", "color"].some((key) => listLook.shadow[key] === undefined)) refuse(name, "the list look shadow needs y, blur and color");
-      for (const key of ["y", "blur"]) length(`the list look shadow ${key}`, listLook.shadow[key], "u");
-      color("the list look shadow", listLook.shadow.color);
+      // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
+      // black at that opacity, as a black shadow is no theme color (F1987-6.20).
+      const shadow = listLook.shadow;
+      if (typeof shadow !== "string") refuse(name, "the list look shadow is no name of a declared shadow");
+      const declared = SHADOW_METRICS.map((suffix) => chrome[`${shadow}-${suffix}`]);
+      if (!/^-?\d*\.?\d+px$/.test(declared[0] ?? "") || !/^\d*\.?\d+px$/.test(declared[1] ?? "") || !/^\d*\.?\d+$/.test(declared[2] ?? "")) {
+        refuse(name, `the list look shadow ${shadow} names no declared shadow of the chrome metrics ${SHADOW_METRICS.map((suffix) => `${shadow}-${suffix}`).join(", ").replace(/, ([^,]+)$/, " and $1")}`);
+      }
       // The option: a row of a height, a padding, a gap, a radius and a color, its check, its hint and its states.
       const itemLook = item.look ?? {};
       onlyKeys(name, "the item look", itemLook, ["height", "padding", "gap", "radius", "color"]);
@@ -1598,6 +1605,8 @@ function commentLines(prefix, text) {
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
   if (typeof value === "object") {
+    // A mix of a chrome share mixes at the percentage of the metric (F1987-6.20).
+    if (value.mix !== undefined && !isStep(value.mix)) return `mixed(${goColor(component, value.of)}, ${goColor(component, value.with)}, s.chromePercent(${JSON.stringify(value.mix)}))`;
     return value.mix !== undefined ? `s.mix(${goColor(component, value.of)}, ${JSON.stringify(value.mix)}, ${goColor(component, value.with)})`
       : isStep(value.alpha) ? `s.alpha(${goColor(component, value.of)}, ${JSON.stringify(value.alpha)})`
         : `faded(${goColor(component, value.of)}, s.chromePercent(${JSON.stringify(value.alpha)}))`;
@@ -2218,6 +2227,10 @@ const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
 function rustColor(component, value, palette = "self.look.palette") {
   if (typeof value === "object") {
+    // A mix of a chrome share mixes at the share of the metric (F1987-6.20).
+    if (value.mix !== undefined && !isStep(value.mix)) {
+      return `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.mix)}), ${rustColor(component, value.with, palette)})`;
+    }
     return value.mix !== undefined ? `self.look.mix(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.mix)}, ${rustColor(component, value.with, palette)})`
       : isStep(value.alpha) ? `self.look.alpha(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.alpha)})`
         : `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.alpha)}), crate::components::transparent())`;
