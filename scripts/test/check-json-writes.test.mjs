@@ -190,6 +190,7 @@ test("a binding of if let, while let and let-else over a float Option is a float
   assert.deepEqual(floats({
     "packages/workbench-gpuikit/src/i.rs": [
       "struct Cell { width: Option<f64>, height: Option<f32>, count: Option<u32> }",
+      "struct Other { width: u32, height: u32 }",
       "impl Cell {",
       "    fn to_json(&self) -> Value {",
       "        if let Some(width) = self.width {",
@@ -204,7 +205,7 @@ test("a binding of if let, while let and let-else over a float Option is a float
       "    }",
       "}",
     ].join("\n"),
-  }), ["packages/workbench-gpuikit/src/i.rs:5", "packages/workbench-gpuikit/src/i.rs:8"]);
+  }), ["packages/workbench-gpuikit/src/i.rs:6", "packages/workbench-gpuikit/src/i.rs:9"]);
 });
 
 test("a call of a function or method whose every declaration returns a float is a float", () => {
