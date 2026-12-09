@@ -714,6 +714,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.75",
+    implementation: [
+      { file: "packages/workbench/settings-components.js", symbol: 'list.setAttribute("role", "list");' },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: 'crate::components::accessible(div().id("status-list"), "list", label)' },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Role(ui.RoleList).Label(row.name)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-components.test.mjs", id: "Status is a list named by the label of its item" },
+      { file: "packages/workbench-gpuikit/tests/components_settings_test.rs", id: "a_status_is_a_list_named_by_the_label_of_its_item" },
+    ],
+    expected: "The box of the rows of a Status has the role list and the label of its item in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.74",
     implementation: [
       { file: "packages/workbench/home.js", symbol: "parts.homeRowPinElement(document, {" },

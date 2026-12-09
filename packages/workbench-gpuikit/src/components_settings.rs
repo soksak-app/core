@@ -1665,8 +1665,14 @@ pub struct StatusLine {
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
 /// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
 /// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
-/// without rows draws no box ([controls](../../../docs/spec/settings.md#controls)).
-pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl IntoElement {
+/// without rows draws no box. The box is a list of the accessibility tree named by label, the label of the item, as in every host
+/// ([controls](../../../docs/spec/settings.md#controls)).
+pub fn status(
+    binder: &Rc<Binder>,
+    look: &Look,
+    label: impl Into<SharedString>,
+    lines: Vec<StatusLine>,
+) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
     let empty = lines.is_empty();
@@ -1724,7 +1730,7 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
     });
     div().w_full().when(!empty, |list| {
         list.child(
-            div()
+            crate::components::accessible(div().id("status-list"), "list", label)
                 .flex()
                 .flex_col()
                 .w_full()
