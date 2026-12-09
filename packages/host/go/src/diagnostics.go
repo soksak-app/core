@@ -71,6 +71,7 @@ func init() {
 	diagnosticMethods["diagnostics.modal.held"] = onModalWebViews(diagnosticModalHeld)
 	diagnosticMethods["diagnostics.presentation.failure"] = diagnosticPresentationFailure
 	diagnosticMethods["diagnostics.window.draw-covered"] = diagnosticWindowDrawCovered
+	diagnosticMethods["diagnostics.sidecar.disconnect"] = diagnosticSidecarDisconnect
 	diagnosticMethods["diagnostics.input.source"] = diagnosticInputSource
 	diagnosticMethods["diagnostics.input.reference"] = diagnosticInputReference
 	diagnosticMethods["diagnostics.input.person"] = diagnosticInputPerson
@@ -376,6 +377,25 @@ type documentDrawCoveredPlatform interface {
 // diagnosticWindowDrawCovered makes the image regions and the documents of the document regions of the window draw while the
 // window is covered, or ends that, and sends the drawing state that changed. The window keeps reporting its occlusion
 // (docs/spec/native-surfaces.md#image-regions, docs/spec/native-surfaces.md#document-regions).
+// diagnosticSidecarDisconnect closes the connection of the host to the persistent service of a sidecar as a lost connection ends it,
+// so a case observes the revival of the connection (docs/spec/endpoint.md, diagnostics.sidecar.disconnect).
+func diagnosticSidecarDisconnect(e *Endpoint, _ *endpointConn, params json.RawMessage, _ *ReplyScope) (any, error) {
+	h, _, err := diagnosticHost(e, params)
+	if err != nil {
+		return nil, err
+	}
+	var p struct {
+		Sidecar *string `json:"sidecar"`
+	}
+	if err := decode(params, &p); err != nil {
+		return nil, err
+	}
+	if p.Sidecar == nil || *p.Sidecar == "" {
+		return nil, rpcError(codeInvalidParams, "sidecar is required")
+	}
+	return nil, h.sidecars.Disconnect(*p.Sidecar)
+}
+
 func diagnosticWindowDrawCovered(e *Endpoint, _ *endpointConn, params json.RawMessage, _ *ReplyScope) (any, error) {
 	_, s, err := diagnosticHost(e, params)
 	if err != nil {

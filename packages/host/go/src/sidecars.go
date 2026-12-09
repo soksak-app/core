@@ -4176,6 +4176,26 @@ func checkSendCids(cids []string) error {
 	return nil
 }
 
+// Disconnect closes the connection of the host to the persistent service of the sidecar as a lost connection ends it: the reader of
+// the connection ends it and revives it as after any lost connection (docs/spec/persistent-services.md#service-transport).
+func (c *Sidecars) Disconnect(name string) error {
+	if _, persistent, ok := c.declaration(name); !ok {
+		return fmt.Errorf("sidecar %s is not declared", name)
+	} else if !persistent {
+		return fmt.Errorf("sidecar %s is not a persistent service", name)
+	}
+	c.mu.Lock()
+	var conn net.Conn
+	if process, running := c.running[name]; running && process.persistent && !process.readEnded {
+		conn = process.conn
+	}
+	c.mu.Unlock()
+	if conn == nil {
+		return fmt.Errorf("sidecar %s has no connection", name)
+	}
+	return conn.Close()
+}
+
 // IsPersistent tells whether the sidecar is declared as a persistent service.
 func (c *Sidecars) IsPersistent(name string) bool {
 	c.declarations.RLock()

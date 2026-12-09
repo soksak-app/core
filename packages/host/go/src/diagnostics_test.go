@@ -702,6 +702,21 @@ func TestDrawCoveredIsADiagnosticMethod(t *testing.T) {
 	}
 }
 
+// The method that closes the connection to a persistent service is a diagnostic method, and it refuses a sidecar that is not declared.
+// contract: diagnostics.sidecar.disconnect.is-declared
+func TestSidecarDisconnectIsADiagnosticMethod(t *testing.T) {
+	if _, found := diagnosticMethods["diagnostics.sidecar.disconnect"]; !found {
+		t.Fatal("diagnostics.sidecar.disconnect is not a diagnostic method")
+	}
+	sidecars, err := NewSidecars(nil, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sidecars.Disconnect("absent"); err == nil || err.Error() != "sidecar absent is not declared" {
+		t.Fatalf("the disconnect of an undeclared sidecar answered %v", err)
+	}
+}
+
 // contract: recording.drag.layout-trace-after-settle
 func TestRecordedDragStopsItsLayoutTraceAfterTheLastLayoutIsPresented(t *testing.T) {
 	var order []string
