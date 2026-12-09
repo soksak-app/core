@@ -575,7 +575,8 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			}
 			titleWidth = max(1, titleWidth)
 			titleH := measure.blockAt(status.Title, max(1, titleWidth-m.noticeGlyph-m.toastGap), small)
-			height := titleH + bodyH + m.toastPadTop + m.toastPadBottom
+			// The box of toastBox draws a line of the width bw on each side inside its size.
+			height := titleH + bodyH + m.toastPadTop + m.toastPadBottom + 2*s.palette.BorderWidth
 			if rowStyle == "line" {
 				height = m.toastLineH
 			}
@@ -598,46 +599,61 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	stackHovered := false
 	drawRows := func() {
 		for i, row := range rows {
-			box := drawToastBox(c, s, row)
+			toast := s.errors.toastByID(row.status.ID)
+			// The bar of the remaining time is toastBar of the spec, which stands while the toast is held, in the color of the text of its box.
+			left, wait := s.errors.barOf(toast)
+			closeControl := func() {
+				s.toastClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
+			}
+			var box ui.Element
+			if row.form == "line" {
+				// The line form is toastLine of the spec, one line of inverted colors: the head with the title in bg, the first action, the close
+				// control and the bar (docs/spec/notifications.md#toasts).
+				box = s.toastLine(c, func() {
+					s.toastHead(c, func() {
+						s.toastMark(c, s.toastMarkIcon(row.kind), row.kind, row.kind == "progress")
+						s.toastTitle(c, row.status.Title, s.palette.Bg)
+					})
+					s.drawToastActions(c, row)
+					closeControl()
+					s.toastBar(c, left, wait, toast.held, s.palette.Bg)
+				})
+			} else {
+				// The card and the deck forms draw toastBox of the spec: toastBody of the head, the text and toastActionRow, the close control
+				// and the bar.
+				box = s.toastBox(c, func() {
+					s.toastBody(c, func() {
+						// The head: the mark of the kind and the title in the color of the toast, toastHead, toastMark and toastTitle of the spec.
+						s.toastHead(c, func() {
+							s.toastMark(c, s.toastMarkIcon(row.kind), row.kind, row.kind == "progress")
+							s.toastTitle(c, row.status.Title, s.palette.Fg)
+						})
+						if row.body != "" {
+							s.toastText(c, row.body)
+						}
+						if len(row.actions) > 0 {
+							s.toastActionRow(c, func() { s.drawToastActions(c, row) })
+						}
+					})
+					closeControl()
+					s.toastBar(c, left, wait, toast.held, s.palette.Fg)
+				})
+			}
+			box.Size(row.width, row.height).Shrink(0)
 			// The deck form lifts and shrinks each toast behind the front one, the newest and lowest, until the pointer is on the stack
 			// (#toasts of app.css).
 			if style == "deck" && i < len(rows)-1 {
 				if s.toastStackHovered {
-					box = box.Margin(0, 0, m.toastGap, 0)
+					box.Margin(0, 0, m.toastGap, 0)
 				} else {
-					box = box.Margin(0, 0, m.toastDeckLift, 0).Scale(m.toastDeckScale, m.toastDeckScale)
+					box.Margin(0, 0, m.toastDeckLift, 0).Scale(m.toastDeckScale, m.toastDeckScale)
 				}
 			}
 			held := box.Hovered() || box.FocusWithin()
 			s.errors.Hold(row.status.ID, held)
 			stackHovered = stackHovered || held
 			// The toast is a status whose label is its title, as the page gives a toast the role status (docs/spec/notifications.md#toasts).
-			box = box.Role(ui.RoleStatus).Label(row.status.Title)
-			box.Children(func() {
-				drawToastBody(c, s, row.titleWidth, func() {
-					// The head: the mark of the kind and the title in the color of the toast, toastHead, toastMark and toastTitle of the spec.
-					s.toastHead(c, func() {
-						s.toastMark(c, s.toastMarkIcon(row.kind), row.kind, row.kind == "progress")
-						s.toastTitle(c, row.status.Title, s.palette.Fg)
-					})
-					if row.body != "" && row.form != "line" {
-						ui.Row(c).Width(textWidth).Shrink(0).Children(func() {
-							s.toastText(c, row.body)
-						})
-					}
-					if len(row.actions) > 0 && row.form != "line" {
-						drawToastActionRow(c, s, func() { s.drawToastActions(c, row) })
-					}
-				})
-				if row.form == "line" {
-					s.drawToastActions(c, row)
-				}
-				s.toastClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
-				// The bar of the remaining time is toastBar of the spec, which stands while the toast is held.
-				toast := s.errors.toastByID(row.status.ID)
-				left, wait := s.errors.barOf(toast)
-				s.toastBar(c, left, wait, toast.held, s.palette.Fg)
-			})
+			box.Role(ui.RoleStatus).Label(row.status.Title)
 		}
 	}
 	// extra is the bottom margin of the row at index i beyond the gap between rows: the deck form lifts each toast behind its front one,

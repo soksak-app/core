@@ -61,19 +61,39 @@ export function noticeToasts(document) {
   return node;
 }
 
-/** One toast: its body, its close control and its bar of remaining time (docs/spec/notifications.md#toasts). */
-export function noticeToast(document) {
-  const node = document.createElement("div");
-  node.className = "toast";
-  return node;
+// The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
+// docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the box of a toast in the card and the deck forms: its body, its close control and its bar and returns root. */
+export function toastBoxElement(root) {
+  root.className = "toast";
+  return root;
 }
+// generated:end toastBox
 
-/** The body of a toast: its head, its text and its actions. */
-export function noticeToastBody(document) {
-  const node = document.createElement("div");
-  node.className = "toast__body";
-  return node;
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar and returns root. */
+export function toastLineElement(root) {
+  root.className = "toast-line";
+  return root;
 }
+// generated:end toastLine
+
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the body of a toast, which grows: its head, its text and the row of its actions and returns root. */
+export function toastBodyElement(root) {
+  root.className = "toast__body";
+  return root;
+}
+// generated:end toastBody
+
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the row of the actions of a toast, below its text and returns root. */
+export function toastActionRowElement(root) {
+  root.className = "toast__actions";
+  return root;
+}
+// generated:end toastActionRow
 
 // generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Sets the class of root to the head of a toast: the mark of its kind and its title, at the first line of the title and returns root. */
@@ -114,13 +134,6 @@ export function toastTextElement(doc, { text } = {}) {
   return el;
 }
 // generated:end toastText
-
-/** The actions of a toast. */
-export function noticeToastActions(document) {
-  const node = document.createElement("div");
-  node.className = "toast__actions";
-  return node;
-}
 
 // generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the bar of the remaining time of a toast that closes by itself, along its bottom edge in the document doc, from the share left of its full width to none in time milliseconds, which stands while held is set, or no bar while left is null or the motion is reduced. */

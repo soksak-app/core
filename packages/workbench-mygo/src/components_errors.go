@@ -5,22 +5,46 @@ import "github.com/egoist/mygo/ui"
 // The components of the toast stack (F1290-15): each one draws one object of a toast, and drawErrorToasts composes them. The
 // metrics and colors of the shell are read here, so the composition passes only the values that differ per toast.
 
-// drawToastBox draws the box of a toast row with its size, its padding and its card.
-func drawToastBox(c *ui.Context, s *Shell, row toastRow) ui.Element {
-	m := s.metrics
-	return ui.Row(c).Size(row.width, row.height).Shrink(0).AlignItems(ui.Start).Gap(m.toastGap).Padding(m.toastPadTop, m.toastPadRight, m.toastPadBottom, m.toastPadX).
-		Background(s.palette.Card).Radius(s.radiusMiddle())
+// The box, the line, the body and the action row of a toast are components of docs/spec/components/toast.json.
+
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastBox draws the box of a toast in the card and the deck forms: its body, its close control and its bar: a row of no element name, and
+// children draws its items. It returns the row, which its caller places.
+func (s *Shell) toastBox(c *ui.Context, children func()) ui.Element {
+	return ui.Row(c).Padding(s.metrics.toastPadTop, s.metrics.toastPadRight, s.metrics.toastPadBottom, s.metrics.toastPadX).AlignItems(ui.Start).Gap(s.metrics.toastGap).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-1")).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
 }
 
-// drawToastBody draws the column of a toast that holds its title, its body and its actions.
-func drawToastBody(c *ui.Context, s *Shell, textWidth float32, children func()) {
-	ui.Column(c).Width(textWidth).Shrink(0).Gap(s.metrics.toastGap).Children(children)
+// generated:end toastBox
+
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastLine draws the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar: a
+// row of no element name, and children draws its items. It returns the row, which its caller places.
+func (s *Shell) toastLine(c *ui.Context, children func()) ui.Element {
+	return ui.Row(c).Height(s.metrics.toastLineH).Padding(0, s.metrics.toastPadRight, 0, s.metrics.toastPadX).AlignItems(ui.Center).Gap(s.metrics.toastGap).Background(s.palette.Fg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Fg).Radius(s.metrics.toastLineH).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)
 }
 
-// drawToastActionRow draws the row of the actions of a toast.
-func drawToastActionRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).Gap(s.metrics.toastGap).Children(children)
+// generated:end toastLine
+
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastBody draws the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name, and children
+// draws its items.
+func (s *Shell) toastBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(children)
 }
+
+// generated:end toastBody
+
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastActionRow draws the row of the actions of a toast, below its text: a row of no element name, and children draws its items.
+func (s *Shell) toastActionRow(c *ui.Context, children func()) {
+	ui.Row(c).Padding(s.metrics.toastGap, 0, 0, 0).Gap(s.metrics.toastGap).Children(children)
+}
+
+// generated:end toastActionRow
 
 // toastCloseColor is the color of the close mark of a toast that stays: fg2 at rest and fg when its control is hovered, as the design's
 // ghost close button draws it (docs/design/settings-projects-plugins.html, .c-btn.ghost on line 180 and .c-btn.ghost:hover on line 181).

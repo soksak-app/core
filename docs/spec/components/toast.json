@@ -2,6 +2,170 @@
   "family": "toast",
   "components": [
     {
+      "name": "toastBox",
+      "family": "toast",
+      "summary": "the box of a toast in the card and the deck forms: its body, its close control and its bar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {
+        "gap": "toast-gap",
+        "align": "start",
+        "padding": [
+          "toast-pad-top",
+          "toast-pad-right",
+          "toast-pad-bottom",
+          "toast-pad-x"
+        ],
+        "background": "card",
+        "text": {
+          "color": "fg"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "r-1",
+        "shadow": "toast-shadow",
+        "clip": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast"
+        }
+      }
+    },
+    {
+      "name": "toastLine",
+      "family": "toast",
+      "summary": "the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {
+        "height": "toast-line-h",
+        "gap": "toast-gap",
+        "align": "center",
+        "padding": [
+          "u-0",
+          "toast-pad-right",
+          "u-0",
+          "toast-pad-x"
+        ],
+        "background": "fg",
+        "text": {
+          "color": "bg"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "fg"
+        },
+        "radius": "toast-line-h",
+        "shadow": "toast-shadow",
+        "clip": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast-line"
+        }
+      }
+    },
+    {
+      "name": "toastBody",
+      "family": "toast",
+      "summary": "the body of a toast, which grows: its head, its text and the row of its actions",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__body"
+        }
+      }
+    },
+    {
+      "name": "toastActionRow",
+      "family": "toast",
+      "summary": "the row of the actions of a toast, below its text",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "toast-gap",
+        "padding": [
+          "toast-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__actions"
+        }
+      }
+    },
+    {
       "name": "toastHead",
       "family": "toast",
       "summary": "the head of a toast: the mark of its kind and its title, at the first line of the title",

@@ -7,8 +7,8 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui_kit::{
-    App, Bounds, ElementId, InteractiveElement, IntoElement, Pixels, Point, SharedString, Size,
-    StatefulInteractiveElement, Window, px,
+    App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, Point,
+    SharedString, Size, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
@@ -23,9 +23,9 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, ToastAction, ToastBar, ToastClose, ToastHead, ToastMark, ToastMore, ToastText,
-        ToastTitle, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind,
-        toast_line, toast_popup, toast_stack,
+        Align, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
+        ToastLine, ToastMark, ToastMore, ToastText, ToastTitle, toast_close, toast_deck_behind,
+        toast_popup, toast_stack,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -87,31 +87,40 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         let mut parts = vec![
             ToastHead::new(draw.look.unframed())
                 .part(mark)
-                .part(ToastTitle::new(title, p.fg, draw.look.unframed()))
+                // The title is in the color of the text of its box: fg on the card, bg on the inverted line.
+                .part(ToastTitle::new(
+                    title,
+                    if line { p.bg } else { p.fg },
+                    draw.look.unframed(),
+                ))
                 .into_any_element(),
         ];
         if !line && !toast.text.is_empty() {
             parts.push(ToastText::new(toast.text.clone(), draw.look.unframed()).into_any_element());
         }
+        // The card and the deck forms hold the action in ToastActionRow of the spec, below the text; the line holds it on its line.
         parts.extend(toast.card.as_ref().map(|card| {
-            toast_action_row(
-                ToastAction::new(
-                    draw.binder,
-                    "core.notices.action",
-                    "카드로 가기",
-                    format!("{}:카드로 가기", toast.id),
-                    draw.look.unframed(),
-                )
-                .on_press(draw.press("core.card.focus", json!({"card": card}))),
+            let action = ToastAction::new(
+                draw.binder,
+                "core.notices.action",
+                "카드로 가기",
+                format!("{}:카드로 가기", toast.id),
+                draw.look.unframed(),
             )
-            .into_any_element()
+            .on_press(draw.press("core.card.focus", json!({"card": card})));
+            match line {
+                true => action.into_any_element(),
+                false => ToastActionRow::new(draw.look.unframed())
+                    .part(action)
+                    .into_any_element(),
+            }
         }));
         parts
     };
     // The bar of the remaining time is ToastBar of the spec, which stands while the toast is held; the pointer on a toast holds its
     // deadline ([toasts](../../../docs/spec/notifications.md#toasts)).
     let now = Instant::now();
-    let bar = |toast: &Toast| {
+    let bar = |toast: &Toast, color| {
         let (left, time) = match model.toast_bar(&toast.id, now) {
             Some((left, time)) => (Some(left), time),
             None => (None, 0.),
@@ -120,7 +129,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             left,
             time,
             model.toast_held(&toast.id),
-            p.fg,
+            color,
             draw.look.unframed(),
         )
         .into_any_element()
@@ -134,20 +143,28 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
                 .unwrap_or_default();
         }
     };
+    // A toast of the card and the deck forms is ToastBox of the spec, the body of its head, its text and its actions (ToastBody), its
+    // close control and its bar, toast-width wide in the element that holds it while the pointer is on it.
     let card = |toast: &Toast| {
-        toast_box(
-            &draw.look,
-            p.r,
-            toast_width,
-            vec![
-                toast_body(notice_column(parts(toast, false))).into_any_element(),
-                close(toast),
-                bar(toast),
-            ],
-        )
-        .id(ElementId::Name(format!("toast/{}", toast.id).into()))
-        .on_hover(hold(toast))
-        .into_any_element()
+        let body = parts(toast, false)
+            .into_iter()
+            .fold(ToastBody::new(draw.look.unframed()), |body, part| {
+                body.part(part)
+            });
+        div()
+            .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            .on_hover(hold(toast))
+            .w(toast_width)
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .child(
+                ToastBox::new(draw.look.unframed())
+                    .part(body)
+                    .part(close(toast))
+                    .part(bar(toast, p.fg)),
+            )
+            .into_any_element()
     };
     let style = model.applied("toastStyle").0;
     let shown = match style.as_str() {
@@ -184,12 +201,21 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             parts.push(more(rest.to_string(), "error"));
         }
         parts.extend(toasts.first().map(close));
-        parts.extend(toasts.first().map(bar));
-        let line = toast_line(&draw.look, parts);
+        parts.extend(toasts.first().map(|toast| bar(toast, p.bg)));
+        // The line form is ToastLine of the spec, one line of inverted colors at most toast-width wide.
+        let line = parts
+            .into_iter()
+            .fold(ToastLine::new(draw.look.unframed()), |line, part| {
+                line.part(part)
+            });
         column.push(match toasts.first() {
-            Some(toast) => line
+            Some(toast) => div()
                 .id(ElementId::Name(format!("toast/{}", toast.id).into()))
                 .on_hover(hold(toast))
+                .flex_none()
+                .max_w(toast_width)
+                .flex()
+                .child(line)
                 .into_any_element(),
             None => line.into_any_element(),
         });

@@ -165,6 +165,8 @@ type metrics struct {
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
+	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
+	toastShadowY, toastShadowBlur float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
@@ -409,6 +411,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-deck-lift", &m.toastDeckLift)
 	read("toast-deck-scale", &m.toastDeckScale)
 	read("toast-bar", &m.toastBar)
+	read("toast-shadow-y", &m.toastShadowY)
+	read("toast-shadow-blur", &m.toastShadowBlur)
 	read("toast-more-pad-x", &m.toastMorePadX)
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)

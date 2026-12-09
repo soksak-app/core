@@ -96,7 +96,7 @@ test("the box, the line, the body and the action row of a toast are components o
   const spec = toastSpec();
   for (const name of ["toastBox", "toastLine", "toastBody", "toastActionRow"]) assert.equal(spec[name]?.parts.kind, "row", `toast.json lacks the row ${name}`);
   const box = spec.toastBox.look;
-  assert.deepEqual([box.background, box.text?.color, box.border?.color, box.radius, box.shadow, box.clip], ["card", "fg", "edge", "r-sm", "toast-shadow", true]);
+  assert.deepEqual([box.background, box.text?.color, box.border?.color, box.radius, box.shadow, box.clip], ["card", "fg", "edge", "r-1", "toast-shadow", true]);
   assert.deepEqual(box.padding, ["toast-pad-top", "toast-pad-right", "toast-pad-bottom", "toast-pad-x"]);
   const line = spec.toastLine.look;
   // The line form is one line of inverted colors (docs/spec/notifications.md#toasts): fg fills it, and its text is bg.

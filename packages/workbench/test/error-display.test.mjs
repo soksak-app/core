@@ -76,8 +76,9 @@ test("the toast stack floats above the status bar at the bottom right of the win
     assert.equal(style('[data-native-modal="dialog"] > #toasts').position, "absolute");
     const card = style(".toast");
     assert.equal(card.background, "var(--card)");
-    assert.equal(card.getPropertyValue("border-radius"), "var(--r-sm)");
-    assert.equal(card.getPropertyValue("pointer-events"), "auto");
+    // The box is toastBox of docs/spec/components/toast.json, of the radius step r-1; the stack gives it the pointer.
+    assert.equal(card.getPropertyValue("border-radius"), "var(--r-1)");
+    assert.equal(style("#toasts > .toast, #toasts .toast__list > .toast").getPropertyValue("pointer-events"), "auto");
   } finally {
     dom.window.close();
   }

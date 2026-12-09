@@ -9,8 +9,7 @@ use std::{rc::Rc, time::Duration};
 use gpui_kit::{
     Animation, AnimationExt, AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
-    Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, px, relative,
-    svg,
+    Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, relative, svg,
 };
 
 use crate::{
@@ -20,59 +19,231 @@ use crate::{
     declarations::declarations,
 };
 
-/// toast_box draws the box of a toast of width, the `.c-toast` of the design: a row with the padding `toast-pad-top`,
-/// `toast-pad-right`, `toast-pad-bottom` and `toast-pad-x` and the gap `toast-gap`, on the card fill with the middle radius, the
-/// radius setting by `r-sm-ratio` rounded to a point, and the line height `line-height`. It holds parts in its row: the body of the
-/// toast, the action of the line form, and its close control.
-pub fn toast_box(
-    look: &Look,
-    radius: Pixels,
-    width: Pixels,
-    parts: Vec<AnyElement>,
-) -> gpui_kit::Div {
-    let declared = declarations();
-    // The box holds the bar of the remaining time of the toast, toastBar of the spec, at its bottom edge, which it clips.
-    div()
-        .relative()
-        .overflow_hidden()
-        .w(width)
-        .flex_shrink_0()
-        .flex()
-        .flex_row()
-        .items_start()
-        .gap(declared.length("toast-gap"))
-        .pt(declared.length("toast-pad-top"))
-        .pr(declared.length("toast-pad-right"))
-        .pb(declared.length("toast-pad-bottom"))
-        .pl(declared.length("toast-pad-x"))
-        .bg(look.palette.card)
-        .rounded(px(
-            (f32::from(radius) * declared.number("r-sm-ratio")).round()
-        ))
-        .line_height(relative(declared.number("line-height")))
-        .children(parts)
+// The box, the line, the body and the action row of a toast are components of docs/spec/components/toast.json.
+
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastBox is the box of a toast in the card and the deck forms: its body, its close control and its bar: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ToastBox {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
 
-/// toast_body draws the column of a toast that holds its title, its text and its actions, with the gap `toast-gap`, which takes the
-/// width that the close control leaves.
-pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex_1()
-        .min_w_0()
-        .flex()
-        .flex_col()
-        .gap(declarations().length("toast-gap"))
-        .child(content)
+impl ToastBox {
+    /// new returns the box of a toast in the card and the deck forms: its body, its close control and its bar.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
-/// toast_action_row draws the row of the actions of a toast, with the gap `toast-gap`.
-pub fn toast_action_row(content: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .gap(declarations().length("toast-gap"))
-        .child(content)
+impl ParentElement for ToastBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
 }
+
+impl RenderOnce for ToastBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_start()
+            .relative()
+            .overflow_hidden()
+            .gap(d.length("toast-gap"))
+            .pt(declarations().length("toast-pad-top"))
+            .pr(declarations().length("toast-pad-right"))
+            .pb(declarations().length("toast-pad-bottom"))
+            .pl(declarations().length("toast-pad-x"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.step("r-1"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), d.length("toast-shadow-y")),
+                blur_radius: d.length("toast-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .children(self.children)
+    }
+}
+
+// generated:end toastBox
+
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastLine is the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ToastLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastLine {
+    /// new returns the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ToastLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .relative()
+            .overflow_hidden()
+            .h(d.length("toast-line-h"))
+            .gap(d.length("toast-gap"))
+            .pr(declarations().length("toast-pad-right"))
+            .pl(declarations().length("toast-pad-x"))
+            .bg(p.fg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.fg)
+            .rounded(d.length("toast-line-h"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), d.length("toast-shadow-y")),
+                blur_radius: d.length("toast-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .children(self.children)
+    }
+}
+
+// generated:end toastLine
+
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastBody is the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct ToastBody {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastBody {
+    /// new returns the body of a toast, which grows: its head, its text and the row of its actions.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ToastBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .children(self.children)
+    }
+}
+
+// generated:end toastBody
+
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastActionRow is the row of the actions of a toast, below its text: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ToastActionRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastActionRow {
+    /// new returns the row of the actions of a toast, below its text.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ToastActionRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastActionRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .gap(d.length("toast-gap"))
+            .pt(declarations().length("toast-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end toastActionRow
 
 /// toast_close draws the close control of a toast, the ghost close button of the design: a button named `core.notices.close` with
 /// the role `button` and the label label, which runs press when a person or the binder presses it, with the side padding
@@ -623,28 +794,6 @@ impl RenderOnce for ToastBar {
 }
 
 // generated:end toastBar
-
-/// toast_line draws the box of a toast of the line form, `.toast` of the page under `data-style="line"`: as wide as its parts up to
-/// `toast-width`, `toast-line-h` high and rounded at that height, with the side padding of a toast and its parts centred on one line.
-pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> gpui_kit::Div {
-    let declared = declarations();
-    div()
-        .relative()
-        .flex_none()
-        .max_w(declared.length("toast-width"))
-        .h(declared.length("toast-line-h"))
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(declared.length("toast-gap"))
-        .pr(declared.length("toast-pad-right"))
-        .pl(declared.length("toast-pad-x"))
-        .bg(look.palette.card)
-        .rounded(declared.length("toast-line-h"))
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .children(parts)
-}
 
 /// toast_deck_behind draws a toast of the deck form behind its front toast, which rises by `toast-deck-lift` under the toast below it.
 pub fn toast_deck_behind(toast: impl IntoElement) -> impl IntoElement {

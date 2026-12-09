@@ -720,14 +720,26 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 #toasts[data-style="deck"] .toast:not(:first-child) { margin-bottom: var(--toast-deck-lift); transform: scale(var(--toast-deck-scale)); }
 #toasts[data-style="deck"]:hover .toast:not(:first-child) { transform: none; margin-bottom: var(--toast-gap); }
 [data-native-modal="dialog"] > #toasts { position: absolute; }
-.toast { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--toast-gap); align-items: start; box-sizing: border-box;
-  align-self: stretch; padding: var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x); overflow: hidden; pointer-events: auto;
-  background: var(--card); color: var(--fg); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); box-shadow: var(--toast-shadow); }
+/* A toast takes the pointer inside the stack, which passes it through elsewhere; a toast of the card and the deck forms fills the width of the
+   stack, and the line is at most toast-width wide. */
+#toasts > .toast, #toasts .toast__list > .toast { align-self: stretch; pointer-events: auto; }
+#toasts > .toast-line { max-width: var(--toast-width); pointer-events: auto; }
+/* The box, the line, the body and the action row of a toast: docs/spec/components/toast.json. */
+/* generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast{display:flex;align-items:flex-start;gap:var(--toast-gap);position:relative;overflow:hidden;padding:var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x);border:var(--bw) solid var(--edge);border-radius:var(--r-1);background:var(--card);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--fg)}
+/* generated:end toastBox */
+/* generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast-line{display:flex;align-items:center;gap:var(--toast-gap);position:relative;overflow:hidden;height:var(--toast-line-h);padding:0 var(--toast-pad-right) 0 var(--toast-pad-x);border:var(--bw) solid var(--fg);border-radius:var(--toast-line-h);background:var(--fg);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--bg)}
+/* generated:end toastLine */
+/* generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__body{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+/* generated:end toastBody */
+/* generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__actions{display:flex;gap:var(--toast-gap);padding:var(--toast-gap) 0 0 0}
+/* generated:end toastActionRow */
 /* The list of the other toasts of the line form: a column above the line (docs/spec/notifications.md#toasts). */
 #toasts .toast__list { flex-basis: var(--fill); display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
 #toasts .toast__list[hidden] { display: none; }
-#toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }
-.toast[hidden] { display: none; }
 .notice-center__mark svg, .notice-line__dot svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: surface-status-spin var(--spinner-turn) linear infinite; }
 /* The root attribute holds the effective reduced motion: the override of the application, else the platform value (host.js watchReduceMotion). */
@@ -753,8 +765,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__text{font-size:var(--text-small);overflow-wrap:anywhere;color:var(--fg2)}
 /* generated:end toastText */
-.toast__actions { display: flex; gap: var(--toast-gap); margin-top: var(--toast-gap); }
-.toast__actions[hidden], .toast__text[hidden] { display: none; }
 /* generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 button.toast__action{font-size:var(--text-small);font-weight:var(--weight-strong);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--focus);cursor:pointer}
 button.toast__action:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -943,5 +953,3 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 
 /* A section whose plugin is not loaded keeps its tab in a tab layout, dimmed and struck through (docs/spec/plugins.md#missing-plugins). */
 .set__tab--missing { opacity: var(--sidebar-tab-miss-opacity); text-decoration: line-through; }
-/* The line form shows its one toast in inverted colors; its count of the other notices takes the tone error of toastMore (docs/spec/notifications.md#toasts). */
-#toasts[data-style="line"] .toast { background: var(--fg); color: var(--bg); border-color: var(--fg); }

@@ -1671,6 +1671,14 @@
         {
           "file": "packages/workbench/notice-view.js",
           "symbol": "mountNoticeView"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": "#toasts > .toast"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": "#toasts > .toast-line"
         }
       ],
       "mygo": [
@@ -1715,10 +1723,10 @@
       ]
     },
     {
-      "name": "toast",
+      "name": "toastBox",
       "family": "toast",
-      "summary": "one toast box: mark+title, text, actions, close, remaining-time bar; card/deck and line forms",
-      "spec": null,
+      "summary": "the box of a toast in the card and the deck forms: body, close control and remaining-time bar",
+      "spec": "toastBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -1732,40 +1740,78 @@
           "symbol": ".toast"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": "#toasts[data-style=\"line\"] .toast"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToast"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastBody"
+          "symbol": "toastBoxElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawToastBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawToastBody"
+          "symbol": "toastBox"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_box"
+          "symbol": "ToastBox"
+        }
+      ]
+    },
+    {
+      "name": "toastLine",
+      "family": "toast",
+      "summary": "the line of a toast in the line form, in inverted colors: head, first action, close control and bar",
+      "spec": "toastLine",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".toast-line"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_body"
-        },
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "toastLineElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastLine"
+        }
+      ],
+      "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_line"
+          "symbol": "ToastLine"
+        }
+      ]
+    },
+    {
+      "name": "toastBody",
+      "family": "toast",
+      "summary": "the body of a toast, which grows: head, text and the row of its actions",
+      "spec": "toastBody",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".toast__body"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "toastBodyElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastBody"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastBody"
         }
       ]
     },
@@ -1895,7 +1941,7 @@
       "name": "toastActions",
       "family": "toast",
       "summary": "row of the actions of a toast",
-      "spec": null,
+      "spec": "toastActionRow",
       "design": [],
       "page": [
         {
@@ -1904,19 +1950,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastActions"
+          "symbol": "toastActionRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawToastActionRow"
+          "symbol": "toastActionRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_action_row"
+          "symbol": "ToastActionRow"
         }
       ]
     },

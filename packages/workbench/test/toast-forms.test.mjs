@@ -26,7 +26,8 @@ function fixture(t, style) {
   return { document, store };
 }
 
-const shownToasts = (document) => [...document.querySelectorAll("#toasts > .toast")];
+// The line form draws its toast as toastLine of docs/spec/components/toast.json, the class toast-line.
+const shownToasts = (document) => [...document.querySelectorAll("#toasts > .toast, #toasts > .toast-line")];
 const counter = (document) => document.querySelector("#toasts > .toast__more");
 
 test("the card form shows three toasts and counts the rest, and an info toast has its remaining time as its bar", (t) => {

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-7.50: toast의 상자, body, action 줄, line 모양의 줄을 page, mygo, gpuikit workbench가 component spec으로 그려요. line 모양은 page가 그린 것처럼 모든 workbench에서 색을 뒤집은 한 줄이에요. 전에는 mygo와 gpuikit이 card toast처럼 그렸어요. card와 deck 모양의 toast는 mygo와 gpuikit에서도 page의 가장자리와 그림자를 가지고, page에서 title이 짧아도 닫기 control이 오른쪽 끝에 있어요.
 - F1987-6.34: toast의 남은 시간 bar와 head를 page, mygo, gpuikit workbench가 component spec에서 그려요. 스스로 닫히는 toast는 mygo와 gpuikit에서도 아래 가장자리에 얇은 bar를 보여 주고, timer가 시작하면 가득 차서 끝나면 비며, pointer가 toast를 붙잡은 동안 멈춰요. motion을 줄이면 어느 workbench도 bar를 그리지 않고, 진행 toast의 도는 mark는 gpuikit에서도 멈춰요. gpuikit은 이제 문제 toast 자동 닫기 설정의 지연 뒤에 경고와 오류 toast를 닫고 `core.toasts`에 남은 시간을 알려요.
 - F1987-6.33: toast의 mark, title, text, action, 닫기 control을 page, mygo, gpuikit workbench가 component spec에서 그려요. mygo와 gpuikit도 이제 title 앞에 종류의 icon을 보여 주고, 진행 알림이면 motion을 줄이지 않은 동안 돌아요. title은 종류의 색 대신 toast의 색을 받아요. text는 모든 workbench에서 small 크기의 `fg2`예요. action은 frame 있는 button을 그리던 mygo에서도 small `focus` text button이에요. 닫기 control은 `notice-icon-box` 정사각 안의 design ghost 닫기 button으로, `fg2`이고 hover 동안 옅은 fill 위의 `fg`예요.
 - F1987-6.26: stack이 보이지 않는 toast의 개수를 page, mygo, gpuikit workbench가 component spec에서 button `toastMore`로 그려요. caption 글에 옆 padding `toast-more-pad-x`인 pill로, `card` 위 `muted`이고 한 줄 모양에서는 오류 색 위 `bg`예요. page의 card 모양은 rule이 숨기던 `+<n>개 더` 줄을 이제 toast 위에 보여요. mygo는 기본 크기의 평범한 글 대신 pill을 그리고, gpuikit은 한 줄 모양의 개수를 `card` 위 오류 색 대신 오류 색 위 `bg`로 그려요. 세 host 모두 개수가 press part의 keyboard focus ring을 받아요.
