@@ -869,7 +869,8 @@ function goDot(component) {
   }
   // A dot of an element takes its element name and its item through the binder, as every named part of mygo.
   const at = component.element === null ? "c" : `s.binder.Name(c, ${component.element}, ${item ?? '""'})`;
-  const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label})`;
+  // The label of a dot of an element is also its tooltip, as the title of the page.
+  const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
   lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
 }
@@ -1231,7 +1232,9 @@ function rustDot(component) {
   lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`);
   if (component.element === null) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
   else {
-    lines.push("        let dot = div().flex_none().size(diameter).rounded_full().bg(fill);",
+    // The label is also the tooltip of the dot, as the title of the page; a tooltip needs an element id.
+    lines.push("        let dot = div()", `            .id(ElementId::Name(self.${component.element}.clone()))`, "            .flex_none()",
+      "            .size(diameter)", "            .rounded_full()", "            .bg(fill)", `            .tipped(self.${label}.clone(), self.look.look());`,
       `        Bound::new(self.binder, self.${component.element}, dot)`, '            .role("img")', `            .text(self.${label})`);
   }
   lines.push("    }", "}");

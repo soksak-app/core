@@ -3939,7 +3939,13 @@ impl RenderOnce for SettingsMenuDot {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let fill = self.look.palette.ok;
         let diameter = self.look.step("u-3");
-        let dot = div().flex_none().size(diameter).rounded_full().bg(fill);
+        let dot = div()
+            .id(ElementId::Name(self.name.clone()))
+            .flex_none()
+            .size(diameter)
+            .rounded_full()
+            .bg(fill)
+            .tipped(self.label.clone(), self.look.look());
         Bound::new(self.binder, self.name, dot)
             .role("img")
             .text(self.label)

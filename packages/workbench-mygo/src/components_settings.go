@@ -1976,7 +1976,7 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 func (s *Shell) settingsMenuDot(c *ui.Context, name, label, item string) ui.Element {
 	fill := s.palette.Ok
 	diameter := s.step("u-3")
-	return ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label)
+	return ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label).Tooltip(label)
 }
 
 // generated:end settingsMenuDot
