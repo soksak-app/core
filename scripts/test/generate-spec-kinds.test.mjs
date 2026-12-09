@@ -18,10 +18,25 @@ test("the spec kind files are the files that the generator writes", () => {
 });
 
 test("every generated component of mygo and gpuikit has one drawer of its name", () => {
-  for (const component of repositorySpec().filter((each) => each.family !== "room")) {
+  for (const component of repositorySpec().filter((each) => each.family !== "room" && each.parts.kind !== "stack")) {
     assert.equal(go.split(`kinds[${JSON.stringify(component.name)}] = `).length, 2, `mygo ${component.name}`);
     assert.equal(rust.split(`kinds.insert(${JSON.stringify(component.name)}.into(), `).length, 2, `gpuikit ${component.name}`);
   }
+});
+
+test("no spec node draws a stack, the toast layer of a window", () => {
+  const stacks = repositorySpec().filter((each) => each.parts.kind === "stack");
+  assert.ok(stacks.length > 0, "the spec holds a stack");
+  for (const { name } of stacks) {
+    assert.ok(!go.includes(`kinds[${JSON.stringify(name)}] = `), `mygo ${name}`);
+    assert.ok(!rust.includes(`kinds.insert(${JSON.stringify(name)}.into(), `), `gpuikit ${name}`);
+  }
+});
+
+test("a number param reads the number of the node, and a children param of a builder draws the children in one box", () => {
+  assert.match(go, /s\.toastBar\(c, specFraction\(n, "left"\), specFloat\(n, "time"\), /);
+  assert.match(rust, /ToastBar::new\(spec_fraction\(n, "left"\), spec_float\(n, "time"\), /);
+  assert.match(rust, /ChromeBell::new\([^\n]*\.count\(gpui_kit::div\(\)\.children\(children\)\)/);
 });
 
 test("a drawer of mygo calls the draw method with the element, the props and the event of the node", () => {
