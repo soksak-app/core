@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { coverageProblems, inventoryProblems } from "../check-text-limits.mjs";
+import { coverageProblems, inventoryProblems, sourceProblems } from "../check-text-limits.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -92,6 +92,42 @@ test("a text limit without a case or without the replay of a host fails the cove
   ]);
 });
 
+const NOTICE = "| `text` | 0 to 1024 characters |\n";
+const NOTICE_TEXT = { spec: "notices.md", where: "| `text` | 0 to", number: 1024, class: "text", case: "notice.text" };
+const OF_NOTICE = { spec: "a.md", where: "the limit of a notice,", number: 1024, class: "text", case: "refusals", of: { spec: "notices.md", case: "notice.text" } };
+
+test("a limit that links the limit whose number it restates passes the sources", (t) => {
+  const root = repository(t, {
+    "docs/spec/notices.md": NOTICE,
+    "docs/spec/a.md": "A refusal is cut to the limit of a notice, 1024 characters ([notices](notices.md#notices)); it ends with an ellipsis.\n",
+    "docs/spec/text-limits.json": { limits: [NOTICE_TEXT, OF_NOTICE] },
+  });
+  assert.deepEqual(sourceProblems(root), []);
+});
+
+test("a limit that restates another without a link in its clause, or with another number, fails the sources", (t) => {
+  const root = repository(t, {
+    "docs/spec/notices.md": NOTICE,
+    "docs/spec/a.md": "See [notices](notices.md#notices). A refusal is cut to the limit of a notice, 1024 characters; the limit of a notice, 1000 characters.\n",
+    "docs/spec/text-limits.json": { limits: [NOTICE_TEXT, OF_NOTICE, { ...OF_NOTICE, number: 1000 }, { ...OF_NOTICE, of: { spec: "notices.md", case: "notice.title" } }] },
+  });
+  assert.deepEqual(sourceProblems(root), [
+    "a.md:1 restates 1024 of notices.md notice.text without a link to notices.md in its clause",
+    "a.md: the limit of a notice,, 1000 restates notices.md notice.text, which is 1024",
+    "a.md:1 restates 1000 of notices.md notice.text without a link to notices.md in its clause",
+    "a.md: the limit of a notice,, 1024 takes its number from notices.md notice.title, which the list does not hold",
+    "a.md:1 restates 1024 of notices.md notice.title without a link to notices.md in its clause",
+  ]);
+});
+
+test("a limit that restates a limit of its own file links its section", (t) => {
+  const root = repository(t, {
+    "docs/spec/notices.md": `${NOTICE}The text of an error line is cut to 1024 characters ([fields](#fields)).\n`,
+    "docs/spec/text-limits.json": { limits: [NOTICE_TEXT, { ...NOTICE_TEXT, where: "error line is cut to", case: "errorLines", of: { spec: "notices.md", case: "notice.text" } }] },
+  });
+  assert.deepEqual(sourceProblems(root), []);
+});
+
 // F2048: the list holds every limit sentence of the specification of this repository, and each text limit has a shared case that each
 // host that holds the limit replays (docs/spec/text-limits.md).
 test("every limit sentence of the specification has its entry", () => {
@@ -101,4 +137,9 @@ test("every limit sentence of the specification has its entry", () => {
 // The coverage holds over the whole list, so it also needs every limit sentence in the list.
 test("every text limit of the specification has a case that each of its hosts replays", () => {
   assert.deepEqual([...inventoryProblems(ROOT), ...coverageProblems(ROOT)], []);
+});
+
+// The limits that restate the limit of the title or the text of a notice link it (#F2048).
+test("every limit that restates another limit links it and has its number", () => {
+  assert.deepEqual(sourceProblems(ROOT), []);
 });

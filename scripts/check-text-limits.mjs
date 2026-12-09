@@ -55,6 +55,39 @@ export function inventoryProblems(root) {
   return problems;
 }
 
+/** clauseOf returns the clause of text around index: the text between the ". " or "; " before it and the one after it. */
+function clauseOf(text, index) {
+  const start = Math.max(text.lastIndexOf(". ", index), text.lastIndexOf("; ", index)) + 1;
+  const ends = [text.indexOf(". ", index), text.indexOf("; ", index)].filter((end) => end >= 0);
+  return text.slice(start, ends.length > 0 ? Math.min(...ends) + 1 : text.length);
+}
+
+/**
+ * sourceProblems returns the problems of the entries of root that take their number from another limit: an entry with `of`, {spec,
+ * case}, states the limit of the entry of that file and case, so its number is the number of that entry and the clause of its sentence
+ * links that file, so a reader finds the limit that the number restates and the two do not change apart.
+ */
+export function sourceProblems(root) {
+  const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
+  const entries = list.limits ?? [];
+  const problems = [];
+  for (const entry of entries.filter((item) => item.of !== undefined)) {
+    const name = `${entry.spec}: ${entry.where}, ${entry.number}`;
+    const source = entries.find((item) => item.spec === entry.of.spec && item.case === entry.of.case);
+    if (source === undefined) problems.push(`${name} takes its number from ${entry.of.spec} ${entry.of.case}, which the list does not hold`);
+    else if (source.number !== entry.number) problems.push(`${name} restates ${entry.of.spec} ${entry.of.case}, which is ${source.number}`);
+    const stated = `${entry.where} ${entry.number}`;
+    const lines = readFileSync(join(root, "docs/spec", entry.spec), "utf8").split("\n");
+    const line = lines.findIndex((text) => text.includes(stated));
+    // An entry whose sentence the specification no longer holds is a problem of the inventory.
+    if (line < 0) continue;
+    const clause = clauseOf(lines[line], lines[line].indexOf(stated) + entry.where.length);
+    const links = [`](${entry.of.spec}#`, ...(entry.of.spec === entry.spec ? ["](#"] : [])];
+    if (!links.some((link) => clause.includes(link))) problems.push(`${entry.spec}:${line + 1} restates ${entry.number} of ${entry.of.spec} ${entry.of.case} without a link to ${entry.of.spec} in its clause`);
+  }
+  return problems;
+}
+
 /** coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they name. */
 export function coverageProblems(root) {
   const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
