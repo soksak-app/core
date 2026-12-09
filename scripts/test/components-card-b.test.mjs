@@ -85,7 +85,7 @@ test("a stretch of a boundary line is the generated planeRule plate in the three
   assert.doesNotMatch(css, /--sp-line:|--sp-line-crossing:/);
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRule\(p, ruleRect\(/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /faded\(color, s\.metrics\.lineCrossingMix\)/);
-  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRule::new\(rect, false, head_dot_look\(draw\.look\)\)/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRule::new\(rect, stretch\.r#virtual, head_dot_look\(draw\.look\)\)/);
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn rule\(/);
 });
 
@@ -99,4 +99,35 @@ test("a plate refuses a role, a parameter of no flag, a look of no fill and a mo
   refused({ look: {} }, /the look of a plate needs a fill/);
   refused({ look: { fill: "rule", color: "fg" } }, /the look has the unknown field color/);
   refused({ modifiers: [{ modifier: "virtual", look: { fill: "no-such-token" } }] }, /the modifier virtual color no-such-token is no color parameter and no theme token/);
+});
+
+test("the drop preview is the generated planeDropPreview plate in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeDropPreview");
+  // The preview is a named plate: the element core.drop of the role group, the focus color at drop-mix with a border of drop-border in
+  // the focus color and the radius of a card, and at the seam no radius and a border of the theme border width
+  // (docs/spec/groups.md#moving-and-dropping). The host repeats it over the surfaces as the shape drop.
+  assert.equal(component.parts.kind, "plate");
+  assert.equal(component.role, "group");
+  assert.deepEqual(component.look, { fill: { of: "focus", alpha: "drop-mix" }, border: "drop-border", edge: "focus", radius: "r", seam: { border: "bw", radius: 0 } });
+  assert.equal(component.parts.shape, "drop");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r)}"));
+  assert.ok(css.includes(":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}"));
+  assert.match(read("packages/workbench/components-shell.js"), /planeDropPreviewElement\(part\("div", "drop", null, \{\}, doc\), \{ name: "core\.drop", label: "놓을 자리" \}\)/);
+  assert.match(read("packages/workbench-mygo/src/tab_drag.go"), /s\.planeDropPreview\(c, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_tabs.go"), /func \(s \*Shell\) drawDropZone/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneDropPreview::new\(/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn drop_preview\(/);
+});
+
+test("a named plate needs its label and a seam look of the border width and no radius", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const drop = card.components.find((item) => item.name === "planeDropPreview");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...drop, ...change }] }, declaration), pattern);
+  refused({ parts: { kind: "plate", shape: "drop" } }, /a named plate needs the text parameter of its label/);
+  refused({ look: { ...drop.look, radius: "r-2" } }, /the look radius of a plate is r, the radius of a card/);
+  refused({ look: { ...drop.look, seam: { border: "drop-border", radius: 0 } } }, /the seam look of a plate is the border bw and the radius 0/);
+  refused({ look: { ...drop.look, edge: undefined } }, /a plate of a border needs its edge color/);
 });
