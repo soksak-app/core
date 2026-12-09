@@ -585,3 +585,35 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 }
 
 // generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeDivider draws the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center at rect in
+// c, the element name of the role splitter that the press of command binds under key, with the resize cursor of axis; input takes its
+// gestures, the double press and the drag. It returns its grip, sp-grip-thickness across and sp-grip-length along the line at the center of
+// rect, in muted at sp-grip-mix and in focus under the pointer, the focus of the keys or while held, and grip.
+func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, axis string, grip, held bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {
+	s.binder.Control(c, name, command, key)
+	cursor, across, along := ui.CursorResizeEW, s.metrics.spGripThickness, s.metrics.spGripLength
+	if axis == "y" {
+		cursor, across, along = ui.CursorResizeNS, along, across
+	}
+	// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.
+	box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
+		HandleInput(input)
+	color := faded(s.palette.Muted, s.chromePercent("sp-grip-mix"))
+	if box.Hovered() || box.FocusVisible() || held {
+		color = s.palette.Focus
+	}
+	color = box.AnimateColor("grip", color, ui.Animation{Duration: s.metrics.gripTransition})
+	return ui.Rect{X: rect.X + (rect.W-across)/2, Y: rect.Y + (rect.H-along)/2, W: across, H: along}, color, grip
+}
+
+// planeDividerGrip paints the grip that planeDivider returned, moved by dx and dy, with p, round at its ends.
+func planeDividerGrip(p *ui.Painter, grip ui.Rect, color ui.Color, dx, dy float32) {
+	grip.X += dx
+	grip.Y += dy
+	p.Fill(grip, color, min(grip.W, grip.H)/2)
+}
+
+// generated:end planeDivider

@@ -114,7 +114,7 @@ func (s *Shell) headRects() []layout.Rect {
 // planeDividers are the dividers of the grid as drawn with the grip length of the chrome metrics, cut where they would cross a shown
 // group header (docs/spec/groups.md#drawing).
 func (s *Shell) planeDividers() []layout.DrawnDivider {
-	return layout.DrawnDividers(s.plane.Dividers(), s.headRects(), float64(s.metrics.gripLength))
+	return layout.DrawnDividers(s.plane.Dividers(), s.headRects(), float64(s.metrics.spGripLength))
 }
 
 // planeRule is a stretch of a rule of the grid to draw, and whether it may reach into the stage padding at the edge of the plane: only a

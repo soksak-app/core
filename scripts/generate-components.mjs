@@ -130,7 +130,9 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners", "plate"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners", "plate", "divider"]);
+// A divider is the grab area of a boundary of the plane of the role separator over the edges of the cards beside it, with its grip at its
+// center; a press and a double press center the boundary and a drag moves it, so a divider has the three gestures (F1987-8.32).
 // A plate fills a rectangle that the caller places, as a stretch of a boundary line of the plane; a flag modifier changes its fill
 // (F1987-8.26).
 // Corners are the two arms at each of the four corners of a rectangle that the caller places, as the focus mark of a card (F1987-8.25).
@@ -232,6 +234,9 @@ const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 // The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
 // color edge and the radius r of a card; and the look at the seam, the border width bw and no radius (F1987-8.29).
 const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
+// The look of a divider: the chrome lengths of its grip across and along the line, the fill of the grip at rest and its color while the
+// pointer is over it, the keys focus it or a drag holds it, and the chrome time of the change between the two.
+const DIVIDER_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "transition"]);
 const STACK_LOOK_KEYS = Object.freeze(["width", "side", "bottom", "centerBottom", "gap", "lift", "scale", "share", "bleed"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
 const TONE_FIELDS = Object.freeze(["fill", "color"]);
@@ -317,7 +322,7 @@ const GESTURES = Object.freeze([["press", "command", "Press"], ["doublePress", "
 // A combobox is the box of a select (F1987-6.19). A listitem and a status are named rows, as the caption of a section and the status
 // line of a card sidebar (F1987-6.45).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox", "listbox", "listitem", "status"]);
+  "combobox", "listbox", "listitem", "status", "separator"]);
 /** The roles of a row of an element name. */
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
@@ -475,7 +480,9 @@ export function readSpec(spec, declaration) {
     if (items.length > 1) refuse(name, "only one parameter is an item");
     // A button of an icon may take an item too, as the close control of each toast is core.notices.close keyed by its notice (F1987-6.33).
     const pressedButton = component.behaviors.includes("press") && component.parts.kind === "button" && component.look.icon?.scale === undefined;
-    const itemPart = pressedButton || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind));
+    const itemPart = pressedButton || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind))
+      // A divider is keyed by its stretch, as two stretches of one line are two dividers (F1987-8.32).
+      || component.parts.kind === "divider";
     if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
@@ -675,7 +682,21 @@ export function readSpec(spec, declaration) {
       for (const param of component.params.filter((each) => each.name !== component.element && each.name !== component.parts.label)) {
         if (param.kind !== "flag" || param.state !== undefined) refuse(name, `a plate takes flag parameters only, and ${param.name} is no flag`);
       }
+    } else if (kind === "divider") {
+      // A divider is an element of the role separator: its axis is a choice of x and y, its grip and held flags (F1987-8.32).
+      onlyKeys(name, "the part", component.parts, ["kind", "axis", "grip", "held"]);
+      if (component.role !== "separator") refuse(name, "a divider has the role separator");
+      const axis = params.get(component.parts.axis);
+      if (axis?.kind !== "choice" || axis.values.join(",") !== "x,y") refuse(name, "the axis of a divider is a choice parameter of the values x and y");
+      for (const key of ["grip", "held"]) {
+        if (params.get(component.parts[key])?.kind !== "flag") refuse(name, `the ${key} of a divider is a flag parameter`);
+      }
+      const known = [component.element, component.parts.axis, component.parts.grip, component.parts.held, ...paramsOf(component, "item").map((param) => param.name)];
+      if (paramsOf(component, "item").length !== 1) refuse(name, "a divider is keyed by an item parameter");
+      for (const param of component.params) if (!known.includes(param.name)) refuse(name, `a divider takes no parameter ${param.name}`);
+      if (component.behaviors.join(",") !== "press,doublePress,drag") refuse(name, "a divider has the gestures press, doublePress and drag");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
+    if (component.role === "separator" && kind !== "divider") refuse(name, "the role separator needs a divider part");
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -1096,6 +1117,15 @@ export function readSpec(spec, declaration) {
       for (const key of ["length", "thick"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
       if (component.states.length > 0) refuse(name, "corners have no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "corners have no modifier");
+    } else if (kind === "divider") {
+      // The grip of a divider is two chrome lengths, a fill at rest and an active color, which a chrome time changes (F1987-8.32).
+      onlyKeys(name, "the look", component.look, DIVIDER_LOOK_KEYS);
+      if (DIVIDER_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a divider needs ${DIVIDER_LOOK_KEYS.join(", ")}`);
+      for (const key of ["thick", "length", "transition"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
+      color("the look", component.look.fill);
+      color("the look active", component.look.active);
+      if (component.states.length > 0) refuse(name, "a divider has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a divider has no modifier");
     } else if (kind === "plate") {
       // A plate has a fill, a theme token or a color of a step or a share, which a flag modifier may change; it has no state.
       onlyKeys(name, "the look", component.look, PLATE_LOOK_KEYS);
@@ -1432,7 +1462,7 @@ export function readSpec(spec, declaration) {
     if (focus && paramsOf(component, "item").length === 0) refuse(name, "the behavior focus needs an item parameter");
     if (focus && !component.states.some((state) => state.state === "highlighted")) refuse(name, "the behavior focus needs the flag highlighted");
     if (!focus && kind === "button" && component.states.some((state) => state.state === "highlighted")) refuse(name, "the state highlighted of a button needs the behavior focus");
-    const pressed = ["button", "radio", "radiogroup", "link", "combobox"].includes(component.role);
+    const pressed = ["button", "radio", "radiogroup", "link", "combobox", "separator"].includes(component.role);
     if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button or link, and a button or a link needs press");
     // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
     const checked = component.states.some((state) => state.state === "checked");
@@ -1537,11 +1567,11 @@ export function readSpec(spec, declaration) {
       const secret = kind === "field" && component.parts.secret === param.name;
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
       if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
-        && !(kind === "stack" && component.parts.spread === param.name)) {
+        && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "divider" && [component.parts.grip, component.parts.held].includes(param.name))) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param) && !(kind === "stack" && component.parts.form === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && !(kind === "stack" && component.parts.form === param.name) && !(kind === "divider" && component.parts.axis === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
@@ -1926,6 +1956,7 @@ function pageFactory(component) {
   if (component.parts.kind === "stack") return pageStackFactory(component);
   if (component.parts.kind === "corners") return pageCornersFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
+  if (component.parts.kind === "divider") return pageDividerFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -2871,6 +2902,229 @@ function rustCorners(component) {
     "            .children(arms.map(|(x, y, width, height)| {",
     "                div().absolute().left(x).top(y).w(width).h(height).bg(color)",
     "            }))",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+// ---- divider (F1987-8.32) -------------------------------------------------------------------------------------------------------------
+
+/**
+ * Sets the element name and the grip of root, a divider (F1987-8.32), and returns root. The layout library makes root: its class, its
+ * role separator, its axis, its focus of the keys, data-dragging while a drag holds it, and its gestures, a double press that centers its
+ * boundary and a drag that moves it.
+ */
+function pageDividerFactory(component) {
+  const { grip } = component.parts;
+  return [
+    "/**",
+    ...commentLines(" *", `Sets the element name ${component.element} and the flag ${grip} of root, ${component.summary}, and returns root. The layout library makes root with the class ${component.targets.page.class}, the role separator, its axis and its gestures: a double press centers the boundary and a drag moves it.`),
+    " */",
+    `export function ${component.name}Element(root, { ${component.element}, ${grip} = false } = {}) {`,
+    `  if (root.dataset.expose !== ${component.element}) root.dataset.expose = ${component.element};`,
+    `  if (root.dataset.${grip} !== String(${grip})) root.dataset.${grip} = String(${grip});`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a divider on the page: the resize cursor of each axis and the grip at its center, thick across and long along the line, in
+ * its fill and in its active color under the pointer, the focus of the keys and a drag, none while its grip flag is false. They follow the
+ * sheet of the layout library, which the page prepends, so they win over it at the same weight.
+ */
+function pageDividerRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { thick, length, fill, active, transition } = component.look;
+  return [
+    `${selector}::after{content:"";position:absolute;inset:0;margin:auto;border-radius:var(--circle);background:${cssColor(fill)};transition:background var(--${transition})}`,
+    `${selector}:hover::after,${selector}:focus-visible::after,${selector}[data-dragging]::after{background:${cssColor(active)}}`,
+    `${selector}[data-axis=x]{cursor:col-resize}`,
+    `${selector}[data-axis=x]::after{width:var(--${thick});height:var(--${length})}`,
+    `${selector}[data-axis=y]{cursor:row-resize}`,
+    `${selector}[data-axis=y]::after{width:var(--${length});height:var(--${thick})}`,
+    `${selector}[data-${component.parts.grip}=false]::after{content:none}`,
+    `@media (prefers-reduced-motion:reduce){${selector}::after{transition:none}}`,
+  ].join("\n");
+}
+
+/**
+ * The method of a divider on the Shell of mygo (F1987-8.32): the element of its name of the role splitter at rect, bound to the press command
+ * under its item, with the resize cursor of its axis, which keeps the focus of the keys where it is under a press and takes its gestures,
+ * the double press and the drag, through input. It returns its grip, centered in rect, and its color, and whether it shows the grip; the
+ * plane paints the grip over the rail with planeDividerGrip.
+ */
+function goDivider(component) {
+  const { axis, grip, held } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const { thick, length, fill, active, transition } = component.look;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary} at rect in c, the element ${component.element} of the role splitter that the press of command binds under ${item}, with the resize cursor of ${axis}; input takes its gestures, the double press and the drag. It returns its grip, ${thick} across and ${length} along the line at the center of rect, in ${colorWords(fill)} and in ${active} under the pointer, the focus of the keys or while ${held}, and ${grip}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, rect ui.Rect, ${component.element}, command, ${item}, ${axis} string, ${grip}, ${held} bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {`,
+    `\ts.binder.Control(c, ${component.element}, command, ${item})`,
+    `\tcursor, across, along := ui.CursorResizeEW, ${goLength(thick)}, ${goLength(length)}`,
+    `\tif ${axis} == "y" {`,
+    "\t\tcursor, across, along = ui.CursorResizeNS, along, across",
+    "\t}",
+    "\t// The focus stays where it is under a press, as a press on a divider is a drag and not a move of the keys.",
+    "\tbox := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).",
+    "\t\tHandleInput(input)",
+    `\tcolor := ${goColor(component, fill)}`,
+    `\tif box.Hovered() || box.FocusVisible() || ${held} {`,
+    `\t\tcolor = ${goColor(component, active)}`,
+    "\t}",
+    `\tcolor = box.AnimateColor("grip", color, ui.Animation{Duration: s.metrics.${goName(transition)}})`,
+    `\treturn ui.Rect{X: rect.X + (rect.W-across)/2, Y: rect.Y + (rect.H-along)/2, W: across, H: along}, color, ${grip}`,
+    "}",
+    "",
+    `// ${component.name}Grip paints the grip that ${component.name} returned, moved by dx and dy, with p, round at its ends.`,
+    `func ${component.name}Grip(p *ui.Painter, grip ui.Rect, color ui.Color, dx, dy float32) {`,
+    "\tgrip.X += dx",
+    "\tgrip.Y += dy",
+    "\tp.Fill(grip, color, min(grip.W, grip.H)/2)",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a divider in gpuikit (F1987-8.32): the element of its name of the role separator at its rectangle in the stage, keyed by
+ * its item, with the resize cursor of its axis and its grip at the center while its grip flag is set, in its fill and in its active color
+ * under the pointer or while its held flag is set. It runs its gestures: the binder presses its press command, a double press runs its
+ * double press command, and a drag carries its drag command as a DividerDrag, which hold starts at the point of the pointer along the axis;
+ * the stage follows the drag and its release runs the drag command with the position of the line.
+ */
+function rustDivider(component) {
+  const type = rustType(component.name);
+  const { axis, grip, held } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const { thick, length, fill, active } = component.look;
+  const element = component.element;
+  const builders = GESTURES.map(([gesture, method, variant]) => ["",
+    gesture === "press" ? "    /// command makes a press of the binder on the divider run command." : `    /// ${method} makes a ${gesture === "drag" ? "drag" : "double press"} of the divider run command${gesture === "drag" ? ", with the position where the drag leaves the line" : ""}.`,
+    `    pub fn ${method}(mut self, command: Command) -> Self {`,
+    `        self.commands = self.commands.on(Gesture::${variant}, command);`, "        self", "    }"]).flat();
+  return [
+    ...rustDoc("", `${type} is ${component.summary}, placed by its caller at its rectangle in the stage, the element of its name of the role separator.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    "    rect: Bounds<Pixels>,",
+    `    ${element}: SharedString,`,
+    `    ${item}: SharedString,`,
+    `    ${axis}: SharedString,`,
+    `    ${grip}: bool,`,
+    `    ${held}: bool,`,
+    "    commands: Gestures,",
+    "    hold: Option<DividerHold>,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary} at rect in the stage, the element ${element} keyed by ${item} on the ${axis} axis, x or y.`),
+    ...rustSignature(["binder: &Rc<Binder>", "rect: Bounds<Pixels>", `${element}: impl Into<SharedString>`, `${item}: impl Into<SharedString>`,
+      `${axis}: impl Into<SharedString>`, `(${grip}, ${held}): (bool, bool)`, "look: FrameLook"]),
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            rect,",
+    `            ${element}: ${element}.into(),`,
+    `            ${item}: ${item}.into(),`,
+    `            ${axis}: ${axis}.into(),`,
+    `            ${grip},`,
+    `            ${held},`,
+    "            commands: Gestures::default(),",
+    "            hold: None,",
+    "            look,",
+    "        }",
+    "    }",
+    ...builders,
+    "",
+    "    /// on_hold makes the start of a drag run hold with the drag and the point of the pointer along the axis in the stage.",
+    "    pub fn on_hold(mut self, hold: DividerHold) -> Self {",
+    "        self.hold = Some(hold);",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        let (thick, length) = (",
+    `            declarations().length(${JSON.stringify(thick)}),`,
+    `            declarations().length(${JSON.stringify(length)}),`,
+    "        );",
+    ...rustAssign("        ", "let rest", rustColor(component, fill)),
+    `        let active = ${rustColor(component, active)};`,
+    `        let (rect, across_y) = (self.rect, self.${axis}.as_ref() == "y");`,
+    "        let (across, along) = match across_y {",
+    "            true => (length, thick),",
+    "            false => (thick, length),",
+    "        };",
+    `        let group = SharedString::from(format!("{}:{}", self.${element}, self.${item}));`,
+    "        let press = self",
+    "            .commands",
+    "            .press()",
+    "            .and_then(|command| self.binder.press(command));",
+    "        let double = self",
+    "            .commands",
+    "            .get(Gesture::DoublePress)",
+    "            .and_then(|command| self.binder.press(command));",
+    "        let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);",
+    "        // The element has no accessible name of its own, as the separator of the page has none.",
+    "        let area = crate::components::accessible(",
+    "            div().id(ElementId::Name(group.clone())),",
+    '            "separator",',
+    "            SharedString::default(),",
+    "        )",
+    "        .group(group.clone())",
+    "        .w(rect.size.width)",
+    "        .h(rect.size.height)",
+    "        .map(|area| match across_y {",
+    "            true => area.cursor_row_resize(),",
+    "            false => area.cursor_col_resize(),",
+    "        })",
+    "        .on_mouse_down(MouseButton::Left, move |event, window, cx| {",
+    "            cx.stop_propagation();",
+    "            if let Some(double) = double.as_ref().filter(|_| event.click_count == 2) {",
+    "                double(window, cx);",
+    "            }",
+    "        })",
+    "        .when_some(drag, |area, (command, hold)| {",
+    "            // The point of the pointer along the axis in the stage starts the drag: the area stands at rect in the stage.",
+    "            let start = match across_y {",
+    "                true => rect.origin.y,",
+    "                false => rect.origin.x,",
+    "            };",
+    "            area.on_drag(",
+    "                DividerDrag { command, across_y },",
+    "                move |drag, offset, window, cx| {",
+    "                    let along = start + if across_y { offset.y } else { offset.x };",
+    "                    hold(drag, f64::from(f32::from(along)), window, cx);",
+    "                    // The line follows the pointer, so the pointer carries no view.",
+    "                    cx.new(|_| EmptyView)",
+    "                },",
+    "            )",
+    "        })",
+    `        .when(self.${grip}, |area| {`,
+    "            area.child(",
+    "                div()",
+    "                    .absolute()",
+    "                    .left((rect.size.width - across) / 2.)",
+    "                    .top((rect.size.height - along) / 2.)",
+    "                    .w(across)",
+    "                    .h(along)",
+    "                    .rounded(across.min(along) / 2.)",
+    `                    .bg(if self.${held} { active } else { rest })`,
+    "                    .group_hover(group, |grip| grip.bg(active)),",
+    "            )",
+    "        });",
+    `        let bound = Bound::new(self.binder.clone(), self.${element}.clone(), area).role("separator");`,
+    "        div()",
+    "            .absolute()",
+    "            .left(rect.origin.x)",
+    "            .top(rect.origin.y)",
+    "            .child(match press {",
+    "                Some(press) => bound.on_press(press),",
+    "                None => bound,",
+    "            })",
     "    }",
     "}",
   ].join("\n");
@@ -3833,6 +4087,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "stack") return pageStackRules(component);
   if (component.parts.kind === "corners") return pageCornersRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
+  if (component.parts.kind === "divider") return pageDividerRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -4523,6 +4778,7 @@ function goMethod(component) {
   if (component.parts.kind === "stack") return goStack(component);
   if (component.parts.kind === "corners") return goCorners(component);
   if (component.parts.kind === "plate") return goPlate(component);
+  if (component.parts.kind === "divider") return goDivider(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -6191,6 +6447,7 @@ function rustComponent(component) {
   if (component.parts.kind === "stack") return rustStackComponent(component);
   if (component.parts.kind === "corners") return rustCorners(component);
   if (component.parts.kind === "plate") return rustPlate(component);
+  if (component.parts.kind === "divider") return rustDivider(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
@@ -6243,7 +6500,11 @@ function rustCommandMethods({ name, label, disabled, named, behaviors = ["press"
     gesture === "press" ? "    /// command makes the part run command, whose press the part makes from the command when it draws."
       : `    /// ${method} makes a ${words[gesture]} of the part run command.`,
     `    pub fn ${method}(mut self, command: crate::settings_controls::Command) -> Self {`,
-    `        self.commands = self.commands.on(crate::settings_controls::Gesture::${variant}, command);`, "        self", "    }"]),
+    // The formatter breaks a chain wider than 60 columns before each of its calls.
+    ...(`self.commands.on(crate::settings_controls::Gesture::${variant}, command)`.length <= 60
+      ? [`        self.commands = self.commands.on(crate::settings_controls::Gesture::${variant}, command);`]
+      : ["        self.commands = self", "            .commands", `            .on(crate::settings_controls::Gesture::${variant}, command);`]),
+    "        self", "    }"]),
     ...rustControlLines({ name, label, disabled, named, press: true })];
 }
 
@@ -7810,7 +8071,7 @@ function pageSpecKinds(components) {
 // the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "corners"
-  && component.parts.kind !== "plate";
+  && component.parts.kind !== "plate" && component.parts.kind !== "divider";
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme

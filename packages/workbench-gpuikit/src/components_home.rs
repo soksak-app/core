@@ -1292,7 +1292,9 @@ impl HomeRowPin {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1415,7 +1417,9 @@ impl HomeRowRemove {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 

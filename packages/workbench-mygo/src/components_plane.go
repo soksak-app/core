@@ -19,7 +19,10 @@ func (s *Shell) planeUnder(inset float32, rules []planeRule) func(*ui.Painter, u
 func (s *Shell) planeOver(inset float32, rules []planeRule, grips *[]dividerGrip) func(*ui.Painter, ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
 		s.drawRail(p, r, inset)
-		paintGrips(p, r, inset, *grips)
+		// Each grip is the one that planeDivider returned, placed in the plane at its inset.
+		for _, grip := range *grips {
+			planeDividerGrip(p, grip.rect, grip.color, r.X, r.Y)
+		}
 		s.drawRules(p, r, inset, rules, true)
 	}
 }
@@ -42,16 +45,6 @@ func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect, inset float32) {
 	s.planeFocusMark(p, ui.Rect{X: left, Y: top, W: float32(mark.W), H: float32(mark.H)})
 }
 
-// paintGrips paints the grips of the dividers. The grips lie over the rail, whose outline runs along the boundaries.
-func paintGrips(p *ui.Painter, stage ui.Rect, inset float32, grips []dividerGrip) {
-	for _, grip := range grips {
-		rect := grip.rect
-		rect.X += stage.X + inset
-		rect.Y += stage.Y + inset
-		p.Fill(rect, grip.color, min(rect.W, rect.H)/2)
-	}
-}
-
 // drawRules paints the boundary lines. The solid stretches lie under the cards. The rest of a line, where a card crosses it, follows the
 // fullRule setting: it lies under the cards, over them and their surfaces, or is not drawn. over tells which of the two layers this is.
 func (s *Shell) drawRules(p *ui.Painter, stage ui.Rect, inset float32, rules []planeRule, over bool) {
@@ -65,7 +58,7 @@ func (s *Shell) drawRules(p *ui.Painter, stage ui.Rect, inset float32, rules []p
 	}
 }
 
-// dividerGrip is the bar that a divider shows at its center, in the coordinates of the plane.
+// dividerGrip is the bar that a divider shows at its center, in the coordinates of the stage of the plane.
 type dividerGrip struct {
 	rect  ui.Rect
 	color ui.Color

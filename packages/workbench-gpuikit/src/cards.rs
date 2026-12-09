@@ -14,15 +14,15 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneDropPreview,
-        PlaneFocusMark, PlaneRule, SideColumn, card_body, card_frame, card_place, card_status,
-        card_status_row, dragged, group_card, group_focus_color, head_dot_look, sided, stage,
-        status_note,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneDivider,
+        PlaneDropPreview, PlaneFocusMark, PlaneRule, SideColumn, card_body, card_frame, card_place,
+        card_status, card_status_row, dragged, group_card, group_focus_color, head_dot_look, sided,
+        stage, status_note,
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
     components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
-    components_plane::{Axis as PlaneAxis, Boundary, divider, plane_element},
+    components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
         card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
@@ -40,6 +40,7 @@ use crate::{
     },
     notices::{Line, Notice, counted_title},
     program_state::ProgramState,
+    settings_controls::Command,
     shell::{Draw, Model, Project, Screen},
     sidebar_sections::DrawnSidebar,
     tab_overlays::TabOverlayState,
@@ -173,7 +174,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .into_any_element(),
             );
         }
-        Some(Ok(tree)) => {
+        Some(Ok(mut tree)) => {
+            // The drag of a divider draws its line where the drag puts it, as the release of the drag moves it there
+            // ([drawing](../../../docs/spec/groups.md#drawing)).
+            if let Some((axis, line, position)) = draw.model.divider_preview() {
+                tree.move_boundary(axis, line, position);
+            }
             let sidebars = match draw.model.drawn_sidebars(Some(plane)) {
                 Ok(sidebars) => sidebars,
                 // silent: the status core.sidebars reads the same sidebars and fails with this error, so the sidebars draw no sections
@@ -330,39 +336,37 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
 
 /// plane_divider draws the grab area of stretch, a drawn stretch of a boundary of the plane, over the cards beside it, cut where it
 /// would cross a group header, with its grip while the stretch holds `sp-grip-length` ([drawing](../../../docs/spec/groups.md#drawing));
-/// at places a rectangle of the plane in the stage. A press of the grab area, and a double press, centers its boundary between its
-/// neighbouring lines with `core.boundary.center`.
+/// at places a rectangle of the plane in the stage. The divider is planeDivider of the spec: a press of the binder and a double press
+/// center its boundary between its neighbouring lines with `core.boundary.center`, and a drag moves it with `core.boundary.move`, the
+/// plane drawing the line where the drag puts it while the drag holds the divider.
 fn plane_divider(
     draw: &Draw,
     stretch: DrawnDivider,
     at: &dyn Fn(f64, f64, f64, f64) -> Bounds<Pixels>,
 ) -> impl IntoElement {
-    let center = draw.press(
-        "core.boundary.center",
-        json!({"axis": stretch.axis.name(), "line": stretch.line}),
-    );
-    let on_double = center.clone();
+    let (axis, line) = (stretch.axis.name(), stretch.line);
+    let held = draw
+        .model
+        .divider_preview()
+        .is_some_and(|(held, at, _)| held == stretch.axis && at == line as f64);
+    let center = Command::new("core.boundary.center", json!({"axis": axis, "line": line}));
     let r = stretch.rect;
-    divider(
+    PlaneDivider::new(
         draw.binder,
-        &draw.look,
-        Boundary {
-            id: stretch.key.into(),
-            axis: match stretch.axis {
-                Axis::X => PlaneAxis::X,
-                Axis::Y => PlaneAxis::Y,
-            },
-            rect: at(r.x, r.y, r.w, r.h),
-            held: false,
-        },
-        center,
-        move |event, window, cx| {
-            cx.stop_propagation();
-            if event.click_count == 2 {
-                on_double(window, cx);
-            }
-        },
+        at(r.x, r.y, r.w, r.h),
+        "core.divider",
+        stretch.key,
+        axis,
+        (stretch.grip, held),
+        draw.look.unframed(),
     )
+    .command(center.clone())
+    .double_command(center.clone())
+    .drag_command(Command::new(
+        "core.boundary.move",
+        json!({"axis": axis, "line": line}),
+    ))
+    .on_hold(draw.divider_hold())
 }
 
 /// window_sidebar draws the fixed window sidebar of side at rect, a card of the plane in the frame of a content card, 0 wide at the

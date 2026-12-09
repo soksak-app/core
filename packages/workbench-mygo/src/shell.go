@@ -205,8 +205,8 @@ type metrics struct {
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
 	debugW, debugH float32
 	// The grip of a divider and the dots of a folded side (.sp-divider and .card-sidebar__grip of packages/workbench/app.css).
-	gripThickness, gripLength, gripMix, gripDot, gripDotSpacing float32
-	gripTransition                                              time.Duration
+	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
+	gripTransition                                                  time.Duration
 	// The state of the surface of the active tab in the status row of its card (.surface-status of packages/workbench/app.css).
 	surfaceStatusGap, surfaceStatusMargin, spinner, spinnerBorder float32
 	spinnerTurn                                                   time.Duration
@@ -507,8 +507,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	mix("notice-tone-mix", &m.noticeToneMix)
 	mix("tab-x-hover-mix", &m.tabXHoverMix)
 	mix("sp-grip-mix", &m.gripMix)
-	read("sp-grip-thickness", &m.gripThickness)
-	read("sp-grip-length", &m.gripLength)
+	read("sp-grip-thickness", &m.spGripThickness)
+	read("sp-grip-length", &m.spGripLength)
 	read("grip-dot", &m.gripDot)
 	read("grip-dot-spacing", &m.gripDotSpacing)
 	seconds, ok := declared.Seconds("grip-transition")

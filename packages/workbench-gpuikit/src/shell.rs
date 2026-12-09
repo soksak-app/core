@@ -593,6 +593,8 @@ pub struct Model {
     /// dragging is the drag of a group header in progress, or None
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
     pub dragging: Option<crate::plane_drag::GroupDragging>,
+    /// divider_dragging is the drag of a divider in progress, or None ([drawing](../../../docs/spec/groups.md#drawing)).
+    pub divider_dragging: Option<crate::plane_drag::DividerDragging>,
     /// layer_drag is the drag of the chip of the head of a layer, or None ([layers](../../../docs/spec/plugins.md#layers)).
     pub layer_drag: Option<crate::layers::LayerDrag>,
     /// diagnostics is what the window told the host of the diagnostic settings
@@ -815,6 +817,7 @@ impl Model {
             layer_turns: 0,
             renaming: None,
             dragging: None,
+            divider_dragging: None,
             layer_drag: None,
             diagnostics: crate::diagnostics::Diagnostics::default(),
             window_sidebars: crate::window_sidebars::WindowSidebars::default(),
@@ -2622,11 +2625,29 @@ impl Draw<'_> {
         })
     }
 
-    /// stage_drag returns the handlers of the drag of a group header over the stage whose plane stands at inset.
+    /// divider_hold returns the handler that starts the drag of a divider ([drawing](../../../docs/spec/groups.md#drawing)).
+    pub fn divider_hold(&self) -> crate::plane_drag::DividerHold {
+        let shell = self.shell.clone();
+        Rc::new(move |drag, from, _, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| shell.divider_hold(drag, from, cx));
+            if let Err(error) = ran {
+                panic!("core.divider: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// stage_drag returns the handlers of the drag of a group header and of a divider over the stage whose plane stands at inset.
     pub fn stage_drag(&self, inset: Pixels) -> StageDrag {
-        let (moving, released) = (self.shell.clone(), self.shell.clone());
+        let (moving, released, along) =
+            (self.shell.clone(), self.shell.clone(), self.shell.clone());
         StageDrag {
             inset,
+            along: Rc::new(move |at, _, cx: &mut App| {
+                let ran = along.update(cx, |shell, cx| shell.divider_to(at, cx));
+                if let Err(error) = ran {
+                    panic!("core.divider: the shell of a drawn element is gone: {error}");
+                }
+            }),
             to: Rc::new(move |x, y, _, cx: &mut App| {
                 let ran = moving.update(cx, |shell, cx| shell.drag_to(x, y, cx));
                 if let Err(error) = ran {
@@ -8418,9 +8439,54 @@ impl Shell {
         cx.notify();
     }
 
+    /// divider_hold starts the drag of a divider at the point from of the pointer along its axis in the stage, from where the line of
+    /// its drag command stands on the plane that the last frame drew; a line that the plane does not hold shows its error at
+    /// `core.divider` and starts no drag ([drawing](../../../docs/spec/groups.md#drawing)).
+    pub fn divider_hold(
+        &mut self,
+        drag: &crate::plane_drag::DividerDrag,
+        from: f64,
+        cx: &mut Context<Self>,
+    ) {
+        let params = &drag.command.params;
+        let line = params["axis"]
+            .as_str()
+            .and_then(crate::layout::state::Axis::parse)
+            .zip(params["line"].as_f64());
+        let base = match (line, self.model.plane_tree(self.plane)) {
+            (Some((axis, line)), Ok(tree)) => tree.grid().boundary_pos(axis, line),
+            (None, _) => {
+                let error = format!("{}: no axis and line in {params}", drag.command.name);
+                self.model.fail("core.divider", error);
+                return;
+            }
+            (_, Err(error)) => {
+                self.model.fail("core.divider", error);
+                return;
+            }
+        };
+        self.model.divider_hold(drag.command.clone(), base, from);
+        cx.notify();
+    }
+
+    /// divider_to moves the drag of a divider in progress to the point at of the pointer along its axis in the stage; the plane draws
+    /// its line there.
+    pub fn divider_to(&mut self, at: f64, cx: &mut Context<Self>) {
+        self.model.divider_to(at);
+        cx.notify();
+    }
+
     /// drag_release ends the drag of a group header: a release on the stage (dropped) with a target runs `core.card.move` to that
-    /// target, and a release with no target or outside the stage changes nothing and shows no error.
+    /// target, and a release with no target or outside the stage changes nothing and shows no error. It ends the drag of a divider
+    /// too, wherever the pointer is: its drag command, `core.boundary.move`, runs once with the position where the drag left the
+    /// line, which gives the result of every move of a boundary and its record ([minimum size](../../../docs/spec/groups.md#minimum-size)).
     pub fn drag_release(&mut self, dropped: bool, cx: &mut Context<Self>) {
+        if let Some((command, position)) = self.model.divider_release() {
+            let mut params = command.params.clone();
+            params["position"] = json!(position);
+            self.perform(&command.name, &params, cx);
+            cx.notify();
+        }
         let Some(dragging) = self.model.drag_end() else {
             return;
         };

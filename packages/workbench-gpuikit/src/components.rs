@@ -266,6 +266,7 @@ pub fn accessible(
         "combobox" => Role::ComboBox,
         "listitem" => Role::ListItem,
         "status" => Role::Status,
+        "separator" => Role::Splitter,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)

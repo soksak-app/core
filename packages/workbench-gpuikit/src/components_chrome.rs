@@ -424,7 +424,9 @@ impl ChromeBrand {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -529,7 +531,9 @@ impl ChromeAct {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -644,7 +648,9 @@ impl ChromeSwitch {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -813,7 +819,9 @@ impl ChromeBell {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1041,7 +1049,9 @@ impl ChromeSettingsChipOpen {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1168,7 +1178,9 @@ impl ChromeSettingsChipClose {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1278,7 +1290,9 @@ impl ChromeBarAdd {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -1470,7 +1484,9 @@ impl PickerItem {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 

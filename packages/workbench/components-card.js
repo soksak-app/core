@@ -371,3 +371,16 @@ export function planeDropPreviewElement(root, { name, label } = {}) {
   return root;
 }
 // generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the element name name and the flag grip of root, the grab area of a boundary of the plane over the edges of the cards beside it,
+ * with its grip at its center, and returns root. The layout library makes root with the class sp-divider, the role separator, its axis and
+ * its gestures: a double press centers the boundary and a drag moves it.
+ */
+export function planeDividerElement(root, { name, grip = false } = {}) {
+  if (root.dataset.expose !== name) root.dataset.expose = name;
+  if (root.dataset.grip !== String(grip)) root.dataset.grip = String(grip);
+  return root;
+}
+// generated:end planeDivider

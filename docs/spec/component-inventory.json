@@ -3375,36 +3375,24 @@
       "name": "planeDivider",
       "family": "card",
       "summary": "the grab area of a boundary with its grip bar at the center",
-      "spec": null,
+      "spec": "planeDivider",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".sp-divider"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".sp-divider[data-grip=false]::after"
+          "symbol": ".sp-divider::after"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components.go",
-          "symbol": "drawDividers"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "paintGrips"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeDivider"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "divider"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "plane_divider"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneDivider"
         }
       ]
     },

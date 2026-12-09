@@ -25,7 +25,8 @@ use crate::{
     components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
-    plane_drag::HeaderDrag,
+    plane_drag::{DividerDrag, DividerHold, HeaderDrag},
+    settings_controls::{Command, Gesture, Gestures},
     surfaces::{Slot, SurfaceSlots},
 };
 
@@ -1344,11 +1345,17 @@ pub fn stage(
 /// StageDrag holds the handlers of the drag of a group header over the stage
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)): to takes each point of the drag in plane points, the
 /// plane standing at inset in the stage, and release takes the end of the drag, a release on the stage (true) or outside it (false).
+/// along takes each point of the drag of a divider along its axis in the stage ([drawing](../../../docs/spec/groups.md#drawing)),
+/// whose release is release too.
 pub struct StageDrag {
     pub inset: Pixels,
     pub to: DragPoint,
+    pub along: DragAlong,
     pub release: DragRelease,
 }
+
+/// DragAlong takes a point of the drag of a divider along its axis in the stage.
+type DragAlong = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// DragPoint takes a point of the drag of a group header in plane points.
 type DragPoint = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
@@ -1356,16 +1363,30 @@ type DragPoint = Rc<dyn Fn(f64, f64, &mut Window, &mut App)>;
 /// DragRelease takes the end of the drag of a group header: a release on the stage (true) or outside it (false).
 type DragRelease = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
-/// dragged gives the stage the handlers of the drag of a group header: each move of the pointer while a [HeaderDrag] is active runs
-/// to with the point in plane points, wherever the pointer is, and the release of the left button runs release.
+/// dragged gives the stage the handlers of the drag of a group header and of a divider: each move of the pointer while a [HeaderDrag]
+/// is active runs to with the point in plane points, and while a [DividerDrag] is active along with the point along its axis in the
+/// stage, wherever the pointer is, and the release of the left button runs release.
 pub fn dragged(stage: Div, drag: StageDrag) -> Div {
-    let StageDrag { inset, to, release } = drag;
+    let StageDrag {
+        inset,
+        to,
+        along,
+        release,
+    } = drag;
     let outside = release.clone();
     let number = |pixels: Pixels| f64::from(f32::from(pixels));
     stage
         .on_drag_move::<HeaderDrag>(move |event, window, cx| {
             let point = event.event.position - event.bounds.origin;
             to(number(point.x - inset), number(point.y - inset), window, cx);
+        })
+        .on_drag_move::<DividerDrag>(move |event, window, cx| {
+            let point = event.event.position - event.bounds.origin;
+            let at = match event.drag(cx).across_y {
+                true => point.y,
+                false => point.x,
+            };
+            along(number(at), window, cx);
         })
         .capture_any_mouse_up(move |_, window, cx| release(true, window, cx))
         .on_mouse_up_out(MouseButton::Left, move |_, window, cx| {
@@ -1861,7 +1882,9 @@ impl CardButton {
 
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self.commands.on(crate::settings_controls::Gesture::Press, command);
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
         self
     }
 
@@ -2589,3 +2612,161 @@ impl RenderOnce for PlaneDropPreview {
 }
 
 // generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneDivider is the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center, placed by
+/// its caller at its rectangle in the stage, the element of its name of the role separator.
+#[derive(IntoElement)]
+pub struct PlaneDivider {
+    binder: Rc<Binder>,
+    rect: Bounds<Pixels>,
+    name: SharedString,
+    key: SharedString,
+    axis: SharedString,
+    grip: bool,
+    held: bool,
+    commands: Gestures,
+    hold: Option<DividerHold>,
+    look: FrameLook,
+}
+
+impl PlaneDivider {
+    /// new returns the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center at rect in
+    /// the stage, the element name keyed by key on the axis axis, x or y.
+    pub fn new(
+        binder: &Rc<Binder>,
+        rect: Bounds<Pixels>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        axis: impl Into<SharedString>,
+        (grip, held): (bool, bool),
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            rect,
+            name: name.into(),
+            key: key.into(),
+            axis: axis.into(),
+            grip,
+            held,
+            commands: Gestures::default(),
+            hold: None,
+            look,
+        }
+    }
+
+    /// command makes a press of the binder on the divider run command.
+    pub fn command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Press, command);
+        self
+    }
+
+    /// double_command makes a double press of the divider run command.
+    pub fn double_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::DoublePress, command);
+        self
+    }
+
+    /// drag_command makes a drag of the divider run command, with the position where the drag leaves the line.
+    pub fn drag_command(mut self, command: Command) -> Self {
+        self.commands = self.commands.on(Gesture::Drag, command);
+        self
+    }
+
+    /// on_hold makes the start of a drag run hold with the drag and the point of the pointer along the axis in the stage.
+    pub fn on_hold(mut self, hold: DividerHold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for PlaneDivider {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let (thick, length) = (
+            declarations().length("sp-grip-thickness"),
+            declarations().length("sp-grip-length"),
+        );
+        let rest = crate::components::mix(
+            self.look.palette.muted,
+            declarations().share("sp-grip-mix"),
+            crate::components::transparent(),
+        );
+        let active = self.look.palette.focus;
+        let (rect, across_y) = (self.rect, self.axis.as_ref() == "y");
+        let (across, along) = match across_y {
+            true => (length, thick),
+            false => (thick, length),
+        };
+        let group = SharedString::from(format!("{}:{}", self.name, self.key));
+        let press = self
+            .commands
+            .press()
+            .and_then(|command| self.binder.press(command));
+        let double = self
+            .commands
+            .get(Gesture::DoublePress)
+            .and_then(|command| self.binder.press(command));
+        let drag = self.commands.get(Gesture::Drag).cloned().zip(self.hold);
+        // The element has no accessible name of its own, as the separator of the page has none.
+        let area = crate::components::accessible(
+            div().id(ElementId::Name(group.clone())),
+            "separator",
+            SharedString::default(),
+        )
+        .group(group.clone())
+        .w(rect.size.width)
+        .h(rect.size.height)
+        .map(|area| match across_y {
+            true => area.cursor_row_resize(),
+            false => area.cursor_col_resize(),
+        })
+        .on_mouse_down(MouseButton::Left, move |event, window, cx| {
+            cx.stop_propagation();
+            if let Some(double) = double.as_ref().filter(|_| event.click_count == 2) {
+                double(window, cx);
+            }
+        })
+        .when_some(drag, |area, (command, hold)| {
+            // The point of the pointer along the axis in the stage starts the drag: the area stands at rect in the stage.
+            let start = match across_y {
+                true => rect.origin.y,
+                false => rect.origin.x,
+            };
+            area.on_drag(
+                DividerDrag { command, across_y },
+                move |drag, offset, window, cx| {
+                    let along = start + if across_y { offset.y } else { offset.x };
+                    hold(drag, f64::from(f32::from(along)), window, cx);
+                    // The line follows the pointer, so the pointer carries no view.
+                    cx.new(|_| EmptyView)
+                },
+            )
+        })
+        .when(self.grip, |area| {
+            area.child(
+                div()
+                    .absolute()
+                    .left((rect.size.width - across) / 2.)
+                    .top((rect.size.height - along) / 2.)
+                    .w(across)
+                    .h(along)
+                    .rounded(across.min(along) / 2.)
+                    .bg(if self.held { active } else { rest })
+                    .group_hover(group, |grip| grip.bg(active)),
+            )
+        });
+        let bound = Bound::new(self.binder.clone(), self.name.clone(), area).role("separator");
+        div()
+            .absolute()
+            .left(rect.origin.x)
+            .top(rect.origin.y)
+            .child(match press {
+                Some(press) => bound.on_press(press),
+                None => bound,
+            })
+    }
+}
+
+// generated:end planeDivider

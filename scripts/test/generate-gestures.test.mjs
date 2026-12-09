@@ -34,7 +34,8 @@ test("a part of a double press and a drag gets a builder for each, which sets th
   const rust = gpuikit(component);
   for (const [method, gesture] of [["command", "Press"], ["double_command", "DoublePress"], ["drag_command", "Drag"]]) {
     assert.ok(rust.includes(`    pub fn ${method}(mut self, command: crate::settings_controls::Command) -> Self {`), `no builder ${method}`);
-    assert.ok(rust.includes(`self.commands.on(crate::settings_controls::Gesture::${gesture}, command)`), `${method} sets no ${gesture}`);
+    // The formatter breaks the chain before .on when it is wider than 60 columns.
+    assert.ok(rust.includes(`.on(crate::settings_controls::Gesture::${gesture}, command);`), `${method} sets no ${gesture}`);
   }
   const plain = gpuikit(readSpec({ components: [button] }, declaration)[0]);
   assert.ok(!plain.includes("double_command") && !plain.includes("drag_command"), "a part of press only gets a builder of another gesture");

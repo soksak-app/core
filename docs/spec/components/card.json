@@ -344,6 +344,68 @@
           "class": "drop"
         }
       }
+    },
+    {
+      "name": "planeDivider",
+      "family": "card",
+      "summary": "the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center",
+      "element": "name",
+      "role": "separator",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "axis",
+          "kind": "choice",
+          "values": [
+            "x",
+            "y"
+          ],
+          "default": "x"
+        },
+        {
+          "name": "grip",
+          "kind": "flag"
+        },
+        {
+          "name": "held",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "divider",
+        "axis": "axis",
+        "grip": "grip",
+        "held": "held"
+      },
+      "look": {
+        "thick": "sp-grip-thickness",
+        "length": "sp-grip-length",
+        "fill": {
+          "of": "muted",
+          "alpha": "sp-grip-mix"
+        },
+        "active": "focus",
+        "transition": "grip-transition"
+      },
+      "states": [],
+      "behaviors": [
+        "press",
+        "doublePress",
+        "drag"
+      ],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "sp-divider"
+        }
+      }
     }
   ]
 }
