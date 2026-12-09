@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    layout::stored::{LoadedPlugin, check_stored_layout},
+    layout::stored::{LoadedPlugin, check_stored_layers, check_stored_layout},
     plugin_counts::plugins_status,
     shell::{Model, Project},
 };
@@ -129,9 +129,15 @@ impl Model {
                 surface: plugin.surface,
             })
             .collect();
-        project
-            .active_space()
-            .and_then(|space| check_stored_layout(&space["layout"], &plugins).err())
+        // The layers of a space are an owned member of format 5 (docs/spec/projects.md#owned-members).
+        project.active_space().and_then(|space| {
+            check_stored_layout(&space["layout"], &plugins)
+                .and_then(|()| match space.get("layers") {
+                    Some(layers) => check_stored_layers(layers, &space["layout"], &plugins),
+                    None => Ok(()),
+                })
+                .err()
+        })
     }
 
     /// show_previews shows the error of the stored layout of each project once, as the error of the place `home layout <root>`, in

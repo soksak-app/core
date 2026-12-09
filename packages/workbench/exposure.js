@@ -41,41 +41,32 @@ const ownerOf = (name) => name.slice(0, name.indexOf("."));
 const surfaceName = (name, kind) => ownerOf(name) !== "core" || surfaceDocumentEntry(name, kind);
 
 /**
- * Whether a surface id names a dialog surface, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
- * dialog, so a section id never has this form.
+ * Whether a surface id has the form of a dialog surface id, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No
+ * space has the id dialog, so a section id never has this form, but a tab id may: the kind of a surface that the window holds comes from
+ * the window (docs/spec/exposure.md#surface-ids).
  */
 export function isDialogSurface(surface) {
   return surface.startsWith("dialog/");
 }
 
 /**
- * Whether a surface id names a section surface, `<space id>/<sidebar id>/<section id>` (docs/spec/plugins.md#sections). A tab id has no "/",
- * so the form tells a tab from a section and a dialog, a dialog id starts with dialog/.
- */
-export function isSectionSurface(surface) {
-  return surface.includes("/") && !isDialogSurface(surface) && !isServiceSurface(surface) && !isOverlaySurface(surface);
-}
-
-/**
- * Whether a surface id names a tab overlay, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). No space has the id
- * overlay, so a section id never has this form.
+ * Whether a surface id has the form of a tab overlay id, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). No space has
+ * the id overlay, so a section id never has this form, but a tab id may: the kind of a surface that the window holds comes from the window
+ * (docs/spec/exposure.md#surface-ids).
  */
 export { isOverlaySurface };
 
 /**
- * Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id
- * service, so a section id never has this form.
+ * Whether a surface id has the form of a service id, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id
+ * service, so a section id never has this form, but a tab id may: the kind of a surface that the window holds comes from the window
+ * (docs/spec/exposure.md#surface-ids).
  */
 export function isServiceSurface(surface) {
   return surface.startsWith("service/");
 }
 
-/**
- * The surfaces of owners that a request without surface may choose, in registration order: the tab surfaces, whose ids have no "/". A
- * section or dialog surface answers only a request that names it or a command that its own view runs (docs/spec/exposure.md#choosing-a-surface).
- */
-// default: a name that no surface registered has no owners, so it has no tab surfaces.
-const tabSurfacesOf = (owners) => [...(owners?.keys() ?? [])].filter((surface) => !surface.includes("/"));
+/** The kinds of the surfaces that a request without surface chooses among, after the service (docs/spec/exposure.md#choosing-a-surface). */
+const CHOSEN_KINDS = new Set(["tab", "overlay"]);
 
 /** The key of one watch. A watch that names a surface and a watch that does not are different. */
 // default: as stated above, the surface of a watch that names no surface is null.
@@ -99,6 +90,9 @@ const viewSurfaces = new Map();
  * After the connection, configure receives the values that the document knows.
  *
  *   surfacePlugin(surface)  id of the plugin that owns the surface, or null for an unknown surface
+ *   surfaceKind(surface)    kind of the surface from what the window holds of it, tab, section, dialog, modal, service or overlay,
+ *                           or null for a surface that the window does not hold; never from the form of its id
+ *                           (docs/spec/exposure.md#surface-ids)
  *   preferred()             order to choose from when several surfaces registered a name: an array of surface ids
  *   registrationChanged()   called after the registration of a surface changed
  *   unloaded(surface)       whether the memory saver unloaded the tab of the surface (docs/spec/plugins.md#memory-saver)
@@ -124,6 +118,8 @@ export function createRegistry({ call = null, report = null } = {}) {
   /* Surface statuses being watched: for each watch key, the followed surface, the requested surface and the last delivered version. */
   const following = new Map();
   let options = {
+    // default: without a source of the surfaces of the window every registered surface is a tab.
+    surfaceKind: () => "tab",
     surfacePlugin: () => null, preferred: () => [], registrationChanged: () => {}, unloaded: () => false, background: () => false, leftOut: () => false,
     // Work to wait for after a core command ran. The document passes the drawing of the plane, so a command that changed the layout replies after it is drawn.
     settled: () => undefined,
@@ -516,12 +512,22 @@ export function createRegistry({ call = null, report = null } = {}) {
    */
   function serviceOf(owners, owner) {
     // default: a name that no surface registered has no owners, so it has no service.
-    return [...(owners?.keys() ?? [])].find((surface) => isServiceSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+    return [...(owners?.keys() ?? [])].find((surface) => options.surfaceKind(surface) === "service" && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
   }
 
   function sectionOf(owners, owner) {
     // default: a name that no surface registered has no owners, so it has no section surface.
-    return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+    return [...(owners?.keys() ?? [])].find((surface) => options.surfaceKind(surface) === "section" && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+  }
+
+  /**
+   * The surfaces of owners that a request without surface may choose, in registration order: the tabs and the tab overlays, as the
+   * window holds them whatever their ids hold (docs/spec/exposure.md#surface-ids). A section or dialog surface answers only a request
+   * that names it or a command that its own view runs (docs/spec/exposure.md#choosing-a-surface).
+   */
+  function tabSurfacesOf(owners) {
+    // default: a name that no surface registered has no owners, so it has no tab surfaces.
+    return [...(owners?.keys() ?? [])].filter((surface) => CHOSEN_KINDS.has(options.surfaceKind(surface)));
   }
 
   /**

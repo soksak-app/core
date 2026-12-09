@@ -265,24 +265,7 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 			}
 			// silent: a tab that is not an object has no plugin, as reading tab.plugin of such a value gives in JavaScript.
 			tab, _, _ := object(rawTab)
-			if plugin, has := tab["plugin"]; has && jsonKind(plugin) == '"' {
-				var name string
-				if err := json.Unmarshal(plugin, &name); err != nil {
-					return err
-				}
-				for _, unit := range units {
-					if unit.ID == name {
-						if !unit.Surface {
-							return fmt.Errorf("stored tab plugin %s has no surface", name)
-						}
-						break
-					}
-				}
-			}
-			if err := checkTabRole(tab); err != nil {
-				return err
-			}
-			if err := checkTabOverlay(tab); err != nil {
+			if err := checkStoredTab(tab, units); err != nil {
 				return err
 			}
 			tabID, hasID := tab["id"]
@@ -306,6 +289,151 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 		return errEarlierGroups
 	}
 	return nil
+}
+
+// checkStoredTab checks a stored tab, of a content card or of a layer, against the loaded plugin units.
+func checkStoredTab(tab map[string]json.RawMessage, units []PluginUnit) error {
+	// A tab of a plugin that is not loaded opens as a placeholder, and a loaded plugin must have a surface (docs/spec/plugins.md).
+	if plugin, has := tab["plugin"]; has && jsonKind(plugin) == '"' {
+		var name string
+		if err := json.Unmarshal(plugin, &name); err != nil {
+			return err
+		}
+		for _, unit := range units {
+			if unit.ID == name {
+				if !unit.Surface {
+					return fmt.Errorf("stored tab plugin %s has no surface", name)
+				}
+				break
+			}
+		}
+	}
+	if err := checkTabRole(tab); err != nil {
+		return err
+	}
+	if err := checkTabOverlay(tab); err != nil {
+		return err
+	}
+	return checkTabOwned(tab)
+}
+
+// checkTabOwned checks the members of a tab of an owned group (docs/spec/projects.md#owned-members): closable, only true, and home, the
+// identifier of a card as a text of one or more characters, which may name a card that the layout no longer holds.
+func checkTabOwned(tab map[string]json.RawMessage) error {
+	var id string
+	if value, named := tab["id"]; named && json.Unmarshal(value, &id) != nil {
+		id = string(value)
+	}
+	if raw, has := tab["closable"]; has && string(bytes.TrimSpace(raw)) != "true" {
+		return fmt.Errorf("tab %s member closable is invalid", id)
+	}
+	if raw, has := tab["home"]; has {
+		var home string
+		if jsonKind(raw) != '"' || json.Unmarshal(raw, &home) != nil || home == "" {
+			return fmt.Errorf("tab %s member home is invalid", id)
+		}
+	}
+	return nil
+}
+
+// CheckStoredLayers checks the layers of a space against its stored layout (docs/spec/projects.md#owned-members): a list of {tab, frame},
+// each tab read as a tab of a content card, each frame a rectangle of a positive size, and each tab identifier once in the space.
+func CheckStoredLayers(layers, stored json.RawMessage, units []PluginUnit) error {
+	items, ok := list(layers)
+	if !ok {
+		return fmt.Errorf("layers %s is not a list of layers", compact(layers))
+	}
+	seen := map[string]bool{}
+	ids, err := layoutTabIDs(stored)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		seen[id] = true
+	}
+	for index, raw := range items {
+		layer, keys, isObject := object(raw)
+		slices.Sort(keys)
+		tab, _, tabObject := object(layer["tab"])
+		var id string
+		if !isObject || !slices.Equal(keys, []string{"frame", "tab"}) || !tabObject || jsonKind(tab["id"]) != '"' || json.Unmarshal(tab["id"], &id) != nil {
+			return fmt.Errorf("layer %d is not {tab, frame}", index)
+		}
+		if !layerFrame(layer["frame"]) {
+			return fmt.Errorf("layer %s stores the frame %s, which is not {x, y, width, height} with a width and a height above 0", id, sortedCompact(layer["frame"]))
+		}
+		if seen[id] {
+			return fmt.Errorf("tab %s is stored twice", id)
+		}
+		seen[id] = true
+		if err := checkStoredTab(tab, units); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// layerFrame reports whether raw is {x, y, width, height} of finite numbers with a width and a height above 0.
+func layerFrame(raw json.RawMessage) bool {
+	fields, keys, ok := object(raw)
+	slices.Sort(keys)
+	if !ok || !slices.Equal(keys, []string{"height", "width", "x", "y"}) {
+		return false
+	}
+	values := map[string]float64{}
+	for key, value := range fields {
+		var number float64
+		if jsonKind(value) != '0' || json.Unmarshal(value, &number) != nil || math.IsInf(number, 0) || math.IsNaN(number) {
+			return false
+		}
+		values[key] = number
+	}
+	return values["width"] > 0 && values["height"] > 0
+}
+
+// sortedCompact is the compact JSON text of raw with the members of an object in the order of their names, as the three workbenches
+// name a frame in a refusal.
+func sortedCompact(raw json.RawMessage) string {
+	var value any
+	if json.Unmarshal(raw, &value) != nil {
+		return compact(raw)
+	}
+	// encoding/json writes the members of a map in the order of their names.
+	text, err := json.Marshal(value)
+	if err != nil {
+		return compact(raw)
+	}
+	return string(text)
+}
+
+// layoutTabIDs lists the identifiers of the tabs of the content cards of a stored layout.
+func layoutTabIDs(stored json.RawMessage) ([]string, error) {
+	var kept struct {
+		State State `json:"state"`
+	}
+	if err := json.Unmarshal(stored, &kept); err != nil {
+		return nil, err
+	}
+	cards, err := kept.State.Cards()
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, card := range cards {
+		var data struct {
+			Tabs []struct {
+				ID string `json:"id"`
+			} `json:"tabs"`
+		}
+		// silent: a window sidebar or a seat card holds no tabs; CheckStoredLayout refuses a content card of another form.
+		if jsonKind(card.Data) != '{' || json.Unmarshal(card.Data, &data) != nil {
+			continue
+		}
+		for _, tab := range data.Tabs {
+			ids = append(ids, tab.ID)
+		}
+	}
+	return ids, nil
 }
 
 // RestoreWindowSidebars reads the size records of the fixed window sidebars: an object from a window sidebar id to {width} for left

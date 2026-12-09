@@ -332,6 +332,10 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		return g.CenterBoundary(axis, line), true, nil
 	case "even":
 		return nil, false, g.Even()
+	case "weigh":
+		var weights map[string]any
+		arg(t, s, 0, &weights)
+		return nil, false, g.Weigh(weights)
 	case "setHeads":
 		var heads map[string]float64
 		arg(t, s, 0, &heads)
@@ -358,6 +362,11 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		arg(t, s, 2, &node)
 		arg(t, s, 3, &init)
 		return nil, false, g.Group(id, side, &node, init)
+	case "wrap":
+		var init layout.GroupInit
+		arg(t, s, 0, &id)
+		arg(t, s, 1, &init)
+		return nil, false, g.Wrap(id, init)
 	case "unwrap":
 		arg(t, s, 0, &id)
 		return nil, false, g.Unwrap(id)
@@ -458,6 +467,7 @@ func TestStoredCases(t *testing.T) {
 			Name    string          `json:"name"`
 			Check   string          `json:"check"`
 			Layout  json.RawMessage `json:"layout"`
+			Layers  json.RawMessage `json:"layers"`
 			Records json.RawMessage `json:"records"`
 			Returns json.RawMessage `json:"returns"`
 			Throws  *string         `json:"throws"`
@@ -471,6 +481,8 @@ func TestStoredCases(t *testing.T) {
 				switch kase.Check {
 				case "storedLayout":
 					return nil, false, layout.CheckStoredLayout(kase.Layout, file.Plugins)
+				case "storedLayers":
+					return nil, false, layout.CheckStoredLayers(kase.Layers, kase.Layout, file.Plugins)
 				case "windowSidebars":
 					records, err := layout.RestoreWindowSidebars(kase.Records)
 					return records, err == nil, err

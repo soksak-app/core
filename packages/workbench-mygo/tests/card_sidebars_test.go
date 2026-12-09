@@ -598,3 +598,394 @@ func TestASectionIsRefusedTheParamsOfATab(t *testing.T) {
 		t.Fatalf("tab.params of the section %s answered %v", left, reply)
 	}
 }
+
+// requestedFold reads whether core.grid reports the side of the card requested folded.
+func (f *shellFixture) requestedFold(card, side string) any {
+	f.t.Helper()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	encoded, _ := json.Marshal(value)
+	var grid struct {
+		Cards []struct {
+			ID       string `json:"id"`
+			Sidebars map[string]struct {
+				RequestedCollapsed bool `json:"requestedCollapsed"`
+			} `json:"sidebars"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(encoded, &grid); err != nil {
+		f.t.Fatal(err)
+	}
+	for _, entry := range grid.Cards {
+		if state, held := entry.Sidebars[side]; entry.ID == card && held {
+			return state.RequestedCollapsed
+		}
+	}
+	f.t.Fatalf("core.grid reports no %s sidebar of card %s", side, card)
+	return nil
+}
+
+// storedCards is the stored cards of the window as JSON text, which a command that changes nothing leaves as they were.
+func (f *shellFixture) storedCards() string {
+	f.t.Helper()
+	encoded, _ := json.Marshal(f.cardsOf())
+	return string(encoded)
+}
+
+// gridSide is the side of the card as core.grid reports it in sidebars, or nil when it reports none.
+func (f *shellFixture) gridSide(card, side string) map[string]any {
+	f.t.Helper()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	grid, _ := jsonOf(f.t, value).(map[string]any)
+	cards, _ := grid["cards"].([]any)
+	for _, entry := range cards {
+		held, _ := entry.(map[string]any)
+		if held["id"] == card {
+			sides, _ := held["sidebars"].(map[string]any)
+			state, _ := sides[side].(map[string]any)
+			return state
+		}
+	}
+	f.t.Fatalf("core.grid reports no card %s", card)
+	return nil
+}
+
+// storedSide is the stored side of the card, or nil.
+func (f *shellFixture) storedSide(card, side string) map[string]any {
+	f.t.Helper()
+	state, _ := f.storedSides(card)[side].(map[string]any)
+	return state
+}
+
+// refusedUnchanged runs name with params, which must fail with want and leave the stored cards as they were.
+func (f *shellFixture) refusedUnchanged(name string, params any, want string) {
+	f.t.Helper()
+	stored := f.storedCards()
+	if _, err := f.answer(name, params); err == nil || err.Error() != want {
+		f.t.Fatalf("%s %v failed with %v, want %s", name, params, err, want)
+	}
+	if f.storedCards() != stored {
+		f.t.Fatalf("the refused %s changed the stored cards", name)
+	}
+}
+
+// contract: layout.card-sidebar.set
+func TestSetShowsASideAndOffAndInheritTakeItAway(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	left := f.gridSide(card, "left")
+	if left["set"] != "set-install" || left["size"] != float64(190) || left["collapsed"] != false || left["requestedCollapsed"] != false {
+		t.Fatalf("core.grid reports the left side %v", left)
+	}
+	if got := f.storedSide(card, "left")["set"]; got != "set-install" {
+		t.Fatalf("the stored set is %v", got)
+	}
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "off"})
+	if f.gridSide(card, "left") != nil || f.storedSide(card, "left")["set"] != "off" {
+		t.Fatalf("off left %v stored %v", f.gridSide(card, "left"), f.storedSide(card, "left"))
+	}
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "inherit"})
+	if _, held := f.storedSide(card, "left")["set"]; held || f.gridSide(card, "left") != nil {
+		t.Fatalf("inherit left %v stored %v", f.gridSide(card, "left"), f.storedSide(card, "left"))
+	}
+	f.refusedUnchanged("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "gone"}, "unknown sidebar set gone")
+}
+
+// contract: layout.card-sidebar.toggle
+func TestToggleFoldsAnOpenSideAndOpensAFoldedOneAndKeepsItsSize(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	for _, folded := range []bool{true, false} {
+		f.run("core.card.sidebar.toggle", map[string]string{"card": card, "side": "left"})
+		left := f.gridSide(card, "left")
+		if left["collapsed"] != folded || left["requestedCollapsed"] != folded || left["size"] != float64(190) {
+			t.Fatalf("after a toggle to folded %v core.grid reports %v", folded, left)
+		}
+		if got := f.storedSide(card, "left")["collapsed"]; got != folded {
+			t.Fatalf("the stored fold is %v", got)
+		}
+	}
+	f.refusedUnchanged("core.card.sidebar.toggle", map[string]string{"card": card, "side": "right"}, "card "+card+" has no right sidebar")
+}
+
+// contract: layout.card-sidebar.size
+func TestSizeStoresTheSizeWithAnOpenChoiceAndRefusesASizeOutsideTheBounds(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	f.run("core.card.sidebar.toggle", map[string]string{"card": card, "side": "left"})
+	f.run("core.card.sidebar.size", map[string]any{"card": card, "side": "left", "size": 240})
+	if left := f.gridSide(card, "left"); left["size"] != float64(240) || left["collapsed"] != false {
+		t.Fatalf("core.grid reports %v", left)
+	}
+	if stored := f.storedSide(card, "left"); stored["size"] != float64(240) || stored["collapsed"] != false {
+		t.Fatalf("the stored side is %v", stored)
+	}
+	f.refusedUnchanged("core.card.sidebar.size", map[string]any{"card": card, "side": "left", "size": 20}, "sidebar size must be 120 to 480 points")
+}
+
+// contract: layout.card-sidebar.sides-keep-their-order
+func TestTheSidesOfACardKeepTheirOrderWhateverOrderTheyWereShownIn(t *testing.T) {
+	f := sidebarShell(t)
+	f.tester.SetSize(1200, 760)
+	card := f.tabbedCards()[0]
+	for _, side := range []string{"left", "right", "bottom", "top"} {
+		f.run("core.card.sidebar.set", map[string]string{"card": card, "side": side, "set": "set-install"})
+	}
+	f.settle()
+	var grips []string
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if exposed, ok := node.Key.(workbench.Exposed); ok && exposed.Name == "core.card.sidebar.grip" {
+				grips = append(grips, exposed.Item)
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	want := []string{card + ":top", card + ":bottom", card + ":left", card + ":right"}
+	if !slices.Equal(grips, want) {
+		t.Fatalf("the grips stand in the order %v, want %v", grips, want)
+	}
+	var reported []string
+	for _, sidebar := range f.drawnSidebars() {
+		// silent: core.sidebars reports each sidebar as an object with its id.
+		entry, _ := sidebar.(map[string]any)
+		id, _ := entry["sidebar"].(string)
+		// The window sidebars stand outside the card, so the case reads the sides of the card.
+		if entry["placement"] == "card" {
+			reported = append(reported, id)
+		}
+	}
+	if !slices.Equal(reported, want) {
+		t.Fatalf("core.sidebars reports the sidebars %v, want %v", reported, want)
+	}
+}
+
+// contract: layout.window-sidebar.reading-order
+func TestTheWindowSidebarsStandInTheReadingOrderOfTheirPlaces(t *testing.T) {
+	f := sidebarShell(t)
+	f.tester.SetSize(1200, 760)
+	sides := []any{"right", "left", "bottom", "top"}
+	links := make([]any, len(sides))
+	for i, side := range sides {
+		links[i] = map[string]any{"place": side, "plugin": nil, "set": "set-install"}
+	}
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"left": true, "right": true, "top": true, "bottom": true,
+		"sidebarOrder": sides, "links": links}})
+	f.settle()
+	// right and left span the plane, and bottom and top stand between them: the reading order by top, then left, of the places.
+	want := []string{"left", "top", "right", "bottom"}
+	var heads []string
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if exposed, ok := node.Key.(workbench.Exposed); ok && exposed.Name == "core.sidebar.head" {
+				heads = append(heads, exposed.Item)
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	if !slices.Equal(heads, want) {
+		t.Fatalf("the heads stand in the order %v, want %v", heads, want)
+	}
+	var reported []string
+	for _, sidebar := range f.drawnSidebars() {
+		// silent: core.sidebars reports each sidebar as an object with its id.
+		entry, _ := sidebar.(map[string]any)
+		id, _ := entry["sidebar"].(string)
+		if entry["placement"] == "window" {
+			reported = append(reported, id)
+		}
+	}
+	if !slices.Equal(reported, want) {
+		t.Fatalf("core.sidebars reports the window sidebars %v, want %v", reported, want)
+	}
+}
+
+// contract: layout.card-sidebar.show
+func TestShowSetsTheRequestedFoldOfASideAndChangesNothingWhenItHolds(t *testing.T) {
+	f, card := cardSidebar(t, "left")
+	if got := f.requestedFold(card, "left"); got != false {
+		t.Fatalf("a new side is requested folded: %v", got)
+	}
+	for _, shown := range []bool{false, true} {
+		f.run("core.card.sidebar.show", map[string]any{"card": card, "side": "left", "shown": shown})
+		if got := f.requestedFold(card, "left"); got != !shown {
+			t.Fatalf("shown %v left the side requested folded %v", shown, got)
+		}
+		// The same state again changes neither the stored layout nor the state.
+		stored := f.storedCards()
+		f.run("core.card.sidebar.show", map[string]any{"card": card, "side": "left", "shown": shown})
+		if f.storedCards() != stored || f.requestedFold(card, "left") != !shown {
+			t.Fatalf("a repeated shown %v changed the side", shown)
+		}
+	}
+	stored := f.storedCards()
+	for _, refusal := range []struct {
+		params map[string]any
+		want   string
+	}{
+		{map[string]any{"card": card, "side": "right", "shown": true}, "card " + card + " has no right sidebar"},
+		{map[string]any{"card": card, "side": "left", "shown": "yes"}, "shown must be true or false"},
+	} {
+		if _, err := f.answer("core.card.sidebar.show", refusal.params); err == nil || err.Error() != refusal.want {
+			t.Fatalf("%v failed with %v, want %s", refusal.params, err, refusal.want)
+		}
+	}
+	if f.storedCards() != stored {
+		t.Fatal("a refused show changed the stored layout")
+	}
+}
+
+// partsEntry is the installed plugin of the sections of the section cases, which has no surface (docs/spec/plugins.md#sections).
+const partsEntry = `{"id": "fixture-parts", "package": "@fixture/parts", "version": "0.0.1", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "fixture-parts", "name": "fixture-parts", "description": "parts", "sections": [
+		{"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill", "caption": true},
+		{"id": "fixture-parts.notes", "name": "메모", "composition": {"kind": "view", "page": "ui/notes.html"}, "height": 80}]}}`
+
+// sectionSets are the sets of the section cases, of the sections of partsEntry, with no link.
+var sectionSets = map[string]any{"links": []any{}, "sets": []any{
+	map[string]any{"id": "fixture-list", "title": "Fixture list", "layout": "list", "sections": []string{"fixture-parts.marks", "fixture-parts.notes"}},
+	map[string]any{"id": "fixture-tabs", "title": "Fixture tabs", "layout": "tabs", "sections": []string{"fixture-parts.marks", "fixture-parts.notes"}},
+}}
+
+// sectionShell returns a shell whose environment holds the sets of the section cases and no window sidebar, and its first card with
+// tabs.
+func sectionShell(t *testing.T) (*shellFixture, string) {
+	t.Helper()
+	var read map[string]any
+	if err := json.Unmarshal(environment(t), &read); err != nil {
+		t.Fatal(err)
+	}
+	read["sidebars"] = sectionSets
+	text, err := json.Marshal(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	installed := strings.Replace(installedDocument, "\n]}", ",\n"+partsEntry+"\n]}", 1)
+	stored := &surfaceHost{window: workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}, storedHost: storedHost{environment: text}}
+	f := surfaceShellOn(t, installed, stored)
+	return f, f.tabbedCards()[0]
+}
+
+// drawnSidebars returns core.sidebars as JSON values.
+func (f *shellFixture) drawnSidebars() []any {
+	f.t.Helper()
+	value, err := f.shell.Registry().Read("core.sidebars")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	sidebars, _ := jsonOf(f.t, value).([]any)
+	return sidebars
+}
+
+// reportedSidebar is a sidebar of core.sidebars with the members that every host reports alike: no rectangle and no mount progress
+// of a section view.
+func reportedSidebar(sidebar any) map[string]any {
+	read, _ := sidebar.(map[string]any)
+	kept := map[string]any{}
+	for key, value := range read {
+		if key != "rect" && key != "sections" {
+			kept[key] = value
+		}
+	}
+	sections := []any{}
+	listed, _ := read["sections"].([]any)
+	for _, section := range listed {
+		entry, _ := section.(map[string]any)
+		sections = append(sections, map[string]any{"id": entry["id"], "name": entry["name"], "surfaceId": entry["surfaceId"],
+			"surface": entry["surface"], "height": entry["height"]})
+	}
+	kept["sections"] = sections
+	return kept
+}
+
+// spaceLayout returns the stored layout of the active space of the first project.
+func (f *shellFixture) spaceLayout() map[string]any {
+	f.t.Helper()
+	project, _ := jsonOf(f.t, f.host.projects[0]).(map[string]any)
+	spaces, _ := project["spaces"].([]any)
+	for _, space := range spaces {
+		entry, _ := space.(map[string]any)
+		if entry["id"] == project["activeSpaceId"] {
+			layout, _ := entry["layout"].(map[string]any)
+			return layout
+		}
+	}
+	f.t.Fatalf("no active space in %v", project)
+	return nil
+}
+
+// contract: sidebars.card-sidebar.reports-its-sections
+func TestCoreSidebarsReportsTheSideOfACardWithItsSetAndItsSections(t *testing.T) {
+	f, card := sectionShell(t)
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "fixture-list"})
+	space, _ := f.host.projects[0]["activeSpaceId"].(string)
+	tab := f.activeOf(card)
+	section := func(id, name string, height any) map[string]any {
+		return map[string]any{"id": id, "name": name, "surfaceId": space + "/" + card + ":left/" + id, "surface": tab, "height": height}
+	}
+	left := map[string]any{"sidebar": card + ":left", "set": "fixture-list", "layout": "list", "orientation": "vertical",
+		"status": "왼쪽 사이드바 · Fixture list", "notice": nil, "tab": nil, "card": card, "surface": tab, "placement": "card",
+		"plugin": nil, "side": nil, "sections": []any{section("fixture-parts.marks", "표시", "fill"), section("fixture-parts.notes", "메모", float64(80))}}
+	reported := func() []any {
+		sidebars := []any{}
+		for _, sidebar := range f.drawnSidebars() {
+			sidebars = append(sidebars, reportedSidebar(sidebar))
+		}
+		return sidebars
+	}
+	if got := reported(); !reflect.DeepEqual(got, []any{left}) {
+		t.Fatalf("core.sidebars reports %v, want %v", got, left)
+	}
+	f.run("core.card.sidebar.toggle", map[string]string{"card": card, "side": "left"})
+	if got := reported(); !reflect.DeepEqual(got, []any{left}) {
+		t.Fatalf("a folded side: core.sidebars reports %v, want %v", got, left)
+	}
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "off"})
+	if got := f.drawnSidebars(); len(got) != 0 {
+		t.Fatalf("the side off: core.sidebars reports %v", got)
+	}
+}
+
+// contract: sidebars.section-select.keeps-the-tab-of-the-sidebar
+func TestSectionSelectShowsOneSectionOfATabsSetAndTheSpaceKeepsIt(t *testing.T) {
+	f, card := sectionShell(t)
+	sidebar := card + ":left"
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "fixture-tabs"})
+	tabOf := func() any {
+		sidebars := f.drawnSidebars()
+		if len(sidebars) != 1 {
+			t.Fatalf("core.sidebars reports %v", sidebars)
+		}
+		return sidebars[0].(map[string]any)["tab"]
+	}
+	if got := tabOf(); got != "fixture-parts.marks" {
+		t.Fatalf("a new tabs sidebar shows %v", got)
+	}
+	f.run("core.sidebar.section.select", map[string]string{"sidebar": sidebar, "section": "fixture-parts.notes"})
+	if got := tabOf(); got != "fixture-parts.notes" {
+		t.Fatalf("the selected tab is %v", got)
+	}
+	choices, _ := f.spaceLayout()["sidebars"].(map[string]any)
+	if got := choices[sidebar]; !reflect.DeepEqual(got, map[string]any{"tab": "fixture-parts.notes"}) {
+		t.Fatalf("the space stores %v for %s", got, sidebar)
+	}
+	refused := func(params map[string]string, want string) {
+		t.Helper()
+		kept := jsonOf(t, f.spaceLayout())
+		if _, err := f.answer("core.sidebar.section.select", params); err == nil || err.Error() != want {
+			t.Fatalf("%v failed with %v, want %s", params, err, want)
+		}
+		if got := jsonOf(t, f.spaceLayout()); !reflect.DeepEqual(got, kept) {
+			t.Fatalf("the refused %v changed the space", params)
+		}
+	}
+	refused(map[string]string{"sidebar": card + ":right", "section": "fixture-parts.marks"}, "no sidebar "+card+":right is drawn")
+	refused(map[string]string{"sidebar": sidebar, "section": "fixture-parts.gone"}, "sidebar "+sidebar+" has no section fixture-parts.gone")
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "fixture-list"})
+	refused(map[string]string{"sidebar": sidebar, "section": "fixture-parts.notes"}, "sidebar "+sidebar+" does not use the tabs layout")
+}

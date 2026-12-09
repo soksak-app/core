@@ -18,7 +18,7 @@ import { clearSet, drawSet, heldSections, restoreSidebarChoices, sectionAnchor, 
 import { modifiedQuestions, unsavedText } from "./modified-settle.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
-import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, updateCardTools } from "./card-tools.js";
+import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, tabCloseShown, updateCardTools } from "./card-tools.js";
 import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resolveSidebarSet, setSidebar, sideName, sizeSidebar, spaceFoldText, toggleSidebar } from "./card-sidebars.js";
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
@@ -28,7 +28,7 @@ import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTree, sameJson, stateCards } from "./layout-tree.js";
-import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
+import { buildTree, planArrangement, readGroupName, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
@@ -45,6 +45,7 @@ import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, open
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
+import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
 import { trace } from "./performance.js";
@@ -405,9 +406,16 @@ function updateCard(el, card, rect) {
       strip.appendChild(b);
     }
   }
+  // owned-held: the nearest owned group of the card states its tools, and a tab of it shows its close button only when it is closable
+  // (docs/spec/example-model.md#card-tools).
+  const owned = ownedOfCard(card.id);
   for (const b of strip.querySelectorAll(".tab")) {
     b.dataset.active = String(b.dataset.tabId === card.data.activeId);
     b.dataset.tabState = tabButtonData({ id: b.dataset.tabId }).tabState;
+    const close = b.querySelector(".tab__x");
+    const stored = tabs.find((t) => t.id === b.dataset.tabId);
+    const hidden = !tabCloseShown({ owned: owned !== null, closable: stored?.closable === true });
+    if (close && close.hidden !== hidden) close.hidden = hidden;
   }
 
   if (!acts) {
@@ -428,10 +436,12 @@ function updateCard(el, card, rect) {
     leads: tree.leadCount(tree.parentOf(card.id)) >= 2,
     leader: tree.leaderOf(tree.parentOf(card.id)) === card.id,
     fullscreen: el.dataset.fullscreen === "true",
+    owned,
   });
   drawSideToggles(acts, el, card.id);
   if (!chrome.querySelector(":scope > .chrome__overlays")) acts.before(parts.chromeOverlays());
   drawOverlayToggles(chrome, card);
+  drawCardBadge(chrome, acts, card.id);
 
   // The slot of a surface. The compositor does not know the structure of the plane, so the needed values are recorded here.
   //
@@ -1339,6 +1349,21 @@ export function foldSidebar(id, side) {
   toggleSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), shown.collapsed, sidebarSets());
   settle();
 }
+/**
+ * core.card.sidebar.show: sets the requested fold of the side to the state that shown names and stores it as the toggle does; a side
+ * whose requested state already holds changes nothing (docs/spec/example-model.md#example-model).
+ */
+export function showSidebar(id, side, shown) {
+  const card = sidebarCard(id);
+  const present = cardSidebars(card, presentedCardRect(card.id))[side];
+  if (!present) throw new Error(`card ${String(card.id)} has no ${String(side)} sidebar`);
+  if (typeof shown !== "boolean") throw new Error("shown must be true or false");
+  if (present.requestedCollapsed === !shown) return;
+  operateSidebar(card, side);
+  // The toggle stores the fold opposite to the state it is given, so the state given is the fold that shown leaves.
+  toggleSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), shown, sidebarSets());
+  settle();
+}
 export function resizeSidebar(id, side, size) {
   const card = sidebarCard(id);
   operateSidebar(card, side);
@@ -1377,7 +1402,12 @@ function drawCardSidebars(el, card, rect) {
       // What follows the drawing area is the sidebar frame and not a surface, so it is placed at the end of the card and not after .slot.
       const status = el.querySelector(".status");
       if (!status) throw new Error(`card ${card.id} has no status region`);
-      status.before(body);
+      // The sides stand top, bottom, left, right in the document whatever order they were shown in, so a side goes before the first
+      // later side that the card already holds (docs/spec/example-model.md#example-model).
+      const later = SIDEBAR_SIDES.slice(SIDEBAR_SIDES.indexOf(side) + 1)
+        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side-of="${next}"]`)).find((next) => next !== null);
+      // default: a card that holds no later side puts the side before its status region.
+      (later ?? status).before(body);
       bindSidebarGrip(el, handle, side, defaults, run);
     }
     const handle = body.querySelector(".card-sidebar__grip");
@@ -1717,7 +1747,7 @@ export function chromeEdges(metrics, measured) {
 export function chromeFitEdges(chrome, strip) {
   const acts = chrome.querySelector(".chrome__acts");
   const overlays = chrome.querySelector(":scope > .chrome__overlays");
-  return chromeEdges(CHROME, {
+  const edges = chromeEdges(CHROME, {
     width: chrome.clientWidth,
     // default: a head drawn before its toggle row, or whose shown tab has no overlay, measures no toggle.
     overlaysWidth: overlays && !overlays.hidden ? overlays.getBoundingClientRect().width : 0,
@@ -1725,6 +1755,10 @@ export function chromeFitEdges(chrome, strip) {
     keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
     tabWidths: [...strip.querySelectorAll(".tab")].map((tab) => tab.getBoundingClientRect().width),
   });
+  // The badge of the owner stands in every stage, so it takes its width and the head gap from the room of the tabs.
+  const badge = chrome.querySelector(":scope > .chrome__badge");
+  if (badge) edges.lead += badge.getBoundingClientRect().width + edges.gap;
+  return edges;
 }
 
 function fitChrome(chrome, strip) {
@@ -2159,6 +2193,8 @@ function build(kept) {
     // The render of the plane consists of what the view draws and what this document draws. onChange fires right after the
     // view draws, so the rest is drawn here and the receiver is called afterward.
     onChange: (reason) => {
+      // A group whose owner went is released before the draw; its write draws the plane again (docs/spec/groups.md#owned-groups).
+      if (releaseGroups()) return;
       // The first size of a plane that was adopted while hidden places the window sidebars that waited for it; the settle runs after
       // this draw, which it draws again.
       if (reason === "resize" && unsized && grid.width > 0 && grid.height > 0) {
@@ -3398,6 +3434,20 @@ function directMembers(box) {
 }
 
 /** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
+/** The data of the box id in the stored tree node, or undefined when the tree holds no such box. */
+function boxDataIn(node, id) {
+  if (node.box === id) return node.data;
+  if (node.box !== undefined) return boxDataIn(node.inner, id);
+  // default: a card holds no box.
+  return node.cut ? node.kids.map((kid) => boxDataIn(kid.node, id)).find((data) => data !== undefined) : undefined;
+}
+
+/** The members of the owner of a group in the data of its box (docs/spec/groups.md#storage). */
+function ownedOf(data) {
+  // default: a box without data holds no member of an owner.
+  return Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => ["owner", "tools", "choices", "choice"].includes(key)));
+}
+
 const planOperations = {
   cards: () => contentCards().map((card) => card.id),
   boxes: () => tree.nodes().map((node) => node.card),
@@ -3406,20 +3456,54 @@ const planOperations = {
   withdraw: (id) => grid.withdraw(id),
   insert: (target, side, node) => grid.insert(target, side, node),
   group: (target, side, node, init) => grid.group(target, side, node, init),
-  setData: (id, data) => grid.setData(id, data),
+  wrap: (target, init) => grid.wrap(target, init),
+  // A kept group card keeps the members of its owner, which the data of its box holds until this write (docs/spec/groups.md#storage).
+  setData: (id, data) => grid.setData(id, { ...data, ...ownedOf(boxDataIn(grid.toJSON().root, id)) }),
   head: () => tree.headStep(),
   even: () => grid.even(),
+  weigh: (weights) => grid.weigh(weights),
   frame: (id) => pageFrame(grid.rect(id)),
 };
 
-/** The active space as planArrangement reads it (packages/workbench/layout-plan.js). */
-function planSpace() {
+/**
+ * The group card of a request with `group` (docs/spec/cli.md#a-group-of-the-plane): `{box, name}` of a group card of the shown space, or
+ * `{card, name}` of a new group card in the place of the content card `card`; null without `group`. A place that a group card of that name
+ * holds at any depth names the nearest such group card, so a repeated request makes no second group card.
+ */
+function planScope(group) {
+  if (group === undefined) return null;
+  const form = "group must be a group card identifier or {name, card}";
+  if (typeof group === "string") {
+    if (!grid || !tree.isGroup(group)) throw new Error(`group ${group} is not a group card of the active space`);
+    return { box: group, name: tree.node(group).name };
+  }
+  if (!group || typeof group !== "object" || Array.isArray(group)) throw new Error(form);
+  const { name, card, ...rest } = group;
+  const unknown = Object.keys(rest).sort()[0];
+  if (unknown !== undefined) throw new Error(`group has the unknown member ${unknown}`);
+  if (name === undefined || typeof card !== "string") throw new Error(form);
+  const named = readGroupName(name);
+  if (grid && tree.isGroup(card)) throw new Error(`card ${card} is a group card; a new group card takes the place of a content card`);
+  const place = layoutCard(card).id;
+  const holder = tree.path(place).reverse().find((node) => node.name === named);
+  return holder ? { box: holder.card, name: named } : { card: place, name: named };
+}
+
+/**
+ * The active space as planArrangement reads it (packages/workbench/layout-plan.js). With a scope of planScope, the plane is the group card
+ * of the scope, or the card in whose place a new group card is made, and its tabs, cards and group cards are those inside it.
+ */
+function planSpace(scope = null, owned = false) {
   if (!grid) return { refusal: `window ${nameOfWindow()} shows no space`, plane: null, minimum: null };
   const minimum = { width: grid.minWidth, height: grid.minHeight };
-  const content = contentCards();
+  const everyCard = contentCards();
+  const inside = scope === null ? null : new Set(scope.box !== undefined ? tree.contents(tree.node(scope.box)) : [scope.card]);
+  const content = inside === null ? everyCard : everyCard.filter((card) => inside.has(card.id));
   const rects = content.map((card) => ({ card, rect: grid.rect(card.id) }));
   const x0 = Math.min(...rects.map(({ rect }) => rect.x)), y0 = Math.min(...rects.map(({ rect }) => rect.y));
-  const size = {
+  // default: a scope without a group card is the card in whose place a new group card is made.
+  const whole = scope === null ? null : drawnCardRects().get(scope.box ?? scope.card);
+  const size = whole ? { width: whole.w, height: whole.h } : {
     width: Math.max(...rects.map(({ rect }) => rect.x + rect.w)) - x0,
     height: Math.max(...rects.map(({ rect }) => rect.y + rect.h)) - y0,
   };
@@ -3438,8 +3522,24 @@ function planSpace() {
     unsaved: (tabId) => tabModified(tabId),
     groupNames: tree.nodes().map((node) => node.name),
     groupName: (id) => tree.node(id).name,
-    // default: a card with no parent group has no group, which the description reports as null.
-    groupOf: (card) => tree.parentOf(card)?.card ?? null,
+    // default: a card with no parent group has no group, which the description reports as null. A group of a scope keeps only a group
+    // card inside the group card of the scope.
+    groupOf: (card) => {
+      // default: a card that no group card holds has the holder null.
+      const holder = tree.parentOf(card)?.card ?? null;
+      if (scope === null) return holder;
+      return scope.box !== undefined && holder !== scope.box ? holder : null;
+    },
+    ...(scope === null ? {} : { scope: {
+      // default: a new group card has no identifier before the apply makes it.
+      group: scope.box ?? null,
+      // An owned group card of the space may hold one card (docs/spec/groups.md#owned-groups).
+      owned,
+      outside: (tab) => {
+        if (!everyCard.some((card) => tabsOf(card).some((t) => t.id === tab))) return `tab ${tab} is not a tab of the active space`;
+        return scope.box !== undefined ? `tab ${tab} is not a tab of the group ${scope.box}` : `tab ${tab} is not a tab of card ${scope.card}`;
+      },
+    } }),
     // The plan builds on a copy of the plane without the minimum, so it reads the size of every card and judges it by the minimum.
     measure: (shape) => tree.probe(() => {
       const keptWidth = grid.minWidth, keptHeight = grid.minHeight;
@@ -3448,6 +3548,11 @@ function planSpace() {
       try {
         const ids = treeCards(shape).map((_, index) => (index === 0 ? content[0].id : tree.issue()));
         const groupIds = treeGroups(shape).map(() => tree.issue());
+        if (scope !== null) {
+          // default: a new group card takes a new identifier.
+          const box = scope.box ?? tree.issue();
+          return buildTree(planOperations, { group: { name: scope.name }, tree: shape }, ids, [box, ...groupIds], scopeBuild(scope)).frames;
+        }
         return buildTree(planOperations, shape, ids, groupIds).frames;
       } finally {
         grid.minWidth = keptWidth;
@@ -3457,10 +3562,170 @@ function planSpace() {
   };
 }
 
-/** core.layout.plan: whether the arrangement can be built in the plane of the active space and what it would be. */
-export function planInLayout(params) {
-  const { ids, groupIds, ...answer } = planArrangement(params, planSpace());
+/** The scope of buildTree for a scope of planScope: the place of a new group card, or none for a group card that stays. */
+const scopeBuild = (scope) => (scope.card !== undefined ? { card: scope.card } : {});
+
+/**
+ * core.layout.plan: whether the arrangement can be built in the plane of the active space, or with group in that group card, and what it
+ * would be.
+ */
+export function planInLayout(params, caller = CORE_CALLER) {
+  const { owner, ...request } = params;
+  const scope = planScope(request.group);
+  const recorded = requestOwner(owner, request.group, scope, caller);
+  const { ids, groupIds, ...answer } = planArrangement(request, planSpace(scope, ownedAfter(scope, recorded)));
   return answer;
+}
+
+/**
+ * Whether the group card of scope is owned after a request whose owner is owner, or null: a group card of the space or a new group card
+ * with the owner of the request, or a group card of the space that records an owner.
+ */
+function ownedAfter(scope, owner) {
+  return scope !== null && (owner !== null || (scope.box !== undefined && groupOwner(scope.box) !== null));
+}
+
+/** The caller of a run that the workbench makes itself (docs/spec/exposure.md#the-caller-of-a-command). */
+const CORE_CALLER = Object.freeze({ kind: "core" });
+
+/**
+ * The owner that a request of core.layout.plan or core.layout.apply records for its group card, the calling tab, or null without owner
+ * (docs/spec/groups.md#owned-groups). owner is the member of the request, group its group and scope the group card of planScope. The
+ * refusals come before the plan, so a refused request changes nothing.
+ */
+function requestOwner(owner, group, scope, caller) {
+  if (owner === undefined) return null;
+  if (owner !== true) throw new Error("owner must be true");
+  if (group === undefined) throw new Error("owner needs group");
+  const surface = caller?.kind === "surface" ? caller.surface : null;
+  // default: a caller that is no surface is named by its kind.
+  if (surface === null || !layoutTabIds().has(surface)) throw new Error(`owner needs a caller tab; ${surface ?? caller?.kind} is not a tab`);
+  const held = scope?.box !== undefined ? groupOwner(scope.box) : null;
+  if (held !== null && held !== surface) throw new Error(`group ${scope.box} is owned by ${held}`);
+  return surface;
+}
+
+/** The identifiers of the tabs of the content cards of the shown space. */
+function layoutTabIds() {
+  return new Set(contentCards().flatMap((card) => tabsOf(card).map((t) => t.id)));
+}
+
+/**
+ * The owned members {tools?} of the nearest group of the card id that a plugin owns, or null for a card of the person
+ * (docs/spec/example-model.md#card-tools).
+ */
+function ownedOfCard(id) {
+  const root = grid.toJSON().root;
+  for (const node of tree.path(id).reverse()) {
+    const data = boxDataIn(root, node.card);
+    if (data?.owner === undefined) continue;
+    return data.tools === undefined ? {} : { tools: data.tools };
+  }
+  return null;
+}
+
+/** The owner tab of the group card id, as the data of its box records it, or null for a group of the person (docs/spec/groups.md#owned-groups). */
+export function groupOwner(id) {
+  if (!grid) return null;
+  // default: a box without an owner is a group of the person.
+  return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
+}
+
+/* The badges of the card heads by card: {text, tone, group, owner}. The window holds them and stores none (docs/spec/groups.md#owned-groups). */
+const badges = new Map();
+
+/** The nearest owned group of the card id as {group, owner}, or null for a card in no owned group. */
+function ownerOfCard(id) {
+  const root = grid.toJSON().root;
+  for (const node of tree.path(id).reverse()) {
+    const owner = boxDataIn(root, node.card)?.owner;
+    if (owner !== undefined) return { group: node.card, owner };
+  }
+  return null;
+}
+
+/**
+ * The badge {text, tone} on the head of the content card id, or null. A badge holds while the card stays in the group whose owner put
+ * it and that owner holds the group; otherwise the card leaves it (docs/spec/groups.md#owned-groups).
+ */
+export function cardBadge(id) {
+  const put = badges.get(id);
+  if (put === undefined || !grid?.card(id)) return null;
+  const held = ownerOfCard(id);
+  if (held === null || held.group !== put.group || held.owner !== put.owner) {
+    badges.delete(id);
+    return null;
+  }
+  return { text: put.text, tone: put.tone };
+}
+
+/**
+ * core.card.badge: puts the badge text with tone on the head of a member card of an owned group, or removes it with null text. Only the
+ * owner tab of the nearest owned group of the card, as the caller, may (docs/spec/groups.md#owned-groups).
+ */
+export function setCardBadge({ card: id, text, tone }, caller) {
+  paneCard(id);
+  const held = ownerOfCard(id);
+  if (held === null) throw new Error(`card ${id} is in no owned group`);
+  // default: a caller that is no surface is no owner.
+  const surface = caller?.kind === "surface" ? caller.surface : null;
+  if (surface !== held.owner) throw new Error(`card ${id} belongs to the group ${held.group} of ${held.owner}; only its owner changes it`);
+  const before = cardBadge(id);
+  if (text === null) {
+    badges.delete(id);
+  } else {
+    const trimmed = typeof text === "string" ? text.trim() : "";
+    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    // default: a badge without a tone takes the accent tone.
+    const shade = tone ?? "acc";
+    if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
+    badges.set(id, { text: trimmed, tone: shade, group: held.group, owner: held.owner });
+  }
+  if (!sameJson(before, cardBadge(id))) view?.render();
+}
+
+/** Draws the badge of the card id at the end of its head, after the tabs and before the tools, or removes it. */
+function drawCardBadge(chrome, acts, id) {
+  const shown = cardBadge(id);
+  let el = chrome.querySelector(":scope > .chrome__badge");
+  if (shown === null) {
+    el?.remove();
+    return;
+  }
+  if (el?.textContent !== shown.text || el?.dataset.tone !== shown.tone) {
+    el?.remove();
+    el = formBadge(document, shown);
+    el.classList.add("chrome__badge");
+  }
+  if (el.nextElementSibling !== acts) acts.before(el);
+}
+
+/**
+ * Releases each group of the shown space whose owner does not hold: its owner is no tab of the layout, or a tab whose plugin the window
+ * has not loaded. The box keeps name and leader and loses owner, tools, choices and choice (docs/spec/groups.md#owned-groups). It runs
+ * after each change of the layout and at the read of a stored layout, and changes nothing while every owner holds.
+ */
+function releaseGroups() {
+  if (!grid) return false;
+  const holders = new Map(contentCards().flatMap((card) => tabsOf(card).map((t) => [t.id, t.plugin])));
+  const boxes = [];
+  const walk = (node) => {
+    if (node.box !== undefined) {
+      boxes.push(node);
+      walk(node.inner);
+    } else if (node.cut) for (const kid of node.kids) walk(kid.node);
+  };
+  walk(grid.toJSON().root);
+  let released = false;
+  for (const { box, data } of boxes) {
+    const owner = data?.owner;
+    if (owner === undefined || (holders.has(owner) && hasPlugin(holders.get(owner)))) continue;
+    grid.setData(box, { name: data.name, leader: data.leader });
+    released = true;
+  }
+  // A released group of one member is no group of the person, so its member takes its place (docs/spec/groups.md#owned-groups).
+  if (released) tree.collapse();
+  return released;
 }
 
 /**
@@ -3469,8 +3734,12 @@ export function planInLayout(params) {
  * nothing and fails with its reason. check runs on each new tab entry before the layout changes and refuses by throwing, and opened runs
  * on the identifier and the entry of each new tab after the layout settled.
  */
-export function applyInLayout(params, check = () => {}, opened = () => {}) {
-  const planned = planArrangement(params, planSpace());
+export function applyInLayout(params, check = () => {}, opened = () => {}, caller = CORE_CALLER) {
+  const { owner: asked, ...request } = params;
+  params = request;
+  const scope = planScope(params.group);
+  const owner = requestOwner(asked, params.group, scope, caller);
+  const planned = planArrangement(params, planSpace(scope, ownedAfter(scope, owner)));
   if (!planned.feasible) throw new Error(planned.reason);
   const entries = (node) => (node.group ? entries(node.tree) : node.direction ? node.children.flatMap(entries) : node.tabs);
   for (const entry of entries(planned.tree)) if (entry.tab === undefined) check(entry);
@@ -3480,9 +3749,20 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
   const ids = planned.ids.map((id) => id ?? tree.issue());
   // default: an entry that names no kept group takes a new identifier of the plane.
   const groupIds = planned.groupIds.map((id) => id ?? tree.issue());
+  // A request with group builds the group card of its scope around its tree and changes nothing outside it; a new group card takes the
+  // place of its card, and the level that the card led is led by the new group card (docs/spec/groups.md#leader).
+  // default: a new group card takes a new identifier of the plane.
+  const box = scope === null ? null : (scope.box ?? tree.issue());
+  const place = scope?.card !== undefined ? tree.parentOf(scope.card) : undefined;
+  const placeLed = place !== undefined && tree.leaderOf(place) === scope.card;
+  const rootLeader = tree.leaderOf(null);
   let leader;
   try {
-    ({ leader } = buildTree(planOperations, planned.tree, ids, groupIds));
+    ({ leader } = scope === null
+      ? buildTree(planOperations, planned.tree, ids, groupIds)
+      : buildTree(planOperations, { group: { name: scope.name }, tree: planned.tree }, ids, [box, ...groupIds], scopeBuild(scope)));
+    if (scope !== null) leader = placeLed && place === null ? box : rootLeader;
+    if (placeLed && place !== null) grid.setData(place.card, { name: place.name, leader: box });
   } catch (error) {
     tree.restore(kept);
     throw error;
@@ -3490,9 +3770,10 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
   let k = 0;
   const created = [];
   // The tree of the result names each tab by its identifier, the new tabs included, and each group card by its name.
-  const place = (node) => {
-    if (node.group) return { group: { name: node.group.name }, tree: place(node.tree) };
-    if (node.direction) return { direction: node.direction, children: node.children.map(place) };
+  const weight = (node) => (node.weight === undefined ? {} : { weight: node.weight });
+  const named = (node) => {
+    if (node.group) return { group: { name: node.group.name }, tree: named(node.tree), ...weight(node) };
+    if (node.direction) return { direction: node.direction, children: node.children.map(named), ...weight(node) };
     const tabs = node.tabs.map((entry) => (entry.tab !== undefined ? held.get(entry.tab) : newTab(entry.plugin, entry.params, null, "layout apply")));
     const fresh = node.tabs.flatMap((entry, index) => (entry.tab === undefined ? [[tabs[index].id, entry]] : []));
     // A kept card keeps the rest of its data, its text size and its sidebars; default: a new card has no data.
@@ -3500,16 +3781,24 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
     // default: a card that arrives new has no earlier data to keep.
     grid.setData(id, { ...(grid.card(id).data ?? {}), tabs, activeId: tabs[node.active].id });
     created.push(...fresh);
-    return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active };
+    return { tabs: tabs.map((t) => ({ tab: t.id })), active: node.active, ...weight(node) };
   };
-  const named = place(planned.tree);
+  const result = named(planned.tree);
+  // The group card of a request with owner records the calling tab as its owner (docs/spec/groups.md#owned-groups).
+  if (owner !== null) grid.setData(box, { ...boxDataIn(grid.toJSON().root, box), owner });
   recordClosedTabs(planned.closed);
   // The group cards are read again from the grid, which holds their names and leaders (docs/spec/groups.md#storage).
   tree = readGroupTree({ state: grid.toJSON(), leader, lastCard: tree.last }, treeOptions(), grid);
   focusOn(ids[readingOrder(planned.tree)[0]]);
   settle();
   for (const [tab, entry] of created) opened(tab, entry);
-  const applied = planArrangement({ tree: named }, planSpace());
+  if (scope !== null) {
+    // The answer reads the group card as it is now, owned when the apply recorded its owner (docs/spec/groups.md#owned-groups).
+    const after = planScope(box);
+    const applied = planArrangement({ group: box, tree: result }, planSpace(after, ownedAfter(after, null)));
+    return { tree: applied.tree, cards: applied.cards, kept: planned.kept, closed: planned.closed, group: box };
+  }
+  const applied = planArrangement({ tree: result }, planSpace());
   return { tree: applied.tree, cards: applied.cards, kept: planned.kept, closed: planned.closed };
 }
 
@@ -3840,7 +4129,8 @@ export function openGroupMenu(id, menuAnchor) {
   const card = treeCard(id);
   tree.requireGroup(card);
   // A fullscreen card refuses the menu, whose every item changes the layout (docs/spec/groups.md#headers).
-  const menu = groupCloseMenu(card, fullscreenCard());
+  const owner = groupOwner(card);
+  const menu = groupCloseMenu(card, fullscreenCard(), owner);
   if (menu.refused) throw new Error(menu.refused);
   // The close item of the tool menu of a folded header opens the menu under ⋯, menuAnchor, and its close button otherwise.
   // default: without menuAnchor, the menu opens under the close button of the group card.
@@ -3849,7 +4139,9 @@ export function openGroupMenu(id, menuAnchor) {
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
   // No item of the close menu draws an icon (docs/spec/groups.md#headers).
   openLayer(anchor, "그룹 메뉴", menu.items.map(({ key, name }) => ({ key, name, mark: "", svg: "" })),
-    (key) => run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card }));
+    // 그룹 닫기 of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
+    (key) => (key === "close" && owner !== null ? run("core.tab.close", { tab: owner })
+      : run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card })));
   return null;
 }
 

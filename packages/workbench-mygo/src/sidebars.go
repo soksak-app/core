@@ -165,7 +165,7 @@ func NewSidebars(options SidebarsOptions) (*Sidebars, error) {
 			s.sections[declared.ID] = loaded
 		}
 	}
-	if s.sets, s.links, err = effectiveSidebars(options.Environment, installed); err != nil {
+	if s.sets, s.links, err = EffectiveSidebars(options.Environment, installed); err != nil {
 		return nil, err
 	}
 	if err := s.check(); err != nil {
@@ -314,9 +314,10 @@ func loadSection(plugin string, declared PluginSection) (section, error) {
 	return loaded, nil
 }
 
-// effectiveSidebars returns the sets and the links: an explicit environment `sidebars` replaces both lists of the normalized
-// defaults of the plugins (docs/spec/plugins.md#default-sidebar-sets).
-func effectiveSidebars(environment []byte, installed []InstalledPlugin) ([]SidebarSet, []SidebarLink, error) {
+// EffectiveSidebars returns the sets and the links: the normalized defaults of the plugins, beside which an explicit environment
+// `sidebars` stands. The environment entries come first in their order, then each default set whose id and each default link whose
+// {place, plugin} no environment entry names (docs/spec/plugins.md#default-sidebar-sets).
+func EffectiveSidebars(environment []byte, installed []InstalledPlugin) ([]SidebarSet, []SidebarLink, error) {
 	var declared struct {
 		Sidebars *struct {
 			Sets  []SidebarSet  `json:"sets"`
@@ -325,9 +326,6 @@ func effectiveSidebars(environment []byte, installed []InstalledPlugin) ([]Sideb
 	}
 	if err := json.Unmarshal(environment, &declared); err != nil {
 		return nil, nil, fmt.Errorf("environment declaration: %w", err)
-	}
-	if declared.Sidebars != nil {
-		return declared.Sidebars.Sets, declared.Sidebars.Links, nil
 	}
 	var sets []SidebarSet
 	var links []SidebarLink
@@ -350,7 +348,38 @@ func effectiveSidebars(environment []byte, installed []InstalledPlugin) ([]Sideb
 			}
 		}
 	}
-	return sets, links, nil
+	if declared.Sidebars == nil {
+		return sets, links, nil
+	}
+	// An environment list that is absent or null is refused before it is put beside the defaults, with the text of validateSidebars.
+	if declared.Sidebars.Sets == nil || declared.Sidebars.Links == nil {
+		return nil, nil, errors.New("environment.json: sidebars requires sets and links")
+	}
+	return besideDefaults(declared.Sidebars.Sets, sets, func(set SidebarSet) string { return set.ID }),
+		besideDefaults(declared.Sidebars.Links, links, linkKey), nil
+}
+
+// linkKey is the key of a link that an environment link replaces: its place and its plugin.
+func linkKey(link SidebarLink) string {
+	if link.Plugin == nil {
+		return link.Place + "\x00"
+	}
+	return link.Place + "\x00" + *link.Plugin + "\x00"
+}
+
+// besideDefaults returns the entries of the environment in their order, then each default whose key no entry of the environment has.
+func besideDefaults[T any](environment, defaults []T, key func(T) string) []T {
+	named := map[string]bool{}
+	out := slices.Clone(environment)
+	for _, entry := range environment {
+		named[key(entry)] = true
+	}
+	for _, entry := range defaults {
+		if !named[key(entry)] {
+			out = append(out, entry)
+		}
+	}
+	return out
 }
 
 // Declared returns the sets and the links that the environment and the installed plugins declare, which are the defaults of the

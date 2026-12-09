@@ -29,6 +29,7 @@ use crate::{
     activity::Activities,
     app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
+    card_badge::CardBadge,
     card_commands::{self, Picker, SurfaceSave, Unsaved},
     cards,
     chrome::{self, chrome_bar},
@@ -359,6 +360,12 @@ pub struct Model {
     /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
     /// [card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
     pub fullscreen: Option<String>,
+    /// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    pub(crate) badges: HashMap<String, CardBadge>,
+    /// operated holds by content card the side of each axis, `width` and `height`, that a command of the card sidebars operated
+    /// last, which opens when only one side of the axis fits ([example model](../../../docs/spec/example-model.md#example-model)).
+    pub(crate) operated: HashMap<String, Map<String, Value>>,
     /// plugin_data holds the plugin keys of the workspace snapshot by plugin id, or the error with which the host refused
     /// `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
     pub plugin_data: Result<Map<String, Value>, String>,
@@ -606,6 +613,8 @@ impl Model {
             background_programs: HashMap::new(),
             activities: Activities::default(),
             fullscreen: None,
+            badges: HashMap::new(),
+            operated: HashMap::new(),
             plugin_data: Ok(Map::new()),
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
@@ -2124,6 +2133,28 @@ impl Draw<'_> {
         })
     }
 
+    /// amount returns the handler that runs the declared command command with params and the size that it gets as the member field
+    /// on the shell and draws the window again; an error of the command shows as a toast of the window.
+    pub fn amount(
+        &self,
+        command: &'static str,
+        params: Value,
+        field: &'static str,
+    ) -> crate::components_cards::Amount {
+        let shell = self.shell.clone();
+        Rc::new(move |amount: f64, _, cx: &mut App| {
+            let mut params = params.clone();
+            params[field] = json!(amount);
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &params, cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
     /// press_card returns the handler that makes the card id the text size scope when the pointer goes down on it
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub fn press_card(&self, id: &str) -> Press {
@@ -2203,6 +2234,9 @@ enum SettleStep {
 /// Shell is the root view of a window of the workbench.
 pub struct Shell {
     binder: Rc<Binder>,
+    /// caller is the caller of the command that runs now, `{kind: "core"}` outside a request of a view or of the endpoint, which
+    /// `core.layout.apply` with owner records ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    caller: Value,
     /// surfaces holds the slots that the native view elements of the window record in each frame and the lines of its last placement
     /// ([native views](../../../docs/spec/hosts.md#native-views)).
     surfaces: Rc<SurfaceSlots>,
@@ -2327,6 +2361,7 @@ impl Shell {
         }
         let mut shell = Self {
             binder,
+            caller: json!({"kind": "core"}),
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
@@ -2383,6 +2418,9 @@ impl Shell {
             },
         };
         shell.model.record_start(std::time::SystemTime::now());
+        // A start reads the stored layout with the plugins that it loaded, which a plugin change reaches through the new start of the
+        // workbench, so a group whose owner it does not hold opens released ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        shell.model.release_groups();
         shell.send_events(cx);
         shell.call_in_order(
             "appearance",
@@ -2411,6 +2449,9 @@ impl Shell {
             |model, answer| {
                 let changed = answer.and_then(|snapshot| model.take_snapshot(&snapshot))?;
                 model.projects_read = true;
+                // The read layouts open with the groups whose owner they do not hold released
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                model.release_groups();
                 Ok(changed)
             },
             cx,
@@ -3524,7 +3565,13 @@ impl Shell {
             }
         };
         self.services_failed = false;
-        let built = match placement::build(&self.model, &lines, &self.held) {
+        // The placement holds a seat for each section surface of the sidebars that the plane draws
+        // ([section seats](../../../docs/spec/native-surfaces.md#section-seats)).
+        let built = self
+            .model
+            .drawn_sidebars(self.plane)
+            .and_then(|sidebars| placement::build(&self.model, &lines, &self.held, &sidebars));
+        let built = match built {
             Ok(built) => built,
             Err(error) => {
                 self.services_failed = unframed;
@@ -3819,9 +3866,15 @@ impl Shell {
                     let caller = surface
                         .as_deref()
                         .and_then(|surface| self.surface_plugin(surface));
+                    let kind = request.params["caller"]["kind"]
+                        .as_str()
+                        // default: a request without a caller kind is a run of core.
+                        .unwrap_or("core")
+                        .to_string();
                     let caller = Caller {
                         plugin: caller,
                         surface,
+                        kind,
                     };
                     self.run_request(Asker::Request(request.id), caller, command, params, cx)
                 }
@@ -3893,6 +3946,64 @@ impl Shell {
                 .update(cx, |shell, cx| {
                     let answer = shell.snapshot_views(part, &forwards, answers);
                     shell.send_reply(id, &answer, cx)
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // request on the host.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// card_get answers `core.card.get` with params to asker: the state of the card ([Model::card_state]) after the window snapshot of
+    /// the view of each of its tabs that the window holds and that registered an entry, from which [Model::summarized] takes the
+    /// summary statuses ([status and queries](../../../docs/spec/groups.md#status-and-queries)). A refusal answers at once.
+    fn card_get(&mut self, asker: Option<Asker>, params: &Value, cx: &mut Context<Self>) {
+        let state = self.model.card_state(params, self.plane);
+        let forwards: Vec<(String, Value)> = match &state {
+            Ok(state) => state["tabs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|tab| tab["tab"].as_str())
+                .filter(|tab| {
+                    self.held.surfaces.iter().any(|placed| placed["id"] == *tab)
+                        && self
+                            .model
+                            .registrations
+                            .iter()
+                            .any(|entry| entry.surface == *tab)
+                })
+                .map(|tab| {
+                    let argument = view_exposure::start(tab, "exposure.snapshot", &json!({}));
+                    (tab.to_string(), argument)
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let mut snapshots = Vec::new();
+            for (tab, argument) in forwards {
+                let calls = calls.clone();
+                let answer = cx
+                    .background_executor()
+                    .spawn(async move { calls("exposureForward", argument) })
+                    .await;
+                let snapshot = view_exposure::forwarded(answer).map_err(|refusal| refusal.message);
+                snapshots.push((tab, snapshot));
+            }
+            shell
+                .update(cx, |shell, cx| {
+                    let answer = state
+                        .and_then(|state| shell.model.summarized(state, snapshots))
+                        .map_err(|message| Refusal {
+                            code: registry::FAILED,
+                            message,
+                        });
+                    if let Some(asker) = asker {
+                        shell.replies.push((asker, answer));
+                        cx.notify();
+                    }
                 })
                 // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
                 // request on the host.
@@ -4081,7 +4192,16 @@ impl Shell {
                 self.apply_plugins(Some(asker), cx);
                 return;
             }
-            Some(_) => self.start(&command, &params, cx),
+            Some(Runner::Shell(ShellCommand::CardGet)) => {
+                self.card_get(Some(asker), &params, cx);
+                return;
+            }
+            Some(_) => {
+                self.caller = caller.value();
+                let started = self.start(&command, &params, cx);
+                self.caller = json!({"kind": "core"});
+                started
+            }
         };
         let place = self
             .model
@@ -4198,7 +4318,9 @@ impl Shell {
                 return;
             }
         };
-        if let Some(refusal) = view_calls::not_served(&call.surface, &call.command) {
+        if let Some(refusal) =
+            view_calls::not_served(self.model.surface_kind(&call.surface), &call.command)
+        {
             self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
             return;
         }
@@ -4211,6 +4333,7 @@ impl Shell {
                     let caller = Caller {
                         plugin: Some(call.plugin.clone()),
                         surface: Some(call.surface.clone()),
+                        kind: "surface".to_string(),
                     };
                     self.run_request(Asker::View(call), caller, command, params, cx);
                     return;
@@ -4218,7 +4341,12 @@ impl Shell {
             }
             Route::TabParams => {
                 let before = self.model.layout_write();
-                let changed = self.model.replace_tab_params(&call.surface, &call.params);
+                let changed = view_calls::tab_params(&call.params)
+                    .map(|_| ())
+                    .and_then(|()| {
+                        view_calls::served_to_a_tab(&self.held, &call.surface, &call.command)
+                    })
+                    .and_then(|()| self.model.replace_tab_params(&call.surface, &call.params));
                 if changed.is_ok() {
                     self.write_layout(before, "tab.params", cx);
                     cx.notify();
@@ -4585,7 +4713,11 @@ impl Shell {
             .iter()
             .find(|plugin| plugin.id == call.plugin)
             .ok_or_else(|| format!("unknown plugin {}", call.plugin))?;
-        let registration = view_calls::registration(call, &placement::declarations_of(plugin)?)?;
+        let registration = view_calls::registration(
+            call,
+            self.model.surface_kind(&call.surface),
+            &placement::declarations_of(plugin)?,
+        )?;
         if self.model.registrations.contains(&registration) {
             self.send_view_reply(call, &Ok(Value::Null), cx);
             return Ok(());
@@ -5364,8 +5496,10 @@ impl Shell {
         record: &mut Value,
     ) -> Result<(String, String, Vec<Value>), String> {
         let invalid = || "the application sent an invalid file drop".to_string();
-        let dropped: Value = serde_json::from_str(payload.as_str().ok_or_else(invalid)?)
-            .map_err(|error| format!("{}: {error}", invalid()))?;
+        // The refusal is the one text of every workbench (docs/spec/cases/page-wire/file-drop-records.json), so the parse error of
+        // the payload stays out of it.
+        let dropped: Value =
+            serde_json::from_str(payload.as_str().ok_or_else(invalid)?).map_err(|_| invalid())?;
         let urls = dropped["urls"]
             .as_array()
             .filter(|urls| urls.iter().all(Value::is_string))
@@ -6001,6 +6135,11 @@ impl Shell {
                 self.apply_plugins(None, cx);
                 Ok(())
             }
+            // A run without a request reads the card and answers nothing.
+            ShellCommand::CardGet => {
+                self.card_get(None, params, cx);
+                Ok(())
+            }
             ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
                 self.model.opening(params, command).map(|opening| {
                     let command = command.to_string();
@@ -6386,6 +6525,21 @@ impl Shell {
             .map(Option::unwrap_or_default)
     }
 
+    /// answer_as is answer for a view call of the tab surface, whose caller is that surface
+    /// ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    pub fn answer_as(
+        &mut self,
+        surface: &str,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<Value, String> {
+        self.caller = json!({"kind": "surface", "surface": surface});
+        let answered = self.answer(command, params, cx);
+        self.caller = json!({"kind": "core"});
+        answered
+    }
+
     /// run_checked runs the declared command command of checked with params, which its declared schema takes, on the model of the window and
     /// returns its answer. A command of the card head reads the plane and the elements of the last frame
     /// ([card tools](../../../docs/spec/example-model.md#card-tools)). A command that changed the layout of the shown project stores
@@ -6407,11 +6561,21 @@ impl Shell {
                 .layout_command(command, params, &self.binder, self.plane),
             Checked::Move => self.model.move_command(command, params, self.plane),
             // A plan answers the frames of its cards in the window, so it reads the place of the plane that the last frame drew.
-            Checked::Plan => {
-                self.model
-                    .plan_command(command, params, cards::drawn_plane(&self.binder))
-            }
+            Checked::Plan => self.model.plan_command(
+                command,
+                params,
+                cards::drawn_plane(&self.binder),
+                &self.caller,
+            ),
             Checked::Modal => self.model.modal_command(command, params, self.plane),
+            Checked::Badge => {
+                if self.model.badge_command(command, params, &self.caller)? {
+                    cx.notify();
+                }
+                Ok(Value::Null)
+            }
+            Checked::Sidebar => self.model.sidebar_command(command, params, self.plane),
+            Checked::Section => self.model.section_command(command, params, self.plane),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
             Checked::Notice => self
@@ -6480,6 +6644,9 @@ impl Shell {
     /// model before a change, and shows a refused write as an error of place. A write that drops a tab or a space of the same
     /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)).
     fn write_layout(&mut self, before: Option<Value>, place: &str, cx: &mut Context<Self>) {
+        // A change of the layout that removed the owner of a group releases the group, and the write stores it so
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        self.model.release_groups();
         if let Some(write) = self
             .model
             .layout_write()
@@ -7332,6 +7499,18 @@ impl Shell {
 struct Caller {
     plugin: Option<String>,
     surface: Option<String>,
+    /// kind is the kind of the caller: surface, core or outside.
+    kind: String,
+}
+
+impl Caller {
+    /// value is the caller as a command handler reads it ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    fn value(&self) -> Value {
+        match &self.surface {
+            Some(surface) => json!({"kind": "surface", "surface": surface}),
+            None => json!({"kind": self.kind}),
+        }
+    }
 }
 
 /// Run is the end of the run of a window, the drag of a group header ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)):
@@ -7399,6 +7578,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),

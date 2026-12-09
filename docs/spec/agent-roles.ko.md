@@ -176,7 +176,7 @@ agent CLI의 각 tab은 agent role을 하나 가지거나 없다. `projects.json
 
 role 작업만 이 member를 쓴다. window는 각 tab의 member를 자신이 가진 대로 담아 layout의 space를 쓰며, 자신이 만든 tab에서는 그 값이 `null`이다. 그래서 layout 쓰기는 `projects.json`이 이미 가진 tab마다 파일이 가진 member를 유지하고, 파일이 아직 갖지 않은 tab에만 window가 준 member를 저장한다. 나중의 layout 쓰기는 상태, 첫 message, 재시작이 읽는 role 기록을 절대 바꾸지 않는다.
 
-이 member가 `projects.json`에 처음 들어가는 형식이 4이므로, [저장 데이터 형식](installation.md#stored-data-formats)에 따라 형식 번호를 3에서 4로 올린다. migration은 쓰지 않는다. reader는 형식 3 file 전체를 `<file>: projects: format must be 4, found 3`으로 거부하며, `<value>`는 file이 담은 member `format`의 compact JSON 텍스트이며, member가 없거나 문서가 객체가 아니면 `null`이다. `3`은 이 예의 file 값이다. 거부된 file의 모든 쓰기는 그 오류로 실패한다.
+이 member가 `projects.json`에 처음 들어가는 형식이 4이므로, [저장 데이터 형식](installation.md#stored-data-formats)에 따라 형식 번호를 3에서 4로 올린다. migration은 쓰지 않는다. reader는 형식 3 file 전체를 `<file>: projects: format must be 5, found 3`으로 거부하며(현재 형식은 형식 4를 5로 읽는 형식 5다, [저장 데이터 형식](installation.ko.md#저장-데이터-형식)), `<value>`는 file이 담은 member `format`의 compact JSON 텍스트이며, member가 없거나 문서가 객체가 아니면 `null`이다. `3`은 이 예의 file 값이다. 거부된 file의 모든 쓰기는 그 오류로 실패한다.
 
 role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. 거부된 변경은 명령의 답이자 tab의 오류다([role 실패](#failures-of-a-role)). tab이 이미 가진 role과 같은 정의를 설정하면 파일을 쓰지 않고, generation을 바꾸지 않고, message를 보내지 않으며, 답은 현재 `{role, generation, state, fingerprint}`다.
 
@@ -378,7 +378,7 @@ person이 tab의 shell에서 직접 시작한 두 번째 agent CLI는 soksak의 
 - resume: 프로그램은 자기 명령으로 시작하고, 첫 message를 다시 보내며, 바쁘지 않음 보고마다 reread request이 확인할 때까지 뒤따른다.
 - confirmation: 두 방식, `sok role confirm`과 답변 줄이 현재 fingerprint에 `ready`를 주고, 이전 fingerprint에는 `stale fingerprint: read the role file again at <path>` 오류를 준다. 명령 방식은 shell이 있는 agent에서만 테스트한다.
 - 요청: 바쁘지 않음 보고마다 요청이 하나씩 가며 상한은 없다. 세 번째 이후 요청도 같은 경로와 현재 fingerprint을 적는다. 각 요청은 `plugin.<plugin>.messages.delivered`에 kind `role-reread`로 쓴다.
-- 형식: `projects.json` reader는 형식 3을 `<file>: projects: format must be 4, found 3`으로 거부하고, member `role`이 없거나 `null`도 유효한 기록도 아닌 tab은 [tab의 역할 상태](#tab-role-state)의 오류로 거부한다. writer는 형식 4를 쓰고, role 없이 만든 tab은 `null`을 저장한다.
+- 형식: `projects.json` reader는 형식 3을 `<file>: projects: format must be 5, found 3`으로 거부하고, member `role`이 없거나 `null`도 유효한 기록도 아닌 tab은 [tab의 역할 상태](#tab-role-state)의 오류로 거부한다. writer는 형식 5를 쓰고, role 없이 만든 tab은 `null`을 저장한다.
 - 반복과 동시성: [Tests of the repetitions](#tests-of-the-repetitions)와 [Tests of the concurrency](#tests-of-the-concurrency).
 - sidecar open: 네 refusal을 각 문장 `open program must be a non-empty text`, `open args must be an array of texts`, `open args require program`, `open program and shell are both set`으로, `openFailed` 답을 `program not found: <program>`으로, program session에는 shell integration이 없다는 규칙을 확인한다.
 - `roles.json`: 형식 번호, 식별자 규칙, 알 수 없는 role 거부. 각 오류 문장을 확인한다: `<file>: roles: format must be 3, found <value>`, `<file>: roles: invalid role identifier <id>`, `unknown agent role <id>`.

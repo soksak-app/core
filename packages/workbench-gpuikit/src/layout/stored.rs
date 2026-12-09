@@ -170,7 +170,111 @@ fn check_tab(tab: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {
     {
         return Err(format!("stored tab plugin {plugin} has no surface"));
     }
-    check_tab_overlay(tab, id)
+    check_tab_overlay(tab, id)?;
+    check_tab_owned(tab, id)
+}
+
+/// Checks the members of a tab of an owned group ([owned members](../../../../docs/spec/projects.md#owned-members)):
+/// `closable`, only `true`, and `home`, the identifier of a card as a text of one or more characters, which may name a
+/// card that the layout no longer holds.
+fn check_tab_owned(tab: &Value, id: &str) -> Result<(), String> {
+    if tab
+        .get("closable")
+        .is_some_and(|closable| *closable != Value::Bool(true))
+    {
+        return Err(format!("tab {id} member closable is invalid"));
+    }
+    if tab
+        .get("home")
+        .is_some_and(|home| !home.as_str().is_some_and(|home| !home.is_empty()))
+    {
+        return Err(format!("tab {id} member home is invalid"));
+    }
+    Ok(())
+}
+
+/// Whether `frame` is `{x, y, width, height}` of finite numbers with a width and a height above 0.
+fn layer_frame(frame: &Value) -> bool {
+    let Some(fields) = frame.as_object() else {
+        return false;
+    };
+    let mut keys: Vec<&str> = fields.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    let number = |key: &str| {
+        fields
+            .get(key)
+            .and_then(Value::as_f64)
+            .filter(|n| n.is_finite())
+    };
+    keys == ["height", "width", "x", "y"]
+        && number("x").is_some()
+        && number("y").is_some()
+        && number("width").is_some_and(|width| width > 0.0)
+        && number("height").is_some_and(|height| height > 0.0)
+}
+
+/// Checks the layers of a space against its stored layout ([owned members](../../../../docs/spec/projects.md#owned-members)):
+/// a list of `{tab, frame}`, each tab read as a tab of a content card, each frame a rectangle of a positive size, and each
+/// tab identifier once in the space.
+pub fn check_stored_layers(
+    layers: &Value,
+    layout: &Value,
+    plugins: &[LoadedPlugin],
+) -> Result<(), String> {
+    let Some(items) = layers.as_array() else {
+        return Err(format!("layers {layers} is not a list of layers"));
+    };
+    // default: a layout without state reads the state null, which read_state refuses.
+    let root = read_state(layout.get("state").unwrap_or(&Value::Null))?;
+    let mut seen: Vec<String> = root
+        .cards()
+        .iter()
+        .filter_map(|card| {
+            card.data
+                .as_ref()
+                .and_then(|data| data.get("tabs"))
+                .and_then(Value::as_array)
+        })
+        .flatten()
+        .filter_map(|tab| tab.get("id").and_then(Value::as_str).map(str::to_string))
+        .collect();
+    for (index, layer) in items.iter().enumerate() {
+        let shaped = layer.as_object().filter(|fields| {
+            fields.len() == 2 && fields.contains_key("tab") && fields.contains_key("frame")
+        });
+        let Some((tab, id)) = shaped.and_then(|fields| {
+            let tab = fields.get("tab")?;
+            Some((tab, tab.as_object()?.get("id")?.as_str()?))
+        }) else {
+            return Err(format!("layer {index} is not {{tab, frame}}"));
+        };
+        let frame = &layer["frame"];
+        if !layer_frame(frame) {
+            // The members of a frame are named in the order of their names, so the text is the same in the three workbenches.
+            let text = match frame.as_object() {
+                Some(fields) => {
+                    let mut sorted: Vec<(&String, &Value)> = fields.iter().collect();
+                    sorted.sort_by(|a, b| a.0.cmp(b.0));
+                    Value::Object(
+                        sorted
+                            .into_iter()
+                            .map(|(key, value)| (key.clone(), value.clone()))
+                            .collect(),
+                    )
+                }
+                None => frame.clone(),
+            };
+            return Err(format!(
+                "layer {id} stores the frame {text}, which is not {{x, y, width, height}} with a width and a height above 0"
+            ));
+        }
+        if seen.iter().any(|held| held == id) {
+            return Err(format!("tab {id} is stored twice"));
+        }
+        seen.push(id.to_string());
+        check_tab(tab, plugins)?;
+    }
+    Ok(())
 }
 
 /// Checks the members `overlay` and `overlays` of a stored tab ([tab overlays](../../../../docs/spec/plugins.md#tab-overlays)):

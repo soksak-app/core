@@ -7263,7 +7263,7 @@
     "leader": "card-4",
     "lastCard": 4
    },
-   "throws": "layout stores the group card-4 with the data {\"name\":\"그룹 1\"}, which is not {name, leader}"
+   "throws": "layout stores the group card-4 with the data {\"name\":\"그룹 1\"}, which is not {name, leader, owner?, tools?, choices?, choice?}"
   },
   {
    "name": "a stored layout with an empty group name is refused",
@@ -7351,6 +7351,8 @@
    },
    "throws": "group card-2 holds fewer than two cards"
   },
+  {"name": "a stored owned group of one card is read and kept", "options": {"gap": 24, "minWidth": 96, "minHeight": 96, "head": 32, "width": 1000, "height": 600}, "layout": {"state": {"root": {"cut": "x", "kids": [{"share": 0.5, "node": {"card": "card-1", "fixed": false}}, {"share": 0.5, "node": {"box": "card-3", "data": {"name": "Room", "leader": "card-2", "owner": "tab-aaaaa1"}, "inner": {"card": "card-2", "fixed": false}}}]}}, "leader": "card-1", "lastCard": 3}, "steps": [{"call": "stored", "args": {}, "returns": {"state": {"root": {"cut": "x", "kids": [{"share": 0.5, "node": {"card": "card-1", "fixed": false}}, {"share": 0.5, "node": {"box": "card-3", "data": {"name": "Room", "leader": "card-2", "owner": "tab-aaaaa1"}, "inner": {"card": "card-2", "fixed": false}}}]}}, "leader": "card-1", "lastCard": 3}}]},
+  {"name": "a close that leaves an owned group with one member keeps the group card around it", "options": {"gap": 24, "minWidth": 96, "minHeight": 96, "head": 32, "width": 1000, "height": 600}, "layout": {"state": {"root": {"cut": "x", "kids": [{"share": 0.5, "node": {"card": "card-1", "fixed": false}}, {"share": 0.5, "node": {"box": "card-4", "data": {"name": "Room", "leader": "card-2", "owner": "tab-aaaaa1"}, "inner": {"cut": "x", "kids": [{"share": 0.5, "node": {"card": "card-2", "fixed": false}}, {"share": 0.5, "node": {"card": "card-3", "fixed": false}}]}}}]}}, "leader": "card-1", "lastCard": 4}, "steps": [{"call": "close", "args": {"card": "card-3"}, "returns": {"closed": true}}, {"call": "stored", "args": {}, "returns": {"state": {"root": {"cut": "x", "kids": [{"share": 0.5, "node": {"card": "card-1", "fixed": false}}, {"share": 0.5, "node": {"box": "card-4", "data": {"name": "Room", "leader": "card-2", "owner": "tab-aaaaa1"}, "inner": {"card": "card-2", "fixed": false}}}]}}, "leader": "card-1", "lastCard": 4}}]},
   {
    "name": "a stored layout with a window sidebar in a group is refused",
    "options": {
@@ -10875,6 +10877,1334 @@
      ]
     }
    ]
+  },
+  {
+   "name": "a stored group box of an owner holds its owner, tools, choices and choice, and a rename and a leader change keep them",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "tools": [
+           "fullscreen"
+          ],
+          "choices": [
+           "탭으로",
+           "펼치기"
+          ],
+          "choice": "펼치기"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "steps": [
+    {
+     "call": "stored",
+     "args": {},
+     "returns": {
+      "state": {
+       "root": {
+        "cut": "y",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "box": "card-4",
+           "data": {
+            "name": "방",
+            "leader": "card-1",
+            "owner": "tab-room",
+            "tools": [
+             "fullscreen"
+            ],
+            "choices": [
+             "탭으로",
+             "펼치기"
+            ],
+            "choice": "펼치기"
+           },
+           "inner": {
+            "cut": "x",
+            "kids": [
+             {
+              "share": 0.5,
+              "node": {
+               "card": "card-1",
+               "fixed": false
+              }
+             },
+             {
+              "share": 0.5,
+              "node": {
+               "card": "card-2",
+               "fixed": false
+              }
+             }
+            ]
+           }
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "card": "card-3",
+           "fixed": false
+          }
+         }
+        ]
+       }
+      },
+      "leader": "card-4",
+      "lastCard": 4
+     }
+    },
+    {
+     "call": "rename",
+     "args": {
+      "group": "card-4",
+      "name": "작업"
+     },
+     "returns": {
+      "group": "card-4",
+      "name": "작업"
+     }
+    },
+    {
+     "call": "leader",
+     "args": {
+      "card": "card-2"
+     },
+     "returns": {
+      "card": "card-2",
+      "group": "card-4"
+     }
+    },
+    {
+     "call": "stored",
+     "args": {},
+     "returns": {
+      "state": {
+       "root": {
+        "cut": "y",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "box": "card-4",
+           "data": {
+            "name": "작업",
+            "leader": "card-2",
+            "owner": "tab-room",
+            "tools": [
+             "fullscreen"
+            ],
+            "choices": [
+             "탭으로",
+             "펼치기"
+            ],
+            "choice": "펼치기"
+           },
+           "inner": {
+            "cut": "x",
+            "kids": [
+             {
+              "share": 0.5,
+              "node": {
+               "card": "card-1",
+               "fixed": false
+              }
+             },
+             {
+              "share": 0.5,
+              "node": {
+               "card": "card-2",
+               "fixed": false
+              }
+             }
+            ]
+           }
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "card": "card-3",
+           "fixed": false
+          }
+         }
+        ]
+       }
+      },
+      "leader": "card-4",
+      "lastCard": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "a stored group box of an owner without tools, choices and choice is read as it is",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "tools": []
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "steps": [
+    {
+     "call": "stored",
+     "args": {},
+     "returns": {
+      "state": {
+       "root": {
+        "cut": "y",
+        "kids": [
+         {
+          "share": 0.5,
+          "node": {
+           "box": "card-4",
+           "data": {
+            "name": "방",
+            "leader": "card-1",
+            "owner": "tab-room",
+            "tools": []
+           },
+           "inner": {
+            "cut": "x",
+            "kids": [
+             {
+              "share": 0.5,
+              "node": {
+               "card": "card-1",
+               "fixed": false
+              }
+             },
+             {
+              "share": 0.5,
+              "node": {
+               "card": "card-2",
+               "fixed": false
+              }
+             }
+            ]
+           }
+          }
+         },
+         {
+          "share": 0.5,
+          "node": {
+           "card": "card-3",
+           "fixed": false
+          }
+         }
+        ]
+       }
+      },
+      "leader": "card-4",
+      "lastCard": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "a stored group box with a member that the box data does not define is refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "color": "red",
+          "leader": "card-1",
+          "name": "방"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "layout stores the group card-4 with the data {\"color\":\"red\",\"leader\":\"card-1\",\"name\":\"방\"}, which is not {name, leader, owner?, tools?, choices?, choice?}"
+  },
+  {
+   "name": "a stored group owner that is not a tab identifier is refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": ""
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the owner \"\", which is not a tab identifier"
+  },
+  {
+   "name": "a stored group owner of another type is refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": 7
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the owner 7, which is not a tab identifier"
+  },
+  {
+   "name": "stored group tools without an owner are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "tools": [
+           "fullscreen"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores tools without an owner"
+  },
+  {
+   "name": "stored group choices without an owner are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "choices": [
+           "탭으로",
+           "펼치기"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores choices without an owner"
+  },
+  {
+   "name": "a stored group choice without an owner is refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "choices": [
+           "탭으로",
+           "펼치기"
+          ],
+          "choice": "탭으로"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores choices without an owner"
+  },
+  {
+   "name": "stored group tools with an unknown tool are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "tools": [
+           "fullscreen",
+           "rotate"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the tools [\"fullscreen\",\"rotate\"], which is not a list of different card tools"
+  },
+  {
+   "name": "stored group tools with a repeated tool are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "tools": [
+           "close",
+           "close"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the tools [\"close\",\"close\"], which is not a list of different card tools"
+  },
+  {
+   "name": "stored group tools with a tool list that is no list are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "tools": "fullscreen"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the tools \"fullscreen\", which is not a list of different card tools"
+  },
+  {
+   "name": "stored group choices with one choice are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choices": [
+           "탭으로"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choices [\"탭으로\"], which is not a list of two or more different names of 1 to 40 characters"
+  },
+  {
+   "name": "stored group choices with a repeated choice are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choices": [
+           "탭으로",
+           "탭으로"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choices [\"탭으로\",\"탭으로\"], which is not a list of two or more different names of 1 to 40 characters"
+  },
+  {
+   "name": "stored group choices with an empty name are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choices": [
+           "탭으로",
+           ""
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choices [\"탭으로\",\"\"], which is not a list of two or more different names of 1 to 40 characters"
+  },
+  {
+   "name": "stored group choices with a name of 41 characters are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choices": [
+           "탭으로",
+           "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choices [\"탭으로\",\"가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가\"], which is not a list of two or more different names of 1 to 40 characters"
+  },
+  {
+   "name": "stored group choices with a name with white space at an end are refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choices": [
+           "탭으로",
+           " 펼치기"
+          ]
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choices [\"탭으로\",\" 펼치기\"], which is not a list of two or more different names of 1 to 40 characters"
+  },
+  {
+   "name": "a stored group choice that is not one of its choices is refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choices": [
+           "탭으로",
+           "펼치기"
+          ],
+          "choice": "레이어로"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choice \"레이어로\", which is not one of its choices"
+  },
+  {
+   "name": "a stored group choice without choices is refused",
+   "options": {
+    "gap": 24,
+    "minWidth": 96,
+    "minHeight": 96,
+    "head": 32,
+    "width": 1000,
+    "height": 600
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "y",
+      "kids": [
+       {
+        "share": 0.5,
+        "node": {
+         "box": "card-4",
+         "data": {
+          "name": "방",
+          "leader": "card-1",
+          "owner": "tab-room",
+          "choice": "탭으로"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-1",
+             "fixed": false
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.5,
+        "node": {
+         "card": "card-3",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-4",
+    "lastCard": 4
+   },
+   "throws": "group card-4 stores the choice \"탭으로\", which is not one of its choices"
   }
  ]
 }

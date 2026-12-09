@@ -86,8 +86,11 @@ test("the environment registers card plugins, sections, and sidebar defaults fro
   // A dialog surface has the composition of its declaration, with the document regions that the dialog page shows.
   assert.deepEqual([registry.dialog("side", "edit").surface("x", {}).composition, registry.dialog("side", "login").surface("x", {}).composition],
     [{ kind: "view", page: "ui/edit.html" }, { kind: "view", page: "ui/login.html", regions: [{ name: "page", kind: "document", input: "native" }] }]);
-  assert.deepEqual(settings.defaults.sets, files["/environment.json"].sidebars.sets);
-  assert.deepEqual(settings.defaults.links, files["/environment.json"].sidebars.links);
+  // The sidebars of the environment stand first, beside the default set of the plugin card, which no environment set replaces
+  // (docs/spec/plugins.md#default-sidebar-sets).
+  assert.deepEqual(settings.defaults.sets, [...files["/environment.json"].sidebars.sets,
+    { id: "card.info", title: "Info", sections: ["card.info"], layout: "tabs" }]);
+  assert.deepEqual(settings.defaults.links, [...files["/environment.json"].sidebars.links, { place: "card-top", plugin: "card", set: "card.info" }]);
   assert.equal(settings.value("card.cursor.shape"), "beam");
   assert.equal(settings.settingDefinitions()["card.cursor.shape"].default, "block");
   assert.equal(environment().workspace.focus, "main");

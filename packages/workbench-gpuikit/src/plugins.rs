@@ -42,12 +42,87 @@ impl StateForm {
     }
 }
 
-/// Section is a sidebar section that a loaded plugin declares in `sections`: its id, `<plugin id>.<name>`, and the name that the set
-/// editor shows ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+/// Section is a sidebar section that a loaded plugin declares in `sections`: its id, `<plugin id>.<name>`, the name that the set
+/// editor and the tabs of a `tabs` set show, the `view` composition of its section surface, its height and whether it has a caption
+/// row in a `list` set ([sections](../../../docs/spec/plugins.md#sections)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Section {
     pub id: String,
     pub name: String,
+    pub composition: Value,
+    pub height: SectionHeight,
+    pub caption: bool,
+}
+
+/// SectionHeight is the declared `height` of a section: a positive number of points, or `"fill"`, a share of the height that the
+/// other sections leave ([sections](../../../docs/spec/plugins.md#sections)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SectionHeight {
+    Points(u32),
+    Fill,
+}
+
+impl SectionHeight {
+    /// value returns the height as plugin.json and `core.sidebars` write it: the number of points or `"fill"`.
+    pub fn value(self) -> Value {
+        match self {
+            Self::Points(points) => Value::from(points),
+            Self::Fill => Value::from("fill"),
+        }
+    }
+}
+
+/// section_of reads the section declaration section of the plugin id, with the refusals of the readers of plugin.json
+/// ([sections](../../../docs/spec/plugins.md#sections)).
+fn section_of(id: &str, section: &Value) -> Result<Section, String> {
+    let id_of = section["id"]
+        .as_str()
+        .ok_or_else(|| format!("plugin {id}: the id of a section is {}", section["id"]))?;
+    let name = section["name"].as_str().ok_or_else(|| {
+        format!(
+            "plugin {id}: the name of section {id_of} is {}",
+            section["name"]
+        )
+    })?;
+    let required = |field: &str| {
+        section
+            .get(field)
+            .ok_or_else(|| format!("plugin {id}: section {id_of} requires {field}"))
+    };
+    let composition = required("composition")?.clone();
+    let height = match required("height")? {
+        Value::String(fill) if fill == "fill" => SectionHeight::Fill,
+        Value::Number(points) => match points
+            .as_u64()
+            .and_then(|points| u32::try_from(points).ok())
+        {
+            Some(points) if points > 0 => SectionHeight::Points(points),
+            _ => return Err(height_refused(id, id_of)),
+        },
+        _ => return Err(height_refused(id, id_of)),
+    };
+    let caption = match section.get("caption") {
+        // default: a section without caption has no caption row, as plugin.json states.
+        None => false,
+        Some(Value::Bool(caption)) => *caption,
+        Some(_) => {
+            return Err(format!(
+                "plugin {id}: section {id_of} caption must be a boolean"
+            ));
+        }
+    };
+    Ok(Section {
+        id: id_of.to_string(),
+        name: name.to_string(),
+        composition,
+        height,
+        caption,
+    })
+}
+
+/// height_refused is the refusal of a section height that is neither `"fill"` nor a positive integer.
+fn height_refused(id: &str, section: &str) -> String {
+    format!("plugin {id}: section {section} height must be \"fill\" or a positive integer")
 }
 
 /// LoadedPlugin is a plugin that the window loaded: its id, its display name, its description and dependencies, whether it has a surface, the mark and the icon, SVG
@@ -203,21 +278,7 @@ impl LoadedPlugin {
             None => Vec::new(),
             Some(Value::Array(sections)) => sections
                 .iter()
-                .map(|section| {
-                    let id_of = section["id"].as_str().ok_or_else(|| {
-                        format!("plugin {id}: the id of a section is {}", section["id"])
-                    })?;
-                    let name = section["name"].as_str().ok_or_else(|| {
-                        format!(
-                            "plugin {id}: the name of section {id_of} is {}",
-                            section["name"]
-                        )
-                    })?;
-                    Ok::<_, String>(Section {
-                        id: id_of.to_string(),
-                        name: name.to_string(),
-                    })
-                })
+                .map(|section| section_of(&id, section))
                 .collect::<Result<_, _>>()?,
             Some(sections) => {
                 return Err(format!("plugin {id}: sections is {sections}, not a list"));
