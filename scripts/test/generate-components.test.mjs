@@ -1969,3 +1969,35 @@ test("a row of scroll x scrolls its items along its line with no bar and keeps i
   assert.throws(() => readSpec({ components: [{ ...strip, look: { ...strip.look, direction: "column" } }] }, DECLARATION), /the look scroll x is a flex row/);
   assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }] }] }, DECLARATION), /a row of scroll x is a bare row of one scroll parameter/);
 });
+
+test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
+  const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
+      { name: "icon", kind: "icon" }, { name: "item", kind: "item" }, { name: "pressed", kind: "flag" }, { name: "disabled", kind: "flag" }],
+    parts: { kind: "button", text: "label", icon: "icon" },
+    look: { icon: { size: "card-icon", stroke: "icon", width: "card-button", height: "card-button", half: "card-act-half-opacity" }, radius: "r-2", color: "muted", hidden: true },
+    states: [{ state: "pressed", look: { color: "focus" }, over: "hover" }, { state: "hover", look: { color: "fg", background: "inset" } },
+      { state: "disabled", look: { opacity: "disabled-opacity", cursor: "not-allowed" } }],
+    behaviors: ["press"], targets: { page: { class: "sample-tool" } } };
+  const [tool] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(tool);
+  assert.match(page, /button\.sample-tool\[hidden\]\{display:none\}/);
+  assert.match(page, /button\.sample-tool:disabled\{opacity:var\(--disabled-opacity\);cursor:not-allowed\}/);
+  assert.match(page, /button\.sample-tool:hover:not\(:disabled\)\{color:var\(--fg\);background:var\(--inset\)\}\nbutton\.sample-tool\[aria-pressed="true"\]:hover\{color:var\(--focus\)\}/);
+  assert.match(page, /button\.sample-tool \.half\{fill:currentColor;stroke:none;opacity:var\(--card-act-half-opacity\)\}/);
+  assert.match(writerOf("page")(tool), /el\.title = tip \|\| label;/);
+  const go = writerOf("mygo")(tool);
+  assert.match(go, /if disabled \{\n\t\tbutton\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("disabled-opacity", ""\)\)\)\.Cursor\(ui\.CursorNotAllowed\)\n\t\}/);
+  assert.match(go, /if button\.Hovered\(\) && !disabled \{[^}]*\}\n\tif pressed \{\n\t\tcolor = s\.palette\.Focus\n\t\}\n\tbutton\.Children/);
+  assert.match(go, /s\.halfIcon\(icon, "icon", "card-act-half-opacity"\)/);
+  assert.match(go, /tooltip := label\n\tif tip != "" \{/);
+  const rust = rustTokens(writerOf("gpuikit")(tool));
+  assert.match(rust, /letcolor=ifself\.pressed\{self\.look\.palette\.focus\}elseifhover\{self\.look\.palette\.fg\}/);
+  assert.match(rust, /\.head\("icon"\)/);
+  assert.match(rust, /\.when\(self\.disabled,\|button\|\{button\.opacity\(declarations\(\)\.number\("disabled-opacity"\)\)\.cursor_not_allowed\(\)\}\)/);
+  assert.match(rust, /\.tipped\(ifself\.tip\.is_empty\(\)\{self\.label\.clone\(\)\}else\{self\.tip\.clone\(\)\},self\.look\.look\(\)\)/);
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...spec, ...change }] }, DECLARATION), pattern);
+  refused({ look: { ...spec.look, icon: { ...spec.look.icon, half: "card-icon" } } }, /the look icon half card-icon is no chrome ratio/);
+  refused({ states: [{ state: "hover", look: { color: "fg" }, over: "hover" }, spec.states[0], spec.states[2]] }, /the state hover over hover is no colored flag state/);
+  refused({ look: { ...spec.look, hidden: 1 } }, /the look hidden is not true/);
+});

@@ -325,3 +325,22 @@ test("the row of the space tabs is the generated spaceRow in the three workbench
   assert.doesNotMatch(read("packages/workbench-mygo/src/shell_text.go"), /func \(s \*Shell\) spaceRowHeight\(\)/);
   assert.doesNotMatch(read("packages/workbench/app.css"), /:root\[data-frame-text\] \.tabs--space,/);
 });
+
+test("a button of a card or group head is the generated cardHeadButton in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardHeadButton");
+  // An icon of card-icon in a box of card-button, muted, fg over inset under the pointer, the focus color while pressed also under the
+  // pointer, dim while disabled, and the half of a split icon filled at card-act-half-opacity (docs/spec/example-model.md#card-tools).
+  assert.equal(component.look.icon.half, "card-act-half-opacity");
+  assert.deepEqual(component.states.find((state) => state.state === "pressed"), { state: "pressed", look: { color: "focus" }, over: "hover" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const page = read("packages/workbench/components-card.js");
+  for (const gone of ["chromeHam", "chromeApps", "chromeMore", "sideToggle"]) assert.doesNotMatch(page, new RegExp(`export function ${gone}\\(`));
+  assert.doesNotMatch(read("packages/workbench/components-bars.js"), /export function cardToolElement\(/);
+  assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function groupToolButton\(/);
+  const go = read("packages/workbench-mygo/src/components_cards.go");
+  for (const gone of ["headButton", "dressHeadButton", "headIconColor", "iconMark"]) assert.doesNotMatch(go, new RegExp(`func (\\(s \\*Shell\\) )?${gone}\\(`));
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardHeadButton\(c, /);
+  const rust = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.doesNotMatch(rust, /pub struct HeadButton \{/);
+  assert.match(rust, /CardHeadButton::new\(/);
+});
