@@ -7,7 +7,7 @@ import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
 import { controlsButtonElement } from "./components-form.js";
-import { letterMark, shortcutText } from "./settings-components.js";
+import { badge, letterMark, shortcutText } from "./settings-components.js";
 import { dayLabel } from "./day-label.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 
@@ -88,14 +88,14 @@ function homeFoot() {
  */
 export function createHome(root) {
   const list = parts.homeListElement(document, { name: 'core.home.list', label: '프로젝트' });
-  const actionsRow = parts.homeActionsElement(document.createElement('div'));
-  const brand = parts.homeBrandElement(document.createElement('div'));
+  const actionsRow = parts.homeActionsElement(document);
+  const brand = parts.homeBrandElement(document);
   brand.append(parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' }), parts.homeQuestionElement(document, { text: '어디서 시작할까?' }));
-  const panel = parts.homePanelElement(document.createElement('div'));
+  const panel = parts.homePanelElement(document);
   panel.append(brand, parts.homeSearch(), actionsRow, list, homeFoot());
-  const pad = parts.homePadElement(document.createElement('main'));
+  const pad = parts.homePadElement(document);
   pad.append(panel);
-  parts.homeScreenElement(root).replaceChildren(pad);
+  parts.homeScreenApply(root).replaceChildren(pad);
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
   // of the selected row, as the design's launcher input does; the field keeps its text (docs/spec/projects.md#project-home). The event
@@ -181,23 +181,36 @@ export function createHome(root) {
   }
 
   /** One row. The row presses open the project; its buttons run their own commands. */
-  function rowNode(project, group) {
+  function rowNode(project, group, separated) {
     const open = projects.isOpen(project.id);
     // default: a folder without a recorded error has no error.
     const folderError = folders.get(project.root) ?? null;
     const isConfirming = confirming === project.id;
-    const row = parts.homeRow({
-      projectId: project.id, group, selected: selected === project.id, open, pinned: Boolean(project.pinned), confirming: isConfirming,
-    });
+    // The row is homeRow, or homeRowConfirm while it asks its removal; a row that follows another row has the rule line on its top edge.
+    const row = isConfirming ? parts.homeRowConfirmElement(document, { separated }) : parts.homeRowElement(document, { label: project.title, selected: selected === project.id, separated });
+    // The row is an option of the list of the launcher, which the keys of the search select.
+    row.id = `ln-${project.id}`;
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", String(selected === project.id));
+    Object.assign(row.dataset, { projectId: project.id, group, selected: String(selected === project.id), open: String(open), pinned: String(Boolean(project.pinned)) });
     if (isConfirming) {
-      row.append(parts.homeRowConfirmText(project.title), parts.homeRowConfirmButtons(project.id));
+      row.dataset.confirm = "";
+      const cancel = controlsButtonElement(document, { name: 'core.home.confirm', label: '취소' });
+      mark(cancel, 'core.home.confirm', { project: project.id, answer: 'no' });
+      const yes = controlsButtonElement(document, { name: 'core.home.confirm', label: '빼기', variant: 'danger' });
+      mark(yes, 'core.home.confirm', { project: project.id, answer: 'yes' });
+      const buttons = parts.homeRowConfirmButtonsElement(document);
+      buttons.append(cancel, yes);
+      row.append(parts.homeRowQuestionElement(document, { text: `${project.title} — 목록에서 뺄까? 폴더는 그대로 둔다.` }), buttons);
       return row;
     }
     mark(row, 'core.home.open', { project: project.id });
-    const main = parts.homeRowMain([
-      parts.homeRowName({ title: project.title, projectId: project.id, open }),
-      parts.homeRowPathElement(document, { name: 'core.home.row-path', text: project.root }),
-    ]);
+    // The name opens the project; the badge of an open project follows it (the shared Badge in the acc tone, which names no element: the
+    // open state is the status core.projects).
+    const name = parts.homeRowNameElement(document, { name: 'core.home.open', label: project.title, item: project.id, badge: open ? [badge({ text: "열림", tone: "acc", expose: null })] : [] });
+    mark(name, 'core.home.open', { project: project.id });
+    const main = parts.homeRowMainElement(document);
+    main.append(name, parts.homeRowPathElement(document, { name: 'core.home.row-path', text: project.root }));
     if (folderError !== null) {
       main.append(parts.homeRowMissingElement(document, { text: "폴더를 열 수 없음" }));
       showError(document, `home project ${project.root}`, folderReason(folderError));
@@ -233,13 +246,14 @@ export function createHome(root) {
     const others = shown.filter((p) => !p.pinned);
     const groupTitle = (text) => { wanted.push(parts.homeGroupTitleElement(document, { text })); };
     const seen = new Set();
-    const nodes = (items, group) => items.map((project) => {
+    // A row after another row of its group is separated by the rule line; the first row of a group follows a title or nothing.
+    const nodes = (items, group) => items.map((project, index) => {
       seen.add(project.id);
       // default: a row whose state did not change is kept.
-      const key = JSON.stringify([project, selected === project.id, confirming === project.id, projects.isOpen(project.id), folders.get(project.root) ?? null, layouts.get(project.root) ?? null, group]);
+      const key = JSON.stringify([project, selected === project.id, confirming === project.id, projects.isOpen(project.id), folders.get(project.root) ?? null, layouts.get(project.root) ?? null, group, index > 0]);
       const kept = rows.get(project.id);
       if (kept?.key === key) return kept.node;
-      const node = rowNode(project, group);
+      const node = rowNode(project, group, index > 0);
       rows.set(project.id, { key, node });
       return node;
     });

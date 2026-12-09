@@ -31,6 +31,7 @@ function resolved(each) {
 }
 
 for (const each of CASES.cases.filter((one) => one.drawn !== undefined)) {
+  // contract: spec-kinds.every-case
   test(`page: ${each.name}`, () => {
     const drawn = resolved(each);
     assert.equal(drawn.length, each.drawn.length);

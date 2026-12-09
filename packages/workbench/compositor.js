@@ -9,7 +9,8 @@ import { native, surfaces as app } from "./host.js";
 import { gridScale } from "./device-grid.js";
 import { chromeRow, drawnFrameText } from "./frame-text.js";
 import { onRunEnd, runActive, setRunActive } from "./run-state.js";
-import { emptySlot, nativeSurfaceElement, setSurfaceLabel, standInElement } from "./components-cards.js";
+import { cardBodyStandInElement, cardBodySurfaceElement } from "./components-card.js";
+import { emptySlot, setSurfaceLabel } from "./components-cards.js";
 
 const plane = document.getElementById("plane");
 
@@ -115,7 +116,7 @@ export const placementPending = () => Boolean(
 function surfaceEl(id) {
   let el = drawn.get(id);
   if (el) return el;
-  el = nativeSurfaceElement(id);
+  el = cardBodySurfaceElement(document, { id });
   plane.appendChild(el);
   drawn.set(id, el);
   return el;
@@ -796,7 +797,7 @@ export function standIn(on, over) {
     const id = slot.dataset.nativeSurfaceId;
     const shown = drawn.get(id);
     if (!shown) continue;
-    const el = standInElement(shown.innerHTML);
+    const el = cardBodyStandInElement(document, { html: shown.innerHTML });
     // Placed at the position where the surface was. At the declared position it would be off by the applied error.
     const rec = latestRecord?.surfaces.find((x) => x.id === id);
     if (rec) el.style.transform =

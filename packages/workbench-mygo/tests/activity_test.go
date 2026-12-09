@@ -73,6 +73,7 @@ func activityCases(t *testing.T) (tabs []struct {
 	return file.Tabs, file.Windows
 }
 
+// contract: activity.every-case
 func TestActivityCases(t *testing.T) {
 	tabs, windows := activityCases(t)
 	for _, kase := range tabs {
@@ -332,11 +333,15 @@ func TestTheIconsOfAnActivityStandOnItsHolders(t *testing.T) {
 	// (docs/spec/activity.md#drawing).
 	chrome := declaredChrome(t)
 	iconEm, base := chrome["activity-icon-em"], chrome["text-base"]
-	// A tab and a group header draw the name at the card tab size, the card head text of the design (.card-h).
-	cardTab, control := 13*chrome["card-tab-at-base"]/base, 13*chrome["text-control-at-base"]/base
+	// A tab draws the name at the card tab size, the card head text of the design (.card-h), and a group header at the small size
+	// (.group__name of the spec groupName).
+	cardTab, small, control := 13*chrome["card-tab-at-base"]/base, 13*chrome["text-small-at-base"]/base, 13*chrome["text-control-at-base"]/base
 	for name, item := range map[string]string{"core.activity.tab": surface, "core.activity.group": group, "core.activity.space": spaceID, "core.activity.project": projectID} {
 		text := cardTab
-		if name == "core.activity.space" || name == "core.activity.project" {
+		switch name {
+		case "core.activity.group":
+			text = small
+		case "core.activity.space", "core.activity.project":
 			text = control
 		}
 		box, ok := exposedAll(tree, name)[item]

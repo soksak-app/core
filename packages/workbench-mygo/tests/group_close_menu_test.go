@@ -13,6 +13,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
+// contract: group-close-menu.every-case
 func TestGroupCloseMenuCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "group-close-menu.json"))
 	if err != nil {

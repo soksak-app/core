@@ -100,7 +100,7 @@ test("the page marks a grouped row by its class and bounds it by the window less
     + "max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}";
   assert.ok(rules.includes(rule), `the rules lack ${rule}:\n${rules}`);
   const factory = writerOf("page")(readOne(grouped()));
-  assert.ok(factory.includes('export function sampleCardElement(root, { name, label = "", grouped = false } = {}) {'), factory);
+  assert.ok(factory.includes('export function sampleCardApply(root, { name, label = "", grouped = false } = {}) {'), factory);
   assert.ok(factory.includes('root.classList.toggle("sample-card--grouped", grouped);'), factory);
 });
 
@@ -137,7 +137,7 @@ test("the picker layer is the generated pickerLayer card inside the placement of
   assert.equal(spec.look.maxHeight, "picker-max-h");
   assert.deepEqual(spec.modifiers, [GROUPED]);
   assert.equal(spec.targets.page.class, "picker");
-  assert.ok(source("packages/workbench/plane.js").includes("pickerLayerElement(pickerEl, {"), "plane.js does not mark the picker by the generated factory");
+  assert.ok(source("packages/workbench/plane.js").includes("pickerLayerApply(pickerEl, {"), "plane.js does not mark the picker by the generated factory");
   const css = source("packages/workbench/app.css");
   assert.ok(!css.includes(".picker{position:absolute;z-index:41;min-width"), "app.css keeps the hand picker card");
   const go = source("packages/workbench-mygo/src/components_picker.go");

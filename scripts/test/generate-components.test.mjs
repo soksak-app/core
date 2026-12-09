@@ -414,11 +414,11 @@ test("the page writes statusBar and statusSpacer with the rules that app.css hel
 });
 
 test("the page factories of statusBar and statusSpacer draw the elements that the hand-written factories drew", async () => {
-  const { statusBarElement, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
+  const { statusBarApply, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
   const doc = fakeDocument();
   const root = doc.createElement("div");
   root.dataset.expose = "core.statusbar";
-  assert.equal(statusBarElement(root), root);
+  assert.equal(statusBarApply(root), root);
   assert.equal(String(root), '<div class="statusbar" data-expose="core.statusbar"></div>');
   assert.equal(String(statusSpacerElement(doc)), '<span class="statusbar__spacer"></span>');
 });
@@ -583,8 +583,9 @@ const NOTICE_PIECES = [
 ];
 
 test("the spec declares the ten text pieces of the notice center in the family notice", () => {
-  // The unread dot of an entry is a dot of the family, no text piece (F1987-6.8).
-  const notice = repositorySpec().filter((component) => component.family === "notice" && component.parts.kind === "text");
+  // The unread dot of an entry is a dot of the family, no text piece (F1987-6.8); the title of a card line names nothing, so it is no
+  // named piece (F1987-33.06).
+  const notice = repositorySpec().filter((component) => component.family === "notice" && component.parts.kind === "text" && component.element !== null);
   assert.deepEqual(notice.map((component) => component.name), NOTICE_PIECES.map(([name]) => name));
 });
 
@@ -969,7 +970,7 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   const [box] = readSpec({ components: [labelledBox()] }, DECLARATION);
   assert.match(writerOf("page", 1)(box), /container-type:inline-size/);
   const page = writerOf("page")(box);
-  assert.match(page, /export function sampleToolsElement\(root, \{ label = "" \} = \{\}\)/);
+  assert.match(page, /export function sampleToolsApply\(root, \{ label = "" \} = \{\}\)/);
   assert.match(page, /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "group"\);\n {4}root\.setAttribute\("aria-label", label\);/);
   assert.match(writerOf("mygo")(box), /func \(s \*Shell\) sampleTools\(c \*ui\.Context, label string, children func\(\)\) \{/);
   assert.match(writerOf("mygo")(box), /\.Radius\(s\.metrics\.setBoxR\)\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Children\(children\)/);
@@ -1252,9 +1253,9 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
   // the brand, the project tabs and the space tabs. The gap is the step u-1, 2px as the chrome metric title-bar-tools-gap was.
   assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}",
     ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
-  const { chromeToolsElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
+  const { chromeToolsApply } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
   const root = fakeDocument().createElement("div");
-  assert.equal(String(chromeToolsElement(root)), '<div class="chrome-bar__acts"></div>');
+  assert.equal(String(chromeToolsApply(root)), '<div class="chrome-bar__acts"></div>');
   // The row of drawChrome in components_chrome.go before F1987-4.7, with the gap as the step u-1 at the frame factor and the tools
   // as the children.
   assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {
@@ -2051,6 +2052,23 @@ test("an outline strokes the path of its caller in a line of the theme border wi
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, layer: "bw" } }] }, DECLARATION), /the look layer bw is no chrome z-index/);
 });
 
+test("a body is the slot of a card, whose page target draws the simulated surface and its stand-in in one look", () => {
+  const spec = { name: "sampleBody", family: "card", summary: "a body", element: null, role: null, params: [{ name: "children", kind: "children" }],
+    parts: { kind: "body", children: "children" },
+    look: { fill: "card", color: "fg", text: "text-small", padding: ["surface-pad-y", "surface-pad-x"], layer: "surface-z", dim: "dim-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-slot", surface: "sample-surface", standIn: "sample-standin" } } };
+  const [body] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(body);
+  assert.match(factory, /export function sampleBodySurfaceElement\(doc, \{ id \}\)/);
+  assert.match(factory, /export function sampleBodyStandInElement\(doc, \{ html \}\)/);
+  const page = writerOf("page", 1)(body);
+  assert.match(page, /\.sample-surface\{position:absolute;z-index:var\(--surface-z\);background:var\(--card\);color:var\(--fg\);font-size:var\(--text-small\)/);
+  assert.match(page, /\.sample-standin\{position:absolute;inset:0;background:var\(--card\)/);
+  assert.match(writerOf("mygo")(body), /ui\.Box\(c\)\.Size\(width, height\)\.Children\(children\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(body)), /div\(\)\.relative\(\)\.w_full\(\)\.flex_grow\(1\.\)\.min_h\(px\(0\.\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, targets: { page: { class: "sample-slot" } } }] }, DECLARATION), /names its surface and its standIn/);
+});
+
 test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
   const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
@@ -2081,4 +2099,83 @@ test("a button of an icon fills the half of a split icon, dims while disabled, k
   refused({ look: { ...spec.look, icon: { ...spec.look.icon, half: "card-icon" } } }, /the look icon half card-icon is no chrome ratio/);
   refused({ states: [{ state: "hover", look: { color: "fg" }, over: "hover" }, spec.states[0], spec.states[2]] }, /the state hover over hover is no colored flag state/);
   refused({ look: { ...spec.look, hidden: 1 } }, /the look hidden is not true/);
+});
+
+test("a row of the look hidden keeps its hidden attribute over its display on the page", () => {
+  const spec = { name: "sampleState", family: "card", summary: "a state", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { align: "center", hidden: true }, states: [], behaviors: [], targets: { page: { class: "sample-state" } } };
+  const [state] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(state), /^\.sample-state\[hidden\]\{display:none\}$/m);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, hidden: false } }] }, DECLARATION), /the look hidden of a row is not true/);
+});
+
+test("a rename commits on Enter and on the loss of the focus and cancels on Escape in its hosts", () => {
+  const spec = { name: "sampleRename", family: "card", summary: "a rename", element: "name", role: "textbox",
+    params: [{ name: "name", kind: "element" }, { name: "value", kind: "text" }], parts: { kind: "rename", value: "value" },
+    look: { height: "bar-tab-root-h", width: "bar-tab-root-w", padX: "bar-tab-root-pad", border: "focus", radius: "r-2", background: "bg", color: "fg",
+      text: "text-control", selection: "focus", selectionMix: "rename-selection-mix", grow: { start: "tab-pad-x", text: "text-small" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-rename", grow: "sample-rename--grow" } } };
+  const [rename] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(rename);
+  assert.match(factory, /if \(event\.key === "Enter"\) commit\(\);/);
+  assert.match(factory, /else if \(event\.key === "Escape"\) cancel\(\);/);
+  assert.match(factory, /el\.addEventListener\("focusout", \(\) => commit\(\)\);/);
+  const page = writerOf("page", 1)(rename);
+  assert.match(page, /\.sample-rename::selection\{background:color-mix\(in srgb,var\(--focus\) var\(--rename-selection-mix\),var\(--bg\)\)/);
+  assert.match(page, /\.sample-rename--grow\{flex:1 1 0px;min-width:0;width:auto;font-size:var\(--text-small\);margin-left:calc\(var\(--tab-pad-x\) - var\(--bw\) - var\(--bar-tab-root-pad\)\)\}/);
+  assert.match(writerOf("mygo")(rename), /event\.Key != ui\.KeyEscape[\s\S]*cancel\(\)/);
+  const rust = rustTokens(writerOf("gpuikit")(rename));
+  assert.match(rust, /InputEvent::PressEnter\{\.\.\}\|InputEvent::Blur=>/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a rename is r-2/);
+});
+
+test("a chip is the button of a tab of a bar with its close control over its end, inside the scope of its strip", () => {
+  const close = { name: "sampleClose", family: "card", summary: "a close", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }], parts: { kind: "chipClose" }, look: { gap: "bar-tab-gap", padX: "bar-tab-x-pad", opacity: "bar-tab-x-opacity" },
+    states: [], targets: { page: { class: "sample-x", scope: "sample-strip" } } };
+  const chip = { name: "sampleChip", family: "card", summary: "a chip", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "on", kind: "flag" }], parts: { kind: "chip", text: "text", on: "on", close: "sampleClose" },
+    look: { height: "space-tab-h", pad: "space-tab-pad", gap: "bar-tab-gap", radius: "bar-tab-radius", maxWidth: "bar-tab-max-w", color: "fg3", on: { color: "fg", fill: "acc-soft" }, hover: "chip" },
+    states: [], targets: { page: { class: "sample-chip", scope: "sample-strip", name: "sample-chip__name" } } };
+  const [tab, x] = readSpec({ components: [chip, close] }, DECLARATION);
+  const page = writerOf("page", 1)(tab);
+  assert.match(page, /^\.sample-strip \.sample-chip\[data-on=true\]\{background:var\(--acc-soft\);color:var\(--fg\)\}$/m);
+  assert.match(writerOf("page", 1)(x), /^\.sample-strip \.sample-x:hover\{opacity:var\(--opaque\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /s\.sampleClose\(c, close\(\), color, size, high, pad\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /close:Option<SampleClose>/);
+  assert.match(rustTokens(writerOf("gpuikit")(x)), /cx\.stop_propagation\(\);press\(window,cx\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, parts: { ...chip.parts, close: "nothing" } }, close] }, DECLARATION), /its close nothing is no chipClose/);
+});
+
+test("a gutter pads the stage by the gap less its line and puts the plane at the gap, at the line at the seam", () => {
+  const spec = { name: "sampleGutter", family: "card", summary: "a gutter", element: null, role: null, params: [], parts: { kind: "gutter" },
+    look: { gap: "half-gap" }, states: [], behaviors: [], targets: { page: { class: "sample-plane", stage: "sample-stage" } } };
+  const [gutter] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(gutter), /^\.sample-stage\{--stage-pad:calc\(var\(--half-gap\) \+ var\(--half-gap\) - var\(--bw\)\);/m);
+  assert.match(writerOf("mygo")(gutter), /if s\.palette\.Seam\(\) \{\n\t\treturn s\.palette\.BorderWidth\n\t\}\n\treturn s\.palette\.Gap/);
+  assert.match(rustTokens(writerOf("gpuikit")(gutter)), /0\.=>f32::from\(palette\.bw\),gap=>gap\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { gap: "gap" } }] }, DECLARATION), /the look gap of a gutter is half-gap/);
+});
+
+test("a frame boxes a content card in its border and rings its focus, by the outline at the seam", () => {
+  const spec = { name: "sampleFrame", family: "card", summary: "a frame", element: null, role: null, params: [], parts: { kind: "frame" },
+    look: { fill: "card", edge: "edge", focus: "focus", rows: ["head-h", "foot-h"] }, states: [], behaviors: [], targets: { page: { class: "sample-card", focused: "focused" } } };
+  const [frame] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /^:root\[data-seam=line\]\[data-focus-ind=border\] \.sample-card\[data-focused=true\]\{outline:var\(--bw\) solid var\(--focus\)\}$/m);
+  assert.match(writerOf("mygo")(frame), /if !s\.palette\.Seam\(\) \{\n\t\treturn\n\t\}/);
+  assert.match(rustTokens(writerOf("gpuikit")(frame)), /border:ifseam\{px\(0\.\)\}else\{palette\.bw\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, rows: ["head-h"] } }] }, DECLARATION), /the look rows of a frame/);
+});
+
+test("a tab of a card head takes its colors in front, under the pointer and at rest, and rings the focus of its card", () => {
+  const spec = { name: "sampleTab", family: "card", summary: "a tab", element: null, role: null, params: [], parts: { kind: "tab", close: "cardTabClose" },
+    look: { color: "fg2", hover: "fg", on: { color: "fg", fill: { of: "fg", alpha: "alpha-2" } }, focus: "focus", padY: "tab-pad-y", padX: "tab-pad-x", gap: "tab-gap",
+      radius: "r-2", maxWidth: "tab-max-w", text: "card-tab-at-base", dragging: "tab-dragging-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-tab", name: "sample-tab__name", card: "sample-card" } } };
+  const [tab] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(tab), /^\.sample-card\[data-focused=true\] \.sample-tab\[data-active=true\]\{box-shadow:inset 0 0 0 var\(--bw\) var\(--focus\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });

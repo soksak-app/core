@@ -22,7 +22,7 @@ func (s *Shell) registerNotices() {
 		s.errors.ToggleNotices()
 		return s.noticeChanged()
 	})
-	s.registry.Command("core.notices.filter", func(raw json.RawMessage) (any, error) { return s.noticeFilter(raw) })
+	s.registry.Command("core.notices.filter", func(raw json.RawMessage) (any, error) { return s.noticeFilterCommand(raw) })
 	s.registry.Command("core.notices.show", func(raw json.RawMessage) (any, error) { return s.noticeShow(raw) })
 	s.registry.Command("core.toasts.list", func(raw json.RawMessage) (any, error) { return s.toastsList(raw) })
 	s.registry.Command("core.notices.read-all", func(json.RawMessage) (any, error) {
@@ -247,8 +247,8 @@ func rawText(raw json.RawMessage) string {
 	return string(raw)
 }
 
-// noticeFilter sets the filter of the center.
-func (s *Shell) noticeFilter(raw json.RawMessage) (any, error) {
+// noticeFilterCommand sets the filter of the center.
+func (s *Shell) noticeFilterCommand(raw json.RawMessage) (any, error) {
 	var params struct {
 		Filter json.RawMessage `json:"filter"`
 	}

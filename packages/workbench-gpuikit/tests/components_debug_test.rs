@@ -234,7 +234,7 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
                 width: 100.,
                 height: 2000.,
             };
-            let pane = debug_pane(&style, &scroll, false, None::<gpui_kit::Div>, body);
+            let pane = debug_pane(&style, &scroll, None::<gpui_kit::Div>, body);
             debug_view(
                 window,
                 cx,
@@ -487,13 +487,16 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 ))
                 .part(DebugNote::new("start cut", style.look.unframed()));
             let body = div()
-                .child(DebugFileText::new(
-                    binder,
-                    "core.debug.text",
-                    "first line",
-                    false,
-                    style.look.unframed(),
-                ))
+                .child(
+                    DebugFileText::new(
+                        binder,
+                        "core.debug.text",
+                        "first line",
+                        true,
+                        style.look.unframed(),
+                    )
+                    .scrolled_by(&drawn_scroll),
+                )
                 .child(Control {
                     binder: binder.clone(),
                     name: "long",
@@ -505,7 +508,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 .flex_col()
                 .w(px(640.))
                 .h(px(400.))
-                .child(debug_pane(&style, &drawn_scroll, true, Some(bar), body))
+                .child(debug_pane(&style, &drawn_scroll, Some(bar), body))
                 .into_any_element()
         },
         |_, drawn| {

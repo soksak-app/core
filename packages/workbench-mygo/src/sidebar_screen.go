@@ -372,7 +372,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
 	setTabs(c, width, room, func() {
 		// The generated strip holds the margin below it, so the box that keeps the measured height takes the strip and its margin.
-		ui.Column(c).Size(width, top).Children(func() {
+		s.sidebarTabsBox(c, width, top, func() {
 			s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
 				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
 				// (docs/spec/plugins.md#missing-plugins).
@@ -422,7 +422,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 		if frame.Notice != nil {
 			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
 			s.sidebarLineHold(c, func() {
-				sidebarNoticeLine(c, binder, frame.Sidebar, frame.Notice, metrics, s.step("u-3"))
+				s.drawNoticeLine(c, frame.Sidebar, frame.Notice.title, frame.Notice)
 			})
 			return
 		}

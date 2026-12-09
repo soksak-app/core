@@ -200,6 +200,7 @@ fn text<'a>(texts: &'a [test_support::TextSnapshot], text: &str) -> &'a test_sup
 /// Status, Chip) stands under its label while every other control stands beside it, in the control column at the end of the row
 /// (docs/spec/settings.md#rows).
 #[test]
+// contract: form-components-sheet.every-case
 fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_control_under_its_label()
  {
     let manifest = read("docs/spec/cases/component-sheet/plugin.json");
@@ -2146,6 +2147,7 @@ fn sheet_drawn() -> SheetDrawn {
                 "core.settings-tab.button",
                 "추가",
                 "",
+                "",
                 Some("settings-plus".into()),
                 true,
                 false,
@@ -2158,6 +2160,7 @@ fn sheet_drawn() -> SheetDrawn {
                 binder,
                 "core.settings-tab.button",
                 "작은 추가",
+                "",
                 "",
                 Some("settings-plus".into()),
                 true,

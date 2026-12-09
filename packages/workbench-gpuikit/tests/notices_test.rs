@@ -821,7 +821,7 @@ fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
 /// the middle of the status line and ends inside its padding (docs/spec/notifications.md#card-status-line).
 #[gpui_kit::test]
 fn the_card_notice_line_stands_in_its_holder_as_on_the_page(app: &mut TestAppContext) {
-    let window = open(app, Ok(Value::Null), model());
+    let mut window = open(app, Ok(Value::Null), model());
     window.perform(
         "core.notices.add",
         json!({"card": "a", "kind": "warning", "title": "Build waits", "text": "confirm"}),

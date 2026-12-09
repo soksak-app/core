@@ -582,6 +582,294 @@
       }
     },
     {
+      "name": "homeRow",
+      "family": "home",
+      "summary": "one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer, on acc-soft while selected, with the rule line on its top edge while it follows another row",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        },
+        {
+          "name": "separated",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "columns": [
+          "mark",
+          "fr",
+          "auto",
+          "auto"
+        ],
+        "align": "center",
+        "gap": "u-6",
+        "padding": [
+          "home-row-pad-y",
+          "u-4",
+          "home-row-pad-y",
+          "u-6"
+        ],
+        "minHeight": "home-row-min-h",
+        "cursor": "pointer",
+        "group": "home-row"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:443 .ln-row:hover:not(.hi)"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "selected",
+          "look": {
+            "background": "acc-soft"
+          },
+          "design": "docs/design/settings-projects-plugins.html:442 .ln-row.hi"
+        },
+        {
+          "modifier": "separated",
+          "look": {
+            "border": "rule",
+            "sides": [
+              "top"
+            ]
+          },
+          "design": "docs/design/settings-projects-plugins.html:441 .ln-row+.ln-row"
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "homeRowMain",
+      "family": "home",
+      "summary": "the column of a project row that holds its name, its path and the notes of a folder or a layout that fails",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "shrink": "width"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row__main",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "homeRowName",
+      "family": "home",
+      "summary": "the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open project after it",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "badge",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "home-name-text",
+              "weight": "weight-strong",
+              "line": "line-height",
+              "wrap": "ellipsis"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "badge"
+          }
+        ]
+      },
+      "look": {
+        "gap": "u-3",
+        "color": "fg",
+        "alignSelf": "start"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "home-row__name"
+        }
+      }
+    },
+    {
+      "name": "homeRowConfirm",
+      "family": "home",
+      "summary": "a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line on its top edge while it follows another row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "separated",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-6",
+        "padding": [
+          "home-row-pad-y",
+          "u-4",
+          "home-row-pad-y",
+          "u-6"
+        ],
+        "minHeight": "home-row-min-h",
+        "background": {
+          "alpha": "home-confirm-mix",
+          "of": "no"
+        }
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "separated",
+          "look": {
+            "border": "rule",
+            "sides": [
+              "top"
+            ]
+          },
+          "design": "docs/design/settings-projects-plugins.html:441 .ln-row+.ln-row"
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row-confirm",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "homeRowQuestion",
+      "family": "home",
+      "summary": "the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-control-at-base",
+        "color": "fg",
+        "wrap": "ellipsis",
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row-confirm__question",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "homeRowConfirmButtons",
+      "family": "home",
+      "summary": "the answer buttons of the removal question of a project row, Cancel and Remove",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "gap": "u-3",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row-confirm__buttons",
+          "tag": "div"
+        }
+      }
+    },
+    {
       "name": "homeRowPath",
       "family": "home",
       "summary": "the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its tooltip",

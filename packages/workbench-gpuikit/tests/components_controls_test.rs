@@ -161,6 +161,7 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
                 "core.settings-tab.button",
                 "찾기",
                 "",
+                "",
                 Some("search".into()),
                 true,
                 false,

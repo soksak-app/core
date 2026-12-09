@@ -30,8 +30,8 @@ test("the main column and the pane are settingsMain and settingsBody", () => {
   const main = mainColumn(document.createElement("header"), body, document.createElement("footer"));
   assert.equal(main.className, "set-main");
   assert.deepEqual([...main.children].map((child) => child.tagName), ["HEADER", "DIV", "FOOTER"]);
-  assert.match(source, /settingsMainElement\(document\.createElement\("div"\)\)/, "mainColumn draws the column with settingsMain");
-  assert.match(source, /settingsBodyElement\(document\.createElement\("div"\)\)/, "pane draws the pane with settingsBody");
+  assert.match(source, /settingsMainElement\(document\)/, "mainColumn draws the column with settingsMain");
+  assert.match(source, /settingsBodyElement\(document\)/, "pane draws the pane with settingsBody");
 });
 
 test("the rules of the main column and the pane are the generated blocks", () => {
