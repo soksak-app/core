@@ -5947,7 +5947,10 @@ function rustTextComponent(component) {
   const stateLets = overHover.flatMap(({ state, id }) => HOVER_KEYS.filter((key) => state.look[key] !== undefined)
     .map((key) => `        let ${id}_hover_${key} = ${rustColor(component, state.look[key], typeof state.look[key] === "object" ? "p" : "self.look.palette")};`));
   if ([...lets, ...stateLets].some((line) => line.includes(" p.") || line.includes("(p."))) lines.push("        let p = self.look.palette;");
-  lines.push(...lets, ...stateLets);
+  // gpui takes one hover style a part (F1987-7.72), so the hover of a state or a modifier is a layer of that one style, drawn while its
+  // condition, taken as a value before the chain, holds, in the order of the rules of the page.
+  const overs = [...overHover.map(({ id }) => [`${id}_over`, `self.${id}`]), ...hovers.map((each) => [`${each.id}_over`, each.rust])];
+  lines.push(...lets, ...stateLets, ...overs.map(([name, condition]) => `        let ${name} = ${condition};`));
   // The slot of the svg child, which a flag modifier widens (F1987-6.35).
   const slotted = (component.modifiers ?? []).filter((modifier) => modifier.look.slot !== undefined);
   const svgChild = (childrenOf(component) ?? []).find((child) => child.kind === "svg");
@@ -6045,14 +6048,10 @@ function rustTextComponent(component) {
     lines.push("            .border(self.look.palette.bw)", `            .border_color(${rest.border === undefined ? "crate::components::transparent()" : rustColor(component, rest.border)})`);
   }
   if (rest.background !== undefined) lines.push(`            .bg(${rustColor(component, rest.background)})`);
-  // A chosen modifier gives the part the hover of the part with its own colors after it, as the hover of a part is one style.
-  // The calls of the hover by the key that each draws, so a later state of the same key takes the place of the call (F1987-7.72).
-  const hoverCalls = hover === undefined ? [] : [...(hoverColor !== undefined ? [["color", `.text_color(${rustField(hoverColor)})`]] : []),
-    ...(hover.look.underline === true ? [["underline", ".underline()"]] : []), ...(hover.look.background !== undefined ? [["background", ".bg(hover_background)"]] : []),
-    ...(hover.look.border !== undefined ? [["border", ".border_color(hover_border)"]] : [])];
-  const baseHover = hoverCalls.map(([, call]) => call);
-  // The hover under a state: the calls of the hover of the keys that the state leaves, then the calls of the state, one call for each key.
-  const overHoverCalls = (keys, call) => [...hoverCalls.filter(([key]) => !keys.includes(key)).map(([, each]) => each), ...keys.map(call)];
+  // The calls of the hover of the part, which the layers of its states and its modifiers draw over (F1987-7.72).
+  const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []),
+    ...(hover.look.underline === true ? [".underline()"] : []), ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []),
+    ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
   const HOVER_CALLS = Object.freeze({ color: "text_color", background: "bg", border: "border_color" });
   // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled), so it takes its hover while its flag is not
   // set (F1987-6.15).
@@ -6070,14 +6069,31 @@ function rustTextComponent(component) {
     const args = `${condition}, |${local}| ${inner[0].trim()}`;
     return inner.length === 1 && args.length <= 60 ? [`            .when(${args})`] : [`            .when(${condition}, |${local}| {`, ...inner, "            })"];
   };
-  if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
-  for (const { state, id } of overHover) {
-    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`);
-    lines.push(...hoverOf(off === undefined ? `self.${id}` : `self.${id} && !${off}`, calls));
-  }
-  for (const each of hovers) {
-    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`);
-    lines.push(...hoverOf(off === undefined ? each.rust : `${each.rust} && !${off}`, calls));
+  // The layers of the one hover: the hover of the part, then each state and each modifier of hover keys while it is chosen, one
+  // assignment of the style each.
+  const layers = [...overHover.map(({ state, id }) => [`${id}_over`, Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined)
+    .map((key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`)]),
+  ...hovers.map((each) => [`${each.id}_over`, Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined)
+    .map((key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`)])];
+  if (layers.length === 0) {
+    if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
+  } else {
+    // The assignment of calls to the style at indent, as the formatter writes it: on one line while it fits in 100 columns and its chain
+    // in 60, and else one call a line under the style.
+    const assign = (calls, indent) => {
+      const one = `${indent}style = style${calls.join("")};`;
+      if (one.length <= 100 && (calls.length <= 1 || `style${calls.join("")}`.length <= 60)) return [one];
+      const each = [`${indent}style = style`, ...calls.flatMap((call) => rustCallLines(call, `${indent}    `))];
+      each[each.length - 1] += ";";
+      return each;
+    };
+    const body = (indent) => [...(baseHover.length === 0 ? [] : assign(baseHover, indent)),
+      ...layers.flatMap(([condition, calls]) => [`${indent}if ${condition} {`, ...assign(calls, `${indent}    `), `${indent}}`]), `${indent}style`];
+    if (off === undefined) lines.push("            .hover(move |mut style| {", ...body("                "), "            })");
+    else {
+      lines.push(`            .when(!${off}, |${local}| {`, `                ${local}.hover(move |mut style| {`, ...body("                    "), "                })",
+        "            })");
+    }
   }
   // Each modifier, then each state of a flag, draws over the look while the caller chooses it.
   for (const each of overLooks(component)) {

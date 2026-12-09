@@ -282,8 +282,7 @@ test("gpuikit tracks the focus handle of the caller, draws the highlighted state
     "            self.look.step(\"size-lead\")",
     "                    .w(slot)",
   ]) assert.ok(component.includes(line), `${JSON.stringify(line)}\n${component}`);
-  assert.ok(/\.when\(self\.active, \|button\| \{\n\s+button\.hover\(move \|style\| style\.bg\(active_hover_background\)\)\n\s+\}\)/.test(component)
-    || component.includes(".when(self.active, |button| button.hover(move |style| style.bg(active_hover_background)))"), component);
+  assert.ok(component.includes("                if active_over {\n                    style = style.bg(active_hover_background);\n                }"), component);
   assert.ok(!component.includes("focus_visible"), component);
   assert.ok(!component.includes("let ring"), component);
 });
@@ -303,12 +302,14 @@ test("the spec of the menu declares the item of the picker, whose active fill st
   assert.ok(writerOf("mygo")(entry).includes(".FontSize(s.frameLength(s.textControl()))"), writerOf("mygo")(entry));
 });
 
-test("gpuikit issues each color of a state under the hover once: the state takes the place of the hover of the same key", () => {
+test("gpuikit draws one hover a part, whose states draw over it in the order of the page rules (gpui takes one hover style)", () => {
   const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
   const entry = readSpec({ components: spec.components.filter((each) => each.name === "pickerItem") }, DECLARATION)[0];
   const drawn = writerOf("gpuikit")(entry);
-  for (const line of drawn.split("\n").filter((each) => each.includes(".hover(move |style|"))) {
-    assert.equal(line.split(".bg(").length - 1, 1, line);
-  }
-  assert.ok(drawn.includes("style.bg(highlighted_hover_background)") && drawn.includes("style.bg(active_hover_background)"), drawn);
+  assert.equal(drawn.split(".hover(").length - 1, 1, drawn);
+  const at = (text) => drawn.indexOf(text);
+  assert.ok(at("style = style.bg(hover_background);") >= 0, drawn);
+  assert.ok(at("if highlighted_over {") > at("style = style.bg(hover_background);"), drawn);
+  assert.ok(at("if active_over {") > at("if highlighted_over {"), drawn);
+  assert.ok(drawn.includes("        let highlighted_over = self.highlighted;") && drawn.includes("        let active_over = self.active;"), drawn);
 });

@@ -2091,6 +2091,7 @@ impl ControlsOverlayToggle {
         let hover_border = self.look.palette.rail;
         let pressed_hover_background = self.look.mix(p.rail, "mix-3", p.bg);
         let pressed_hover_border = self.look.palette.rail;
+        let pressed_over = self.pressed;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
@@ -2109,13 +2110,14 @@ impl ControlsOverlayToggle {
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
-            .hover(move |style| style.border_color(hover_border))
-            .when(self.pressed, |button| {
-                button.hover(move |style| {
-                    style
+            .hover(move |mut style| {
+                style = style.border_color(hover_border);
+                if pressed_over {
+                    style = style
                         .bg(pressed_hover_background)
-                        .border_color(pressed_hover_border)
-                })
+                        .border_color(pressed_hover_border);
+                }
+                style
             })
             .when(self.pressed, |button| {
                 button

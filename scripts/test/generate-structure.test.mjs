@@ -584,7 +584,9 @@ test("gpuikit draws the sizes of each modifier from the steps of the frame look,
   assert.ok(drawn.includes('.pt(gpui_kit::px(0.)).pr(self.look.step("u-4"))'), drawn);
   assert.ok(drawn.includes(".aspect_square()"), drawn);
   assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
-  assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
+  assert.ok(drawn.includes('letvariant_ghost_over=&*self.variant=="ghost";'), drawn);
+  assert.ok(drawn.includes("ifvariant_ghost_over{style=style.text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background);}"), drawn);
+  assert.equal(drawn.split(".hover(").length - 1, 1, drawn);
 });
 
 // ---- the indent of a depth ------------------------------------------------------------------------------------------------------------
@@ -1160,10 +1162,13 @@ test("a disabled button draws no hover in each host", () => {
   const rendered = rust(stepped).split("\n");
   for (const line of [
     "            .when(!self.disabled, |button| {",
-    "                button.hover(move |style| style.text_color(fg).bg(hover_background))",
-    "            .when(self.primary && !self.disabled, |button| {",
+    "                button.hover(move |mut style| {",
+    "                    style = style.text_color(fg).bg(hover_background);",
+    "                    if primary_over {",
+    "                        style = style.bg(primary_hover_background);",
   ]) assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
   assert.ok(!rendered.includes("            .hover(move |style| style.text_color(fg).bg(hover_background))"), rendered.join("\n"));
+  assert.equal(rendered.join("\n").split(".hover(").length - 1, 1, rendered.join("\n"));
 });
 
 // A press part shows the pointer, as the design draws a button (.c-btn, .c-step, cursor:pointer): mygo shows the default cursor over a
