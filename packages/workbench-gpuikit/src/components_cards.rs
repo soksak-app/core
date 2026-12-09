@@ -775,17 +775,41 @@ pub fn card_status_row(
     .role("status")
 }
 
-/// status_note draws a text of a card status line in color, in the caption size on one line, cut with an ellipsis at the end of its
-/// room.
-pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .flex_shrink(1.)
-        .truncate()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(color)
-        .child(text.into())
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardStatusText is the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
+/// it, showing text in the color color. It is no element.
+#[derive(IntoElement)]
+pub struct CardStatusText {
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
 }
+
+impl CardStatusText {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for CardStatusText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.color)
+            .child(self.text)
+    }
+}
+
+// generated:end cardStatusText
 
 /// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
 /// surface of the shown tab when failed holds that tab and the press of its control: the state label Surface error in color, whose reason
@@ -805,7 +829,7 @@ pub fn card_status(
             .flex_row()
             .items_center()
             .gap(declarations().length("u-4"))
-            .child(status_note(look, "표면 오류", color))
+            .child(CardStatusText::new("표면 오류", color, look.unframed()))
             .child(
                 WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
                     .key(tab.to_string())
@@ -819,7 +843,7 @@ pub fn card_status(
         .min_w_0()
         .gap(declarations().length("u-4"))
         .children(failure)
-        .child(status_note(look, status, color))
+        .child(CardStatusText::new(status, color, look.unframed()))
 }
 
 /// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
@@ -1810,7 +1834,11 @@ impl SideColumn {
                 .overflow_hidden()
                 .border_t(p.bw)
                 .border_color(p.edge)
-                .child(status_note(&self.look, self.status.clone(), p.muted)),
+                .child(CardStatusText::new(
+                    self.status.clone(),
+                    p.muted,
+                    self.look.unframed(),
+                )),
         )
         .role("status")
         .text(self.status.to_string())

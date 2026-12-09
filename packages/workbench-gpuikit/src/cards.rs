@@ -11,9 +11,10 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
-        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
+        CardHead, CardStatusText, CardTab, Frame, GroupColors, GroupHead, GroupPresses,
+        HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, card_body, card_frame,
+        card_place, card_status, card_status_row, dragged, group_card, group_focus_color, sided,
+        stage,
     },
     components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
@@ -164,8 +165,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         None => {}
         Some(Err(error)) => {
             parts.push(
-                status_note(&draw.look, format!("{}: {error}", project.title), p.no)
-                    .into_any_element(),
+                CardStatusText::new(
+                    format!("{}: {error}", project.title),
+                    p.no,
+                    draw.look.unframed(),
+                )
+                .into_any_element(),
             );
         }
         Some(Ok(tree)) => {
@@ -286,8 +291,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                             .map(|stretch| plane_divider(draw, stretch, &at).into_any_element()),
                     ),
                     Err(error) => parts.push(
-                        status_note(&draw.look, format!("{}: {error}", project.title), p.no)
-                            .into_any_element(),
+                        CardStatusText::new(
+                            format!("{}: {error}", project.title),
+                            p.no,
+                            draw.look.unframed(),
+                        )
+                        .into_any_element(),
                     ),
                 }
             }
@@ -408,7 +417,7 @@ fn window_sidebar(
             .flatten(),
         )
         .into_any_element(),
-        Err(error) => status_note(&draw.look, error, p.no).into_any_element(),
+        Err(error) => CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element(),
     };
     card_surface(
         draw.binder,
@@ -763,7 +772,10 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     }
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
-        tail.push(status_note(&draw.look, entry.text.clone(), p.muted).into_any_element());
+        tail.push(
+            CardStatusText::new(entry.text.clone(), p.muted, draw.look.unframed())
+                .into_any_element(),
+        );
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {

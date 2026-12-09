@@ -22,6 +22,40 @@
           "class": "chrome__dot"
         }
       }
+    },
+    {
+      "name": "cardStatusText",
+      "family": "card",
+      "summary": "the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "ellipsis",
+        "color": "color"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "status__text"
+        }
+      }
     }
   ]
 }

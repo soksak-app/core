@@ -996,7 +996,7 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 				text = fold
 			}
 			if text != "" {
-				s.statusNote(c, text, s.palette.Muted)
+				s.cardStatusText(c, text, s.palette.Muted)
 			}
 		}
 		// The operation error of the active tab is shown through the error display, which records it when it appears

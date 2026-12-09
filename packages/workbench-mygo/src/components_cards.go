@@ -282,10 +282,15 @@ func (s *Shell) cardStatusRow(c *ui.Context, id string, height float32, children
 		Role(ui.RoleStatus).Label("core.card.status").Children(children)
 }
 
-// statusNote draws the text of a card status line in color, cut with an ellipsis at the end of its room.
-func (s *Shell) statusNote(c *ui.Context, text string, color ui.Color) {
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardStatusText draws the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
+// it, showing text in the color color. It is no element.
+func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
 	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color)
 }
+
+// generated:end cardStatusText
 
 // headButtonStyle is the look of a button of a card head: its corner radius, and its fill, the faded Fg of the inset mix, when the
 // pointer is over the button. A button at rest has no fill.

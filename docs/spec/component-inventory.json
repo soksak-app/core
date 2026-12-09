@@ -1541,8 +1541,8 @@
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "status_note"
+          "file": "packages/workbench-gpuikit/src/cards.rs",
+          "symbol": "notice_line"
         }
       ]
     },
@@ -2786,7 +2786,7 @@
       "name": "cardStatusText",
       "family": "card",
       "summary": "the text of a card status line (tab footer text and the folded side note)",
-      "spec": null,
+      "spec": "cardStatusText",
       "design": [],
       "page": [
         {
@@ -2795,19 +2795,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "statusText"
+          "symbol": "cardStatusTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "statusNote"
+          "symbol": "cardStatusText"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "status_note"
+          "symbol": "CardStatusText"
         }
       ]
     },

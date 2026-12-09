@@ -538,7 +538,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .status{display:flex;align-items:center;padding:0 var(--u-4);font-size:var(--text-caption);
   border-top:var(--bw) solid var(--edge);color:var(--muted);
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.status__text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.status__text{font-size:var(--text-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* generated:end cardStatusText */
 /* The state of the surface and the error of the tab shrink with the row and cut their text with an ellipsis, so an error stays on the
    one line of the row; the whole text is the tooltip of the element. An ellipsis needs a block container, so the spinner is an inline block. */
 .surface-status{display:block;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

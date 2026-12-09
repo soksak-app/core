@@ -25,9 +25,9 @@ use soksak_workbench_gpuikit::{
     components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row,
-        group_focus_color, group_frame, stage, status_note,
+        CardHead, CardStatusText, CardTab, Frame, GroupColors, GroupHead, GroupPresses,
+        HeadPresses, HeadTool, NativeView, OverlayToggle, card_body, card_frame, card_place,
+        card_status_row, group_focus_color, group_frame, stage,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
@@ -94,7 +94,7 @@ impl Render for Card {
                             &look,
                             palette.edge,
                             px(STATUS),
-                            status_note(&look, "ready", palette.muted),
+                            CardStatusText::new("ready", palette.muted, look.unframed()),
                         ))],
                 ))
                 .child(GroupHead::new(

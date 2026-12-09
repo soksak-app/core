@@ -364,7 +364,7 @@ function updateCard(el, card, rect) {
   const status = el.querySelector(".status");
   let statusText = status.querySelector(".status__text");
   if (!statusText) {
-    statusText = parts.statusText();
+    statusText = parts.cardStatusTextElement(document);
     status.appendChild(statusText);
   }
   const folded = drawCardSidebars(el, card, rect);
