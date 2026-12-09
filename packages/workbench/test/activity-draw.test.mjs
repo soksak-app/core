@@ -25,7 +25,7 @@ test("each activity draws its declared icon as an image named by the activity be
       ["core.activity.group", activity, "img", label, label]);
     assert.equal(icon.querySelector("svg").getAttribute("viewBox"), "0 0 16 16");
     const declared = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    declared.innerHTML = declaration.icons[`activity-${activity}`];
+    declared.innerHTML = declaration.icons[`activity-${activity}`].svg;
     assert.equal(icon.querySelector("svg").innerHTML, declared.innerHTML);
   }
 });

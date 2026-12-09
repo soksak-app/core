@@ -1,0 +1,88 @@
+// The TypeScript declarations of the custom elements of the plugin binding (ui-elements.js, docs/spec/host-parity.md#targets-of-the-generator):
+// scripts/generate-components.mjs writes the properties, the events and the tag name of the element of each component from its spec.
+
+/** The elements by element name: the function of the base class of a window to the class of each element. */
+export declare const ELEMENTS: Map<string, (base: typeof HTMLElement) => CustomElementConstructor>;
+
+/** Defines each element of elements in the window view whose name the window does not define yet. */
+export declare function defineElements(view?: Window & typeof globalThis, elements?: typeof ELEMENTS): void;
+
+// The generated blocks of the components follow, one for each component of controls and room.
+
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-link>: the link of a web address. */
+export interface SokControlsLinkElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  url: string;
+  addEventListener<K extends keyof SokControlsLinkEventMap>(type: K, listener: (this: SokControlsLinkElement, event: SokControlsLinkEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-link>: press, when the person presses it. */
+export interface SokControlsLinkEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-link": SokControlsLinkElement;
+  }
+}
+// generated:end controlsLink
+
+// generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-overlay-toggle>: the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown. */
+export interface SokControlsOverlayToggleElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  pressed: boolean;
+  addEventListener<K extends keyof SokControlsOverlayToggleEventMap>(type: K, listener: (this: SokControlsOverlayToggleElement, event: SokControlsOverlayToggleEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-overlay-toggle>: press, when the person presses it. */
+export interface SokControlsOverlayToggleEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-overlay-toggle": SokControlsOverlayToggleElement;
+  }
+}
+// generated:end controlsOverlayToggle
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-value>: a read-only value of a row. */
+export interface SokControlsValueElement extends HTMLElement {
+  name: string | null;
+  text: string;
+  mono: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-value": SokControlsValueElement;
+  }
+}
+// generated:end controlsValue
+
+// generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-segmented>: the segments of a choice in one box of the field height. */
+export interface SokControlsSegmentedElement extends HTMLElement {
+  name: string | null;
+  choice: string | null;
+  label: string | null;
+  options: { value: string | number; text: string; icon?: string }[];
+  now: string | null;
+  disabled: boolean;
+  addEventListener<K extends keyof SokControlsSegmentedEventMap>(type: K, listener: (this: SokControlsSegmentedElement, event: SokControlsSegmentedEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-segmented>: choose, with the value of the radio that the person chooses, and part-error, with an error text. */
+export interface SokControlsSegmentedEventMap extends HTMLElementEventMap {
+  choose: CustomEvent<string | number>;
+  "part-error": CustomEvent<string>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-segmented": SokControlsSegmentedElement;
+  }
+}
+// generated:end controlsSegmented

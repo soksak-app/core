@@ -112,12 +112,10 @@
   border-bottom: var(--bw) solid var(--rule);
 }
 
-.set-link {
-  color: var(--rail);
-  text-decoration: underline;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
+/* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
+.set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsLink */
 
 .set-back {
   display: flex;
@@ -255,7 +253,7 @@
   height: var(--set-menu-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--muted);
@@ -772,14 +770,6 @@
   color: var(--fg2);
 }
 
-.set-preview__head::before {
-  content: "";
-  width: var(--card-head-dot);
-  height: var(--card-head-dot);
-  border-radius: var(--circle);
-  background: var(--rail);
-}
-
 .set-preview__body b {
   color: var(--fg);
   font-weight: 600;
@@ -855,12 +845,9 @@
   overflow-wrap: anywhere;
 }
 
-.set-dot {
-  width: var(--set-dot);
-  height: var(--set-dot);
-  border-radius: var(--circle);
-  background: var(--ok);
-}
+/* generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}
+/* generated:end settingsMenuDot */
 
 /* A plain count of the menu: the description text of the design (.c-desc). */
 .set-count {
@@ -889,23 +876,10 @@
   overflow-wrap: anywhere;
 }
 
-/* A value is the read-only value of a row: one line in the text color at the size of the rows, which ends in an ellipsis where its place
-   ends; a mono value is code, in the UI mono font at set-text-sm as a mono Text (docs/spec/settings.md#controls). */
-.set-value {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-value--mono {
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-}
+/* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-value{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
+/* generated:end controlsValue */
 
 /* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
    .set-caption, so the folder caption takes its size. */
@@ -942,14 +916,18 @@
   word-break: keep-all;
 }
 
-/* A standalone icon: the context icon carries no style of its own, so it takes the stroke of the core icons. */
+/* A standalone icon: a context icon carries no style of its own, so it takes the stroke of the core icons; a design icon keeps the paint
+   and the named stroke that designIcon writes on it, as the settings draw it. */
 .set-icon {
   flex: none;
   width: var(--set-menu-icon);
   height: var(--set-menu-icon);
+}
+
+.set-icon:not([stroke-width]) {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -957,6 +935,7 @@
 /* The controls of the component set take the font of their place, as every control of the page does (app.css), also in a document that
    does not load app.css; each rule below sets its own family and size after it. */
 .set-btn,
+.set-overlay-toggle,
 .set-toggle,
 .set-segmented__b,
 .set-chip__x,
@@ -1064,6 +1043,14 @@
   height: var(--set-menu-icon);
 }
 
+/* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-overlay-toggle{display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
+.set-overlay-toggle__label{font-size:var(--text-small);flex:none;white-space:nowrap}
+button.set-overlay-toggle[aria-pressed="true"]{background:color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));border-color:var(--rail)}
+button.set-overlay-toggle:hover{border-color:var(--rail)}
+button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsOverlayToggle */
+
 .set-btn:disabled,
 .set-toggle:disabled {
   opacity: var(--set-disabled-opacity);
@@ -1104,54 +1091,13 @@
   transform: translateX(calc(var(--set-toggle-w) - var(--set-knob) - var(--set-knob-inset) - var(--set-knob-inset)));
 }
 
-.set-segmented {
-  display: inline-flex;
-  flex: none;
-  gap: var(--set-seg-pad);
-  box-sizing: border-box;
-  height: var(--field-h);
-  padding-top: var(--set-seg-pad);
-  padding-right: var(--set-seg-pad);
-  padding-bottom: var(--set-seg-pad);
-  padding-left: var(--set-seg-pad);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
-}
-
-.set-segmented__b {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--set-seg-b-gap);
-  padding-top: 0;
-  padding-right: var(--set-seg-b-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-seg-b-pad);
-  border: 0;
-  border-radius: var(--set-r-in);
-  background: transparent;
-  color: var(--fg2);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-sm);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-/* A disabled option dims at the opacity of a disabled input (.c-seg-b:disabled). */
-.set-segmented__b:disabled {
-  opacity: var(--set-input-disabled-opacity);
-}
-
-.set-segmented__b:hover:not(:disabled) {
-  color: var(--fg);
-}
-
-.set-segmented__b[data-on="true"] {
-  background: var(--acc-soft);
-  box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
-  color: var(--fg);
-  font-weight: 600;
-}
+/* generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-segmented{display:inline-flex;flex:none;gap:var(--set-seg-pad);box-sizing:border-box;height:var(--field-h);padding-top:var(--set-seg-pad);padding-right:var(--set-seg-pad);padding-bottom:var(--set-seg-pad);padding-left:var(--set-seg-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
+.set-segmented__b{display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}
+.set-segmented__b:hover:not(:disabled){color:var(--fg)}
+.set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
+.set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
+/* generated:end controlsSegmented */
 
 .set-badge {
   display: inline-flex;

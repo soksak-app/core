@@ -6,7 +6,10 @@ use serde_json::json;
 
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
-    components_chrome::{Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, ToolSeparator},
+    components_chrome::{
+        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, SettingsChip,
+        ToolSeparator,
+    },
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
@@ -36,10 +39,11 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
         look,
     )
     .brand(
-        Brand::new(
+        ChromeBrand::new(
             draw.binder,
             "core.chrome.projects",
-            draw.applied.scheme.clone(),
+            "soksak",
+            "brand-logo",
             look,
         )
         .on_press(draw.press("core.projects.browse", json!({}))),
@@ -80,7 +84,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             );
         }
         bar = bar.tab(
-            BarAdd::new(draw.binder, "core.project-tab.add", TabKind::Project, look)
+            ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)
                 .on_press(draw.press("core.projects.browse", json!({}))),
         );
     }
@@ -92,7 +96,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     "core.settings-tab.chip".into(),
                     "core.settings-tab.close".into(),
                 ),
-                ("설정".into(), "닫기".into()),
+                ("설정".into(), "설정 탭 닫기".into()),
                 model.settings.front,
                 look,
             )
@@ -107,22 +111,32 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
             };
             bar = bar.tool(
-                Act::new(draw.binder, name, format!("panel-{side}"), look)
-                    .title(format!("{title} 사이드바 보이기"))
-                    .on(on)
-                    .on_press(draw.press(
-                        "core.settings.change",
-                        json!({"key": side, "value": !on, "scope": scope}),
-                    )),
+                ChromeSwitch::new(
+                    draw.binder,
+                    name,
+                    format!("{title} 사이드바 보이기"),
+                    format!("panel-{side}"),
+                    on,
+                    look,
+                )
+                .on_press(draw.press(
+                    "core.settings.change",
+                    json!({"key": side, "value": !on, "scope": scope}),
+                )),
             );
         }
         bar = bar.tool(ToolSeparator::new(look));
     }
     if screen != Screen::Settings {
         bar = bar.tool(
-            Act::new(draw.binder, "core.chrome.settings", "settings", look)
-                .title("설정")
-                .on_press(draw.press("core.settings.open", json!({}))),
+            ChromeAct::new(
+                draw.binder,
+                "core.chrome.settings",
+                "설정",
+                "settings",
+                look,
+            )
+            .on_press(draw.press("core.settings.open", json!({}))),
         );
     }
     bar.tool(

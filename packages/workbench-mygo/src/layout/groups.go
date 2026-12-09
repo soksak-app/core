@@ -55,6 +55,8 @@ type node struct {
 	name    string
 	leader  string
 	members []*node
+	// owned holds the members of a group that a plugin owns, by name, as stored (docs/spec/groups.md#storage).
+	owned map[string]json.RawMessage
 }
 
 // Group is the record of a group card: its name, its level, the leader of its members and its members in reading order.
@@ -205,6 +207,45 @@ func (t *GroupTree) Leader(key string) (string, bool) {
 	return "", false
 }
 
+// Owned returns the members of the groups that plugins own, by group card, as their boxes store them (docs/spec/groups.md#storage).
+func (t *GroupTree) Owned() map[string]map[string]json.RawMessage {
+	out := map[string]map[string]json.RawMessage{}
+	var walk func(nodes []*node)
+	walk = func(nodes []*node) {
+		for _, n := range nodes {
+			if n.group {
+				out[n.card] = n.owned
+				walk(n.members)
+			}
+		}
+	}
+	walk(t.roots)
+	return out
+}
+
+// SetOwned sets the members of the owner of the group card id, none for a group of the person, and writes them into the data of its
+// box with its name and its leader (docs/spec/groups.md#owned-groups). It reports whether id is a group card.
+func (t *GroupTree) SetOwned(id string, owned map[string]json.RawMessage) bool {
+	n := t.groupNode(id)
+	if n == nil {
+		return false
+	}
+	n.owned = owned
+	return t.grid.SetData(id, boxData(n.name, n.leader, n.owned))
+}
+
+// Collapse replaces the group card id, when it holds one member and no owner, with that member (docs/spec/groups.md#owned-groups): a
+// released group of one member is no group of the person.
+func (t *GroupTree) Collapse(id string) error {
+	_, err := t.collapse(id)
+	return err
+}
+
+// BoxData is the data of a group box with its name, its leader and the members of its owner (docs/spec/groups.md#storage).
+func BoxData(name, leader string, owned map[string]json.RawMessage) json.RawMessage {
+	return boxData(name, leader, owned)
+}
+
 // leaderOf is the leader of the level key, or "" for a level without a leader.
 func (t *GroupTree) leaderOf(key string) string {
 	lead, _ := t.Leader(key) // silent: Leader gives "" for a level without a leader.
@@ -218,7 +259,7 @@ func (t *GroupTree) setLeader(key, id string) {
 	} else if n := t.groupNode(key); n != nil {
 		n.leader = id
 		// The leader of a group card is in the data of its box.
-		t.grid.SetData(key, boxData(n.name, n.leader))
+		t.grid.SetData(key, boxData(n.name, n.leader, n.owned))
 	}
 }
 
@@ -615,8 +656,83 @@ func (t *GroupTree) keepLines() {
 }
 
 // boxData is the data {name, leader} of the box of a group card.
-func boxData(name, leader string) json.RawMessage {
-	return json.RawMessage(`{"name":` + strconv.Quote(name) + `,"leader":` + strconv.Quote(leader) + `}`)
+func boxData(name, leader string, owned map[string]json.RawMessage) json.RawMessage {
+	var out bytes.Buffer
+	out.WriteString(`{"name":` + strconv.Quote(name) + `,"leader":` + strconv.Quote(leader))
+	for _, key := range ownedMembers {
+		if value, held := owned[key]; held {
+			out.WriteString(`,"` + key + `":`)
+			out.Write(value)
+		}
+	}
+	out.WriteString(`}`)
+	return out.Bytes()
+}
+
+// ownedMembers are the optional members of the data of a group box in their stored order, and cardTools the card tools that the owner
+// of a group may show, the actions of the tool row (docs/spec/groups.md#storage).
+var (
+	ownedMembers = []string{"owner", "tools", "choices", "choice"}
+	cardTools    = []string{"add", "x", "y", "gx", "gy", "leader", "fullscreen", "close"}
+)
+
+// groupNameHolds reports whether name is a group name as stored: 1 to 40 runes without white space at either end.
+func groupNameHolds(name string) bool {
+	count := utf8.RuneCountInString(name)
+	return count >= 1 && count <= 40 && strings.TrimSpace(name) == name
+}
+
+// differentTexts reads raw as a list of different texts of which each passes holds.
+func differentTexts(raw json.RawMessage, holds func(string) bool) ([]string, bool) {
+	var list []string
+	if jsonKind(raw) != '[' || json.Unmarshal(raw, &list) != nil {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	for _, item := range list {
+		if !holds(item) || seen[item] {
+			return nil, false
+		}
+		seen[item] = true
+	}
+	return list, true
+}
+
+// readOwned checks the members of a group that a plugin owns with the refusals of docs/spec/groups.md#storage: tools, choices and
+// choice are held only with owner, and choice only as one of choices.
+func readOwned(id string, owned map[string]json.RawMessage) error {
+	if raw, held := owned["owner"]; held {
+		var owner string
+		if jsonKind(raw) != '"' || json.Unmarshal(raw, &owner) != nil || owner == "" {
+			return fmt.Errorf("group %s stores the owner %s, which is not a tab identifier", id, compact(raw))
+		}
+	} else {
+		for _, key := range ownedMembers[1:] {
+			if _, held := owned[key]; held {
+				return fmt.Errorf("group %s stores %s without an owner", id, key)
+			}
+		}
+	}
+	if raw, held := owned["tools"]; held {
+		if _, ok := differentTexts(raw, func(tool string) bool { return slices.Contains(cardTools, tool) }); !ok {
+			return fmt.Errorf("group %s stores the tools %s, which is not a list of different card tools", id, compact(raw))
+		}
+	}
+	var choices []string
+	if raw, held := owned["choices"]; held {
+		list, ok := differentTexts(raw, groupNameHolds)
+		if !ok || len(list) < 2 {
+			return fmt.Errorf("group %s stores the choices %s, which is not a list of two or more different names of 1 to 40 characters", id, compact(raw))
+		}
+		choices = list
+	}
+	if raw, held := owned["choice"]; held {
+		var choice string
+		if jsonKind(raw) != '"' || json.Unmarshal(raw, &choice) != nil || !slices.Contains(choices, choice) {
+			return fmt.Errorf("group %s stores the choice %s, which is not one of its choices", id, compact(raw))
+		}
+	}
+	return nil
 }
 
 // Arrange runs change, which builds an arrangement on the grid and draws the ids of new cards from issue, gives the cards their frames,
@@ -719,11 +835,15 @@ func (t *GroupTree) attach(key string, n *node) {
 }
 
 // collapse replaces the group card key, when it holds one member, with that member, which takes its slot and its leader mark
-// (docs/spec/groups.md#closing), and its box gives its place to the member. It returns the member, or key.
+// (docs/spec/groups.md#closing), and its box gives its place to the member. An owned group keeps its one member
+// (docs/spec/groups.md#owned-groups). It returns the member, or key.
 func (t *GroupTree) collapse(key string) (string, error) {
 	t.rev++
 	n := t.groupNode(key)
 	if n == nil || len(n.members) != 1 {
+		return key, nil
+	}
+	if _, ownedGroup := n.owned["owner"]; ownedGroup {
 		return key, nil
 	}
 	sole := n.members[0]
@@ -852,7 +972,7 @@ func (t *GroupTree) CreateGroup(id string, side Side, data json.RawMessage) (str
 		name := t.groupName()
 		group, born = t.issue(), t.issue()
 		// The group split is one operation of the layout, judged on the box with its head (docs/spec/groups.md#commands).
-		box := GroupInit{Box: group, Data: boxData(name, id), Head: t.headStep()}
+		box := GroupInit{Box: group, Data: boxData(name, id, nil), Head: t.headStep()}
 		if err := t.grid.Group(id, side, &Node{Card: born, Data: data}, box); err != nil {
 			return fmt.Errorf("card %s cannot hold a group toward %s: %w", id, side, err)
 		}
@@ -920,7 +1040,7 @@ func (t *GroupTree) Rename(id, name string) (string, error) {
 		return "", fmt.Errorf("group name must be 1 to 40 characters: %s", trimmed)
 	}
 	n.name = trimmed
-	t.grid.SetData(id, boxData(n.name, n.leader))
+	t.grid.SetData(id, boxData(n.name, n.leader, n.owned))
 	return trimmed, nil
 }
 
@@ -1659,13 +1779,23 @@ func (t *GroupTree) readLevel(n *Node, seen map[string]bool) ([]*node, error) {
 	id := n.Box
 	seen[id] = true
 	fields, keys, ok := object(n.Data)
-	if !ok || len(keys) != 2 || fields["name"] == nil || fields["leader"] == nil {
-		return nil, fmt.Errorf("layout stores the group %s with the data %s, which is not {name, leader}", id, compact(n.Data))
+	owned := map[string]json.RawMessage{}
+	for _, key := range keys {
+		if slices.Contains(ownedMembers, key) {
+			owned[key] = json.RawMessage(compact(fields[key]))
+		} else if key != "name" && key != "leader" {
+			ok = false
+		}
+	}
+	if !ok || fields["name"] == nil || fields["leader"] == nil {
+		return nil, fmt.Errorf("layout stores the group %s with the data %s, which is not {name, leader, owner?, tools?, choices?, choice?}", id, compact(n.Data))
 	}
 	var name string
-	if jsonKind(fields["name"]) != '"' || json.Unmarshal(fields["name"], &name) != nil || utf8.RuneCountInString(name) < 1 ||
-		utf8.RuneCountInString(name) > 40 || strings.TrimSpace(name) != name {
+	if jsonKind(fields["name"]) != '"' || json.Unmarshal(fields["name"], &name) != nil || !groupNameHolds(name) {
 		return nil, fmt.Errorf("group %s stores the name %s, which is not 1 to 40 characters", id, compact(fields["name"]))
+	}
+	if err := readOwned(id, owned); err != nil {
+		return nil, err
 	}
 	members, err := t.readLevel(n.Inner, seen)
 	if err != nil {
@@ -1676,10 +1806,11 @@ func (t *GroupTree) readLevel(n *Node, seen map[string]bool) ([]*node, error) {
 			return nil, fmt.Errorf("group %s holds the window sidebar %s", id, m.card)
 		}
 	}
-	if !n.Inner.isCut() {
+	// An owned group may hold one member (docs/spec/groups.md#owned-groups).
+	if _, ownedGroup := owned["owner"]; !n.Inner.isCut() && !ownedGroup {
 		return nil, fmt.Errorf("group %s holds fewer than two cards", id)
 	}
-	group := &node{card: id, group: true, name: name, members: members}
+	group := &node{card: id, group: true, name: name, members: members, owned: owned}
 	if group.leader, err = readLeader("group "+id, fields["leader"], members); err != nil {
 		return nil, err
 	}

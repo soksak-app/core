@@ -39,10 +39,15 @@ test("window normalization retains every plugin on a shared side without mutatin
   assert.deepEqual(all, before);
 });
 
-test("explicit environment lists replace all window defaults including empty lists", () => {
-  const replacement = sidebars([{ place: "window-right", plugin: "tree", set: "set-1" }]);
-  assert.deepEqual(normalizeSidebarDefaults({ sidebars: replacement }, manifests()), replacement);
-  assert.deepEqual(normalizeSidebarDefaults({ sidebars: { sets: [], links: [] } }, manifests()), { sets: [], links: [] });
+// The sidebars of the environment stand beside the plugin defaults (docs/spec/plugins.md#default-sidebar-sets).
+test("explicit environment lists replace only the window defaults of the same place and plugin", () => {
+  const defaults = normalizeSidebarDefaults({}, manifests());
+  const declared = sidebars([{ place: "window-left", plugin: "tree", set: "set-1" }]);
+  assert.deepEqual(normalizeSidebarDefaults({ sidebars: declared }, manifests()), {
+    sets: [...declared.sets, ...defaults.sets],
+    links: [...declared.links, ...defaults.links.filter((link) => !(link.place === "window-left" && link.plugin === "tree"))],
+  });
+  assert.deepEqual(normalizeSidebarDefaults({ sidebars: { sets: [], links: [] } }, manifests()), defaults);
 });
 
 test("window default mappings reject invalid shapes, unknown sides, and missing local sets", () => {

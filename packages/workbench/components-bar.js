@@ -1,5 +1,5 @@
 // The components of the project and space tab strips of the top bar: a tab, its name and its close control, the rename field that
-// takes the place of a tab, the + button of a strip, and the column of project tabs at a side of the work area (bar-tabs.js). Each
+// takes the place of a tab, and the column of project tabs at a side of the work area (bar-tabs.js). Each
 // object of these strips is drawn here once; the module bar-tabs.js sets the commands, the exposure and the state of each object.
 
 /** Tints a selected project tab with its project color, the background of the tab (app.css .bar-tab[data-tinted=true]). */
@@ -38,15 +38,6 @@ export function barRenameField() {
   const input = document.createElement("input");
   input.className = "bar-tab__root";
   return input;
-}
-
-/** The + button at the end of a strip. */
-export function barAddButton(text) {
-  const b = document.createElement("button");
-  b.className = "bar-tab bar-tab--add";
-  b.type = "button";
-  b.textContent = text;
-  return b;
 }
 
 /** The column of project tabs at the left or the right side of the work area. */

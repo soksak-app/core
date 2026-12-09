@@ -22,7 +22,7 @@ const SNAPSHOT = { common: COMMON, projects: [PROJECT], open: [] };
 
 const wire = selectPageWire("space-rename-session");
 // A recording answers from the stored workspace of the project, and the host opens the project in this window.
-wire.seedWorkspace({ settings: { format: 1, ...COMMON }, projects: { format: 4, projects: [PROJECT] }, open: [] });
+wire.seedWorkspace({ settings: { format: 1, ...COMMON }, projects: { format: 5, projects: [PROJECT] }, open: [] });
 wire.declareReply("projectOpen", { result: { local: true } });
 
 // The window of the page: its address, its history and the error event that the page reports failures through.

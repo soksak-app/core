@@ -123,13 +123,12 @@ pub struct HomeLook {
 }
 
 impl HomeLook {
-    /// declared reads the look from the declarations at the text size of look, with the colors of its theme: a text size grows with the
-    /// size setting, as the text of the design grows with the page.
+    /// declared reads the look from the declarations at the text size of look, with the colors of its theme: a text at the base size
+    /// grows with the size setting, and a chrome metric is the same length at every size
+    /// ([rendering](../../../docs/spec/text-size.md#rendering)).
     pub fn declared(look: &Look) -> Self {
         let declared = declarations();
         let length = |name: &str| f32::from(declared.length(name));
-        let scale = look.size / declared.number("text-base");
-        let text = |name: &str| length(name) * scale;
         let palette = &look.palette;
         Self {
             width: length("home-w"),
@@ -139,7 +138,7 @@ impl HomeLook {
             gap: length("u-6"),
             brand_gap: length("home-brand-gap"),
             brand_below: length("home-brand-below"),
-            text: text("set-text"),
+            text: length("set-text"),
             line_height: declared.number("line-height"),
             search_h: length("home-search-h"),
             search_r: length("home-search-r"),
@@ -151,7 +150,7 @@ impl HomeLook {
             search_icon: length("u-8"),
             search_key_top: length("home-search-key-top"),
             search_key_end: length("home-search-key-end"),
-            kbd_text: text("set-text-kbd"),
+            kbd_text: length("set-text-kbd"),
             acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
             list_r: length("home-list-r"),
@@ -159,8 +158,8 @@ impl HomeLook {
             group_pad_x: length("home-group-pad-x"),
             group_pad_bottom: length("home-group-pad-bottom"),
             group_weight: declared.number("home-group-weight"),
-            text_xs: text("set-text-xs"),
-            text_help: text("set-text-help"),
+            text_xs: length("set-text-xs"),
+            text_help: length("set-text-help"),
             frame: FrameLook {
                 palette: look.palette,
                 size: look.size,
@@ -171,7 +170,7 @@ impl HomeLook {
             row_pad_end: length("u-4"),
             row_pad_start: length("u-6"),
             row_gap: length("u-6"),
-            name_text: text("home-name-text"),
+            name_text: length("home-name-text"),
             name_gap: length("home-name-gap"),
             ra_gap: length("home-ra-gap"),
             act_w: length("act-w"),
@@ -179,14 +178,14 @@ impl HomeLook {
             act_icon: length("act-icon"),
             confirm_mix: declared.share("home-confirm-mix"),
             control_text: f32::from(look.text("text-control-at-base")),
-            radius: (f32::from(palette.r) * declared.number("r-xs-ratio")).round(),
+            radius: f32::from(look.radius_small()),
             border_width: f32::from(palette.bw),
             mark: length("mark"),
             mark_r: length("mark-r"),
             mark_saturation: declared.share("mark-saturation"),
             mark_lightness: declared.share("mark-lightness"),
             mark_fg: gpui_kit::rgba(declared.rgba("mark-fg")).into(),
-            mark_text: text("set-text-sm"),
+            mark_text: length("set-text-sm"),
             empty_pad_y: length("home-empty-pad-y"),
             empty_pad_x: length("home-empty-pad-x"),
             empty_gap: length("home-empty-gap"),
@@ -790,7 +789,7 @@ impl HomeRowMissing {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 

@@ -142,7 +142,7 @@ func TestTheNoticeCenterTextsDrawTheLookOfThePage(t *testing.T) {
 		}
 	}
 	chip := box("tab-aaaaaa").Bounds
-	// The chip pads its text with notice-chip-pad (0 5px), so a point just before the text lies on its fill.
+	// The chip pads its text with the padding u-0 u-3 of its spec, so a point just before the text lies on its fill.
 	if fill := f.pixelOf(chip.X-1.5, chip.Y+chip.H/2); !sameAs(fill, palette.Bg4) {
 		t.Errorf("the padding of the source chip draws %v, the page fills it with bg4 %v", fill, palette.Bg4)
 	}

@@ -21,4 +21,6 @@ test("a section surface starts with params null, an origin without a directory a
   assert.deepEqual(start.project, { id: "p1", root: "/work/p1" });
   assert.deepEqual(start.section, { id: "probe.tree", sidebar: "left", card: null });
   assert.equal(start.diagnostics, null);
+  // Only the view of a tab carries the icon of its plugin (docs/spec/native-surfaces.md#view-surfaces).
+  assert.equal(viewStartValues({ ...section, icon: "<svg></svg>" }, null).icon, null);
 });

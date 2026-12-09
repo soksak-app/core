@@ -194,7 +194,7 @@ export function homeRowPath(root) {
 
 // generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps in the document doc, showing text, exposed when name is a string. */
-export function homeRowMissingElement(doc, text, name = null) {
+export function homeRowMissingElement(doc, { name = null, text } = {}) {
   const el = doc.createElement("div");
   el.className = "home-row__missing";
   if (name !== null) el.dataset.expose = name;

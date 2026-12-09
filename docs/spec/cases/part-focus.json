@@ -1,0 +1,11 @@
+{
+  "description": "The one focus of a generated part (docs/spec/host-parity.md#components-from-one-spec): a press part that holds the keyboard focus and a row of the look focusWithin that holds it in an item draw a line in the theme token edge, the theme length edgeWidth wide, around the box, and a ring in the theme token ring, the chrome length width wide, outside that line. The values are those of the focus of a settings field (docs/spec/cases/settings-focus.json). The generator writes the page rules from this file, partFocus of packages/workbench-mygo and part_focus of packages/workbench-gpuikit give it, and each runs this file.",
+  "edge": "rail",
+  "edgeWidth": "bw",
+  "ring": "acc-soft",
+  "width": "set-focus-ring",
+  "parts": [
+    { "name": "a press part", "page": ":focus-visible", "mygo": "FocusVisible", "gpuikit": "focus_visible" },
+    { "name": "a row of the look focusWithin", "page": ":focus-within", "mygo": "FocusWithin", "gpuikit": "contains_focused" }
+  ]
+}

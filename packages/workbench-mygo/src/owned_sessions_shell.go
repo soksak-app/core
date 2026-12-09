@@ -138,7 +138,8 @@ func (s *Shell) ownedPorts() OwnedPorts {
 			}
 		},
 		Elsewhere: func(surface string) bool {
-			return serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
+			// Only an id that the window does not hold is read by its form (docs/spec/exposure.md#surface-ids).
+			return s.surfaceKind(surface) == "" && serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
 		},
 	}
 }
@@ -434,7 +435,7 @@ func (s *Shell) layoutShownSessions() map[string]ShownTab {
 				s.fail(fmt.Errorf("space %s: %w", space.ID, err))
 				return shown
 			}
-			eachTab(cards, func(tab layout.Tab, _ bool) {
+			visit := func(tab layout.Tab, _ bool) {
 				session, err := sessionOfParams(tab.Rest["params"])
 				if err != nil {
 					s.fail(fmt.Errorf("tab %s: %w", tab.ID, err))
@@ -443,7 +444,10 @@ func (s *Shell) layoutShownSessions() map[string]ShownTab {
 				if session != "" {
 					shown[tab.ID] = ShownTab{Session: session, Title: tab.Title}
 				}
-			})
+			}
+			eachTab(cards, visit)
+			// The layers without a home are tabs of the space too (docs/spec/plugins.md#layers).
+			eachLooseTab(stored.Layers, visit)
 		}
 	}
 	return shown

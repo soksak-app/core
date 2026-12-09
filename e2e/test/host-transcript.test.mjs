@@ -4,7 +4,7 @@ import test from "node:test";
 import { atRest, restingFrames, settled, settledFrames, settledX } from "../host-transcript.mjs";
 
 const surface = (id, y, w, h, start) => ({
-  id, dim: false, plugin: "layoutprobe", composition: { kind: "view", page: "ui/page.html", overlays: [] }, visible: true,
+  id, layer: 10, dim: false, plugin: "layoutprobe", composition: { kind: "view", page: "ui/page.html", overlays: [] }, visible: true,
   x: 210, y, w, h, ...(start ? { start } : {}),
 });
 

@@ -2,6 +2,7 @@
 import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
 import * as parts from "./components-bar.js";
+import { chromeBarAddElement } from "./components-shell.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -119,10 +120,9 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     field: () => renameField(),
   };
 
-  /** Creates the "+" button. */
-  function addTabButton(text, command, expose) {
-    const b = parts.barAddButton(text);
-    b.dataset.expose = expose;
+  /** Creates the "+" button of a place: project beside the project tabs of a row, space beside the space tabs, column in the column. */
+  function addTabButton(text, command, expose, place) {
+    const b = chromeBarAddElement(document, { name: expose, text, place });
     bind(b, command);
     return b;
   }
@@ -191,7 +191,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       key: JSON.stringify([p.id, p.title, p.id === here?.id, p.color, renamed("project", p.id), projectActivity(p.id)]),
       create: () => projectTab(p),
     }));
-    if (!browsing) projectTabs.push({ key: "add", create: () => addTabButton("+", "core.projects.browse", "core.project-tab.add") });
+    if (!browsing) projectTabs.push({ key: "add", create: () => addTabButton("+", "core.projects.browse", "core.project-tab.add", sided ? "column" : "project") });
     keepChildren(into, projectTabs);
     // The strips that the position does not use hold no project tab.
     if (into !== projectBar) keepChildren(projectBar, []);
@@ -210,7 +210,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         activity: { activity: spaceActivity(sp.id), expose: "core.activity.space" },
       }),
     }));
-    if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add") });
+    if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add", "space") });
     keepChildren(spaceBar, spaceTabs);
   }
 

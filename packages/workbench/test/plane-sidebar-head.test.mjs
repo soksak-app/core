@@ -163,6 +163,10 @@ test("the section caption is the design text line without a band or a rule", () 
   assert.match(caption, /box-shadow:none/, "the caption draws no rule");
   assert.match(css, /min-height:calc\(var\(--sidebar-section-mt\) \+ var\(--sidebar-section-font-size\) \* var\(--sidebar-section-line\) \+ var\(--sidebar-section-mb\) \+ var\(--section-min-h\)\)/,
     "a fill section keeps its caption and the minimum height");
+  assert.match(css, /\.set__section\[data-height=fill\]:not\(\[hidden\]\)\{[^}]*min-height:var\(--section-min-h\)/,
+    "a fill section without caption keeps only the minimum height");
+  assert.match(css, /\.set__section\[data-height=fill\]\[data-caption\]:not\(\[hidden\]\)\{min-height:calc\(/,
+    "only a fill section that declares caption counts its caption");
   assert.equal(declared.chrome["sidebar-section-mt"], "6px");
   assert.equal(declared.chrome["sidebar-section-mb"], "2px");
   assert.equal(declared.chrome["sidebar-section-line"], "1.5");

@@ -42,7 +42,7 @@ test("a loaded plugin with a service has one hidden service surface in the windo
   assert.equal(hasSection(`${PLUGIN}.tree`), false, "the plugin has no section");
   const candidates = serviceCandidates("main");
   assert.deepEqual(candidates.map(({ id, plugin, visible, dim, layer }) => ({ id, plugin, visible, dim, layer })),
-    [{ id: "service/main/fieldprobe", plugin: PLUGIN, visible: false, dim: false, layer: 0 }]);
+    [{ id: "service/main/fieldprobe", plugin: PLUGIN, visible: false, dim: false, layer: 10 }]);
   const [{ surface, declared }] = candidates;
   assert.deepEqual(declared, { x: 0, y: 0, w: 0, h: 0 });
   assert.deepEqual(surface.composition, { kind: "view", page: "ui/service.html" });

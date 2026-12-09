@@ -46,14 +46,11 @@ type settingsPane struct {
 	toolSearchW, toolMargin float32
 	// browseGap, browseTop, browsePadY, browsePadX and browseR are the gap, the space above, the padding and the radius of the browse card
 	// of the page nav:installed (.set-browse-card).
-	browseGap, browseTop, browsePadY, browsePadX, browseR float32
-	// segPad, segSide, segLabelGap, segR and segOnMix are the padding and the gap of a Segmented, the padding of a segment at each side of
-	// its label, the gap before its label, its corner and the rail share of the ring of the chosen segment (.set-segmented).
-	segPad, segSide, segLabelGap, segR, segOnMix                               float32
+	browseGap, browseTop, browsePadY, browsePadX, browseR                      float32
 	scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
-	helpSize, cardPadY, cardPadX                                                                                           float32
-	paneTop, paneX, paneBottom, headPadB, headDescGap, navDot, navR, headSideGap, rowGap, fieldPadY, buttonPadX, fieldPadX float32
+	helpSize, cardPadY, cardPadX                                                                                   float32
+	paneTop, paneX, paneBottom, headPadB, headDescGap, navR, headSideGap, rowGap, fieldPadY, buttonPadX, fieldPadX float32
 	// btnSmPad is the padding of a small button at each side of its label (.set-btn--sm).
 	btnSmPad float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
@@ -147,9 +144,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		browseGap: metric("set-browse-card-gap"), browseTop: metric("set-browse-card-mt"), browsePadY: metric("set-browse-card-pad-y"),
 		browsePadX: metric("set-browse-card-pad-x"), browseR: metric("set-browse-card-r"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
-		segPad: metric("set-seg-pad"), segSide: metric("set-seg-b-pad"), segLabelGap: metric("set-seg-b-gap"), segR: metric("set-r-in"), segOnMix: share("set-seg-on-mix"),
 		scopePadY: metric("u-4"), scopePadX: metric("u-2"), scopeMark: metric("scope-tab-mark"),
-		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), headDescGap: metric("set-head-desc-gap"), navDot: metric("set-dot"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
+		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), headDescGap: metric("set-head-desc-gap"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
 		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), unitInPadL: metric("set-unit-in-pad-start"), unitInPadR: metric("u-4"), numW: metric("set-num"), numPad: metric("set-num-pad"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
@@ -285,9 +281,10 @@ func (s *Shell) settingsPlain() PlainControls {
 	return plain
 }
 
-// settingsText is the size of the settings text metric name at the size setting, as the text of the design grows with the page.
+// settingsText is the size of the settings text metric name, a chrome metric, which is the same length at every size setting and text
+// size factor: the settings tab and the project home are in no card and are no frame chrome (docs/spec/text-size.md#rendering).
 func (s *Shell) settingsText(name string) float32 {
-	return float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber(name, "px")) / s.metrics.textBase
+	return float32(s.options.Declared.ChromeNumber(name, "px"))
 }
 
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.

@@ -10,12 +10,12 @@
 
 - `core.settings.open`은 프로젝트 탭 옆에 설정 탭을 연다. 열린 탭이 있으면 그 탭을 앞으로 가져온다. 탭에는 칩 `⚙ 설정`과 닫기 컨트롤이 있다. 칩의 ⚙는 제목줄 ⚙와 같은 크기와 굵기의 설정 icon이다. 크롬 버튼(요소 `core.chrome.settings`), 앱 메뉴 항목 설정…, `cmd+,`가 이 명령을 실행한다.
 - 프로젝트 창마다 설정 탭이 하나 있다. 탭은 `projectTabs`의 모든 위치에서 프로젝트 탭 뒤에 놓인다. 탭의 범위는 창의 프로젝트다. 창이 프로젝트 홈을 보이면 선택된 프로젝트가 없으며, 페이지 머리에 범위 컨트롤이 없다([페이지 머리](#페이지-머리)).
-- 칩의 닫기 컨트롤(요소 `core.settings-tab.close`)은 `core.settings.close`를 실행한다. 이 명령은 탭을 닫고 창의 작업 화면을 앞으로 가져온다. 이 컨트롤은 디자인의 `.tchip-x`다: 한 변이 `title-bar-chip-x`이고 모서리가 `set-r-in`인 정사각형으로, 칩 바로 뒤에 간격 없이 서고 묶음 끝 앞에 `title-bar-chip-x-end`를 두며, `set-menu-icon` 크기의 아이콘 `settings-close`를 `fg3`로 그린다. pointer가 위에 있는 동안 `line2`로 채우고 아이콘은 `fg`가 된다.
+- 칩의 닫기 컨트롤(요소 `core.settings-tab.close`)은 `core.settings.close`를 실행한다. 이 명령은 탭을 닫고 창의 작업 화면을 앞으로 가져온다. 이 컨트롤은 디자인의 `.tchip-x`다: 한 변이 `size-control`과 `u-2` 두 번의 아이콘 상자이고 모서리가 `set-r-in`인 정사각형으로, 칩 바로 뒤에 간격 없이 서고 묶음 끝 앞에 `u-1`을 두며, `set-menu-icon` 크기의 아이콘 `settings-close`를 `fg3`로 그린다. pointer가 위에 있는 동안 `line2`로 채우고 아이콘은 `fg`가 된다.
 - 칩은 설정 탭이 앞에 있을 때 아이콘과 글자를 fg token으로 그리고, 탭이 다른 화면 뒤에 있을 때 fg2 token으로 그린다. 디자인의 `.tgroup.on .tchip`과 `.tchip`이 그렇게 그린다(docs/design/settings-projects-plugins.html).
 - 설정 탭이 앞에 있는 동안 창의 표면은 그려지지 않는다. 표면은 숨겨진 탭이 세션을 유지하듯 세션을 유지한다.
 - 설정 탭이 열린 동안 프로젝트 탭을 누르면 작업 화면이 앞으로 오고 설정 탭은 열린 채 뒤에 남는다. `core.projects.browse`와 `core.home.show`도 같은 방식으로 project home을 앞으로 가져온다. 그때 칩은 디자인 `.tchip`의 비활성 모양을 보인다. 글자와 ⚙는 `fg2`, 테두리는 투명하다. 칩을 누르면(`core.settings.open`) 탭이 다시 앞으로 오고, 칩은 활성 모양을 보인다. 글자와 ⚙는 `fg`, 그룹 표면은 `bg4`, 테두리는 `line2`다.
 - 제목줄은 앞에 있는 화면의 도구만 보여 준다. 작업 화면은 사이드바 토글 네 개, 구분선, ⚙ 버튼을 보여 준다. 프로젝트 홈은 ⚙ 버튼을 보여 준다. 앞에 있는 설정 탭은 도구를 보여 주지 않는다. ⚙ 버튼은 `core.settings.open`을 실행하므로 화면마다 설정 입구가 하나다.
-- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `u-8`, status bar 위에 선다. 위아래에 `closed-hint-pad-y`, 글자 앞에 `closed-hint-pad-start`, 버튼 뒤에 `closed-hint-pad-end`를 두고, 테두리 `line2`, 반지름 `closed-hint-radius`, 바탕 `bg2`, 그림자 `closed-hint-shadow-y`, `closed-hint-shadow-blur`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `u-4` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
+- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `u-8`, status bar 위에 선다. 위아래에 `u-4`, 글자 앞에 `u-8`, 버튼 뒤에 `u-6`을 두고, 테두리 `line2`, 반지름 `r-1`, 바탕 `bg2`, 그림자 `u-4`, `u-12`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `u-4` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
 - 설정 탭은 자기 드래그와 자기 사각형이 없다. 내용은 메인 창의 내용이다.
 
 ## 메뉴
@@ -141,7 +141,7 @@
 
 페이지 모양의 제목은 `모양`, 설명은 `테마와 모드, 카드의 간격·모서리·글꼴.`이다.
 
-페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다. 색은 디자인의 카드 규칙을 따른다. 바깥 틀은 `bg0`에 `line` 테두리, 각 카드는 `bg1`에 `line2` 테두리이며, 머리 구분선은 `line`, 머리 점은 레일 강조색, 머리와 본문 글자는 `fg2`다. 머리 글자는 글꼴 설정의 고정폭 글꼴(설정이 산세리프이면 `mono-system`)이고, 기준 글자 크기 11.5 px에서 글자 크기 설정에 맞춰 조정된다. 머리는 카드 머리의 값을 쓴다: 높이 `head-h`, 여백 `card-head-pad`, 간격 `card-head-gap`, 점 `card-head-dot`, 글자 크기 `card-tab-at-base`. 선언은 각 값을 한 번만 가진다. 바깥 틀은 높이 128 px, 모서리 10 px(`set-preview-radius`, `set-preview-height`)이며, 아래에 묶음 간격 22 px를 둔다. 미리보기는 그 자체가 상자이므로 그 묶음은 제목도 행의 상자도 그리지 않는다. 본문 글자는 글꼴 설정의 글꼴이다. `docs/spec/cases/settings-look-preview.json`의 각 case는 각 샘플 카드의 이름과 줄을 주며, 각 줄은 글과 tone을 가진 span의 목록이다. page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
+페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다. 색은 디자인의 카드 규칙을 따른다. 바깥 틀은 `bg0`에 `line` 테두리, 각 카드는 `bg1`에 `line2` 테두리이며, 머리 구분선은 `line`, 머리 점은 레일 강조색, 머리와 본문 글자는 `fg2`다. 머리 글자는 글꼴 설정의 고정폭 글꼴(설정이 산세리프이면 `mono-system`)이고, 기준 글자 크기 11.5 px에서 글자 크기 설정에 맞춰 조정된다. 머리는 카드 머리의 값을 쓴다: 높이 `head-h`, 여백 `card-head-pad`, 간격 `card-head-gap`, 점 `cardHeadDot`(단계 `u-3`), 글자 크기 `card-tab-at-base`. 선언은 각 값을 한 번만 가진다. 바깥 틀은 높이 128 px, 모서리 10 px(`set-preview-radius`, `set-preview-height`)이며, 아래에 묶음 간격 22 px를 둔다. 미리보기는 그 자체가 상자이므로 그 묶음은 제목도 행의 상자도 그리지 않는다. 본문 글자는 글꼴 설정의 글꼴이다. `docs/spec/cases/settings-look-preview.json`의 각 case는 각 샘플 카드의 이름과 줄을 주며, 각 줄은 글과 tone을 가진 span의 목록이다. page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
 
 ### 테마
 
@@ -442,7 +442,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 플러그인 항목의 `default`가 테마 토큰 `{ "theme": "<token>" }`인 경우. 테마 토큰은 핵심 선언만 이름을 붙이며 플러그인은 테마 토큰을 선언하지 않는다;
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
 - 카테고리 셀렉트에 `key`, `label`, `description`, `category`, `scope`, `dependsOn`, `validate` 밖의 필드가 있는 경우(`default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder`, `command` 포함). 각각 알 수 없는 필드로 거부한다;
-- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖이거나, `iconOnly`가 불리언이 아니거나, `iconOnly`가 참인데 `icon`이 없는 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
+- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖이거나, `iconOnly`가 불리언이 아니거나, `iconOnly`가 참인데 `icon`이 없는 Button; `tone`이 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
 - 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented, Select, 그리고 `values`의 Chip; `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
 - 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
 - 항목의 `dependsOn`이 같은 페이지 Toggle의 `key`가 아닌 경우. `dependsOn must name the key of a Toggle of the page`로 거부한다;
@@ -518,7 +518,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 Number와 Slider 상자의 입력은 입력한 그대로 `core.settings.change`에 보낸다. 저장소는 범위 안의 정수가 아닌 값을 거부하고, 거부 문구를 탭의 오류로 보여 준다. 상자는 값을 범위 안으로 옮기지 않는다.
 
-plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, plugin이 선언하고 그 surface나 state module이 보내는 status를 읽는다. 아무것도 status를 보내지 않으면 컴포넌트는 값을 그리지 않고, 값이 올 때마다 다시 그린다. 형식은 다음과 같다. Badge는 `[{label, tone}]`, `source`가 있는 Chip은 `[{value, label}]`이며 value는 text나 숫자다. Status는 text로 된 `[{id, label, path, state}]`이고, `state`는 `ok`, `diff`, `missing`, `error` 중 하나이며 배지 `설치됨`(ok), `다름`, `없음`, `오류`(warn)로 그린다. state가 `ok`가 아닌 Status 행은 버튼 `고치기`를 가지며, 이 버튼은 item `commands`의 첫 명령을 `{id}`로 실행한다. 각 Status 행은 key가 `<source>:<id>`인 element `core.settings-tab.status-row`다. 형식이 이름 짓지 않은 member를 가진 항목은 형식 밖이다. 형식 밖의 값은 오류 `plugin <id> status <name>: the <component> reads <form>, it has <value>`를 오류 표시 경로로 보이고 값 없음으로 그리며, 형식에 맞는 값이 오면 오류를 거둔다. 두 host는 `<form>`을 같은 text로 쓴다. Badge는 `[{label, tone}] with a tone of ok, warn, acc or neutral`, Chip은 `[{value, label}] with a text or number value and a text label`, Status는 `[{id, label, path, state}] of texts with a state of ok, diff, missing or error`다. `<value>`는 보낸 값에 JSON.stringify가 주는 text다. member는 surface가 보낸 순서를 지키고, 공백이 없으며, JSON.stringify가 쓰는 것 외의 escape가 없고, 숫자마다 가장 짧은 text를 쓴다. 두 host는 `docs/spec/cases/source-refusals.json`의 case를 실행한다. control이 보이거나, element의 key로 쓰거나, 선택지의 이름으로 쓰는 숫자는 JavaScript의 String이 쓰는 text로 쓴다. 예를 들어 `1e+21`, `1e-7`, `-0`의 `0`이다. 두 host는 `docs/spec/cases/number-texts.json`의 case를 실행한다.
+plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, plugin이 선언하고 그 surface나 state module이 보내는 status를 읽는다. 아무것도 status를 보내지 않으면 컴포넌트는 값을 그리지 않고, 값이 올 때마다 다시 그린다. 형식은 다음과 같다. Badge는 `[{label, tone}]`, `source`가 있는 Chip은 `[{value, label}]`이며 value는 text나 숫자다. Status는 text로 된 `[{id, label, path, state}]`이고, `state`는 `ok`, `diff`, `missing`, `error` 중 하나이며 배지 `설치됨`(ok), `다름`, `없음`, `오류`(warn)로 그린다. state가 `ok`가 아닌 Status 행은 버튼 `고치기`를 가지며, 이 버튼은 item `commands`의 첫 명령을 `{id}`로 실행한다. 각 Status 행은 key가 `<source>:<id>`인 element `core.settings-tab.status-row`다. 형식이 이름 짓지 않은 member를 가진 항목은 형식 밖이다. 형식 밖의 값은 오류 `plugin <id> status <name>: the <component> reads <form>, it has <value>`를 오류 표시 경로로 보이고 값 없음으로 그리며, 형식에 맞는 값이 오면 오류를 거둔다. 두 host는 `<form>`을 같은 text로 쓴다. Badge는 `[{label, tone}] with a tone of ok, warn, err, acc or neutral`, Chip은 `[{value, label}] with a text or number value and a text label`, Status는 `[{id, label, path, state}] of texts with a state of ok, diff, missing or error`다. `<value>`는 보낸 값에 JSON.stringify가 주는 text다. member는 surface가 보낸 순서를 지키고, 공백이 없으며, JSON.stringify가 쓰는 것 외의 escape가 없고, 숫자마다 가장 짧은 text를 쓴다. 두 host는 `docs/spec/cases/source-refusals.json`의 case를 실행한다. control이 보이거나, element의 key로 쓰거나, 선택지의 이름으로 쓰는 숫자는 JavaScript의 String이 쓰는 text로 쓴다. 예를 들어 `1e+21`, `1e-7`, `-0`의 `0`이다. 두 host는 `docs/spec/cases/number-texts.json`의 case를 실행한다.
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.
 
@@ -589,7 +589,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 
 `source`가 주는 값은 다음처럼 읽는다. `null`을 주는 `source`는 그 컴포넌트의 빈 상태를 그린다. 행도 배지도 없고 오류도 없다.
 
-- Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 `ok`, `warn`, `acc`, `neutral`이다.
+- Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 모든 Badge의 tone인 `ok`, `warn`, `err`, `acc`, `neutral`이다.
 - `source`를 가진 Chip: `{value, label}`의 목록이며, Segmented와 Select의 `values`와 같은 형태다. 항목마다 칩 하나다.
 - Status: `core.setup` 값의 `parts` 목록이다. 각 part는 `{part, file, state, reason?, error?}`이며, `state`는 `ok`, `missing`, `error`이고, `reason`은 `absent`, `differs`, `codex absent`, `codex differs`다. `differs` 사유의 `missing` part는 `다름`을, `absent` 사유의 `missing` part는 `없음`을 보이며, `error`인 part는 배지 `오류`(톤 warn)와 함께 그 `error` 문구를 오류 표시 경로로 보인다.
 - AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, kind, login, until, usage}`다.
@@ -773,7 +773,7 @@ workbench는 폰트 파일을 번들하지 않는다. UI font, mono font와 설�
 
 ## theme token
 
-theme token은 core가 자기 페이지의 root에 설정하고 창의 다른 모든 문서, 즉 view, surface 페이지, modal 페이지에 보내는 custom property다. `setTheme`과 view의 시작 테마 `window.sokTheme`으로 보낸다([native surfaces](native-surfaces.ko.md#view-표면)). `workbench.json`의 `themeTokens`가 그 이름의 유일한 목록이다. 모드에 따른 테마의 색(`--bg`, `--card`, `--fg`, `--muted`, `--edge`, `--rule`, `--rail`, `--focus`, `--no`, `--fail`, `--ok`, `--warn`, `--bg4`, `--line2`, `--bg0`, `--bg1`, `--bg2`, `--line`, `--fg2`, `--fg3`, `--acc-soft`), accent 위의 글 `--acc-fg`, 모양 `--r`, `--half-gap`, `--bw`, 글꼴 `--font`, `--font-mono`, `--set-preview-font`와 chrome 글의 font stack, 글자 크기 `--size`다. `theme-tokens.js`의 `tokensOf`가 테마, 모드, 모양과 글 설정으로 각 값을 계산한다. 페이지 workbench는 그 값을 보내고, mygo workbench는 같은 이름을 같은 값으로 보내며, 값이 없는 이름은 이름과 함께 거부된다. `@soksak/plugin-api`의 testing host는 모든 theme token을 기본 설정의 값으로 가진 view를 시작한다(이 source에서 생성한 `view-theme.js`).
+theme token은 core가 자기 페이지의 root에 설정하고 창의 다른 모든 문서, 즉 view, surface 페이지, modal 페이지에 보내는 custom property다. `setTheme`과 view의 시작 테마 `window.sokTheme`으로 보낸다([native surfaces](native-surfaces.ko.md#view-표면)). `workbench.json`의 `themeTokens`가 그 이름의 유일한 목록이다. 모드에 따른 테마의 색(`--bg`, `--card`, `--fg`, `--muted`, `--edge`, `--rule`, `--rail`, `--focus`, `--no`, `--fail`, `--ok`, `--warn`, `--bg4`, `--line2`, `--bg0`, `--bg1`, `--bg2`, `--line`, `--fg2`, `--fg3`, `--acc-soft`), accent 위의 글 `--acc-fg`, 모양 `--r`, `--half-gap`, `--bw`, 글꼴 `--font`, `--font-mono`, `--set-preview-font`와 chrome 글의 font stack, 글자 크기 `--size`다. `theme-tokens.js`의 `tokensOf`가 테마, 모드, 모양과 글 설정으로 각 값을 계산한다. 페이지 workbench는 그 값을 보내고, mygo와 gpuikit workbench는 같은 이름을 같은 값으로 보내며, 값이 없는 이름은 이름과 함께 거부된다. `@soksak/plugin-api`의 testing host는 모든 theme token을 기본 설정의 값으로 가진 view를 시작한다(이 source에서 생성한 `view-theme.js`).
 
 view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 아니다. kit의 stylesheet가 자기 요소에 선언하므로([plugins](plugins.ko.md#view-component-kit)) view root에는 theme token만 있다.
 
@@ -785,7 +785,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 
 ## 저장되는 세트와 연결
 
-`sets`와 `links`는 설정이다. 기본값은 정규화된 플러그인 사이드바 선언에서 온다. `environment.json`의 명시적 `sidebars`가 있으면 그것이 기본값을 대신한다. 변경은 다른 설정처럼 [범위 규칙](#컨트롤의-범위)이 주는 범위에 목록 전체를 쓴다. 프로젝트가 `sets`나 `links`를 덮어쓰면 전역 목록을 대체한다.
+`sets`와 `links`는 설정이다. 기본값은 정규화된 플러그인 사이드바 선언에서 온다. `environment.json`의 명시적 `sidebars`가 있으면 그 곁에 함께 선다. 환경 세트는 같은 id의 기본 세트만, 환경 연결은 같은 `{place, plugin}`의 기본 연결만 교체하고, 나머지 기본값은 남는다([기본 사이드바 세트](plugins.ko.md#기본-사이드바-세트)). 변경은 다른 설정처럼 [범위 규칙](#컨트롤의-범위)이 주는 범위에 목록 전체를 쓴다. 프로젝트가 `sets`나 `links`를 덮어쓰면 전역 목록을 대체한다.
 
 세트는 `{id, title, sections, layout}`이다.
 

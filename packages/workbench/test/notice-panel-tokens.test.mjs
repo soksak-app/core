@@ -21,9 +21,11 @@ test("the drawer of the notice center casts the declared drawer shadow", () => {
   assert.equal(chrome["notice-drawer-shadow-alpha"], ".25");
 });
 
-test("the unread dot of an entry takes the declared entry dot size", () => {
-  assert.match(css, /\.notice-center__entry\[data-read="false"\]::before \{[^}]*width: var\(--notice-entry-dot-size\); height: var\(--notice-entry-dot-size\)/);
-  assert.equal(chrome["notice-entry-dot-size"], "5px");
+// The unread dot is noticeUnreadDot of the components spec, of the step u-3; the entry places it at notice-dot-left and notice-dot-top.
+test("the unread dot of an entry is the dot of the spec at the declared place", () => {
+  assert.match(css, /\.notice-center__dot\{flex:none;width:var\(--u-3\);height:var\(--u-3\);/);
+  assert.match(css, /\.notice-center__entry > \.notice-center__dot \{ position: absolute; left: var\(--notice-dot-left\); top: var\(--notice-dot-top\); \}/);
+  assert.equal(chrome["notice-entry-dot-size"], undefined);
 });
 
 test("the notice panel draws its secondary text with the design tokens fg2 and fg3", () => {

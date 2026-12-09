@@ -40,7 +40,7 @@ test("a symbol is found by the kind of its file", () => {
 });
 
 test("a part is from the spec only when every workbench draws it inside its generated block", () => {
-  const files = { "a.go": GO, "a.rs": RS, "a.css": CSS };
+  const files = { "a.go": GO, "a.rs": RS, "a.css": CSS, "packages/plugin-api/ui-elements.js": "" };
   const read = (path) => files[path];
   const states = coverage({
     parts: [
@@ -51,9 +51,9 @@ test("a part is from the spec only when every workbench draws it inside its gene
   }, read);
   assert.deepEqual(states, [
     { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand", plugin: "none" },
-      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], fromSpec: false },
+      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], binding: false, fromSpec: false },
     { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none", plugin: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
-      fromSpec: false },
+      binding: null, fromSpec: false },
   ]);
   assert.deepEqual(families(states), [
     { family: "controls", parts: 1, hand: 1, lines: 4 },
@@ -63,6 +63,18 @@ test("a part is from the spec only when every workbench draws it inside its gene
   assert.deepEqual(families([...states, { ...states[1], name: "row2" }])[1], { family: "settings", parts: 2, hand: 2, lines: 3 });
   assert.throws(() => coverage({ parts: [{ name: "x", family: "f", spec: null, page: [], mygo: [{ file: "a.go", symbol: "gone" }], gpuikit: [] }] },
     read), /names gone in a\.go, which does not define it/);
+});
+
+// A part of a family that a plugin draws (controls, room) has its custom element when ui-elements.js holds the generated block of its
+// component (docs/spec/host-parity.md#targets-of-the-generator); a part of another family has no element of the binding (F1987).
+test("a part of a plugin family has its binding when ui-elements.js holds the block of its component", () => {
+  const block = (name) => [`// generated:begin ${name} by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block`,
+    `ELEMENTS.set("sok-${name}", (Base) => class extends Base {});`, `// generated:end ${name}`].join("\n");
+  const read = (path) => (path === "packages/plugin-api/ui-elements.js" ? block("chip") : undefined);
+  const part = (name, family, spec) => ({ name, family, spec, page: [], mygo: [], gpuikit: [] });
+  const states = coverage({ parts: [part("chip", "controls", "chip"), part("toggle", "controls", "toggle"), part("bubble", "room", null),
+    part("bar", "status", "bar")] }, read);
+  assert.deepEqual(states.map((state) => [state.name, state.binding]), [["chip", true], ["toggle", false], ["bubble", false], ["bar", null]]);
 });
 
 // The plugin kit is the fourth implementation: it copies the page file of the controls and the kit rules of settings.css, so a part that
@@ -89,6 +101,25 @@ test("every part of the inventory is written from the components spec in the thr
   assert.deepEqual(hand.map(({ name, family, hosts }) => `${family} ${name} ${hosts.page}/${hosts.mygo}/${hosts.gpuikit}/${hosts.plugin}`), []);
 });
 
+// A literal of a spec file is a number or a color written as a value: it names no token, so a change of a token leaves it as it is
+// (docs/spec/host-parity.md#values-are-tokens). The count of a grow is the form of a space, not a value of a token.
+test("a number or a color of a look is a literal value by its component, its place and its field", () => {
+  assert.equal(typeof coverageModule.literals, "function", "component-coverage.mjs has no check of the literal values");
+  const text = { name: "sampleText", family: "notice", parts: { kind: "text" }, states: [{ state: "hover", look: { weight: 600, color: "fg2" } }],
+    look: { size: "size-small", weight: 650, color: "#fff", fill: "bg4", underline: true } };
+  const row = { name: "sampleRow", family: "status", parts: { kind: "row" }, states: [],
+    look: { height: { text: "small", space: "u-2" }, background: { mix: "mix-1", of: "fg", with: "rgb(0, 0, 0)" }, text: { weight: 700, color: "black" } } };
+  const space = { name: "sampleSpace", family: "status", parts: { kind: "space" }, states: [], look: { grow: 1 } };
+  assert.deepEqual(coverageModule.literals([text, row, space]), [
+    "notice sampleText: the look weight 650",
+    "notice sampleText: the look color #fff",
+    "notice sampleText: the state hover weight 600",
+    "status sampleRow: the look background with rgb(0, 0, 0)",
+    "status sampleRow: the look text weight 700",
+    "status sampleRow: the look text color black",
+  ]);
+});
+
 // Every value of a look names a token, so a token that the person changes reaches every component of every target
 // (docs/spec/host-parity.md#values-are-tokens). A number or a color in a spec file is a literal (F1987).
 test("the spec files hold no literal value", async () => {
@@ -97,22 +128,34 @@ test("the spec files hold no literal value", async () => {
   assert.deepEqual(coverageModule.literals(repositorySpec()), []);
 });
 
-// Every value of a look is a step of the scale or a token that the person sets, so a part follows the text size and the radius by the
-// rules of scale in workbench.json (docs/spec/host-parity.md#the-scale). A chrome metric of a fixed value is outside the scale (F1987-1-2).
-test("a value of a look that is no step of the scale is a finding by its component, its place and its field", () => {
+// Every value of a look is a step of the scale or the name of a chrome metric that workbench.json declares, so a part follows the text
+// size and the radius by the rules of scale in workbench.json or keeps the declared length that the hand-written part drew
+// (docs/spec/host-parity.md#the-scale). A number, or a name that neither the scale nor the chrome declares, is a finding (F1987-1-2).
+test("a value of a look that is no step of the scale and no chrome metric is a finding by its component, its place and its field", () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
-  const look = { size: "size-small", line: "line-small", weight: "weight-strong", color: "fg", font: "ui-mono-font", pad: "u-2", radius: "r-1", fill: "bg4" };
+  const look = { size: "size-small", line: "line-small", weight: "weight-strong", color: "fg", font: "ui-mono-font", padding: ["u-2"], radius: "r-1", fill: "bg4" };
   const text = { name: "sampleText", family: "notice", parts: { kind: "text" }, look, states: [{ state: "hover", look: { color: "fg2" } }] };
   const row = { name: "sampleRow", family: "status", parts: { kind: "row" }, states: [],
     look: { height: { text: "small", space: "u-2" }, padX: "statusbar-pad", gap: "u-4", text: { size: "statusbar-text", weight: 650 } } };
-  const drift = { ...text, name: "sampleDrift", look: { ...look, line: "line-height", radius: "notice-radius-xs" }, states: [{ state: "hover", look: { weight: 600 } }] };
-  assert.deepEqual(coverageModule.outsideScale([text, row, drift]), [
-    "status sampleRow: the look padX statusbar-pad",
-    "status sampleRow: the look text size statusbar-text",
+  const drift = { ...text, name: "sampleDrift", look: { ...look, line: "line-height", radius: "notice-radius-xs", padding: ["no-such-pad"] },
+    states: [{ state: "hover", look: { weight: 600 } }] };
+  const scaled = { ...text, name: "sampleScaled", look: { scale: "text-caption-at-base", weight: "notice-title-weight", color: "fg" }, states: [] };
+  const keyword = { ...text, name: "sampleKeyword", look: { scale: "caption", color: "fg" }, states: [] };
+  assert.deepEqual(coverageModule.outsideScale([text, row, drift, scaled, keyword]), [
     "status sampleRow: the look text weight 650",
-    "notice sampleDrift: the look line line-height",
-    "notice sampleDrift: the look radius notice-radius-xs",
+    "notice sampleDrift: the look padding no-such-pad",
     "notice sampleDrift: the state hover weight 600",
+    "notice sampleKeyword: the look scale caption",
+  ]);
+});
+
+test("a named ratio of a step of its kind or of a chrome metric is on the scale, and a ratio that the scale does not declare is a finding", () => {
+  const look = { size: { ratio: "ratio-activity-icon", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "u-8" } };
+  const on = { name: "sampleIcon", family: "card", parts: { kind: "text" }, states: [], look };
+  const off = { ...on, name: "sampleOff", look: { size: { ratio: "ratio-huge", of: "size-base" }, gap: { ratio: "ratio-activity-gap", of: "no-such-gap" }, padX: { ratio: "ratio-activity-gap", of: "statusbar-pad" } } };
+  assert.deepEqual(coverageModule.outsideScale([on, off]), [
+    "card sampleOff: the look size ratio-huge of size-base",
+    "card sampleOff: the look gap ratio-activity-gap of no-such-gap",
   ]);
 });
 

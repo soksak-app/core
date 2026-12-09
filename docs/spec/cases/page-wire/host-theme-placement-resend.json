@@ -1,0 +1,112 @@
+{
+  "name": "host-theme-placement-resend",
+  "description": "The host refuses the theme call while the layout of a view surface waits for it, so the page writes the failure to the log and does not send that layout; the next layout of the view surface sends the refused theme again, and after the host answers it the page sends the layout.",
+  "replay": false,
+  "reason": "setTheme applies the theme of the native window, and only the native host with a window produces its refusal (docs/operations/examples.md#test-kinds).",
+  "variables": {
+    "page-identity": {
+      "type": "string",
+      "example": "71c64098-406e-4ad0-b5a8-eaababb965c8",
+      "source": "page"
+    },
+    "record-ts-us": {
+      "type": "integer",
+      "example": 1796020138205000,
+      "source": "page"
+    },
+    "record-mono-ns": {
+      "type": "integer",
+      "example": 408120542,
+      "source": "page"
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "broken",
+        "tokens": {
+          "--bg": "#333"
+        }
+      },
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "error": "theme setter refused"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$record-ts-us",
+              "mono_ns": "$record-mono-ns",
+              "start": "$page-identity",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "host setTheme failed",
+                "text": "Error: theme setter refused"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "syncSurfaces",
+        "payload": {
+          "settled": true,
+          "overlays": [],
+          "surfaces": [],
+          "titlebar": 40,
+          "declarations": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ticket": 1,
+          "placements": [],
+          "chrome": {
+            "controls": {
+              "x": 13,
+              "y": 13,
+              "w": 54,
+              "h": 14
+            },
+            "row": 40
+          }
+        }
+      }
+    }
+  ]
+}

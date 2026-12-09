@@ -168,13 +168,13 @@ export function createHome(root) {
       parts.homeRowPath(project.root),
     ]);
     if (folderError !== null) {
-      main.append(parts.homeRowMissingElement(document, "폴더를 열 수 없음"));
+      main.append(parts.homeRowMissingElement(document, { text: "폴더를 열 수 없음" }));
       showError(document, `home project ${project.root}`, folderReason(folderError));
     } else if (folders.has(project.root)) {
       hideError(document, `home project ${project.root}`);
     }
     // A stored layout that fails marks the row; checkLayouts shows its error.
-    if (layouts.has(project.root)) main.append(parts.homeRowMissingElement(document, "레이아웃을 열 수 없음"));
+    if (layouts.has(project.root)) main.append(parts.homeRowMissingElement(document, { text: "레이아웃을 열 수 없음" }));
     // default: a project that was never opened has no last-opened time, so its row shows no day.
     const day = project.lastOpened === undefined || project.lastOpened === null ? '' : dayLabel(project.lastOpened, Date.now());
     const pinTitle = project.pinned ? '고정 풀기' : '위에 고정';

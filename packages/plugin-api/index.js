@@ -13,6 +13,7 @@ import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids, isCommandCaller } from "./calls.js";
+import { TONES } from "./ui-shapes.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -506,7 +507,6 @@ const PROP_COMPONENTS = Object.freeze({
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
-const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
 /* The entries of the rowControls of an Order: "toggle", or {select: "sidebar-sets", prefix}, where the prefix is a text that may be empty
  * (docs/spec/settings.md#controls). */
 function checkRowControls(where, rowControls) {
@@ -683,8 +683,9 @@ function checkSettingItem(where, item, core, declared) {
     if (item.iconOnly !== undefined && typeof item.iconOnly !== "boolean") throw new Error(`${where}: iconOnly must be a boolean`);
     if (item.iconOnly === true && item.icon === undefined) throw new Error(`${where}: an icon-only button needs an icon`);
   }
-  if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
-    throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
+  // A declared Badge takes the tones of every Badge (docs/spec/settings.md#declarations).
+  if (item.component === "Badge" && item.tone !== undefined && !TONES.includes(item.tone)) {
+    throw new Error(`${where}: tone must be ok, warn, err, acc or neutral`);
   }
   if (item.component === "Chip") {
     if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);
@@ -1259,14 +1260,15 @@ export function validateReleaseFiles(pkg) {
 }
 
 /**
- * surface.presentations is a list of different presentations among tab and modal that holds tab, because a surface is a tab surface
- * first (docs/spec/plugins.md#presentations).
+ * surface.presentations is a list of different presentations among tab, modal and layer that holds tab, because a surface is a tab
+ * surface first (docs/spec/plugins.md#presentations).
  */
+const PRESENTATIONS = ["tab", "modal", "layer"];
 function checkPresentations(where, presentations) {
   if (!Array.isArray(presentations)) throw new Error(`${where}: surface.presentations must be a list of presentations`);
   const seen = new Set();
   for (const value of presentations) {
-    if (value !== "tab" && value !== "modal") throw new Error(`${where}: surface.presentations ${value} is not tab or modal`);
+    if (!PRESENTATIONS.includes(value)) throw new Error(`${where}: surface.presentations ${value} is not tab, modal or layer`);
     if (seen.has(value)) throw new Error(`${where}: surface.presentations ${value} is repeated`);
     seen.add(value);
   }
@@ -1530,7 +1532,7 @@ export function validateManifest(manifest, options = {}) {
       for (const field of ["fill", "module", "status", "actions"]) {
         if (section[field] !== undefined) throw new Error(`${where}: section ${section.id} ${field} is removed; a section takes composition and height`);
       }
-      only(`${where} section`, section, ["id", "name", "composition", "height", "unload"]);
+      only(`${where} section`, section, ["id", "name", "composition", "height", "unload", "caption"]);
       if (typeof section.id !== "string" || !section.id.startsWith(`${id}.`) || !ID.test(section.id.slice(id.length + 1))) {
         throw new Error(`${where}: section id ${section.id} must be ${id}.<name>`);
       }
@@ -1542,6 +1544,10 @@ export function validateManifest(manifest, options = {}) {
       if (section.height === undefined) throw new Error(`${where}: section ${section.id} requires height`);
       if (section.height !== "fill" && !(Number.isInteger(section.height) && section.height > 0)) {
         throw new Error(`${where}: section ${section.id} height must be "fill" or a positive integer`);
+      }
+      // default: caption is optional; a section without it has no caption row in a list set.
+      if (section.caption !== undefined && typeof section.caption !== "boolean") {
+        throw new Error(`${where}: section ${section.id} caption must be a boolean`);
       }
       // default: unload is optional; a section without it is never unloaded.
       if (section.unload !== undefined) checkUnload(where, `section ${section.id}`, section.unload);
@@ -1877,7 +1883,22 @@ function validatePluginSidebarDefaults(manifest) {
   }
 }
 
-/** Normalizes the plugin defaults and replaces them with the explicit environment list. */
+/**
+ * Puts the sidebars of the environment beside the normalized plugin defaults (docs/spec/plugins.md#default-sidebar-sets): the
+ * environment entries in their order, then each default set whose id and each default link whose {place, plugin} no environment entry
+ * names, in their order.
+ */
+function besideDefaults(environment, defaults) {
+  const linkKey = (link) => JSON.stringify([link?.place, link?.plugin]);
+  const setIds = new Set(environment.sets.map((set) => set?.id));
+  const linkKeys = new Set(environment.links.map(linkKey));
+  return {
+    sets: [...environment.sets, ...defaults.sets.filter((set) => !setIds.has(set.id))],
+    links: [...environment.links, ...defaults.links.filter((link) => !linkKeys.has(linkKey(link)))],
+  };
+}
+
+/** Normalizes the plugin defaults and puts the explicit environment lists beside them. */
 export function normalizeSidebarDefaults(environment, manifests) {
   const defaults = { sets: [], links: [] };
   for (const manifest of manifests) {
@@ -1895,7 +1916,14 @@ export function normalizeSidebarDefaults(environment, manifests) {
   }
   validateSidebars(defaults, "plugin defaults");
   checkSidebarReferences(defaults, manifests, "plugin defaults");
-  const result = environment.sidebars === undefined ? defaults : structuredClone(environment.sidebars);
+  if (environment.sidebars === undefined) return defaults;
+  // The environment lists are checked for their form before they are put beside the defaults, with the texts of validateSidebars.
+  const declared = environment.sidebars;
+  if (!isObject(declared) || !Array.isArray(declared.sets) || !Array.isArray(declared.links)) {
+    throw new Error("environment.json: sidebars requires sets and links");
+  }
+  only("environment.json sidebars", declared, ["sets", "links"]);
+  const result = besideDefaults(structuredClone(declared), defaults);
   validateSidebars(result, "environment.json");
   checkSidebarReferences(result, manifests, "environment.json");
   return result;
@@ -2508,7 +2536,25 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
       radius: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map((corner) => parseFloat(style[corner])),
       ...(withInert ? { inert: inert(element) } : {}),
       command: element.getAttribute("data-command"), params,
+      ...statesOf(element, role),
     };
+  };
+
+  /**
+   * The states of an element that its item carries: level, the rank of a heading from the tag h1 to h6 or aria-level, checked from
+   * aria-checked and expanded from aria-expanded. A state that the element does not state is left out (docs/spec/exposure.md#window-snapshot).
+   */
+  const statesOf = (element, role) => {
+    const states = {};
+    if (role === "heading") {
+      const level = Number(element.getAttribute("aria-level") ?? /^h([1-6])$/i.exec(element.tagName)?.[1]);
+      if (Number.isInteger(level) && level > 0) states.level = level;
+    }
+    for (const [key, attribute] of [["checked", "aria-checked"], ["expanded", "aria-expanded"]]) {
+      const value = element.getAttribute(attribute);
+      if (value === "true" || value === "false") states[key] = value === "true";
+    }
+    return states;
   };
 
   // default: an unregistered element name has no element, and the caller reports that case as an unregistered error.

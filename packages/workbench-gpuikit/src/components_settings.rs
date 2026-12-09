@@ -7,13 +7,15 @@ use std::{cell::RefCell, rc::Rc};
 
 use crate::{
     binder::{Binder, Press},
-    components::{Palette, Tipped},
+    components::{FrameLook, Palette, Tipped},
     components_binder::Bound,
+    components_cards::CardHeadDot,
     declarations::declarations,
 };
 use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Point, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
+    Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Styled,
     base::{Button, Scrollbar, TestSupportExt, TestTextExt},
     div,
     prelude::FluentBuilder,
@@ -61,7 +63,7 @@ pub struct SettingsPane {
     pub border: Pixels,
     /// The line height of the text, a share of its size (line-height).
     pub line_height: f32,
-    /// The text sizes at the size setting: set-text, set-text-sm, set-text-help.
+    /// The text sizes, chrome metrics: set-text, set-text-sm, set-text-help.
     pub text: Pixels,
     pub text_sm: Pixels,
     pub text_help: Pixels,
@@ -75,9 +77,11 @@ pub struct SettingsPane {
     pub menu_item_h: Pixels,
     pub menu_item_pad_start: Pixels,
     pub menu_icon: Pixels,
-    /// The corner of a menu item (set-r) and the side of the dot of an enabled plugin (set-dot).
+    /// The corner of a menu item (set-r).
     pub menu_item_r: Pixels,
-    pub dot: Pixels,
+    /// The look of the dot of an enabled plugin, SettingsMenuDot: the palette and the size setting at the frame factor 1, as the
+    /// settings tab draws its lengths without a factor.
+    pub dot: FrameLook,
     /// The spaces of the design (u-2, u-4, u-6).
     pub space1: Pixels,
     pub space2: Pixels,
@@ -97,7 +101,7 @@ pub struct SettingsPane {
     pub back_pad_y: Pixels,
     pub back_gap: Pixels,
     pub back_space: Pixels,
-    /// The title size and the extra small text size at the size setting (set-head-title, set-text-xs).
+    /// The title size and the extra small text size, chrome metrics (set-head-title, set-text-xs).
     pub head_title: Pixels,
     pub text_xs: Pixels,
     /// The space under the page in the pane (set-pane-pad-b).
@@ -109,7 +113,7 @@ pub struct SettingsPane {
     pub toast_h: Pixels,
     pub toast_pad_l: Pixels,
     pub toast_pad_r: Pixels,
-    /// The key line: its gaps, the corner of a key box and the key text size at the size setting (set-keys-gap-x, set-keys-gap-y,
+    /// The key line: its gaps, the corner of a key box and the key text size (set-keys-gap-x, set-keys-gap-y,
     /// set-r-in, set-text-kbd).
     pub keys_gap_x: Pixels,
     pub keys_gap_y: Pixels,
@@ -137,8 +141,9 @@ impl SettingsPane {
     pub fn declared(theme: &str, mode: &str, size: f32) -> Result<Self, String> {
         let declared = declarations();
         let palette = Palette::declared(theme, mode)?;
+        // A text at the base size follows the size setting, and a chrome metric is the same length at every size
+        // ([rendering](../../../docs/spec/text-size.md#rendering)).
         let scale = size / declared.number("text-base");
-        let text = |name: &str| declared.length(name) * scale;
         Ok(Self {
             control_w: declared.length("set-control-w"),
             row_h: declared.length("set-row-h"),
@@ -160,9 +165,9 @@ impl SettingsPane {
             section_indent: declared.length("set-grp-indent"),
             border: px(f32::from(palette.bw)),
             line_height: declared.number("line-height"),
-            text: text("set-text"),
-            text_sm: text("set-text-sm"),
-            text_help: text("set-text-help"),
+            text: declared.length("set-text"),
+            text_sm: declared.length("set-text-sm"),
+            text_help: declared.length("set-text-help"),
             pane_bottom: declared.length("set-pane-pad-b"),
             foot_h: declared.length("set-foot-h"),
             foot_pad_x: declared.length("u-8"),
@@ -172,7 +177,7 @@ impl SettingsPane {
             keys_gap_x: declared.length("set-keys-gap-x"),
             keys_gap_y: declared.length("set-keys-gap-y"),
             kbd_r: declared.length("set-r-in"),
-            text_kbd: text("set-text-kbd"),
+            text_kbd: declared.length("set-text-kbd"),
             line2: palette.line2.into(),
             bg4: palette.bg4.into(),
             pane_top: declared.length("u-8"),
@@ -183,8 +188,8 @@ impl SettingsPane {
             back_pad_y: declared.length("set-back-pad-y"),
             back_gap: declared.length("set-back-gap"),
             back_space: declared.length("set-back-space"),
-            head_title: text("set-head-title"),
-            text_xs: text("set-text-xs"),
+            head_title: declared.length("set-head-title"),
+            text_xs: declared.length("set-text-xs"),
             menu_w: declared.length("set-menu-w"),
             menu_gap: declared.length("set-menu-gap"),
             menu_pad_y: declared.length("set-menu-pad-y"),
@@ -193,7 +198,11 @@ impl SettingsPane {
             menu_item_pad_start: declared.length("set-menu-item-pad-start"),
             menu_icon: declared.length("set-menu-icon"),
             menu_item_r: declared.length("set-r"),
-            dot: declared.length("set-dot"),
+            dot: FrameLook {
+                palette,
+                size,
+                frame: 1.,
+            },
             space1: declared.length("u-2"),
             space2: declared.length("u-4"),
             space3: declared.length("u-6"),
@@ -612,14 +621,12 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         )
         .child(div().flex_grow(1.))
         .when(item.dot, |button| {
-            button.child(
-                Bound::new(
-                    binder.clone(),
-                    "core.settings-tab.dot",
-                    div().size(pane.dot).rounded(pane.dot / 2.).bg(pane.ok),
-                )
-                .role("img"),
-            )
+            button.child(SettingsMenuDot::new(
+                binder,
+                "core.settings-tab.dot",
+                "사용 중",
+                pane.dot,
+            ))
         })
         .children(item.badge)
         .when_some(item.count.clone(), |button, count| {
@@ -1148,11 +1155,12 @@ pub struct PreviewLook {
     /// The height and the corner of the preview box (set-preview-height, set-preview-radius).
     pub height: Pixels,
     pub radius: Pixels,
-    /// The head of a card: its height, its padding, its gap and its dot (head-h, card-head-pad, card-head-gap, card-head-dot).
+    /// The head of a card: its height, its padding and its gap (head-h, card-head-pad, card-head-gap), and the look of its dot,
+    /// CardHeadDot: the applied palette and size at the frame factor 1, as the preview draws its lengths without a factor.
     pub head_h: Pixels,
     pub head_pad: Pixels,
     pub head_gap: Pixels,
-    pub dot: Pixels,
+    pub dot: FrameLook,
     /// The padding of the body of a card and the line height of its text (set-preview-pad-y, u-6, set-preview-line-height).
     pub pad_y: Pixels,
     pub pad_x: Pixels,
@@ -1168,8 +1176,8 @@ pub struct PreviewLook {
     pub card_radius: Pixels,
     pub half_gap: Pixels,
     pub border: Pixels,
-    /// The colors of the applied theme: the box bg0 with the line edge, each card bg1 with the line2 edge, the head rule line, the dot
-    /// rail, the head and body text fg2 and the bold text fg.
+    /// The colors of the applied theme: the box bg0 with the line edge, each card bg1 with the line2 edge, the head rule line, the
+    /// accent text rail, the head and body text fg2 and the bold text fg.
     pub background: Hsla,
     pub edge: Hsla,
     pub card: Hsla,
@@ -1200,7 +1208,11 @@ impl PreviewLook {
             head_h: declared.length("head-h"),
             head_pad: declared.length("card-head-pad"),
             head_gap: declared.length("card-head-gap"),
-            dot: declared.length("card-head-dot"),
+            dot: FrameLook {
+                palette,
+                size,
+                frame: 1.,
+            },
             pad_y: declared.length("set-preview-pad-y"),
             pad_x: declared.length("u-6"),
             line_height: declared.number("set-preview-line-height"),
@@ -1274,7 +1286,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
                 .flex_shrink_0()
                 .gap(look.head_gap)
                 .px(look.head_pad)
-                .child(div().size(look.dot).rounded(look.dot / 2.).bg(look.rail))
+                .child(CardHeadDot::new(look.dot))
                 .child(
                     div()
                         .whitespace_nowrap()
@@ -1725,15 +1737,12 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
     })
 }
 
-/// badge_tone returns the Badge tone of the tone name of a setup part: ok, warn, err or neutral. A setup part has only these tones,
-/// so another name is a defect of the caller and stops the frame with the name.
+/// badge_tone returns the Badge tone of the tone name of a setup part, one of the tones of a Badge ([controls::Tone::NAMED]). A setup
+/// part has only ok, warn, err or neutral, so another name is a defect of the caller and stops the frame with the name.
 fn badge_tone(tone: &str) -> controls::Tone {
-    match tone {
-        "ok" => controls::Tone::Ok,
-        "warn" => controls::Tone::Warn,
-        "err" => controls::Tone::Err,
-        "neutral" => controls::Tone::Neutral,
-        other => panic!("a setup badge has no tone {other:?}"),
+    match controls::Tone::named(tone) {
+        Some(named) => named,
+        None => panic!("a setup badge has no tone {tone:?}"),
     }
 }
 
@@ -2258,7 +2267,7 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
         .when_some(editor.error, |name, message| {
             name.child(field_error(binder, look, message))
         });
-    let layout = controls::Segmented::new(
+    let layout = controls::ControlsSegmented::new(
         binder,
         "core.settings-tab.segmented",
         "core.settings-tab.layout",
@@ -2274,12 +2283,12 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                 icon: None,
             },
         ],
-        editor.layout,
-        *look,
+        look.unframed(),
     )
-    .key(format!("layout:{id}"))
+    .item(format!("layout:{id}"))
+    .now(editor.layout)
     .label("배치")
-    .on_choose(editor.on_layout);
+    .on_choose(controls::choosing(editor.on_layout));
     let empty = editor.sections.is_empty();
     let chips = div()
         .flex()
@@ -2962,17 +2971,17 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
                 .child(tool.search),
         )
         .child(
-            controls::Segmented::new(
+            controls::ControlsSegmented::new(
                 binder,
                 "core.settings-tab.segmented",
                 "core.settings-tab.filter",
                 choices,
-                tool.filter,
-                *look,
+                look.unframed(),
             )
-            .key("filter")
+            .item("filter")
+            .now(tool.filter)
             .label("거르기")
-            .on_choose(tool.on_filter),
+            .on_choose(controls::choosing(tool.on_filter)),
         )
         .child(div().flex_grow(1.).flex_basis(px(0.)))
         .when_some(tool.update_all, |line, (count, press)| {
@@ -3255,7 +3264,7 @@ pub fn browse_head(
                 .w_full()
                 .gap(d.length("set-browse-sub-gap"))
                 .child(
-                    controls::Segmented::new(
+                    controls::ControlsSegmented::new(
                         binder,
                         "core.settings-tab.segmented",
                         "core.settings-tab.browse-maker",
@@ -3264,12 +3273,12 @@ pub fn browse_head(
                             choice("official", "공식"),
                             choice("community", "커뮤니티"),
                         ],
-                        head.maker,
-                        *look,
+                        look.unframed(),
                     )
-                    .key("browse-maker")
+                    .item("browse-maker")
+                    .now(head.maker)
                     .label("만든 이")
-                    .on_choose(head.on_maker),
+                    .on_choose(controls::choosing(head.on_maker)),
                 )
                 .child(
                     controls::Toggle::new(
@@ -3895,3 +3904,50 @@ impl gpui_kit::Element for SwatchGrid {
 pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div().flex().flex_col().w_full().children(sections)
 }
+
+// generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin, recorded as the element of its name with the role img and
+/// its label.
+#[derive(IntoElement)]
+pub struct SettingsMenuDot {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuDot {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsMenuDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.ok;
+        let diameter = self.look.step("u-3");
+        let id = ElementId::Name(self.name.clone());
+        let dot = crate::components::accessible(div().id(id), "img", self.label.clone())
+            .flex_none()
+            .size(diameter)
+            .rounded_full()
+            .bg(fill)
+            .tipped(self.label.clone(), self.look.look());
+        Bound::new(self.binder, self.name, dot)
+            .role("img")
+            .text(self.label)
+    }
+}
+
+// generated:end settingsMenuDot

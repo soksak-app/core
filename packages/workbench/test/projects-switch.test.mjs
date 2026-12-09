@@ -126,7 +126,7 @@ async function prepare(name, { projects: seeded = [PROJECT], settingsError } = {
   wire = selectPageWire(name);
   // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
   // A refused settings.json is reported by the host as settingsError of the snapshot, next to the projects that the start reads.
-  wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: structuredClone(seeded) },
+  wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: structuredClone(seeded) },
     open: [], geometry: { x: 1, y: 2, width: 300, height: 200 }, ...(settingsError === undefined ? {} : { settingsError }) });
   modulesRetained.length = 0;
   retainedFrom = 0;
@@ -252,7 +252,7 @@ test("the surfaces of every layout are listed with their project root, and remov
     "removing a project disposes the surface modules of its tabs before it ends their sidecar sessions");
   reported.length = 0;
   // The stored project keeps its space without a layout tree, which the reconciliation reports.
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [{ ...structuredClone(one), spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: {} } }] }] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [{ ...structuredClone(one), spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: {} } }] }] } } });
   await projects.initialise(store);
   assert.deepEqual(reported, ["project prj-three space spc-one has no layout tree"],
     "the reconciliation of the tab state store reports a layout without a tree and keeps the entries");
@@ -569,7 +569,7 @@ test("a project removed from the registry by another window ends in the window t
     forgetRetained();
     modulesRetained.length = 0;
     plane.events.length = 0;
-    wire.change({ state: "workspace", value: { projects: { format: 4, projects: remaining.map(tabProject) } } });
+    wire.change({ state: "workspace", value: { projects: { format: 5, projects: remaining.map(tabProject) } } });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
   };
@@ -601,7 +601,7 @@ test("an activation received while a removed project is clearing waits for the c
   plane.hold();
   const emptying = emptyStarts();
   // The other window removes the active project from the stored registry before it sends the notice.
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [tabProject("clearing-next")] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [tabProject("clearing-next")] } } });
   wire.deliverNotice({ event: "workspace-changed" });
   await emptying;
   assert.deepEqual(plane.events, ["empty started"], "removal did not begin clearing the active project");
@@ -919,7 +919,7 @@ test("a registry read after the write of this window draws nothing, and a read t
     assert.ok(projects.active().spaces.some((item) => item.id === space.id));
 
     // Another window renames the project prj-other.
-    wire.change({ state: "workspace", value: { projects: { format: 4, projects: [structuredClone(PROJECT), { ...structuredClone(OTHER), title: "renamed elsewhere" }] } } });
+    wire.change({ state: "workspace", value: { projects: { format: 5, projects: [structuredClone(PROJECT), { ...structuredClone(OTHER), title: "renamed elsewhere" }] } } });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 2, "the title that another window changed");
@@ -944,7 +944,7 @@ test("a change of the store is read through the read of that change", { timeout:
   const snapshots = () => workspaceCalls("snapshot").length;
   const before = snapshots();
   // The host stores the renamed project before it sends the notice, so the read of the change takes the renamed project.
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [{ ...structuredClone(PROJECT), title: "renamed by the change" }] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [{ ...structuredClone(PROJECT), title: "renamed by the change" }] } } });
   // The host answers the read of the change after both readers of the window started it: the registry takes the answer of that read.
   wire.holdNext("workspace:snapshot");
   wire.deliverNotice({ event: "workspace-changed" });
@@ -971,7 +971,7 @@ test("a registry read that waited behind another read finds what the host holds 
   wire.deliverNotice({ event: "workspace-changed" });
   await settings;
   // Another window adds a project after that read ended, and its change has not arrived yet.
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [structuredClone(PROJECT), tabProject("later")] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [structuredClone(PROJECT), tabProject("later")] } } });
   wire.release();
   await projects.idle();
   assert.ok(projects.all().some((item) => item.id === "prj-later"), "the second registry read reads at its turn");

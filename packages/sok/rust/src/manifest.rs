@@ -96,8 +96,8 @@ pub fn plugin_category_list(value: &Value, member: &str) -> Result<Vec<String>, 
         .collect()
 }
 
-/// Checks surface.presentations: a list of different presentations among tab and modal that holds tab, because a surface
-/// is a tab surface first (docs/spec/plugins.md#presentations).
+/// Checks surface.presentations: a list of different presentations among tab, modal and layer that holds tab, because a
+/// surface is a tab surface first (docs/spec/plugins.md#presentations).
 fn check_presentations(where_: &str, raw: &Value) -> Result<(), String> {
     let items = raw.as_array().ok_or_else(|| {
         format!("{where_}: surface.presentations must be a list of presentations")
@@ -105,10 +105,10 @@ fn check_presentations(where_: &str, raw: &Value) -> Result<(), String> {
     let mut seen: Vec<&str> = vec![];
     for item in items {
         let name = match item.as_str() {
-            Some(name @ ("tab" | "modal")) => name,
+            Some(name @ ("tab" | "modal" | "layer")) => name,
             _ => {
                 return Err(format!(
-                    "{where_}: surface.presentations {} is not tab or modal",
+                    "{where_}: surface.presentations {} is not tab, modal or layer",
                     js_value_text(item)
                 ));
             }
@@ -1884,7 +1884,7 @@ fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Res
         only(
             &format!("{where_} section"),
             section,
-            &["id", "name", "composition", "height", "unload"],
+            &["id", "name", "composition", "height", "unload", "caption"],
         )?;
         let section_id = section.get("id").and_then(Value::as_str);
         let section_id = match section_id {
@@ -1918,6 +1918,12 @@ fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Res
         if !height_ok {
             return Err(format!(
                 "{where_}: section {section_id} height must be \"fill\" or a positive integer"
+            ));
+        }
+        // default: caption is optional; a section without it has no caption row in a list set.
+        if section.get("caption").is_some_and(|raw| !raw.is_boolean()) {
+            return Err(format!(
+                "{where_}: section {section_id} caption must be a boolean"
             ));
         }
         if let Some(raw) = section.get("unload") {
@@ -2849,9 +2855,12 @@ fn check_setting_component(
         }
         "Badge" => {
             if let Some(tone) = item.get("tone")
-                && !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral"))
+                && !matches!(
+                    tone.as_str(),
+                    Some("ok" | "warn" | "err" | "acc" | "neutral")
+                )
             {
-                return Err(at("tone must be ok, warn, acc or neutral"));
+                return Err(at("tone must be ok, warn, err, acc or neutral"));
             }
         }
         _ => {}

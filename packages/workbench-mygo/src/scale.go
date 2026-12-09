@@ -71,7 +71,7 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 		steps[fmt.Sprintf("u-%d", k)] = float64(k) * r.Unit
 	}
 	for _, k := range r.Inset {
-		steps[fmt.Sprintf("r-%d", k)] = math.Max(0, radius-float64(k)*r.Unit)
+		steps[fmt.Sprintf("r-%d", k)] = r.Radius(k, radius)
 	}
 	for name, n := range r.Text.Steps {
 		text := roundTo(size*math.Pow(r.Text.Ratio, float64(n)), r.Text.Round, math.Round)
@@ -94,6 +94,11 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	return steps
 }
 
+// Radius is the radius step r-k at the radius in points: the radius less k units, not below zero, as Steps names it.
+func (r ScaleRules) Radius(k int, radius float64) float64 {
+	return math.Max(0, radius-float64(k)*r.Unit)
+}
+
 // scaleSteps keeps the steps of the scale for the text size and the radius that it computed them for, so a frame reads a step without
 // computing the scale again until a token changes.
 type scaleSteps struct {
@@ -109,11 +114,15 @@ func (c *scaleSteps) of(rules ScaleRules, size, radius float64) map[string]float
 	return c.steps
 }
 
+// steps returns the steps of the scale at the text size and the radius settings, computed once for each of them.
+func (s *Shell) steps() map[string]float64 {
+	return s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
+}
+
 // step returns the step name of the scale at the text size and the radius settings. A generated component names only a step that the
 // build declares, so an unknown name is a defect of the build.
 func (s *Shell) step(name string) float32 {
-	steps := s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
-	value, ok := steps[name]
+	value, ok := s.steps()[name]
 	if !ok {
 		panic(fmt.Sprintf("the scale has no step %s", name))
 	}

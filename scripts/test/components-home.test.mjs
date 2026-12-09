@@ -69,8 +69,8 @@ test("the note of a row whose folder or layout fails is the component homeRowMis
 test("the page draws homeRowMissing as a div of the class home-row__missing at the caption steps of size and line, muted, wrapping", () => {
   const factory = pageFactory("homeRowMissing");
   const doc = fakeDocument();
-  assert.equal(String(factory(doc, "폴더를 열 수 없음")), '<div class="home-row__missing">폴더를 열 수 없음</div>');
-  assert.equal(String(factory(doc, "폴더를 열 수 없음", "core.sample")), '<div class="home-row__missing" data-expose="core.sample">폴더를 열 수 없음</div>');
+  assert.equal(String(factory(doc, { text: "폴더를 열 수 없음" })), '<div class="home-row__missing">폴더를 열 수 없음</div>');
+  assert.equal(String(factory(doc, { name: "core.sample", text: "폴더를 열 수 없음" })), '<div class="home-row__missing" data-expose="core.sample">폴더를 열 수 없음</div>');
   const rule = declarationsOf(read(CSS), ".home-row__missing");
   assert.equal(rule.get("font-size"), "var(--size-caption)");
   assert.equal(rule.get("line-height"), "var(--line-caption)");
@@ -107,7 +107,7 @@ impl HomeRowMissing {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -142,6 +142,6 @@ impl RenderOnce for HomeRowMissing {
 test("the page calls the generated homeRowMissingElement and keeps no hand-written homeRowMissing", () => {
   assert.equal(read(PAGE).includes("export function homeRowMissing("), false, "components-home.js keeps the hand-written homeRowMissing");
   const home = read("packages/workbench/home.js");
-  assert.match(home, /homeRowMissingElement\(document, "폴더를 열 수 없음"\)/);
-  assert.match(home, /homeRowMissingElement\(document, "레이아웃을 열 수 없음"\)/);
+  assert.match(home, /homeRowMissingElement\(document, \{ text: "폴더를 열 수 없음" \}\)/);
+  assert.match(home, /homeRowMissingElement\(document, \{ text: "레이아웃을 열 수 없음" \}\)/);
 });

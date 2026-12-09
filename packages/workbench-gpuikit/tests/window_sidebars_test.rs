@@ -18,6 +18,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    registry::Changed,
     shell::{Model, Project, Shell},
 };
 
@@ -282,8 +283,16 @@ fn a_stored_size_that_the_plane_draws_smaller_stands_at_the_largest_size_that_th
 
 #[test]
 fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_refusal() {
+    // The room of the sidebar is the plane less the card a at its minimum and the gap: a window of 560 points draws the sidebar
+    // at the whole points of that room, so a window narrower by that size less sidebarMinWidth, and by one point more, leaves a
+    // room below sidebarMinWidth, whatever minimum the head of the card gives.
+    let room = {
+        let mut probe = TestAppContext::single();
+        let (binder, _, _) = show_left(&mut probe, 560.);
+        card_widths(&binder)[0]
+    };
     let mut app = TestAppContext::single();
-    let (binder, shell, cx) = show_left(&mut app, 320.);
+    let (binder, shell, cx) = show_left(&mut app, 560. - room + 120. - 1.);
     let stored = layout(&shell, cx);
     assert_eq!(
         node(&stored["state"]["root"], "left"),
@@ -302,5 +311,233 @@ fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_r
             "window sidebars".to_string(),
             "the plane holds no window sidebar of left at 120 px or more".to_string()
         )]
+    );
+}
+
+/// section_model returns the window of [model] with the plugin fixture-parts, whose fill section marks has a caption, and whose left
+/// side shows the list set s2 of that section.
+fn section_model() -> Model {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let manifests = vec![
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+        json!({"id": "fixture-parts", "name": "Parts", "sections": [
+            {"id": "fixture-parts.marks", "name": "표시", "composition": {"kind": "view", "page": "ui/marks.html"}, "height": "fill", "caption": true},
+        ]}),
+    ];
+    let mut model = model();
+    model.plugins = Model::declared("main", &environment, &manifests)
+        .expect("the declared model")
+        .plugins;
+    model.common.insert(
+        "sets".into(),
+        json!([{"id": "s2", "title": "Parts", "sections": ["fixture-parts.marks"], "layout": "list"}]),
+    );
+    model.common.insert(
+        "links".into(),
+        json!([{"place": "left", "plugin": null, "set": "s2"}]),
+    );
+    model
+}
+
+/// sidebars returns core.sidebars.
+fn sidebars(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": "core.sidebars"}), &changed)
+        })
+    })
+    .map_err(|refusal| refusal.message)
+    .expect("the status core.sidebars")
+}
+
+/// A window sidebar draws the sections of its set below its head with the same set component as a card sidebar: the caption and the
+/// body of each section, whose body is the slot of its section surface `<space>/left/<section>`, and core.sidebars reports it without
+/// a status line. A switch that hides the sidebar keeps the section surface with a hidden seat of no area
+/// ([sections](../../../docs/spec/plugins.md#sections), [section seats](../../../docs/spec/native-surfaces.md#section-seats)).
+#[test]
+fn a_window_sidebar_draws_the_sections_of_its_set_and_keeps_them_hidden_when_its_switch_hides_it() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx, made) = open(&mut app, section_model(), 1200.);
+    let surface = "s1/left/fixture-parts.marks";
+    let mut reported = sidebars(&shell, cx);
+    reported[0]
+        .as_object_mut()
+        .expect("a sidebar is an object")
+        .remove("rect");
+    assert_eq!(
+        reported,
+        json!([{
+            "sidebar": "left", "set": "s2", "layout": "list", "orientation": "vertical", "tab": null, "card": null,
+            "surface": null, "placement": "window", "plugin": null, "side": "left",
+            "sections": [{"id": "fixture-parts.marks", "name": "표시", "surfaceId": surface, "surface": null,
+                "height": "fill", "mounted": false, "phase": null, "error": null, "clipped": false}],
+        }])
+    );
+    assert_eq!(drawn(&binder, "core.sidebar.section.header"), 1);
+    let head = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.sidebar.head")
+        .and_then(|element| element.bounds)
+        .expect("the head of the left sidebar");
+    let slot = cx
+        .update(|_, cx| shell.read(cx).surfaces().lines())
+        .into_iter()
+        .find(|slot| slot.surface.as_ref() == surface)
+        .expect("the slot of the section surface");
+    assert!(
+        slot.bounds.origin.y > head.origin.y + head.size.height,
+        "the section stands below the head and its caption"
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform("core.sidebar.toggle", &json!({"side": "left"}), cx);
+            cx.notify();
+        })
+    });
+    redraw(cx);
+    assert_eq!(sidebars(&shell, cx), json!([]));
+    let last = made
+        .lock()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|(name, _)| name == "syncSurfaces")
+        .map(|(_, request)| request.clone())
+        .expect("a placement");
+    let seat = last["surfaces"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|entry| entry["id"] == surface)
+        .cloned()
+        .unwrap_or_else(|| panic!("the placement holds no seat of {surface}: {last}"));
+    assert_eq!(
+        [
+            &seat["visible"],
+            &seat["x"],
+            &seat["y"],
+            &seat["w"],
+            &seat["h"]
+        ],
+        [
+            &json!(false),
+            &json!(0.),
+            &json!(0.),
+            &json!(0.),
+            &json!(0.)
+        ]
+    );
+    assert_eq!(failures(&shell, cx), []);
+}
+
+/// The window sidebars stand among the cards in the reading order of their places, which sidebarOrder lays out: with right and left
+/// first they span the plane and bottom and top stand between them, so the heads and the window entries of core.sidebars stand left,
+/// top, right, bottom ([example model](../../../docs/spec/example-model.md#example-model), [groups](../../../docs/spec/groups.md#model)).
+// contract: layout.window-sidebar.reading-order
+#[test]
+fn the_window_sidebars_stand_in_the_reading_order_of_their_places() {
+    let mut app = TestAppContext::single();
+    let mut model = model();
+    let sides = ["right", "left", "bottom", "top"];
+    for side in sides {
+        model.common.insert(side.into(), json!(true));
+    }
+    model.common.insert("sidebarOrder".into(), json!(sides));
+    model.common.insert(
+        "links".into(),
+        json!(sides.map(|side| json!({"place": side, "plugin": null, "set": "s1"}))),
+    );
+    let (binder, shell, cx, _) = open(&mut app, model, 1200.);
+    let want = ["left", "top", "right", "bottom"];
+    let reported: Vec<Value> = sidebars(&shell, cx)
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|sidebar| sidebar["placement"] == "window")
+        .collect();
+    let ids: Vec<Value> = reported
+        .iter()
+        .map(|sidebar| sidebar["sidebar"].clone())
+        .collect();
+    assert_eq!(ids, want.map(|side| json!(side)), "core.sidebars");
+    // Each head stands right above the set of its sidebar, whose rectangle core.sidebars reports.
+    let near = |a: f64, b: f32| (a - f64::from(b)).abs() < 0.5;
+    let heads: Vec<Value> = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == "core.sidebar.head")
+        .filter_map(|element| element.bounds)
+        .map(|head| {
+            reported
+                .iter()
+                .find(|sidebar| {
+                    let rect = &sidebar["rect"];
+                    near(
+                        rect["x"].as_f64().unwrap_or(f64::NAN),
+                        f32::from(head.origin.x),
+                    ) && near(
+                        rect["y"].as_f64().unwrap_or(f64::NAN),
+                        f32::from(head.origin.y + head.size.height),
+                    )
+                })
+                .map_or(Value::Null, |sidebar| sidebar["sidebar"].clone())
+        })
+        .collect();
+    assert_eq!(
+        heads,
+        want.map(|side| json!(side)),
+        "the heads in the element tree"
+    );
+}
+
+/// A window sidebar that shows no set, such as the sidebar of a plugin window link while the focused card belongs to another plugin,
+/// is reported with the set null, no sections and its rectangle: the set area below its head, as page and mygo report it
+/// ([external sidebars](../../../docs/spec/external-sidebars.md)).
+#[test]
+fn a_window_sidebar_without_a_set_reports_the_rectangle_of_its_set_area() {
+    let mut app = TestAppContext::single();
+    let mut model = model();
+    model.common.insert(
+        "links".into(),
+        json!([{"place": "window-left", "plugin": "other", "set": "s1"}]),
+    );
+    let (binder, shell, cx, _) = open(&mut app, model, 1200.);
+    let reported = sidebars(&shell, cx);
+    let left = reported
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|sidebar| sidebar["sidebar"] == "left")
+        .cloned()
+        .unwrap_or_else(|| panic!("core.sidebars reports no left sidebar: {reported}"));
+    assert_eq!(
+        (&left["set"], &left["layout"], &left["sections"]),
+        (&Value::Null, &Value::Null, &json!([])),
+        "the left sidebar shows no set"
+    );
+    let head = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.sidebar.head")
+        .and_then(|element| element.bounds)
+        .expect("the head of the left sidebar");
+    let rect = &left["rect"];
+    assert_eq!(
+        [&rect["x"], &rect["y"], &rect["w"]],
+        [
+            &json!(f32::from(head.origin.x)),
+            &json!(f32::from(head.origin.y + head.size.height)),
+            &json!(f32::from(head.size.width))
+        ],
+        "the set area stands below the head: {left}"
+    );
+    assert!(
+        rect["h"].as_f64().is_some_and(|h| h > 0.),
+        "the set area has a height: {left}"
     );
 }

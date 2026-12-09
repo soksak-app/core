@@ -31,7 +31,7 @@ fn the_start_values_script_freezes_the_start_values_for_the_first_page_script() 
     .expect("the start values have their form");
     assert_eq!(
         surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data")).expect("the origin has its form"),
-        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":{"path":"a.md"},"origin":Object.freeze({"directory":"/work/one"}),"project":Object.freeze({"id":"prj-one","root":"/work/one"}),"declarations":Object.freeze({"commands":[]}),"diagnostics":Object.freeze({"exposes":{},"module":"ui/probe-diagnostics.js"}),"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":{"path":"a.md"},"origin":Object.freeze({"directory":"/work/one"}),"project":Object.freeze({"id":"prj-one","root":"/work/one"}),"declarations":Object.freeze({"commands":[]}),"diagnostics":Object.freeze({"exposes":{},"module":"ui/probe-diagnostics.js"}),"section":Object.freeze({"card":"c3","id":"probe.tree","sidebar":"c3:right"}),"dialog":null,"icon":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
         "the script sets the frozen start values"
     );
 }
@@ -48,7 +48,7 @@ fn the_start_values_script_carries_absent_values_as_null() {
     .expect("the start values have their form");
     assert_eq!(
         surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data")).expect("the origin has its form"),
-        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"icon":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
         "the script carries the absent values as null"
     );
 }
@@ -120,7 +120,7 @@ fn the_start_values_script_injects_the_dialog() {
     .expect("the start values have their form");
     assert_eq!(
         surface_start_script("probe-surface", &start, &default_levels(), Path::new("/data")).expect("the start values have their form"),
-        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        r##"window.sokSurface = Object.freeze({"surface":"probe-surface","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":Object.freeze({"name":"edit","opener":"tab-a"}),"icon":null,"##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
         "the script sets the frozen dialog"
     );
 }
@@ -219,4 +219,24 @@ fn the_start_values_script_carries_the_data_folder_of_the_plugin() {
     );
     assert!(script.ends_with(&want), "{script}");
     assert!(crate::documents::plugin_data_folder(Path::new("relative"), "probe").is_err());
+}
+
+// A view start whose icon is a text injects it into window.sokSurface after the dialog; a view start without an icon carries null
+// (docs/spec/native-surfaces.md#view-surfaces). The Go host runs the same case.
+// contract: view.start-values.icon
+#[test]
+fn the_start_values_script_injects_the_icon() {
+    let start: ViewStart = serde_json::from_value(json!({
+        "origin": {"directory": null},
+        "diagnostics": null,
+        "section": null,
+        "dialog": null,
+        "icon": "<svg viewBox=\"0 0 24 24\"></svg>",
+    }))
+    .expect("the start values have their form");
+    assert_eq!(
+        surface_start_script("tab-b", &start, &default_levels(), Path::new("/data")).expect("the start values have their form"),
+        r##"window.sokSurface = Object.freeze({"surface":"tab-b","params":null,"origin":Object.freeze({"directory":null}),"project":null,"declarations":Object.freeze({}),"diagnostics":null,"section":null,"dialog":null,"icon":"<svg viewBox=\"0 0 24 24\"></svg>","##.to_string() + DEFAULT_LEVELS + r##","dataFolder":"/data"});"##,
+        "the script sets the icon"
+    );
 }

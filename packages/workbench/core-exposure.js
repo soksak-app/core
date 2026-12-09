@@ -9,7 +9,7 @@ import { backgroundActivity, createActivity, programValue } from "./activity.js"
 import { contributionsState, onContributionsChange } from "./contributions.js";
 import { checkOpenPath } from "./file-open.js";
 import { registry, connectExposure, revisitRegistrations, whenRepliesSent } from "./exposure.js";
-import { tabDescription } from "./card-data.js";
+import { looseTabDescription, tabDescription } from "./card-data.js";
 import { log, reloadView, report, requestPageReload, secretCall } from "./host.js";
 import { createSecretSettings } from "./settings-secret.js";
 import { setSecretRefusal, setSecretStates } from "./settings-state.js";
@@ -31,7 +31,8 @@ import {
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
-  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
+  cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
+  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -50,7 +51,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -62,7 +63,7 @@ import { followOutdatedSidecars } from "./sidecar-outdated.js";
 import { pageIdentity } from "./page-identity.js";
 import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
-import { stateCards } from "./layout-tree.js";
+import { layoutTabs } from "./layout-tree.js";
 import { windowSidebar } from "./window-sidebars.js";
 import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, sendNowOwnedSession, sendOwnedSession, startOwnedSession } from "./owned-sessions.js";
 
@@ -362,10 +363,13 @@ const planeOrigin = () => {
 const shift = (rect, origin) => ({ x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h });
 
 /**
- * Finds the plugin of a surface: the plugin of its section, the plugin of the open dialog, the plugin of a service, the plugin that
- * declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
+ * Finds the plugin of a surface: the plugin of its mount, then the plugin of its section, the plugin of the open dialog, the plugin of a
+ * service, the plugin that declares a tab overlay, or the plugin of a tab of the active space or of a stored space.
  */
 function surfacePlugin(surface) {
+  // A mounted surface names its plugin, whatever its id holds (docs/spec/exposure.md#surface-ids).
+  const mount = mountedSurface(surface);
+  if (mount !== null) return mount.pluginId;
   // default: a surface that is no section is looked up as the page of the open dialog, then as a service, then as a tab overlay.
   const owner = sectionSurfacePlugin(surface) ?? dialogSurfacePlugin(surface) ?? serviceSurfacePlugin(surface) ?? overlaySurfacePlugin(surface);
   if (owner !== null) return owner;
@@ -374,13 +378,13 @@ function surfacePlugin(surface) {
     const tab = tabsOf(card).find((t) => t.id === surface);
     if (tab) return tab.plugin;
   }
+  // The layers without a home of the shown space and of the stored spaces are tabs of their space (docs/spec/plugins.md#layers).
+  const loose = looseLayerTabs().find((t) => t.id === surface);
+  if (loose) return loose.plugin;
   for (const project of projects.local()) {
     for (const space of project.spaces) {
-      for (const card of stateCards(space.layout.state)) {
-        // default: a seat card has null data, so it has no tabs.
-        const tab = (card.data?.tabs ?? []).find((t) => t.id === surface);
-        if (tab) return tab.plugin;
-      }
+      const tab = layoutTabs(space.layout).find((t) => t.id === surface);
+      if (tab) return tab.plugin;
     }
   }
   return null;
@@ -429,16 +433,24 @@ function gridState() {
       fixed: Boolean(card.fixed), width: card.width ?? null, focused: card.id === focused(),
       pane: drawn ? pane++ : null,
       // The members of a tab are those of the layout tabs (docs/spec/groups.md#status-and-queries), beside its presentation members.
-      tabs: tabs.map(({ id, plugin: kind }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
-        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind) })),
+      // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the tab now, the
+      // tab of a shown layer or the active tab of a card that the arrangement shows, by the state of the window and not by what a frame
+      // drew (docs/spec/plugins.md#layers).
+      tabs: tabs.map(({ id, plugin: kind, layer }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
+        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind),
+        layer: layer !== undefined,
+        visible: shown && (layer !== undefined ? layer.shown : shownFullscreen(card.id) && card.data.activeId === id) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
       // default: a content card that is not drawn yet has no footer text element, so the text is empty.
       status: windowSidebar(card.id) !== null || cardNotice(card.id) !== null ? null : el.querySelector(":scope > .status .status__text")?.textContent ?? "",
-      active: tabs.length ? activeTab(card).id : null,
+      // default: a card that draws no tab has no active tab.
+      active: activeTab(card)?.id ?? null,
       acts: drawn ? cardActs(card.id) : null,
       sidebars: cardSidebars(card, presentedCardRect(card.id)),
+      // The badge that the owner of its group put on its head (docs/spec/groups.md#owned-groups).
+      badge: cardBadge(card.id),
       ...levelMembers(tree, card.id),
     };
   }).filter(Boolean);
@@ -448,12 +460,16 @@ function gridState() {
     return { id: node.card, x, y, w, h, ...levelMembers(tree, node.card),
       group: { name: node.name, level: tree.level(node.card) + 1, leader: node.leader } };
   });
+  // The tabs of the layers without a home, which no card holds, with the members of a tab of a card (docs/spec/plugins.md#layers).
+  const layers = looseLayerTabs().map((tab) => ({ ...looseTabDescription(tab, tabLabel(tab.id)), label: tabLabel(tab.id),
+    footer: tabFooter(tab.id), modified: tabModified(tab.id), error: tabError(tab.id), program: programOf(tab.id),
+    overlays: tabOverlaysOn(tab.id, tab.plugin), layer: true, visible: shown && tab.layer.shown }));
   const lines = (axis) => grid.lines(axis).map((_, k) => grid.boundaryPos(axis, k));
   return {
     fullscreen,
     width: grid.width, height: grid.height, gap: grid.gap, minimum: { width: grid.minWidth, height: grid.minHeight },
     plane: shown ? planeOrigin() : { x: 0, y: 0, w: 0, h: 0 },
-    lines: { x: lines("x"), y: lines("y") }, cards, groups,
+    lines: { x: lines("x"), y: lines("y") }, cards, groups, layers,
   };
 }
 
@@ -1033,6 +1049,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.card.focus", ({ card }) => { trace("action", { kind: "card.focus", card }); focusCard(card); });
   registry.command("core.card.sidebar.set", ({ card, side, set }) => { assignSidebar(card, side, set); });
   registry.command("core.card.sidebar.toggle", ({ card, side }) => { foldSidebar(card, side); });
+  registry.command("core.card.sidebar.show", ({ card, side, shown }) => { showSidebar(card, side, shown); });
   registry.command("core.card.sidebar.size", ({ card, side, size }) => { resizeSidebar(card, side, size); });
   // A section choice hides a section and gives its room to the others, so the plane is laid out again and the compositor publishes the
   // new seats of the section surfaces (docs/spec/plugins.md#sections).
@@ -1041,6 +1058,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.text.smaller", async () => { await changeTextSize(-1, "core.text.smaller"); });
   registry.command("core.text.reset", async () => { await changeTextSize(0, "core.text.reset"); });
   registry.command("core.card.fullscreen", ({ card }) => { toggleCardFullscreen(card); });
+  registry.command("core.card.badge", (params, { caller }) => { setCardBadge(params, caller); });
   registry.command("core.card.menu", ({ card, menu }) => { openCardMenu(card, menu); });
   registry.command("core.card.empty-add", ({ card }) => { openEmptyCardMenu(card); });
   registry.command("core.card.tab-list", ({ card }) => { openCardTabs(card); });
@@ -1126,8 +1144,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.layout.move", (params) => moveInLayout(params));
   registry.command("core.layout.close", (params) => closeInLayout(params));
   // The plan and the apply of a whole arrangement (docs/spec/cli.md#planning-an-arrangement).
-  registry.command("core.layout.plan", (params) => planInLayout(params));
-  registry.command("core.layout.apply", (params) => applyInLayout(params, applySessionCheck, applySessionShow));
+  // owner true records the calling tab as the owner of the group card (docs/spec/groups.md#owned-groups).
+  registry.command("core.layout.plan", (params, { caller }) => planInLayout(params, caller));
+  registry.command("core.layout.apply", (params, { caller }) => applyInLayout(params, applySessionCheck, applySessionShow, caller));
   registry.command("core.tab.select", ({ tab }) => { trace("action", { kind: "tab.select", tab }); selectTab(tab); });
   // The role handshake of a tab (docs/spec/agent-roles.md#change-of-a-running-agent): the ordered change and the confirmation run
   // in the host store; the confirmation names no tab, because it runs on the surface of its caller.
@@ -1186,6 +1205,13 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return { closed: true };
   });
   status("core.modals", () => modalsState());
+  // The layers of the shown space (docs/spec/plugins.md#layers).
+  registry.command("core.layer.place", (params) => placeLayer(params));
+  registry.command("core.layer.show", (params) => showLayer(params, true));
+  registry.command("core.layer.hide", (params) => showLayer(params, false));
+  registry.command("core.layer.off", (params) => offLayer(params));
+  registry.command("core.layer.drag", (params) => dragLayer(params));
+  status("core.layers", () => layersState());
   onDialogChange(coreChanged);
   registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {
     if (typeof shown !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "shown must be a boolean");
@@ -1284,7 +1310,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   onModalState(coreChanged);
   onSaved(coreChanged);
 
-  await connectExposure({ surfacePlugin, preferred, registrationChanged: coreChanged,
+  await connectExposure({ surfacePlugin, surfaceKind: mountedSurfaceKind, preferred, registrationChanged: coreChanged,
     // The owned session that a surface shows, for the record of a status read (workbench.status.read).
     sessionOf: (surface) => ownedSessionsState().find((entry) => entry.shownBy === surface)?.session ?? null, // default: null when the surface shows no owned session, as docs/spec/events.json states for workbench.status.read: "(null when it shows none)".
     // A modal that the command opened holds the input of the window once the host answered its show

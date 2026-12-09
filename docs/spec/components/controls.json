@@ -1,0 +1,298 @@
+{
+  "family": "controls",
+  "components": [
+    {
+      "name": "controlsLink",
+      "family": "controls",
+      "summary": "the link of a web address",
+      "element": "name",
+      "role": "link",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "url",
+          "kind": "text",
+          "into": [
+            "href",
+            "title"
+          ]
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "color": "rail",
+        "underline": true,
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-link",
+          "tag": "a",
+          "kit": "formLink"
+        }
+      }
+    },
+    {
+      "name": "controlsValue",
+      "family": "controls",
+      "summary": "a read-only value of a row",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "mono",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "mono",
+          "look": {
+            "font": "ui-mono-font",
+            "size": "set-text-sm"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-value",
+          "kit": "formValue"
+        }
+      }
+    },
+    {
+      "name": "controlsSegmented",
+      "family": "controls",
+      "summary": "the segments of a choice in one box of the field height",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "font": "ui-font",
+            "size": "set-text-sm",
+            "wrap": "none",
+            "color": "fg2",
+            "padding": [
+              "u-0",
+              "set-seg-b-pad"
+            ],
+            "gap": "set-seg-b-gap",
+            "radius": "set-r-in"
+          },
+          "states": [
+            {
+              "state": "hover",
+              "look": {
+                "color": "fg"
+              },
+              "design": "canvas/Components.dc.html:583 .set-segmented__b:hover"
+            },
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong",
+                "background": "acc-soft",
+                "ring": {
+                  "alpha": "set-seg-on-mix",
+                  "of": "rail"
+                }
+              },
+              "design": "canvas/Components.dc.html:609 .set-segmented__b[data-on=\"true\"]"
+            },
+            {
+              "state": "disabled",
+              "look": {
+                "opacity": "set-input-disabled-opacity"
+              },
+              "design": "packages/workbench/settings.css .set-segmented__b:disabled"
+            }
+          ],
+          "design": "canvas/Components.dc.html:583 .set-segmented__b"
+        }
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "set-seg-pad"
+        ],
+        "gap": "set-seg-pad",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-segmented",
+          "kit": "formSegmented"
+        }
+      }
+    },
+    {
+      "name": "controlsOverlayToggle",
+      "family": "controls",
+      "summary": "the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-small-at-base",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "card-button",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "r-2",
+        "color": "fg",
+        "background": "bg",
+        "border": "edge",
+        "edge": true
+      },
+      "title": "{label} 보기",
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": "rail"
+          },
+          "design": "packages/workbench/settings.css .set-overlay-toggle:hover (layers 21cd8797c6)"
+        },
+        {
+          "state": "pressed",
+          "look": {
+            "background": {
+              "mix": "mix-3",
+              "of": "rail",
+              "with": "bg"
+            },
+            "border": "rail"
+          },
+          "title": "{label} 닫고 탭 보기",
+          "design": "packages/workbench/settings.css .set-overlay-toggle[aria-pressed=\"true\"] (layers 21cd8797c6)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-overlay-toggle",
+          "kit": "formOverlayToggle"
+        }
+      }
+    }
+  ]
+}

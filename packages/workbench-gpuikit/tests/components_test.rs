@@ -9,8 +9,8 @@ mod window;
 use std::{collections::HashSet, time::Duration};
 
 use gpui_kit::{
-    AssetSource, InteractiveElement, IntoElement, Modifiers, MouseButton, Pixels, Point, Rgba,
-    SharedString, Styled, TestAppContext, VisualTestContext,
+    AssetSource, Hsla, InteractiveElement, IntoElement, Modifiers, MouseButton, Pixels, Point,
+    Rgba, SharedString, Styled, TestAppContext, VisualTestContext,
     base::{TypographyTokens, test_support},
     div, point, px,
 };
@@ -18,8 +18,8 @@ use serde_json::Value;
 use soksak_workbench_gpuikit::{
     components::{
         DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
-        accent_foreground, head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix,
-        transparent,
+        accent_foreground, head_icon_document, hex, icon_document, logo_shape, logo_svg, mix,
+        part_focus, transparent,
     },
     declarations::declarations,
 };
@@ -125,7 +125,7 @@ fn the_tokens_read_lengths_numbers_and_shares() {
     assert_eq!(d.length("field-h"), px(28.));
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
-    assert_eq!(d.share("chip-on-mix"), 0.22);
+    assert_eq!(d.number("alpha-3"), 0.25);
 }
 
 #[test]
@@ -169,9 +169,9 @@ fn the_icon_source_serves_each_declared_icon() {
     let search = icons.load("icons/search.svg").unwrap().unwrap();
     assert_eq!(
         std::str::from_utf8(&search).unwrap(),
-        icon_svg("search", "1.6")
+        icon_document("search", "design")
     );
-    assert!(icon_svg("search", "1.6").contains(declarations().icon("search")));
+    assert!(icon_document("search", "design").contains(declarations().icon("search")));
     assert!(icons.load("other/search.svg").unwrap().is_none());
     assert_eq!(
         icons.load("icons/none.svg").unwrap_err().to_string(),
@@ -197,9 +197,9 @@ fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
     assert_eq!(look.text("bar-tab-at-base"), px(11.5 * 1.5));
     // A line is the whole points of the text size times line-height 1.45: 12 × 1.45 = 17.4 is a line of 17.
     assert_eq!(look.line(px(12.)), px(17.));
-    // The radius of a tab is the radius 10 of the theme times r-xs-ratio .5.
+    // The radius of a tab is the radius step r-2 of the theme radius 10, 10 less two units of 2.
     assert_eq!(palette.r, px(10.));
-    assert_eq!(look.radius_small(), px(5.));
+    assert_eq!(look.radius_small(), px(6.));
     let fail = workbench()["themes"][0]["dark"]["fail"]
         .as_str()
         .unwrap()
@@ -208,26 +208,26 @@ fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
 }
 
 #[test]
-fn the_icon_source_serves_an_icon_on_another_box_and_the_logo() {
+fn the_icon_source_serves_an_icon_at_a_named_stroke_and_the_logo() {
     let icons = DeclaredIcons;
-    let bell = icons.load("icons/24/1.5/bell.svg").unwrap().unwrap();
+    let bell = icons.load("icons/act/bell.svg").unwrap().unwrap();
     assert_eq!(
         std::str::from_utf8(&bell).unwrap(),
-        icon_on_box("bell", "24", "1.5")
+        icon_document("bell", "act")
     );
-    assert!(
-        icon_on_box("bell", "24", "1.5").contains(
-            r#"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5""#
-        )
-    );
+    assert!(icon_document("bell", "act").contains(
+        r#"width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5""#
+    ));
     assert_eq!(
-        icons.load("icons/24/x/bell.svg").unwrap_err().to_string(),
-        "icons/24/x/bell.svg: the box side 24 or the stroke x is no number"
+        icons.load("icons/x/bell.svg").unwrap_err().to_string(),
+        "icons/x/bell.svg: workbench.json declares no icon stroke x"
     );
     let logo = icons.load("logo/light.svg").unwrap().unwrap();
     let logo = std::str::from_utf8(&logo).unwrap();
     assert_eq!(logo, logo_svg("light"));
-    assert!(logo.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 323 80">"#));
+    assert!(logo.starts_with(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="323" height="80" viewBox="0 0 323 80">"#
+    ));
     assert!(!logo.contains("currentColor"));
     assert_eq!(logo_shape(), 323. / 80.);
     assert_eq!(
@@ -244,14 +244,14 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
         declarations().number("card-act-half-opacity")
     );
     let split = icons
-        .load("icons/head/1.5/card-split-x.svg")
+        .load("icons/head/icon/card-split-x.svg")
         .unwrap()
         .unwrap();
     let split = std::str::from_utf8(&split).unwrap();
-    assert_eq!(split, head_icon_svg("card-split-x", Some("1.5")));
+    assert_eq!(split, head_icon_document("card-split-x", "icon"));
     assert!(
         split.contains(
-            r#"viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5""#
+            r#"viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3""#
         ),
         "the head icon strokes its lines: {split}"
     );
@@ -260,12 +260,13 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
         "the half of a split icon is filled at card-act-half-opacity: {split}"
     );
     assert!(!split.contains("class="), "{split}");
+    // The tool menu icon is filled by the shape of its declaration, at any named stroke.
     let more = icons
-        .load("icons/head/fill/card-more.svg")
+        .load("icons/head/icon/card-more.svg")
         .unwrap()
         .unwrap();
     let more = std::str::from_utf8(&more).unwrap();
-    assert_eq!(more, head_icon_svg("card-more", None));
+    assert_eq!(more, head_icon_document("card-more", "icon"));
     assert!(
         more.contains(r#"viewBox="0 0 16 16" fill="currentColor" stroke="none">"#),
         "the tool menu icon is filled: {more}"
@@ -275,21 +276,14 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
             .load("icons/head/x/card-more.svg")
             .unwrap_err()
             .to_string(),
-        "icons/head/x/card-more.svg: the stroke x is no number and no fill"
+        "icons/head/x/card-more.svg: workbench.json declares no icon stroke x"
     );
     let color = gpui_kit::rgba(0x000000ff);
     assert_eq!(
         Icon::new("card-split-x", px(14.), color)
-            .head("icon-stroke")
+            .head("icon")
             .path(),
-        format!(
-            "icons/head/{}/card-split-x.svg",
-            declarations().token("icon-stroke")
-        )
-    );
-    assert_eq!(
-        Icon::new("card-more", px(14.), color).head_filled().path(),
-        "icons/head/fill/card-more.svg"
+        "icons/head/icon/card-split-x.svg"
     );
 }
 
@@ -534,5 +528,230 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
         sizes,
         [px(frame + 2. * line)],
         "the tooltip holds two lines of text inside its padding and border"
+    );
+}
+
+/// The one focus of a generated part is the shared case (`docs/spec/cases/part-focus.json`,
+/// [components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)): the generator writes the page rules from
+/// the same file and the mygo workbench runs it, so the three hosts read one edge, one ring and one width. The ring is the shadow
+/// under the edge, so the edge is drawn last.
+#[test]
+fn the_focus_of_a_part_is_the_shared_case() {
+    let focus = case_file("part-focus.json");
+    let root = workbench();
+    let theme = &root["themes"][0];
+    let palette = Palette::declared(theme["name"].as_str().unwrap(), "dark").unwrap();
+    let look = FrameLook {
+        palette,
+        size: 13.,
+        frame: 1.,
+    };
+    let token = |key: &str| {
+        let name = focus[key].as_str().unwrap();
+        Hsla::from(
+            hex(theme["dark"][name].as_str().unwrap())
+                .unwrap_or_else(|error| panic!("{name}: {error}")),
+        )
+    };
+    assert_eq!(
+        focus["edgeWidth"], "bw",
+        "the edge is the line width of the theme"
+    );
+    let edge = look.palette.bw;
+    let width = declarations().length(focus["width"].as_str().unwrap());
+    let drawn = part_focus(&look)
+        .into_iter()
+        .map(|shadow| {
+            (
+                shadow.color,
+                shadow.spread_radius,
+                shadow.offset,
+                shadow.blur_radius,
+                shadow.inset,
+            )
+        })
+        .collect::<Vec<_>>();
+    let flat = |color, spread| (color, spread, point(px(0.), px(0.)), px(0.), false);
+    assert_eq!(
+        drawn,
+        [flat(token("ring"), edge + width), flat(token("edge"), edge)],
+        "the ring outside the edge and the edge around the box"
+    );
+}
+
+/// A part of the frame draws each step at the frame factor, and a part without the frame draws it with the frame look at the factor 1,
+/// whatever look its caller passes, as the case `docs/spec/cases/part-frame.json` gives a step of each at a frame factor that is not 1.
+#[test]
+fn a_part_without_the_frame_draws_each_step_at_no_frame_factor() {
+    let cases = case_file("part-frame.json");
+    for case in cases["cases"]
+        .as_array()
+        .expect("the cases of part-frame.json")
+    {
+        let number = |key: &str| case[key].as_f64().expect("a number of the case") as f32;
+        let mut palette = Palette::declared("midnight", "dark").unwrap();
+        palette.r = px(number("radius"));
+        let look = FrameLook {
+            palette,
+            size: number("size"),
+            frame: number("frame"),
+        };
+        let step = case["step"].as_str().expect("the step of the case");
+        assert_eq!(look.step(step), px(number("framed")), "{case}");
+        assert_eq!(look.unframed().step(step), px(number("unframed")), "{case}");
+        assert_eq!(look.unframed().frame, 1., "{case}");
+    }
+}
+
+/// line_width returns the drawn width of the lines of the SVG document of an icon at the drawn size size: the stroke width of its root
+/// times the size over the width of its view box, or not a number when the document names neither.
+fn line_width(document: &str, size: f32) -> f32 {
+    let field = |name: &str| {
+        document
+            .split(&format!("{name}=\""))
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+    };
+    let width = field("viewBox")
+        .and_then(|view_box| view_box.split(' ').nth(2))
+        .and_then(|width| width.parse::<f32>().ok())
+        .unwrap_or(f32::NAN);
+    let stroke = field("stroke-width")
+        .and_then(|stroke| stroke.parse::<f32>().ok())
+        .unwrap_or(f32::NAN);
+    stroke * size / width
+}
+
+/// Each place that draws an icon names a stroke of `iconStrokes`, and the box and the shape come from the declared icon, so the drawn
+/// width of the lines, the stroke times the drawn size over the width of the box, stays the width that the place drew with the chrome
+/// metrics `act-stroke`, `icon-stroke`, `activity-stroke` and the stroke of the design icons before (F1987-6.9).
+#[test]
+fn each_place_draws_its_icon_at_the_width_of_its_named_stroke() {
+    let declared = declarations();
+    let length = |name: &str| f32::from(declared.length(name));
+    for (place, name, stroke, head, size, width) in [
+        (
+            "a switch of the title bar",
+            "panel-left",
+            "act",
+            false,
+            length("act-icon"),
+            1.5 * 16. / 24.,
+        ),
+        (
+            "the gear of the settings chip",
+            "settings",
+            "act",
+            false,
+            length("act-icon"),
+            1.5 * 16. / 24.,
+        ),
+        (
+            "a tool of a card head",
+            "card-split-x",
+            "icon",
+            true,
+            length("card-icon"),
+            1.3 * 14. / 16.,
+        ),
+        (
+            "an activity, per em of its name",
+            "activity-running",
+            "activity",
+            false,
+            1.2,
+            1.6 * 1.2 / 16.,
+        ),
+        (
+            "a notice",
+            "notice-info",
+            "icon",
+            false,
+            length("notice-glyph"),
+            1.3 * 12. / 24.,
+        ),
+        (
+            "a row of the project home",
+            "pin",
+            "home",
+            false,
+            length("act-icon"),
+            1.6 * 16. / 16.,
+        ),
+        (
+            "the settings menu",
+            "settings-look",
+            "design",
+            false,
+            length("set-menu-icon"),
+            1.6 * 16. / 16.,
+        ),
+        (
+            "an item of the picker, per point of its size",
+            "card-split-x",
+            "icon",
+            false,
+            1.,
+            1.3 / 16.,
+        ),
+    ] {
+        let document = if head {
+            head_icon_document(name, stroke)
+        } else {
+            icon_document(name, stroke)
+        };
+        let got = line_width(&document, size);
+        assert!(
+            (got - width).abs() < 1e-5,
+            "{place} draws {name} at the line width {got}, not {width}: {document}"
+        );
+    }
+}
+
+/// The width of a named stroke is the declared value of `iconStrokes`, and the box and the paint of a document follow the box and the
+/// shape of the declared icon: a filled icon has no stroke and an image keeps its own colors. The chrome metrics of the strokes and of
+/// the box of the logo are no longer declared.
+#[test]
+fn an_icon_document_follows_the_named_stroke_and_the_declared_box_and_shape() {
+    let declared = declarations();
+    for (name, value) in [
+        ("act", "1.5"),
+        ("icon", "1.3"),
+        ("activity", "1.6"),
+        ("home", "1.6"),
+        ("design", "1.6"),
+        ("select", "1.1"),
+    ] {
+        assert_eq!(declared.icon_stroke(name), value, "{name}");
+    }
+    let workbench: Value = serde_json::from_str(include_str!("../src/workbench.json"))
+        .expect("workbench.json is JSON");
+    let chrome = &workbench["chrome"];
+    for name in [
+        "act-stroke",
+        "icon-stroke",
+        "activity-stroke",
+        "home-icon-stroke",
+        "brand-logo-box",
+    ] {
+        assert!(
+            chrome.get(name).is_none(),
+            "the chrome metric {name} is still declared"
+        );
+    }
+    let more = head_icon_document("card-more", "icon");
+    assert!(
+        more.contains(r#"viewBox="0 0 16 16""#)
+            && more.contains(r#"fill="currentColor" stroke="none""#)
+            && !more.contains("stroke-width"),
+        "the filled card-more is {more}"
+    );
+    let logo = icon_document("brand-logo", "");
+    let root = logo.split('>').next().unwrap_or_default();
+    assert!(
+        root.contains(r#"viewBox="0 0 323 80""#)
+            && !root.contains("stroke")
+            && !root.contains("fill"),
+        "the root of the image brand-logo is {root}"
     );
 }

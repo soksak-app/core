@@ -149,12 +149,17 @@ func RenameSpace(p *Project, id, title string) error {
 	return nil
 }
 
-// SpaceTabIDs is the tab ids of the layouts of all spaces of p, in the order of the spaces, their cards and their tabs.
+// SpaceTabIDs is the tab ids of the layouts of all spaces of p, in the order of the spaces, their cards and their tabs, and their layers
+// without a home.
 func SpaceTabIDs(p *Project) ([]string, error) {
 	out := []string{}
 	for _, space := range p.Spaces {
 		var layout struct {
 			State State `json:"state"`
+			// Layers are the tabs of the layers of the space without a home (docs/spec/plugins.md#layers).
+			Layers []struct {
+				ID string `json:"id"`
+			} `json:"layers"`
 		}
 		if err := json.Unmarshal(space.Layout, &layout); err != nil {
 			return nil, fmt.Errorf("space %s: %w", space.ID, err)
@@ -181,6 +186,10 @@ func SpaceTabIDs(p *Project) ([]string, error) {
 			for _, tab := range data.Tabs {
 				out = append(out, tab.ID)
 			}
+		}
+		// The tabs of the cards of each space, then its layers without a home.
+		for _, tab := range layout.Layers {
+			out = append(out, tab.ID)
 		}
 	}
 	return out, nil

@@ -219,6 +219,9 @@ fn an_element_keeps_the_facts_that_its_component_states() {
         font: Some((13., 600)),
         radius: Some([6., 6., 0., 0.]),
         params: Some(serde_json::json!({"card": "a"})),
+        level: None,
+        checked: None,
+        expanded: None,
     };
     binder.record(
         "core.card.tab".into(),

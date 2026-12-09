@@ -99,15 +99,21 @@ impl Model {
         let plugin = stored["plugin"]
             .as_str()
             .and_then(|plugin| self.plugins.iter().find(|loaded| loaded.id == plugin));
+        // The surface of a shown layer of the shown space is a shown tab, and of a hidden layer a hidden tab
+        // ([layers](../../../docs/spec/plugins.md#layers)).
         let shown = !self.browsing
-            && self
+            && (self
                 .opened()
                 .and_then(|project| project.active_space())
                 .is_some_and(|space| {
                     cards_of(&space["layout"]["state"]["root"])
                         .iter()
                         .any(|card| card["data"]["activeId"] == tab)
-                });
+                })
+                || self
+                    .shown_layers()
+                    .iter()
+                    .any(|layer| layer.shown && layer.id() == tab));
         let kept = self.tab_states.kept(tab)?;
         let off = self.applied("memorySaver").0 != Value::Bool(true);
         let background = plugin.is_some_and(|plugin| plugin.background);

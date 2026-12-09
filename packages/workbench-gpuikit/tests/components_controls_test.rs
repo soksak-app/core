@@ -19,9 +19,9 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette, mono_font, read_font_families},
     components_binder::Root,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
-        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
-        segment_fill, segment_ink,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented, Number,
+        Search, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton,
+        button_look, choosing,
     },
     declarations::declarations,
 };
@@ -252,30 +252,6 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     assert_eq!(facts(&buttons[1]), (Some("탭 추가".into()), Some(true)));
 }
 
-/// The label of a segment is fg2 while the segment is not chosen and fg while it is, as `.set-segmented__b` and its `[data-on="true"]`
-/// of the page and `.c-seg-b` and `.c-seg-b.on` of the design draw it.
-#[test]
-fn the_label_of_a_segment_is_fg2_and_fg_while_chosen() {
-    let look = look();
-    assert_eq!(
-        segment_ink(&look, false),
-        look.palette.fg2,
-        "a segment that is not chosen"
-    );
-    assert_eq!(
-        segment_ink(&look, true),
-        look.palette.fg,
-        "the chosen segment"
-    );
-}
-
-/// The chosen segment fills with acc-soft, as `.set-segmented__b[data-on="true"]` of the page and of the design canvas.
-#[test]
-fn the_chosen_segment_fills_with_acc_soft() {
-    let look = look();
-    assert_eq!(segment_fill(&look), look.palette.acc_soft);
-}
-
 #[test]
 fn the_look_of_a_button_has_the_measures_of_the_sheet() {
     let look = look();
@@ -394,16 +370,16 @@ fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestApp
                 },
             ];
             vec![
-                Segmented::new(
+                ControlsSegmented::new(
                     binder,
                     "core.settings-tab.segmented",
                     "core.settings-tab.choice",
                     choices,
-                    "dark",
-                    look(),
+                    look().unframed(),
                 )
+                .now("dark")
                 .label("모드")
-                .on_choose(choose)
+                .on_choose(choosing(choose))
                 .into_any_element(),
             ]
         }
@@ -561,14 +537,14 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
             Caption::new("a help caption", look())
                 .help()
                 .into_any_element(),
-            Segmented::new(
+            ControlsSegmented::new(
                 binder,
                 "core.settings-tab.segmented",
                 "core.settings-tab.choice",
                 choices,
-                "dark",
-                look(),
+                look().unframed(),
             )
+            .now("dark")
             .into_any_element(),
             Chip::new(binder, "core.settings-tab.value-chip", "agent", look()).into_any_element(),
         ]
