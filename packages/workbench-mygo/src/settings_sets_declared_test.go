@@ -31,8 +31,8 @@ func setsModel(t *testing.T, change func(page map[string]any), editing string) [
 		}
 		store.Catalog.SettingsPages[i] = edited
 	}
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
-	s.settingsTab.editing = editing
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
+	s.settingsState.editing = editing
 	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
 	if err := s.buildSets(b); err != nil {
 		t.Fatalf("the page Sets is refused: %v", err)

@@ -34,7 +34,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 	if !ok {
 		return nil, nil, fmt.Errorf("sidebar order %s is not a list: %v", list.order, s.value(list.order))
 	}
-	inProject := s.settingsTab.scope == "project" && s.settings.Project() != ""
+	inProject := s.settingsState.scope == "project" && s.settings.Project() != ""
 	var projectLinks, commonLinks []StoredLink
 	if inProject && s.settings.Overridden("links") {
 		var err error

@@ -5,25 +5,15 @@
    (docs/spec/settings.md#theme). The design colors bg0, bg1, bg4, fg2 and acc-soft, which no key takes, are the theme tokens of their
    own names. */
 
-/* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). Its surface is
-   the bg1 of the window of the design (.win), on which the content stands. */
-.settings-tab {
-  display: grid;
-  grid-template-columns: var(--set-menu-w) minmax(0, 1fr);
-  height: var(--fill);
-  min-height: 0;
-  background: var(--bg1);
-  color: var(--fg);
-  font-size: var(--set-text);
-  /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--ui-mono-font) for code values. */
-  font-family: var(--ui-font);
-}
-
 /* The menu takes the .c-nav, .c-nav-h, .c-nav-i and .c-search rules of the settings design, on the tokens of the workbench
    (docs/spec/settings.md#menu); the menu itself is settingsMenu. */
 /* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
+
+/* generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.settings-tab{display:flex;position:relative;overflow:hidden;width:var(--fill);background:var(--bg1);height:var(--fill);font-family:var(--ui-font);font-size:var(--set-text);line-height:var(--line-height);color:var(--fg)}
+/* generated:end settingsTab */
 
 /* generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
@@ -33,7 +23,6 @@
 .set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsLink */
-
 
 /* generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
@@ -76,6 +65,7 @@
 /* generated:end controlsRowDescription */
 /* generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-box{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
+.set-box>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end controlsBox */
 
 /* The fold of a Section: the whole head row is settingsFold, one button of the field height in the title heading, with the chevron, the
@@ -102,35 +92,42 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-fold-box[data-open="true"]{display:flex}
 /* generated:end settingsFoldBox */
 
-.set-box > .set-row {
-  padding-top: var(--set-row-pad-y);
-  padding-right: var(--set-row-pad-x);
-  padding-bottom: var(--set-row-pad-y);
-  padding-left: var(--set-row-pad-x);
-  column-gap: var(--set-row-gap);
-  border-top-width: var(--bw);
-  border-top-style: solid;
-  border-top-color: var(--rule);
-}
+/* generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-pad{display:flex;flex-direction:column;padding:var(--set-row-pad-y) var(--set-row-pad-x);width:var(--fill)}
+:has(> .set-row-pad){container-type:inline-size}
+@container (width < 480px){.set-row-pad{padding:var(--u-2) var(--u-6)}}
+@container (width < 320px){.set-row-pad{padding:var(--u-4) var(--u-6)}}
+/* generated:end settingsRowPad */
 
-.set-box > .set-row:first-child {
-  border-top-style: none;
-}
+/* generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row{display:flex;align-items:center;gap:var(--set-row-gap);min-height:var(--set-row-h);width:var(--fill)}
+.set-row__label{display:flex;flex-direction:column;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
+.set-row__control{display:flex;width:var(--set-control-w);align-items:center;justify-content:flex-end;gap:var(--u-4);flex:0 0 auto;flex-wrap:wrap}
+:has(> .set-row){container-type:inline-size}
+@container (width < 480px){.set-row{gap:var(--u-6);min-height:0}.set-row__label{flex:0 0 auto;max-width:var(--set-row-label-max)}.set-row__control{justify-content:flex-start;flex:1 1 0;min-width:0;min-height:var(--field-h)}}
+@container (width < 320px){.set-row{flex-direction:column;align-items:stretch;gap:var(--u-2)}.set-row__label{max-width:none}.set-row__control{flex:0 0 auto;width:var(--fill);min-height:0}}
+/* generated:end settingsRow */
 
-/* The line of a sub row is settingsRowBranch of the spec; it stands in the box as a row does. */
-.set-box > .set-row-branch {
-  border-top-width: var(--bw);
-  border-top-style: solid;
-  border-top-color: var(--rule);
-}
+/* generated:begin settingsRowLead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-lead{display:flex;align-items:center;gap:var(--set-lead-gap);width:var(--fill)}
+.set-row-lead__mark{display:flex;align-items:center;flex:0 0 auto}
+.set-row-lead__head{display:flex;flex-direction:column;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsRowLead */
 
-.set-box > .set-row-branch:first-child {
-  border-top-style: none;
-}
+/* generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-wide{display:flex;flex-direction:column;gap:var(--u-4);min-height:var(--set-row-h);width:var(--fill)}
+.set-row-wide__label{display:flex;flex-direction:column;gap:var(--u-2)}
+.set-row-wide__control{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap}
+.set-row-wide__main{display:flex;flex-direction:column;width:var(--fill)}
+:has(> .set-row-wide){container-type:inline-size}
+@container (width < 480px){.set-row-wide{gap:var(--u-2);min-height:0}}
+/* generated:end settingsRowWide */
 
 /* generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-row-branch{display:flex;flex-direction:column;position:relative;padding:var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad);width:var(--fill)}
 .set-row-branch::before{content:"";position:absolute;left:var(--set-row-sub-branch-x);top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--set-row-sub-branch-w);border-left:var(--bw) solid var(--edge);border-bottom:var(--bw) solid var(--edge);border-bottom-left-radius:var(--set-row-sub-branch-r);pointer-events:none}
+:has(> .set-row-branch){container-type:inline-size}
+@container (width < 480px){.set-row-branch{padding:var(--u-2) var(--u-6) var(--u-2) var(--set-row-sub-pad)}}
 /* generated:end settingsRowBranch */
 
 .set-list {
@@ -139,49 +136,9 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
   gap: var(--u-2);
 }
 
-/* A row has the label on the left and the control in the control column (docs/spec/settings.md#rows). */
-.set-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--set-control-w);
-  align-items: center;
-  gap: var(--u-4);
-  min-height: var(--set-row-h);
-}
-
-.set-row--wide {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* A wide control takes the whole row, and the marks of its scope wrap below it (docs/spec/settings.md#rows). */
-.set-row--wide > .set-row__control {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  max-width: none;
-}
-
-.set-row--wide > .set-row__control > :first-child {
-  flex: 1 1 var(--fill);
-}
-
-.set-row__label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: var(--u-2);
-}
-
 /* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end controlsRowName */
-
-.set-row__control {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--u-4);
-  min-width: 0;
-  max-width: var(--set-control-w);
-}
 
 .set-chips,
 .set-chip-group,
@@ -215,7 +172,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
   align-items: center;
   gap: var(--u-2);
 }
-
 
 /* A set row is a card: the body with the head, the chips and the warnings, and the actions in the second column of the same row
    (the layout of the design, settings-36 page 3, .set-row; the tokens and class names are ours). */
@@ -364,14 +320,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-row__lab{display:flex;align-items:center;gap:var(--set-plugin-lab-gap);flex-wrap:wrap;min-height:var(--set-plugin-lab-min-h)}
 /* generated:end settingsPluginLab */
-
-/* A lead element before the name of a row (the .c-l of the plugin card row: display flex, gap 12px, centered). */
-.set-row__lead {
-  display: flex;
-  align-items: center;
-  column-gap: var(--set-lead-gap);
-  min-width: 0;
-}
 
 /* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
 /* generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -580,10 +528,6 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:end controlsSegmented */
 
 
-
-
-
-
 /* .c-input, .c-help, .c-select and .c-pop of the settings design. */
 /* generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-input{box-sizing:border-box;font:inherit;letter-spacing:inherit;height:var(--field-h);font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);width:var(--fill);min-width:0;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
@@ -764,7 +708,6 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsPluginTool by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-tool{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap;padding:0 0 var(--u-6) 0;width:var(--fill)}
 /* generated:end settingsPluginTool */
-
 
 /* generated:begin settingsToolFill by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-tool__fill{flex:1 1 auto}

@@ -70,6 +70,19 @@ export function plane(doc = document) {
   return el;
 }
 
+// generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the line height of the chrome in the document doc and returns it. */
+export function settingsTabElement(doc) {
+  return settingsTabApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsTab on root, an element that the caller holds, and returns root. */
+export function settingsTabApply(root) {
+  root.className = "settings-tab";
+  return root;
+}
+// generated:end settingsTab
+
 /**
  * The work area: the settings tab, mounted while the tab is in front, and the work screen with the hint of a closed settings tab, the space
  * tabs (the planes of one project), the stage with the plane, and the project tabs at the bottom (settings projectTabs = bottom). When the
@@ -77,7 +90,8 @@ export function plane(doc = document) {
  */
 export function workArea(doc = document) {
   const area = part("div", "workarea", "workarea", {}, doc);
-  const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
+  // The settings tab is settingsTab of the spec (docs/spec/settings.md#pages).
+  const settingsTab = settingsTabApply(part("section", "settingsTab", null, { "aria-label": "설정" }, doc));
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
   const hint = part("div", "closedHint", null, {}, doc);

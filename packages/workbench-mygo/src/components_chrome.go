@@ -33,7 +33,7 @@ func (s *Shell) bellCount(c *ui.Context) func() {
 // the tab to the front, and the close control, which runs core.settings.close. The group and the open button take the state active
 // while the tab is in front (docs/spec/components/menu.json).
 func (s *Shell) drawSettingsChip(c *ui.Context) {
-	if !s.settingsTab.open {
+	if !s.settingsState.open {
 		return
 	}
 	front := s.settingsTabInFront()

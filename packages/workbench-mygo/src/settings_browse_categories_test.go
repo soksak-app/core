@@ -125,7 +125,7 @@ func TestCategoryOrderIsTheDeclaredOrderOfCategoryLabels(t *testing.T) {
 // draws it (docs/spec/settings.md#browse).
 func TestBrowseCountLineShowsTheRowsThatTheFilterKeeps(t *testing.T) {
 	_, s := browseShell(t, 35, func(map[string]any) {})
-	s.settingsTab.browse.query = "p"
+	s.settingsState.browse.query = "p"
 	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
 	if err := s.buildBrowse(b); err != nil {
 		t.Fatalf("the page Browse is refused: %v", err)

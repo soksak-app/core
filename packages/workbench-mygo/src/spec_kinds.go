@@ -642,6 +642,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsMenuItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMenuItem(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "icon"), specParams(n, "press"), specFlag(n, "selected"), children)
 	}
+	kinds["settingsTab"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsTab(c, children)
+	}
 	kinds["settingsMain"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMain(c, children)
 	}
@@ -794,6 +797,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["settingsOrderRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsOrderRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
+	}
+	kinds["settingsRowPad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsRowPad(c, children)
+	}
+	kinds["settingsRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsRow(c, func() {}, func() {}, children)
+	}
+	kinds["settingsRowLead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsRowLead(c, func() {}, func() {}, children)
+	}
+	kinds["settingsRowWide"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsRowWide(c, func() {}, func() {}, func() {}, children)
 	}
 	kinds["settingsRowBranch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowBranch(c, children)

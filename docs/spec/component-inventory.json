@@ -6475,13 +6475,43 @@
       "name": "settingsTab",
       "family": "settings",
       "summary": "the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text",
-      "spec": null,
+      "spec": "settingsTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 295,
           "selector": ".set-root"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".settings-tab"
         },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "settingsTabElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsTab"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsTab"
+        }
+      ]
+    },
+    {
+      "name": "settingsSurface",
+      "family": "settings",
+      "summary": "the surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings tab",
+      "spec": null,
+      "design": [
         {
           "file": "canvas/Components.dc.html",
           "line": 409,
@@ -6496,37 +6526,15 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".settings-tab"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-surface"
         },
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formSurface"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "mountSettingsTab"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "workArea"
         }
       ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTab"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "settings_tab"
-        }
-      ]
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "settingsMenu",
@@ -7366,8 +7374,8 @@
     {
       "name": "settingsRow",
       "family": "settings",
-      "summary": "a settings row: label area and the 260 control column; variants wide (control under the label, full width) and indent/sub (dependent item)",
-      "spec": null,
+      "summary": "a settings row: label area and the 260 control column, which a narrow box lays out by its breakpoints (the label a share of the row, then stacked)",
+      "spec": "settingsRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7378,11 +7386,6 @@
           "file": "docs/design/settings-projects-plugins.html",
           "line": 315,
           "selector": ".c-row:first-child"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 316,
-          "selector": ".c-row.wide"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7416,11 +7419,6 @@
         },
         {
           "file": "canvas/Components.dc.html",
-          "line": 306,
-          "selector": ".set-row--wide"
-        },
-        {
-          "file": "canvas/Components.dc.html",
           "line": 932,
           "selector": ".set-row"
         }
@@ -7432,67 +7430,152 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-row--wide"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "row"
-        },
-        {
-          "file": "packages/workbench/settings-pages.js",
-          "symbol": "settingRow"
-        },
-        {
-          "file": "packages/workbench/chrome-metrics.js",
-          "symbol": "ROW_WIDTH_RULES"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-row__label"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__lead"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBoxRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawWideRow"
+          "symbol": "settingsRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "symbol": "SettingsRow"
+        }
+      ]
+    },
+    {
+      "name": "settingsRowPad",
+      "family": "settings",
+      "summary": "the line of a row in the box of its section: the padding of a row, which a narrow box makes smaller",
+      "spec": "settingsRowPad",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 314,
+          "selector": ".c-row"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "settings_row"
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 315,
+          "selector": ".c-row:first-child"
         },
         {
+          "file": "canvas/Components.dc.html",
+          "line": 229,
+          "selector": ".set-box > .set-row"
+        },
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 240,
+          "selector": ".set-box > .set-row:first-child"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row-pad"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowPadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsRowPad"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "wide_row"
+          "symbol": "SettingsRowPad"
+        }
+      ]
+    },
+    {
+      "name": "settingsRowWide",
+      "family": "settings",
+      "summary": "a wide settings row (.c-row.wide): the label over the control across the whole row, and the scope marks that wrap after it",
+      "spec": "settingsRowWide",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 316,
+          "selector": ".c-row.wide"
+        },
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 306,
+          "selector": ".set-row--wide"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 323,
+          "selector": ".c-row.wide .c-ctl"
+        },
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 310,
+          "selector": ".set-row--wide > .set-row__control"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row-wide"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowWideElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsRowWide"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsRowWide"
+        }
+      ]
+    },
+    {
+      "name": "settingsRowLead",
+      "family": "settings",
+      "summary": "the label area of a row that leads with a mark (.c-l): the mark, then the name with its description",
+      "spec": "settingsRowLead",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row-lead"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "settingsRowLeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsRowLead"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsRowLead"
         }
       ]
     },
@@ -7607,17 +7690,12 @@
       "name": "settingsRowControl",
       "family": "settings",
       "summary": "the control column of a row: the control and the scope marks at its end",
-      "spec": null,
+      "spec": "settingsRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 322,
           "selector": ".c-ctl"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 323,
-          "selector": ".c-row.wide .c-ctl"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7633,11 +7711,6 @@
           "file": "canvas/Components.dc.html",
           "line": 336,
           "selector": ".set-row__control"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 310,
-          "selector": ".set-row--wide > .set-row__control"
         }
       ],
       "page": [
@@ -7646,32 +7719,20 @@
           "symbol": ".set-row__control"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row--wide > .set-row__control"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
+          "symbol": "settingsRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSetupRow"
+          "symbol": "settingsRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "settings_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_setup.rs",
-          "symbol": "setup_row"
+          "symbol": "SettingsRow"
         }
       ]
     },
@@ -7938,7 +7999,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
+          "symbol": "drawPluginRow"
         },
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -8444,10 +8505,6 @@
         {
           "file": "packages/workbench/settings-plugins.js",
           "symbol": "previewSection"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__lead"
         }
       ],
       "mygo": [

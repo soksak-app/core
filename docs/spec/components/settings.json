@@ -434,6 +434,45 @@
       }
     },
     {
+      "name": "settingsTab",
+      "family": "settings",
+      "summary": "the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the line height of the chrome",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "fillHeight": true,
+        "clip": true,
+        "background": "bg1",
+        "text": {
+          "font": "ui-font",
+          "size": "set-text",
+          "line": "line-height",
+          "color": "fg"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "settings-tab"
+        }
+      },
+      "files": {
+        "page": "components-shell.js"
+      }
+    },
+    {
       "name": "settingsMain",
       "family": "settings",
       "summary": "the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab",
@@ -2469,6 +2508,354 @@
       }
     },
     {
+      "name": "settingsRowPad",
+      "family": "settings",
+      "summary": "the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
+            }
+          }
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-pad"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsRow",
+      "family": "settings",
+      "summary": "a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "label",
+          "kind": "children"
+        },
+        {
+          "name": "control",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "row",
+            "key": "label",
+            "look": {
+              "direction": "column",
+              "gap": "u-2",
+              "grow": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "label"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "control",
+            "look": {
+              "fixed": true,
+              "width": "set-control-w",
+              "align": "center",
+              "justify": "end",
+              "gap": "u-4",
+              "wrap": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "control"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-row-gap",
+        "width": "fill",
+        "minHeight": "set-row-h",
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "gap": "u-6",
+              "minHeight": "u-0",
+              "items": {
+                "label": {
+                  "fixed": true,
+                  "maxWidth": "set-row-label-max"
+                },
+                "control": {
+                  "grow": true,
+                  "justify": "start",
+                  "minHeight": "field-h"
+                }
+              }
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "direction": "column",
+              "align": "stretch",
+              "gap": "u-2",
+              "items": {
+                "label": {
+                  "maxWidth": "none"
+                },
+                "control": {
+                  "fixed": true,
+                  "width": "fill",
+                  "minHeight": "u-0"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsRowLead",
+      "family": "settings",
+      "summary": "the label area of a row that leads with a mark (.c-l): the mark, then the name with its description, set-lead-gap apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "row",
+            "key": "mark",
+            "look": {
+              "align": "center",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "head",
+            "look": {
+              "direction": "column",
+              "gap": "u-2",
+              "grow": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "label"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-lead-gap",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-lead"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsRowWide",
+      "family": "settings",
+      "summary": "a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "label",
+          "kind": "children"
+        },
+        {
+          "name": "control",
+          "kind": "children"
+        },
+        {
+          "name": "marks",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "row",
+            "key": "label",
+            "look": {
+              "direction": "column",
+              "gap": "u-2"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "label"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "control",
+            "look": {
+              "align": "center",
+              "gap": "u-4",
+              "wrap": true
+            },
+            "children": [
+              {
+                "kind": "row",
+                "key": "main",
+                "look": {
+                  "direction": "column",
+                  "width": "fill"
+                },
+                "children": [
+                  {
+                    "kind": "slot",
+                    "children": "control"
+                  }
+                ]
+              },
+              {
+                "kind": "slot",
+                "children": "marks"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill",
+        "minHeight": "set-row-h",
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "gap": "u-2",
+              "minHeight": "u-0"
+            }
+          }
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-wide"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
       "name": "settingsRowBranch",
       "family": "settings",
       "summary": "the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row",
@@ -2476,13 +2863,13 @@
       "role": null,
       "params": [
         {
-          "name": "row",
+          "name": "children",
           "kind": "children"
         }
       ],
       "parts": {
         "kind": "row",
-        "children": "row"
+        "children": "children"
       },
       "look": {
         "direction": "column",
@@ -2498,7 +2885,20 @@
           "width": "set-row-sub-branch-w",
           "radius": "set-row-sub-branch-r",
           "color": "edge"
-        }
+        },
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "padding": [
+                "u-2",
+                "u-6",
+                "u-2",
+                "set-row-sub-pad"
+              ]
+            }
+          }
+        ]
       },
       "states": [],
       "behaviors": [],

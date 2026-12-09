@@ -2608,7 +2608,13 @@ impl RenderOnce for ControlsBox {
             .border_l(p.bw)
             .border_color(p.rule)
             .rounded(self.look.length("set-box-r"))
-            .children(self.children)
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
     }
 }
 
@@ -5431,12 +5437,15 @@ impl ParentElement for ControlsHelpLine {
 
 impl RenderOnce for ControlsHelpLine {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "status", self.name.clone())
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
             .mt(self.look.step("u-2"))
+            .text_size(self.look.length("set-text-help"))
+            .line_height(gpui_kit::relative(d.number("set-help-line")))
             .when(!(self.shown), |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)

@@ -361,9 +361,6 @@ function itemRows(item) {
  * The parts of one item: the rows that stand in the box of its section, and the parts that a component draws before and after the box,
  * as the tool row and the browse card of Installed (docs/spec/settings.md#installed).
  */
-/** Whether el is the line of a sub row, settingsRowBranch of the spec, which holds the grid row. */
-const indent = (el) => el.classList.contains("set-row-branch");
-
 function itemParts(item) {
   const draw = COMPONENTS[item.component];
   if (!draw) throw new Error(`component ${item.component} is not in the component set`);
@@ -393,8 +390,8 @@ function itemParts(item) {
     label: item.label, description, control, key, wide, indent: depends !== null,
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
-  // The component names the grid row, also inside the line of a sub row, as its key does.
-  (indent(el) ? el.firstElementChild : el).dataset.component = item.component;
+  // The component names the row inside its line, as its key does.
+  el.firstElementChild.dataset.component = item.component;
   return { before: [], rows: [el], after: [] };
 }
 

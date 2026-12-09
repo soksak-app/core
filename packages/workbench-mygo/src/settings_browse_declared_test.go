@@ -46,8 +46,8 @@ func browseShell(t *testing.T, count int, change func(page map[string]any)) (*se
 	state := `{"core":"1.0.0","registry":"file:///registry/index.json","index":{"format":3,"plugins":[` + strings.Join(plugins, ",") +
 		`],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]},"error":null},"installed":{"format":1,"plugins":{},"sidecars":{}},` +
 		`"folders":0,"firstRun":false,"starter":null,"held":[]}`
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
-	s.settingsTab.page = "browse"
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
+	s.settingsState.page = "browse"
 	s.pluginOperations = NewPluginOperations(nil, nil, func() []LoadedPlugin { return nil }, func() map[string]bool { return nil },
 		func() map[string]string { return nil }, func() {})
 	s.pluginOperations.state = &PluginsState{}
