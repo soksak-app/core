@@ -575,3 +575,20 @@ fn a_plugin_page_draws_the_sections_of_its_plugin_as_chips() {
         .collect();
     assert_eq!(chips, ["Tree", "Log"]);
 }
+
+/// A search that matches the sidebar order shows its Order card as one row of the result: the side list of the four sides, each with
+/// its set select ([search](../../../docs/spec/settings.md#search)).
+#[test]
+fn a_search_result_draws_the_sidebar_order_card() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open(&mut app, Shared::default());
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.find",
+        json!({"query": "사이드바 순서"}),
+    );
+    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 4);
+    assert_eq!(role(&binder, "core.settings-tab.link", "combobox").len(), 4);
+}
