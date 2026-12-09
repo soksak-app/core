@@ -18,8 +18,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Bounds, Context, ElementId, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point,
-    Render, ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
+    App, Bounds, Context, ElementId, FocusHandle, Global, InteractiveElement, IntoElement, Keystroke,
+    Pixels, Point, Render, ScrollHandle, SharedString, Size, Styled, Task, WeakEntity, Window, div, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -39,7 +39,7 @@ use crate::{
         FontStack, FrameLook, Look, Palette, accent_foreground_text, part_focus_handle,
         read_font_families,
     },
-    components_binder::Root,
+    components_binder::{Above, Root},
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -79,7 +79,9 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, view_host_calls, view_runtime, window_ready, window_snapshot,
+    view_commands, view_exposure, view_host_calls, view_runtime,
+    view_sidecars::{self, ViewSidecars},
+    window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -511,6 +513,8 @@ pub struct Model {
     /// footers holds the footer text that the view of each tab reported with `tab.footer`, by tab id, which the content footer of the
     /// card of the tab shows while the tab is active; it is not saved with the layout ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) footers: HashMap<String, String>,
+    /// dialog is the open dialog of the window, None while it shows none ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub(crate) dialog: Option<crate::dialogs::Dialog>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -721,6 +725,7 @@ impl Model {
             directories: HashMap::new(),
             labels: HashMap::new(),
             footers: HashMap::new(),
+            dialog: None,
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1872,13 +1877,16 @@ impl Model {
                     return Err(format!("{name}: no tab {id} in the shown project"));
                 }
             }
+            // A dialog refuses the settings tab, as it refuses every modal of the workbench.
             ModelCommand::SettingsOpen => {
+                self.refuse_modal()?;
                 self.settings.open = true;
                 self.settings.front = true;
             }
             // core.plugins.browse opens the settings tab on Installed, and core.plugins.show-updates on Installed with the filter updates
             // ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
             ModelCommand::PluginsBrowse | ModelCommand::PluginsShowUpdates => {
+                self.refuse_modal()?;
                 self.picker = None;
                 self.settings.open = true;
                 self.settings.front = true;
@@ -2339,6 +2347,8 @@ pub struct Shell {
     held: Held,
     /// placing is whether a placement or a `setTheme` call runs; the lines that frames leave meanwhile wait for its answer.
     placing: bool,
+    /// background_told is whether the host was told last that the debug view is open, with `setDialogBackground`.
+    background_told: bool,
     /// theme is the theme `{scheme, tokens}` that the host holds from the last answered `setTheme`, None before the first answer
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     theme: Option<Value>,
@@ -2419,6 +2429,9 @@ pub struct Shell {
     /// answered, whose cancel the window passes to the host call `programCancel`
     /// ([program runs](../../../docs/spec/native-surfaces.md#program-runs)).
     program_runs: HashSet<(String, u64)>,
+    /// view_sidecars holds the routes of the sidecar messages, the follows of the sidecar failures and the screen watches of the
+    /// views ([view sidecars](crate::view_sidecars)).
+    view_sidecars: ViewSidecars,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2487,6 +2500,7 @@ impl Shell {
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
+            background_told: false,
             theme: None,
             theme_failed: None,
             theme_error: None,
@@ -2517,6 +2531,7 @@ impl Shell {
             view_scales: text_size::ViewScales::default(),
             view_follows: view_runtime::Follows::default(),
             program_runs: HashSet::new(),
+            view_sidecars: ViewSidecars::default(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3464,6 +3479,7 @@ impl Shell {
             self.send_data_event(&project, &plugin, &key, cx);
         }
         self.follow_plugins(cx);
+        self.tell_background(cx);
         self.place(cx);
         // A command answers after the placement that shows what it changed and after the keyboard call that follows it, so a key
         // that the caller sends after the answer is delivered to the surface
@@ -3578,6 +3594,25 @@ impl Shell {
         }
     }
 
+    /// tell_background tells the host with `setDialogBackground {enabled}` when the debug view, the dialog that the workbench draws
+    /// itself, opened or closed, so the host blurs the documents, the image regions and the view of the workbench under it; the host
+    /// derives a dialog surface from the placement, so an open dialog or a shown modal is not told
+    /// ([native modals](../../../docs/spec/native-modals.md), [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
+    fn tell_background(&mut self, cx: &mut Context<Self>) {
+        let open = self.model.debug.open;
+        if open == self.background_told {
+            return;
+        }
+        self.background_told = open;
+        self.call_in_order(
+            "appearance",
+            "setDialogBackground",
+            move |calls| calls("setDialogBackground", json!({ "enabled": open })),
+            |_, told| told.map(drop),
+            cx,
+        );
+    }
+
     /// window_theme returns the theme of the window, `{scheme, tokens}`, and Err(waits) while it has none: waits is whether a
     /// placement waits for it, while the mode `system` waits for the appearance of the system and the host holds no theme yet. A
     /// theme that the window cannot compute shows as an error of the window once.
@@ -3660,12 +3695,13 @@ impl Shell {
     /// ([the keyboard follows the focus ring](../../../docs/spec/exposure.md#the-keyboard-follows-the-focus-ring)). before is whether
     /// a placement may follow: the call for the workbench and for a surface that the host holds goes before that placement, and the
     /// call for a surface that the host did not hold when the ring moved to it waits until the placements that show it ended. While
-    /// a modal is open the keyboard stays in it.
+    /// the window shows a dialog or a modal the keyboard stays in it, and it takes the keyboard after the placement that shows it,
+    /// so the keys that waited go to it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     fn follow_keyboard(&mut self, before: bool, cx: &mut Context<Self>) -> bool {
-        if self.model.keyboard_modal().is_some() {
-            return false;
-        }
-        let target = self.model.keyboard_surface();
+        let target = self
+            .model
+            .keyboard_modal()
+            .or_else(|| self.model.keyboard_surface());
         if target == self.keyboard.sent {
             self.keyboard.after = None;
             return false;
@@ -3779,7 +3815,8 @@ impl Shell {
                         if pending
                             || waits
                             || placement::mounts_pending(&self.model, &self.held)
-                            || placement::layers_pending(&self.model, &self.held) =>
+                            || placement::layers_pending(&self.model, &self.held)
+                            || placement::dialog_pending(&self.model, &self.held) =>
                     {
                         (self.surfaces.take_lines(), true)
                     }
@@ -4064,6 +4101,10 @@ impl Shell {
                 if self.client_status(&request, &surface, cx) {
                     return;
                 }
+                if let Some(refusal) = self.inert_refusal(&request, &surface) {
+                    self.send_reply(request.id, &Err(refusal), cx);
+                    return;
+                }
                 let name = request.params["name"].as_str();
                 match request.method.as_str() {
                     "command.run" if name.is_some_and(view_commands::delivered) => {
@@ -4332,21 +4373,17 @@ impl Shell {
 
     /// snapshot_views fills the groups of part, the part of `exposure.snapshot` that the window answered itself, with answers, the
     /// answer of each forward of forwards, and returns the snapshot. Each item of a view moves by the applied origin of its view and
-    /// is inert while the last frame showed an open dialog.
+    /// is inert while an open dialog stands over its view ([Shell::behind_dialog]).
     fn snapshot_views(
         &self,
         mut part: Value,
         forwards: &[(usize, Value)],
         answers: Vec<Result<Value, Refusal>>,
     ) -> Result<Value, Refusal> {
-        let inert = self
-            .binder
-            .tree()
-            .iter()
-            .any(|element| element.role == Some("dialog") && element.bounds.is_some());
         for ((index, argument), answer) in forwards.iter().zip(answers) {
             // default: each forwarded argument names its surface as text; the empty surface is not reached.
             let surface = argument["surface"].as_str().unwrap_or_default();
+            let inert = self.behind_dialog(surface);
             let origin =
                 view_exposure::applied_origin(&self.held, surface).map_err(|message| Refusal {
                     code: registry::FAILED,
@@ -4356,6 +4393,38 @@ impl Shell {
             part["groups"][*index] = window_snapshot::view_part(group, answer, origin, inert)?;
         }
         Ok(part)
+    }
+
+    /// behind_dialog returns whether an open dialog stands over the view of surface, which makes each element of its document inert
+    /// ([exposure](../../../docs/spec/exposure.md)): a dialog of the workbench, such as the debug view, that the last frame laid out
+    /// stands over every view, and the dialog surface that the window shows, the open dialog or the shown modal, over every view but
+    /// its own.
+    fn behind_dialog(&self, surface: &str) -> bool {
+        let drawn = self
+            .binder
+            .tree()
+            .iter()
+            .any(|element| element.role == Some("dialog") && element.bounds.is_some());
+        drawn
+            || self
+                .model
+                .keyboard_modal()
+                .is_some_and(|shown| shown != surface)
+    }
+
+    /// inert_refusal returns the refusal of the request `element.act` on an element of the view of surface while an open dialog
+    /// stands over that view, with the code 1010 and the text of the page, and None for any other request
+    /// ([exposure](../../../docs/spec/exposure.md)).
+    fn inert_refusal(&self, request: &requests::Request, surface: &str) -> Option<Refusal> {
+        if request.method != "element.act" || !self.behind_dialog(surface) {
+            return None;
+        }
+        // default: an act without a name names the empty element, as the view would refuse it.
+        let name = request.params["name"].as_str().unwrap_or_default();
+        Some(Refusal {
+            code: registry::INERT,
+            message: format!("element {name} is behind the open dialog and takes no action"),
+        })
     }
 
     /// run_request runs command with params for the request `command.run` id and answers it after the next frame that the window
@@ -4381,6 +4450,19 @@ impl Shell {
                 Err(Refusal {
                     code: registry::INVALID_PARAMS,
                     message: format!("{command}: {error}"),
+                }),
+            ));
+            cx.notify();
+            return;
+        }
+        // A command whose effect lands on the workbench behind an open dialog is refused before it runs
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        if let Some(message) = self.dialog_command_refusal(&command) {
+            self.replies.push((
+                asker,
+                Err(Refusal {
+                    code: registry::FAILED,
+                    message,
                 }),
             ));
             cx.notify();
@@ -4564,14 +4646,24 @@ impl Shell {
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
     /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
     /// and every other call is refused, as is a call that the kind of the surface of the view does not serve
-    /// ([not_served](view_calls::not_served)). A cancel of a call that runs a
-    /// program passes to `programCancel`, and a cancel of another call ends nothing.
-    /// An event of another form shows its error.
+    /// ([not_served](view_calls::not_served)). The cancel of the open call of the dialog removes the dialog and answers the call
+    /// cancelled ([dialogs](../../../docs/spec/plugins.md#dialogs)); any other cancel ends nothing, because the window answers each
+    /// other call before it reads the next event. A cancel of a call that runs a program passes to `programCancel`. An event of
+    /// another form shows its error.
     pub fn view_call(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let call = match view_calls::read(payload) {
             Ok(Incoming::Call(call)) => call,
             Ok(Incoming::Cancel { surface, id }) => {
-                self.cancel_program(surface, id, cx);
+                let ended = self
+                    .model
+                    .end_dialog(|dialog| dialog.call.surface == surface && dialog.call.id == id);
+                if let Some(dialog) = ended {
+                    let cancelled = Err(view_calls::failed("cancelled".to_string()));
+                    self.send_view_reply(&dialog.call, &cancelled, cx);
+                    cx.notify();
+                } else {
+                    self.cancel_program(surface, id, cx);
+                }
                 return;
             }
             Err(error) => {
@@ -4739,6 +4831,20 @@ impl Shell {
                 }
                 Err(error) => Err(view_calls::failed(error)),
             },
+            Route::SidecarSend => match view_sidecars::send_request(&self.model, &call) {
+                Ok(request) => {
+                    self.then_in_order(
+                        view_sidecars::SIDECAR_ORDER,
+                        move |calls| calls("viewSidecarSend", request),
+                        move |shell, sent, cx| {
+                            shell.send_view_reply(&call, &sent.map_err(view_calls::failed), cx)
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::CommandRun => match self.command_run(&call, cx) {
                 Ok(()) => return,
                 Err(error) => Err(view_calls::failed(error)),
@@ -4819,9 +4925,189 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            // The host routes the messages of the session to the view and posts them itself.
+            Route::SidecarOn => match self.view_sidecars.route(&self.model, &call) {
+                Ok(None) => Ok(Value::Null),
+                Ok(Some(route)) => {
+                    self.then_in_order(
+                        view_calls::ORDER,
+                        move |calls| calls("viewSidecarRoute", route),
+                        move |shell, routed, cx| {
+                            let answer = routed.map(|_| Value::Null).map_err(|error| {
+                                shell.view_sidecars.unroute(&call);
+                                view_calls::failed(error)
+                            });
+                            shell.send_view_reply(&call, &answer, cx);
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            Route::SidecarOnFailure => self
+                .view_sidecars
+                .follow_failures(&call)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed),
+            Route::SessionWatch | Route::SessionUnwatch => {
+                let changed = match call.command.as_str() {
+                    "runtime.session.watch" => self.view_sidecars.watch(&self.model, &call),
+                    _ => self.view_sidecars.unwatch(&self.model, &call),
+                };
+                match changed {
+                    Ok(None) => Ok(Value::Null),
+                    Ok(Some(screen)) => {
+                        self.send_screen(screen, Some(call), cx);
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
+            Route::Files => match view_sidecars::files_request(&call) {
+                Ok((host, request)) => {
+                    self.then_in_order(
+                        view_sidecars::FILES_ORDER,
+                        move |calls| calls(host, request),
+                        move |shell, replied, cx| {
+                            let answer = match host {
+                                "filesWatch" => {
+                                    replied.and_then(|reply| view_sidecars::watched(&reply))
+                                }
+                                _ => replied.map(|_| Value::Null),
+                            };
+                            shell.send_view_reply(&call, &answer.map_err(view_calls::failed), cx);
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The open call waits for the close of the dialog, which answers it ([dialogs](crate::dialogs)).
+            Route::DialogOpen => match self.model.open_dialog(&call) {
+                Ok(()) => {
+                    cx.notify();
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The close replies before the open call, as the dialog view ends after its close.
+            Route::DialogClose => match self.model.close_dialog(&call) {
+                Ok(open) => {
+                    self.send_view_reply(&call, &Ok(Value::Null), cx);
+                    // The close of a modal answers no open call, because nothing waits for it.
+                    if let Some((open, result)) = open {
+                        self.send_view_reply(&open, &Ok(result), cx);
+                    }
+                    cx.notify();
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// send_screen sends the watch request of screen to the sidecar of its session in the order of the sidecar sends and answers call,
+    /// the call `runtime.session.watch` or `runtime.session.unwatch` that made it, or None for the end of a view: a watch answers the
+    /// reply of the sidecar and holds no watch after an error, and an unwatch answers null and shows the error of the reply
+    /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+    fn send_screen(
+        &mut self,
+        screen: view_sidecars::Screen,
+        call: Option<Call>,
+        cx: &mut Context<Self>,
+    ) {
+        let send = screen.send.clone();
+        self.then_in_order(
+            view_sidecars::SIDECAR_ORDER,
+            move |calls| send.send(calls),
+            move |shell, sent, cx| {
+                if sent.listened {
+                    shell
+                        .model
+                        .sessions
+                        .listened
+                        .insert((screen.send.sidecar.clone(), screen.send.owner.clone()));
+                }
+                let answer = sent.reply.and_then(|reply| {
+                    view_sidecars::watching(&reply, &screen.session, screen.enabled)
+                });
+                match call {
+                    Some(call) if screen.enabled => {
+                        if answer.is_err() {
+                            shell.view_sidecars.unwatched(&call, &screen.session);
+                        }
+                        let answer = answer.map(|()| Value::Null).map_err(view_calls::failed);
+                        shell.send_view_reply(&call, &answer, cx);
+                    }
+                    call => {
+                        if let Err(error) = answer {
+                            shell
+                                .model
+                                .fail(&format!("runtime.session.watch {}", screen.session), error);
+                            cx.notify();
+                        }
+                        if let Some(call) = call {
+                            shell.send_view_reply(&call, &Ok(Value::Null), cx);
+                        }
+                    }
+                }
+            },
+            cx,
+        );
+    }
+
+    /// release_screens sends the watch requests that released, the screen watches that the end of views released, give, and shows
+    /// the error of a request that could not be built.
+    fn release_screens(
+        &mut self,
+        released: Result<Vec<view_sidecars::Screen>, String>,
+        cx: &mut Context<Self>,
+    ) {
+        match released {
+            Ok(released) => {
+                for screen in released {
+                    self.send_screen(screen, None, cx);
+                }
+            }
+            Err(error) => {
+                self.model.fail("runtime.session.watch", error);
+                cx.notify();
+            }
+        }
+    }
+
+    /// deliver_screen sends `session.screen {session}` to view through `viewEvent`, one event at a time: a change during a delivery is
+    /// delivered once after it, so the last read after the last event reads the last screen
+    /// ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)).
+    fn deliver_screen(
+        &mut self,
+        view: view_sidecars::View,
+        session: String,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.view_sidecars.deliver(&view, &session) {
+            return;
+        }
+        let event = json!({"surface": view.0.clone(), "generation": view.1, "event": "session.screen",
+            "data": {"session": session.clone()}});
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| calls("viewEvent", event),
+            move |shell, sent, cx| {
+                if let Err(error) = sent {
+                    shell.model.fail("view event session.screen", error);
+                    cx.notify();
+                }
+                if shell.view_sidecars.delivered(&view, &session) {
+                    shell.deliver_screen(view, session, cx);
+                }
+            },
+            cx,
+        );
     }
 
     /// state_call answers the view call `tab.state.*` or `overlay.state.*` of call from the tab state store of the window: a call
@@ -5084,6 +5370,17 @@ impl Shell {
         surface: String,
         cx: &mut Context<Self>,
     ) {
+        if let Some(refusal) = self.inert_refusal(&request, &surface) {
+            let reply = view_exposure::reply(request.id, &surface, &Err(refusal));
+            self.call_in_order(
+                view_calls::ORDER,
+                "exposure request",
+                move |calls| calls("exposureReply", reply),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+            return;
+        }
         let name = request.params["name"].as_str();
         if request.method == "command.run"
             && let Some(name) = name.filter(|name| view_commands::delivered(name))
@@ -5340,12 +5637,21 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        let released = self
+            .view_sidecars
+            .forget(&self.model, |held, at| held == surface && at <= generation);
+        self.release_screens(released, cx);
         self.view_scales
             .views
             .retain(|held, view| held != surface || view.generation > generation);
         self.view_follows.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
+        // The end of the opener view ends the open call of its dialog, which removes the dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        self.model.end_dialog(|dialog| {
+            dialog.call.surface == surface && dialog.call.generation <= generation
+        });
         cx.notify();
     }
 
@@ -5508,14 +5814,36 @@ impl Shell {
         self.model.forget_left_stopped(&placed);
         // The protection keep:busy ends when the surface is disposed.
         self.model.forget_busy(|surface| placed.contains(surface));
+        let released = self
+            .view_sidecars
+            .forget(&self.model, |surface, _| !placed.contains(surface));
         let placed: HashSet<String> = placed.into_iter().map(str::to_string).collect();
+        // The close of the opener surface ends the open call of its dialog, which removes the dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        if self
+            .model
+            .end_dialog(|dialog| !placed.contains(&dialog.opener))
+            .is_some()
+        {
+            cx.notify();
+        }
         self.end_view_requests(|surface, _| !placed.contains(surface), cx);
+        self.release_screens(released, cx);
     }
 
     /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the
     /// window again.
+    /// A dialog whose view stopped its restarts is removed, the error display shows the reason at `dialog <plugin> <name>`, and its
+    /// open call fails with it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub fn view_stopped(&mut self, payload: &Value, cx: &mut Context<Self>) {
-        self.model.view_stopped(payload);
+        match self.model.stop_dialog(payload) {
+            Some((Some(open), reason)) => {
+                self.send_view_reply(&open, &Err(view_calls::failed(reason)), cx)
+            }
+            // A modal whose view stopped ended, and no open call waits for it.
+            Some((None, _)) => {}
+            None => self.model.view_stopped(payload),
+        }
         cx.notify();
     }
 
@@ -6088,6 +6416,7 @@ impl Shell {
         }
         let (name, items) = (loaded.name.clone(), loaded.menu.clone());
         let at = Bounds::new(Point::new(px(x as f32), px(y as f32)), Size::default());
+        self.model.refuse_modal()?;
         self.model.open_surface_menu(surface, &name, &items, at);
         Ok(true)
     }
@@ -6266,7 +6595,10 @@ impl Shell {
     /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
     /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
-        if let Some(refusal) = declarations().params_refusal(command, params) {
+        if let Some(refusal) = declarations()
+            .params_refusal(command, params)
+            .or_else(|| self.dialog_command_refusal(command))
+        {
             self.model.fail(command, refusal);
             return;
         }
@@ -6307,8 +6639,9 @@ impl Shell {
 
     /// sidecar_message takes payload, the value of the event `sidecar-message` `{sidecar, surface, body}` that the host sent for a pair
     /// of a sidecar and a surface that the window listens to: the events `session.program` and `session.ended` of an owner change its
-    /// owned sessions ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)). An event without a
-    /// surface shows its error.
+    /// owned sessions ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)), and the connection
+    /// notice of a reconnection sends the watch request again for each session of the owner that a view watches
+    /// ([ViewSidecars::rewatch](view_sidecars::ViewSidecars::rewatch)). An event without a surface shows its error.
     pub fn sidecar_message(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let Some(surface) = payload["surface"].as_str() else {
             self.model.fail(
@@ -6318,8 +6651,78 @@ impl Shell {
             cx.notify();
             return;
         };
-        if self.model.session_message(surface, &payload["body"]) {
+        // The connection notice of a reconnection registers the watched screens of the owner again at the new connection.
+        match self
+            .view_sidecars
+            .rewatch(&self.model, surface, &payload["body"])
+        {
+            Some(Ok(screens)) => {
+                for screen in screens {
+                    self.send_screen(screen, None, cx);
+                }
+                return;
+            }
+            Some(Err(error)) => {
+                self.model.fail("runtime.session.watch", error);
+                cx.notify();
+                return;
+            }
+            None => {}
+        }
+        match view_sidecars::screen_event(&self.model, surface, &payload["body"]) {
+            Some(Ok(session)) => {
+                for view in self.view_sidecars.screened(&session) {
+                    self.deliver_screen(view, session.clone(), cx);
+                }
+            }
+            Some(Err((place, error))) => {
+                self.model.fail(&place, error);
+                cx.notify();
+            }
+            None => {
+                if self.model.session_message(surface, &payload["body"]) {
+                    cx.notify();
+                }
+            }
+        }
+    }
+
+    /// sidecar_failure takes payload, the value of the event `sidecar-failure` `{sidecar, surface, reason}`: each view that follows the
+    /// failures of the session id surface receives it as the view event `sidecar.failure {id, reason}`, and a failure that no view
+    /// follows shows as `sidecar <sidecar> failed for surface <surface>: <reason>`, as the main page reports a failure that no handler
+    /// takes ([page interface](../../../docs/spec/sidecars.md#page-interface)). An event of another form shows its error.
+    pub fn sidecar_failure(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let (Some(sidecar), Some(surface), Some(reason)) = (
+            payload["sidecar"].as_str(),
+            payload["surface"].as_str(),
+            payload["reason"].as_str(),
+        ) else {
+            self.model.fail(
+                "sidecar failure",
+                format!("the event sidecar-failure {payload} names no sidecar, surface and reason"),
+            );
             cx.notify();
+            return;
+        };
+        let views = self.view_sidecars.failed(surface);
+        if views.is_empty() {
+            self.model.fail(
+                "sidecar failure",
+                format!("sidecar {sidecar} failed for surface {surface}: {reason}"),
+            );
+            cx.notify();
+            return;
+        }
+        for (view, generation) in views {
+            let event = json!({"surface": view, "generation": generation, "event": "sidecar.failure",
+                "data": {"id": surface, "reason": reason}});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
         }
     }
 
@@ -6865,6 +7268,10 @@ impl Shell {
                 )
             }),
             ShellCommand::DebugOpen => {
+                // A dialog refuses the debug view; an open debug view answers again.
+                if !self.model.debug.open {
+                    self.model.refuse_modal()?;
+                }
                 if self.model.debug_opening() {
                     self.record_debug(cx);
                 }
@@ -7207,11 +7614,25 @@ impl Shell {
         params: &Value,
         cx: &mut Context<Self>,
     ) -> Result<Value, String> {
-        if let Some(refusal) = declarations().params_refusal(command, params) {
+        if let Some(refusal) = declarations()
+            .params_refusal(command, params)
+            .or_else(|| self.dialog_command_refusal(command))
+        {
             return Err(refusal);
         }
         self.start(command, params, cx)
             .map(Option::unwrap_or_default)
+    }
+
+    /// dialog_command_refusal returns the refusal of a run of the command command, which the window runs and whose declaration
+    /// carries `inert`, while the window shows a dialog or a modal, or None: such a command is refused after the check of its params
+    /// and before it runs ([dialogs](../../../docs/spec/plugins.md#dialogs)). A declared command that the window does not run is
+    /// refused as unregistered by its run.
+    fn dialog_command_refusal(&self, command: &str) -> Option<String> {
+        if commands::runner(command).is_none() || !declarations().is_inert(command) {
+            return None;
+        }
+        self.model.dialog_refusal()
     }
 
     /// answer_as is answer for a view call of the tab surface, whose caller is that surface
@@ -8505,14 +8926,20 @@ impl Render for Shell {
             _ => root.part(home_page::home(&page, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
+        // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
+        // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
+        // ([exposure](../../../docs/spec/exposure.md)).
+        let covered = model.keyboard_modal().is_some();
+        self.binder.cover(covered);
+        let root = match covered {
+            true => root.part(div().absolute().top_0().left_0().size_full().occlude()),
+            false => root,
+        };
         let root = match model.toasts().is_empty() {
             true => root,
-            false => root.part(screens::error_toasts(
-                &draw,
-                &self.toast_focus,
-                width,
-                top,
-                height - bar,
+            false => root.part(Above::new(
+                self.binder.clone(),
+                screens::error_toasts(&draw, &self.toast_focus, width, top, height - bar),
             )),
         };
         let root = match model.notices.open {

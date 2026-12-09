@@ -79,16 +79,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 27] = [
-    "runtime.sidecar.send",
-    "runtime.sidecar.on",
-    "runtime.sidecar.onFailure",
-    "runtime.session.watch",
-    "runtime.session.unwatch",
-    "runtime.files.watch",
-    "runtime.files.unwatch",
-    "runtime.dialog.open",
-    "runtime.dialog.close",
+pub const NOT_ROUTED: [&str; 18] = [
     "composition.declaration",
     "composition.place",
     "composition.report",
@@ -144,6 +135,14 @@ pub enum Route {
     Contributions,
     ContributionsFail,
     Error,
+    SidecarSend,
+    SidecarOn,
+    SidecarOnFailure,
+    SessionWatch,
+    SessionUnwatch,
+    Files,
+    DialogOpen,
+    DialogClose,
     Refused(String),
 }
 
@@ -164,7 +163,12 @@ pub enum Route {
 /// view, `tab.notify` and `page.notify` give the card of the tab and the plugin of the view a notice, and `tab.progress`, `tab.done`,
 /// `page.progress` and `page.done` move a progress notice ([view_runtime](crate::view_runtime)); `runtime.links.open`, the clipboard
 /// calls and `runtime.program.run` are answered by a host call ([view_host_calls](crate::view_host_calls)), and `runtime.command.run`
-/// runs a command of the plugin on a named surface of its owner. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// runs a command of the plugin on a named surface of its owner. `runtime.sidecar.send`, `runtime.sidecar.on` and
+/// `runtime.sidecar.onFailure` send to the sidecar of the view and follow the messages and the failures of its session,
+/// `runtime.session.watch` and `runtime.session.unwatch` start and end the screen watch of an owned session of the view, and
+/// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)),
+/// and `runtime.dialog.open` and `runtime.dialog.close` open and close the dialog of the window ([dialogs](crate::dialogs)).
+/// `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
@@ -202,6 +206,14 @@ pub fn route(command: &str) -> Route {
         "runtime.contributions" => Route::Contributions,
         "runtime.contributions.fail" => Route::ContributionsFail,
         "runtime.error" => Route::Error,
+        "runtime.sidecar.send" => Route::SidecarSend,
+        "runtime.sidecar.on" => Route::SidecarOn,
+        "runtime.sidecar.onFailure" => Route::SidecarOnFailure,
+        "runtime.session.watch" => Route::SessionWatch,
+        "runtime.session.unwatch" => Route::SessionUnwatch,
+        "runtime.files.watch" | "runtime.files.unwatch" => Route::Files,
+        "runtime.dialog.open" => Route::DialogOpen,
+        "runtime.dialog.close" => Route::DialogClose,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }

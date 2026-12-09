@@ -46,9 +46,13 @@ impl Model {
         }
     }
 
-    /// keyboard_modal returns the shown modal, a dialog surface, which keeps the keyboard while it is open, so a move of the focus
-    /// ring moves no keyboard and the decided call of a release names it.
+    /// keyboard_modal returns the open dialog, or else the shown modal, a dialog surface, which keeps the keyboard while it is open, so
+    /// a move of the focus ring moves no keyboard and the decided call of a release names it
+    /// ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub fn keyboard_modal(&self) -> Option<String> {
-        self.modals.first().map(|modal| modal.tab.clone())
+        match &self.dialog {
+            Some(dialog) => Some(dialog.surface.clone()),
+            None => self.modals.first().map(|modal| modal.tab.clone()),
+        }
     }
 }

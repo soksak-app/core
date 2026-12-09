@@ -72,7 +72,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "project-activate",
     "run-began",
     "run-ended",
-    "sidecar-failure",
     "surface-input",
     "theme",
     "view-reply",
@@ -254,6 +253,10 @@ impl App {
             }
             "sidecar-message" => {
                 shell.sidecar_message(payload, cx);
+                Ok(())
+            }
+            "sidecar-failure" => {
+                shell.sidecar_failure(payload, cx);
                 Ok(())
             }
             "plugins-changed" => {

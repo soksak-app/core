@@ -22,6 +22,9 @@ let modals = [];
 let modalCount = 0;
 const listeners = new Set();
 const changed = () => {
+  // The seat of the dialog leaves the title bar out, so the title bar is inert while the window shows a dialog: it takes no pointer and
+  // no focus (docs/spec/plugins.md#dialogs).
+  for (const bar of document.querySelectorAll(".chrome-bar")) bar.toggleAttribute("inert", open !== null);
   dialogChanged();
   for (const fn of [...listeners]) fn();
 };

@@ -2135,7 +2135,7 @@ function parameterRefusal(name, schema, params) {
  *
  *     owner   first part of the name: core, host or a plugin id
  *   status  {name, description, schema, summary?, activity?}
- *     commands {name, description, params, result}. params is a schema of type object. A command has no time limit: its
+ *     commands {name, description, params, result, inert?}. params is a schema of type object; inert is true or absent, and only core declares it. A command has no time limit: its
  *                     reply or the end of its peer ends it, so a declaration with timeout is refused.
  *   element {name, description, many?}
  *
@@ -2163,7 +2163,9 @@ export function validateExposes(owner, exposes) {
       // A command ends by its reply or by the end of its peer (docs/spec/exposure.md, command timeout), so the former member is
       // refused by its own name.
       if (key === "commands" && Object.hasOwn(entry, "timeout")) throw new Error(`${at}: timeout is not a member of a command declaration`);
-      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : [])]);
+      // Only a core command declares inert, because a plugin command acts on its own surfaces (docs/spec/exposure.md#entry-fields).
+      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : []),
+        ...(key === "commands" && owner === "core" ? ["inert"] : [])]);
       if (!isText(entry.description)) throw new Error(`${at}: description is required`);
       for (const field of fields[key]) {
         if (entry[field] === undefined) throw new Error(`${at}: ${field} is required`);
@@ -2175,6 +2177,8 @@ export function validateExposes(owner, exposes) {
       if (entry.summary !== undefined && typeof entry.summary !== "boolean") throw new Error(`${at}: summary must be a boolean`);
       // A status with activity true reports the activity of its surface as its value (docs/spec/activity.md#declaration).
       if (entry.activity !== undefined && entry.activity !== true) throw new Error(`${at}: activity must be true`);
+      // A command with inert true is refused while the window shows a dialog or a modal (docs/spec/plugins.md#dialogs).
+      if (entry.inert !== undefined && entry.inert !== true) throw new Error(`${at}: inert must be true`);
     }
   }
   return exposes;
@@ -2472,8 +2476,11 @@ export function actOn(element, { action, value, event }) {
  * A status watch is an event subscription: status.watch sends the current value through changed(name, value, version) of the
  * request, and each later different value is sent with the next version until status.unwatch. A repeated status.watch sends the
  * current value again with its version, so a new subscriber of the same watch receives it (docs/spec/exposure.md#relay).
+ *
+ * dialogRefusal returns the refusal of a run of a command whose declaration carries inert while the window shows a dialog or a modal,
+ * or null; the registry refuses such a run with it after the checks of the request and before the handler (docs/spec/plugins.md#dialogs).
  */
-export function exposureEntries(declared, { place = () => null, inert = () => false } = {}) {
+export function exposureEntries(declared, { place = () => null, inert = () => false, dialogRefusal = () => null } = {}) {
   // The owner of the document may know a place of an element that the document does not lay out; it answers null for any other element.
   const rectOf = (element) => {
     const placed = place(element);
@@ -2789,6 +2796,9 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
         // Core sets the caller of every run from the channel of the request, and a run without one is refused before its handler
         // (docs/spec/exposure.md#the-caller-of-a-command).
         if (!isCommandCaller(params.caller)) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${name} requires a caller`);
+        // A command whose effect lands on the workbench behind an open dialog is refused before its handler (docs/spec/plugins.md#dialogs).
+        const refusal = found.declaration.inert === true ? dialogRefusal() : null;
+        if (refusal !== null) throw new ExposureError(EXPOSURE_ERRORS.failed, refusal);
         const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }), caller: params.caller });
         // A command that declares no result (result type null) answers null when it returns nothing. Any other command
         // returns a JSON value, so undefined is refused.
