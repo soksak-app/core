@@ -791,7 +791,7 @@ test("a look that names steps of the scale draws them in mygo and gpuikit from t
   const rust = `${writerOf("gpuikit")(bar)}\n${writerOf("gpuikit")(chip)}`;
   for (const call of ['.px(self.look.step("u-3"))', '.gap(self.look.step("u-4"))', '.text_size(self.look.step("size-caption"))',
     '.line_height(self.look.step("line-caption"))', '.font_weight(self.look.weight("weight-strong"))', '.rounded(self.look.step("r-3"))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -853,7 +853,7 @@ test("a color of a mix step or an alpha step draws the same mix in mygo and gpui
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_color(self.look.mix(self.look.palette.fg, "mix-2", self.look.palette.bg))',
     '.bg(self.look.alpha(self.look.palette.focus, "alpha-3"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -892,7 +892,7 @@ test("a length of a named ratio of a step draws the step times the ratio at the 
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_size(self.look.step("size-base") * self.look.ratio("ratio-activity-icon"))',
     '.gap(self.look.step("u-8") * self.look.ratio("ratio-activity-gap"))']) {
-    assert.ok(rust.includes(call), `${call} in gpuikit`);
+    assert.ok(rustTokens(rust).includes(rustTokens(call)), `${call} in gpuikit`);
   }
 });
 
@@ -1457,7 +1457,7 @@ test("a row of level stands in its named level over its siblings and the window,
 test("a grid takes tracks of chrome metrics, a repeated track of a least width and row tracks, on every host", () => {
   const [label] = readSpec({ components: [bareRow({ columns: ["set-label-w", "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /^\.sample-tools\{display:grid;grid-template-columns:var\(--set-label-w\) minmax\(0,1fr\)\}$/m);
-  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\), ui\.Fr\(1\)\)/);
+  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(float32\(s\.options\.Declared\.ChromeNumber\("set-label-w", "px"\)\)\), ui\.Fr\(1\)\)/);
   // gpuikit lays a grid of the tracks of gpui-pre (fork integrate, GridTrack), each track as the page sizes it (F1987-14.17).
   assert.match(rustTokens(writerOf("gpuikit")(label)),
     /letzero=gpui_kit::TrackSize::Length\(gpui_kit::px\(0\.\)\.into\(\)\);letcols=\[gpui_kit::GridTrack::length\(self\.look\.length\("set-label-w"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
@@ -1495,7 +1495,7 @@ test("a grid takes tracks of a metric that shrink to nothing, on every host", ()
     /letrows=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("head-h"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("foot-h"\)\.into\(\)\)\)\];/);
   const [label] = readSpec({ components: [bareRow({ columns: [{ shrink: "set-label-w" }, "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /grid-template-columns:minmax\(0,var\(--set-label-w\)\) minmax\(0,1fr\)/);
-  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\)\.Shrink\(\), ui\.Fr\(1\)\)/);
+  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(float32\(s\.options\.Declared\.ChromeNumber\("set-label-w", "px"\)\)\)\.Shrink\(\), ui\.Fr\(1\)\)/);
   assert.match(rustTokens(writerOf("gpuikit")(label)), /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("set-label-w"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "nowhere-w" }] })] }, DECLARATION), /the look columns track shrink nowhere-w is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "w-1" }] })] }, DECLARATION), /the look columns track shrink w-1 is no chrome metric/);
@@ -1594,7 +1594,7 @@ test("a row takes the height of a chrome metric between its padding and a border
   assert.match(rules, /^\.sample-tools\{[^}]*flex:0 0 auto[^}]*\}$/m);
   assert.match(rules, /height:var\(--sample-tools-height\)/);
   const go = writerOf("mygo")(row);
-  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ s\.metrics\.spaceTabsPadY \+ s\.metrics\.spaceTabsPadY \+ /);
+  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ float32\(s\.options\.Declared\.ChromeNumber\("space-tabs-pad-y", "px"\)\) \+ float32\(s\.options\.Declared\.ChromeNumber\("space-tabs-pad-y", "px"\)\) \+ /);
   assert.match(rustTokens(writerOf("gpuikit")(row)),
     /pubfnsample_tools_height\(look:&FrameLook\)->Pixels\{(letlook=look\.unframed\(\);)?look\.length\("space-tab-h"\)\+look\.length\("space-tabs-pad-y"\)\+look\.length\("space-tabs-pad-y"\)\+/);
   assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
@@ -1654,7 +1654,7 @@ test("a row draws a branch line before its items, on every host", () => {
   assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
   assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
   const go = writerOf("mygo")(row);
-  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-x", "px"\)\)\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-w", "px"\)\)\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-r", "px"\)\)\)/);
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
@@ -1953,4 +1953,28 @@ test("mygo closes the select list on Tab, not when the focus leaves the box", ()
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
   assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
   assert.doesNotMatch(block, /trigger\.Focused\(\)/);
+});
+
+// The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
+// row-gap, Go GapX and GapY, Rust gap_x and gap_y (F1987-25.34).
+test("a row with a gapY writes its column gap and its row gap on every host", () => {
+  const [row] = readSpec({ components: [{ name: "sampleGapRow", family: "controls", summary: "a row with a column gap and a row gap",
+    element: null, role: null, params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { gap: "set-keys-gap-x", gapY: "set-keys-gap-y" }, states: [], behaviors: [], targets: { page: { class: "sample-gap-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /column-gap:var\(--set-keys-gap-x\)/);
+  assert.match(css, /row-gap:var\(--set-keys-gap-y\)/);
+  assert.match(writerOf("mygo")(row), /\.GapX\(.*\)\.GapY\(/);
+  assert.match(writerOf("gpuikit")(row), /\.gap_x\(.*\)\s*\n?\s*\.gap_y\(/);
+});
+
+// The top line of a choice row is no line of the first row of its holder when skipFirst is set, as the box of the design draws its
+// rows, the first one without a top line (docs/spec/settings.md#controls); the page writes the rule of the first child (F1987-25.36).
+test("a top line with skipFirst is no line of the first child on the page", () => {
+  const [row] = readSpec({ components: [{ name: "sampleTopRow", family: "controls", summary: "a row with a top line but its first child",
+    element: null, role: null, params: [{ name: "topLine", kind: "length", default: "bw" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" }, look: { borderTop: { width: "topLine", color: "rule", skipFirst: true } },
+    states: [], behaviors: [], targets: { page: { class: "sample-top-row" } } }] }, DECLARATION);
+  const css = writerOf("page", 1)(row);
+  assert.match(css, /\.sample-top-row:first-child\{border-top-style:none\}/);
 });

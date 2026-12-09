@@ -5,13 +5,15 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-sidebar-head";
 const setId = "fixture-set";
 
 test("the head of the left window sidebar shows 1 and its × turns the sidebar off", { timeout: 5000 }, async () => {
   selectPageWire("plane-sidebar-head");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
@@ -93,9 +95,9 @@ test("the head name and layout word draw the design text sizes, weight and color
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
   const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(head, /font-family:var\(--sidebar-head-font-stack\)/, "the head reads the mono font of the design");
-  assert.match(head, /font-size:var\(--sidebar-head-font-size\)/, "the head text is 11 px at the base size");
-  assert.match(head, /font-weight:var\(--sidebar-head-weight\)/, "the head text is weight 600");
+  // The generated sidebarHead draws no text of its own: its name and layout word state the font, size and weight below, so the head
+  // states no font.
+  assert.doesNotMatch(head, /font-(family|size|weight):/, "the head states no font that no text of its own reads");
   assert.match(head, /color:var\(--fg2\)/, "the head text is fg2");
   // The name is the generated sidebarHeadTitle: the steps size-small, mono and weight-strong that 11 px and 600 of .sb-h take, in fg2,
   // one line that ends in an ellipsis where the head cuts it.

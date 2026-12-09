@@ -2,7 +2,8 @@
 // segment (docs/spec/settings.md#pages). Each draws the markup of the settings design with the classes of settings.css; the pages
 // compose these components and create no element of their own.
 import { cardHeadDotElement } from "./components-card.js";
-import { formPath } from "./components-form.js";
+import { setupSummaryElement } from "./components-home.js";
+import { controlsFolderElement, formPath } from "./components-form.js";
 import { theme } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -23,7 +24,7 @@ export function themeGridOf(themes, { mode, now, scope }) {
 
 /** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). */
 export function folderBox(children) {
-  const wrap = element("div", "set-folder");
+  const wrap = controlsFolderElement(document.createElement("div"));
   wrap.append(...children);
   return wrap;
 }
@@ -91,7 +92,7 @@ export function setupControl(children) {
 
 /** The buttons of the agent page below its rows (docs/spec/settings.md#agents). */
 export function setupActions(children) {
-  const actions = element("div", "set-actions");
+  const actions = setupSummaryElement(document.createElement("div"));
   actions.append(...children);
   return actions;
 }

@@ -6,7 +6,7 @@
   "variables": {
     "cid": {
       "type": "string",
-      "example": "p2f76db92-ac3b-4f39-a63a-70d7ab30e742.1",
+      "example": "p45d56abf-e859-4829-ad89-a0b352c80ed0.1",
       "source": "page"
     },
     "root-prj-one": {
@@ -16,7 +16,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "2f76db92-ac3b-4f39-a63a-70d7ab30e742",
+      "example": "45d56abf-e859-4829-ad89-a0b352c80ed0",
       "source": "page"
     },
     "root-prj-one-1": {
@@ -262,7 +262,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"discard\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"keep\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">닫지 않기</span><span class=\"picker__item__mark\"></span></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"discard\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"discard\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"discard\">저장하지 않고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"keep\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"keep\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"keep\">닫지 않기</span><span class=\"picker__item__mark\"></span></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(255, 255, 255)",
           "radius": 0
@@ -533,7 +533,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"discard\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"keep\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\">닫지 않기</span><span class=\"picker__item__mark\"></span></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"discard\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"discard\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"discard\">저장하지 않고 닫기</span><span class=\"picker__item__mark\"></span></button><button class=\"picker__item\" type=\"button\" style=\"--depth: 0;\" data-expose=\"core.picker.item\" data-key=\"keep\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-expose=\"core.picker.item-icon\" data-key=\"keep\"></svg><span class=\"picker__item__label\" data-expose=\"core.picker.item-name\" data-key=\"keep\">닫지 않기</span><span class=\"picker__item__mark\"></span></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(255, 255, 255)",
           "radius": 0

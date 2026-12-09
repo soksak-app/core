@@ -140,6 +140,9 @@ type metrics struct {
 	homeRowPadY, homeRowMinH                                                                                           float32
 	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap      float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
+	// The two gaps of a key line (set-keys-gap-x and set-keys-gap-y), and the height, the padding and the gap of a choice row (set-row-h,
+	// set-row-pad-x, set-row-pad-y and set-row-gap), which the generated controlsKeyLine and controlsChoiceRow read.
+	setKeysGapX, setKeysGapY, setRowH, setRowPadX, setRowPadY, setRowGap float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
 	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
@@ -404,6 +407,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text", &m.setText)
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
+	read("set-keys-gap-x", &m.setKeysGapX)
+	read("set-keys-gap-y", &m.setKeysGapY)
+	read("set-row-h", &m.setRowH)
+	read("set-row-pad-x", &m.setRowPadX)
+	read("set-row-pad-y", &m.setRowPadY)
+	read("set-row-gap", &m.setRowGap)
 	read("set-text-kbd", &m.setTextKbd)
 	read("set-badge-h", &m.setBadgeH)
 	read("set-badge-pad", &m.setBadgePad)

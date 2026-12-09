@@ -29,17 +29,6 @@
 .set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
 /* generated:end settingsMain */
 
-.set-head {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--u-8);
-  padding: var(--u-8) var(--set-pad-x) var(--set-head-pad-b);
-  border-bottom: var(--bw) solid var(--rule);
-}
-
 /* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -147,44 +136,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
   pointer-events: none;
 }
 
-/* A Choice is a row of a box: its text and description, which take the rest of the row and wrap, and the small Button at the end, which
-   keeps one line (docs/spec/settings.md#controls). */
-.set-choice {
-  display: flex;
-  align-items: center;
-  column-gap: var(--set-row-gap);
-  min-height: var(--set-row-h);
-}
-
-.set-box > .set-choice {
-  padding-top: var(--set-row-pad-y);
-  padding-right: var(--set-row-pad-x);
-  padding-bottom: var(--set-row-pad-y);
-  padding-left: var(--set-row-pad-x);
-  border-top-width: var(--bw);
-  border-top-style: solid;
-  border-top-color: var(--rule);
-}
-
-.set-box > .set-choice:first-child {
-  border-top-style: none;
-}
-
-.set-choice__body {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--u-2);
-  min-width: 0;
-}
-
-.set-choice__text {
-  font-size: var(--set-text);
-  font-weight: 550;
-  color: var(--fg);
-  overflow-wrap: anywhere;
-}
-
 .set-list {
   display: flex;
   flex-direction: column;
@@ -237,7 +188,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 
 .set-chips,
 .set-chip-group,
-.set-actions,
 /* The head of an account row: the name and the kind value in the UI mono font, then the login badge (docs/spec/settings.md#plugin-page). */
 .set-account__head {
   display: flex;
@@ -361,11 +311,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-accounts-list{display:flex;flex-direction:column;width:var(--fill)}
 /* generated:end settingsAccountList */
-
-.set-setups {
-  display: flex;
-  flex-direction: column;
-}
 
 /* The list of Installed holds one plugin row under another (docs/spec/settings.md#special-components). */
 /* generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -732,7 +677,6 @@ button.set-overlay-toggle[aria-pressed="true"]{background:color-mix(in srgb, var
 button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsOverlayToggle */
 
-.set-btn:disabled,
 /* generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-segmented{display:inline-flex;flex:none;gap:var(--set-seg-pad);box-sizing:border-box;height:var(--field-h);padding-top:var(--set-seg-pad);padding-right:var(--set-seg-pad);padding-bottom:var(--set-seg-pad);padding-left:var(--set-seg-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
 .set-segmented__b{display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}
@@ -825,6 +769,31 @@ button.set-chip__x > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 button.set-chip__x:hover{color:var(--fg);background:var(--edge)}
 button.set-chip__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsChipRemove */
+/* generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-keys__label{font-family:var(--ui-font);font-size:var(--set-text-help);color:var(--muted)}
+/* generated:end controlsKeyText */
+/* generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-keys__item{display:flex;align-items:center}
+/* generated:end controlsKeyItem */
+/* generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-keys{display:flex;column-gap:var(--set-keys-gap-x);row-gap:var(--set-keys-gap-y);flex-wrap:wrap;margin:var(--u-4) 0 0 0;width:var(--fill)}
+/* generated:end controlsKeyLine */
+/* generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-choice__text{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-medium);overflow-wrap:anywhere;color:var(--fg)}
+/* generated:end controlsChoiceText */
+/* generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-choice__body{display:flex;flex-direction:column;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end controlsChoiceBody */
+/* generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-choice{display:flex;align-items:center;gap:var(--set-row-gap);min-height:var(--set-row-h);padding:var(--set-row-pad-y) var(--set-row-pad-x);width:var(--fill);border-top:var(--bw) solid var(--rule)}
+.set-choice:first-child{border-top-style:none}
+/* generated:end controlsChoiceRow */
+/* generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-folder-box{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap;width:var(--fill)}
+/* generated:end controlsFolder */
+/* generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-keys__key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;padding:0 var(--u-2);border-radius:var(--set-r-in);border:var(--bw) solid var(--edge);color:var(--fg2)}
+/* generated:end controlsKeyBox */
 
 /* generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-stepper{display:flex;align-items:stretch;flex:0 0 auto;position:relative;overflow:hidden;height:var(--field-h);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
@@ -962,27 +931,6 @@ input.set-search-input:focus{outline:none}
   flex-direction: column;
   gap: var(--u-4);
   width: var(--fill);
-}
-
-/* The shortcut line under the box of the workspace sidebar group: the .lay-cap of the design, whose items wrap. */
-.set-keys {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: var(--set-keys-gap-y);
-  column-gap: var(--set-keys-gap-x);
-  margin-top: var(--u-4);
-  color: var(--muted);
-  font-size: var(--set-text-help);
-}
-
-/* The key box of the shortcut line: the .lay-cap kbd of the design. */
-.set-keys kbd {
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-kbd);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r-in);
-  padding: 0 var(--u-2);
-  color: var(--fg2);
 }
 
 .set-order-row {
@@ -1238,7 +1186,7 @@ input.set-search-input:focus{outline:none}
 /* generated:end settingsPluginWarnText */
 
 /* generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-search__crumb{font-size:var(--set-text-help);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--fg3)}
+.set-search__crumb{font-size:var(--set-text-help);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--muted)}
 /* generated:end settingsSearchCrumb */
 
 /* generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -1271,6 +1219,9 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-count{display:flex;margin-inline-start:auto}
 /* generated:end settingsBrowseCount */
+/* generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--u-8);flex:0 0 auto;flex-wrap:wrap;padding:var(--u-8) var(--set-pad-x) var(--set-head-pad-b) var(--set-pad-x);border-bottom:var(--bw) solid var(--rule)}
+/* generated:end settingsPageHead */
 
 /* generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-btn{display:flex;align-items:center;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}

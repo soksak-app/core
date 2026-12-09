@@ -7,13 +7,15 @@ import test from "node:test";
 import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-unset";
 const otherId = "fixture-other";
 const setId = "fixture-unset-set";
 
 const wire = selectPageWire("window-sidebar-unset-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 test("core.sidebars reports a window sidebar that shows no set with its rectangle and a null set", { timeout: 5000 }, async () => {
   const markup = pageMarkup();

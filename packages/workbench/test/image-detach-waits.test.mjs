@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const owner = "fixture-session";
 const sidecar = "@scope/fixture-sidecar";
@@ -31,6 +31,8 @@ test("a held tab is neither mounted nor given a background session until its det
   // The host calls of the page are answered by the page-wire case of this test (docs/spec/cases/page-wire/README.md). The case is selected
   // before the modules that read the host are imported, because they read it when they are imported.
   const wire = selectPageWire("image-detach-waits-held-tab");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

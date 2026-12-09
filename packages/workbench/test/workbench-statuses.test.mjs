@@ -8,11 +8,13 @@ import { JSDOM } from "jsdom";
 import { EXPOSURE_ERRORS } from "@soksak/plugin-api";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 test("core.window.workbench, core.toasts and core.workbench.audit describe the workbench and the page names are refused", { timeout: 5000 }, async () => {
   // The case selects the host of the page before the modules below are imported, because the page reads the host when it is imported.
   const wire = selectPageWire("workbench-statuses-notifications");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

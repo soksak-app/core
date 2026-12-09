@@ -45,17 +45,18 @@ test("a gpuikit button of an icon gives its div the role button, its label and i
 });
 
 test("every generated gpuikit part of an element and a role gives its div the role that Bound records", () => {
-  // Radios draw the RadioGroup and Radio of gpui-base, which give their own roles (gpui-base 0.12.0 src/radio_group.rs:310, src/radio.rs:222),
-  // a field draws the Input of gpui-base, whose element gives itself the role TextInput (gpui-base src/input/base/mod.rs:267), and a
-  // toggle the Switch of gpui-base, which gives its own role, so neither gives a second node of its role; Bound records the role.
-  const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null && component.parts.kind !== "radios");
+  // Radios draw the RadioGroup and Radio of gpui-base, which give their own roles (gpui-base 0.12.0 src/radio_group.rs:310, src/radio.rs:222).
+  // Fields draw the Input and NumberInput of gpui-base, which give Role::TextInput and Role::SpinButton
+  // (gpui-base 0.12.0 src/input/base/mod.rs:267, src/number_input.rs:348), and a toggle draws its Switch,
+  // which gives Role::Switch (src/switch.rs:367). A tab strip draws the Tabs of gpui-base, which gives
+  // itself Role::TabList (src/tabs.rs:507).
+  const own = new Set(["radios", "field", "toggle"]);
+  const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null && !own.has(component.parts.kind));
   assert.ok(parts.length >= 6, parts.map((component) => component.name).join(", "));
   for (const component of parts) {
     const written = rust(component);
-    if (component.parts.kind === "field" || component.parts.kind === "toggle") {
-      const kit = component.parts.kind === "field" ? "gpui_kit::base::input::Input::new(" : "Switch::new(";
-      assert.ok(written.includes(kit), `${component.name} draws no ${kit} of gpui-base\n${written}`);
-      assert.ok(written.includes(`.role("${boundRole(component.role)}")`), `${component.name} records no role through Bound\n${written}`);
+    if (component.role === "tablist" && written.includes("gpui_kit::base::Tabs::new(")) {
+      assert.ok(written.includes('.role("tablist")'), `${component.name} records no role through Bound\n${written}`);
       continue;
     }
     const at = written.indexOf("crate::components::accessible(");

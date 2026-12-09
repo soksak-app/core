@@ -6,11 +6,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-keyboard";
 // The host calls of the page are answered by the case of this test; it is selected before host.js is imported, because the page reads the host when it is imported.
 const wire = selectPageWire("keyboard-follow-ring");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 /** The page over the host of the case. The modules hold their state for the whole file. */
 async function page() {

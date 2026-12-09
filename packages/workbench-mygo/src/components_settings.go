@@ -77,11 +77,16 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		return
 	}
 	if row.list {
-		ui.Row(c).FillWidth().Wrap().Children(func() {
+		line := func() {
 			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
 			}
-		})
+		}
+		if row.drawn != nil {
+			row.drawn(c, line)
+			return
+		}
+		ui.Row(c).FillWidth().Wrap().Children(line)
 		return
 	}
 	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
@@ -366,8 +371,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			s.controlsCaption(c, control.Label, control.helpText, false)
 		})
 	case controlFolder:
-		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		// The folder control is controlsFolder of the spec: the path controlsPath, which wraps anywhere, and the browse button
+		// core.settings-tab.choose-folder after it.
+		s.controlsFolder(c, control.Label, func() {
 			s.controlsPath(c, control.Label, false)
 			s.drawControl(c, control.browse, pane)
 		})
@@ -598,29 +604,30 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 	// The title block and the side of the scope control are the two parts of the head; the side stands beside the title block, its top at
 	// the top of the title, with the head gap between them, and wraps below it when the width is short (.set-head of the design).
 	// The head ends with a rule line of the border width above the pane (border-bottom of .set-head).
-	head := ui.Row(c).Width(width).Shrink(0).Wrap().Gap(pane.headSideGap).Justify(ui.SpaceBetween).AlignItems(ui.Start).
-		Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule)
-	head.Children(func() {
-		ui.Column(c).Shrink(0).Children(func() {
-			if model.pluginHead != nil {
-				s.drawPluginHead(c, model.pluginHead, pane)
-			} else {
-				s.drawSettingsTitle(c, pane)
-			}
-		})
-		// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
-		s.settingsHeadScope(c, func() {
-			if model.headBadge != nil {
-				ui.Row(c).FillWidth().Children(func() {
-					s.drawControl(c, model.headBadge, pane)
-				})
-			}
-			if len(model.scopes) > 0 {
-				s.drawSettingsScopeRow(c, model, pane)
-			}
-			if model.folder != "" {
-				s.settingsHeadFolder(c, "core.settings-tab.folder", model.folder)
-			}
+	// The head is settingsPageHead of the spec, as wide as the pane.
+	ui.Column(c).Width(width).Shrink(0).Children(func() {
+		s.settingsPageHead(c, func() {
+			ui.Column(c).Shrink(0).Children(func() {
+				if model.pluginHead != nil {
+					s.drawPluginHead(c, model.pluginHead, pane)
+				} else {
+					s.drawSettingsTitle(c, pane)
+				}
+			})
+			// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
+			s.settingsHeadScope(c, func() {
+				if model.headBadge != nil {
+					ui.Row(c).FillWidth().Children(func() {
+						s.drawControl(c, model.headBadge, pane)
+					})
+				}
+				if len(model.scopes) > 0 {
+					s.drawSettingsScopeRow(c, model, pane)
+				}
+				if model.folder != "" {
+					s.settingsHeadFolder(c, "core.settings-tab.folder", model.folder)
+				}
+			})
 		})
 	})
 }
@@ -751,9 +758,9 @@ func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsSearchCrumb draws the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
-// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+// one line that ends with an ellipsis, showing text in the color muted. It is no element.
 func (s *Shell) settingsSearchCrumb(c *ui.Context, text string) {
-	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3).Role(ui.RoleParagraph)
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSearchCrumb
@@ -1325,6 +1332,21 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 						rule()
 					}
 					row := rows[index]
+					// The rows of the setup group stand in its generated part, setupStatus of the spec, with a rule line between two of them
+					// (docs/spec/settings.md#agents).
+					if row.holder != nil {
+						run := rows[index:min(index+row.holds, len(rows))]
+						row.holder(c, func() {
+							for at, held := range run {
+								if at > 0 {
+									rule()
+								}
+								s.drawBoxRow(c, held, pane, inner)
+							}
+						})
+						index += len(run)
+						continue
+					}
 					// The account rows of a plugin stand in the column settingsAccountList of the spec, with a rule line between two of them
 					// (docs/spec/settings.md#plugin-page).
 					if row.account {
@@ -1367,9 +1389,9 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		// The line under the box of a side list is the design's .lay-cap: the shortcuts of the workspace group, then the badge of the
 		// project order and its reset, in one wrapping line (docs/spec/settings.md#order-rows).
 		if len(group.keys) > 0 || len(group.caption) > 0 {
-			ui.Row(c).FillWidth().Wrap().GapX(pane.keysGapX).GapY(pane.keysGapY).AlignItems(ui.Center).Margin(pane.keysTop, 0, 0, 0).Children(func() {
+			s.controlsKeyLine(c, func() {
 				for _, pair := range group.keys {
-					s.drawKeyPair(c, pair, pane)
+					s.drawKeyPair(c, pair)
 				}
 				for _, control := range group.caption {
 					s.drawControl(c, control, pane)
@@ -2184,14 +2206,12 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 	})
 }
 
-// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
-// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding u-2, then a space and the label at
-// set-text-help in fg3, as the design's .lay-cap.
-func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
-	ui.Row(c).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, pair.key).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(pane.lineHeight).
-			Padding(0, pane.kbdPadX, 0, pane.kbdPadX).Radius(pane.kbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
-		ui.Text(c, " "+pair.label).NoWrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): controlsKeyItem of the spec, which holds the key
+// box controlsKeyBox and its label controlsKeyText.
+func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair) {
+	s.controlsKeyItem(c, func() {
+		s.controlsKeyBox(c, pair.key)
+		s.controlsKeyText(c, " "+pair.label)
 	})
 }
 
@@ -2396,6 +2416,15 @@ func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summa
 }
 
 // generated:end settingsFold
+// generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPageHead draws the page head: title block (back link, title, description) and the side block (scope control or badge, folder
+// caption), ruled below: a row of no element name, and children draws its items.
+func (s *Shell) settingsPageHead(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Wrap().AlignContent(ui.Stretch).Padding(s.step("u-8"), s.metrics.setPadX, float32(s.options.Declared.ChromeNumber("set-head-pad-b", "px")), s.metrics.setPadX).AlignItems(ui.Start).Justify(ui.SpaceBetween).Gap(s.step("u-8")).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end settingsPageHead
 
 // groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
 // none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side

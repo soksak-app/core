@@ -14,19 +14,9 @@ func noticeScroll(c *ui.Context, s *Shell, children func()) {
 	ui.Scroll(c).Fill().Column().Children(children)
 }
 
-// noticeRow draws a row of the center whose items are centered on the cross axis.
-func noticeRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Children(children)
-}
-
 // noticeBar draws a row of a section of the center, with the padding of the section: top, right, bottom and left.
 func noticeBar(c *ui.Context, s *Shell, pad [4]float32, children func()) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
-}
-
-// noticeActionRow draws the row of the actions of an entry.
-func noticeActionRow(c *ui.Context, s *Shell, children func()) {
-	ui.Row(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
 }
 
 // noticeColumn draws a column of the center: a group, or the text and rows of an entry.
@@ -310,12 +300,7 @@ func noticeEmpty(c *ui.Context, s *Shell, text string) {
 	})
 }
 
-// noticeSideColumn draws the side column of an entry: its time and its close control, which sit at the right of the entry.
-func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
-	ui.Column(c).Shrink(0).Gap(s.metrics.toastGap).AlignItems(ui.End).Children(children)
-}
-
-// noticeCloseIcon draws the close glyph of the center and of a card notice.
+// noticeCloseIcon draws the close glyph of the center.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
 	ui.Icon(c, s.declaredIcon("close", "icon")).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
@@ -347,6 +332,45 @@ func (s *Shell) noticeProgressBar(c *ui.Context, fraction *float64) ui.Element {
 }
 
 // generated:end noticeProgressBar
+// generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeMeta draws meta row of an entry under its text: the source chip (gpuikit also the actions): a row of no element name, and children
+// draws its items.
+func (s *Shell) noticeMeta(c *ui.Context, children func()) {
+	ui.Row(c).Margin(float32(s.options.Declared.ChromeNumber("notice-meta-top", "px")), 0, 0, 0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("notice-meta-gap", "px"))).Children(children)
+}
+
+// generated:end noticeMeta
+// generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryActions draws row of the action buttons of an entry: a row of no element name, and children draws its items.
+func (s *Shell) noticeEntryActions(c *ui.Context, children func()) {
+	ui.Row(c).Margin(float32(s.options.Declared.ChromeNumber("notice-act-top", "px")), 0, 0, 0).Gap(float32(s.options.Declared.ChromeNumber("notice-act-gap", "px"))).Children(children)
+}
+
+// generated:end noticeEntryActions
+// generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeSide draws side column of an entry: time above the close control: a row of no element name, and children draws its items.
+func (s *Shell) noticeSide(c *ui.Context, children func()) {
+	ui.Column(c).AlignItems(ui.End).Gap(s.metrics.toastGap).Children(children)
+}
+
+// generated:end noticeSide
+// generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardClose draws close control of a card notice line, showing text in the color muted. It presses the command command with params
+// under the element name name.
+func (s *Shell) noticeCardClose(c *ui.Context, name, command, text string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).Padding(0, 0, 0, 0).TextColor(s.palette.Muted)
+	})
+	return button
+}
+
+// generated:end noticeCardClose
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
@@ -452,9 +476,4 @@ func (s *Shell) noticeKindColor(kind string) ui.Color {
 		return s.palette.Rail
 	}
 	return s.palette.Muted
-}
-
-// noticeCloseButton dresses the close control of a card notice: a square of size with the pointer cursor, its name Close, and its icon.
-func noticeCloseButton(close ui.Element, size float32, icon func()) {
-	close.Size(size, size).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(icon)
 }

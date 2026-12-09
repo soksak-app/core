@@ -55,7 +55,8 @@ test("the filter is a segment of three radio buttons, and the quiet control is a
   const segment = center().querySelector(".notice-center__filters");
   assert.equal(segment.getAttribute("role"), "radiogroup");
   assert.deepEqual([...segment.querySelectorAll(".notice-center__filter")].map((b) => b.getAttribute("role")), ["radio", "radio", "radio"]);
-  const quiet = center().querySelector(".notice-center__quiet");
+  // The quiet control is the shared Toggle (controlsToggle) of the element core.notices.quiet.
+  const quiet = center().querySelector("[data-expose=\"core.notices.quiet\"]");
   assert.equal(quiet.getAttribute("role"), "switch", "the quiet control is a switch of the do-not-disturb setting");
   assert.ok(quiet.getAttribute("aria-checked") === "true" || quiet.getAttribute("aria-checked") === "false");
 });

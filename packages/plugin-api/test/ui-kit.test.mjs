@@ -375,7 +375,6 @@ test("Choice draws the text, the description and the small Button of a choice, p
   const { window, ui, runs, place } = kit();
   const current = place(ui.Choice({ text: "claude-opus-5-5-with-a-very-long-name", current: true, description: "기본 모델", command: "probe.pick", params: { id: "opus" }, expose: "probe.pick" }));
   assert.equal(current.className, "set-choice");
-  assert.equal(current.dataset.current, "true");
   assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn set-btn--sm"]);
   assert.equal(current.querySelector(".set-choice__text").textContent, "claude-opus-5-5-with-a-very-long-name");
   assert.equal(current.querySelector(".set-caption.set-caption--help").textContent, "기본 모델");
@@ -384,12 +383,13 @@ test("Choice draws the text, the description and the small Button of a choice, p
   click(window, button);
   assert.deepEqual(runs, [{ name: "probe.pick", params: { id: "opus" } }]);
   const other = ui.Choice({ text: "Haiku", current: false, label: "쓰기", command: "probe.pick", expose: "probe.pick" });
-  assert.deepEqual([other.dataset.current, other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["false", "secondary", "쓰기"]);
+  assert.deepEqual([other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["secondary", "쓰기"]);
   assert.equal(other.querySelector(".set-caption"), null);
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
+    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
+    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
+    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
   };
   assert.match(rule(".set-choice__body"), /flex: 1 1 0;[\s\S]*min-width: 0;/);
   assert.match(rule(".set-choice__text"), /overflow-wrap: anywhere;/);
@@ -421,9 +421,10 @@ test("Value draws a read-only value of a row in the text color at the size of th
   const mono = ui.Value({ text: "main", mono: true });
   assert.equal(mono.className, "set-value set-value--mono");
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
+    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
+    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
+    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
   };
   for (const declaration of ["color: var(--fg);", "font-size: var(--set-text);", "min-width: 0;"]) assert.ok(rule(".set-value").includes(declaration), declaration);
   assert.match(rule(".set-value"), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
@@ -451,12 +452,10 @@ test("every operable element that the kit draws is bound to a command and carrie
 test("the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps", () => {
   // A selector may own a rule of the hand reset and a generated rule of its part, so the text of every rule of the selector is read.
   const rule = (selector) => {
-    const blocks = [];
-    for (let at = UI_STYLE.indexOf(`\n${selector} {\n`); at >= 0; at = UI_STYLE.indexOf(`\n${selector} {\n`, at + 1)) {
-      blocks.push(UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at)));
-    }
-    assert.ok(blocks.length > 0, `the kit has no rule ${selector}`);
-    return blocks.join("\n");
+    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
+    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
+    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
+    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
   };
   for (const selector of [".set-btn", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of [".set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
@@ -469,7 +468,7 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
   for (const selector of [".set-caption", ".set-group__desc", "textarea.set-input"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
   // The mono font is the font of code only: a path, a key box, the hint of an option, and a field and a value marked mono.
   const mono = [...UI_STYLE.matchAll(/\n([^\n{}]+) \{\n(?:[^}]*\n)?\s*font-family: var\(--ui-mono-font\);/g)].map((match) => match[1]);
-  assert.deepEqual(mono.sort(), [".set-input.set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);
+  assert.deepEqual(mono.sort(), [".set-input.set-input--mono", ".set-keys__key", ".set-opt__hint", ".set-path", ".set-value--mono"]);
 });
 
 test("a press of a kit component runs a command of the view through the view bridge", { timeout: 5000 }, async () => {

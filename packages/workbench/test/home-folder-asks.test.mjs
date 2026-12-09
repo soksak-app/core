@@ -6,9 +6,11 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const wire = selectPageWire("home-folder-asks");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The folder answers of the host, in the order of the three asks of the case: the root and identity of each folder that the case holds.
 wire.declareReply("projectFolder", [
   { result: { root: "/work/a", identity: "1:1" } },

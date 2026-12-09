@@ -521,87 +521,6 @@ impl RenderOnce for Caption {
     }
 }
 
-/// Folder is the Folder of the component set: the path of a folder setting in the UI mono font at set-text-xs in the muted color,
-/// cut at the end of the control column, and after it the small button Browse of the button name, whose press runs the handler that
-/// chooses a folder ([controls](../../../docs/spec/settings.md#controls)). A disabled folder dims its button, which takes no press.
-#[derive(IntoElement)]
-pub struct Folder {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    path: SharedString,
-    look: Look,
-    disabled: bool,
-    press: Option<Press>,
-}
-
-impl Folder {
-    /// new returns the folder of path whose button has the element name name.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        path: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            key: SharedString::default(),
-            path: path.into(),
-            look,
-            disabled: false,
-            press: None,
-        }
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// on_press sets the handler that a press of the button runs.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for Folder {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let button = ControlsButton::new(
-            &self.binder,
-            self.name,
-            "찾아보기",
-            self.key,
-            None,
-            false,
-            self.disabled,
-            false,
-            "secondary",
-            "sm",
-            self.look.unframed(),
-        );
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .min_w(px(0.))
-            .gap(d.length("u-4"))
-            // ControlsPath of the spec, which wraps anywhere as the folder path of the page does (F1987-9.26).
-            .child(ControlsPath::new(self.path, false, self.look.unframed()))
-            .child(match self.press {
-                Some(press) => button.on_press(press),
-                None => button,
-            })
-    }
-}
-
 /// ChipRemove is the remove control of a removable Chip: its element name, its label and the handler that its press runs.
 pub struct ChipRemove {
     pub name: SharedString,
@@ -3572,6 +3491,371 @@ impl RenderOnce for ControlsChipRemove {
 }
 
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyText is the label after the key of a shortcut line, in the help size in muted, showing text in the color muted. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct ControlsKeyText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsKeyText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsKeyText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsKeyText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyItem is one key of a shortcut line: the key box and its label, in a row: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct ControlsKeyItem {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsKeyItem {
+    /// new returns one key of a shortcut line: the key box and its label, in a row.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsKeyItem {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsKeyItem {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().items_center().children(self.children)
+    }
+}
+
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyLine is a wrapping line of key items, each key box followed by its label, then the controls: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ControlsKeyLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsKeyLine {
+    /// new returns a wrapping line of key items, each key box followed by its label, then the controls.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsKeyLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsKeyLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_wrap()
+            .gap_x(self.look.length("set-keys-gap-x"))
+            .gap_y(self.look.length("set-keys-gap-y"))
+            .mt(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChoiceText is the text of a choice, in the row label weight, which wraps between words and inside a long word, showing text in
+/// the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsChoiceText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsChoiceText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsChoiceText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text"))
+            .font_weight(self.look.weight("weight-medium"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsChoiceText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChoiceBody is the body of a choice: its text and the help caption under it, in a column that takes the rest of the row: a row of
+/// no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsChoiceBody {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsChoiceBody {
+    /// new returns the body of a choice: its text and the help caption under it, in a column that takes the rest of the row.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsChoiceBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsChoiceBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsChoiceRow is one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the
+/// end, primary for the current choice: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsChoiceRow {
+    top_line: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsChoiceRow {
+    /// new returns one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice.
+    pub fn new(top_line: Pixels, look: FrameLook) -> Self {
+        Self {
+            top_line,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsChoiceRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsChoiceRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .min_h(self.look.length("set-row-h"))
+            .gap(self.look.length("set-row-gap"))
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-pad-x"))
+            .w_full()
+            .border_t(self.top_line)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsFolder is the folder control: the folder path, which wraps, and the small Browse button after it: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ControlsFolder {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl ControlsFolder {
+    /// new returns the folder control: the folder path, which wraps, and the small Browse button after it.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for ControlsFolder {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsFolder {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end controlsFolder
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsKeyBox is the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2. It
+/// is no element.
+#[derive(IntoElement)]
+pub struct ControlsKeyBox {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsKeyBox {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsKeyBox {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-kbd"))
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-2"))
+            .pl(self.look.step("u-2"))
+            .rounded(declarations().length("set-r-in"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsKeyBox {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
@@ -4834,7 +5118,11 @@ impl ControlsButton {
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
-            .text(if self.icon_only { SharedString::default() } else { self.label.clone() })
+            .text(if self.icon_only {
+                SharedString::default()
+            } else {
+                self.label.clone()
+            })
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),

@@ -197,22 +197,21 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 				if toast.kind == "progress" {
 					s.drawNoticeProgress(c, toast)
 				}
-				noticeRow(c, s, func() {
+				s.noticeMeta(c, func() {
 					s.noticeSource(c, "", sourceChip(toast.source))
 				})
-				if len(toast.actions) > 0 {
-					noticeActionRow(c, s, func() {
-						for _, action := range toast.actions {
-							if !s.binder.Declares(action.Command) {
-								continue
-							}
-							s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
+				// The page draws the row of the actions of every entry, also an empty one, which keeps its top margin.
+				s.noticeEntryActions(c, func() {
+					for _, action := range toast.actions {
+						if !s.binder.Declares(action.Command) {
+							continue
 						}
-					})
-				}
+						s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
+					}
+				})
 			})
 			// The side column holds the time and, except for a progress entry, the close control of the entry.
-			noticeSideColumn(c, s, func() {
+			s.noticeSide(c, func() {
 				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
@@ -348,9 +347,6 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			action := toast.actions[0]
 			s.noticeCardAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 		}
-		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-		noticeCloseButton(close, m.noticeGlyph, func() {
-			noticeCloseIcon(c, s, s.palette.Muted)
-		})
+		s.noticeCardClose(c, "core.notices.close", "core.notices.close", "×", map[string]any{"id": toast.id})
 	})
 }

@@ -103,7 +103,9 @@ test("a rule of gpuikit is a div one point wide at the factor of its frame look"
     "",
     "impl SampleRule {",
     "    pub fn new(look: FrameLook) -> Self {",
-    `        Self { ${look} }`,
+    ...(look === "look"
+      ? ["        Self { look }"]
+      : ["        Self {", `            ${look},`, "        }"]),
     "    }",
     "}",
     "",
