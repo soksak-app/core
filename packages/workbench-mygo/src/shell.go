@@ -144,6 +144,10 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
+	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
+	// padding, the gap before the label and the icon of a segment.
+	setSegPad, fieldH, setR, setRIn, setSegBPad, setSegBGap, setMenuIcon float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The close control of the settings chip (.tchip-x): its radius and its icon size. Its lengths are steps of the scale.
@@ -324,6 +328,13 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-seg-pad", &m.setSegPad)
+	read("field-h", &m.fieldH)
+	read("set-r", &m.setR)
+	read("set-r-in", &m.setRIn)
+	read("set-seg-b-pad", &m.setSegBPad)
+	read("set-seg-b-gap", &m.setSegBGap)
+	read("set-menu-icon", &m.setMenuIcon)
 	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
@@ -530,6 +541,8 @@ func (record *projectRecord) take(members map[string]any) error {
 
 // Shell is the workbench of one window.
 type Shell struct {
+	// partErrors holds each error text that a part reported through partError, which reports a text once, as a part draws each frame.
+	partErrors map[string]bool
 	// scaleSteps keeps the steps of the scale for the last text size and radius, which s.step reads (scale.go).
 	scaleSteps scaleSteps
 	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).

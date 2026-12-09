@@ -6,7 +6,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     mem,
     rc::{Rc, Weak},
 };
@@ -139,6 +139,8 @@ pub struct Binder {
     last_reports: RefCell<Vec<Report>>,
     dialogs: Cell<usize>,
     commands: RefCell<HashMap<usize, Commanded>>,
+    failures: RefCell<Vec<(String, String)>>,
+    failed: RefCell<HashSet<String>>,
 }
 
 /// address returns the address of the closure of press, which every handle of the press shares.
@@ -153,6 +155,20 @@ impl Binder {
         self.frame.borrow_mut().clear();
         self.reports.borrow_mut().clear();
         self.dialogs.set(0);
+    }
+
+    /// fail queues the error text of a part at the place place, once for each text, as a part draws each frame; the shell takes the
+    /// queue after the frame and reports each error as `fail` of its model, which shows it and writes its record
+    /// ([host parity](../../../docs/spec/host-parity.md)).
+    pub fn fail(&self, place: &str, text: String) {
+        if self.failed.borrow_mut().insert(text.clone()) {
+            self.failures.borrow_mut().push((place.to_string(), text));
+        }
+    }
+
+    /// take_failures returns the errors that the parts queued through fail and empties the queue.
+    pub fn take_failures(&self) -> Vec<(String, String)> {
+        mem::take(&mut *self.failures.borrow_mut())
     }
 
     /// report adds to the frame the value that the component of the element of the name name reports for the object key.

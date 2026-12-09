@@ -78,6 +78,21 @@ function baseElement(view) {
         });
         return el;
       }
+
+      /** Makes the press of each radio of segments the event choose of the element with the value of the radio as its detail. */
+      chooseOn(segments) {
+        for (const { value, el } of segments) {
+          el.addEventListener("click", () => this.dispatchEvent(new view.CustomEvent("choose", { bubbles: true, composed: true, detail: value })));
+        }
+      }
+
+      /**
+       * Reports the error text of the part as the event part-error of the element with the text as its detail, the error path of a view
+       * that draws the element (docs/spec/host-parity.md).
+       */
+      reportError(text) {
+        this.dispatchEvent(new view.CustomEvent("part-error", { bubbles: true, composed: true, detail: text }));
+      }
     });
   }
   return bases.get(view);
@@ -122,6 +137,33 @@ ELEMENTS.set("sok-controls-value", (Base) => class extends Base {
   }
 });
 // generated:end controlsValue
+
+// generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-segmented>: the segments of a choice in one box of the field height. */
+ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
+  static observedAttributes = ["name", "choice", "label", "options", "now", "disabled"];
+  static required = ["name", "choice"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get choice() { return this.getAttribute("choice"); }
+  set choice(value) { if (value === null) this.removeAttribute("choice"); else this.setAttribute("choice", value); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
+  set options(value) { this.setAttribute("options", JSON.stringify(value)); }
+  get now() { return this.getAttribute("now"); }
+  set now(value) { if (value === null) this.removeAttribute("now"); else this.setAttribute("now", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    const { box, segments } = shapes.formSegmented(doc, { label: this.label, disabled: this.disabled, options: this.options, now: this.now ?? undefined, report: (text) => this.reportError(text) });
+    if (this.name !== null) box.dataset.expose = this.name;
+    for (const { el } of segments) if (this.choice !== null) el.dataset.expose = this.choice;
+    this.chooseOn(segments);
+    return box;
+  }
+});
+// generated:end controlsSegmented
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

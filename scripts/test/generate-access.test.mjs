@@ -45,7 +45,8 @@ test("a gpuikit button of an icon gives its div the role button, its label and i
 });
 
 test("every generated gpuikit part of an element and a role gives its div the role that Bound records", () => {
-  const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null);
+  // Radios draw the RadioGroup and Radio of gpui-base, which give their own roles (gpui-base 0.12.0 src/radio_group.rs:310, src/radio.rs:222).
+  const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null && component.parts.kind !== "radios");
   assert.ok(parts.length >= 6, parts.map((component) => component.name).join(", "));
   for (const component of parts) {
     const written = rust(component);

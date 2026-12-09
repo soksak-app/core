@@ -6417,7 +6417,7 @@ const FEATURE_LINKS = [
   {
     id: "F1259-5-1",
     implementation: [
-      { file: "packages/workbench/settings.css", symbol: ".set-segmented__b:disabled {" },
+      { file: "packages/workbench/settings.css", symbol: ".set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-component-sheet-measures.test.mjs", id: "every measure of the design sheet is the value that the web stylesheet declares for its part" },

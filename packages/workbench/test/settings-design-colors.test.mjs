@@ -163,7 +163,7 @@ const RULES = [
   { css: ".set-segmented", design: ".c-seg" },
   { css: ".set-segmented__b", design: ".c-seg-b" },
   { css: ".set-segmented__b:hover:not(:disabled)", design: ".c-seg-b:hover:not(:disabled)" },
-  { css: '.set-segmented__b[data-on="true"]', design: ".c-seg-b.on" },
+  { css: '.set-segmented__b[aria-checked="true"]', design: ".c-seg-b.on" },
   { css: ".set-badge", design: ".c-badge" },
   { css: '.set-badge[data-tone="ok"]', design: ".t-ok" },
   { css: '.set-badge[data-tone="acc"]', design: ".t-acc" },

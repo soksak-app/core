@@ -11,9 +11,9 @@ use std::{
 
 use gpui_kit::{
     AnyElement, App, AppContext, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle,
-    Focusable, FontWeight, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels,
-    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign,
-    Window,
+    Focusable, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent,
+    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, TextAlign, Window,
     base::{
         Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
         RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
@@ -32,7 +32,8 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press, Value},
     components::{
-        FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow, transparent,
+        FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow,
+        transparent,
     },
     components_binder::Bound,
     declarations::declarations,
@@ -2703,3 +2704,217 @@ impl RenderOnce for ControlsValue {
 }
 
 // generated:end controlsValue
+
+// generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSegmented draws the segments of a choice in one box of the field height: the box of the role radiogroup under the element name
+/// name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of one group apart,
+/// and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and
+/// End move it to the first and the last radio and choose. A now that is no value and an empty list are reported once through Binder::fail,
+/// and the group is then disabled with no radio checked.
+#[derive(IntoElement)]
+pub struct ControlsSegmented {
+    binder: Rc<Binder>,
+    name: SharedString,
+    choice: SharedString,
+    label: Option<SharedString>,
+    item: SharedString,
+    options: Vec<Choice>,
+    now: Option<SharedString>,
+    disabled: bool,
+    look: FrameLook,
+    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,
+}
+
+impl ControlsSegmented {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        choice: impl Into<SharedString>,
+        options: Vec<Choice>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            choice: choice.into(),
+            label: None,
+            item: SharedString::default(),
+            options,
+            now: None,
+            disabled: false,
+            look,
+            choose: None,
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = item.into();
+        self
+    }
+
+    pub fn now(mut self, now: impl Into<SharedString>) -> Self {
+        self.now = Some(now.into());
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {
+        self.choose = Some(Rc::new(choose));
+        self
+    }
+}
+
+impl RenderOnce for ControlsSegmented {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let known = self
+            .now
+            .as_ref()
+            .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
+        let error = if self.options.is_empty() {
+            Some("controlsSegmented: the options are empty".to_string())
+        } else {
+            self.now
+                .as_ref()
+                .filter(|_| !known)
+                .map(|now| format!("controlsSegmented: now {now} is no value of the options"))
+        };
+        let failed = error.is_some();
+        if let Some(error) = error {
+            self.binder.fail("workbench", error);
+        }
+        let off = self.disabled || failed;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let count = self.options.len();
+        let handles: Vec<FocusHandle> = (0..count)
+            .map(|index| {
+                window
+                    .use_keyed_state(
+                        ElementId::Name(format!("{id}/{index}").into()),
+                        cx,
+                        |_, cx| cx.focus_handle(),
+                    )
+                    .read(cx)
+                    .clone()
+            })
+            .collect();
+        let checks: Vec<bool> = self
+            .options
+            .iter()
+            .map(|option| !failed && self.now.as_ref() == Some(&option.value))
+            .collect();
+        let presses: Vec<Option<Press>> = self
+            .options
+            .iter()
+            .map(|option| {
+                self.choose
+                    .as_ref()
+                    .filter(|_| !off)
+                    .map(|choose| choose(&option.value))
+            })
+            .collect();
+        // Home and End move the focus to the first and the last radio and choose it, as the arrows of the group do.
+        let (keys, chosen, pressed) = (handles.clone(), checks.clone(), presses.clone());
+        let mut group = RadioGroup::new(id.clone())
+            .axis(Axis::Horizontal)
+            .flex()
+            .flex_none()
+            .gap(d.length("set-seg-pad"))
+            .h(d.length("field-h"))
+            .p(d.length("set-seg-pad"))
+            .border(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .bg(p.bg)
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.modifiers.modified() || keys.is_empty() {
+                    return;
+                }
+                let to = match event.keystroke.key.as_str() {
+                    "home" => 0,
+                    "end" => keys.len() - 1,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                window.focus(&keys[to], cx);
+                if let Some(press) = pressed[to].as_ref().filter(|_| !chosen[to]) {
+                    press(window, cx);
+                }
+            })
+            .when_some(self.label.clone(), |group, label| group.aria_label(label));
+        for (index, option) in self.options.into_iter().enumerate() {
+            let on = checks[index];
+            let press = presses[index].clone();
+            let ink = if on { p.fg } else { p.fg2 };
+            let radio = Radio::new(ElementId::Name(format!("{id}/{index}/radio").into()))
+                .checked(on)
+                .disabled(off)
+                .set_position(index + 1, count)
+                .accessibility_label(option.text.clone())
+                .track_focus(&handles[index])
+                .flex()
+                .items_center()
+                .gap(d.length("set-seg-b-gap"))
+                .px(d.length("set-seg-b-pad"))
+                .rounded(d.length("set-r-in"))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .text_size(d.length("set-text-sm"))
+                .text_color(ink)
+                .whitespace_nowrap()
+                .when(off, |radio| {
+                    radio.opacity(d.number("set-input-disabled-opacity"))
+                })
+                .when(!off, |radio| {
+                    radio.hover(move |style| style.text_color(p.fg))
+                })
+                .when(on, |radio| {
+                    radio
+                        .bg(p.acc_soft)
+                        .font_weight(self.look.weight("weight-strong"))
+                        .shadow(vec![BoxShadow {
+                            color: crate::components::mix(
+                                p.rail,
+                                declarations().share("set-seg-on-mix"),
+                                crate::components::transparent(),
+                            )
+                            .into(),
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(0.),
+                            spread_radius: p.bw,
+                            inset: true,
+                        }])
+                })
+                .when_some(option.icon, |radio, icon| {
+                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                })
+                .child(
+                    div()
+                        .child(option.text.clone())
+                        .test_text(option.text.clone()),
+                )
+                .when_some(press.clone(), |radio, press| {
+                    radio.on_change(move |_, _, window, cx| press(window, cx))
+                });
+            group = group.child(
+                Bound::new(self.binder.clone(), self.choice.clone(), radio)
+                    .role("radio")
+                    .text(option.text)
+                    .map_press(press),
+            );
+        }
+        Bound::new(self.binder, self.name, group).role("radiogroup")
+    }
+}
+
+// generated:end controlsSegmented
