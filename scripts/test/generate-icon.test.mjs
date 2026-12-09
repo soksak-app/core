@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
 import { readSpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
@@ -61,4 +62,100 @@ test("the reader takes the state pressed of a flag on a button part only", () =>
   const read = (component) => readSpec({ components: [component] }, DECLARATION);
   assert.equal(read(iconButton()).length, 1);
   assert.throws(() => read(iconButton({ params: iconButton().params.slice(0, 3) })), /the state pressed needs the flag parameter pressed/);
+});
+
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+const written = (component = iconButton()) => readSpec({ components: [component] }, DECLARATION)[0];
+
+// The page draws the declared icon at its named stroke (designIcon) in a button whose title and aria-label are its text, and the rules
+// of its class give the box of the chrome metrics, the icon size and the colors of the ghost button of the design.
+test("a button of an icon on the page draws the declared icon at its stroke in a box of its chrome metrics", () => {
+  assert.equal(writerOf("page", 0)(written()), [
+    "/** Creates a sample icon switch in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */",
+    "export function sampleActElement(doc, { name, label, icon, pressed = false } = {}) {",
+    '  const el = doc.createElement("button");',
+    '  el.className = "sample-act";',
+    '  el.type = "button";',
+    '  el.setAttribute("aria-pressed", String(pressed));',
+    "  el.dataset.expose = name;",
+    "  el.title = label;",
+    '  el.setAttribute("aria-label", label);',
+    '  el.innerHTML = designIcon(icon, "act");',
+    "  return el;",
+    "}",
+  ].join("\n"));
+  assert.equal(writerOf("page", 1)(written()), [
+    "button.sample-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;"
+      + "border-radius:var(--r-xs);background:none;color:var(--fg2);cursor:pointer}",
+    "button.sample-act > svg{width:var(--act-icon);height:var(--act-icon)}",
+    "button.sample-act:hover{color:var(--fg);background:var(--inset)}",
+    "button.sample-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
+  ].join("\n"));
+});
+
+// mygo presses the command with its params, reports the pressed state by Checked and draws the declared icon at the frame factor.
+test("a button of an icon in mygo presses its command with params and draws the declared icon at its stroke at the frame factor", () => {
+  assert.equal(writerOf("mygo")(written()), [
+    "// sampleAct draws a sample icon switch: the declared icon icon at the named stroke act in the color fg2, and label is its name and its",
+    "// tooltip. It presses the command command with params under the element name name.",
+    "func (s *Shell) sampleAct(c *ui.Context, name, command, label, icon string, params any, pressed bool) {",
+    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)',
+    "\ts.partFocus(button, button.FocusVisible(), s.radiusSmall())",
+    "\tbutton.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())",
+    "\tcolor := s.palette.Fg2",
+    "\t// The hover draws the icon in the token fg and the background in inset.",
+    "\tif button.Hovered() {",
+    "\t\tcolor = s.palette.Fg",
+    "\t\tbutton.Background(faded(s.palette.Fg, s.metrics.insetMix))",
+    "\t}",
+    "\tbutton.Children(func() {",
+    "\t\tsize := s.frameLength(s.metrics.actIcon)",
+    '\t\tui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)',
+    "\t})",
+    "}",
+  ].join("\n"));
+});
+
+// Every press part of mygo runs its command with params, as the page binds a command with its params and gpuikit's Press holds them.
+test("every press part of mygo takes the params of its command", () => {
+  const status = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/status.json"), "utf8")), DECLARATION)
+    .find((component) => component.name === "statusButton");
+  const method = writerOf("mygo")(status);
+  assert.ok(method.includes("func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {"), method);
+  assert.ok(method.includes('s.binder.Press(c, name, command, "", params)'), method);
+});
+
+// gpuikit draws the Icon of the declared icon at its stroke in a div of the chrome lengths at the frame factor, hovered by the hovered
+// helper, as the act of the title bar, and records the pressed state as checked and the text as its name and tooltip.
+test("a button of an icon in gpuikit draws the declared icon at its stroke in a div of its chrome lengths", () => {
+  const component = writerOf("gpuikit")(written());
+  for (const line of [
+    "pub struct SampleAct {",
+    "    icon: SharedString,",
+    "    pressed: bool,",
+    "        pressed: bool,",
+    "        let (hover, on_hover) = crate::components::hovered(",
+    "            .w(self.look.length(\"act-w\"))",
+    "            .h(self.look.length(\"act-h\"))",
+    "            .rounded(self.look.radius_small())",
+    "            .tipped(self.label.clone(), self.look.look())",
+    "            .child(crate::components::Icon::new(self.icon, self.look.length(\"act-icon\"), color).drawn(\"act\"));",
+    "            .checked(self.pressed)",
+    "            .text(self.label)",
+  ]) {
+    assert.ok(component.includes(`${line}\n`), `${line}\n${component}`);
+  }
+  assert.ok(component.includes("declarations().share(\"inset-mix\")"), component);
+  assert.ok(component.includes("self.look.palette.fg2"), component);
+});
+
+// chromeAct is the switch of the title bar: the four side switches and the settings button draw it in the three hosts.
+test("the switch of the title bar is the button of an icon chromeAct of the spec", () => {
+  const menu = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
+  const act = readSpec(menu, DECLARATION).find((component) => component.name === "chromeAct");
+  assert.ok(act !== undefined, "menu.json declares chromeAct");
+  assert.deepEqual(act.parts, { kind: "button", text: "label", icon: "icon" });
+  assert.deepEqual(act.look, { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true });
+  assert.deepEqual(act.states.map((state) => [state.state, state.look]), [["pressed", {}], ["hover", { color: "fg", background: "inset" }]]);
+  assert.equal(act.targets.page.class, "act");
 });
