@@ -1,8 +1,10 @@
 // A still of a window that another window covers holds the pixels of the window, not those of the screen: the still reads the
 // Composite pixmaps of the window and its transient windows (docs/spec/hosts.md#linux-state). The end of the token of a still
-// (sp_capture_end_wait) ends its wait for the frame of a window that it redirected for the first time.
+// (sp_capture_end_wait) ends its wait for the frame of a window that it redirected for the first time. The top layer of a window,
+// a window of another client that draws only when the X server exposes it, is in the first still of the window with its drawing.
 #define _GNU_SOURCE
 #include "capture.h"
+#include "foreign_top.h"
 #include "host_api_capture.h"
 #include "window_facts.h"
 #include "support/event_wait.h"
@@ -12,6 +14,7 @@
 #include <X11/Xutil.h>
 #include <cairo.h>
 #include <gdk/gdkx.h>
+#include <glib-unix.h>
 #include <glib/gstdio.h>
 #include <gtk/gtk.h>
 #include <stdio.h>
@@ -253,6 +256,32 @@ static void checkStillFails(long number, const char *path, const char *expected,
     free(call.error);
 }
 
+// The top layer of a window as GPUI makes it: an override-redirect window of a client with a connection of its own, which draws its
+// colour only in answer to an Expose, so its Composite pixmap holds its drawing only after a frame that it drew after the redirect.
+typedef struct {
+    Display *display;
+    Window window;
+    unsigned long colour;
+    int frames;
+} layerClient;
+static gboolean layerEvents(gint fd, GIOCondition condition, gpointer data) {
+    (void)fd, (void)condition;
+    layerClient *client = data;
+    while (XPending(client->display) > 0) {
+        XEvent event;
+        XNextEvent(client->display, &event);
+        if (event.type != Expose || event.xexpose.count != 0) continue;
+        GC gc = XCreateGC(client->display, client->window, 0, NULL);
+        XSetForeground(client->display, gc, client->colour);
+        XFillRectangle(client->display, client->window, gc, 0, 0, 40, 30);
+        XFreeGC(client->display, gc);
+        XFlush(client->display);
+        client->frames++;
+    }
+    return G_SOURCE_CONTINUE;
+}
+static bool layerDrew(void *data) { return ((layerClient *)data)->frames > 0; }
+
 static long numberOf(GtkWindow *window) { return (long)GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window))); }
 
 int main(int argc, char **argv) {
@@ -355,6 +384,40 @@ int main(int argc, char **argv) {
         "the end of its token ends the wait of a still for the frame of a window that it redirected");
     checkStill(numberOf(fresh), path, freshPattern, "a still after an ended still of the window equals its drawing");
     cairo_surface_destroy(freshPattern);
+
+    // The top layer over a window that a cover hides: the X server copies the screen, the cover, into the pixmap of the layer at its
+    // redirect, so the still holds the drawing of the layer only after the frame that the layer draws after the redirect.
+    GtkWindow *layered = drawnWindow(0, 420, 120, 90, G_CALLBACK(drawPatternArea));
+    cairo_surface_t *layeredPattern = newImage(120, 90);
+    cr = cairo_create(layeredPattern);
+    drawPattern(cr);
+    cairo_destroy(cr);
+    windowShows layeredShown = { layered, layeredPattern };
+    waitFrames("the layered window shows its drawing", GTK_WIDGET(layered), windowEquals, &layeredShown);
+    int layeredX = 0, layeredY = 0;
+    gdk_window_get_origin(gtk_widget_get_window(GTK_WIDGET(layered)), &layeredX, &layeredY);
+    layerClient client = { XOpenDisplay(NULL), 0, 0xffc800u, 0 };
+    XSetWindowAttributes attributes = { .override_redirect = True, .event_mask = ExposureMask };
+    client.window = XCreateWindow(client.display, DefaultRootWindow(client.display), layeredX + 10, layeredY + 10, 40, 30, 0,
+        CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWEventMask, &attributes);
+    guint layerSource = g_unix_fd_add_full(G_PRIORITY_LOW, ConnectionNumber(client.display), G_IO_IN, layerEvents, &client, NULL);
+    XMapRaised(client.display, client.window);
+    XFlush(client.display);
+    eventWait("the layer draws its first frame", layerDrew, &client);
+    GtkWindow *layerCover = drawnWindow(layeredX, layeredY, 120, 90, G_CALLBACK(drawCover));
+    waitFrames("the cover hides the layered window on the screen", GTK_WIDGET(layerCover), screenCovered, layered);
+    sp_foreign_top_set_layer((uint32_t)numberOf(layered), (uint32_t)client.window);
+    cairo_t *layeredCr = cairo_create(layeredPattern);
+    cairo_set_source_rgb(layeredCr, 1, 200.0 / 255.0, 0);
+    cairo_rectangle(layeredCr, 10, 10, 40, 30);
+    cairo_fill(layeredCr);
+    cairo_destroy(layeredCr);
+    checkStill(numberOf(layered), path, layeredPattern,
+        "the first still of a window holds the frame that its top layer drew after the redirect");
+    sp_foreign_top_set_layer((uint32_t)numberOf(layered), 0);
+    g_source_remove(layerSource);
+    XCloseDisplay(client.display);
+    cairo_surface_destroy(layeredPattern);
 
     cairo_surface_destroy(composed);
     cairo_surface_destroy(transientPattern);
