@@ -4,13 +4,14 @@
 //! its colors from the look; the corner radius, the border width and the colors that follow the radius and the gap settings, the seam
 //! and the focus come from the caller, which reads those settings.
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
-    GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
-    ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
-    Style, Styled, Window, div, prelude::FluentBuilder, px, relative,
+    Animation, AnimationExt, AnyElement, App, AppContext, Bounds, Div, Element, ElementId,
+    EmptyView, FontWeight, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement,
+    LayoutId, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Style, Styled, Transformation, Window, div, percentage,
+    prelude::FluentBuilder, px, relative, svg,
 };
 use serde_json::{Map, Value, json};
 
