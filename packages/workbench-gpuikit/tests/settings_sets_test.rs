@@ -555,3 +555,23 @@ fn a_plugin_page_draws_its_window_and_card_orders_with_their_set_selects() {
         "↓ of the second row of the window list moves right under top"
     );
 }
+
+/// The page of a plugin that declares sections draws the group Sections with one read-only chip per section in declaration order,
+/// each the element `core.settings-tab.value-chip` with its section name ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+#[test]
+fn a_plugin_page_draws_the_sections_of_its_plugin_as_chips() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open(&mut app, Shared::default());
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.plugin",
+        json!({"plugin": "acme"}),
+    );
+    let chips: Vec<String> = named(&binder, "core.settings-tab.value-chip")
+        .into_iter()
+        .map(|chip| chip.facts.text.unwrap_or_default())
+        .collect();
+    assert_eq!(chips, ["Tree", "Log"]);
+}
