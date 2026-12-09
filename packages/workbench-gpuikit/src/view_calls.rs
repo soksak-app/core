@@ -80,7 +80,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 27] = [
+pub const NOT_ROUTED: [&str; 22] = [
     "runtime.clipboard.read",
     "runtime.clipboard.persistPNG",
     "runtime.clipboard.writeText",
@@ -103,11 +103,6 @@ pub const NOT_ROUTED: [&str; 27] = [
     "runtime.log.levels.on",
     "runtime.settings.read",
     "runtime.settings.on",
-    "image.attach",
-    "image.focus",
-    "image.caret",
-    "image.text",
-    "image.detach",
 ];
 
 /// Route is what the window does with a call: run the core command that it names, or answer it in the window.
@@ -160,7 +155,8 @@ pub enum Route {
 /// `runtime.session.watch` and `runtime.session.unwatch` start and end the screen watch of an owned session of the view, and
 /// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)),
 /// and `composition.declaration`, `composition.place` and `composition.report` read, place and report the composition of the view
-/// ([view regions](crate::view_regions)), and the `document.*` calls run the document operations of the surface of the view.
+/// ([view regions](crate::view_regions)), and the `document.*` and `image.*` calls run the document and image operations of the
+/// surface of the view.
 /// `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
@@ -204,7 +200,12 @@ pub fn route(command: &str) -> Route {
         | "document.post"
         | "document.subscribe"
         | "document.unsubscribe"
-        | "document.detach" => Route::Region,
+        | "document.detach"
+        | "image.attach"
+        | "image.focus"
+        | "image.caret"
+        | "image.text"
+        | "image.detach" => Route::Region,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }

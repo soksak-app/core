@@ -1,12 +1,11 @@
-//! The composition and region calls of the views of a window
-//! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions): `composition.declaration` answers the declared
-//! composition of the surface of the view, `composition.place` places one complete snapshot through `compositionPlace` with the next
-//! composition revision of the window, `composition.report` records a failure of the composition, the `document.*` calls run the
-//! document operations of the surface, `document.attach` through the region record, and the window passes each region event of the
-//! host to the view of its surface that subscribed to it through `runtime.native.on`, as the page and the mygo workbench answer them
-//! (packages/plugin-api/view-answer.js, packages/workbench-mygo/src/view_calls.go). The window stores no session history of a tab,
-//! so a document region attaches without an interactionState and its attach answers `{history: false}`
-//! ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+//! The composition and region calls of the views of a window ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
+//! regions): `composition.declaration` answers the declared composition of the surface of the view, `composition.place` places one complete
+//! snapshot through `compositionPlace` with the next composition revision of the window, `composition.report` records a failure of the
+//! composition, the `document.*` calls run the document operations of the surface, `document.attach` through the region record, the
+//! `image.*` calls run the image operations of the surface, and the window passes each region event of the host to the view of its surface
+//! that subscribed to it through `runtime.native.on`, as the page and the mygo workbench answer them (packages/plugin-api/view-answer.js,
+//! packages/workbench-mygo/src/view_calls.go). The window stores no session history of a tab, so a document region attaches without an
+//! interactionState and its attach answers `{history: false}` ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -50,9 +49,9 @@ pub struct Request {
     pub region: String,
 }
 
-/// request returns the host call of the region call call: the surface of the view, the region as `document` of a document call, and
-/// each named field of the call that its params hold, as the page passes them; a field such as surface in the params reaches no
-/// host call. Params that are no object or name no region are refused with the text of the page.
+/// request returns the host call of the region call call: the surface of the view, the region as `document` of a document call and as
+/// `name` of an image call, and each named field of the call that its params hold, as the page passes them; a field such as surface in the
+/// params reaches no host call. Params that are no object or name no region are refused with the text of the page.
 pub fn request(call: &Call) -> Result<Request, String> {
     let fields = object(call)?;
     let region = fields
@@ -65,22 +64,35 @@ pub fn request(call: &Call) -> Result<Request, String> {
                 call.command
             )
         })?;
-    let (host, named): (&str, &[&str]) = match call.command.as_str() {
-        "document.attach" => ("documentAttach", &[] as &[&str]),
-        "document.load" => ("documentLoad", &["url"] as &[&str]),
-        "document.zoom" => ("documentZoom", &["zoom"] as &[&str]),
-        "document.go" => ("documentGo", &["action", "offset"] as &[&str]),
-        "document.capture" => ("documentCapture", &["options"] as &[&str]),
-        "document.boxes" => ("documentBoxes", &["selector", "properties"] as &[&str]),
-        "document.post" => ("documentPost", &["message"] as &[&str]),
-        "document.subscribe" => ("documentSubscribe", &["stream"] as &[&str]),
-        "document.unsubscribe" => ("documentUnsubscribe", &["handle"] as &[&str]),
-        "document.detach" => ("documentDetach", &[] as &[&str]),
+    let (host, member, named): (&str, &str, &[&str]) = match call.command.as_str() {
+        "document.attach" => ("documentAttach", "document", &[] as &[&str]),
+        "document.load" => ("documentLoad", "document", &["url"] as &[&str]),
+        "document.zoom" => ("documentZoom", "document", &["zoom"] as &[&str]),
+        "document.go" => ("documentGo", "document", &["action", "offset"] as &[&str]),
+        "document.capture" => ("documentCapture", "document", &["options"] as &[&str]),
+        "document.boxes" => (
+            "documentBoxes",
+            "document",
+            &["selector", "properties"] as &[&str],
+        ),
+        "document.post" => ("documentPost", "document", &["message"] as &[&str]),
+        "document.subscribe" => ("documentSubscribe", "document", &["stream"] as &[&str]),
+        "document.unsubscribe" => ("documentUnsubscribe", "document", &["handle"] as &[&str]),
+        "document.detach" => ("documentDetach", "document", &[] as &[&str]),
+        "image.attach" => ("imageAttach", "name", &["sidecar"] as &[&str]),
+        "image.focus" => ("imageFocus", "name", &[] as &[&str]),
+        "image.caret" => (
+            "imageCaret",
+            "name",
+            &["x", "y", "width", "height"] as &[&str],
+        ),
+        "image.text" => ("imageText", "name", &["text"] as &[&str]),
+        "image.detach" => ("imageDetach", "name", &[] as &[&str]),
         command => return Err(format!("view call {command} is no region call")),
     };
     let mut argument = Map::new();
     argument.insert("surface".into(), json!(call.surface));
-    argument.insert("document".into(), json!(region));
+    argument.insert(member.into(), json!(region));
     for field in named {
         if let Some(value) = fields.get(*field) {
             argument.insert((*field).into(), value.clone());
