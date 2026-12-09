@@ -95,7 +95,7 @@ projects.begin(structuredClone({ common: COMMON, projects: [PROJECT], open: [] }
 await orderedCallsAnswered();
 const store = new HostWorkspaceStore(host);
 // A recording answers the host state from the workspace that the test seeds: the project of the three spaces that the test starts with.
-wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: structuredClone([PROJECT]) },
+wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: structuredClone([PROJECT]) },
   open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
 await startPage(wire, store, projects, {});
 

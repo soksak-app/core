@@ -2,9 +2,11 @@
 // these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 
 import { mark } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
+import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
+import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
+import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -12,11 +14,6 @@ function element(tag, className = "", text = null) {
   if (className) el.className = className;
   if (text !== null) el.textContent = text;
   return el;
-}
-
-/** An icon of a card head button: an svg of the 16 point grid with the body of a declared icon. */
-function headIcon(body) {
-  return `<svg viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
 }
 
 /** The article of a card: a window sidebar card (place) or a content card, with the parts of its kind. */
@@ -59,7 +56,7 @@ export function cardSet() {
 export function cardHead() {
   const head = element("header", "chrome");
   head.dataset.expose = "core.card.header";
-  head.append(element("i", "chrome__dot"));
+  head.append(cardHeadDotElement(document));
   return head;
 }
 
@@ -75,35 +72,35 @@ export function cardStatus() {
   return status;
 }
 
-/** The tab-list button of a card head. */
-export function chromeHam(body) {
+/** The tab-list button of a card head, with the declared icon iconName. */
+export function chromeHam(iconName) {
   const ham = element("button", "chrome__ham");
   ham.dataset.expose = "core.card.tab-list";
   ham.type = "button";
   ham.title = "탭 목록";
-  ham.innerHTML = headIcon(body);
+  ham.innerHTML = iconMarkup(iconName);
   return ham;
 }
 
-/** The space app button of a card head. */
-export function chromeApps(body) {
+/** The space app button of a card head, with the declared icon iconName. */
+export function chromeApps(iconName) {
   const apps = element("button", "chrome__apps");
   apps.dataset.expose = "core.card.space-apps";
   apps.type = "button";
   apps.title = "스페이스 앱";
   apps.setAttribute("aria-label", apps.title);
-  apps.innerHTML = headIcon(body);
+  apps.innerHTML = iconMarkup(iconName);
   return apps;
 }
 
-/** The menu button that replaces the tools of a narrow card head. */
-export function chromeMore(body) {
+/** The menu button that replaces the tools of a narrow card head, with the declared icon iconName. */
+export function chromeMore(iconName) {
   const more = element("button", "chrome__more");
   more.dataset.expose = "core.card.tools";
   more.type = "button";
   more.title = "카드 도구";
   more.setAttribute("aria-label", more.title);
-  more.innerHTML = headIcon(body);
+  more.innerHTML = iconMarkup(iconName);
   return more;
 }
 
@@ -132,15 +129,11 @@ export function chromeOverlays() {
 }
 
 /**
- * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): a workbench button whose text and
- * accessible name are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
+ * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): the OverlayToggle of the view kit,
+ * which the head of a layer draws too.
  */
 export function overlayToggle(label, shown) {
-  const button = element("button", "ui-button chrome__overlay", label);
-  button.type = "button";
-  button.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
-  button.setAttribute("aria-label", label);
-  button.setAttribute("aria-pressed", String(shown));
+  const button = formOverlayToggle(document, { label, pressed: shown });
   button.dataset.expose = "core.tab.overlay";
   return button;
 }
@@ -151,11 +144,6 @@ function closeTab() {
   close.title = "닫기";
   close.dataset.expose = "core.card.tab-close";
   return close;
-}
-
-/** The text of the status line of a content card, which the card paints by its state. */
-export function statusText() {
-  return element("span", "status__text");
 }
 
 
@@ -173,9 +161,9 @@ export function keptSidebar(side) {
 /** The four parts of the head of a window sidebar: the order, the name, the layout badge and the spacer. */
 export function sidebarHeadParts() {
   return [
-    element("span", "sidebar-head__order"),
-    element("span", "sidebar-head__name"),
-    element("span", "sidebar-head__layout"),
+    sidebarHeadOrderElement(document),
+    sidebarHeadTitleElement(document),
+    sidebarHeadLayoutElement(document),
     element("span", "sidebar-head__spacer"),
   ];
 }
@@ -274,21 +262,54 @@ export function emptyCardFrame(line, label) {
     + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.empty-add";
+  const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
-  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--space-3);text-align:center";
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--u-6);text-align:center";
   el.append(action, text);
   return el;
 }
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.placeholder-action";
-  return button;
+  return cardButtonElement(document, { name: "core.card.placeholder-action", label });
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the accent dot at the start of a card head in the document doc. */
+export function cardHeadDotElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "chrome__dot";
+  return el;
+}
+// generated:end cardHeadDot
+
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it in the document doc, showing text. */
+export function cardStatusTextElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "status__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end cardStatusText
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
+export function cardButtonElement(doc, { name, label, title = null, accessible = null, disabled = false, fill = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "ui-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.classList.toggle("ui-button--fill", fill);
+  el.dataset.expose = name;
+  if (title !== null) el.title = title;
+  if (accessible !== null) el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "ui-button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardButton

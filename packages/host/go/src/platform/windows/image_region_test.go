@@ -86,11 +86,11 @@ func TestTheViewOfAnImageRegionIsAHiddenLayeredWindowDirectlyAboveItsHost(t *tes
 	if _, err := (implementation{}).CreateImage(windowPointer(other), "", func(string) {}, nil); err == nil {
 		t.Fatal("a region without a name is accepted")
 	}
-	if err := (implementation{}).MarkDialogSurface(windowPointer(host)); err != nil {
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(host), 30); err != nil {
 		t.Fatal(err)
 	}
 	if below := relatedWindow(view, gwHwndNext); below != host {
-		t.Fatalf("after the raise of the host the window below the view is %#x, want its host %#x", below, host)
+		t.Fatalf("after the layer of the host the window below the view is %#x, want its host %#x", below, host)
 	}
 }
 

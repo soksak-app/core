@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 import { createBinder } from "../binder.js";
 import { openView, turn } from "../testing.js";
 import { DESIGN_ICON_NAMES, ICON_NAMES, UI_STYLE, createUi, designIcon, icon, viewBinder } from "../ui.js";
+import { DESIGN_ICONS, ICON_STROKES } from "../ui-icons.js";
 
 /** A view document with a binder whose runs the test reads, and the kit of root (the document, or a shadow root when shadow is true). */
 function kit({ shadow = false } = {}) {
@@ -81,6 +82,25 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   assert.throws(() => ui.Button({ label: "x", expose: "probe.x" }), /Button requires command/);
 });
 
+test("OverlayToggle draws the toggle of a tab overlay and runs its command with the other state as shown", () => {
+  const { window, ui, runs } = kit();
+  assert.equal(typeof ui.OverlayToggle, "function", "the kit has no OverlayToggle");
+  const toggle = ui.OverlayToggle({ label: "LOG", shown: false, command: "probe.overlay", params: { tab: "t" }, expose: "probe.overlay" });
+  // The text of the button is its accessible name, the label in its span (controlsOverlayToggle of docs/spec/components/controls.json).
+  assert.deepEqual([toggle.tagName, toggle.className, toggle.type, toggle.textContent, toggle.firstElementChild.className,
+    toggle.getAttribute("aria-pressed"), toggle.title], ["BUTTON", "set-overlay-toggle", "button", "LOG", "set-overlay-toggle__label", "false", "LOG 보기"]);
+  click(window, toggle);
+  assert.deepEqual(runs, [{ name: "probe.overlay", params: { tab: "t", shown: true } }]);
+  assert.equal(ui.OverlayToggle({ label: "LOG", shown: true, command: "probe.overlay", expose: "probe.overlay" }).title, "LOG 닫고 탭 보기");
+  // The look is the rule of the kit on declared chrome metrics and theme tokens, with no value of its own.
+  for (const rule of ["button.set-overlay-toggle {", "height: var(--card-button);", "button.set-overlay-toggle:hover {",
+    'button.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));",
+    ".set-overlay-toggle__label {", "font-size: var(--text-small);",
+    "--card-button: 20px;", "--mix-3: 25%;"]) {
+    assert.ok(UI_STYLE.includes(rule), `the stylesheet of the kit lacks ${rule}`);
+  }
+});
+
 test("Toggle runs its command with the other state, and Segmented runs it with the value of the pressed segment", () => {
   const { window, ui, runs } = kit();
   const toggle = ui.Toggle({ now: false, label: "자동", command: "probe.auto", params: { key: "auto" }, expose: "probe.auto" });
@@ -90,10 +110,10 @@ test("Toggle runs its command with the other state, and Segmented runs it with t
   click(window, toggle);
   const segmented = ui.Segmented({ options: [["a", "가"], ["b", "나"], ["c", "다"]], now: "b", label: "방식", command: "probe.mode", expose: "probe.mode", valueName: "mode" });
   assert.equal(segmented.className, "set-segmented");
-  assert.equal(segmented.getAttribute("role"), "group");
+  assert.equal(segmented.getAttribute("role"), "radiogroup");
   const segments = [...segmented.children];
-  assert.deepEqual(segments.map((el) => [el.className, el.dataset.on, el.getAttribute("aria-pressed"), el.textContent]),
-    [["set-segmented__b", "false", "false", "가"], ["set-segmented__b", "true", "true", "나"], ["set-segmented__b", "false", "false", "다"]]);
+  assert.deepEqual(segments.map((el) => [el.className, el.getAttribute("role"), el.getAttribute("aria-checked"), el.tabIndex, el.textContent]),
+    [["set-segmented__b", "radio", "false", -1, "가"], ["set-segmented__b", "radio", "true", 0, "나"], ["set-segmented__b", "radio", "false", -1, "다"]]);
   click(window, segments[2]);
   assert.deepEqual(runs, [{ name: "probe.auto", params: { key: "auto", value: true } }, { name: "probe.mode", params: { mode: "c" } }]);
   assert.throws(() => ui.Toggle({ now: "on", label: "x", command: "probe.x", expose: "probe.x" }), /not a boolean/);
@@ -131,6 +151,31 @@ for (const shadow of [false, true]) {
   });
 }
 
+// The maxLength of a Text counts characters, Unicode scalar values (docs/spec/text-limits.md#unit), so the field cuts a typed text
+// after its last whole character instead of the UTF-16 count of the maxlength attribute, and it cuts no text that an input method
+// still composes, which would break a Hangul syllable in the middle: the cut runs when the composition ends.
+test("Text cuts a typed text at maxLength characters, and only after the composition of an input method ends", () => {
+  const { window, ui } = kit();
+  const field = ui.Text({ now: "", label: "이름", maxLength: 3, command: "probe.name", expose: "probe.name" });
+  const input = field.querySelector("input");
+  const type = (value, init = {}) => {
+    input.value = value;
+    input.dispatchEvent(new window.InputEvent("input", { bubbles: true, ...init }));
+  };
+  assert.equal(input.getAttribute("maxlength"), null, "the field counts UTF-16 units with the maxlength attribute");
+  type("\u{1F600}\u{1F600}\u{1F600}");
+  assert.equal(input.value, "\u{1F600}\u{1F600}\u{1F600}", "three wide characters are cut");
+  type("\u{1F600}\u{1F600}\u{1F600}\u{1F600}");
+  assert.equal(input.value, "\u{1F600}\u{1F600}\u{1F600}", "a fourth wide character is kept");
+  input.dispatchEvent(new window.CompositionEvent("compositionstart", { bubbles: true }));
+  type("가나다ㄹ", { isComposing: true });
+  assert.equal(input.value, "가나다ㄹ", "the text of an open composition is cut");
+  type("가나다라", { isComposing: true });
+  assert.equal(input.value, "가나다라", "the text of an open composition is cut");
+  input.dispatchEvent(new window.CompositionEvent("compositionend", { bubbles: true, data: "라" }));
+  assert.equal(input.value, "가나다", "the end of the composition leaves the text longer than maxLength");
+});
+
 test("Text runs its command with the text on change, and a text that validate refuses shows its message and runs nothing", () => {
   const { window, ui, runs } = kit();
   const field = ui.Text({ now: "a", label: "이름", placeholder: "이름", maxLength: 40, command: "probe.name", params: { id: 7 }, expose: "probe.name",
@@ -139,7 +184,6 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.className, "set-text-w");
   assert.equal(input.className, "set-input");
   assert.equal(input.type, "text");
-  assert.equal(input.maxLength, 40);
   assert.equal(field.querySelector(".set-help").getAttribute("role"), "alert");
   input.value = "";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
@@ -250,9 +294,21 @@ test("Caption, Toast, KeyLine, Path, Icon and DesignIcon draw their shapes", () 
     assert.equal(svg.getAttribute("viewBox"), "0 0 24 24");
     assert.ok(svg.classList.contains("set-icon"));
   }
-  for (const name of DESIGN_ICON_NAMES) assert.equal(ui.DesignIcon(name).getAttribute("viewBox"), "0 0 16 16");
+  // A design icon is drawn in the box of its declaration (F1987-6.9).
+  for (const name of DESIGN_ICON_NAMES) assert.equal(ui.DesignIcon(name).getAttribute("viewBox"), DESIGN_ICONS[name].box, name);
   assert.throws(() => ui.Icon("no-such-icon"), /unknown icon: no-such-icon/);
   assert.throws(() => icon("settings-close"), /unknown icon: settings-close/, "a design icon is no core icon");
+});
+
+// designIcon(name, stroke) names a stroke of iconStrokes since F1987-6.9; the width that it took before (a number or its text, such as
+// 1.6 or "1.6") is a stroke of another kind, which it refuses with the TypeError of the kit instead of drawing the icon at no stroke.
+test("designIcon refuses a stroke that is no name of iconStrokes, such as the width that it took before", () => {
+  const refused = /^TypeError: designIcon requires stroke as a name of iconStrokes$/;
+  for (const stroke of [1.6, "1.6", 2, null, "bold", ""]) {
+    assert.throws(() => designIcon("settings-plus", stroke), (error) => refused.test(String(error)), String(stroke));
+  }
+  for (const stroke of Object.keys(ICON_STROKES)) assert.match(designIcon("settings-plus", stroke), new RegExp(`stroke-width="${ICON_STROKES[stroke]}"`));
+  assert.equal(designIcon("settings-plus"), designIcon("settings-plus", "design"));
 });
 
 // A prop of a component is checked at the boundary: a value of another kind is refused with a TypeError that names the component and

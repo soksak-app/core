@@ -5,13 +5,17 @@
 // the NSView that holds that container and lies in a window. The function makes the container when view holds none. On the
 // hosts with a main web view, view is the window composition that sp_window_set_main_webview returns.
 void *sp_surface_create(void *view);
-// Marks the surface host as the dialog host of its container (docs/spec/native-surfaces.md#surface-host-container): a surface host that
-// sp_surface_create makes in that container while the dialog host is in it is inserted below the dialog host, so the dialog stays above
-// every other surface host. The host marks the surface host of a dialog surface when it creates it. Call it on the main thread.
-void sp_surface_mark_dialog(void *surface);
+// Gives the surface host the layer of the seat of its surface, 10, 20 or 30 (docs/spec/native-surfaces.md#surface-host-container): the
+// container keeps its hosts in the order of their layers and the hosts of one layer in the order in which they took it, so a new layer
+// puts the host at the top of that layer and the layer that the host holds moves nothing. A new host stands on top, hidden, until it
+// takes a layer, and a host without a layer sorts below every host with one. The host gives it when it creates a surface host and when
+// the layer of its surface changes. Call it on the main thread.
+void sp_surface_set_layer(void *surface, int layer);
+// Puts surface at the top of its layer, as the raise of a layer that was pressed does (docs/spec/native-surfaces.md#surface-host-container).
+void sp_surface_raise(void *surface);
 // Passes a wheel event that the page of the web view did not use to the content behind it: a document region to the web view of its
 // surface and the web view of another surface to the main web view of the window or the view that draws its workbench. Answers
-// false for a web view outside every surface host and for a dialog host, whose content behind it is not the content of the dialog
+// false for a web view outside every surface host and for a dialog host, the host of layer 30, whose content behind it is not the content of the dialog
 // (docs/spec/native-surfaces.md#unused-wheels).
 bool sp_surface_pass_unused_wheel(void *webview, void *event);
 // Clips the surface host to the rectangle x, y, width, height in its own bounds, top left origin, when clipped is true, and removes the
@@ -28,10 +32,27 @@ void *sp_webview_window_composition(void *mainWebview);
 // The view that holds the surface hosts of window: the window composition of its registered main web view, or its native view. A
 // window with neither gives NULL.
 void *sp_window_composition(void *window);
-// The native view of window, which holds the surface hosts of a window without a main web view: an empty view that the framework
-// of the window puts in its content view (docs/spec/native-surfaces.md#surface-host-container). The first call makes it, and the
-// window keeps it until it closes.
+// The native view of window, which holds the surface hosts of a window without a main web view: a window composition without a main
+// web view, with the container of the surface hosts and the window overlays, that the framework of the window puts in its content
+// view, below its own view as mygo does or above it through sp_composition_view_open (docs/spec/native-surfaces.md#surface-host-container).
+// The first call makes it, and the window keeps it until it closes.
 void *sp_window_native_view(void *window);
+// Marks view, a native view that sp_window_native_view made, as lying above the view of the framework that draws the workbench
+// (composition_view.h): a point inside a window overlay or outside every shown surface host passes to the view below it. Returns
+// false and changes nothing for any other view. Call it on the main thread.
+bool sp_window_native_view_lies_above(void *view);
+// Makes view, a native view that lies above the view of the framework (sp_window_native_view_lies_above), pass every drag to target,
+// the view of the framework below it: a drop forward view at the top of view registers the dragged types of target, returns no view
+// from hit testing and passes each dragging message unchanged to target. AppKit gives a drag to the topmost view under the pointer
+// that registered its types, so without it a web view of a surface host would take the drag. A second call keeps one forward view
+// and registers the current types of target. Returns false and changes nothing for any other view. Call it on the main thread.
+bool sp_window_native_view_forward_drops(void *view, void *target);
+// Blurs the drawing of the framework below the native view of window while its dialog state is open (enabled), and removes the
+// blur when it ends: a blur view at the bottom of a composition that lies above the view of the framework blurs what lies behind it
+// with a background filter CIGaussianBlur of 3 points, so the composition above it stays sharp (docs/spec/hosts.md#gpuikit-decisions).
+// Returns false and changes nothing for a window whose native view is no such composition, as one with a main web view, whose page
+// blurs itself. Call it on the main thread.
+bool sp_window_dialog_background(void *window, bool enabled);
 // Receives files dropped on the window. event receives {"urls":[file URL...],"x":..,"y":..} (page coordinates).
 // When release is not NULL, it is called once on the main thread when the drop view no longer uses context (when the next
 // registration replaces the receiver, or when the view is released together with the window). When the function returns false, release is not called and context belongs to the caller.

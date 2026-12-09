@@ -18,14 +18,14 @@ test("a recording keeps the variables of the change step of the case", async () 
     description: "A case of the change variable recorder test.",
     replay: true,
     variables: { "root-prj-one": { type: "string", example: "/work/one" } },
-    steps: [{ change: { state: "workspace", value: { projects: { format: 4, projects: [project("$root-prj-one")] } } } }],
+    steps: [{ change: { state: "workspace", value: { projects: { format: 5, projects: [project("$root-prj-one")] } } } }],
   };
   writeFileSync(file, `${JSON.stringify(initial, null, 2)}\n`);
   const saved = process.env.PAGE_WIRE_RECORD;
   process.env.PAGE_WIRE_RECORD = "change-variables-record";
   try {
     const wire = openPageWire("change-variables-record", pathToFileURL(`${directory}/`));
-    wire.change({ state: "workspace", value: { projects: { format: 4, projects: [project("/work/one")] } } });
+    wire.change({ state: "workspace", value: { projects: { format: 5, projects: [project("/work/one")] } } });
     await wire.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, initial.steps);

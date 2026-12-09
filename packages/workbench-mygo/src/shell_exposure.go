@@ -27,6 +27,7 @@ func (s *Shell) linkSurfaces() {
 	}
 	s.registry.Link(SurfaceLinks{
 		Plugin:    s.surfacePlugin,
+		Kind:      s.surfaceKind,
 		Preferred: s.preferredSurfaces,
 		Unloaded: func(surface string) bool {
 			return s.tabs != nil && s.tabs.saver != nil && s.tabs.saver.Unloaded(surface)
@@ -42,7 +43,8 @@ func (s *Shell) linkSurfaces() {
 			}
 			return held.box.X, held.box.Y, true
 		},
-		BehindDialog: s.surfaceBehindDialog,
+		BehindDialog:  s.surfaceBehindDialog,
+		DialogRefusal: s.dialogRefusal,
 		Forward: func(request map[string]any, answer func(value any, err error)) {
 			s.calls.Call("exposureForward", request, answer)
 		},
@@ -152,6 +154,26 @@ func (s *Shell) surfacePlugin(surface string) string {
 		return held.tab.Plugin
 	}
 	return ""
+}
+
+// surfaceKind returns the kind of a surface from what the window holds of it, not from the form of its id: section, dialog, overlay,
+// service or tab, and an empty string for a surface that the window does not hold (docs/spec/exposure.md#surface-ids). A modal is a
+// dialog surface.
+func (s *Shell) surfaceKind(surface string) string {
+	held := s.surfaces.held[surface]
+	switch {
+	case held == nil:
+		return ""
+	case held.section != nil:
+		return "section"
+	case held.dialog != nil:
+		return "dialog"
+	case held.overlay != nil:
+		return "overlay"
+	case held.service:
+		return "service"
+	}
+	return "tab"
 }
 
 // surfaceSpace answers surface.window of the window (docs/spec/exposure.md#methods): {space} of the space whose layout holds the tab

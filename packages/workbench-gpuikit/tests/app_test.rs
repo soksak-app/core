@@ -67,6 +67,7 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
         "view-process-ended",
         "view-stopped",
         "view-responsiveness",
+        "view-presentation-abandoned",
     ] {
         assert_eq!(emit(cx, name, Value::Null), Ok(()), "{name}");
     }

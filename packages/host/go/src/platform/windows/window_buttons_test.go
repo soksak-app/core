@@ -180,10 +180,13 @@ func TestTheTopWindowsOfAWindowStayBelowItsWindowButtons(t *testing.T) {
 	if order := childrenFromTop(window); len(order) != 3 || order[0] != buttons || order[1] != first || order[2] != content {
 		t.Fatalf("the order from the top is %#x, want the buttons %#x, the host %#x and the content %#x", order, buttons, first, content)
 	}
-	if err := (implementation{}).MarkDialogSurface(windowPointer(first)); err != nil {
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(first), 30); err != nil {
 		t.Fatal(err)
 	}
 	second := testSurface(t, platform.Window(window))
+	if err := (implementation{}).SetSurfaceLayer(windowPointer(second), 10); err != nil {
+		t.Fatal(err)
+	}
 	if order := childrenFromTop(window); len(order) != 4 || order[0] != buttons || order[1] != first || order[2] != second {
 		t.Fatalf("the order from the top is %#x, want the buttons %#x, the dialog host %#x and the host %#x", order, buttons, first, second)
 	}

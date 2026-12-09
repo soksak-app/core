@@ -106,12 +106,39 @@ test("a failed theme reply refuses view placement and reports the host error", {
     await settled();
     assert.equal(themeResult.status, "rejected");
     assert.equal(placeResult.status, "rejected");
-    assert.equal(placeResult.reason.message, "theme setter refused");
+    assert.equal(placeResult.reason.message, "setTheme: theme setter refused");
     assert.equal(names(wire).filter((name) => name === "syncSurfaces").length, 0, "a view was attached after theme setup failed");
     assert.deepEqual(errorLines(wire), ["host setTheme failed: Error: theme setter refused"]);
     await surfaces.place({ surfaces: [], grabs: [], shapes: [], settled: true, drawn: false, titlebar: 40 });
     assert.equal(names(wire).filter((name) => name === "syncSurfaces").length, 1,
       "a failed placement prevented the next independent layout from entering the host queue");
+    await wire.finish();
+  } finally {
+    dom.window.close();
+  }
+});
+
+// A refused theme is not held, so the next layout with a view sends it again before the layout (docs/spec/native-surfaces.md#view-surfaces).
+test("the next view placement after a refused theme sends the theme again before its layout", { timeout: 5000 }, async () => {
+  const wire = selectPageWire("host-theme-placement-resend");
+  wire.declareReply("setTheme", { error: "theme setter refused" });
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+  const dom = new JSDOM('<div id="plane"></div>');
+  globalThis.document = dom.window.document;
+  try {
+    const { surfaces } = await import("../host.js?theme-placement-resend");
+    const theme = surfaces.theme({ scheme: "broken", tokens: { "--bg": "#333" } });
+    const [themeResult, placeResult] = await Promise.allSettled([theme, surfaces.place(viewRecord())]);
+    await settled();
+    assert.equal(themeResult.status, "rejected");
+    assert.equal(placeResult.status, "rejected");
+    assert.equal(names(wire).filter((name) => name === "syncSurfaces").length, 0, "a view was attached after theme setup failed");
+    // The host takes the theme now: the next layout with a view sends the refused theme again and then the layout.
+    wire.declareReply("setTheme", { result: null });
+    const placed = await surfaces.place(viewRecord()).then(() => "placed", (error) => `refused: ${error.message}`);
+    assert.deepEqual(names(wire).filter((name) => name === "setTheme" || name === "syncSurfaces"), ["setTheme", "setTheme", "syncSurfaces"],
+      "the refused theme was not sent again before the view layout");
+    assert.equal(placed, "placed");
     await wire.finish();
   } finally {
     dom.window.close();

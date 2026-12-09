@@ -112,6 +112,10 @@ func (s *Shell) sendKeyboard(target *string, decided bool) {
 // focusCard moves the focus ring to card and owes the keyboard to its active surface. The frame that it asks for shows the move.
 func (s *Shell) focusCard(card string) {
 	s.focused = card
+	// Focusing a card marks its notices read (docs/spec/notifications.md#places).
+	if card != "" {
+		s.errors.CardFocused(card)
+	}
 	s.keyboard.owed = true
 	s.options.Invalidate()
 }

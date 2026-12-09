@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isProgram } from "./program.mjs";
 
 // The native packages of the repository, declared in scripts/go-native-packages.json.
 const DECLARATION = fileURLToPath(new URL('./go-native-packages.json', import.meta.url));
@@ -138,7 +139,7 @@ const DIAGNOSTIC_ENV = [
   'SOKSAK_NATIVE_LIBRARY', 'SOKSAK_NATIVE_TEST_LIBRARY',
   'SOKSAK_NATIVE_CALLBACK_ABI_LIBRARY', 'SOKSAK_NATIVE_CALLBACK_WORKER_LIBRARY',
 ];
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   try {
     const [pattern, tags = ''] = process.argv.slice(2);
     const result = resolveGoNativeInputs({ patterns: [pattern].filter(Boolean), tags });

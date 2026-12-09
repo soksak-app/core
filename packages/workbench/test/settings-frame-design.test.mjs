@@ -1,8 +1,10 @@
 // Checks the rules of the frame components of the settings tab against the values of the settings design (settings-36, mode 6, the tab of the main window).
-// A rule value is resolved through its custom properties down to the chrome metrics of workbench.json at the default size of 13 points.
+// A rule value is resolved through its custom properties down to the chrome metrics of workbench.json and the steps of its scale at the
+// default size of 13 points.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { scaleProperties } from "../scale.js";
 
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.css", import.meta.url), "utf8");
@@ -10,6 +12,8 @@ const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.
 
 const tokens = new Map(Object.entries(chrome));
 for (const [, name, value] of app.matchAll(/--([\w-]+):([^;]+);/g)) if (!tokens.has(name)) tokens.set(name, value.trim());
+// The steps of the scale, which chrome-metrics.js sets on the root of the page as custom properties (scale.js).
+for (const [name, value] of Object.entries(scaleProperties())) if (!tokens.has(name)) tokens.set(name, value);
 
 function variable(name) {
   if (name === "size") return "13px";
@@ -76,7 +80,7 @@ test("the page head has padding 16, 24, 14 and 24 points and a gap of 16 points,
 test("the page head title draws 16 points at weight 650", () => {
   const body = rule(".set-head__title");
   assert.equal(points(declaration(body, "font-size")), 16);
-  assert.equal(declaration(body, "font-weight"), "650");
+  assert.equal(points(declaration(body, "font-weight")), 650);
 });
 
 test("the page head description draws in fg2, the color of the design head", () => {

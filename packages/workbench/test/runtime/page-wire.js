@@ -410,7 +410,7 @@ function snapshotOf(workspace) {
     }
   }
   if (settings !== undefined && settings.format !== 1) throw new Error("seedWorkspace: settings format must be 1");
-  if (projects !== undefined && (projects.format !== 4 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 4");
+  if (projects !== undefined && (projects.format !== 5 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 5");
   if (pluginData !== undefined && pluginData.format !== 1) throw new Error("seedWorkspace: plugin-data format must be 1");
   const { format: _settingsFormat, ...common } = settings ?? {};
   return structuredClone({ common, projects: projects?.projects ?? [], pluginData: pluginData?.plugins ?? {}, open: [] });

@@ -205,8 +205,9 @@ type NativeFunctions struct {
 	MainSpSurfaceCreate                    func(uintptr) unsafe.Pointer
 	MainSpSurfaceFocus                     func(unsafe.Pointer)
 	MainSpSurfaceFocusForRegion            func(unsafe.Pointer)
-	MainSpSurfaceMarkDialog                func(unsafe.Pointer)
+	MainSpSurfaceRaise                     func(unsafe.Pointer)
 	MainSpSurfaceSetClip                   func(unsafe.Pointer, bool, float64, float64, float64, float64)
+	MainSpSurfaceSetLayer                  func(unsafe.Pointer, int32)
 	MainSpSurfaceSetWindowOverlays         func(uintptr, *float64, uint64)
 	MainSpViewImportMapSet                 func(*byte)
 	MainSpWebviewCollectGarbage            func(unsafe.Pointer) bool
@@ -580,11 +581,14 @@ func (functions NativeFunctions) Validate() error {
 	if functions.MainSpSurfaceFocusForRegion == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_focus_for_region")
 	}
-	if functions.MainSpSurfaceMarkDialog == nil {
-		return fmt.Errorf("native API function is missing: main_sp_surface_mark_dialog")
+	if functions.MainSpSurfaceRaise == nil {
+		return fmt.Errorf("native API function is missing: main_sp_surface_raise")
 	}
 	if functions.MainSpSurfaceSetClip == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_set_clip")
+	}
+	if functions.MainSpSurfaceSetLayer == nil {
+		return fmt.Errorf("native API function is missing: main_sp_surface_set_layer")
 	}
 	if functions.MainSpSurfaceSetWindowOverlays == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_set_window_overlays")

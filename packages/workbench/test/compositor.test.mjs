@@ -26,7 +26,7 @@ test("a layout published before drawing waits for the host's placement answer", 
   wire.holdNext("syncSurfaces");
   wire.holdNext("syncSurfaces");
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
-    <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -124,7 +124,7 @@ test("a surface in a hidden fullscreen sibling stays mounted and becomes invisib
     { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
   ]);
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="hidden-card" hidden>
-    <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="10"></div>
   </div></div>`, { pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -179,7 +179,7 @@ test("a hidden tab selected after a restart publishes its surface visible", asyn
     { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
   ]);
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="hidden-card" hidden>
-    <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="10"></div>
   </div></div>`, { pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -207,7 +207,7 @@ test("a hidden tab selected after a restart publishes its surface visible", asyn
 
 test("a deferred preparation is not recorded as an applied or predicted view", async (t) => {
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
-    <div data-native-surface data-native-surface-id="deferred-view" data-native-plugin="deferred-probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="deferred-view" data-native-plugin="deferred-probe" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -251,7 +251,7 @@ test("a deferred preparation is not recorded as an applied or predicted view", a
 
 test("a retained dormant view is validated with the host superset and projected off the compositor record", async (t) => {
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="visible-card">
-    <div data-native-surface data-native-surface-id="visible-view" data-native-plugin="placement-superset-probe" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="visible-view" data-native-plugin="placement-superset-probe" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -272,7 +272,7 @@ test("a retained dormant view is validated with the host superset and projected 
   const { placeCompositorRecord } = compositor;
   const retainedLifecycle = { mountedSurface: () => ({ surfaceId: "tab-c2zkow", disposed: false }) };
   const dormant = {
-    id: "tab-c2zkow", plugin: "placement-superset-probe", layer: 0, declared: { x: 0, y: 0, w: 0, h: 0 },
+    id: "tab-c2zkow", plugin: "placement-superset-probe", layer: 10, declared: { x: 0, y: 0, w: 0, h: 0 },
     applied: { x: 0, y: 0, w: 0, h: 0 }, visible: false, dim: false,
     surface: { composition: { kind: "view", page: "ui/page.html" } },
   };
@@ -348,7 +348,7 @@ test("a retained dormant view is validated with the host superset and projected 
 
 test("placement results reject missing, extra, and duplicate surfaces, and a drawn placement defers a view", async (t) => {
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
-    <div data-native-surface data-native-surface-id="contract-view" data-native-plugin="placement-contract" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="contract-view" data-native-plugin="placement-contract" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -383,7 +383,7 @@ test("placement results reject missing, extra, and duplicate surfaces, and a dra
 
 test("a visible native placement carries the scale that seated it, and the seat records that scale", async (t) => {
   const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
-    <div data-native-surface data-native-surface-id="scale-view" data-native-plugin="scale-contract" data-native-layer="0"></div>
+    <div data-native-surface data-native-surface-id="scale-view" data-native-plugin="scale-contract" data-native-layer="10"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

@@ -26,13 +26,80 @@
             {
               "id": "notice-1",
               "kind": "error",
+              "title": "controlsSegmented",
+              "text": "now dark is no value of the options",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "workbench",
+                "text": "controlsSegmented: now dark is no value of the options"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "controlsSegmented",
+              "text": "now dark is no value of the options",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
               "title": "http:// 또는 https:// 로 시작",
               "text": "",
               "source": {
                 "kind": "core"
               },
               "actions": [],
-              "at": "$notice-at-1",
+              "at": "$notice-at-2",
               "count": 1,
               "read": false
             }
@@ -75,18 +142,23 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "b91506ec-4564-4555-9b5f-36e5113ca5b3",
+      "example": "bbe4c8c3-43a7-4a07-a795-999abbc38b1a",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:29.845+09:00",
+      "example": "2026-12-09T13:12:46.410+09:00",
       "source": "page"
     },
     "notices-bytes": {
       "type": "number",
       "example": 2,
       "source": "host"
+    },
+    "notice-at-2": {
+      "type": "string",
+      "example": "2026-12-09T13:12:46.416+09:00",
+      "source": "page"
     }
   }
 }

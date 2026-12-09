@@ -1,6 +1,8 @@
 // The fold stage of a card head (docs/spec/example-model.md#card-tabs). The shared layout cases of docs/spec/cases/layout/head.json state
 // it, and the Go layout model of packages/workbench-mygo meets the same cases, so both workbenches fold a head at the same widths.
 
+import { scaleProperties } from "./scale.js";
+
 /**
  * The stage of the tabs, of the tools and of the overlay toggles of a card head, from its measured widths.
  *
@@ -41,12 +43,15 @@ function foldStage(head, lead) {
   return { fit: "ham", tools: "all" };
 }
 
+/** The diameter of the accent dot of a card head: the step u-3 of cardHeadDot in docs/spec/components/card.json. */
+const HEAD_DOT = parseFloat(scaleProperties()["u-3"]);
+
 /**
- * The width of the elements that lead a card head before its tabs: the accent dot (card-head-dot), the head gap after it and the leading
- * button (card-button), as cardHead draws them (docs/spec/groups.md#minimum-size).
+ * The width of the elements that lead a card head before its tabs: the accent dot (cardHeadDot, the step u-3), the head gap after it and
+ * the leading button (card-button), as cardHead draws them (docs/spec/groups.md#minimum-size).
  */
 export function headLead(metrics) {
-  return metricLength(metrics, "card-head-dot") + metricLength(metrics, "card-head-gap") + metricLength(metrics, "card-button");
+  return HEAD_DOT + metricLength(metrics, "card-head-gap") + metricLength(metrics, "card-button");
 }
 
 /**

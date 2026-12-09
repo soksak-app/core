@@ -772,7 +772,7 @@ func shownRegionScenario(t *testing.T) (*Surfaces, *sidecar, SyncRequest, string
 		<-service.outbox
 	}
 	req := SyncRequest{Settled: true, Titlebar: 40, Surfaces: []Surface{
-		{ID: surface, Visible: true, Plugin: "probe", Rect: Rect{W: 500, H: 400}, Composition: composition,
+		{ID: surface, Layer: 10, Visible: true, Plugin: "probe", Rect: Rect{W: 500, H: 400}, Composition: composition,
 			Start: &ViewStart{Origin: json.RawMessage(`{"directory":null}`), Diagnostics: json.RawMessage(`null`), Section: json.RawMessage(`null`), Dialog: json.RawMessage(`null`), Process: "plugin"}},
 	}}
 	return s, service, req, surface

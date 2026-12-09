@@ -64,14 +64,10 @@ type SidebarChoice struct {
 
 // SidebarsOptions is what the sidebars of a window need.
 type SidebarsOptions struct {
+	// Shell is the shell of the window, which draws each sidebar, so its parts read the steps of the scale of the shell.
+	Shell *Shell
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
-	// OrderText is the text size of the order badge of a head at the size setting.
-	OrderText func() float32
-	// HeadText returns the sizes of the name and of the layout word of a window sidebar head.
-	HeadText func() (float32, float32)
-	// SectionCapText returns the size of the caption of a section in a list sidebar.
-	SectionCapText func() float32
 	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
 	// (sidebarColors).
 	Palette  func() Palette
@@ -163,7 +159,7 @@ func NewSidebars(options SidebarsOptions) (*Sidebars, error) {
 			s.sections[declared.ID] = loaded
 		}
 	}
-	if s.sets, s.links, err = effectiveSidebars(options.Environment, installed); err != nil {
+	if s.sets, s.links, err = EffectiveSidebars(options.Environment, installed); err != nil {
 		return nil, err
 	}
 	if err := s.check(); err != nil {
@@ -187,61 +183,13 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("sidebar-section-mt", &m.SectionCapTop)
-	read("sidebar-section-mb", &m.SectionCapBottom)
-	read("sidebar-section-line", &m.SectionCapLine)
-	read("section-head-gap", &m.SectionHeadGap)
-	read("section-head-pad", &m.SectionHeadPad)
-	read("section-head-text", &m.SectionHeadText)
 	read("section-head-weight", &m.SectionHeadWeight)
-	read("order-badge-min", &m.OrderMin)
-	read("order-badge-pad", &m.OrderPad)
-	read("order-badge-radius", &m.OrderRadius)
-	if weight, ok := declared.Metric("order-badge-weight"); ok {
-		m.OrderWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric order-badge-weight has no number")
-	}
-	if weight, ok := declared.Metric("sidebar-head-weight"); ok {
-		m.HeadWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-head-weight has no number")
-	}
-	if weight, ok := declared.Metric("sidebar-section-weight"); ok {
-		m.SectionCapWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-section-weight has no number")
-	}
-	m.SectionCapFont = declared.ChromeValue("sidebar-section-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.SectionCapFont); !ok {
-		failed = fmt.Errorf("the section caption font %s is not in the font catalog", m.SectionCapFont)
-	} else {
-		m.SectionCapFont = stack
-	}
-	m.HeadFont = declared.ChromeValue("sidebar-head-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.HeadFont); !ok {
-		failed = fmt.Errorf("the sidebar head font %s is not in the font catalog", m.HeadFont)
-	} else {
-		m.HeadFont = stack
-	}
-	m.OrderFont = declared.ChromeValue("order-badge-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.OrderFont); !ok {
-		failed = fmt.Errorf("the order badge font %s is not in the font catalog", m.OrderFont)
-	} else {
-		m.OrderFont = stack
-	}
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
 	read("sidebar-tab-pad-y", &m.TabPadY)
 	read("sidebar-tab-pad-x", &m.TabPadX)
 	read("sidebar-tab-r", &m.TabRadius)
-	read("space-1", &m.TabGap)
+	read("u-2", &m.TabGap)
 	read("sidebar-tabs-mb", &m.TabsMb)
 	read("sidebar-tab-miss-opacity", &m.TabMissOpacity)
 	read("set-tab-ring-w", &m.TabRingW)
@@ -258,11 +206,12 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-status-gap", &m.StatusGap)
 	read("card-head-gap", &m.CardHeadGap)
 	read("card-head-pad", &m.CardHeadPad)
-	read("space-2", &m.StatusPad)
+	read("u-4", &m.StatusPad)
 	read("fold-button", &m.FoldButton)
 	read("card-icon", &m.FoldIcon)
-	read("icon-stroke", &m.IconStroke)
-	read("r-xs-ratio", &m.FoldRadiusRatio)
+	m.HideIcon = iconDocument(declared, "card-close", "icon", declared.Icons["card-close"].SVG)
+	// The fold control rounds at the radius step r-2 of the theme radius, as --r-2 of the page.
+	m.FoldRadius = func(radius float32) float32 { return float32(declared.Scale.Radius(2, float64(radius))) }
 	share := func(name string, into *float32) {
 		value, ok := declared.Share(name)
 		if !ok {
@@ -271,7 +220,8 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		*into = float32(value)
 	}
 	share("inset-mix", &m.FoldHoverMix)
-	share("chip-on-mix", &m.ChipOnMix)
+	// The selected tab of a tabs set takes the rail at the alpha step alpha-3, as a chosen chip (--chip-on).
+	m.ChipOnMix = float32(declared.ChromeNumber("alpha-3", ""))
 	share("set-tab-ring-mix", &m.TabRingMix)
 	share("section-head-mix", &m.SectionHeadMix)
 	share("section-head-hover-mix", &m.SectionHeadHoverMix)
@@ -312,9 +262,10 @@ func loadSection(plugin string, declared PluginSection) (section, error) {
 	return loaded, nil
 }
 
-// effectiveSidebars returns the sets and the links: an explicit environment `sidebars` replaces both lists of the normalized
-// defaults of the plugins (docs/spec/plugins.md#default-sidebar-sets).
-func effectiveSidebars(environment []byte, installed []InstalledPlugin) ([]SidebarSet, []SidebarLink, error) {
+// EffectiveSidebars returns the sets and the links: the normalized defaults of the plugins, beside which an explicit environment
+// `sidebars` stands. The environment entries come first in their order, then each default set whose id and each default link whose
+// {place, plugin} no environment entry names (docs/spec/plugins.md#default-sidebar-sets).
+func EffectiveSidebars(environment []byte, installed []InstalledPlugin) ([]SidebarSet, []SidebarLink, error) {
 	var declared struct {
 		Sidebars *struct {
 			Sets  []SidebarSet  `json:"sets"`
@@ -323,9 +274,6 @@ func effectiveSidebars(environment []byte, installed []InstalledPlugin) ([]Sideb
 	}
 	if err := json.Unmarshal(environment, &declared); err != nil {
 		return nil, nil, fmt.Errorf("environment declaration: %w", err)
-	}
-	if declared.Sidebars != nil {
-		return declared.Sidebars.Sets, declared.Sidebars.Links, nil
 	}
 	var sets []SidebarSet
 	var links []SidebarLink
@@ -348,7 +296,38 @@ func effectiveSidebars(environment []byte, installed []InstalledPlugin) ([]Sideb
 			}
 		}
 	}
-	return sets, links, nil
+	if declared.Sidebars == nil {
+		return sets, links, nil
+	}
+	// An environment list that is absent or null is refused before it is put beside the defaults, with the text of validateSidebars.
+	if declared.Sidebars.Sets == nil || declared.Sidebars.Links == nil {
+		return nil, nil, errors.New("environment.json: sidebars requires sets and links")
+	}
+	return besideDefaults(declared.Sidebars.Sets, sets, func(set SidebarSet) string { return set.ID }),
+		besideDefaults(declared.Sidebars.Links, links, linkKey), nil
+}
+
+// linkKey is the key of a link that an environment link replaces: its place and its plugin.
+func linkKey(link SidebarLink) string {
+	if link.Plugin == nil {
+		return link.Place + "\x00"
+	}
+	return link.Place + "\x00" + *link.Plugin + "\x00"
+}
+
+// besideDefaults returns the entries of the environment in their order, then each default whose key no entry of the environment has.
+func besideDefaults[T any](environment, defaults []T, key func(T) string) []T {
+	named := map[string]bool{}
+	out := slices.Clone(environment)
+	for _, entry := range environment {
+		named[key(entry)] = true
+	}
+	for _, entry := range defaults {
+		if !named[key(entry)] {
+			out = append(out, entry)
+		}
+	}
+	return out
 }
 
 // Declared returns the sets and the links that the environment and the installed plugins declare, which are the defaults of the
@@ -470,11 +449,6 @@ func (s *Sidebars) Holds(id string) bool { return layout.IsWindowSide(id) }
 // sideNames are the names of the sides in the status line, the fold control and the chrome switch of a window sidebar.
 var sideNames = map[string]string{"left": "왼쪽", "right": "오른쪽", "top": "위", "bottom": "아래"}
 
-// foldPaths are the paths of the hide button of the head of each side: the design × (the card-close icon of packages/workbench/workbench.json)
-// on every side, as the head of packages/workbench/components-card.js draws it.
-// holds them.
-var foldPaths = map[string]string{"left": "M4.5 4.5l7 7M11.5 4.5l-7 7", "right": "M4.5 4.5l7 7M11.5 4.5l-7 7", "top": "M4.5 4.5l7 7M11.5 4.5l-7 7", "bottom": "M4.5 4.5l7 7M11.5 4.5l-7 7"}
-
 // windowSidebarLabel is the accessible name of the head of the fixed sidebar place: its side and, when a plugin's set shows, the plugin.
 func windowSidebarLabel(place, plugin string) string {
 	status := sideNames[place] + " 창 사이드바"
@@ -587,8 +561,6 @@ func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
-	metrics.OrderText, metrics.SectionCapText = s.options.OrderText(), s.options.SectionCapText()
-	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
 	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }
@@ -687,7 +659,7 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
 		}
