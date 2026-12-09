@@ -964,6 +964,96 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountList is the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills
+/// the width of its section: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsAccountList {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccountList {
+    /// new returns the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccountList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccountList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsAccountList
+
+// generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginList is the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its
+/// box: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginList {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginList {
+    /// new returns the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginList
+
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
@@ -3157,10 +3247,7 @@ pub fn plugin_list(
         .enumerate()
         .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
         .collect();
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
+    SettingsPluginList::new(look.unframed())
         .children(lines)
         .when(empty, |list| {
             list.child(controls::Caption::new("맞는 플러그인이 없다.", *look))
@@ -3856,10 +3943,7 @@ pub fn account_list(
     accounts: Vec<Account>,
     new: impl IntoElement,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
+    SettingsAccountList::new(look.unframed())
         .children(
             accounts
                 .into_iter()

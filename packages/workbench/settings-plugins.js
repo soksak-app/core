@@ -4,7 +4,7 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, settingsPluginMetaElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginListElement, settingsPluginMetaElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
 import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
@@ -59,6 +59,13 @@ function badgesOf(row) {
 
 
 /** The sidecars of a plugin as their names and ranges, or none without a sidecar (docs/spec/settings.md#plugin-page). */
+/** The list of plugin rows rows, the column settingsPluginList of the spec (docs/spec/settings.md#installed). */
+function pluginListOf(rows) {
+  const list = settingsPluginListElement(document.createElement("div"));
+  list.append(...rows);
+  return list;
+}
+
 export function sidecarText(sidecars) {
   if (sidecars.length === 0) return "없음";
   return sidecars.map((sidecar) => (sidecar.range === null ? sidecar.name : `${sidecar.name} ${sidecar.range}`)).join(", ");
@@ -117,7 +124,7 @@ export function installedList(rows, filter, query, commands) {
   const shownRows = rows.map(readRow).filter(FILTERS[filter]).filter((row) => matchesQuery(row, query));
   const items = shownRows.map((row) => pluginRow(row, commands));
   if (shownRows.length === 0) items.push(caption("맞는 플러그인이 없다."));
-  return pluginList(items);
+  return pluginListOf(items);
 }
 
 /** The disabled state of every plugin action while an operation runs (docs/spec/settings.md#plugins). */
@@ -338,7 +345,7 @@ export function browseListRows([install, open, more]) {
   const { matched, shown } = browseRows();
   const items = shown.map((row) => browseRow(row, [install, open]));
   if (shown.length === 0) items.push(caption("맞는 플러그인이 없다."));
-  const rows = [pluginList(items)];
+  const rows = [pluginListOf(items)];
   if (matched.length > shown.length) {
     const next = Math.min(30, matched.length - shown.length);
     rows.push(componentButton({ label: `${next}개 더 보기`, expose: "core.settings-tab.browse-more", command: more, params: { more: true }, variant: "secondary", size: "sm" }));
@@ -599,7 +606,8 @@ function accountRows(plugin, listed, commands) {
 
 /** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
 export function accountPluginRow(plugin, listed, commands) {
-  const list = accountsList(accountRows(plugin, listed, commands));
+  const list = settingsAccountListElement(document.createElement("div"));
+  list.append(...accountRows(plugin, listed, commands));
   // default: a plugin that is not loaded in this window is named by its id (docs/spec/settings.md#agents).
   const name = pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin;
   return row({ label: name, control: list, wide: true, key: `account-list:${plugin}` });

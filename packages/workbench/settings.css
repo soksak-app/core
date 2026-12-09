@@ -547,10 +547,9 @@
   gap: var(--u-4);
 }
 
-.set-accounts-list {
-  display: flex;
-  flex-direction: column;
-}
+/* generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-accounts-list{display:flex;flex-direction:column;width:var(--fill)}
+/* generated:end settingsAccountList */
 
 .set-setups {
   display: flex;
@@ -558,10 +557,9 @@
 }
 
 /* The list of Installed holds one plugin row under another (docs/spec/settings.md#special-components). */
-.set-plugin-list {
-  display: flex;
-  flex-direction: column;
-}
+/* generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-list{display:flex;flex-direction:column;width:var(--fill)}
+/* generated:end settingsPluginList */
 
 /* An account row stacks its head, its captions and its buttons (docs/spec/settings.md#plugin-page). */
 .set-account {

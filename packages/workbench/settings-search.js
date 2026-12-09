@@ -5,7 +5,7 @@ import { matchSettings } from "./settings-match.js";
 import { pluginUnits } from "./environment.js";
 import { settingDefinitions } from "./settings.js";
 import { pluginOperations } from "./installed-plugins.js";
-import { badge, browseCard, caption, pluginList, searchHead, section } from "./settings-components.js";
+import { badge, browseCard, caption, searchHead, section, settingsPluginListElement } from "./settings-components.js";
 import { coreRowFor, scopeSegment } from "./settings-pages.js";
 import { projectSelected, global } from "./settings-state.js";
 import { pluginRow } from "./settings-plugins.js";
@@ -50,7 +50,9 @@ export function searchPage(query) {
     out.push(section({ label, rows: [caption(label, "set-search__group"), pluginKeyRow(key)] }));
   }
   if (installed.length) {
-    out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))))] }));
+    const list = settingsPluginListElement(document.createElement("div"));
+    list.append(...installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))));
+    out.push(section({ label: "설치된 플러그인", rows: [list] }));
   }
   if (catalog.length) {
     const names = catalog.slice(0, 4).map((item) => item.name).join(", ") + (catalog.length > 4 ? " …" : "");

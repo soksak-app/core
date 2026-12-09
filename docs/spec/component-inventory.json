@@ -8570,7 +8570,7 @@
       "name": "settingsPluginList",
       "family": "settings",
       "summary": "the list of plugin rows of Installed / Browse / search, one under another, with the empty line",
-      "spec": null,
+      "spec": "settingsPluginList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8585,23 +8585,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "pluginList"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "installedListRows"
+          "symbol": "settingsPluginListElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "installedListRows"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginList"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_list"
+          "symbol": "SettingsPluginList"
         }
       ]
     },
@@ -9075,7 +9071,7 @@
       "name": "settingsAccountList",
       "family": "settings",
       "summary": "the account list of a plugin: account rows, then the new-account line and its error",
-      "spec": null,
+      "spec": "settingsAccountList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9095,15 +9091,7 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "accountsList"
-        },
-        {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "accountList"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "accountRows"
+          "symbol": "settingsAccountListElement"
         }
       ],
       "mygo": [
@@ -9119,7 +9107,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "account_list"
+          "symbol": "SettingsAccountList"
         }
       ]
     },

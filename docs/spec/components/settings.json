@@ -221,6 +221,62 @@
           "class": "set-plugin-meta"
         }
       }
+    },
+    {
+      "name": "settingsPluginList",
+      "family": "settings",
+      "summary": "the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-list"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountList",
+      "family": "settings",
+      "summary": "the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-accounts-list"
+        }
+      }
     }
   ]
 }

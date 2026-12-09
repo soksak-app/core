@@ -649,6 +649,26 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountList draws the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that
+// fills the width of its section: a row of no element name, and rows draws its items.
+func (s *Shell) settingsAccountList(c *ui.Context, rows func()) {
+	ui.Column(c).FillWidth().Children(rows)
+}
+
+// generated:end settingsAccountList
+
+// generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginList draws the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its
+// box: a row of no element name, and rows draws its items.
+func (s *Shell) settingsPluginList(c *ui.Context, rows func()) {
+	ui.Column(c).FillWidth().Children(rows)
+}
+
+// generated:end settingsPluginList
+
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPluginMeta draws the meta line of a plugin row, its category, its package or key and its version in the mono font on one line
@@ -970,17 +990,26 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 				s.drawSideList(c, rows, inner)
 				return
 			}
-			for index, row := range rows {
-				if index > 0 {
-					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
+			draw := func() {
+				for index, row := range rows {
+					if index > 0 {
+						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
+					}
+					if row.plugin != "" {
+						// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
+						s.drawSettingsRow(c, row, inner)
+						continue
+					}
+					s.drawBoxRow(c, row, pane, inner)
 				}
-				if row.plugin != "" {
-					// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
-					s.drawSettingsRow(c, row, inner)
-					continue
-				}
-				s.drawBoxRow(c, row, pane, inner)
 			}
+			// The rows of plugins stand in the column settingsPluginList of the spec, as the list of Installed of the page
+			// (docs/spec/settings.md#installed).
+			if slices.ContainsFunc(rows, func(row settingsRow) bool { return row.plugin != "" }) {
+				s.settingsPluginList(c, draw)
+				return
+			}
+			draw()
 		})
 		for _, row := range after {
 			s.drawSettingsRow(c, row, inner)

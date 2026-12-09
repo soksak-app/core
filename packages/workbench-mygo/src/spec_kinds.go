@@ -193,6 +193,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginMeta(c, specText(n, "text"))
 	}
+	kinds["settingsPluginList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginList(c, children)
+	}
+	kinds["settingsAccountList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountList(c, children)
+	}
 	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadOrder(c, specText(n, "text"))
 	}

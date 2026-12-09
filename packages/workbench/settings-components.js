@@ -116,24 +116,10 @@ export function searchHead({ query, countLine, scope }) {
   return head;
 }
 
-/** The list of the installed plugins of a search result (docs/spec/settings.md#search). */
-export function pluginList(rows) {
-  const list = element("div", "set-plugin-list");
-  list.append(...rows);
-  return list;
-}
-
 /** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */
 export function setupList(children) {
   const list = element("div", "set-setups");
   list.append(...children);
-  return list;
-}
-
-/** The list of the AccountList: the account rows of one plugin, or one row for each plugin of the agent page (docs/spec/settings.md#controls). */
-export function accountsList(rows) {
-  const list = element("div", "set-accounts-list");
-  list.append(...rows);
   return list;
 }
 
@@ -877,6 +863,22 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
   return el;
 }
 // generated:end settingsSectionNote
+
+// generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section and returns root. */
+export function settingsAccountListElement(root) {
+  root.className = "set-accounts-list";
+  return root;
+}
+// generated:end settingsAccountList
+
+// generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box and returns root. */
+export function settingsPluginListElement(root) {
+  root.className = "set-plugin-list";
+  return root;
+}
+// generated:end settingsPluginList
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
