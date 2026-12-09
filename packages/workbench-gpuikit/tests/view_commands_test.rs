@@ -19,6 +19,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    registry::Changed,
     shell::{Model, Project, Shell},
 };
 
@@ -176,6 +177,17 @@ fn reply(
     payload[member] = value;
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_reply(&payload, cx)));
     settle(cx);
+}
+
+/// status reads the core status name of the window: its value, or the message of its refusal.
+fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Result<Value, String> {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": name}), &changed)
+        })
+    })
+    .map_err(|refusal| refusal.message)
 }
 
 /// The window plays the view side of the save close probe as the case `save-close-fixture-modified` records it: each call of the
@@ -477,4 +489,74 @@ fn a_forwarded_request_of_a_registered_command_reaches_the_view_as_a_view_reques
         )
     );
     assert_eq!(answered(&record, 11), None);
+}
+
+/// The core statuses of the plugin processes follow the commands of the views ([plugin processes](../../../docs/spec/plugin-processes.md)):
+/// `core.plugin.open-calls` counts a request that the view has not answered with the start of the oldest one, a reply ends it, a
+/// reply after the end of its view process is a late reply of `core.plugin.losses` that shows no error, a presentation wait that
+/// ended without the presentation is an abandoned one, and `core.plugin.views` holds the responsiveness that the host reported.
+#[test]
+fn the_plugin_process_statuses_follow_the_commands_of_the_views() {
+    let run = |id: u64| json!({"id": id, "method": "command.run", "params": {"name": "probeclose.save", "params": {}, "caller": {"kind": "core"}}});
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app, Value::Null);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            1,
+            "runtime.command.register",
+            &json!({"name": "probeclose.save"})
+        ),
+        Ok(Value::Null)
+    );
+    request(&shell, cx, run(1));
+    let sent = called(&record, "viewRequest").pop().expect("the request 1");
+    let open_calls = status(&shell, cx, "core.plugin.open-calls");
+    let started = open_calls
+        .as_ref()
+        .ok()
+        .and_then(|rows| rows[0]["oldestStartedAt"].as_u64())
+        .filter(|started| *started > 0);
+    assert_eq!(
+        open_calls,
+        Ok(json!([{"plugin": "probeclose", "count": 1, "oldestStartedAt": started}]))
+    );
+    reply(&shell, cx, &sent["id"], "result", Value::Null);
+    assert_eq!(answered(&record, 1), Some(json!({"id": 1, "result": null})));
+    assert_eq!(status(&shell, cx, "core.plugin.open-calls"), Ok(json!([])));
+    request(&shell, cx, run(2));
+    let sent = called(&record, "viewRequest").pop().expect("the request 2");
+    let ended = json!({"surface": SURFACE, "generation": 1});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_ended(&ended, cx)));
+    settle(cx);
+    assert_eq!(status(&shell, cx, "core.plugin.open-calls"), Ok(json!([])));
+    reply(&shell, cx, &sent["id"], "result", Value::Null);
+    assert_eq!(
+        cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .failures
+                .iter()
+                .map(|failure| failure.text.clone())
+                .collect::<Vec<_>>()
+        }),
+        Vec::<String>::new()
+    );
+    let abandoned = json!({"surface": SURFACE});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.presentation_abandoned(&abandoned, cx)));
+    assert_eq!(
+        status(&shell, cx, "core.plugin.losses"),
+        Ok(json!([{"plugin": "probeclose", "abandoned": 1, "lateReplies": 1, "peerLost": 0}]))
+    );
+    let notice =
+        json!({"surface": SURFACE, "plugin": "probeclose", "generation": 2, "responsive": false});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_responsiveness(&notice, cx)));
+    assert_eq!(
+        status(&shell, cx, "core.plugin.views"),
+        Ok(json!([{"plugin": "probeclose", "surface": SURFACE, "responsive": false}]))
+    );
 }
