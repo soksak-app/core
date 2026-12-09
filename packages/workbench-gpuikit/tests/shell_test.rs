@@ -3129,6 +3129,188 @@ fn a_refused_path_shows_its_error_and_adds_nothing() {
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
 }
 
+/// ids returns the ids of the projects of the model of the window, in their saved order, each with its pin.
+fn ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, bool)> {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .projects
+            .iter()
+            .map(|project| (project.id.clone(), project.pinned))
+            .collect()
+    })
+}
+
+/// `core.project.open {root, color?}` adds the folder of root as a project of the color, `#ffb36b` when it names none, opens it and
+/// answers the stored project; an empty root fails with `Project directory is empty` and calls no host, as the page and mygo run it.
+#[test]
+fn core_project_open_adds_the_folder_of_its_root_and_answers_the_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/zeta", "identity": "7:7"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.open",
+            json!({"root": "  "})
+        ),
+        Err("Project directory is empty".to_string())
+    );
+    assert_eq!(names(&host), ["viewReply"]);
+    let answer = view_call(
+        &shell,
+        cx,
+        &host,
+        2,
+        "core.project.open",
+        json!({"root": "/work/zeta", "color": "#7aa2f7"}),
+    )
+    .expect("the opened project");
+    let stored = host.stored.lock().expect("the stored projects").clone();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(answer, stored[0]);
+    assert_eq!(
+        (&answer["root"], &answer["title"], &answer["color"]),
+        (&json!("/work/zeta"), &json!("zeta"), &json!("#7aa2f7"))
+    );
+    let made = host.made();
+    assert_eq!(made[1], ("projectFolder".to_string(), json!("/work/zeta")));
+    let id = answer["id"].as_str().expect("the project id").to_string();
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some(id)));
+    assert_eq!(failures(&shell, cx), []);
+
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/eta", "identity": "8:8"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let answer = view_call(
+        &shell,
+        cx,
+        &host,
+        1,
+        "core.project.open",
+        json!({"root": "/work/eta"}),
+    )
+    .expect("the opened project");
+    assert_eq!(answer["color"], "#ffb36b");
+}
+
+/// `core.project.move {id, delta}` moves the project in the saved order through `workspace move` and the window takes the order when
+/// the host answers; a move past either end moves nothing, and a move that the host refuses answers its error
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn core_project_move_moves_the_project_in_the_saved_order() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.move",
+            json!({"id": "p", "delta": 1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        host.made()[0],
+        (
+            "workspace".to_string(),
+            json!({"kind": "move", "id": "p", "delta": 1})
+        )
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("q".to_string(), false), ("p".to_string(), true)]
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.project.move",
+            json!({"id": "q", "delta": -1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("q".to_string(), false), ("p".to_string(), true)]
+    );
+    host.refuse("workspace", "Unknown project: z");
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "core.project.move",
+            json!({"id": "z", "delta": 1})
+        ),
+        Err("Unknown project: z".to_string())
+    );
+}
+
+/// `core.project.pin {id, pinned}` stores the pin through `workspace patch` and the window takes it when the host answers.
+#[test]
+fn core_project_pin_stores_the_pin_of_the_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.pin",
+            json!({"id": "q", "pinned": true})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.project.pin",
+            json!({"id": "p", "pinned": false})
+        ),
+        Ok(Value::Null)
+    );
+    let patches: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "workspace")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        patches,
+        [
+            json!({"kind": "patch", "id": "q", "patch": {"pinned": true}}),
+            json!({"kind": "patch", "id": "p", "patch": {"pinned": false}}),
+        ]
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("p".to_string(), false), ("q".to_string(), true)]
+    );
+}
+
 /// names returns the names of the host calls that host took, in their order.
 fn names(host: &Host) -> Vec<String> {
     host.made().into_iter().map(|(name, _)| name).collect()
