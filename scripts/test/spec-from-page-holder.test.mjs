@@ -33,6 +33,8 @@ const FILES = {
     ".sample-head[data-active] > .sample-label{color:var(--fg);font-weight:600}",
     ".sample-head .sample-label{flex:1}",
     ".other-box .sample-label{color:var(--fg)}",
+    ".sample-label[data-on] .sample-inner{color:var(--fg)}",
+    ".sample-label svg{width:var(--fill)}",
   ].join("\n"),
   "docs/spec/components/debug.json": JSON.stringify({ family: "debug", components: [head] }),
 };
@@ -53,4 +55,12 @@ test("a declaration that no over-look field holds and a holder without a spec st
   const { todo } = convertPart("sampleLabel", read);
   assert.ok(todo.some((item) => item.kind === "conditional" && item.where.endsWith(".sample-head .sample-label") && item.what === "flex: 1"), JSON.stringify(todo));
   assert.ok(todo.some((item) => item.kind === "source" && item.where.endsWith(".other-box .sample-label") && /no spec component/.test(item.why)), JSON.stringify(todo));
+});
+
+test("a rule that the part holds over an inner class or a tag is a look of that inner part, not a holder rule of the part", () => {
+  const { todo } = convertPart("sampleLabel", read);
+  for (const selector of [".sample-label[data-on] .sample-inner", ".sample-label svg"]) {
+    assert.ok(todo.some((item) => item.kind === "source" && item.what === "inner part" && item.where.endsWith(selector)), JSON.stringify(todo));
+    assert.ok(!todo.some((item) => item.kind === "conditional" && item.where.endsWith(selector)), JSON.stringify(todo));
+  }
 });
