@@ -105,6 +105,12 @@ export function auditDocument(root) {
 }
 
 /** The current value of a value input element. A checkbox yields a boolean. */
+/**
+ * The elements that carry a value: an input, a select, a textarea and the box of a Select of the component set (a button with
+ * aria-haspopup listbox, formSelect), whose press opens its list and whose choice fires change.
+ */
+const VALUE_INPUTS = 'input, select, textarea, button[aria-haspopup="listbox"]';
+
 export const valueOf = (el) => (el.type === "checkbox" ? el.checked : el.value);
 
 /** The command and parameters that the element points to. When value exists, it is added as the value parameter. */
@@ -184,7 +190,7 @@ export function createBinder(run, { check, changed = () => {} }) {
     const click = (e) => {
       const el = e.target.closest("[data-command]");
       // A directly connected element runs only with its own event. Running it again by delegation would run the command twice.
-      if (!el || !root.contains(el) || bound.has(el) || el.matches("input, select, textarea")) return;
+      if (!el || !root.contains(el) || bound.has(el) || el.matches(VALUE_INPUTS)) return;
       return go(commandOf(el), el);
     };
     root.addEventListener("click", click);
@@ -192,7 +198,7 @@ export function createBinder(run, { check, changed = () => {} }) {
     for (const type of ["change", "input"]) {
       const listener = (e) => {
         const el = e.target.closest("[data-command]");
-        if (!el || !root.contains(el) || bound.has(el) || !el.matches("input, select, textarea")) return;
+        if (!el || !root.contains(el) || bound.has(el) || !el.matches(VALUE_INPUTS)) return;
         if (type === "input" && !("live" in el.dataset)) return;
         return go(commandOf(el, valueOf(el)), el);
       };
