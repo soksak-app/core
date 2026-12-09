@@ -184,6 +184,8 @@ type metrics struct {
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
 	// setHeadTitle is the size of the title of a settings page head (set-head-title).
 	setHeadTitle float32
+	// setMenuItemPadStart is the start padding of an item and a group label of the settings menu (set-menu-item-pad-start).
+	setMenuItemPadStart float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -454,6 +456,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
 	read("set-head-title", &m.setHeadTitle)
+	read("set-menu-item-pad-start", &m.setMenuItemPadStart)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

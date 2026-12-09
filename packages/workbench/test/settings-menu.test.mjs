@@ -58,11 +58,12 @@ test("the search field stands on top with the search icon inside its start", () 
 test("the group labels stand apart from the search field and the items", () => {
   const labels = [...menu().querySelectorAll(".set-menu__label")];
   assert.deepEqual(labels.map((label) => label.textContent), ["설정", "플러그인"]);
+  // jsdom drops a shorthand of several var() values from the computed style, so the padding is read from the rule of the label.
+  const rule = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((each) => each.selectorText === ".set-menu__label");
+  assert.equal(rule?.style.padding, "var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start)");
   for (const label of labels) {
     const style = getComputedStyle(label);
     assert.equal(style.margin, "0px", "a label keeps the margin of a paragraph");
-    assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-      ["var(--u-6)", "var(--set-menu-item-pad-start)", "var(--u-2)", "var(--set-menu-item-pad-start)"]);
     assert.equal(style.fontSize, "var(--text-small)");
     assert.equal(style.fontWeight, "var(--weight-strong)");
   }

@@ -42,16 +42,9 @@
   gap: var(--set-menu-gap);
 }
 
-.set-menu__label {
-  margin: 0;
-  padding-top: var(--u-6);
-  padding-right: var(--set-menu-item-pad-start);
-  padding-bottom: var(--u-2);
-  padding-left: var(--set-menu-item-pad-start);
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: 600;
-}
+/* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
+/* generated:end settingsMenuLabel */
 
 .set-menu svg {
   flex: none;

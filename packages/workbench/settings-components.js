@@ -852,6 +852,16 @@ export function settingsPageTitleElement(doc, { name, text } = {}) {
 }
 // generated:end settingsPageTitle
 
+// generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
+export function settingsMenuLabelElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-menu__label";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsMenuLabel
+
 /**
  * Page head: the back link and the title with its description at the left, and the scope control and the folder caption at the right.
  * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
@@ -896,10 +906,10 @@ export function menu(search, groups) {
   return nav;
 }
 
-/** A menu group: its label in bold small muted text, and its items. */
+/** A menu group: its label, settingsMenuLabel of the spec, and its items. */
 export function menuGroup(label, items) {
   const group = element("div", "set-menu__group");
-  group.append(element("p", "set-menu__label", label), ...items);
+  group.append(settingsMenuLabelElement(document, { text: label }), ...items);
   return group;
 }
 

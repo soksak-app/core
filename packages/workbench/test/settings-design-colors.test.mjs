@@ -114,6 +114,7 @@ const RULES = [
   { css: ".set-back", design: ".vs-link" },
   { css: ".set-back:focus-visible", design: ".vs-link:focus-visible" },
   { css: ".set-head__desc", design: ".c-head p" },
+  { css: ".set-head__title", why: "the design .c-head h2 sets no color and takes fg, the text color of the window; settingsPageTitle of the spec states fg" },
   { css: ".set-caption", design: ".c-desc" },
   { css: ".set-caption--help", design: ".c-desc" },
   { css: ".set-group__name", design: ".c-grp-t" },

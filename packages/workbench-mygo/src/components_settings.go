@@ -624,6 +624,16 @@ func (s *Shell) settingsPageTitle(c *ui.Context, name, text string) {
 
 // generated:end settingsPageTitle
 
+// generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuLabel draws the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
+// element.
+func (s *Shell) settingsMenuLabel(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.step("u-6"), s.metrics.setMenuItemPadStart, s.step("u-2"), s.metrics.setMenuItemPadStart).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsMenuLabel
+
 // drawSettingsTitle draws the title of the page and its description, the caption under the title.
 func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 	// The title is the heading core.settings-tab.title, settingsPageTitle of the spec.
@@ -696,18 +706,11 @@ func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane setti
 		for _, control := range model.nav {
 			if control.menuGroup != group {
 				group = control.menuGroup
-				s.drawMenuLabel(c, group, pane)
+				s.settingsMenuLabel(c, group)
 			}
 			s.drawSettingsNavItem(c, control, pane)
 		}
 	})
-}
-
-// drawMenuLabel draws the label of a group of the menu, the .set-menu__label of packages/workbench/settings.css.
-func (s *Shell) drawMenuLabel(c *ui.Context, label string, pane settingsPane) {
-	m := s.metrics
-	ui.Text(c, label).Bold().FontSize(s.textSmall()).TextColor(s.palette.Muted).
-		Padding(m.space3, pane.menuItemPadStart, m.space1, pane.menuItemPadStart)
 }
 
 // drawSettingsNavItem draws an item of the menu, the .set-button--nav of packages/workbench/settings.css: its icon, its name, and its

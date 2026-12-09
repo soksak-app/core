@@ -654,7 +654,7 @@ pub struct MenuGroup {
 
 /// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w on the card color (.c-nav) with the
 /// rule line at its end, its
-/// search field on top, and each group with its label, bold at the small text size in the muted color, and its items
+/// search field on top, and each group with its label, settingsMenuLabel of the spec, and its items
 /// ([menu](../../../docs/spec/settings.md#menu)).
 pub fn menu(
     binder: &Rc<Binder>,
@@ -676,17 +676,7 @@ pub fn menu(
         .bg(pane.card)
         .child(search);
     for group in groups {
-        column = column.child(
-            div()
-                .pt(pane.space3)
-                .pb(pane.space1)
-                .px(pane.menu_item_pad_start)
-                .font_weight(FontWeight::BOLD)
-                .text_size(pane.text_small)
-                .text_color(pane.muted)
-                .child(group.label.clone())
-                .test_text(group.label),
-        );
+        column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
             column = column.child(menu_item(binder, pane, item));
         }
@@ -855,6 +845,48 @@ impl RenderOnce for SettingsPageTitle {
 }
 
 // generated:end settingsPageTitle
+
+// generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct SettingsMenuLabel {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsMenuLabel {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.muted)
+            .pt(self.look.step("u-6"))
+            .pr(declarations().length("set-menu-item-pad-start"))
+            .pb(self.look.step("u-2"))
+            .pl(declarations().length("set-menu-item-pad-start"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsMenuLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuLabel
 
 /// page_head draws the head of a page, the .set-head of the design: the title block and the side, set-head-side-gap apart, the side
 /// beside the title with its top at the top of the title and below it when the width is short; the head is padded by u-8 above,

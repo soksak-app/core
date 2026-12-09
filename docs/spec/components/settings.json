@@ -37,6 +37,42 @@
       }
     },
     {
+      "name": "settingsMenuLabel",
+      "family": "settings",
+      "summary": "the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인)",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
+        "wrap": "wrap",
+        "color": "muted",
+        "padding": [
+          "u-6",
+          "set-menu-item-pad-start",
+          "u-2",
+          "set-menu-item-pad-start"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-menu__label"
+        }
+      }
+    },
+    {
       "name": "settingsMenuDot",
       "family": "settings",
       "summary": "the ok dot at the end of a menu item of an enabled plugin",
