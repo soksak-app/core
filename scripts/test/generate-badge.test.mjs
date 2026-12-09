@@ -179,7 +179,7 @@ test("the count of the bell is the badge chromeBellCount of the spec, which ever
   assert.match(read("packages/workbench/notice-view.js"), /chromeBellCountElement\(document, \{ tone: problems \? "problem" : null, text: String\(unread\) \}\)/);
   const css = read("packages/workbench/app.css");
   assert.doesNotMatch(css, /\.notice-bell\[data-tone="problem"\] \.notice-bell__count/);
-  assert.match(css, /button\.notice-bell > \.notice-bell__badge\{position:absolute;top:0;right:0;display:flex\}/);
+  assert.match(css, /button\.notice-bell > \.notice-bell__badge\{position:absolute;top:var\(--notice-badge-offset\);right:var\(--notice-badge-offset\);display:flex\}/);
   // mygo and gpuikit draw the generated badge in place of the hand box.
   const go = read("packages/workbench-mygo/src/components_chrome.go");
   assert.match(go, /s\.chromeBellCount\(c, tone, strconv\.Itoa\(unread\)\)/);
