@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window, WindowControlArea,
-    base::{Button, TextSelection, TextSelectionLayer, input::Copy},
+    base::{TextSelection, TextSelectionLayer, input::Copy},
     div,
     prelude::FluentBuilder,
     px, svg,
@@ -16,7 +16,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, StackFont, Tipped, hovered, transparent},
+    components::{FontStack, FrameLook, StackFont, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
