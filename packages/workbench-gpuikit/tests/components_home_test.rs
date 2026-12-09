@@ -22,8 +22,8 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, Look, Palette},
     components_controls::{Button, Variant},
     components_home::{
-        HomeEntry, HomeEntryHint, HomeEntryValue, HomeKeys, HomeList, HomeLook, HomeNoResults,
-        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_keys, home_row,
+        HomeEntry, HomeEntryHint, HomeEntryValue, HomeFootCap, HomeKeys, HomeList, HomeLook,
+        HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_row,
         is_git_address, mark_color, mark_hue,
     },
     declarations::declarations,
@@ -274,7 +274,7 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
                     .child(HomeEntryValue::new("git@host:alpha.git", look.frame))
                     .child(div()),
             )
-            .child(home_keys(&look, &[("Enter", "open")]))
+            .child(HomeFootCap::new("Enter", look.frame))
             .into_any_element()
     });
     let mono = fonts.chosen(&FontStack::declared(

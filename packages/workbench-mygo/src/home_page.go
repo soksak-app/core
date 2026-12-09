@@ -25,7 +25,7 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 		s.homeList(c, "core.home.list", "프로젝트", func() {
 			s.drawHomeRows(c)
 		})
-		s.drawHomeKeys(c)
+		s.drawHomeFoot(c)
 	})
 }
 
@@ -117,4 +117,22 @@ func (s *Shell) readStoredTree(stored storedLayout) (*layout.GroupTree, error) {
 		return nil, err
 	}
 	return layout.ReadTree(stored.State, stored.Groups, stored.Leader, stored.LastCard, s.groupOptions(), grid)
+}
+
+// drawHomeFoot draws the key hints of the footer of the home: each bound key in its key cap and its label after it. The keys of
+// core.home.confirm and core.settings.open are in the key text of the platform, and a pair whose key is empty is left out
+// (docs/spec/projects.md#project-home).
+func (s *Shell) drawHomeFoot(c *ui.Context) {
+	pairs := []struct{ key, label string }{{"↑↓", "이동"}, {"Enter", "열기"}, {s.hintKeys["core.home.confirm"], "목록에서 빼기"}, {s.hintKeys["core.settings.open"], "설정 · 플러그인"}}
+	s.homeFoot(c, func() {
+		for _, pair := range pairs {
+			if pair.key == "" {
+				continue
+			}
+			s.homeFootKey(c, func() {
+				s.homeFootCap(c, pair.key)
+				s.homeFootLabel(c, pair.label)
+			})
+		}
+	})
 }

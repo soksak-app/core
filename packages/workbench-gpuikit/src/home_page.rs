@@ -9,10 +9,10 @@ use crate::{
     components::{Icon, Logo},
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeGroupTitle, HomeKeys,
-        HomeList, HomeLook, HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch,
-        home_actions, home_confirm_row, home_frame, home_key_bindings, home_keys, home_row,
-        home_start, is_git_address,
+        HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot, HomeFootCap,
+        HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList, HomeLook, HomeNoResults,
+        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row,
+        home_frame, home_key_bindings, home_row, home_start, is_git_address,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -154,7 +154,12 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         (confirm.as_str(), "목록에서 빼기"),
         (settings.as_str(), "설정 · 플러그인"),
     ];
-    let keys = home_keys(&look, &pairs);
+    let shown = pairs.iter().filter(|(key, _)| !key.is_empty());
+    let keys = HomeFoot::new(look.frame).children(shown.map(|(key, label)| {
+        HomeFootKey::new(look.frame)
+            .child(HomeFootCap::new(key.to_string(), look.frame))
+            .child(HomeFootLabel::new(label.to_string(), look.frame))
+    }));
     let [previous, next, open, confirm] =
         key_rows().map(|(command, params)| draw.press(command, params));
     // The key of the removal holds only while a row is selected; without one the key stays with the search field.

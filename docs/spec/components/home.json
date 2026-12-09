@@ -397,6 +397,136 @@
           "tag": "div"
         }
       }
+    },
+    {
+      "name": "homeFoot",
+      "family": "home",
+      "summary": "the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "pairs",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "pairs"
+      },
+      "look": {
+        "align": "center",
+        "gap": "home-foot-gap",
+        "padding": [
+          "home-foot-pad-y",
+          "home-foot-pad-x"
+        ],
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__hint"
+        }
+      }
+    },
+    {
+      "name": "homeFootKey",
+      "family": "home",
+      "summary": "a key hint of the home footer, its key cap and then its label",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "home-kbd-gap"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__hint-pair"
+        }
+      }
+    },
+    {
+      "name": "homeFootCap",
+      "family": "home",
+      "summary": "the key cap of a key hint of the home footer, in the mono font in a box of the edge line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-kbd",
+        "line": "line-height",
+        "wrap": "none",
+        "color": "fg2",
+        "border": "edge",
+        "radius": "home-kbd-r",
+        "padding": [
+          "u-0",
+          "home-kbd-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__hint-key",
+          "tag": "kbd"
+        }
+      }
+    },
+    {
+      "name": "homeFootLabel",
+      "family": "home",
+      "summary": "the label of a key hint of the home footer, on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-xs",
+        "line": "line-height",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__hint-label",
+          "tag": "span"
+        }
+      }
     }
   ]
 }

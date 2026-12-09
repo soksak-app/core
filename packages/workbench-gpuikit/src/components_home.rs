@@ -89,13 +89,6 @@ pub struct HomeLook {
     pub mark_lightness: f32,
     pub mark_fg: Hsla,
     pub mark_text: f32,
-    /// The key hint line: the gap of its pairs, its padding, and the radius, padding and gap of a key (`home-foot-*`, `home-kbd-*`).
-    pub foot_gap: f32,
-    pub foot_pad_y: f32,
-    pub foot_pad_x: f32,
-    pub kbd_r: f32,
-    pub kbd_pad_x: f32,
-    pub kbd_gap: f32,
     /// The font of a path and of a key.
     pub mono: FontStack,
     /// The colors of the theme: the background of the home, the card, the rule, the edge, the text, the second and third text, the
@@ -172,12 +165,6 @@ impl HomeLook {
             mark_lightness: declared.share("mark-lightness"),
             mark_fg: gpui_kit::rgba(declared.rgba("mark-fg")).into(),
             mark_text: length("set-text-sm"),
-            foot_gap: length("home-foot-gap"),
-            foot_pad_y: length("home-foot-pad-y"),
-            foot_pad_x: length("home-foot-pad-x"),
-            kbd_r: length("home-kbd-r"),
-            kbd_pad_x: length("home-kbd-pad-x"),
-            kbd_gap: length("home-kbd-gap"),
             mono: FontStack::declared(declared.font_stack("mono-system")),
             bg1: palette.bg1.into(),
             card: palette.card.into(),
@@ -1249,45 +1236,169 @@ pub fn mark_hue(id: &str) -> u32 {
     })
 }
 
-/// home_keys draws the key hint line, the design `.ln-foot`: each key in a chip with its label after it, the pairs `home-foot-gap`
-/// apart. A pair whose key is empty is left out, because the home binds no key for it.
-pub fn home_keys(look: &HomeLook, pairs: &[(&str, &str)]) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.foot_gap))
-        .py(px(look.foot_pad_y))
-        .px(px(look.foot_pad_x))
-        .children(
-            pairs
-                .iter()
-                .filter(|(key, _)| !key.is_empty())
-                .map(|(key, label)| {
-                    div()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(look.kbd_gap))
-                        .child(
-                            div()
-                                .px(px(look.kbd_pad_x))
-                                .rounded(px(look.kbd_r))
-                                .border(px(look.border_width))
-                                .border_color(look.edge)
-                                .stack_font(&look.mono)
-                                .text_size(px(look.kbd_text))
-                                .line_height(px(look.kbd_text * look.line_height))
-                                .text_color(look.fg2)
-                                .child(SharedString::from(key.to_string())),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(look.text_xs))
-                                .line_height(px(look.text_xs * look.line_height))
-                                .text_color(look.muted)
-                                .child(SharedString::from(label.to_string())),
-                        )
-                }),
-        )
+// generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFoot is the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeFoot {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeFoot {
+    /// new returns the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeFoot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeFoot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(d.length("home-foot-gap"))
+            .pt(declarations().length("home-foot-pad-y"))
+            .pr(declarations().length("home-foot-pad-x"))
+            .pb(declarations().length("home-foot-pad-y"))
+            .pl(declarations().length("home-foot-pad-x"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeFoot
+
+// generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFootKey is a key hint of the home footer, its key cap and then its label: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeFootKey {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeFootKey {
+    /// new returns a key hint of the home footer, its key cap and then its label.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeFootKey {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeFootKey {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("home-kbd-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeFootKey
+
+// generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFootCap is the key cap of a key hint of the home footer, in the mono font in a box of the edge line, showing text in the color fg2.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct HomeFootCap {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeFootCap {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeFootCap {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-kbd"))
+            .line_height(self.look.line(declarations().length("set-text-kbd")))
+            .text_color(self.look.palette.fg2)
+            .pr(declarations().length("home-kbd-pad-x"))
+            .pl(declarations().length("home-kbd-pad-x"))
+            .rounded(declarations().length("home-kbd-r"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .child(self.text)
+    }
+}
+
+// generated:end homeFootCap
+
+// generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFootLabel is the label of a key hint of the home footer, on one line, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct HomeFootLabel {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeFootLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeFootLabel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-xs"))
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+// generated:end homeFootLabel

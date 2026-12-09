@@ -6,7 +6,7 @@ import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
-import { letterMark } from "./settings-components.js";
+import { letterMark, shortcutText } from "./settings-components.js";
 import { dayLabel } from "./day-label.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
@@ -56,13 +56,28 @@ function ordered(list) {
 }
 
 /**
+ * The key hints of the footer of the home: each bound key in its key cap and its label after it. The keys of core.home.confirm and
+ * core.settings.open are the key text of the platform, and a pair whose key is not bound is left out (docs/spec/projects.md#project-home).
+ */
+function homeFoot() {
+  const pairs = [["↑↓", "이동"], ["Enter", "열기"], [shortcutText("core.home.confirm"), "목록에서 빼기"], [shortcutText("core.settings.open"), "설정 · 플러그인"]];
+  const foot = parts.homeFootElement(document.createElement("div"));
+  for (const [key, label] of pairs) {
+    if (key === null) continue;
+    foot.append(parts.homeFootKeyElement(document.createElement("span")));
+    foot.lastChild.append(parts.homeFootCapElement(document, { text: key }), parts.homeFootLabelElement(document, { text: label }));
+  }
+  return foot;
+}
+
+/**
  * Creates the project home. The home draws into root; render redraws it from the registry, and state reads the screen.
  */
 export function createHome(root) {
   const list = parts.homeListElement(document.createElement('div'), { name: 'core.home.list', label: '프로젝트' });
   const actionsRow = parts.homeRegion("home__actions");
   root.replaceChildren(parts.homeScreen({
-    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: parts.homeHint(),
+    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
   }));
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal

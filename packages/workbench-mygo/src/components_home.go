@@ -385,25 +385,46 @@ func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) ui.Element 
 	return button
 }
 
-// drawHomeKeys draws the key hint line as the footer of the launcher (docs/design/settings-projects-plugins.html, .ln-foot): each key is a chip, and its
-// label follows it, and the pairs are apart by home-foot-gap. Only the keys that the home binds are named: the keys of core.home.confirm
-// and core.settings.open are in the key text of the platform, and a pair whose key is empty is left out (docs/spec/projects.md#project-home).
-func (s *Shell) drawHomeKeys(c *ui.Context) {
-	m := s.metrics
-	pairs := []struct{ key, label string }{{"↑↓", "이동"}, {"Enter", "열기"}, {s.hintKeys["core.home.confirm"], "목록에서 빼기"}, {s.hintKeys["core.settings.open"], "설정 · 플러그인"}}
-	ui.Row(c).Gap(m.homeFootGap).Padding(m.homeFootPadY, m.homeFootPadX, m.homeFootPadY, m.homeFootPadX).AlignItems(ui.Center).Children(func() {
-		for _, pair := range pairs {
-			if pair.key == "" {
-				continue
-			}
-			ui.Row(c).Gap(m.homeKbdGap).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, pair.key).Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(m.lineHeight).
-					Padding(0, m.homeKbdPadX, 0, m.homeKbdPadX).Radius(m.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
-				ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
-			})
-		}
+// generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeFoot draws the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit: a row of no
+// element name, and pairs draws its items.
+func (s *Shell) homeFoot(c *ui.Context, pairs func()) {
+	ui.Row(c).Padding(s.metrics.homeFootPadY, s.metrics.homeFootPadX, s.metrics.homeFootPadY, s.metrics.homeFootPadX).AlignItems(ui.Center).Gap(s.metrics.homeFootGap).Wrap().Children(pairs)
+}
+
+// generated:end homeFoot
+
+// generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeFootKey draws a key hint of the home footer, its key cap and then its label: a row of no element name, and items draws its items.
+func (s *Shell) homeFootKey(c *ui.Context, items func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.homeKbdGap).Children(items)
+}
+
+// generated:end homeFootKey
+
+// generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeFootCap draws the key cap of a key hint of the home footer, in the mono font in a box of the edge line, showing text in the color
+// fg2. It is no element.
+func (s *Shell) homeFootCap(c *ui.Context, text string) {
+	pad := [4]float32{0, s.metrics.homeKbdPadX, 0, s.metrics.homeKbdPadX}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).FixedLineHeight(lineBox(s.metrics.setTextKbd, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
 	})
 }
+
+// generated:end homeFootCap
+
+// generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeFootLabel draws the label of a key hint of the home footer, on one line, showing text in the color muted. It is no element.
+func (s *Shell) homeFootLabel(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Muted)
+}
+
+// generated:end homeFootLabel
 
 // uiButton gives a pressable element the look of .ui-button, and the primary look of the home buttons with primary.
 func (s *Shell) uiButton(c *ui.Context, button ui.Element, label string, primary bool) {

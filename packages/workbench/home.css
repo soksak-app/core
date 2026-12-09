@@ -26,6 +26,18 @@ body[data-screen=home] #projectBar{display:none}
 /* generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home__list{display:flex;flex-direction:column;overflow:hidden;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card)}
 /* generated:end homeList */
+/* generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint{display:flex;flex-wrap:wrap;align-items:center;gap:var(--home-foot-gap);padding:var(--home-foot-pad-y) var(--home-foot-pad-x)}
+/* generated:end homeFoot */
+/* generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint-pair{display:flex;align-items:center;gap:var(--home-kbd-gap)}
+/* generated:end homeFootKey */
+/* generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint-key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);line-height:var(--line-height);flex:none;white-space:nowrap;padding:0 var(--home-kbd-pad-x);border-radius:var(--home-kbd-r);border:var(--bw) solid var(--edge);color:var(--fg2)}
+/* generated:end homeFootCap */
+/* generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint-label{font-size:var(--set-text-xs);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end homeFootLabel */
 /* generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-group__title{font-size:var(--set-text-xs);font-weight:var(--home-group-weight);line-height:var(--line-height);padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted)}
 /* generated:end homeGroupTitle */
@@ -77,8 +89,6 @@ body[data-screen=home] #projectBar{display:none}
 /* generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-clone-progress{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
 /* generated:end homeCloneProgress */
-.home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
-.home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
 .chrome-sep{width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}

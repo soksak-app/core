@@ -66,21 +66,41 @@ export function homeSearch() {
   return label;
 }
 
-/**
- * The line of the keys that the launcher answers. The keys of core.home.confirm and core.settings.open are in the key text of the platform,
- * and a pair whose key is empty is left out (docs/spec/projects.md#project-home).
- */
-export function homeHint() {
-  const hint = element("p", "home__hint");
-  const pairs = [["↑↓", "이동"], ["Enter", "열기"], [shortcutText("core.home.confirm"), "목록에서 빼기"], [shortcutText("core.settings.open"), "설정 · 플러그인"]];
-  for (const [key, text] of pairs) {
-    if (key === null) continue;
-    const item = element("span");
-    item.append(element("kbd", "", key), document.createTextNode(text));
-    hint.append(item);
-  }
-  return hint;
+// generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit and returns root. */
+export function homeFootElement(root) {
+  root.className = "home__hint";
+  return root;
 }
+// generated:end homeFoot
+
+// generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to a key hint of the home footer, its key cap and then its label and returns root. */
+export function homeFootKeyElement(root) {
+  root.className = "home__hint-pair";
+  return root;
+}
+// generated:end homeFootKey
+
+// generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the key cap of a key hint of the home footer, in the mono font in a box of the edge line in the document doc, showing text. */
+export function homeFootCapElement(doc, { text } = {}) {
+  const el = doc.createElement("kbd");
+  el.className = "home__hint-key";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeFootCap
+
+// generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the label of a key hint of the home footer, on one line in the document doc, showing text. */
+export function homeFootLabelElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "home__hint-label";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeFootLabel
 
 /** A region of the launcher that holds drawn children: the actions, the form and the list. */
 export function homeRegion(className, { role = null, hidden = false } = {}) {
