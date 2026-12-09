@@ -146,6 +146,100 @@
           "tag": "div"
         }
       }
+    },
+    {
+      "name": "sidebarSectionHeader",
+      "family": "sidebar",
+      "summary": "the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-3",
+        "fixed": true,
+        "width": "fill",
+        "padding": [
+          "u-3",
+          "u-4",
+          "u-1",
+          "u-4"
+        ],
+        "height": {
+          "text": "caption",
+          "space": "padding"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set__head"
+        }
+      }
+    },
+    {
+      "name": "sidebarSectionName",
+      "family": "sidebar",
+      "summary": "the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-caption",
+        "line": "line-caption",
+        "mono": true,
+        "weight": "weight-strong",
+        "wrap": "ellipsis",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set__name"
+        }
+      }
     }
   ]
 }

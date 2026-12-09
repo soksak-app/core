@@ -130,8 +130,9 @@ func TestASectionNameHasTheWeightOfThePage(t *testing.T) {
 	f := sidebarShell(t)
 	name := element(t, f.tester, "core.sidebar.section.name", "left/fieldprobe.tree")
 	var semibold float32
+	size, weight, _ := captionLook(t)
 	ui.NewTester(func(c *ui.Context) {
-		semibold, _ = c.MeasureText(0, ui.Span{Text: name.Label, Font: sectionFont(t), Size: sidebarMetrics.SectionCapText, Weight: sidebarMetrics.SectionCapWeight})
+		semibold, _ = c.MeasureText(0, ui.Span{Text: name.Label, Font: sectionFont(t), Size: size, Weight: weight})
 	}, 400, 300).Frame()
 	if !designNear(name.Bounds.W, semibold) || name.Bounds.W > semibold+0.5 {
 		t.Fatalf("the name %q is %v wide, want %v", name.Label, name.Bounds.W, semibold)

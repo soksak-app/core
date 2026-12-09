@@ -20,7 +20,6 @@
   --text-small:calc(var(--size) * var(--text-small-at-base) / var(--text-base));
   --text-caption:calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
-  --sidebar-section-font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
   --letter-spacing:0;
@@ -892,22 +891,25 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
 /* generated:end sidebarNoSet */
+/* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+:root{--sidebar-section-header-height:calc(var(--line-caption) + var(--u-3) + var(--u-1))}
+.set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--u-3) var(--u-4) var(--u-1) var(--u-4);width:var(--fill)}
+/* generated:end sidebarSectionHeader */
+/* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__name{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);line-height:var(--line-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+/* generated:end sidebarSectionName */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
   padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
   white-space:nowrap;overflow:hidden}
 /* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */
-.set__head,.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
+.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
   border:0;background:color-mix(in srgb,var(--fg) var(--section-head-mix),var(--card));color:var(--fg);
   font:var(--section-head-weight) var(--section-head-text)/var(--line-height) var(--ui-font);letter-spacing:0;text-align:left;cursor:pointer}
 /* The head line is an inner shadow, so the content box of the head is the same in every state and the name does not move. The bottom line is always present,
 */
-/* The caption of a section in a list set is the design text line .sb-sec: mono, 10.5 px at the base size, weight 600, fg3, margin 6px 0 2px
-   around one line at the body line height 1.5, with no band and no rule. */
-.set__head{width:var(--fill);height:auto;flex:0 0 auto;padding:var(--sidebar-section-mt) var(--section-head-pad) var(--sidebar-section-mb);background:none;box-shadow:none;cursor:default;font-family:var(--sidebar-section-font-stack);font-size:var(--sidebar-section-font-size);font-weight:var(--sidebar-section-weight);line-height:var(--sidebar-section-line);color:var(--fg3)}
 .set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
-.set__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--u-2);margin-bottom:var(--sidebar-tabs-mb)}
@@ -924,7 +926,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
 /* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
 .set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
-.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))}
+.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}

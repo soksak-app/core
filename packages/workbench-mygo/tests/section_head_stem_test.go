@@ -71,8 +71,8 @@ func drawnName(t *testing.T, name string) sectionName {
 	frame.Sections[0].Name = name
 	binder := recorder(t, &calls, sidebarCommands...)
 	metrics := sidebarMetrics
-	metrics.SectionCapFont = sectionFont(t)
-	shell := sidebarShell(t)
+	_, _, fg := captionLook(t)
+	shell := drawShell(t)
 	tt := ui.NewTester(func(c *ui.Context) {
 		// A font the settings choose, which the header of the page does not follow.
 		ui.Box(c).Size(240, 400).Font("monospace").Children(func() {
@@ -83,7 +83,7 @@ func drawnName(t *testing.T, name string) sectionName {
 	box := element(t, tt, "core.sidebar.section.name", "left/"+frame.Sections[0].ID).Bounds
 	scale := float32(tt.Image().Bounds().Dx()) / 240
 	corner := tt.Image().RGBAAt(int(box.X*scale), int(box.Y*scale))
-	return sectionName{stem: measureStem(tt.Image(), box, scale), box: box, fg: metrics.SectionCapColor, bg: ui.RGB(corner.R, corner.G, corner.B)}
+	return sectionName{stem: measureStem(tt.Image(), box, scale), box: box, fg: fg, bg: ui.RGB(corner.R, corner.G, corner.B)}
 }
 
 // referenceStem draws the text alone in a family and weight at the header's size, in the colors and at the place of the drawn
@@ -91,10 +91,11 @@ func drawnName(t *testing.T, name string) sectionName {
 // a pixel.
 func referenceStem(t *testing.T, text, family string, weight int, at sectionName) stem {
 	t.Helper()
+	size, _, _ := captionLook(t)
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Box(c).Size(240, 400).Background(at.bg).Children(func() {
 			ui.Text(c, text).SingleLine().Absolute().Left(at.box.X).Top(at.box.Y).Font(family).FontWeight(weight).
-				FontSize(sidebarMetrics.SectionCapText).TextColor(at.fg)
+				FontSize(size).TextColor(at.fg)
 		})
 	}, 240, 400)
 	box, ok := tt.Find(text)
@@ -114,15 +115,16 @@ func TestTheNameOfASectionHasTheStemsOfThePageHeader(t *testing.T) {
 	for _, name := range []string{"파일 트리", "Files"} {
 		t.Run(name, func(t *testing.T) {
 			drawn := drawnName(t, name)
+			size, weight, _ := captionLook(t)
 			got := drawn.stem
-			want := referenceStem(t, name, sectionFont(t), sidebarMetrics.SectionCapWeight, drawn)
+			want := referenceStem(t, name, sectionFont(t), weight, drawn)
 			bold := referenceStem(t, name, sectionFont(t), 700, drawn)
 			mono := referenceStem(t, name, "monospace", 700, drawn)
 			whole := drawn
 			whole.box.X = float32(math.Floor(float64(drawn.box.X)))
-			moved := referenceStem(t, name, sectionFont(t), sidebarMetrics.SectionCapWeight, whole)
+			moved := referenceStem(t, name, sectionFont(t), weight, whole)
 			t.Logf("%q drawn at %+v in %v on %v, size %.1f: ink %d stems %.2f; caption font there: ink %d stems %.2f; at x %.1f: ink %d stems %.2f",
-				name, drawn.box, drawn.fg, drawn.bg, sidebarMetrics.SectionCapText, got.ink, got.width, want.ink, want.width, whole.box.X, moved.ink, moved.width)
+				name, drawn.box, drawn.fg, drawn.bg, size, got.ink, got.width, want.ink, want.width, whole.box.X, moved.ink, moved.width)
 			if math.Abs(float64(got.ink)/float64(want.ink)-1) > 0.02 || math.Abs(got.width-want.width) > 0.15 {
 				t.Fatalf("the name has ink %d and stems %.2f px wide, want ink %d and stems %.2f px of the caption font (700: %d, %.2f; monospace 700: %d, %.2f)",
 					got.ink, got.width, want.ink, want.width, bold.ink, bold.width, mono.ink, mono.width)

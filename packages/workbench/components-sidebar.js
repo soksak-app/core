@@ -52,6 +52,26 @@ export function sidebarNoSetElement(doc, { text = "" } = {}) {
 }
 // generated:end sidebarNoSet
 
+// generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule and returns root. */
+export function sidebarSectionHeaderElement(root) {
+  root.className = "set__head";
+  root.setAttribute("role", "listitem");
+  return root;
+}
+// generated:end sidebarSectionHeader
+
+// generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it in the document doc, showing text, exposed as the element name. */
+export function sidebarSectionNameElement(doc, { name, text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set__name";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarSectionName
+
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
   const chip = element("span", "set-chip set-chip--missing", sectionId, doc);
@@ -124,12 +144,12 @@ export function setTab(name) {
   return tab;
 }
 
-/** The caption of a section in a list set: its name. A caption is not a control. */
+/** The caption of a section in a list set, the generated sidebarSectionHeader that holds the generated sidebarSectionName. A caption is
+ * not a control. */
 export function setHeader(name) {
-  const header = element("div", "set__head");
+  const header = sidebarSectionHeaderElement(document.createElement("div"));
   header.dataset.expose = "core.sidebar.section.header";
-  header.innerHTML = `<span class="set__name" data-expose="core.sidebar.section.name"></span>`;
-  header.querySelector(".set__name").textContent = name;
+  header.append(sidebarSectionNameElement(document, { name: "core.sidebar.section.name", text: name }));
   return header;
 }
 

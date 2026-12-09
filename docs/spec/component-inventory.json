@@ -3938,8 +3938,8 @@
     {
       "name": "sidebarSectionHeader",
       "family": "sidebar",
-      "summary": "the caption of a section in a list set: one mono text line with its name, no band and no rule",
-      "spec": null,
+      "summary": "the caption of a section in a list set: one row of its name between the margins of the caption, with no band and no rule, a list item named by its section",
+      "spec": "sidebarSectionHeader",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3958,32 +3958,68 @@
           "symbol": ".set__head"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__name"
-        },
-        {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setHeader"
+          "symbol": "sidebarSectionHeaderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionHeader"
+          "symbol": "sidebarSectionHeader"
         },
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionTitle"
+          "symbol": "sidebarSectionHeaderHeight"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_header"
+          "symbol": "SidebarSectionHeader"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_title"
+          "symbol": "sidebar_section_header_height"
+        }
+      ]
+    },
+    {
+      "name": "sidebarSectionName",
+      "family": "sidebar",
+      "summary": "the name of a section in its caption: one mono line of the caption step that ends in an ellipsis where the caption cuts it",
+      "spec": "sidebarSectionName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 163,
+          "selector": ".sb-sec"
+        },
+        {
+          "file": "canvas/Main.dc.html",
+          "line": 1071,
+          "selector": ".cap"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".set__name"
+        },
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarSectionNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_sidebar.go",
+          "symbol": "sidebarSectionName"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarSectionName"
         }
       ]
     },

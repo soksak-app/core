@@ -149,20 +149,6 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
 }
 
-// sectionHeader draws the caption row of a section, the design text line .sb-sec: its margins around one line, with no band and
-// no rule, which holds children.
-func sectionHeader(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics, children func()) {
-	ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(name).Height(metrics.SectionCapH()).FillWidth().
-		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).
-		Padding(metrics.SectionCapTop, metrics.SectionHeadPad, metrics.SectionCapBottom, metrics.SectionHeadPad).Children(children)
-}
-
-// sectionTitle draws the name of a section in its header.
-func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
-	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionCapText).
-		FixedLineHeight(metrics.sectionCapLineBox()).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
-}
-
 // seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
 func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, children func()) {
 	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(children)
@@ -292,6 +278,34 @@ func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
 
 // generated:end sidebarNoSet
 
+// generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSectionHeader draws the caption of a section in a list set, a list item named by its section: one line of its name between the
+// margins of the caption, with no band and no rule as the element name labelled by label of the item item: a row, and children draws its
+// items.
+func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.step("u-3"), s.step("u-4"), s.step("u-1"), s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
+}
+
+// sidebarSectionHeaderHeight is the height of the caption of a section in a list set, a list item named by its section: one line of its
+// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
+// of its padding, which a layout reads.
+func (s *Shell) sidebarSectionHeaderHeight() float32 {
+	return s.step("line-caption") + s.step("u-3") + s.step("u-1")
+}
+
+// generated:end sidebarSectionHeader
+
+// generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
+// text in the color fg3. It is the element name.
+func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
+	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+}
+
+// generated:end sidebarSectionName
+
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
 	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
@@ -419,15 +433,9 @@ func foldIcon(document string) *ui.SVG {
 type SidebarMetrics struct {
 	// The title and the layout word of a head are the generated sidebarHeadTitle and sidebarHeadLayout
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
-	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	SectionCapText float32
-	// SectionCapTop and SectionCapBottom are the margins of the caption above and below its line, and SectionCapLine the line
-	// height of its text as a share of its size (the design .sb-sec: margin 6px 0 2px in the body line height 1.5).
-	SectionCapTop, SectionCapBottom, SectionCapLine float32
-	SectionCapWeight                                int
-	SectionCapFont                                  string
-	SectionCapColor                                 ui.Color
+	// SectionCapH is the height of the caption of a section in a list set, the generated sidebarSectionHeaderHeight, which DrawSidebar
+	// sets and the layout of the set reads (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	SectionCapH float32
 	// SectionTabText is the label color of an unselected section tab (fg2).
 	SectionTabText ui.Color
 	// The tabs of a tabs set are chips in a row that wraps, the design .sb-tabs and .sb-tab (docs/design/settings-projects-plugins.html): TabText is the size of the
@@ -445,10 +453,6 @@ type SidebarMetrics struct {
 	SidebarHeadGap float32
 	FootH          float32
 	SectionMinH    float32
-	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
-	SectionHeadGap  float32
-	SectionHeadPad  float32
-	SectionHeadText float32
 	// SectionHeadWeight and SectionHeadFont are the weight and the font stack of the name of a section, which the page draws in the font of
 	// the system whatever font the settings choose.
 	SectionHeadWeight float32
@@ -534,7 +538,7 @@ type ButtonLook struct {
 // sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
-	metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4
+	metrics.SectionTabText, metrics.TabBg = palette.Fg2, palette.Bg4
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }
 

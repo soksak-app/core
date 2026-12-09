@@ -4378,7 +4378,9 @@ function rustBoundRow(component, element, label) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
   const calls = [`.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
   const one = `        ${head}${calls.join("")}`;
-  return one.length <= 100 ? [one] : [`        ${head}`, ...calls.map((call) => `            ${call}`)];
+  // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
+  const fits = one.length <= 100 && (calls.length < 2 || `${head}${calls.join("")}`.length <= 60);
+  return fits ? [one] : [`        ${head}`, ...calls.map((call) => `            ${call}`)];
 }
 
 /**

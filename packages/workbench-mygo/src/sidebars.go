@@ -68,8 +68,6 @@ type SidebarsOptions struct {
 	Shell *Shell
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
-	// SectionCapText returns the size of the caption of a section in a list sidebar.
-	SectionCapText func() float32
 	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
 	// (sidebarColors).
 	Palette  func() Palette
@@ -185,26 +183,7 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("sidebar-section-mt", &m.SectionCapTop)
-	read("sidebar-section-mb", &m.SectionCapBottom)
-	read("sidebar-section-line", &m.SectionCapLine)
-	read("section-head-gap", &m.SectionHeadGap)
-	read("section-head-pad", &m.SectionHeadPad)
-	read("section-head-text", &m.SectionHeadText)
 	read("section-head-weight", &m.SectionHeadWeight)
-	if weight, ok := declared.Metric("sidebar-section-weight"); ok {
-		m.SectionCapWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric sidebar-section-weight has no number")
-	}
-	m.SectionCapFont = declared.ChromeValue("sidebar-section-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.SectionCapFont); !ok {
-		failed = fmt.Errorf("the section caption font %s is not in the font catalog", m.SectionCapFont)
-	} else {
-		m.SectionCapFont = stack
-	}
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
 	read("sidebar-tab-pad-y", &m.TabPadY)
@@ -582,7 +561,6 @@ func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
-	metrics.SectionCapText = s.options.SectionCapText()
 	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }

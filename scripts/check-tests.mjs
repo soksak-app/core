@@ -1079,6 +1079,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.47",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarSectionName\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the caption of a section is the generated sidebarSectionHeader, whose height the layout of each workbench reads" },
+      { file: "scripts/test/components-card.test.mjs", id: "the name of a section in its caption is the generated sidebarSectionName in the three workbenches" },
+      { file: "packages/workbench/test/section-caption.test.mjs", id: "a list section draws its caption row only when it declares caption" },
+      { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the section caption is the design text line without a band or a rule" },
+      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsALineOfWholePoints" },
+      { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers" },
+    ],
+    expected: "The caption of a section in a list set is the generated sidebarSectionHeader, a list item named by its section on every host, the page included, that holds the generated sidebarSectionName: the padding u-3 u-4 u-1 u-4 around one line of line-caption, 24 high at the base size, and the name in size-caption of the mono font at weight-strong in fg3. The layout of the set reads the generated height: the page min-height of a captioned fill section, mygo SidebarMetrics.SectionCapH set by DrawSidebar and gpuikit SidebarLook.section_cap_h.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.46",
     implementation: [{ file: "scripts/generate-components.mjs", symbol: "export const paddedHeight = (look) => {" }],
     tests: [
@@ -3835,7 +3849,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-17-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "metrics.SectionTabText, metrics.TabBg = palette.Fg2, palette.Bg4" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/sidebar_section_tab_colour_test.go", id: "TestTheUnselectedSectionTabLabelIsDrawnInFg2" },
@@ -6374,7 +6388,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1290-14-4p",
-    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func sectionHeader" }, { file: "packages/workbench/app.css", symbol: ".set__head{" }],
+    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarSectionHeader(" }, { file: "packages/workbench/app.css", symbol: ".set__head{" }],
     tests: [
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsATextLineWithoutABand" },
       { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the section caption is the design text line without a band or a rule" },
@@ -21437,7 +21451,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F408",
-    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))" }],
+    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))" }],
     tests: [{ file: "packages/workbench/test/card-sidebars.test.mjs", id: "a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height" }],
     expected: "A section with an integer height gives way when the sidebar is shorter.",
     levels: ["unit"],

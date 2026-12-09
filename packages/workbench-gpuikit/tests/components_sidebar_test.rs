@@ -16,8 +16,8 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, FrameLook, Palette},
     components_sidebar::{
         SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarNotice, head_fold, head_fold_absent, head_spacer, hidden_section_header, hidden_set,
-        hidden_status, section_cap_h, section_column, section_header, section_tab, section_title,
+        SidebarNotice, SidebarSectionHeader, SidebarSectionName, head_fold, head_fold_absent,
+        head_spacer, hidden_section_header, hidden_set, hidden_status, section_column, section_tab,
         set_header, set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent,
         sidebar_edge_button, sidebar_named_set, sidebar_notice_line, sidebar_status_row,
         status_text,
@@ -132,12 +132,19 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
             [section_column(
                 binder,
                 "파일",
-                [section_header(
+                [SidebarSectionHeader::new(
                     binder,
+                    "core.sidebar.section.header",
                     "파일",
-                    &look,
-                    [section_title(binder, "파일", &look)],
-                )],
+                    "left/files",
+                    look.frame,
+                )
+                .child(SidebarSectionName::new(
+                    binder,
+                    "core.sidebar.section.name",
+                    "파일",
+                    look.frame,
+                ))],
             )],
         )
         .into_any_element()
@@ -161,12 +168,12 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
         (header.role, header.facts.text.as_deref()),
         (Some("listitem"), Some("파일"))
     );
-    // The caption row is its line and its margins high: the line takes the whole points of 10.5 x 1.5, as a line box of the page
-    // does (docs/spec/settings.md), so 6 + 15 + 2.
-    assert_eq!(section_cap_h(&crate::look()), 6. + 15. + 2.);
-    cx.assert_size(rect(&header).size.height, section_cap_h(&crate::look()));
+    // The caption row is the generated sidebarSectionHeader: the padding u-3 above, the line line-caption and the padding u-1 below,
+    // 6 + 16 + 2 at the base size, which the layout of the set reads as section_cap_h.
+    assert_eq!(crate::look().section_cap_h, 6. + 16. + 2.);
+    cx.assert_size(rect(&header).size.height, crate::look().section_cap_h);
     let name = find(&binder, "core.sidebar.section.name", 0);
-    assert_eq!(rect(&name).origin.x, px(4. + 10.));
+    assert_eq!(rect(&name).origin.x, px(4. + 8.));
     assert_eq!(name.facts.text.as_deref(), Some("파일"));
 }
 
@@ -344,7 +351,8 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 
 /// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
 /// fallbacks over the families of the text system: the number, the name and the layout word of a head
-/// (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle and SidebarHeadLayout), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+/// and the name of a section (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle, SidebarHeadLayout and SidebarSectionName) and
+/// the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let look = look();
@@ -356,19 +364,23 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
             .child(SidebarHeadOrder::new("1", frame_look()))
             .child(SidebarHeadTitle::new("Left", frame_look()))
             .child(SidebarHeadLayout::new("2x1", frame_look()))
-            .child(section_title(binder, "Files", &look))
+            .child(SidebarSectionName::new(
+                binder,
+                "core.sidebar.section.name",
+                "Files",
+                frame_look(),
+            ))
             .child(set_tab_label("Tree", color, 400., &look))
             .child(set_tab_missing("gone", &look, color))
             .into_any_element()
     });
     let declared = declarations();
     let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
-    let token = |name: &str| stack(declared.token(name));
     for (text, font) in [
         ("1", stack("mono-system")),
         ("Left", stack("mono-system")),
         ("2x1", stack("mono-system")),
-        ("Files", token("sidebar-section-font")),
+        ("Files", stack("mono-system")),
         ("Tree", stack("mono-system")),
         ("gone", stack("mono-system")),
     ] {
