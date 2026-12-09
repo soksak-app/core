@@ -902,7 +902,7 @@ function checkSettingValue(where, declaration, value) {
     throw new Error(`${where}: integer value is outside its declared range`);
   }
   if (declaration.type === "string" &&
-      (typeof value !== "string" || value.length === 0 || value.length > declaration.maxLength)) {
+      (typeof value !== "string" || value.length === 0 || scalarLength(value) > declaration.maxLength)) {
     throw new Error(`${where}: string value must be non-empty and at most ${declaration.maxLength} characters`);
   }
   if (declaration.type === "order" && !isSideOrder(value)) throw new Error(`${where}: order value must hold the four sides, each once`);

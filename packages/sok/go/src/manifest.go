@@ -2074,9 +2074,9 @@ func settingValueForm(value any) (kind, form string, known bool) {
 	return "", "", false
 }
 
-// isSettingFolder reports whether a value is an absolute path (IsAbsolutePath) or a path that starts with ~/, of at most 2048
-// characters.
-func isSettingFolder(value any) bool {
+// IsSettingFolder reports whether a value is an absolute path (IsAbsolutePath) or a path that starts with ~/, of at most 2048
+// characters (docs/spec/settings.md#controls), the value of a Folder setting and its declared default.
+func IsSettingFolder(value any) bool {
 	text, isText := value.(string)
 	return isText && utf8.RuneCountInString(text) >= 1 && utf8.RuneCountInString(text) <= addressMax && (IsAbsolutePath(text) || strings.HasPrefix(text, "~/"))
 }
@@ -2123,8 +2123,9 @@ func settingUnknown(where, place string, object map[string]any, allowed ...strin
 	return nil
 }
 
-// isSettingAddress reports whether the value is an empty string or an http or https address of at most 2048 characters.
-func isSettingAddress(value any) bool {
+// IsSettingAddress reports whether the value is an empty string or an http or https address of at most 2048 characters
+// (docs/spec/settings.md#controls), the value of an address setting and its declared default.
+func IsSettingAddress(value any) bool {
 	if value == nil || value == "" {
 		return true
 	}
@@ -2450,7 +2451,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if command, isText := item["command"].(string); !isText || command == "" {
 			return at("command must be a command name")
 		}
-		if !isSettingFolder(item["default"]) {
+		if !IsSettingFolder(item["default"]) {
 			return at("default must be an absolute path or a path that starts with ~/")
 		}
 	case "Text":
@@ -2489,7 +2490,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if _, has := item["maxLength"]; has {
 				return at("unknown field maxLength")
 			}
-			if !isSettingAddress(item["default"]) {
+			if !IsSettingAddress(item["default"]) {
 				return at("address default must be empty or an http or https address")
 			}
 			return nil

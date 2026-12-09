@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
-	"unicode/utf16"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -845,22 +844,7 @@ func validateLogPolicy(value any) error {
 	return nil
 }
 
-// addressSettingRule is the rule of an address setting as the web rule isSettingAddress states it (packages/plugin-api/index.js): an
-// http or https address with a host.
-var addressSettingRule = regexp.MustCompile(`(?i)^https?://[^/]`)
-
-// isAddressSetting tells whether a value is an address setting: an empty value, or an address of at most 2048 UTF-16 units that the rule
-// accepts.
-// isFolderSetting tells whether text is a folder setting value: an absolute path (sok.IsAbsolutePath) or a path that starts with ~/, of
-// at most 2048 UTF-16 units, as isSettingFolder of packages/plugin-api/index.js counts it.
-func isFolderSetting(text string) bool {
-	return len(utf16.Encode([]rune(text))) <= 2048 && (sok.IsAbsolutePath(text) || strings.HasPrefix(text, "~/"))
-}
-
-func isAddressSetting(text string) bool {
-	return text == "" || len(utf16.Encode([]rune(text))) <= 2048 && addressSettingRule.MatchString(text)
-}
-
+// validateDeclared returns the refusal of value as the value of the declared setting, or nil for a value of its form.
 func validateDeclared(definition SettingDefinition, value any) error {
 	key := definition.Key
 	switch definition.Type {
@@ -888,12 +872,13 @@ func validateDeclared(definition SettingDefinition, value any) error {
 			return fmt.Errorf("Invalid setting %s: string value must be non-empty and at most %d characters", key, definition.MaxLength)
 		}
 	case "folder":
-		if text, ok := value.(string); !ok || !isFolderSetting(text) {
+		// The rule of a Folder value is the one of the manifest reader (sok.IsSettingFolder).
+		if !sok.IsSettingFolder(value) {
 			return fmt.Errorf("Invalid setting %s: folder value must be an absolute path or a path that starts with ~/", key)
 		}
 	case "address":
-		text, ok := value.(string)
-		if !ok || !isAddressSetting(text) {
+		// The rule of an address value is the one of the manifest reader (sok.IsSettingAddress).
+		if _, ok := value.(string); !ok || !sok.IsSettingAddress(value) {
 			return fmt.Errorf("Invalid setting %s: address value must be empty or an http or https address", key)
 		}
 	case "plugin":

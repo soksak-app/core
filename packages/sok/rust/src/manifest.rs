@@ -247,8 +247,8 @@ fn setting_value_form(value: &Value) -> Option<(&'static str, String)> {
 }
 
 /// Whether the member is an absolute path (`is_absolute_path`) or a path that starts with ~/, of at most 2048 characters
-/// (isSettingFolder).
-pub(crate) fn is_setting_folder(value: Option<&Value>) -> bool {
+/// (isSettingFolder, [controls](../../../../docs/spec/settings.md#controls)), the value of a Folder setting and its default.
+pub fn is_setting_folder(value: Option<&Value>) -> bool {
     value.and_then(Value::as_str).is_some_and(|text| {
         (1..=ADDRESS_MAX).contains(&char_length(text))
             && (is_absolute_path(text) || text.starts_with("~/"))
@@ -1949,8 +1949,9 @@ fn check_preview(where_: &str, raw: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether an address setting value is empty, absent or an http or https address of at most 2048 characters.
-fn is_setting_address(value: &Value) -> bool {
+/// Whether an address setting value is empty, absent or an http or https address of at most 2048 characters
+/// ([controls](../../../../docs/spec/settings.md#controls)), the value of an address setting and its default.
+pub fn is_setting_address(value: &Value) -> bool {
     match value.as_str() {
         _ if value.is_null() => true,
         Some("") => true,

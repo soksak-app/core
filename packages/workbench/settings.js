@@ -26,7 +26,7 @@
 
 import { host as bridge } from "@soksak/runtime";
 import { log, surfaces as host } from "./host.js";
-import { checkSidebarReferences, isAbsolutePath, isSettingAddress, isSettingFolder, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
+import { checkSidebarReferences, isAbsolutePath, isSettingAddress, isSettingFolder, scalarLength, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
 import { effectiveSettings } from "./settings-scope.js";
 import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
@@ -258,7 +258,7 @@ function validateValue(key, value) {
     throw new Error(`Invalid setting ${key}: integer value is outside its declared range`);
   }
   if (definition.type === "string" &&
-      (typeof value !== "string" || value.length === 0 || value.length > definition.maxLength)) {
+      (typeof value !== "string" || value.length === 0 || scalarLength(value) > definition.maxLength)) {
     throw new Error(`Invalid setting ${key}: string value must be non-empty and at most ${definition.maxLength} characters`);
   }
   if (definition.type === "address" && !isSettingAddress(value)) {
@@ -397,7 +397,7 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
       }
       // docs/spec/settings.md#declarations: a Text of kind text states a non-empty default of at most maxLength characters; the same refusal as plugin-api.
       if (definition.type === "string" && !(Number.isInteger(definition.maxLength) && definition.maxLength > 0 &&
-          typeof definition.default === "string" && definition.default.length > 0 && definition.default.length <= definition.maxLength)) {
+          typeof definition.default === "string" && definition.default.length > 0 && scalarLength(definition.default) <= definition.maxLength)) {
         throw new Error(`plugin ${key}: string default and maxLength are invalid`);
       }
       pluginDefinitions.set(key, Object.freeze({ ...definition, local }));

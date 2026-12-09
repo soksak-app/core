@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2063: Text 설정 값은 page, `@soksak/plugin-api`, gpuikit에서 `maxLength`에 대해 글자, 곧 Unicode scalar 값으로 센다. UTF-16 단위로 세던 mygo와 gpuikit도 2048자까지의 address와 Folder 값을 받는다. 두 workbench는 address와 Folder 값의 규칙을 sok에서 가져오므로, gpuikit도 Windows 경로를 Folder 값으로 받는다.
 - F2063: Manifest reader인 `@soksak/plugin-api`와 Go, Rust의 sok가 plugin 설명, surface menu 제목, 설정 선언의 label, 설명, 경고, Folder, address, Text의 기본값, sidebar set 제목을 UTF-16 단위 대신 글자, 곧 Unicode scalar 값으로 센다. 전에는 기본 평면 밖의 글자로 된 글이 한도의 절반에서 막혔다. `@soksak/plugin-api`도 sok처럼 1~40자의 label이 없거나 1~200자를 벗어난 설명을 가진 설정 section을 거절한다.
 - F2048: sidebar set의 title은 page, mygo, gpuikit에서 글자(Unicode scalar value)로 센다. 저장된 set의 검사가 UTF-16 unit으로 세서 기본 다국어 평면 밖 글자 40자의 title을 거절했다. `@soksak/plugin-api`는 그 한도를 `SET_TITLE_LIMIT`로 export한다.
 - F2048: `@soksak/plugin-api`는 알림 field의 한도 `NOTICE_TITLE_LIMIT`, `NOTICE_TEXT_LIMIT`, `NOTICE_LABEL_LIMIT`를 `NOTICE_KINDS`와 함께 export한다. page, mygo, gpuikit workbench는 각각 알림의 title과 text 한도를 한 번 정하고, tab 오류와 거절된 저장의 자르기에 그것을 쓴다.
