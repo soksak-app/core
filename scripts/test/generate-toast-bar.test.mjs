@@ -182,7 +182,8 @@ test("a row may align its items at the start: flex-start on the page, ui.Start i
   assert.match(written("page", row, 1), /^\.sample-head\{display:flex;align-items:flex-start;gap:var\(--toast-gap\)\}$/);
   assert.match(written("mygo", row), /ui\.Row\(c\)\.AlignItems\(ui\.Start\)\.Gap\(s\.metrics\.toastGap\)\.Children\(children\)/);
   holds(written("gpuikit", row), ["        div()", "            .flex()", "            .items_start()", '            .gap(d.length("toast-gap"))'], "gpuikit");
-  assert.match(String(readOne(sampleHead({ look: { align: "end" } }))), /the look align end is not center or start/);
+  // A row may align at the end too (F1987-6.61), so only another word is refused.
+  assert.match(String(readOne(sampleHead({ look: { align: "middle" } }))), /the look align middle is not center, start or end/);
 });
 
 /** The components of toast.json by name. */

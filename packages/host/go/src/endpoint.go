@@ -1476,8 +1476,8 @@ func (w *jsonWrites) raw(what string, value any) json.RawMessage {
 	return json.RawMessage("null")
 }
 
-// jsonText returns the JSON text of value for an error message, or the refusal of a value that JSON cannot carry.
-func jsonText(value any) string {
+// jsonMessageText returns the JSON text of value for an error message, or the refusal of a value that JSON cannot carry.
+func jsonMessageText(value any) string {
 	data, err := platform.WriteJSON(value)
 	if err != nil {
 		return err.Error()

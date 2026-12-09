@@ -51,15 +51,18 @@ test("the reader takes a row of the role listbox with its label, align end and c
   assert.equal(read(list()).role, "listbox");
   assert.equal(read(column()).look.align, "end");
   refused(list({ parts: { kind: "row", children: "rows" } }), /a row of the role listbox needs a label/);
-  refused(list({ role: "group" }), /a row of the role listbox needs a label, and a label of a row the role listbox/);
-  refused(list({ parts: { kind: "row", children: "rows", label: "rows" } }), /its label rows is no text parameter that is always given/);
+  // A named row of another role may be labelled too, its accessible name in place of its element name (F1987-6.45).
+  assert.equal(read(list({ role: "group" })).parts.label, "label");
+  refused(list({ parts: { kind: "row", children: "rows", label: "rows" } }), /its row is labelled by rows, which is no text parameter/);
   refused(list({ params: [{ name: "name", kind: "element" }, { name: "label", kind: "text", optional: true }, { name: "rows", kind: "children" }] }),
     /its label label is no text parameter that is always given/);
   refused(list({ params: [{ name: "name", kind: "element", optional: true }, { name: "label", kind: "text" }, { name: "rows", kind: "children" }] }),
     /the element of a listbox is not optional/);
-  refused(list({ element: null }), /a row without an element has no role/);
+  // A row of no element name has neither a label nor a role, and the reader refuses the label first.
+  refused(list({ element: null }), /a row of no element name has no label/);
   refused(list({}, { clip: 1 }), /the look clip is not true/);
-  refused(column({ align: "start" }), /the look align start is not center or end/);
+  // A row may align at the start too (F1987-6.34), so only another word is refused.
+  refused(column({ align: "middle" }), /the look align middle is not center, start or end/);
 });
 
 test("the page writes the list box with its role and label, and the rules of clip and align end", () => {
@@ -88,7 +91,8 @@ test("gpuikit writes the list box with the role listbox and its label as the acc
   const drawn = writerOf("gpuikit")(read(list()));
   assert.ok(drawn.includes("    label: SharedString,"), drawn);
   assert.ok(drawn.includes('crate::components::accessible(div().id(id), "listbox", self.label.clone())'), drawn);
-  assert.ok(drawn.includes('Bound::new(self.binder, self.name, row).role("listbox")'), drawn);
+  // The element records the label as its text, the accessible name that the page and mygo give it (F1987-6.45).
+  assert.ok(drawn.includes('Bound::new(self.binder, self.name, row)\n            .role("listbox")\n            .text(self.label)'), drawn);
   assert.ok(drawn.includes(".overflow_hidden()"), drawn);
   assert.ok(drawn.includes('.rounded(d.length("home-list-r"))'), drawn);
   assert.ok(writerOf("gpuikit")(read(column())).includes(".items_end()"));

@@ -46,7 +46,7 @@ export function createBell(document, store) {
   bind(button, "core.notices.toggle", {});
   const badge = button.querySelector(".notice-bell__badge");
   button.refresh = () => {
-    const { unread, problems, open } = store.status();
+    const { unread, problems, open } = store.summary();
     badge.replaceChildren(...(unread === 0 ? [] : [chromeBellCountElement(document, { tone: problems ? "problem" : null, text: String(unread) })]));
     const label = unread === 0 ? "알림 센터" : `알림 센터, 읽지 않음 ${unread}개`;
     button.title = label;

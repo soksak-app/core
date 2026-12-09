@@ -89,7 +89,7 @@ test("a button of a box of mygo is a pressed element of the padding, the radius 
   assert.equal(written("mygo", component), [
     "// sampleMore draws a sample count, showing text in the color tone, in the tone of tone. It presses the command command with params under",
     "// the element name name.",
-    "func (s *Shell) sampleMore(c *ui.Context, name, command, text, tone string, params any) {",
+    "func (s *Shell) sampleMore(c *ui.Context, name, command, text, tone string, params any) ui.Element {",
     "\tfill, color := s.palette.Card, s.palette.Muted",
     "\tswitch tone {",
     '\tcase "error":',
@@ -101,6 +101,8 @@ test("a button of a box of mygo is a pressed element of the padding, the radius 
     "\tbutton.Children(func() {",
     "\t\tui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(color)",
     "\t})",
+    // The draw method of a press part returns the pressed element (F2071).
+    "\treturn button",
     "}",
   ].join("\n"));
 });
