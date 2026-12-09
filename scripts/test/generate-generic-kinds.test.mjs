@@ -159,3 +159,19 @@ test("a Divider draws its label between two lines and an ElapsedText reads its l
   assert.equal(elapsed.params.find((param) => param.name === elapsed.parts.text).clock, true);
   assert.match(files[SPEC_KIND_FILES.page], /"ElapsedText": [^\n]*label: ctx\.clock\(n\)/);
 });
+
+test("a List scrolls its rows in the generated scroll part of the list on every host, which keeps its position in its scroll parameter", () => {
+  const scroll = repositorySpec().find((component) => component.name === "genericListScroll");
+  assert.equal(scroll?.kind, undefined);
+  assert.deepEqual(scroll.params.map((param) => param.kind).sort(), ["children", "scroll"]);
+  assert.equal(scroll.look.scroll, true);
+  const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_host.go"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
+  assert.match(body(js, "export function specList("), /genericListScrollElement\(doc\.createElement\("div"\)\)/);
+  assert.match(body(go, "func (s *Shell) specList("), /s\.genericListScroll\(c, func\(\) \{/);
+  assert.doesNotMatch(body(go, "func (s *Shell) specList("), /ui\.Scroll\(c\)/);
+  assert.match(body(rust, "pub fn spec_list("), /GenericListScroll::new\(&scroll\)/);
+  assert.doesNotMatch(body(rust, "pub fn spec_list("), /overflow_y_scroll/);
+});
