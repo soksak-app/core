@@ -57,7 +57,7 @@ test("a row keeps the least height of its chrome metric in every host, and the r
 
 test("a group of a label takes its element name and its label on the page, as mygo and gpuikit name it", () => {
   const page = writerOf("page")(read(row("group")));
-  assert.ok(page.includes('export function sampleRoleRowElement(root, { name, label = "" } = {})'), page);
+  assert.ok(page.includes('export function sampleRoleRowApply(root, { name, label = "" } = {})'), page);
   assert.ok(page.includes("if (name !== undefined) root.dataset.expose = name;"), page);
   assert.ok(page.includes('root.setAttribute("role", "group");') && page.includes('root.setAttribute("aria-label", label);'), page);
   const debug = readFileSync(join(REPOSITORY, "packages/workbench/components-debug.js"), "utf8");

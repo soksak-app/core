@@ -86,6 +86,9 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 #[derive(Debug, PartialEq)]
 pub enum Route {
     Command,
+    /// A message of the plugin UI protocol to the spec surfaces of the plugin, which the spec host serves to a service
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+    Spec,
     TabParams,
     TabModified,
     TabKeep,
@@ -164,6 +167,7 @@ pub enum Route {
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
+        "ui.on" | "ui.state" | "ui.patch" | "ui.rows.reply" | "ui.scroll" => Route::Spec,
         "tab.params" => Route::TabParams,
         "tab.modified" => Route::TabModified,
         "tab.keep" => Route::TabKeep,

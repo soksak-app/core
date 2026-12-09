@@ -24,6 +24,7 @@ type urlCases struct {
 	} `json:"addresses"`
 }
 
+// contract: url-open.every-case
 func TestEveryTargetAndAddressOfTheSharedCasesReadsAsTheSpecificationStates(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/url-open.json")
 	if err != nil {

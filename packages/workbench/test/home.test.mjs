@@ -399,7 +399,7 @@ test("the row mark is the Mark component: the first letter on the hue of the pro
   const mark = root.querySelector(".home-row > .mark");
   assert.equal(mark?.textContent, "A", "the mark shows the first letter of the title");
   // The hue of id "a" is 97 (hue = (hue * 31 + code) % 360); the stylesheet draws it as hsl(hue mark-saturation mark-lightness).
-  assert.equal(mark.style.getPropertyValue("--mark-hue"), "97", "the mark carries the hue of the id");
+  assert.equal(mark.style.getPropertyValue("--hue"), "97", "the mark carries the hue of the id");
 });
 
 test("a query is a git address for the forms the spec names and for no other form", async () => {

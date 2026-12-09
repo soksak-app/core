@@ -339,6 +339,17 @@ func (s *Shell) openCardTools(card string) error {
 		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: controlsOverlayToggleTitle(overlay.Label, overlay.Shown), Active: overlay.Shown})
 	}
 	items = append(overlayItems, items...)
+	// A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
+	var choices []string
+	if s.heads[card].Choices == "menu" {
+		offered, stored := storedChoices(s.planes.Owned()[card])
+		choices = offered
+		choiceItems := make([]pickerItem, 0, len(offered))
+		for _, choice := range offered {
+			choiceItems = append(choiceItems, pickerItem{Key: "choice-" + choice, Name: choice, Active: choice == stored})
+		}
+		items = append(choiceItems, items...)
+	}
 	for _, tool := range tools {
 		if tool.Enabled && !keeps(kept, tool.Do) {
 			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon),
@@ -348,6 +359,11 @@ func (s *Shell) openCardTools(card string) error {
 	s.focusCard(s.planes.Focusable(card))
 	s.settle()
 	layer, err := s.openPicker("카드 도구", items, func(key string) error {
+		// The item of a folded choice runs core.group.choice, as its segment does.
+		if choice, ok := strings.CutPrefix(key, "choice-"); ok && slices.Contains(choices, choice) {
+			s.binder.run("core.group.choice", map[string]any{"group": card, "choice": choice})
+			return nil
+		}
 		// The item of a folded toggle runs the command of the toggle with its parameters.
 		if index, ok := strings.CutPrefix(key, "overlay-"); ok {
 			i, err := strconv.Atoi(index)

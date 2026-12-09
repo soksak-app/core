@@ -87,7 +87,7 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 	link := s.binder.Press(c, name, "core.url.open", "", map[string]any{"url": url}).Role(ui.RoleLink).Label(text).Tooltip(url).Cursor(ui.CursorPointer)
 	s.partFocus(link, link.FocusVisible(), 0)
 	link.Children(func() {
-		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Underline().TextColor(s.palette.Rail)
+		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Underline().TextColor(s.palette.Rail)
 	})
 }
 
@@ -320,7 +320,7 @@ func (s *Shell) controlsSectionTitle(c *ui.Context, name, text string) {
 // controlsSectionDescription draws the description of a Section of the component set under its title, one paragraph that wraps within the
 // reading width, showing text in the color muted. It is no element.
 func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(0, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsSectionDescription
@@ -340,7 +340,7 @@ func (s *Shell) controlsRowName(c *ui.Context, text string) {
 // controlsRowDescription draws the description of a Row of the component set under its label, one paragraph of help text that wraps within
 // the label column, showing text in the color muted. It is no element.
 func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsRowDescription
@@ -384,7 +384,7 @@ func (s *Shell) controlsCaption(c *ui.Context, text string, help, regular bool) 
 	if regular {
 		weight = s.weight("weight-regular")
 	}
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(size).FontWeight(weight).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(size).FontWeight(weight).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end controlsCaption
@@ -538,7 +538,7 @@ func (s *Shell) controlsKeyLine(c *ui.Context, children func()) {
 // controlsChoiceText draws the text of a choice, in the row label weight, which wraps between words and inside a long word, showing text in
 // the color fg. It is no element.
 func (s *Shell) controlsChoiceText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-medium")).TextColor(s.palette.Fg)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-medium")).TextColor(s.palette.Fg)
 }
 
 // generated:end controlsChoiceText
@@ -894,7 +894,7 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, i
 	if selected {
 		background = s.alpha(s.palette.Fg, "alpha-2")
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(tip).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(tip).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
 	if tip != "" {
 		button.Tooltip(tip)
 	}
@@ -1013,7 +1013,7 @@ func (s *Shell) controlsHelpText(c *ui.Context, text string, warn bool) {
 	if warn {
 		color = s.palette.Warn
 	}
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).TextColor(color)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).TextColor(color)
 }
 
 // generated:end controlsHelpText

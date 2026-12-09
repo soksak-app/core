@@ -4,7 +4,7 @@
 //! from the syntax tree by the rules that scripts/parity/facts-js.mjs states for JavaScript and scripts/parity-go.go for Go:
 //!   routed, refused: in a router file, the string patterns of the arms of a match command in the function route; an arm whose body
 //!     names Route::Refused refuses its calls, and an arm with a guard names no call.
-//!   hostEvents: in a function with a parameter name: &str, the string patterns of the arms of a match name.
+//!   hostEvents: in a function of the parameters name: &str and payload: &Value, the string patterns of the arms of a match name.
 //!   sidecarEvents: the strings of a pattern bound to event (event @ ...), the strings that == or != compares with event, and the
 //!     string patterns of the arms of a match event.
 //!   requests: the dotted strings that == or != compares with method or a field .method, or that a match of them (also through
@@ -44,7 +44,16 @@ const LISTENERS: &[&str] = &[
     "capture_key_down",
 ];
 
-const BUILDERS: &[&str] = &["div", "svg", "img", "canvas", "anchored", "deferred", "list", "uniform_list"];
+const BUILDERS: &[&str] = &[
+    "div",
+    "svg",
+    "img",
+    "canvas",
+    "anchored",
+    "deferred",
+    "list",
+    "uniform_list",
+];
 
 fn line(span: Span) -> usize {
     span.start().line
@@ -53,7 +62,10 @@ fn line(span: Span) -> usize {
 /// The value of a string literal expression.
 fn string_of(expr: &Expr) -> Option<String> {
     match expr {
-        Expr::Lit(syn::ExprLit { lit: Lit::Str(text), .. }) => Some(text.value()),
+        Expr::Lit(syn::ExprLit {
+            lit: Lit::Str(text),
+            ..
+        }) => Some(text.value()),
         Expr::Paren(inner) => string_of(&inner.expr),
         Expr::Group(inner) => string_of(&inner.expr),
         _ => None,
@@ -63,7 +75,10 @@ fn string_of(expr: &Expr) -> Option<String> {
 /// The strings of a pattern of string literals, alone or joined by |, or None for another pattern.
 fn pattern_strings(pat: &Pat) -> Option<Vec<String>> {
     match pat {
-        Pat::Lit(syn::ExprLit { lit: Lit::Str(text), .. }) => Some(vec![text.value()]),
+        Pat::Lit(syn::ExprLit {
+            lit: Lit::Str(text),
+            ..
+        }) => Some(vec![text.value()]),
         Pat::Or(or) => {
             let mut found = Vec::new();
             for case in &or.cases {
@@ -89,7 +104,9 @@ fn is_path(expr: &Expr, name: &str) -> bool {
 /// Whether an expression is the path exposes or a field .exposes, also through a reference or parentheses.
 fn is_exposes(expr: &Expr) -> bool {
     match expr {
-        Expr::Field(field) => matches!(&field.member, syn::Member::Named(ident) if ident == "exposes"),
+        Expr::Field(field) => {
+            matches!(&field.member, syn::Member::Named(ident) if ident == "exposes")
+        }
         Expr::Paren(inner) => is_exposes(&inner.expr),
         Expr::Reference(reference) => is_exposes(&reference.expr),
         _ => is_path(expr, "exposes"),
@@ -99,8 +116,12 @@ fn is_exposes(expr: &Expr) -> bool {
 /// Whether an expression is the path method or a field .method, also through .as_str().
 fn is_method(expr: &Expr) -> bool {
     match expr {
-        Expr::Field(field) => matches!(&field.member, syn::Member::Named(ident) if ident == "method"),
-        Expr::MethodCall(call) if call.method == "as_str" && call.args.is_empty() => is_method(&call.receiver),
+        Expr::Field(field) => {
+            matches!(&field.member, syn::Member::Named(ident) if ident == "method")
+        }
+        Expr::MethodCall(call) if call.method == "as_str" && call.args.is_empty() => {
+            is_method(&call.receiver)
+        }
         Expr::Paren(inner) => is_method(&inner.expr),
         Expr::Reference(reference) => is_method(&reference.expr),
         _ => is_path(expr, "method"),
@@ -109,7 +130,10 @@ fn is_method(expr: &Expr) -> bool {
 
 fn dotted(value: &str) -> bool {
     let parts: Vec<&str> = value.split('.').collect();
-    parts.len() > 1 && parts.iter().all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_lowercase()))
+    parts.len() > 1
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_lowercase()))
 }
 
 /// Whether an expression names the path Route::Refused.
@@ -117,7 +141,11 @@ struct NamesRefused(bool);
 
 impl<'ast> Visit<'ast> for NamesRefused {
     fn visit_path(&mut self, path: &'ast syn::Path) {
-        let segments: Vec<String> = path.segments.iter().map(|segment| segment.ident.to_string()).collect();
+        let segments: Vec<String> = path
+            .segments
+            .iter()
+            .map(|segment| segment.ident.to_string())
+            .collect();
         if segments.ends_with(&["Route".to_string(), "Refused".to_string()]) {
             self.0 = true;
         }
@@ -153,7 +181,9 @@ struct Facts {
 
 impl Facts {
     fn holder(&self) -> String {
-        self.functions.last().map_or_else(|| "<file>".to_string(), |function| function.id.clone())
+        self.functions
+            .last()
+            .map_or_else(|| "<file>".to_string(), |function| function.id.clone())
     }
 
     /// Runs body inside the function name at line, whose parameters are inputs.
@@ -170,25 +200,40 @@ impl Facts {
         };
         let takes = |wanted: &str| {
             inputs.iter().any(|input| match input {
-                syn::FnArg::Typed(typed) => matches!(&*typed.pat, Pat::Ident(ident) if ident.ident == wanted),
+                syn::FnArg::Typed(typed) => {
+                    matches!(&*typed.pat, Pat::Ident(ident) if ident.ident == wanted)
+                }
                 syn::FnArg::Receiver(_) => false,
             })
         };
-        let name_str = inputs.iter().any(|input| match input {
-            syn::FnArg::Typed(typed) => {
-                matches!(&*typed.pat, Pat::Ident(ident) if ident.ident == "name")
-                    && matches!(&*typed.ty, syn::Type::Reference(reference) if matches!(&*reference.elem, syn::Type::Path(path) if path.path.is_ident("str")))
-            }
-            syn::FnArg::Receiver(_) => false,
-        });
+        // An event handler takes the name of the event and its payload, as (name string, data []any) of the Go reader.
+        let parameter = |wanted: &str, ty: &str| {
+            inputs.iter().any(|input| match input {
+                syn::FnArg::Typed(typed) => {
+                    matches!(&*typed.pat, Pat::Ident(ident) if ident.ident == wanted)
+                        && matches!(&*typed.ty, syn::Type::Reference(reference) if matches!(&*reference.elem, syn::Type::Path(path) if path.path.is_ident(ty)))
+                }
+                syn::FnArg::Receiver(_) => false,
+            })
+        };
+        let name_str = parameter("name", "str") && parameter("payload", "Value");
         let (in_route, handles_name) = (self.in_route, self.handles_name);
         self.in_route = self.router && name == "route" && takes("command");
         self.handles_name = name_str;
-        self.functions.push(Function { id, line: at, listens: false, bound: false });
+        self.functions.push(Function {
+            id,
+            line: at,
+            listens: false,
+            bound: false,
+        });
         body(self);
-        let function = self.functions.pop().expect("the function that this call pushed");
+        let function = self
+            .functions
+            .pop()
+            .expect("the function that this call pushed");
         if function.listens && !function.bound {
-            self.listeners.push(json!({ "where": function.id, "call": "listener", "line": function.line }));
+            self.listeners
+                .push(json!({ "where": function.id, "call": "listener", "line": function.line }));
         }
         self.in_route = in_route;
         self.handles_name = handles_name;
@@ -197,7 +242,9 @@ impl Facts {
 
 fn only_in_tests(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|attr| match &attr.meta {
-        syn::Meta::List(list) if list.path.is_ident("cfg") => crate::names_test(list.tokens.clone()),
+        syn::Meta::List(list) if list.path.is_ident("cfg") => {
+            crate::names_test(list.tokens.clone())
+        }
         _ => false,
     })
 }
@@ -220,7 +267,11 @@ impl<'ast> Visit<'ast> for Facts {
     fn visit_item_impl(&mut self, item: &'ast syn::ItemImpl) {
         let owner = self.owner.take();
         self.owner = Some(match &*item.self_ty {
-            syn::Type::Path(path) => path.path.segments.last().map_or_else(|| "<impl>".to_string(), |segment| segment.ident.to_string()),
+            syn::Type::Path(path) => path
+                .path
+                .segments
+                .last()
+                .map_or_else(|| "<impl>".to_string(), |segment| segment.ident.to_string()),
             _ => "<impl>".to_string(),
         });
         visit::visit_item_impl(self, item);
@@ -229,16 +280,26 @@ impl<'ast> Visit<'ast> for Facts {
 
     fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
         let owner = self.owner.take();
-        self.function(item.sig.ident.to_string(), line(item.sig.ident.span()), &item.sig.inputs, |facts| {
-            visit::visit_item_fn(facts, item);
-        });
+        self.function(
+            item.sig.ident.to_string(),
+            line(item.sig.ident.span()),
+            &item.sig.inputs,
+            |facts| {
+                visit::visit_item_fn(facts, item);
+            },
+        );
         self.owner = owner;
     }
 
     fn visit_impl_item_fn(&mut self, item: &'ast syn::ImplItemFn) {
-        self.function(item.sig.ident.to_string(), line(item.sig.ident.span()), &item.sig.inputs, |facts| {
-            visit::visit_impl_item_fn(facts, item);
-        });
+        self.function(
+            item.sig.ident.to_string(),
+            line(item.sig.ident.span()),
+            &item.sig.inputs,
+            |facts| {
+                visit::visit_impl_item_fn(facts, item);
+            },
+        );
     }
 
     fn visit_expr_match(&mut self, matched: &'ast syn::ExprMatch) {
@@ -265,7 +326,8 @@ impl<'ast> Visit<'ast> for Facts {
                 self.sidecar_events.extend(names.iter().cloned());
             }
             if is_method(&matched.expr) {
-                self.requests.extend(names.iter().filter(|name| dotted(name)).cloned());
+                self.requests
+                    .extend(names.iter().filter(|name| dotted(name)).cloned());
             }
         }
         visit::visit_expr_match(self, matched);
@@ -288,7 +350,10 @@ impl<'ast> Visit<'ast> for Facts {
 
     fn visit_expr_binary(&mut self, binary: &'ast syn::ExprBinary) {
         if matches!(binary.op, BinOp::Eq(_) | BinOp::Ne(_)) {
-            for (side, other) in [(&*binary.left, &*binary.right), (&*binary.right, &*binary.left)] {
+            for (side, other) in [
+                (&*binary.left, &*binary.right),
+                (&*binary.right, &*binary.left),
+            ] {
                 let Some(value) = string_of(other) else {
                     continue;
                 };
@@ -346,7 +411,12 @@ impl<'ast> Visit<'ast> for Facts {
         if let Expr::Path(path) = &*call.func
             && path.qself.is_none()
         {
-            let segments: Vec<String> = path.path.segments.iter().map(|segment| segment.ident.to_string()).collect();
+            let segments: Vec<String> = path
+                .path
+                .segments
+                .iter()
+                .map(|segment| segment.ident.to_string())
+                .collect();
             if segments.len() == 1 && BUILDERS.contains(&segments[0].as_str()) {
                 let holder = self.holder();
                 self.drawing.push(json!({ "where": holder, "call": segments[0], "line": line(path.path.segments[0].ident.span()) }));
@@ -375,23 +445,37 @@ fn contracts(text: &str) -> Vec<String> {
     text.lines()
         .filter_map(|line| line.trim_start().strip_prefix("//").map(str::trim_start))
         .filter_map(|comment| comment.strip_prefix("contract:"))
-        .flat_map(|ids| ids.split(',').map(str::trim).filter(|id| !id.is_empty()).map(String::from).collect::<Vec<_>>())
+        .flat_map(|ids| {
+            ids.split(',')
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+                .map(String::from)
+                .collect::<Vec<_>>()
+        })
         .collect()
 }
 
 pub fn facts(source: &Value) -> Result<Value, String> {
     let (Some(file), Some(text)) = (source["file"].as_str(), source["text"].as_str()) else {
-        return Err(format!("a source of the standard input has no file and text: {source}"));
+        return Err(format!(
+            "a source of the standard input has no file and text: {source}"
+        ));
     };
     let test = source["test"].as_bool().unwrap_or(false);
     let syntax = match syn::parse_file(text) {
         Ok(syntax) => syntax,
         Err(error) => {
             let start = error.span().start();
-            return Ok(json!({ "file": file, "error": format!("{}:{}: {error}", start.line, start.column + 1) }));
+            return Ok(
+                json!({ "file": file, "error": format!("{}:{}: {error}", start.line, start.column + 1) }),
+            );
         }
     };
-    let mut facts = Facts { router: source["router"].as_bool().unwrap_or(false), test, ..Facts::default() };
+    let mut facts = Facts {
+        router: source["router"].as_bool().unwrap_or(false),
+        test,
+        ..Facts::default()
+    };
     facts.visit_file(&syntax);
     Ok(json!({
         "file": file,

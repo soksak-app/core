@@ -135,9 +135,7 @@ func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors)
 				s.debugTitle(c, debugName)
 				st.Close(c, s.binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")
 			})
-			s.drawDebugScroll(c, view, func() {
-				s.drawDebugBody(c, st, func() { s.drawDebugPane(c, st, view, shown) })
-			})
+			s.debugPane(c, func() {}, func() { s.drawDebugPane(c, st, view, shown) }, view.Scroll)
 		})
 	})
 }
@@ -170,7 +168,7 @@ func (s *Shell) drawDebugActions(c *ui.Context, st DebugStyle, view DebugView) {
 		s.cardButton(c, "core.debug.timeline", "core.debug.timeline", "타임라인", "", "", "", nil, false, false)
 	})
 	if saving && operation.Writing {
-		s.drawDebugProgress(c, st, operation)
+		s.drawDebugProgress(c, operation)
 	}
 }
 
@@ -214,14 +212,12 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 	})
 	s.debugRows(c, "core.debug.state.differences", "차이", func() {
 		for i, difference := range state.Differences {
-			s.binder.Name(c, "core.debug.state.difference", strconv.Itoa(i))
-			s.drawDebugLineText(c, st, differenceLine(difference))
+			s.debugLine(c, "core.debug.state.difference", strconv.Itoa(i), differenceLine(difference), false, false)
 		}
 	})
 	s.debugRows(c, "core.debug.state.tree", "상태", func() {
 		for i, line := range state.Lines {
-			s.binder.Name(c, "core.debug.state.line", strconv.Itoa(i))
-			s.drawDebugLineText(c, st, line)
+			s.debugLine(c, "core.debug.state.line", strconv.Itoa(i), line, false, false)
 		}
 	})
 }

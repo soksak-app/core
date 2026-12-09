@@ -344,7 +344,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "card-sidebar__status"
+          "class": "card-sidebar__status",
+          "tag": "footer"
         }
       }
     },
@@ -393,6 +394,95 @@
       }
     },
     {
+      "name": "sidebarTab",
+      "family": "sidebar",
+      "summary": "a tab of a set of the tab layout (.sb-tab): the name of its section in mono on bg4, on chip-on in fg with the rail ring while it is selected, and dimmed and struck through while its plugin is missing",
+      "element": "name",
+      "role": "tab",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        },
+        {
+          "name": "missing",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "wrap": "none",
+              "font": "ui-mono-font",
+              "size": "sidebar-tab-text",
+              "line": "sidebar-section-line"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "sidebar-tab-pad-y",
+          "sidebar-tab-pad-x"
+        ],
+        "radius": "sidebar-tab-r",
+        "background": "bg4",
+        "color": "fg2",
+        "fixed": true
+      },
+      "states": [
+        {
+          "state": "selected",
+          "look": {
+            "color": "fg",
+            "background": {
+              "alpha": "alpha-3",
+              "of": "rail"
+            },
+            "weight": "weight-strong",
+            "ring": {
+              "alpha": "set-tab-ring-mix",
+              "of": "rail"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html .c-seg-b.on (packages/workbench/test/sidebar-design-metrics.test.mjs)"
+        },
+        {
+          "state": "missing",
+          "look": {
+            "opacity": "sidebar-tab-miss-opacity",
+            "strike": true
+          },
+          "design": "docs/design/settings-projects-plugins.html:110 .sb-tab.miss"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set__tab"
+        }
+      }
+    },
+    {
       "name": "sidebarLineHold",
       "family": "sidebar",
       "summary": "the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard focus holds",
@@ -418,6 +508,37 @@
         "page": {
           "class": "sidebar__line-hold",
           "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "sidebarTabsBox",
+      "family": "sidebar",
+      "summary": "the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-tabs-box"
         }
       }
     }

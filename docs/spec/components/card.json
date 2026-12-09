@@ -24,6 +24,43 @@
       }
     },
     {
+      "name": "cardBody",
+      "family": "card",
+      "summary": "the body of a content card, which holds the surface of its active tab",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "body",
+        "children": "children"
+      },
+      "look": {
+        "fill": "card",
+        "color": "fg",
+        "text": "text-small",
+        "padding": [
+          "surface-pad-y",
+          "surface-pad-x"
+        ],
+        "layer": "surface-z",
+        "dim": "dim-opacity"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "slot",
+          "surface": "surface",
+          "standIn": "standin"
+        }
+      }
+    },
+    {
       "name": "cardStatus",
       "family": "card",
       "summary": "the status line of a content card under its top line in edge, rule at the seam",
@@ -109,6 +146,76 @@
       "targets": {
         "page": {
           "class": "status__text"
+        }
+      }
+    },
+    {
+      "name": "cardSurfaceStatus",
+      "family": "card",
+      "summary": "the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "surface-status-gap",
+        "margin": [
+          "u-0",
+          "surface-status-margin",
+          "u-0",
+          "u-0"
+        ],
+        "align": "center",
+        "clip": true,
+        "hidden": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "surface-status"
+        }
+      }
+    },
+    {
+      "name": "cardSurfaceMark",
+      "family": "card",
+      "summary": "the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a dot once it failed",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "turning",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "turn": "turning"
+      },
+      "look": {
+        "size": "spinner",
+        "stroke": "spinner",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "surface-status__mark"
         }
       }
     },
@@ -256,7 +363,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "chrome__acts"
+          "class": "chrome__acts",
+          "tag": "span"
         }
       }
     },
@@ -944,6 +1052,250 @@
         "page": {
           "class": "card__line-hold",
           "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "cardSpecSurface",
+      "family": "card",
+      "summary": "the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-surface"
+        }
+      }
+    },
+    {
+      "name": "tabRenameField",
+      "family": "card",
+      "summary": "the rename field that replaces a space or project tab or a group name while it is renamed",
+      "element": "name",
+      "role": "textbox",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "rename",
+        "value": "value"
+      },
+      "look": {
+        "height": "bar-tab-root-h",
+        "width": "bar-tab-root-w",
+        "padX": "bar-tab-root-pad",
+        "border": "focus",
+        "radius": "r-2",
+        "background": "bg",
+        "color": "fg",
+        "text": "text-control",
+        "selection": "focus",
+        "selectionMix": "rename-selection-mix",
+        "grow": {
+          "start": "tab-pad-x",
+          "text": "text-small"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "bar-tab__root",
+          "grow": "group__rename"
+        }
+      }
+    },
+    {
+      "name": "spaceTab",
+      "family": "card",
+      "summary": "a space tab chip in the row of the spaces: its activity icon, its title and its close control",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "on",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "chip",
+        "text": "text",
+        "on": "on",
+        "close": "spaceTabClose"
+      },
+      "look": {
+        "height": "space-tab-h",
+        "pad": "space-tab-pad",
+        "gap": "bar-tab-gap",
+        "radius": "bar-tab-radius",
+        "maxWidth": "bar-tab-max-w",
+        "color": "fg3",
+        "on": {
+          "color": "fg",
+          "fill": "acc-soft"
+        },
+        "hover": "chip"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab",
+          "scope": "tabs--space",
+          "name": "bar-tab__name"
+        }
+      }
+    },
+    {
+      "name": "spaceTabClose",
+      "family": "card",
+      "summary": "the close control of a space tab, shown while the project has more than one space",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        }
+      ],
+      "parts": {
+        "kind": "chipClose"
+      },
+      "look": {
+        "gap": "bar-tab-gap",
+        "padX": "bar-tab-x-pad",
+        "opacity": "bar-tab-x-opacity"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab__x",
+          "scope": "tabs--space"
+        }
+      }
+    },
+    {
+      "name": "planeGutter",
+      "family": "card",
+      "summary": "the gutter of the stage around the plane",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "gutter"
+      },
+      "look": {
+        "gap": "half-gap"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "plane",
+          "stage": "stage"
+        }
+      }
+    },
+    {
+      "name": "cardFrame",
+      "family": "card",
+      "summary": "the frame of a content card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "frame"
+      },
+      "look": {
+        "fill": "card",
+        "edge": "edge",
+        "focus": "focus",
+        "rows": [
+          "head-h",
+          "foot-h"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card",
+          "focused": "focused"
+        }
+      }
+    },
+    {
+      "name": "cardTab",
+      "family": "card",
+      "summary": "a tab of a card head",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "tab",
+        "close": "cardTabClose"
+      },
+      "look": {
+        "color": "fg2",
+        "hover": "fg",
+        "on": {
+          "color": "fg",
+          "fill": {
+            "of": "fg",
+            "alpha": "alpha-2"
+          }
+        },
+        "focus": "focus",
+        "padY": "tab-pad-y",
+        "padX": "tab-pad-x",
+        "gap": "tab-gap",
+        "radius": "r-2",
+        "maxWidth": "tab-max-w",
+        "text": "card-tab-at-base",
+        "dragging": "tab-dragging-opacity"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tab",
+          "name": "tab__name",
+          "card": "card"
         }
       }
     }

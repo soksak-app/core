@@ -95,14 +95,14 @@ fn a_box_gives_its_four_edges() {
     assert_eq!([top, right, bottom, left].map(f32::from), expected);
 }
 
-/// A box takes a length of zero without its unit, as CSS takes it: `notice-filter-pad` is `0 9px`.
+/// A box takes a length of zero without its unit, as CSS takes it: `notice-bar-pad` is `0 12px 10px 14px`.
 #[test]
 fn a_box_takes_a_zero_without_its_unit() {
     let declared = declarations();
-    assert_eq!(declared.token("notice-filter-pad"), "0 9px");
+    assert_eq!(declared.token("notice-bar-pad"), "0 12px 10px 14px");
     assert_eq!(
-        declared.lengths("notice-filter-pad"),
-        [px(0.), px(9.), px(0.), px(9.)]
+        declared.lengths("notice-bar-pad"),
+        [px(0.), px(12.), px(10.), px(14.)]
     );
 }
 
@@ -245,6 +245,7 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
 /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
 // contract: exposure.command-params.checked-before-the-run
 #[test]
+// contract: command-params.every-case
 fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
     let read = |path: &str| {
         std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))

@@ -185,7 +185,7 @@ function setupRow(part, { install, change }) {
       expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "secondary", size: "sm",
     }));
   }
-  const control = setupControlElement(document.createElement("span"));
+  const control = setupControlElement(document);
   control.append(state, setupFileElement(document, { text: part.file }));
   const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
   el.dataset.expose = "core.settings-tab.status-row";

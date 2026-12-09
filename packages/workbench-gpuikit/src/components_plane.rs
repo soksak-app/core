@@ -8,21 +8,6 @@ use gpui_kit::{IntoElement, ParentElement, Pixels, Rgba, Styled, div};
 
 use crate::{binder::Binder, components_binder::Bound};
 
-/// plane_element draws the element of the plane at inset in the stage, width by height, named `core.plane` with the role `group`.
-/// It draws nothing of its own.
-pub fn plane_element(
-    binder: &Rc<Binder>,
-    inset: Pixels,
-    width: Pixels,
-    height: Pixels,
-) -> impl IntoElement {
-    div()
-        .absolute()
-        .left(inset)
-        .top(inset)
-        .child(Bound::new(binder.clone(), "core.plane", div().w(width).h(height)).role("group"))
-}
-
 /// srgb returns color as a shape carries it, for the shape of a plate (planeDropPreview): sRGB `[r, g, b, a]` with the channels from 0 to 255 and the alpha from 0 to 1.
 pub(crate) fn srgb(color: Rgba) -> [f64; 4] {
     let channel = |value: f32| f64::from((value * 255.).round());
