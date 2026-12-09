@@ -785,7 +785,21 @@ impl<E: Styled> StackFont for E {}
 /// Step is the hook of a spin button that the keys Up and Down run with the direction of the step: a generated field of the role
 /// spinbutton runs it through the NumberInput of gpui-base, whose key context binds the two keys
 /// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
-pub type Step = std::rc::Rc<dyn Fn(gpui_kit::base::StepAction, &mut Window, &mut App)>;
+/// It is a type of the component set, so the component file exports no alias of a GPUI type.
+#[derive(Clone)]
+pub struct Step(std::rc::Rc<dyn Fn(gpui_kit::base::StepAction, &mut Window, &mut App)>);
+
+impl Step {
+    /// new returns the hook that runs step with the direction of the step.
+    pub fn new(step: impl Fn(gpui_kit::base::StepAction, &mut Window, &mut App) + 'static) -> Self {
+        Self(std::rc::Rc::new(step))
+    }
+
+    /// run runs the hook with the direction action of the step.
+    pub fn run(&self, action: gpui_kit::base::StepAction, window: &mut Window, cx: &mut App) {
+        (self.0)(action, window, cx)
+    }
+}
 
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
@@ -1390,9 +1404,9 @@ impl Hold {
             .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
                 window.prevent_default()
             })
-            .on_hover(
-                move |hovered: &bool, window: &mut Window, cx: &mut App| hover(hovered, window, cx),
-            );
+            .on_hover(move |hovered: &bool, window: &mut Window, cx: &mut App| {
+                hover(hovered, window, cx)
+            });
         match hold.focus {
             Some(focus) => held.track_focus(&focus).into_any_element(),
             None => held.into_any_element(),

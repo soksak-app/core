@@ -9017,7 +9017,7 @@ function rustFieldComponent(component) {
       ...(disabled === undefined ? [] : ["                    .disabled(disabled)"]),
       "                    .size_full()",
       "                    .when_some(self.step, |number, step| {",
-      "                        number.on_step(move |action, window, cx| step(action, window, cx))",
+      "                        number.on_step(move |action, window, cx| step.run(action, window, cx))",
       "                    })",
       "                    .input(gpui_kit::base::input::Input::new(&self.state)),",
       "            );",
