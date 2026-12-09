@@ -337,13 +337,7 @@ impl Bound {
             self.binder.report_at(self.name.clone(), key, value, bounds);
         }
         if let (Some(key), Some(bounds)) = (self.measure.take(), bounds) {
-            let value = serde_json::json!({
-                "x": f32::from(bounds.origin.x),
-                "y": f32::from(bounds.origin.y),
-                "w": f32::from(bounds.size.width),
-                "h": f32::from(bounds.size.height),
-            });
-            self.binder.report(self.name.clone(), key, value);
+            self.binder.report_bounds(self.name.clone(), key, bounds);
         }
         for part in &mut self.parts {
             part.record(None, window);
@@ -495,16 +489,8 @@ impl Element for Measured {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.binder.report(
-            self.name.clone(),
-            self.key.clone(),
-            serde_json::json!({
-                "x": f32::from(bounds.origin.x),
-                "y": f32::from(bounds.origin.y),
-                "w": f32::from(bounds.size.width),
-                "h": f32::from(bounds.size.height),
-            }),
-        );
+        self.binder
+            .report_bounds(self.name.clone(), self.key.clone(), bounds);
         if let Some(child) = child {
             child.prepaint(window, cx);
         }

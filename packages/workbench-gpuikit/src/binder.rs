@@ -13,6 +13,8 @@ use std::{
 
 use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
 
+use soksak_sok::json_write::Finite;
+
 use crate::layout::outline::Rect;
 
 /// Pressing is the closure of a [Press].
@@ -230,6 +232,27 @@ impl Binder {
     /// report adds to the frame the value that the component of the element of the name name reports for the object key.
     pub fn report(&self, name: SharedString, key: SharedString, value: serde_json::Value) {
         self.report_at(name, key, value, None);
+    }
+
+    /// report_bounds adds to the frame the rectangle bounds, `{x, y, w, h}` in points of the window, that the element of the name
+    /// name reports for the object key; a rectangle JSON cannot carry is the error of the element with its path, which the window
+    /// shows and records, and adds no report.
+    pub fn report_bounds(&self, name: SharedString, key: SharedString, bounds: Bounds<Pixels>) {
+        let at = |part: &str, value: Pixels| {
+            Finite::at(&format!("{name}.{key}.{part}"), f32::from(value))
+        };
+        let value = (|| -> Result<serde_json::Value, String> {
+            Ok(serde_json::json!({
+                "x": at("x", bounds.origin.x)?,
+                "y": at("y", bounds.origin.y)?,
+                "w": at("w", bounds.size.width)?,
+                "h": at("h", bounds.size.height)?,
+            }))
+        })();
+        match value {
+            Ok(value) => self.report(name, key, value),
+            Err(refusal) => self.fail(&name, refusal),
+        }
     }
 
     /// report_at adds to the frame the value that the component of the element of the name name reports for the object key, with the

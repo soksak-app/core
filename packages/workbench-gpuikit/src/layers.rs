@@ -7,6 +7,7 @@
 //! no tab is in two places.
 
 use serde_json::{Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     card_commands::{card_data_of, card_node_mut, same_json},
@@ -27,10 +28,10 @@ pub const LAYER_COMMANDS: [&str; 5] = [
 
 /// DEFAULT_FRAME is the frame of a layer that a place without `frame` makes.
 pub const DEFAULT_FRAME: Frame = Frame {
-    x: 80.,
-    y: 80.,
-    width: 640.,
-    height: 420.,
+    x: Finite::whole(80),
+    y: Finite::whole(80),
+    width: Finite::whole(640),
+    height: Finite::whole(420),
 };
 
 /// LEAST is the least width and height of the frame of a layer, the size down to which its head resizes it
@@ -50,10 +51,10 @@ pub struct LayerDrag {
 /// Frame is the frame of a layer in points of the content of the window, from its top-left corner.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
+    pub x: Finite,
+    pub y: Finite,
+    pub width: Finite,
+    pub height: Finite,
 }
 
 impl Frame {
@@ -64,8 +65,8 @@ impl Frame {
         let number = |key: &str| {
             value[key]
                 .as_f64()
-                .filter(|number| number.is_finite())
                 .ok_or_else(refused)
+                .and_then(|number| Finite::at(&format!("frame.{key}"), number))
         };
         let frame = Self {
             x: number("x")?,
@@ -73,7 +74,7 @@ impl Frame {
             width: number("width")?,
             height: number("height")?,
         };
-        if frame.width < LEAST.0 || frame.height < LEAST.1 {
+        if frame.width.get() < LEAST.0 || frame.height.get() < LEAST.1 {
             return Err(refused());
         }
         Ok(frame)
@@ -554,8 +555,8 @@ impl Model {
     }
 
     /// layer_drag_status returns the value of `core.drag` for the drag of the chip of a layer, which has no card and drops on the
-    /// centre of a content card, or None without such a drag.
-    pub fn layer_drag_status(&self) -> Option<Value> {
+    /// centre of a content card, or None without such a drag, or the refusal of a preview rectangle JSON cannot carry with its path.
+    pub fn layer_drag_status(&self) -> Option<Result<Value, String>> {
         let drag = self
             .layer_drag
             .as_ref()
@@ -564,13 +565,18 @@ impl Model {
             .card
             .as_ref()
             .map(|card| json!({"card": card, "zone": "centre"}));
-        let preview = drag
-            .preview
-            .map(|rect| json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h}));
-        Some(
+        let preview = drag.preview.map(|rect| -> Result<Value, String> {
+            Ok(json!({
+                "x": Finite::at("core.drag.preview.x", rect.x)?,
+                "y": Finite::at("core.drag.preview.y", rect.y)?,
+                "w": Finite::at("core.drag.preview.w", rect.w)?,
+                "h": Finite::at("core.drag.preview.h", rect.h)?,
+            }))
+        });
+        Some(preview.transpose().map(|preview| {
             json!({"tab": drag.tab, "card": "", "moved": drag.moved, "target": target,
-            "preview": preview, "layer": true}),
-        )
+            "preview": preview, "layer": true})
+        }))
     }
 
     /// layer_drop_card returns the content card of the shown plane under the window point x, y with its rectangle in plane points,
@@ -588,10 +594,10 @@ impl Model {
         let over_layer = self.shown_layers().iter().any(|layer| {
             layer.shown
                 && within(
-                    layer.frame.x,
-                    layer.frame.y,
-                    layer.frame.width,
-                    layer.frame.height,
+                    layer.frame.x.get(),
+                    layer.frame.y.get(),
+                    layer.frame.width.get(),
+                    layer.frame.height.get(),
                 )
         });
         if over_layer {

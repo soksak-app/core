@@ -25,7 +25,7 @@ use gpui_kit::{
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
-use soksak_sok::PLUGIN_CATEGORIES;
+use soksak_sok::{PLUGIN_CATEGORIES, json_write::Finite};
 
 use crate::{
     accounts::{self, AccountOperation},
@@ -368,7 +368,7 @@ pub struct Model {
     /// of `core.app.update` ([application update](../../../docs/spec/installation.md#application-update)).
     pub app: AppUpdates,
     /// controls_width is the width that the window controls keep at the start of the chrome bar.
-    pub controls_width: f32,
+    pub controls_width: Finite,
     /// common holds the stored common settings, the members of `settings.json`; a key that it does not hold takes its declared
     /// default.
     pub common: Map<String, Value>,
@@ -707,7 +707,7 @@ impl Model {
             window: window.to_string(),
             appearance: None,
             app: AppUpdates::default(),
-            controls_width: 0.,
+            controls_width: Finite::default(),
             common: Map::new(),
             projects: Vec::new(),
             open: Vec::new(),
@@ -2583,8 +2583,16 @@ impl Draw<'_> {
                         .any(|reason| crate::memory_saver::NEVER.contains(reason))
                 });
                 if items {
-                    let params = json!({"tab": tab, "x": f32::from(at.x), "y": f32::from(at.y)});
-                    shell.perform("core.tab.menu", &params, cx);
+                    // The point of the pointer enters here; one JSON cannot carry is the error of the command, with its path.
+                    let point = Finite::at("core.tab.menu.x", f32::from(at.x))
+                        .and_then(|x| Ok((x, Finite::at("core.tab.menu.y", f32::from(at.y))?)));
+                    match point {
+                        Ok((x, y)) => {
+                            let params = json!({"tab": tab, "x": x, "y": y});
+                            shell.perform("core.tab.menu", &params, cx);
+                        }
+                        Err(refusal) => shell.model.fail("core.tab.menu", refusal),
+                    }
                     cx.notify();
                 }
             });
@@ -2673,9 +2681,16 @@ impl Draw<'_> {
         let shell = self.shell.clone();
         Rc::new(move |amount: f64, _, cx: &mut App| {
             let mut params = params.clone();
-            params[field] = json!(amount);
+            // The amount of a control enters here; one JSON cannot carry is the error of the command, with its path.
+            let amount = Finite::at(&format!("{command}.{field}"), amount);
             let ran = shell.update(cx, |shell, cx| {
-                shell.perform(command, &params, cx);
+                match amount {
+                    Ok(amount) => {
+                        params[field] = json!(amount);
+                        shell.perform(command, &params, cx);
+                    }
+                    Err(refusal) => shell.model.fail(command, refusal),
+                }
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -10627,7 +10642,7 @@ fn read_status(
         "core.rename" => Some(Ok(model.rename_status())),
         // The drag of the chip of a layer and the drag of a group header are two kinds of one status.
         "core.drag" => Some(match model.layer_drag_status() {
-            Some(layer) => Ok(layer),
+            Some(layer) => layer,
             None => model.drag_status(),
         }),
         // default: the state of the last drop is null before the first drop.

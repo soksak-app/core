@@ -3,6 +3,7 @@
 //! ([status](../../../docs/spec/settings.md#status)).
 
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     binder::Binder,
@@ -643,12 +644,16 @@ pub fn rule_place(section: &Value) -> String {
     format!("settings {}", section["id"].as_str().unwrap_or_default())
 }
 
-/// number_value returns a number as a setting stores it: an integer for a whole number, so the fix writes what a Slider writes.
-fn number_value(number: f64) -> Value {
-    match number.fract() == 0.0 && number.abs() < i64::MAX as f64 {
+/// number_value returns a number as the setting path stores it: an integer for a whole number, so the fix writes what a Slider
+/// writes, or the refusal of a number JSON cannot carry with the path.
+fn number_value(path: &str, number: f64) -> Result<Value, String> {
+    let finite = Finite::at(path, number)?;
+    let number = finite.get();
+    let whole = number.fract() == 0.0 && number.abs() < i64::MAX as f64;
+    Ok(match whole {
         true => json!(number as i64),
-        false => json!(number),
-    }
+        false => Value::from(finite),
+    })
 }
 
 impl Model {
@@ -698,8 +703,21 @@ impl Model {
                         return None;
                     }
                     let (label, unit) = words(slider(key)?);
-                    let fix = (rule["fix"] == true)
-                        .then(|| (format!("{prefix}{key}"), number_value(now.clamp(lo, hi))));
+                    let path = format!("{prefix}{key}");
+                    // A fix JSON cannot carry is the failure of the rule, with the path of the setting.
+                    let fix = match (rule["fix"] == true)
+                        .then(|| number_value(&path, now.clamp(lo, hi)))
+                        .transpose()
+                    {
+                        Ok(fix) => fix.map(|fix| (path, fix)),
+                        Err(refusal) => {
+                            return Some(RuleFailure {
+                                place: rule_place(section),
+                                message: refusal,
+                                fix: None,
+                            });
+                        }
+                    };
                     Some(RuleFailure {
                         place: rule_place(section),
                         message: format!("{label} {now}{unit}가 범위 {lo}–{hi}{unit} 밖이다."),

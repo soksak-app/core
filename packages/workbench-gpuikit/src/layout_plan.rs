@@ -48,17 +48,17 @@ enum Shape {
     Split {
         axis: Axis,
         children: Vec<Shape>,
-        weight: Option<f64>,
+        weight: Option<Finite>,
     },
     Group {
         name: Option<String>,
         tree: Box<Shape>,
-        weight: Option<f64>,
+        weight: Option<Finite>,
     },
     Card {
         entries: Vec<Entry>,
         active: usize,
-        weight: Option<f64>,
+        weight: Option<Finite>,
     },
 }
 
@@ -71,7 +71,7 @@ impl Shape {
             | Shape::Group { weight, .. }
             | Shape::Card { weight, .. } => {
                 // default: a node without a weight has the weight 1.
-                weight.unwrap_or(1.)
+                weight.map_or(1., Finite::get)
             }
         }
     }
@@ -156,11 +156,16 @@ impl Shape {
 
 /// read_weight reads the weight of the node of a request tree at path, None without one; a weight that is no finite number above 0 is
 /// refused.
-fn read_weight(node: &serde_json::Map<String, Value>, path: &str) -> Result<Option<f64>, String> {
+fn read_weight(
+    node: &serde_json::Map<String, Value>,
+    path: &str,
+) -> Result<Option<Finite>, String> {
     match node.get("weight") {
         None => Ok(None),
         Some(weight) => match weight.as_f64() {
-            Some(weight) if weight.is_finite() && weight > 0. => Ok(Some(weight)),
+            Some(weight) if weight.is_finite() && weight > 0. => {
+                Finite::at(&format!("tree{path}.weight"), weight).map(Some)
+            }
             _ => Err(format!("tree{path}.weight must be a finite number above 0")),
         },
     }
@@ -1602,7 +1607,7 @@ fn tree_value(resolved: &Resolved) -> Value {
         }
     }
     /// weighed returns node with the member weight when the request gave one.
-    fn weighed(mut node: Value, weight: Option<f64>) -> Value {
+    fn weighed(mut node: Value, weight: Option<Finite>) -> Value {
         if let Some(weight) = weight {
             node["weight"] = json!(weight);
         }

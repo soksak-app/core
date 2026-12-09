@@ -49,6 +49,7 @@ use super::ui_thread::{on_ui_thread, post};
 use super::window::{exists, on_screen, scale};
 use crate::event_log::Level;
 use crate::event_record::emit_native;
+use crate::json_write::Finite;
 use crate::platform::Handle;
 
 /// The upper limit of the bytes of the encoded frames that wait for the writer, and of the stills in flight from their request until
@@ -91,7 +92,7 @@ struct Recording {
     directory: PathBuf,
     window: Handle,
     display: bool,
-    gap: f64,
+    gap: Finite,
     planned: usize,
     device: Arc<CaptureDevice>,
     state: Mutex<RecordingState>,
@@ -224,7 +225,7 @@ fn emit_lifecycle(
     let state = lock(&r.state);
     let (planned, requested, completed) = match index {
         Some(index) => (
-            tick_text(planned_time(state.start, r.gap, index)),
+            tick_text(planned_time(state.start, r.gap.get(), index)),
             tick_text(state.rows[index].requested),
             tick_text(state.rows[index].completed),
         ),
@@ -477,7 +478,7 @@ fn request_due_stills(r: &Arc<Recording>, state: &mut RecordingState, now: u64) 
     let mut refused = Vec::new();
     while !state.closed
         && state.next < r.planned
-        && planned_time(state.start, r.gap, state.next) <= now
+        && planned_time(state.start, r.gap.get(), state.next) <= now
     {
         let index = state.next;
         state.next += 1;
@@ -530,7 +531,10 @@ fn close_requests(r: &Recording, state: &mut RecordingState, failure: Option<&st
 fn request_stills(r: &Arc<Recording>) {
     let mut state = lock(&r.state);
     while !state.closed && state.next < r.planned {
-        let (due, now) = (planned_time(state.start, r.gap, state.next), capture_now());
+        let (due, now) = (
+            planned_time(state.start, r.gap.get(), state.next),
+            capture_now(),
+        );
         if now < due {
             state = r
                 .changed
@@ -601,7 +605,7 @@ fn finish_recording(r: &Arc<Recording>) -> i32 {
         let state = lock(&r.state);
         (state.rows.clone(), state.start)
     };
-    match stills_jsonl(&rows, start, r.gap) {
+    match stills_jsonl(&rows, start, r.gap.get()) {
         Ok(data) => {
             if let Err(e) = std::fs::write(r.directory.join("stills.jsonl"), data) {
                 set_capture_error(&format!("stills.jsonl could not be written: {e}"));
@@ -614,7 +618,7 @@ fn finish_recording(r: &Arc<Recording>) -> i32 {
             "capture display-link trace could not be written: {e}"
         ));
     }
-    let (missed, late, longest) = recording_counts(&rows, start, r.gap);
+    let (missed, late, longest) = recording_counts(&rows, start, r.gap.get());
     let written = lock(&r.state).written;
     let reason = {
         let mut recorder = recorder();
@@ -702,6 +706,11 @@ fn begin(directory: &str, gap: f64, seconds: f64, frames: i32, token: u64) -> Re
     };
     let planned = match still_plan(gap, seconds, frames) {
         Ok(planned) => planned,
+        Err(failure) => return refuse_start(token, failure),
+    };
+    // The gap enters here; one JSON cannot carry refuses the start with its path.
+    let gap = match Finite::at("gap", gap) {
+        Ok(gap) => gap,
         Err(failure) => return refuse_start(token, failure),
     };
     let Some((window, display)) = prepared else {

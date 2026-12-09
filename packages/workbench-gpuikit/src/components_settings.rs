@@ -21,6 +21,7 @@ use gpui_kit::{
     prelude::FluentBuilder,
     px, relative, svg,
 };
+use soksak_sok::json_write::Finite;
 
 /// SettingsPane holds the measures, the text sizes and the colors of the settings tab, each read from the declaration of the workbench
 /// by its token: the chrome metrics, the colors of the theme in the color scheme, and the line width of the theme shape. A text size grows
@@ -1111,7 +1112,7 @@ pub fn pane(
                 .pb(pane.pane_bottom)
                 .child(page),
         );
-    Bound::new(
+    let bound = Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
         div()
@@ -1122,13 +1123,20 @@ pub fn pane(
             .min_h(px(0.))
             .child(content)
             .child(Scrollbar::vertical(&scroll.handle)),
-    )
+    );
     // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
-    // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).
-    .report(
-        "scroll",
-        serde_json::json!(0. - f32::from(scroll.handle.offset().y)),
-    )
+    // content is pulled past its start ([status](../../../docs/spec/settings.md#status)); a position JSON cannot carry is the
+    // error of the pane with its path.
+    match Finite::at(
+        "core.settings-tab.pane.scroll",
+        0. - f32::from(scroll.handle.offset().y),
+    ) {
+        Ok(scrolled) => bound.report("scroll", serde_json::json!(scrolled)),
+        Err(refusal) => {
+            binder.fail("core.settings-tab.pane", refusal);
+            bound
+        }
+    }
 }
 
 /// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on

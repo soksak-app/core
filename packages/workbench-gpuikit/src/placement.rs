@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use gpui_kit::{Bounds, Pixels, px};
 use serde_json::{Map, Value, json};
-use soksak_sok::json_write::json_number;
+use soksak_sok::json_write::{Finite, json_number};
 
 use crate::{
     declarations::declarations,
@@ -453,6 +453,7 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
 /// view ([layers](../../../docs/spec/plugins.md#layers)), and the raise of the layer
 /// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
 fn layer_seat(model: &Model, layer: &Layer) -> Value {
+    // The frame of a layer is Finite where it is read (layers::Frame::read).
     let shown = model.screen() == Screen::Work
         && model
             .shown_project_and_space()
@@ -578,17 +579,9 @@ pub fn build(
                     applied.size.height,
                 ],
                 slot.visible(),
-            );
-            let bounds = slot.bounds;
-            next.frames.insert(
-                id.clone(),
-                json!({
-                    "x": f64::from(f32::from(bounds.origin.x)),
-                    "y": f64::from(f32::from(bounds.origin.y)),
-                    "w": f64::from(f32::from(bounds.size.width)),
-                    "h": f64::from(f32::from(bounds.size.height)),
-                }),
-            );
+            )?;
+            next.frames
+                .insert(id.clone(), rect(&format!("frames.{id}"), slot.bounds)?);
             let start = section.start(project, &process)?;
             sent |= seat(
                 &mut table,
@@ -732,11 +725,13 @@ pub fn build(
             .iter()
             .find(|loaded| loaded.id == dialog.plugin)
             .ok_or_else(|| format!("surface {id}: plugin {} is not loaded", dialog.plugin))?;
-        let number = |value: Pixels| f64::from(f32::from(value));
-        let top = number(placement.row);
-        let (w, h) = (
-            number(placement.viewport.width),
-            (number(placement.viewport.height) - top).max(0.),
+        let at = |member: &str, value: f64| Finite::at(&format!("surfaces.{id}.{member}"), value);
+        let length = |value: Pixels| f64::from(f32::from(value));
+        let top = length(placement.row);
+        let (top, w, h) = (
+            at("y", top)?,
+            at("w", length(placement.viewport.width))?,
+            at("h", (length(placement.viewport.height) - top).max(0.))?,
         );
         let mut entry = json!({
             "id": id, "layer": DIALOG_LAYER, "x": 0., "y": top, "w": w, "h": h, "visible": true, "dim": false,
@@ -800,7 +795,7 @@ pub fn build(
                     continue;
                 }
                 let section = SectionSeat::new(model, sidebar, drawn)?;
-                let mut entry = section.entry([px(0.); 4], false);
+                let mut entry = section.entry([px(0.); 4], false)?;
                 let start = section.start(project, &process)?;
                 sent |= seat(
                     &mut table,
@@ -1027,22 +1022,23 @@ impl<'a> SectionSeat<'a> {
         Ok(None)
     }
 
-    /// entry returns the entry of the seat at the frame [x, y, w, h] in window points, visible or not. A section view is not dimmed,
-    /// as the body of a section is not the body of a card.
-    fn entry(&self, [x, y, w, h]: [Pixels; 4], visible: bool) -> Value {
-        let number = |value: Pixels| f64::from(f32::from(value));
+    /// entry returns the entry of the seat at the frame [x, y, w, h] in window points, visible or not, or the refusal of a member JSON
+    /// cannot carry with its path. A section view is not dimmed, as the body of a section is not the body of a card.
+    fn entry(&self, [x, y, w, h]: [Pixels; 4], visible: bool) -> Result<Value, String> {
+        let at =
+            |member: &str, value: Pixels| number(&format!("surfaces.{}.{member}", self.id), value);
         // A section surface is a sidebar surface, so its seat has the layer of a card
         // (docs/spec/native-surfaces.md#surface-host-container).
-        json!({
+        Ok(json!({
             "id": self.id,
             "layer": CARD_LAYER,
-            "x": number(x), "y": number(y), "w": number(w), "h": number(h),
+            "x": at("x", x)?, "y": at("y", y)?, "w": at("w", w)?, "h": at("h", h)?,
             "visible": visible,
             "dim": false,
             "plugin": self.plugin.id,
             "composition": self.section.section.composition,
             "programs": self.plugin.programs,
-        })
+        }))
     }
 
     /// start returns the start values of the section view in project: no params, the origin `{directory: null}`, and the section

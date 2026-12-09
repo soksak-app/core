@@ -18,6 +18,7 @@ use soksak_host::{
     arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces,
     windows, workspace,
 };
+use soksak_sok::json_write::Finite;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Facts},
     declarations::declarations,
@@ -3560,7 +3561,7 @@ fn the_sidebar_toggle_writes_the_negated_value_and_refuses_the_project_home() {
 fn the_chrome_status_reports_the_controls_width_and_the_place_of_the_project_tabs() {
     let mut app = TestAppContext::single();
     let mut model = workspace();
-    model.controls_width = 72.;
+    model.controls_width = Finite::at("controlsWidth", 72.).expect("72 is finite");
     model.common.insert("projectTabs".into(), json!("bottom"));
     let host = Host::default();
     let (_, shell, cx) = open_on(&mut app, model, &host);

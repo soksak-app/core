@@ -36,7 +36,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
     let mut bar = ChromeBar::new(
         draw.binder,
         "core.chrome.bar",
-        (width, px(model.controls_width)),
+        (width, px(model.controls_width.get() as f32)),
         look,
     )
     .brand(
