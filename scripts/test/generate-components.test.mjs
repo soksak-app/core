@@ -1615,3 +1615,13 @@ test("a row takes the height of a length parameter that its caller measures, in 
   assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.h\(self\.height\)/);
   assert.throws(() => readSpec({ components: [{ ...strip, params: [{ name: "children", kind: "children" }, { name: "height", kind: "text" }] }] }, DECLARATION), /height/);
 });
+
+// A part of a disabled flag is disabled in the accessibility tree of gpuikit too, as the page's disabled and mygo's Disabled tell it
+// (aria_disabled of the gpui-pre fork, F1987-25.19).
+test("gpuikit marks a part of a disabled flag disabled in its accessibility tree", () => {
+  const button = repositorySpec().find((component) => component.name === "genericButton");
+  const flag = button.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === "disabled").name;
+  assert.match(rustTokens(writerOf("gpuikit")(button)), new RegExp(`\\.aria_disabled\\(self\\.${flag}\\)`));
+  const plain = repositorySpec().find((component) => component.name === "controlsOverlayToggle");
+  assert.doesNotMatch(writerOf("gpuikit")(plain), /aria_disabled/);
+});
