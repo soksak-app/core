@@ -377,7 +377,14 @@ export function readSpec(spec, declaration) {
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
-      look(`the state ${state.state}`, state.look);
+      // A state draws a background and a border color over the look of a button part, which the look itself does not take.
+      const { background, border, ...rest } = state.look;
+      look(`the state ${state.state}`, rest);
+      if (background !== undefined) color(`the state ${state.state} background`, background);
+      if (border !== undefined) color(`the state ${state.state} border`, border);
+      if ((background !== undefined || border !== undefined) && kind !== "button") {
+        refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
+      }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
     const pressed = component.role === "button" || component.role === "radio";
@@ -390,7 +397,7 @@ export function readSpec(spec, declaration) {
       if (params.get(state.state)?.kind !== "flag") refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
       if (FLAG_STATES[state.state].button && kind !== "button") refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
-        if (!["color", "weight"].includes(key)) refuse(name, `the state ${state.state} draws only color and weight`);
+        if (!["color", "weight", "background", "border"].includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
     }
     for (const param of paramsOf(component, "flag")) {
@@ -643,8 +650,10 @@ function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
-  // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer.
-  if (component.parts.kind === "button") declarations.push("border:0", "background:none", "padding:0");
+  // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
+  // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  const edged = component.states.some((state) => state.look.border !== undefined);
+  if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", "padding:0");
   const color = pageColor(component, component.look.color);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
@@ -655,6 +664,8 @@ function pageTextRules(component) {
     if (stateColor !== null) stateDeclarations.push(`color:${stateColor}`);
     if (state.look.weight !== undefined) stateDeclarations.push(`font-weight:${isStep(state.look.weight) ? `var(--${state.look.weight})` : state.look.weight}`);
     if (state.look.underline === true) stateDeclarations.push("text-decoration:underline");
+    if (state.look.background !== undefined) stateDeclarations.push(`background:${pageColor(component, state.look.background)}`);
+    if (state.look.border !== undefined) stateDeclarations.push(`border-color:${pageColor(component, state.look.border)}`);
     const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}` : `${selector}:${state.state}`;
     rules.push(`${stateSelector}{${stateDeclarations.join(";")}}`);
   }
@@ -873,12 +884,19 @@ function goTextMethod(component) {
     bases.push(look.weight === undefined ? 's.weight("weight-regular")' : goWeight(look.weight));
     weightValue = "weight";
   }
+  // The background and the border of the states start transparent, and the pressed element draws them after the hover sets its own.
+  const filled = component.states.some((state) => state.look.background !== undefined);
+  const edged = component.states.some((state) => state.look.border !== undefined);
+  if (filled) declared.push("background"), bases.push("ui.Color{}");
+  if (edged) declared.push("edge"), bases.push("ui.Color{}");
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
   for (const state of flagged) {
     const names = [];
     const values = [];
     if (state.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, state.look.color));
     if (state.look.weight !== undefined) names.push("weight"), values.push(goWeight(state.look.weight));
+    if (state.look.background !== undefined) names.push("background"), values.push(goColor(component, state.look.background));
+    if (state.look.border !== undefined) names.push("edge"), values.push(goColor(component, state.look.border));
     lines.push(`\tif ${state.state} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
@@ -894,13 +912,20 @@ function goTextMethod(component) {
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
     lines.push("\ts.partFocus(button, button.FocusVisible(), 0)");
+    const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
+    const boxLine = box.length > 0 ? [`\tbutton${box.join("")}`] : [];
     if (hover === undefined) {
-      lines.push(`\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+      lines.push(...boxLine, `\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
     } else {
       lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)} (${hover.design}).`));
       lines.push("\thovered := button.Hovered()");
-      if (hover.look.color !== undefined) lines.push("\tif hovered {", `\t\t${look.color} = ${goColor(component, hover.look.color)}`, "\t}");
-      lines.push("\tbutton.Children(func() {");
+      const names = [];
+      const values = [];
+      if (hover.look.color !== undefined) names.push(look.color), values.push(goColor(component, hover.look.color));
+      if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
+      if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
+      if (names.length > 0) lines.push("\tif hovered {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+      lines.push(...boxLine, "\tbutton.Children(func() {");
       if (hover.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
       else lines.push(`\t\t${textLine("c")}`);
       lines.push("\t})");
@@ -1264,19 +1289,27 @@ function rustTextComponent(component) {
   }
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
+  // The hover takes its background and its border into its closure as values.
+  if (hover?.look.background !== undefined) lines.push(`        let hover_background = ${rustColor(component, hover.look.background)};`);
+  if (hover?.look.border !== undefined) lines.push(`        let hover_border = ${rustColor(component, hover.look.border)};`);
   const local = press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   lines.push(...rustLook(component, look, "            "));
+  // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  if (component.states.some((state) => state.look.border !== undefined)) lines.push("            .border(self.look.palette.bw)", "            .border_color(transparent())");
   if (hover !== undefined) {
-    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : [])];
+    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
+      ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
     lines.push(`            .hover(move |style| style${style.join("")})`);
   }
   // A state of a flag draws its color and its weight over the look while its flag is set.
   for (const state of flagged) {
     const calls = [];
     if (state.look.color !== undefined) calls.push(`.text_color(${rustColor(component, state.look.color)})`);
+    if (state.look.background !== undefined) calls.push(`.bg(${rustColor(component, state.look.background)})`);
+    if (state.look.border !== undefined) calls.push(`.border_color(${rustColor(component, state.look.border)})`);
     if (state.look.weight !== undefined) {
       calls.push(isStep(state.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(state.look.weight)}))` : `.font_weight(FontWeight(${state.look.weight}.))`);
     }

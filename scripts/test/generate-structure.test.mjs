@@ -282,7 +282,7 @@ test("a state of a flag needs the flag of its name, and expanded and disabled ne
   refused(unflagged, /the state expanded needs the flag parameter expanded/);
   refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { color: "fg" } }] }),
     /the state disabled needs a button part/);
-  refused(flagged("active", { color: "fg", padding: ["u-2"] }), /the state active draws only color and weight/);
+  refused(flagged("active", { color: "fg", padding: ["u-2"] }), /the state active draws only color, weight, background and border/);
 });
 
 test("the page marks the element by its flag and draws each state by that mark", () => {
