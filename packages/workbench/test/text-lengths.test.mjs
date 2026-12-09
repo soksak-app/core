@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { checkNotice, checkReferences, itemText, validateSidebars } from "@soksak/plugin-api";
+import { checkNotice, checkReferences, itemText, labelText, validateSidebars } from "@soksak/plugin-api";
 import { installExposure } from "../exposure.js";
 import { createNotices } from "../notices.js";
 import { beginSettings, setPluginSettings } from "../settings.js";
@@ -139,6 +139,17 @@ test("the text of an element item of a window snapshot is cut at whole scalar va
   for (const { count, keep } of cases["elementTexts"]) {
     for (const character of ["a", wide]) {
       assert.equal(itemText(character.repeat(count)), character.repeat(keep), `${count} of ${character}`);
+    }
+  }
+});
+
+// The label of an element of the audit is trimmed and cut to its first 40 characters, a character being a Unicode scalar value
+// (docs/spec/exposure.md#user-interface), so a character outside the basic plane takes one of the 40.
+test("the label of an element of the audit is cut at 40 characters", () => {
+  assert.ok(cases["labelTexts"].length > 0, "text-lengths.json holds no labelTexts");
+  for (const { count, keep } of cases["labelTexts"]) {
+    for (const character of ["a", wide]) {
+      assert.equal(labelText(`  ${character.repeat(count)}  `), character.repeat(keep), `${count} of ${character}`);
     }
   }
 });

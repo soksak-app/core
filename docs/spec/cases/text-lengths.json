@@ -37,6 +37,7 @@
     {"count": 130, "title": 120, "text": 10},
     {"count": 120, "title": 120, "text": 0}
   ],
+  "labelTexts": [{"count": 50, "keep": 40}],
   "elementTexts": [
     {"count": 130, "keep": 120},
     {"count": 120, "keep": 120},
