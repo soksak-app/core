@@ -219,6 +219,10 @@ const GUTTER_LOOK_KEYS = Object.freeze(["gap"]);
 // strip of its bar, so the chips of other bars keep theirs (F1987-32.22).
 const CHIP_LOOK_KEYS = Object.freeze(["height", "pad", "gap", "radius", "maxWidth", "color", "on", "hover"]);
 const CHIP_CLOSE_LOOK_KEYS = Object.freeze(["gap", "padX", "opacity"]);
+// The optional looks of a chip: tint, the chrome share at which the color of its tint fills it in front, and column, the inset of its
+// close control in a column that the chip fills; of its close control: inset, the inset of its top right corner (F1987-34.28).
+const CHIP_MORE_KEYS = Object.freeze(["tint", "column"]);
+const CHIP_CLOSE_MORE_KEYS = Object.freeze(["inset"]);
 // A rename is the field that replaces a name while it is renamed: it takes the focus with its whole text selected when it appears, Enter
 // and the loss of the focus commit and Escape cancels; its border and its selection are of the focus color, the selection mixed into its
 // background at a chrome share. A field that grows takes the room of the name it replaces, its text where the text of the name started:
@@ -1213,7 +1217,11 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a gutter has no element name, no role and no parameter");
     } else if (kind === "chip") {
-      onlyKeys(name, "the part", component.parts, ["kind", "text", "on", "close"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "text", "on", "close", "tint"]);
+      // tint: the color parameter that the chip takes per instance, its color in front (F1987-34.28).
+      const tint = component.parts.tint;
+      if (tint !== undefined && (params.get(tint)?.kind !== "color" || params.get(tint).default !== undefined)) refuse(name, `its chip is tinted by ${tint}, which is no color parameter of no default`);
+      if (tint !== undefined && !/%$/.test(chrome[component.look?.tint] ?? "")) refuse(name, "the look tint of a chip of a tint is a chrome share");
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its chip shows ${component.parts.text}, which is no text parameter`);
       if (params.get(component.parts.on)?.kind !== "flag") refuse(name, `its chip is on by ${component.parts.on}, which is no flag parameter`);
       if (spec.components.find((each) => each.name === component.parts.close)?.parts?.kind !== "chipClose") refuse(name, `its close ${component.parts.close} is no chipClose of its family`);
@@ -2290,17 +2298,23 @@ export function readSpec(spec, declaration) {
     } else if (kind === "chip" || kind === "chipClose") {
       const value = component.look;
       const keys = kind === "chip" ? CHIP_LOOK_KEYS : CHIP_CLOSE_LOOK_KEYS;
-      onlyKeys(name, "the look", value, keys);
+      onlyKeys(name, "the look", value, [...keys, ...(kind === "chip" ? CHIP_MORE_KEYS : CHIP_CLOSE_MORE_KEYS)]);
+      for (const key of ["column", "inset"]) if (value[key] !== undefined && !Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       if (keys.some((key) => value[key] === undefined)) refuse(name, `the look of a ${kind} needs ${keys.join(", ")}`);
       for (const key of keys.filter((key) => !["color", "on", "hover"].includes(key))) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       if (kind === "chip") {
         if (!tokens.has(value.color)) refuse(name, `the look color ${value.color} is no theme token`);
         onlyKeys(name, "the look on", value.on, ["color", "fill"]);
-        for (const key of ["color", "fill"]) if (!tokens.has(value.on[key])) refuse(name, `the look on ${key} ${value.on[key]} is no theme token`);
+        if (!tokens.has(value.on.color)) refuse(name, `the look on color ${value.on.color} is no theme token`);
+        // The fill in front is a theme token or a mix of theme colors, as a project tab is on the rail at alpha-3 (F1987-34.28).
+        if (typeof value.on.fill === "object" && value.on.fill !== null) color("the look on fill", value.on.fill);
+        else if (!tokens.has(value.on.fill)) refuse(name, `the look on fill ${value.on.fill} is no theme token`);
         if (value.hover !== "chip") refuse(name, "the look hover of a chip is chip, the hover fill of a chip");
       }
       const page = component.targets?.page ?? {};
-      if (typeof page.scope !== "string" || (kind === "chip" && typeof page.name !== "string")) refuse(name, `the page target of a ${kind} names its scope${kind === "chip" ? " and the class of its title" : ""}`);
+      // A chip of no scope draws in every strip, as a project tab of the title bar and of the row under the work area (F1987-34.28).
+      if ((page.scope !== undefined && typeof page.scope !== "string") || (kind === "chip" && typeof page.name !== "string")) refuse(name, `the page target of a ${kind} names its scope${kind === "chip" ? " and the class of its title" : ""}`);
+      if (kind === "chipClose" && value.inset !== undefined && typeof page.chip !== "string") refuse(name, "the page target of a chipClose of an inset names the class of its chip");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, `a ${kind} has no state and no modifier`);
     } else if (kind === "rename") {
       const value = component.look;
@@ -2964,7 +2978,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -6047,6 +6061,16 @@ const CHIP_TEMPLATES = Object.freeze({
   "close.rs": "$DOC:$TYPE is $SUMMARY: the element of its name with the role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding $XPAD on each side and the opacity $OPACITY until the pointer stands on it.\npub struct $TYPE {\n    binder: Rc<Binder>,\n    name: SharedString,\n    press: Press,\n    look: FrameLook,\n}\n\nimpl $TYPE {\n    /// new returns the close control of the element name name whose press runs press.\n    pub fn new(\n        binder: &Rc<Binder>,\n        name: impl Into<SharedString>,\n        press: Press,\n        look: FrameLook,\n    ) -> Self {\n        Self {\n            binder: binder.clone(),\n            name: name.into(),\n            press,\n            look,\n        }\n    }\n\n    /// drawn returns the control of the chip key, its mark in color at the text size size.\n    pub fn drawn(\n        self,\n        key: SharedString,\n        color: Rgba,\n        size: Pixels,\n        window: &mut Window,\n        cx: &mut App,\n    ) -> impl IntoElement {\n        let look = self.look;\n        let (hover, on_hover) = crate::components::hovered(\n            ElementId::Name(format!(\"{}/{}/hover\", self.name, key).into()),\n            window,\n            cx,\n        );\n        let press = self.press.clone();\n        let mark = div()\n            .id(ElementId::Name(format!(\"{}/{}\", self.name, key).into()))\n            .flex()\n            .items_center()\n            .flex_none()\n            .h(look.line(size))\n            .ml(look.length($GAP))\n            .px(look.length($XPAD))\n            .text_size(size)\n            .text_color(color)\n            .when(!hover, |mark| mark.opacity(declarations().number($OPACITY)))\n            .on_hover(on_hover)\n            .on_click(move |_, window, cx| {\n                cx.stop_propagation();\n                press(window, cx)\n            })\n            .child(\"✕\");\n        crate::components_binder::Bound::new(self.binder, self.name, mark)\n            .role(\"button\")\n            .text(\"✕\")\n            .disabled(false)\n            .on_press(self.press)\n    }\n}"
 });
 
+/**
+ * The templates of a chip of a column and of a close control of an inset in mygo (F1987-34.28): the chip fills the width of the column with
+ * its title in the middle, the icon of its activity before the title, and its close control over its top right corner, which shows while
+ * the pointer is on the chip or the keyboard focus is on the control.
+ */
+const CHIP_COLUMN_TEMPLATES = Object.freeze({
+  "chip.go": "$DOC:$NAME draws $SUMMARY: the chip of the key key whose button pick makes, as wide as width and $HEIGHT high with the padding $PAD and the radius $RADIUS, the title in the middle in one line cut with an ellipsis, in $COLOR on nothing, in $ONCOLOR on $ONFILL while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that $CLOSE draws over the top right corner of the chip.\nfunc (s *Shell) $NAME(c *ui.Context, key, title string, on bool$TINTARG, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {\n\tsize := s.frameFont(s.barTabText())\n\tpad := $GOPAD\n\thigh := $GOHEIGHT\n\tradius := $GORADIUS\n\tinset := $GOINSET\n\tchip := ui.Box(c.Key(key)).FillWidth().Height(high).Shrink(0).Radius(radius, radius, radius, radius)\n\tcolor, fill := $GOCOLOR, ui.Transparent\n\tswitch {\n\tcase on:\n\t\tcolor, fill = $GOONCOLOR, $GOONFILL\n$TINTFILL\tcase chip.Hovered():\n\t\tfill = faded(s.palette.Fg, s.metrics.chipHoverMix)\n\t}\n\tchip.Background(fill).Children(func() {\n\t\t// The button fills the chip, so a press anywhere on the chip picks it; the close button stands over its corner.\n\t\tname := pick()\n\t\tdecorate(name)\n\t\ticon, gap := s.activityMark(size)\n\t\tlead := float32(0)\n\t\tif activity != nil {\n\t\t\tlead = icon + gap\n\t\t}\n\t\tname.Fill().Padding(0, pad, 0, pad+lead).Center().Label(title).Tooltip(title).Children(func() {\n\t\t\tui.Text(c, title).SingleLine().Ellipsis(\"…\").FontSize(size).Font(s.metrics.barTabFont).TextColor(color)\n\t\t})\n\t\tif activity != nil {\n\t\t\t// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.\n\t\t\ttext := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)\n\t\t\tui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(icon) })\n\t\t}\n\t\tif close != nil {\n\t\t\ts.$CLOSE(c, close(), color, size, inset, chip.Hovered())\n\t\t}\n\t})\n}",
+  "close.go": "$DOC:$NAME draws $SUMMARY: the button closing over the top right corner of its chip at the inset inset, its mark in color at the text size size, with the padding $XPAD on each side, at no opacity until its chip is shown or the keyboard focus is on it.\nfunc (s *Shell) $NAME(c *ui.Context, closing ui.Element, color ui.Color, size, inset float32, shown bool) {\n\tclosing.Absolute().Top(inset).Right(inset).PaddingX($GOXPAD).AlignItems(ui.Center).Label(\"닫기\").Tooltip(\"닫기\")\n\tif !shown && !closing.FocusVisible() {\n\t\tclosing.Opacity(0)\n\t}\n\tclosing.Children(func() {\n\t\tui.Text(c, \"✕\").SingleLine().FontSize(size).TextColor(color)\n\t})\n}",
+});
+
 /** Fills the template of host and kind with the names and the looks of component, the lengths written by length and the colors by color. */
 function fillChip(template, component, { length, color, type }) {
   const { look } = component;
@@ -6054,13 +6078,19 @@ function fillChip(template, component, { length, color, type }) {
   const values = component.parts.kind === "chip"
     ? { NAME: component.name, TYPE: type(component.name), CLOSETYPE: type(close), CLOSE: close, HEIGHT: look.height, PAD: look.pad, RADIUS: look.radius, MAXW: look.maxWidth,
       COLOR: look.color, ONCOLOR: look.on.color, ONFILL: look.on.fill, GOPAD: length(look.pad, true), GOHEIGHT: length(look.height, true), GORADIUS: length(look.radius),
-      GOGAP: length(look.gap, true), GOXPAD: length("bar-tab-x-pad", true), GOMAXW: length(look.maxWidth, true) }
+      GOGAP: length(look.gap, true), GOXPAD: length("bar-tab-x-pad", true), GOMAXW: length(look.maxWidth, true), ...(look.column === undefined ? {} : { GOINSET: length(look.column, true) }) }
     : { NAME: component.name, TYPE: type(component.name), XPAD: look.padX, OPACITY: look.opacity, GAP: look.gap, GOXPAD: length(look.padX, true),
       GOOPACITY: `float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, ""))` };
   const [first, ...rest] = template.split("\n");
   const doc = first.slice("$DOC:".length);
   const rust = type !== goType;
   let text = [rust ? "$DOCLINES" : "$DOCLINES", ...rest].join("\n").replaceAll("$SUMMARY", component.summary);
+  // The tint of a chip is a color parameter of its caller, its fill in front at the share of the look tint (F1987-34.28).
+  const tint = component.parts.kind === "chip" ? component.parts.tint : undefined;
+  if (!rust) {
+    text = text.replace("$TINTARG", tint === undefined ? "" : `, ${tint} ui.Color`)
+      .replace("$TINTFILL", tint === undefined ? "" : `\t\tif ${tint} != (ui.Color{}) {\n\t\t\tfill = faded(${tint}, s.chromePercent(${JSON.stringify(look.tint)}))\n\t\t}\n`);
+  }
   let docText = doc.replaceAll("$SUMMARY", component.summary);
   for (const key of ["GOCOLOR", "GOONCOLOR", "GOONFILL"]) if (component.parts.kind === "chip") text = text.replaceAll(`$${key}`, color({ GOCOLOR: look.color, GOONCOLOR: look.on.color, GOONFILL: look.on.fill }[key]));
   for (const key of ["ONCOLOR", "ONFILL", "COLOR"]) if (component.parts.kind === "chip" && type !== goType) text = text.replaceAll(`$${key}`, color(values[key]));
@@ -6078,12 +6108,85 @@ const goType = (name) => name;
 
 /** The method of a chip or of its close control on the Shell of mygo. */
 function goChip(component) {
-  return fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.go" : "close.go"], component, { length: goLength, color: (token) => goColor(component, token), type: goType });
+  const kind = component.parts.kind === "chip" ? "chip.go" : "close.go";
+  // A chip of a column and a close control of an inset draw by the templates of a column (F1987-34.28).
+  const placed = component.look.column !== undefined || component.look.inset !== undefined;
+  let template = (placed ? CHIP_COLUMN_TEMPLATES : CHIP_TEMPLATES)[kind];
+  // A chip of a tint takes the color of its caller after on and fills by it in front.
+  if (!placed && kind === "chip.go") template = template.replace("on bool, pick func()", "on bool$TINTARG, pick func()").replace("\tcase holder.Hovered():", "$TINTFILL\tcase holder.Hovered():");
+  return fillChip(template, component, { length: goLength, color: (token) => goColor(component, token), type: goType });
 }
 
 /** The component of a chip or of its close control in gpuikit. */
 function rustChip(component) {
-  return fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.rs" : "close.rs"], component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
+  const chip = component.parts.kind === "chip";
+  let template = CHIP_TEMPLATES[chip ? "chip.rs" : "close.rs"];
+  const { look } = component;
+  const tint = chip ? component.parts.tint : undefined;
+  // A chip of a tint keeps the color of its caller, its fill in front at the share of the look tint (F1987-34.28).
+  if (tint !== undefined) {
+    const field = rustSnake(tint);
+    template = template
+      .replace("    on: bool,\n    activity:", `    on: bool,\n    ${field}: Option<Rgba>,\n    activity:`)
+      .replace("            on: false,\n            activity: None,", `            on: false,\n            ${field}: None,\n            activity: None,`)
+      .replace("    /// activity shows the icon", `    /// ${field} sets the color of the chip in front, and none for None.\n    pub fn ${field}(mut self, ${field}: Option<Rgba>) -> Self {\n        self.${field} = ${field};\n        self\n    }\n\n    /// activity shows the icon`)
+      .replace("(true, _) => ($ONCOLOR, $ONFILL),", `(true, _) => ($ONCOLOR, self.${field}.map_or($ONFILL, |tint| {\n                crate::components::mix(tint, d.share(${JSON.stringify(look.tint)}), crate::components::transparent())\n            })),`);
+  }
+  // A chip of a column fills its column with its title in the middle and places its close control over its top right corner, shown while
+  // the pointer is on the group of the chip or the keyboard focus is on the control (F1987-34.28).
+  if (chip && look.column !== undefined) {
+    template = template
+      .replace("        let close = self\n            .close\n            .map(|close| close.drawn(key, color, size, window, cx));",
+        `        let group = SharedString::from(format!("{}/{}", self.name, self.key));\n        let close = self.close.map(|close| {\n            close.placed(key, color, size, look.length(${JSON.stringify(look.column)}), group.clone(), window, cx)\n        });`)
+      .replace("            .id(id)\n            .flex()\n            .items_center()\n            .flex_none()", "            .id(id)\n            .group(group)\n            .relative()\n            .w_full()\n            .justify_center()\n            .flex()\n            .items_center()\n            .flex_none()");
+  }
+  if (!chip && look.inset !== undefined) {
+    template = template.replace("    /// drawn returns the control of the chip key", `    /// placed returns the control of the chip key over the top right corner of its chip at the inset inset, its mark in color at the
+    /// text size size, at no opacity until the pointer is on the group group of the chip or the keyboard focus is on the control.
+    #[allow(clippy::too_many_arguments)]
+    pub fn placed(
+        self,
+        key: SharedString,
+        color: Rgba,
+        size: Pixels,
+        inset: Pixels,
+        group: SharedString,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let look = self.look;
+        let id = ElementId::Name(format!("{}/{}", self.name, key).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let press = self.press.clone();
+        let mark = div()
+            .id(id)
+            .track_focus(&focus)
+            .absolute()
+            .top(inset)
+            .right(inset)
+            .flex()
+            .items_center()
+            .px(look.length($XPAD))
+            .text_size(size)
+            .text_color(color)
+            .opacity(0.)
+            .group_hover(group, |style| style.opacity(1.))
+            .focus_visible(|style| style.opacity(1.))
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                press(window, cx)
+            })
+            .child("✕");
+        crate::components_binder::Bound::new(self.binder, self.name, mark)
+            .role("button")
+            .text("✕")
+            .disabled(false)
+            .on_press(self.press)
+    }
+
+    /// drawn returns the control of the chip key`);
+  }
+  return fillChip(template, component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
 }
 
 /** Creates a chip, a button of its title, or its close control, a span of the role button with the mark ✕, in the document doc. */
@@ -6102,12 +6205,19 @@ function pageChipFactory(component) {
       "}",
     ].join("\n");
   }
-  const { text, on } = component.parts;
+  const { text, on, tint } = component.parts;
+  // A chip of a tint takes the color of its tint in front, which the factory sets as the custom property of its class (F1987-34.28).
+  const tinted = tint === undefined ? [] : [
+    `  if (${on} && ${tint} !== "") {`,
+    "    el.dataset.tinted = \"true\";",
+    `    el.style.setProperty(${JSON.stringify(`--${page.class}-${kebab(tint)}`)}, ${tint});`,
+    "  }",
+  ];
   return [
     "/**",
-    ...commentLines(" *", `Creates ${component.summary} in the document doc: a button exposed as the element name, titled and showing ${text}, on while ${on}. Its caller adds the icon of its activity and its close control (${component.parts.close}).`),
+    ...commentLines(" *", `Creates ${component.summary} in the document doc: a button exposed as the element name, titled and showing ${text}, on while ${on}${tint === undefined ? "" : `, in front on the color ${tint} when it is given`}. Its caller adds the icon of its activity and its close control (${component.parts.close}).`),
     " */",
-    `export function ${component.name}Element(doc, { ${component.element}, ${text}, ${on} = false }) {`,
+    `export function ${component.name}Element(doc, { ${component.element}, ${text}, ${on} = false${tint === undefined ? "" : `, ${tint} = ""`} }) {`,
     '  const el = doc.createElement("button");',
     `  el.className = ${JSON.stringify(page.class)};`,
     '  el.type = "button";',
@@ -6118,6 +6228,7 @@ function pageChipFactory(component) {
     `  title.className = ${JSON.stringify(page.name)};`,
     `  title.textContent = ${text};`,
     "  el.append(title);",
+    ...tinted,
     "  return el;",
     "}",
   ].join("\n");
@@ -6126,16 +6237,28 @@ function pageChipFactory(component) {
 /** The rules of a chip or of its close control on the page, inside the class scope of its strip. */
 function pageChipRules(component) {
   const { page } = component.targets;
-  const selector = `.${page.scope} .${page.class}`;
+  // A chip of no scope draws in every strip (F1987-34.28).
+  const scope = page.scope === undefined ? "" : `.${page.scope} `;
+  const selector = `${scope}.${page.class}`;
   const { look } = component;
   if (component.parts.kind === "chipClose") {
+    // A close control of an inset stands over the top right corner of its chip at no opacity until the pointer or the keyboard focus is
+    // on the chip (F1987-34.28).
+    if (look.inset !== undefined) {
+      const chip = `${scope}.${page.chip}`;
+      return [`${selector}{position:absolute;top:var(--${look.inset});right:var(--${look.inset});opacity:0;padding:0 var(--${look.padX});flex:0 0 auto;cursor:pointer}`,
+        `${chip}:hover .${page.class},${chip}:focus-within .${page.class}{opacity:var(--opaque)}`].join("\n");
+    }
     return [`${selector}{opacity:var(--${look.opacity});padding:0 var(--${look.padX});flex:0 0 auto;cursor:pointer}`, `${selector}:hover{opacity:var(--opaque)}`].join("\n");
   }
+  // A chip of a column fills the width of the column with its title in the middle (F1987-34.28).
+  const column = look.column === undefined ? "" : ";position:relative;width:var(--fill);justify-content:center";
   return [
-    `${selector}{display:flex;align-items:center;gap:var(--${look.gap});height:var(--${look.height});padding:0 var(--${look.pad});border:0;border-radius:var(--${look.radius});background:none;color:${cssColor(look.color)};font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--${look.maxWidth});white-space:nowrap}`,
+    `${selector}{display:flex;align-items:center;gap:var(--${look.gap});height:var(--${look.height});padding:0 var(--${look.pad});border:0;border-radius:var(--${look.radius});background:none;color:${cssColor(look.color)};font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--${look.maxWidth});white-space:nowrap${column}}`,
     `${selector}:hover{background:var(--chip-hover)}`,
     `${selector}[data-on=true]{background:${cssColor(look.on.fill)};color:${cssColor(look.on.color)}}`,
-    `.${page.scope} .${page.name}{overflow:hidden;text-overflow:ellipsis}`,
+    ...(component.parts.tint === undefined ? [] : [`${selector}[data-tinted=true]{background:color-mix(in srgb, var(--${page.class}-${kebab(component.parts.tint)}) var(--${look.tint}), transparent)}`]),
+    `${scope}.${page.name}{overflow:hidden;text-overflow:ellipsis${look.column === undefined ? "" : ";max-width:var(--fill);text-align:center"}}`,
   ].join("\n");
 }
 

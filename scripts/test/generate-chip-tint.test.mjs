@@ -43,7 +43,7 @@ test("a chip of no scope is in front on a mix and on the color of its tint at it
   const rust = flat(writerOf("gpuikit")(tab));
   assert.ok(rust.includes("tint:Option<Rgba>,"), rust);
   assert.ok(rust.includes("pubfntint(mutself,tint:Option<Rgba>)->Self{self.tint=tint;self}"), rust);
-  assert.ok(rust.includes('(true,_)=>(p.fg,self.tint.map_or(crate::components::mix(p.rail,d.number("alpha-3"),crate::components::transparent()),|tint|crate::components::mix(tint,d.number("project-tab-mix"),crate::components::transparent()))),'), rust);
+  assert.ok(rust.includes('(true,_)=>(self.look.palette.fg,self.tint.map_or(self.look.alpha(self.look.palette.rail,"alpha-3"),|tint|{crate::components::mix(tint,d.share("project-tab-mix"),crate::components::transparent(),)}),),'), rust);
 });
 
 test("the reader refuses a tint that is no color parameter or has no share", () => {
@@ -69,7 +69,7 @@ test("a chip of a column fills the width with its title in the middle and its cl
   assert.ok(goClose.includes("\tif !shown && !closing.FocusVisible() {\n\t\tclosing.Opacity(0)\n\t}"), goClose);
   const rust = flat(writerOf("gpuikit")(tab));
   assert.ok(rust.includes(".relative().w_full().justify_center()"), rust);
-  assert.ok(rust.includes("close.placed(key,color,size,look.length(\"project-tab-x-inset\"),group,window,cx)"), rust);
+  assert.ok(rust.includes("close.placed(key,color,size,look.length(\"project-tab-x-inset\"),group.clone(),window,cx,)"), rust);
   const rustClose = flat(writerOf("gpuikit")(x));
   assert.ok(rustClose.includes(".absolute().top(inset).right(inset)"), rustClose);
   assert.ok(rustClose.includes(".opacity(0.).group_hover(group,|style|style.opacity(1.)).focus_visible(|style|style.opacity(1.))"), rustClose);
