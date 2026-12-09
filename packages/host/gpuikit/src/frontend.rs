@@ -494,6 +494,48 @@ impl port::Frontend for Frontend {
         Ok(())
     }
 
+    /// Gives pointer input to the workbench that GPUI draws through `Window::dispatch_event` (docs/spec/exposure.md#methods).
+    fn input_pointer(
+        &self,
+        pointer: &soksak_host::platform::Pointer,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        match pointer_input(pointer) {
+            Ok(event) => self.dispatch(event),
+            Err(reason) => Ok(soksak_host::platform::Delivery::Rejected(reason)),
+        }
+    }
+
+    /// Gives key input to the workbench that GPUI draws through `Window::dispatch_event`.
+    fn input_key(
+        &self,
+        key: &soksak_host::platform::Key,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        match key_input(key) {
+            Ok(event) => self.dispatch(event),
+            Err(reason) => Ok(soksak_host::platform::Delivery::Rejected(reason)),
+        }
+    }
+
+    /// Types the insert step of a composition into the workbench that GPUI draws, as `Window::dispatch_keystroke` types a
+    /// keystroke; GPUI content takes no marked text, so another step finds no client.
+    fn input_text(
+        &self,
+        text: &soksak_host::platform::TextInput,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        let keystroke = match text_keystroke(text) {
+            Ok(keystroke) => keystroke,
+            Err(reason) => return Ok(soksak_host::platform::Delivery::Rejected(reason)),
+        };
+        let typed = self.in_window(move |window, cx| window.dispatch_keystroke(keystroke, cx))?;
+        Ok(if typed {
+            soksak_host::platform::Delivery::Delivered
+        } else {
+            soksak_host::platform::Delivery::Rejected(
+                "no view of the workbench took the text".into(),
+            )
+        })
+    }
+
     /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
     /// The workbench of a window without a main page draws the preparation of the open transaction in the next frame of the window,
     /// so the presentation notice of that frame is the presentation of the drawing of ticket.
@@ -704,6 +746,36 @@ impl port::Frontend for Frontend {
 }
 
 impl Frontend {
+    /// Gives event to the GPUI window in a step of the main thread.
+    fn dispatch(
+        &self,
+        event: gpui_kit::PlatformInput,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        self.in_window(move |window, cx| {
+            // default: the result tells whether a handler stopped the event, which the delivery does not report.
+            let _ = window.dispatch_event(event, cx);
+        })?;
+        Ok(soksak_host::platform::Delivery::Delivered)
+    }
+
+    /// Runs work with the GPUI window of the window in a step of the main thread and returns its answer.
+    fn in_window<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut gpui_kit::Window, &mut gpui_kit::App) -> T + Send + 'static,
+    ) -> port::Result<T> {
+        let record = Arc::clone(&self.record);
+        service::update(move |cx| {
+            let handle = record
+                .root()
+                .ok_or_else(|| format!("window {} has no root", record.label))?;
+            handle
+                .update(cx, move |_, window, cx| work(window, cx))
+                .map_err(|_| format!("window {} ended before its input", record.label))
+        })
+        .map_err(port::Error::from)?
+        .map_err(port::Error::from)
+    }
+
     /// Runs work with the native window of the window on the main thread and returns its answer.
     fn with_window<T: Send + 'static>(
         &self,
@@ -817,6 +889,131 @@ fn start_held(record: Arc<Record>, shown: bool) {
             soksak_host::application_log::log_error("workbench start", error);
         }
     });
+}
+
+/// The GPUI event of a pointer input of the exposure at its point in logical pixels: a move without and a drag with its button, a
+/// press and a release with its button and click count, and a scroll of its pixel delta (docs/spec/exposure.md#methods).
+pub(crate) fn pointer_input(
+    pointer: &soksak_host::platform::Pointer,
+) -> Result<gpui_kit::PlatformInput, String> {
+    use gpui_kit::{MouseButton, PlatformInput, point, px};
+    let button = match pointer.button {
+        0 => MouseButton::Left,
+        1 => MouseButton::Right,
+        other => return Err(format!("unknown button {other}")),
+    };
+    let position = point(px(pointer.x as f32), px(pointer.y as f32));
+    let click_count = pointer.clicks.max(1) as usize;
+    Ok(match pointer.phase {
+        0 | 2 => PlatformInput::MouseMove(gpui_kit::MouseMoveEvent {
+            position,
+            pressed_button: (pointer.phase == 2).then_some(button),
+            ..Default::default()
+        }),
+        1 => PlatformInput::MouseDown(gpui_kit::MouseDownEvent {
+            button,
+            position,
+            click_count,
+            ..Default::default()
+        }),
+        3 => PlatformInput::MouseUp(gpui_kit::MouseUpEvent {
+            button,
+            position,
+            click_count,
+            ..Default::default()
+        }),
+        4 => PlatformInput::Scroll(gpui_kit::ScrollEvent {
+            position,
+            delta: gpui_kit::ScrollDelta::Pixels(point(
+                px(pointer.delta_x as f32),
+                px(pointer.delta_y as f32),
+            )),
+            ..Default::default()
+        }),
+        other => return Err(format!("unknown phase {other}")),
+    })
+}
+
+/// The GPUI name of a key name of the exposure, or of one character, which GPUI names in lower case.
+fn gpui_key_name(key: &str) -> Option<String> {
+    let named = match key {
+        "Enter" => "enter",
+        "Tab" => "tab",
+        "Escape" => "escape",
+        "Backspace" => "backspace",
+        "Delete" => "delete",
+        "Space" => "space",
+        "ArrowLeft" => "left",
+        "ArrowRight" => "right",
+        "ArrowUp" => "up",
+        "ArrowDown" => "down",
+        "Home" => "home",
+        "End" => "end",
+        "PageUp" => "pageup",
+        "PageDown" => "pagedown",
+        _ => {
+            let mut characters = key.chars();
+            return match (characters.next(), characters.next()) {
+                (Some(character), None) => Some(character.to_lowercase().collect()),
+                _ => None,
+            };
+        }
+    };
+    Some(named.to_string())
+}
+
+/// The GPUI event of a key input of the exposure: `KeyDown` or `KeyUp` of the GPUI name of the key with its modifiers (1 Shift,
+/// 2 Control, 4 Option, 8 Command, which is the platform modifier of GPUI), and as the typed character its text, or else the
+/// character of a key without Control or Command, a space for Space.
+pub(crate) fn key_input(
+    key: &soksak_host::platform::Key,
+) -> Result<gpui_kit::PlatformInput, String> {
+    let name = gpui_key_name(&key.key).ok_or("unknown key name")?;
+    let modifiers = gpui_kit::Modifiers {
+        shift: key.modifiers & 1 != 0,
+        control: key.modifiers & 2 != 0,
+        alt: key.modifiers & 4 != 0,
+        platform: key.modifiers & 8 != 0,
+        function: false,
+    };
+    let typed = match key.text.as_deref() {
+        Some(text) if !text.is_empty() => Some(text.to_string()),
+        _ if modifiers.control || modifiers.platform => None,
+        _ if key.key == "Space" => Some(" ".to_string()),
+        _ if key.key.chars().count() == 1 => Some(key.key.clone()),
+        _ => None,
+    };
+    let keystroke = gpui_kit::Keystroke {
+        modifiers,
+        key: name,
+        key_char: typed,
+    };
+    Ok(if key.down {
+        gpui_kit::PlatformInput::KeyDown(gpui_kit::KeyDownEvent {
+            keystroke,
+            is_held: false,
+            prefer_character_input: false,
+        })
+    } else {
+        gpui_kit::PlatformInput::KeyUp(gpui_kit::KeyUpEvent { keystroke })
+    })
+}
+
+/// The keystroke that types the insert step of a composition. GPUI content takes no marked text, so a mark or an unmark step and an
+/// insert without text are refused.
+pub(crate) fn text_keystroke(
+    text: &soksak_host::platform::TextInput,
+) -> Result<gpui_kit::Keystroke, String> {
+    use soksak_host::platform::TextPhase;
+    match (text.phase, text.text.as_deref()) {
+        (TextPhase::Insert, Some(typed)) if !typed.is_empty() => Ok(gpui_kit::Keystroke {
+            modifiers: gpui_kit::Modifiers::default(),
+            key: typed.to_string(),
+            key_char: Some(typed.to_string()),
+        }),
+        (TextPhase::Insert, _) => Err("an insert step without text types nothing".into()),
+        _ => Err("the workbench of GPUI takes no marked text".into()),
+    }
 }
 
 /// Removes the web view from the record that holds it.

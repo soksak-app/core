@@ -502,6 +502,9 @@ pub struct Key {
 /// looks for in it, because the hit result of the native library names that web view and the leaf, not the widgets between them.
 pub struct Hit {
     pub chain: Vec<Handle>,
+    /// Whether the point lies on the workbench: in the main web view of a window with one, and in a window without one outside
+    /// its web views and the view that holds its surface hosts, where the framework draws the workbench.
+    pub workbench: bool,
     pub identifier: String,
     pub view_class: Option<String>,
     pub view_frame: Option<Frame>,

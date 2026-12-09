@@ -506,6 +506,21 @@ impl Frontend for FixtureFrontend {
             .map_err(|error| Error::from(error.to_string()))
     }
 
+    fn input_pointer(
+        &self,
+        _pointer: &crate::platform::Pointer,
+    ) -> Result<crate::platform::Delivery> {
+        Err(Error::from("the test framework draws no workbench"))
+    }
+
+    fn input_key(&self, _key: &crate::platform::Key) -> Result<crate::platform::Delivery> {
+        Err(Error::from("the test framework draws no workbench"))
+    }
+
+    fn input_text(&self, _text: &crate::platform::TextInput) -> Result<crate::platform::Delivery> {
+        Err(Error::from("the test framework draws no workbench"))
+    }
+
     fn settled_presentation(&self) -> Result<*mut c_void> {
         self.presentation
             .clone()

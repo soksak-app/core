@@ -12,6 +12,10 @@ use tauri::{Emitter, Manager};
 
 use crate::framework::error;
 
+/// The answer of the input methods of the workbench: the main page of a Tauri window takes its input from the platform.
+const MAIN_PAGE_INPUT: &str =
+    "the window has a main page, which takes its input through the platform";
+
 /// A Tauri window, its main web view and its child web views.
 pub struct Frontend {
     window: tauri::Window,
@@ -225,6 +229,28 @@ impl port::Frontend for Frontend {
     fn after_input(&self, done: PresentationDone) -> port::Result<()> {
         done(Ok(()));
         Ok(())
+    }
+
+    /// A window of Tauri holds its workbench in the main page, whose input the platform delivers (docs/spec/exposure.md#methods).
+    fn input_pointer(
+        &self,
+        _pointer: &soksak_host::platform::Pointer,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        Err(port::Error::from(MAIN_PAGE_INPUT))
+    }
+
+    fn input_key(
+        &self,
+        _key: &soksak_host::platform::Key,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        Err(port::Error::from(MAIN_PAGE_INPUT))
+    }
+
+    fn input_text(
+        &self,
+        _text: &soksak_host::platform::TextInput,
+    ) -> port::Result<soksak_host::platform::Delivery> {
+        Err(port::Error::from(MAIN_PAGE_INPUT))
     }
 
     /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.

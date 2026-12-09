@@ -379,6 +379,8 @@ pub fn color_space(window: Handle) -> Result<Value, String> {
 /// The widget at window coordinates (x, y). The host looks for a web view in chain, so chain holds the web view that contains the
 /// point, which the library answers as view, and is empty when no web view contains it; the leaf is the deepest mapped widget at
 /// the point (window_facts.h).
+/// workbench is `main` of the library: the main web view holds the point, or, in a window without one, no web view and not
+/// the view that holds the surface hosts.
 pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
     // SAFETY: window is the address of a GtkWindow.
     let facts = logged_facts(
@@ -389,6 +391,10 @@ pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
     let view = facts
         .get("view")
         .and_then(Value::as_u64)
+        .ok_or_else(malformed)?;
+    let workbench = facts
+        .get("main")
+        .and_then(Value::as_bool)
         .ok_or_else(malformed)?;
     let identifier = facts
         .get("identifier")
@@ -427,6 +433,7 @@ pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         } else {
             vec![view as Handle]
         },
+        workbench,
         identifier,
         view_class,
         view_frame,

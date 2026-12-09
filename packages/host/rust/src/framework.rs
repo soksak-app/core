@@ -148,6 +148,17 @@ pub trait Frontend: Send + Sync {
     /// or with the failure when it cannot handle it (docs/spec/exposure.md#methods). A main page handled it when the receipt of
     /// the platform answered; a workbench in native UI handles it in the next frame that it builds. Call it on the main thread.
     fn after_input(&self, done: PresentationDone) -> Result<()>;
+    /// The pointer input of the workbench that the framework draws in a window without a main page (docs/spec/exposure.md#methods):
+    /// gives pointer to the workbench in a step of the main thread and answers how it was delivered. A framework with a main page
+    /// answers an error, because the platform delivers its input. Call it outside the main thread.
+    fn input_pointer(
+        &self,
+        pointer: &crate::platform::Pointer,
+    ) -> Result<crate::platform::Delivery>;
+    /// The key input of the workbench that the framework draws, as for input_pointer.
+    fn input_key(&self, key: &crate::platform::Key) -> Result<crate::platform::Delivery>;
+    /// The step of a composition for the workbench that the framework draws, as for input_pointer.
+    fn input_text(&self, text: &crate::platform::TextInput) -> Result<crate::platform::Delivery>;
     /// The settled presentation: makes the block that brings the content of the window to the screen in its current state,
     /// which the caller passes to the settled wait of the platform. Call it on the main thread.
     fn settled_presentation(&self) -> Result<*mut c_void>;
@@ -731,6 +742,27 @@ impl Window {
         done: impl Fn(std::result::Result<(), String>) + Send + Sync + 'static,
     ) -> Result<()> {
         self.frontend.after_input(Box::new(done))
+    }
+
+    /// The pointer input of the workbench (see [`Frontend::input_pointer`]).
+    pub fn input_pointer(
+        &self,
+        pointer: &crate::platform::Pointer,
+    ) -> Result<crate::platform::Delivery> {
+        self.frontend.input_pointer(pointer)
+    }
+
+    /// The key input of the workbench (see [`Frontend::input_key`]).
+    pub fn input_key(&self, key: &crate::platform::Key) -> Result<crate::platform::Delivery> {
+        self.frontend.input_key(key)
+    }
+
+    /// The text input of the workbench (see [`Frontend::input_text`]).
+    pub fn input_text(
+        &self,
+        text: &crate::platform::TextInput,
+    ) -> Result<crate::platform::Delivery> {
+        self.frontend.input_text(text)
     }
 
     /// The workbench start (see [`Frontend::start_workbench`]).

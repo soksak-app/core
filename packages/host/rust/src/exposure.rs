@@ -3604,9 +3604,9 @@ fn hit(window: &Window, x: f64, y: f64) -> Result<Value, Failure> {
             );
         }
     }
-    let main = root_view_on_main(window).map_err(internal)?;
-    let page = with_view(&main, move |view| platform.view_id(view)).map_err(internal)?;
-    if found.chain.contains(&page) {
+    // The platform decides the workbench: the main web view of a window with one, and the drawing of the framework in a window
+    // without one.
+    if found.workbench {
         return Ok(json!({"kind": "workbench"}));
     }
     Ok(json!({"kind": "native", "identifier": found.identifier, "view": hit_view}))
@@ -3933,6 +3933,26 @@ impl Host {
                 .and_then(|result| result)
                 .map_err(|e| Failure::new(NOT_ACTIVE, e))?;
         }
+        // The input of the workbench that the framework draws in a window without a main page goes to the framework
+        // (docs/spec/exposure.md#methods).
+        let main_page = self.0.framework().main_page();
+        let (x, y) = (pointer.x, pointer.y);
+        let route = crate::workbench_input::framework_presses().pointer_route(
+            main_page,
+            window.label(),
+            &pointer.pointer,
+            pointer.phase,
+            pointer.button,
+            || {
+                with_native_owner(window, move |handle| {
+                    platform.hit(handle, x, y).map(|found| found.workbench)
+                })
+                .map_err(native_failure(window.label(), NO_INPUT))
+            },
+        )?;
+        if route == crate::workbench_input::Route::Framework {
+            return self.framework_pointer(window, pointer);
+        }
         let (tx, rx) = mpsc::channel();
         let target = window.clone();
         // The delivery takes the pointer, so the answer keeps its own copy of the name.
@@ -4008,10 +4028,59 @@ impl Host {
         }
     }
 
+    /// Gives pointer input to the workbench that the framework draws, and answers after the workbench handled a press or a release
+    /// (docs/spec/exposure.md#methods).
+    fn framework_pointer(&self, window: &Window, pointer: Pointer) -> Result<Value, Failure> {
+        let delivery = window
+            .input_pointer(&pointer)
+            .map_err(|error| Failure::new(NO_INPUT, error.to_string()))?;
+        match delivery {
+            Delivery::Delivered => {
+                crate::workbench_input::framework_presses().delivered(
+                    window.label(),
+                    &pointer.pointer,
+                    pointer.phase,
+                    pointer.button,
+                );
+                if pointer.phase == 1 || pointer.phase == 3 {
+                    handled_input(window)?;
+                }
+                Ok(Value::Null)
+            }
+            Delivery::Rejected(reason) => {
+                Err(Failure::new(INVALID_PARAMS, rejected_message(&reason)))
+            }
+            other => Err(Failure::new(
+                NO_INPUT,
+                format!(
+                    "the workbench answered {other:?}, which its pointer input does not answer"
+                ),
+            )),
+        }
+    }
+
+    /// Whether keys and text steps of window go to the workbench that the framework draws: in a window without a main page while
+    /// its first responder lies outside every web view and surface host (docs/spec/exposure.md#methods).
+    fn keys_to_framework(&self, window: &Window) -> Result<bool, Failure> {
+        if self.0.framework().main_page() {
+            return Ok(false);
+        }
+        let responder = window_responder(window).map_err(|e| Failure::new(NO_INPUT, e))?;
+        Ok(crate::workbench_input::key_route(false, &responder)
+            == crate::workbench_input::Route::Framework)
+    }
+
     /// Gives one step of a composition on the main thread.
     fn input_text(&self, window: &Window, text: TextInput) -> Result<Value, Failure> {
         let platform = platform::current().map_err(|e| Failure::new(NO_INPUT, e))?;
-        match with_native_owner(window, move |handle| platform.input_text(handle, &text)) {
+        let delivered = if self.keys_to_framework(window)? {
+            window
+                .input_text(&text)
+                .map_err(|error| NativeFailure::Failed(error.to_string()))
+        } else {
+            with_native_owner(window, move |handle| platform.input_text(handle, &text))
+        };
+        match delivered {
             Ok(Delivery::Delivered) => Ok(Value::Null),
             Ok(_) => Err(Failure::new(
                 INVALID_PARAMS,
@@ -4043,7 +4112,14 @@ impl Host {
 
     fn input_key(&self, window: &Window, key: Key) -> Result<Value, Failure> {
         let platform = platform::current().map_err(|e| Failure::new(NO_INPUT, e))?;
-        match with_native_owner(window, move |handle| platform.input_key(handle, &key)) {
+        let delivered = if self.keys_to_framework(window)? {
+            window
+                .input_key(&key)
+                .map_err(|error| NativeFailure::Failed(error.to_string()))
+        } else {
+            with_native_owner(window, move |handle| platform.input_key(handle, &key))
+        };
+        match delivered {
             Ok(Delivery::Delivered) => Ok(Value::Null),
             Ok(Delivery::Inactive) => Err(Failure::new(
                 NOT_ACTIVE,

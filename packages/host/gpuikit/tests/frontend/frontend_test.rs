@@ -165,10 +165,12 @@ fn a_pointer_input_is_the_mouse_event_of_its_phase_at_its_point() {
     match pointer_input(&scroll) {
         Ok(gpui::PlatformInput::Scroll(event)) => {
             assert_eq!(event.position, at);
-            assert_eq!(
-                event.delta,
-                gpui::ScrollDelta::Pixels(gpui::point(gpui::px(-3.0), gpui::px(40.0)))
-            );
+            match event.delta {
+                gpui::ScrollDelta::Pixels(delta) => {
+                    assert_eq!(delta, gpui::point(gpui::px(-3.0), gpui::px(40.0)));
+                }
+                other => panic!("a scroll moves {other:?}"),
+            }
         }
         other => panic!("a scroll is {other:?}"),
     }

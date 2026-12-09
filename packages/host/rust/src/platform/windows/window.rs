@@ -908,7 +908,9 @@ unsafe extern "system" fn occlusion_event(
 /// child window counted only inside its window region, or window itself where no child window holds it. The native view of window
 /// passes the point through where none of its child windows holds it, as it answers a hit test with HTTRANSPARENT. The identifier
 /// is the window text of the hit window and its frame is in points of the client area of window. No web view of the host lies in a
-/// window without a main web view before its document regions (F1798-90-8-3), so the chain is empty. Call it on the UI thread.
+/// window without a main web view before its document regions (F1798-90-8-3), so the chain is empty. The point is on the workbench
+/// of a window without a main web view when it hits the window itself, where the framework draws; the hit of a window with a main
+/// web view names no workbench until the main web view takes part in the chain. Call it on the UI thread.
 pub fn hit(window: Handle, x: f64, y: f64) -> Result<crate::platform::Hit, String> {
     use ::windows::Win32::Graphics::Gdi::ClientToScreen;
     let top = HWND(window as *mut c_void);
@@ -948,8 +950,10 @@ pub fn hit(window: Handle, x: f64, y: f64) -> Result<crate::platform::Hit, Strin
             frame.bottom - frame.top,
         )
     };
+    let workbench = leaf == top && super::webview::view_of(window).is_err();
     Ok(crate::platform::Hit {
         chain: Vec::new(),
+        workbench,
         identifier: window_text(leaf),
         view_class: Some(class_name(leaf).map_err(|e| format!("window hit testing: {e}"))?),
         view_frame: Some((
