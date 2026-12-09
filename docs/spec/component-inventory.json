@@ -498,7 +498,7 @@
       "name": "noticeHead",
       "family": "notice",
       "summary": "head row of the center: heading, spacer, read-all, settings and close buttons",
-      "spec": null,
+      "spec": "noticeHead",
       "design": [],
       "page": [
         {
@@ -507,23 +507,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterHead"
+          "symbol": "noticeHeadElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeHead"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeBar"
+          "symbol": "noticeHead"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_bar"
+          "symbol": "NoticeHead"
         }
       ]
     },
@@ -634,7 +630,7 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterSpacer"
+          "symbol": "noticeSpacerElement"
         }
       ],
       "mygo": [
@@ -728,7 +724,7 @@
       "name": "noticeGroupLabel",
       "family": "notice",
       "summary": "label row of a group (진행 중, 오늘, 어제, a day) with its clear button",
-      "spec": null,
+      "spec": "noticeGroupLabel",
       "design": [],
       "page": [
         {
@@ -737,31 +733,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterLabel"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterGroup"
+          "symbol": "noticeGroupLabelElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeGroups"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeBar"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeColumn"
+          "symbol": "noticeGroupLabel"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_bar"
+          "symbol": "NoticeGroupLabel"
         }
       ]
     },
@@ -1246,7 +1230,7 @@
       "name": "noticeEmpty",
       "family": "notice",
       "summary": "empty state of the list: bell icon above the text",
-      "spec": null,
+      "spec": "noticeEmpty",
       "design": [],
       "page": [
         {
@@ -1255,11 +1239,7 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterEmpty"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterEmptyMark"
+          "symbol": "noticeEmptyElement"
         }
       ],
       "mygo": [
@@ -1271,7 +1251,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_empty"
+          "symbol": "NoticeEmpty"
         }
       ]
     },
@@ -1308,7 +1288,7 @@
       "name": "noticeFoot",
       "family": "notice",
       "summary": "foot row: lifetime rule text and clear-all button, rule above",
-      "spec": null,
+      "spec": "noticeFoot",
       "design": [],
       "page": [
         {
@@ -1317,23 +1297,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterFoot"
+          "symbol": "noticeFootElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeFootRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeFoot"
+          "symbol": "noticeFoot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_bar"
+          "symbol": "NoticeFoot"
         }
       ]
     },
@@ -1473,16 +1449,16 @@
       "name": "noticeCardTitle",
       "family": "notice",
       "summary": "tab name and title of a card notice line",
-      "spec": null,
+      "spec": "noticeCardTitle",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeTitle"
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-line__title"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeTab"
+          "symbol": "noticeCardTitleElement"
         }
       ],
       "mygo": [
@@ -1494,7 +1470,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_card_line"
+          "symbol": "NoticeCardTitle"
         }
       ]
     },

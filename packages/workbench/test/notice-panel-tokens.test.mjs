@@ -31,7 +31,8 @@ test("the unread dot of an entry is the dot of the spec at the declared place", 
 test("the notice panel draws its secondary text with the design tokens fg2 and fg3", () => {
   const rule = (selector) => new RegExp(`${selector.replace(/[.[\]()]/g, "\\$&")} \\{[^}]*\\}`).exec(css)?.[0] ?? "";
   assert.match(rule(".notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close"), /color: var\(--fg2\)/);
-  assert.match(rule(".notice-center__label"), /color: var\(--fg3\)/);
+  // The label of a group is noticeGroupLabel of the spec, whose name is the generated noticeGroupName in fg3 (F1987-33.06).
+  assert.match(css, /\.notice-center__group-name\{[^}]*color:var\(--fg3\)/);
   // The meta row, the time, the entry text and the source chip are generated rules of the components spec (F2011, F1987-27), written
   // without spaces.
   assert.match(css, /\.notice-center__meta\{[^}]*color:var\(--fg3\)/);

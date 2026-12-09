@@ -12,8 +12,8 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_notice::{
         FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryMark,
-        NoticeEntryTitle, NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
-        NoticeUnreadDot, Section, notice_bar, notice_button_look, notice_card_line, notice_column,
+        NoticeEntryTitle, NoticeFilterLook, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta,
+        NoticeSource, NoticeUnreadDot, notice_button_look, notice_card_line, notice_column,
         notice_entry, notice_filter_look, notice_filters, notice_head_button, notice_icon,
         notice_line, notice_panel, notice_scroll,
     },
@@ -67,10 +67,8 @@ impl Render for Notices {
                 px(30.),
                 px(600.),
                 notice_scroll([div()
-                    .child(notice_bar(
-                        &look,
-                        Section::Head,
-                        [div()
+                    .child(
+                        NoticeHead::new(frame(&look)).children([div()
                             .child(NoticeHeading::new("Notices", frame(&look)))
                             .child(notice_head_button(
                                 binder,
@@ -83,8 +81,8 @@ impl Render for Notices {
                                 &look,
                                 head("core.notices.clear", true),
                                 self.press("clear"),
-                            ))],
-                    ))
+                            ))]),
+                    )
                     .child(notice_entry(
                         binder,
                         &look,

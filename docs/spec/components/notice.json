@@ -633,6 +633,251 @@
           "class": "notice-center__mark"
         }
       }
+    },
+    {
+      "name": "noticeEmpty",
+      "family": "notice",
+      "summary": "the empty state of the list of the notice center: its bell above the text of the filter",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "direction": "column",
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-empty-pad-y",
+          "notice-empty-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty"
+        }
+      }
+    },
+    {
+      "name": "noticeEmptyBell",
+      "family": "notice",
+      "summary": "the bell of the empty state of the notice center",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "icon"
+      },
+      "look": {
+        "icon": "bell",
+        "stroke": "icon",
+        "size": "notice-glyph",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__empty-mark"
+        }
+      }
+    },
+    {
+      "name": "noticeFoot",
+      "family": "notice",
+      "summary": "the foot of the notice center below a rule: its text and its clear-all button at the two ends",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "justify": "between",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-foot-pad-y",
+          "notice-foot-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__foot"
+        }
+      }
+    },
+    {
+      "name": "noticeHead",
+      "family": "notice",
+      "summary": "the head of the notice center: its title, its quiet switch and its icon buttons",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-head-pad-top",
+          "notice-head-pad-right",
+          "notice-head-pad-bottom",
+          "notice-head-pad-left"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__head"
+        }
+      }
+    },
+    {
+      "name": "noticeGroupLabel",
+      "family": "notice",
+      "summary": "the label row of a group of the notice center: its name and its clear control at the two ends",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "align": "center",
+        "justify": "between",
+        "padding": [
+          "notice-group-pad-top",
+          "notice-group-pad-x",
+          "notice-group-pad-bottom"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__label"
+        }
+      }
+    },
+    {
+      "name": "noticeCardTitle",
+      "family": "notice",
+      "summary": "the title or the tab name of a card status line in one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__title"
+        }
+      }
+    },
+    {
+      "name": "noticeSpacer",
+      "family": "notice",
+      "summary": "the empty space that takes the free width of a row of the notice center",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__spacer"
+        }
+      }
+    },
+    {
+      "name": "noticeGroup",
+      "family": "notice",
+      "summary": "a group of the notice center: its label row above its entries",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__group"
+        }
+      }
     }
   ]
 }

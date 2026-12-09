@@ -78,8 +78,7 @@ func (s *Shell) noticeCenterStyle() string {
 
 // drawNoticeHead draws the title Notifications, the core.notices.read-all button, the settings button core.notices.settings and the close control core.notices.close.
 func (s *Shell) drawNoticeHead(c *ui.Context) {
-	m := s.metrics
-	noticeBar(c, s, m.noticeHeadPad, func() {
+	s.noticeHead(c, func() {
 		s.noticeHeading(c, "", "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
@@ -138,10 +137,9 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		order = append([]string{"progress"}, order...)
 	}
 	for _, group := range order {
-		noticeColumn(c, s, func() {
-			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
+		s.noticeGroup(c, func() {
+			s.noticeGroupLabel(c, func() {
 				s.noticeGroupName(c, "", groupLabel(group))
-				noticeSpacer(c)
 				if group != "progress" {
 					s.noticeClearButton(c, "core.notices.clear", "core.notices.clear", "지우기", group, map[string]any{"group": group})
 				}
@@ -157,7 +155,10 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		if s.errors.noticeFilter != "all" {
 			text = "해당하는 알림이 없다"
 		}
-		noticeEmpty(c, s, text)
+		s.noticeEmpty(c, func() {
+			s.noticeEmptyBell(c)
+			s.noticeEmptyText(c, "", text)
+		})
 	}
 }
 
@@ -256,7 +257,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	noticeFootRow(c, s, func() {
+	s.noticeFoot(c, func() {
 		s.noticeFootText(c, "", noticeFootText)
 		s.noticeClearAllButton(c, "core.notices.clear-all", "core.notices.clear-all", "모두 지우기", nil)
 	})
@@ -337,7 +338,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
-		noticeCardTitle(c, s, head)
+		s.noticeCardTitle(c, head)
 		// The text of the line follows its title after the middot of the page (.notice-line__text).
 		if toast.text != "" {
 			s.noticeCardText(c, "", " · "+toast.text)

@@ -421,6 +421,30 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeEntryMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeEntryMark(c, n.Expose, n.Item, specText(n, "icon"), specTextOr(n, "kind", "rail"), specFlag(n, "turning"))
 	}
+	kinds["noticeEmpty"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeEmpty(c, children)
+	}
+	kinds["noticeEmptyBell"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeEmptyBell(c)
+	}
+	kinds["noticeFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeFoot(c, children)
+	}
+	kinds["noticeHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeHead(c, children)
+	}
+	kinds["noticeGroupLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeGroupLabel(c, children)
+	}
+	kinds["noticeCardTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardTitle(c, specText(n, "text"))
+	}
+	kinds["noticeSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		noticeSpacer(c)
+	}
+	kinds["noticeGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeGroup(c, children)
+	}
 	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.roomStateDot(c, specText(n, "state"))
 	}
@@ -757,6 +781,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeEntryMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
+	props["noticeCardTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

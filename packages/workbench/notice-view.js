@@ -2,8 +2,9 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
+import { designIcon } from "./icons.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCenter, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeEntryMarkElement, noticeCenterSpacer, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeTab, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterFilters, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -67,8 +68,8 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
   const line = noticeLine(document, notice);
   line.append(noticeDot(document));
   const parts = [];
-  if (tabName !== null) parts.push(noticeTab(document, tabName));
-  parts.push(noticeTitle(document, notice.base));
+  if (tabName !== null) parts.push(noticeCardTitleElement(document, { text: tabName }));
+  parts.push(noticeCardTitleElement(document, { text: notice.base }));
   if (notice.text !== "") parts.push(noticeCardTextElement(document, { text: notice.text }));
   const [action] = notice.actions;
   // default: an action without parameters runs its command with none.
@@ -246,8 +247,8 @@ export function mountNoticeView(document, store) {
     center.dataset.style = status.style;
     center.dataset.expose = "core.notices.panel";
     center.setAttribute("aria-label", "알림");
-    const head = noticeCenterHead(document);
-    head.append(noticeHeadingElement(document, { text: "알림" }));
+    const head = noticeHeadElement(document.createElement("header"));
+    head.append(noticeHeadingElement(document, { text: "알림" }), noticeSpacerElement(document));
     // The read-all control is an icon button of the head, named by its label.
     const readAll = noticeButton(document, "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
     readAll.title = "모두 읽음으로";
@@ -277,7 +278,7 @@ export function mountNoticeView(document, store) {
       button.setAttribute("aria-checked", String(status.filter === filter));
       filters.append(button);
     }
-    filters.append(noticeCenterSpacer(document));
+    filters.append(noticeSpacerElement(document));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
     // The switch is the generated Toggle of the component set (controlsToggle) after its label, which names it.
@@ -291,7 +292,7 @@ export function mountNoticeView(document, store) {
       const entries = shownEntries.filter((e) => e.group === group);
       if (entries.length === 0) continue;
       const section = noticeCenterGroup(document);
-      const label = noticeCenterLabel(document);
+      const label = noticeGroupLabelElement(document.createElement("div"));
       // default: an earlier day has no label, so its group id, the day, is its label.
       label.append(noticeGroupNameElement(document, { text: GROUP_LABEL[group] ?? group }));
       if (group !== "progress") {
@@ -303,17 +304,15 @@ export function mountNoticeView(document, store) {
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
-    const foot = noticeCenterFoot(document);
+    const foot = noticeFootElement(document.createElement("footer"));
     foot.append(noticeFootTextElement(document, { text: "오류는 지울 때까지, 나머지는 7일 동안 남는다" }));
     const clearAll = noticeClearAllButtonElement(document, { name: "core.notices.clear-all", text: "모두 지우기" });
     bind(clearAll, "core.notices.clear-all", {});
     foot.append(clearAll);
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
-      const empty = noticeCenterEmpty(document);
-      const mark = noticeCenterEmptyMark(document);
-      setIcon(mark, "bell");
-      empty.append(mark, noticeEmptyTextElement(document, { text: status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다" }));
+      const empty = noticeEmptyElement(document.createElement("div"));
+      empty.append(noticeEmptyBellElement(document, { icon: designIcon("bell", "icon") }), noticeEmptyTextElement(document, { text: status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다" }));
       groups.append(empty);
     }
     center.replaceChildren(head, filters, groups, foot);

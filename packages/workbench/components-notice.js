@@ -21,22 +21,6 @@ export function noticeDot(document) {
   return dot;
 }
 
-/** The tab name of a card status line, shown when the notice comes from a tab that is not the active tab of its card. */
-export function noticeTab(document, name) {
-  const tab = document.createElement("span");
-  tab.className = "notice-line__tab";
-  tab.textContent = name;
-  return tab;
-}
-
-/** The title of a card status line. */
-export function noticeTitle(document, title) {
-  const node = document.createElement("span");
-  node.className = "notice-line__title";
-  node.textContent = title;
-  return node;
-}
-
 /** The middot between the parts of a card status line, which assistive technology skips. */
 export function noticeSeparator(document) {
   const separator = document.createElement("span");
@@ -157,13 +141,6 @@ export function noticeCenter(document) {
   return node;
 }
 
-/** The head of the notice center: its title and its icon buttons. */
-export function noticeCenterHead(document) {
-  const node = document.createElement("header");
-  node.className = "notice-center__head";
-  return node;
-}
-
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeHeadingElement(doc, { name = null, text } = {}) {
@@ -179,13 +156,6 @@ export function noticeHeadingElement(doc, { name = null, text } = {}) {
 export function noticeCenterFilters(document) {
   const node = document.createElement("div");
   node.className = "notice-center__filters";
-  return node;
-}
-
-/** The spacer that pushes the quiet switch of the filter row to its end. */
-export function noticeCenterSpacer(document) {
-  const node = document.createElement("span");
-  node.className = "notice-center__spacer";
   return node;
 }
 
@@ -214,13 +184,6 @@ export function noticeCenterGroup(document) {
   return node;
 }
 
-/** The label of a group of the notice center, which holds the group name and its clear button. */
-export function noticeCenterLabel(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__label";
-  return node;
-}
-
 // generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeGroupNameElement(doc, { name = null, text } = {}) {
@@ -232,13 +195,6 @@ export function noticeGroupNameElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeGroupName
 
-/** The foot of the notice center: its retention text and its clear-all button. */
-export function noticeCenterFoot(document) {
-  const node = document.createElement("footer");
-  node.className = "notice-center__foot";
-  return node;
-}
-
 // generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the rule of the lifetime of the entries in the foot of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
 export function noticeFootTextElement(doc, { name = null, text } = {}) {
@@ -249,18 +205,6 @@ export function noticeFootTextElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeFootText
-
-/** The empty state of the notice list: its mark and its text. */
-export function noticeCenterEmpty(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__empty";
-  return node;
-}
-
-/** The bell mark of the empty state of the notice list. */
-export function noticeCenterEmptyMark(document) {
-  return document.createElement("span");
-}
 
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the text of the empty state of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -378,6 +322,76 @@ export function noticeEntryMarkElement(doc, { name = null, item = "", icon, kind
   return el;
 }
 // generated:end noticeEntryMark
+
+// generated:begin noticeEmpty by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the empty state of the list of the notice center: its bell above the text of the filter and returns root. */
+export function noticeEmptyElement(root) {
+  root.className = "notice-center__empty";
+  return root;
+}
+// generated:end noticeEmpty
+
+// generated:begin noticeEmptyBell by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the bell of the empty state of the notice center in the document doc: icon is the markup of the declared icon bell at the stroke icon. */
+export function noticeEmptyBellElement(doc, { icon }) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__empty-mark";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = icon;
+  return el;
+}
+// generated:end noticeEmptyBell
+
+// generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the foot of the notice center below a rule: its text and its clear-all button at the two ends and returns root. */
+export function noticeFootElement(root) {
+  root.className = "notice-center__foot";
+  return root;
+}
+// generated:end noticeFoot
+
+// generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the head of the notice center: its title, its quiet switch and its icon buttons and returns root. */
+export function noticeHeadElement(root) {
+  root.className = "notice-center__head";
+  return root;
+}
+// generated:end noticeHead
+
+// generated:begin noticeGroupLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the label row of a group of the notice center: its name and its clear control at the two ends and returns root. */
+export function noticeGroupLabelElement(root) {
+  root.className = "notice-center__label";
+  return root;
+}
+// generated:end noticeGroupLabel
+
+// generated:begin noticeCardTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the title or the tab name of a card status line in one line in the document doc, showing text. */
+export function noticeCardTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__title";
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardTitle
+
+// generated:begin noticeSpacer by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the empty space that takes the free width of a row of the notice center in the document doc. */
+export function noticeSpacerElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__spacer";
+  return el;
+}
+// generated:end noticeSpacer
+
+// generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to a group of the notice center: its label row above its entries and returns root. */
+export function noticeGroupElement(root) {
+  root.className = "notice-center__group";
+  return root;
+}
+// generated:end noticeGroup
 
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */

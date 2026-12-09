@@ -812,8 +812,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
   max-height: var(--notice-center-max-h); overflow: auto; display: flex; flex-direction: column; padding: 0;
   background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha)); font-size: var(--text-caption); }
 .notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha)); }
-.notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
-.notice-center__head strong { flex: 1; }
 /* generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__heading{font-size:var(--notice-title-size);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg)}
 /* generated:end noticeHeading */
@@ -825,11 +823,9 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
 .notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
 .notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
-.notice-center__spacer { flex: 1; }
 /* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
 /* generated:end noticeQuietLabel */
-.notice-center__label { display: flex; align-items: center; justify-content: space-between; color: var(--fg3); font-size: var(--text-caption); font-weight: 650; padding: var(--notice-group-pad); }
 /* generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__group-name{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeGroupName */
@@ -864,11 +860,9 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 /* generated:end noticeProgressBar */
 /* The place of the bar in the body of an entry stays by hand: the body is a block of the page and a column of mygo and gpuikit. */
 .notice-center__body > .notice-center__progress { margin-top: var(--notice-act-top); }
-.notice-center__empty { display: flex; flex-direction: column; align-items: center; gap: var(--toast-gap); padding: var(--notice-empty-pad); color: var(--muted); text-align: center; }
 /* generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__empty-text{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end noticeEmptyText */
-.notice-center__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--toast-gap); padding: var(--notice-foot-pad); border-top: var(--bw) solid var(--rule); color: var(--muted); font-size: var(--text-caption); }
 /* generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__foot-text{font-size:var(--text-caption);color:var(--muted)}
 /* generated:end noticeFootText */
@@ -887,6 +881,39 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 @media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .notice-center__mark[data-turning] > svg{animation:none}}
 :root[data-reduce-motion="true"] .notice-center__mark[data-turning] > svg{animation:none}
 /* generated:end noticeEntryMark */
+
+/* generated:begin noticeEmpty by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__empty{display:flex;flex-direction:column;align-items:center;gap:var(--toast-gap);padding:var(--notice-empty-pad-y) var(--notice-empty-pad-x);width:var(--fill)}
+/* generated:end noticeEmpty */
+
+/* generated:begin noticeEmptyBell by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__empty-mark{display:inline-flex;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--muted)}
+.notice-center__empty-mark > svg{width:var(--fill);height:var(--fill)}
+/* generated:end noticeEmptyBell */
+
+/* generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__foot{display:flex;align-items:center;justify-content:space-between;gap:var(--toast-gap);padding:var(--notice-foot-pad-y) var(--notice-foot-pad-x);width:var(--fill);border-top:var(--bw) solid var(--rule)}
+/* generated:end noticeFoot */
+
+/* generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__head{display:flex;align-items:center;gap:var(--toast-gap);padding:var(--notice-head-pad-top) var(--notice-head-pad-right) var(--notice-head-pad-bottom) var(--notice-head-pad-left);width:var(--fill)}
+/* generated:end noticeHead */
+
+/* generated:begin noticeGroupLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__label{display:flex;align-items:center;justify-content:space-between;padding:var(--notice-group-pad-top) var(--notice-group-pad-x) var(--notice-group-pad-bottom);width:var(--fill)}
+/* generated:end noticeGroupLabel */
+
+/* generated:begin noticeCardTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-line__title{font-size:var(--text-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end noticeCardTitle */
+
+/* generated:begin noticeSpacer by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__spacer{flex:1 1 auto}
+/* generated:end noticeSpacer */
+
+/* generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__group{display:flex;flex-direction:column;width:var(--fill)}
+/* generated:end noticeGroup */
 /* generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 button.notice-center__clear-all{font-size:var(--text-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--rail);cursor:pointer}
 button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
