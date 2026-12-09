@@ -3417,3 +3417,37 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
     let alone = text(&texts, "4").bounds();
     assert_eq!(item.size.height, alone.size.height);
 }
+
+use soksak_workbench_gpuikit::components_controls::ControlsRowName;
+
+/// The name line of a row is the text ControlsRowName of the spec at set-text and weight 550: the name of a row is as wide and as high as
+/// the name drawn alone, and the description stands under it (docs/spec/settings.md#rows, F1987-7.34).
+#[test]
+fn the_name_of_a_row_is_controls_row_name() {
+    let pane = pane();
+    let row_pane = pane.clone();
+    let (_, in_row) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(settings_row(
+                &row_pane,
+                "모서리",
+                "",
+                div().w(px(40.)).h(px(20.)),
+                Vec::<AnyElement>::new(),
+            ))
+            .into_any_element()
+    });
+    let (_, alone) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(ControlsRowName::new("모서리", pane.parts))
+            .into_any_element()
+    });
+    let row = text(&in_row, "모서리").bounds();
+    let name = text(&alone, "모서리").bounds();
+    assert_eq!(
+        (row.size.width, row.size.height),
+        (name.size.width, name.size.height)
+    );
+}
