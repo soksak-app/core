@@ -5379,10 +5379,10 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/modals.rs", symbol: "pub fn is_dialog_surface(surface: &str) -> bool {" },
     ],
     tests: [
-      { file: "packages/host/go/tests/modals_test.go", id: "TestTheHostKnowsEachDialogSurfaceByItsId" },
-      { file: "packages/host/rust/tests/modals_test.rs", id: "the_host_knows_each_dialog_surface_by_its_id" },
+      { file: "packages/host/go/src/modals_workbench_test.go", id: "TestTheHostKeysADialogSurfaceByItsStartValue" },
+      { file: "packages/host/rust/src/modals.rs", id: "the_host_keys_a_dialog_surface_by_its_start_value" },
     ],
-    expected: "Each host marks the surface host of each dialog surface and only of a dialog surface.",
+    expected: "Each host takes a placed surface as the dialog surface by the start value dialog of its view, never by the form of its id.",
     levels: ["unit"],
   },
   {

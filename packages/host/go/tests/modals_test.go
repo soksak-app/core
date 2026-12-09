@@ -30,12 +30,3 @@ func TestAReplyOfAModalThatIsNotOpenIsDroppedWithTheFieldsOfItsRecord(t *testing
 		}
 	}
 }
-
-// contract: modal.dialog-surface-blurs-the-other-documents
-func TestTheHostKnowsEachDialogSurfaceByItsId(t *testing.T) {
-	for surface, want := range map[string]bool{"dialog/main/probe/edit": true, "tab-a": false, "dialogs/probe/edit": false, "space-b/left/probe.section": false} {
-		if got := host.IsDialogSurface(surface); got != want {
-			t.Fatalf("IsDialogSurface(%q) = %v, want %v", surface, got, want)
-		}
-	}
-}

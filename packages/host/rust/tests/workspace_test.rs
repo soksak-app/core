@@ -765,26 +765,55 @@ fn tab_session_names_a_section_surface_file() {
             "tab-a"
         ])
     );
-    for tab in [
-        "spc-aaaaaa/left/Probe.tree",
-        "spc-aaaaaa/probe.tree",
-        "spc-aaaaaa/left/probe.tree/x",
-        "spc-aaaaaa/c3:middle/probe.tree",
-        "spc-aaaaaa/middle/probe.tree",
-        "left/probe.tree",
-        "c3:right/probe.dom",
-        "spc-aaaaa/left/probe.tree",
-        "spc-aaaaa1/left/probe.tree",
-        "prj-aaaaaa/left/probe.tree",
-    ] {
-        let error = store
-            .apply(serde_json::from_value(json!({"kind":"tabSession", "tab":tab})).unwrap())
-            .unwrap_err();
-        assert_eq!(error, format!("invalid tab session tab: {tab}"));
-    }
 }
 
-// A stored session file whose name is not a session id, such as a file of the earlier section id form, is refused by name.
+// The store takes any non-empty surface id and reads no form of it (docs/spec/exposure.md#surface-ids): an id with "/" that is no
+// section surface id, an id with a space, "+", "%" or a letter that is not ASCII, and an id whose file name is 255 bytes each name the
+// file of the RFC 3986 percent-encoding of the id inside the folder, which the listing returns as the id.
+// contract: workspace.tab-session.any-surface-id
+#[test]
+fn tab_session_takes_any_surface_id() {
+    let config = tempfile::tempdir().unwrap();
+    let store = Workspace::new(config.path().into());
+    let longest = "a".repeat(255 - ".json".len());
+    let cases = [
+        (
+            "dialog/x/y/z".to_string(),
+            "dialog%2Fx%2Fy%2Fz.json".to_string(),
+        ),
+        ("../tab-a".to_string(), "..%2Ftab-a.json".to_string()),
+        (
+            "left/probe.tree".to_string(),
+            "left%2Fprobe.tree.json".to_string(),
+        ),
+        ("a b+c%d".to_string(), "a%20b%2Bc%25d.json".to_string()),
+        ("탭".to_string(), "%ED%83%AD.json".to_string()),
+        (longest.clone(), format!("{longest}.json")),
+    ];
+    for (tab, file) in &cases {
+        apply(
+            &store,
+            json!({"kind":"tabSessionPut", "tab":tab, "regions":{"page":{"session":"AAAA"}}}),
+        );
+        assert!(
+            config.path().join("tab-sessions").join(file).is_file(),
+            "the session file of {tab} is {file}"
+        );
+        assert_eq!(
+            apply(&store, json!({"kind":"tabSession", "tab":tab}))["regions"],
+            json!({"page":{"session":"AAAA"}})
+        );
+    }
+    assert!(
+        !config.path().join("tab-a.json").exists(),
+        "the id ../tab-a writes no file outside the folder"
+    );
+    let mut listed: Vec<String> = cases.iter().map(|(tab, _)| tab.clone()).collect();
+    listed.sort();
+    assert_eq!(apply(&store, json!({"kind":"tabSessions"})), json!(listed));
+}
+
+// A stored session file whose name is not the percent-encoding of the id that it decodes to is refused by name.
 // contract: workspace.tab-session.list-refuses-other-name
 #[test]
 fn tab_session_list_refuses_a_file_of_another_name() {
@@ -794,18 +823,18 @@ fn tab_session_list_refuses_a_file_of_another_name() {
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join(".tmp123"), "{}").unwrap();
     assert_eq!(apply(&store, json!({"kind":"tabSessions"})), json!([]));
-    fs::write(
-        folder.join("left%2Fprobe.tree.json"),
-        r#"{"format":1,"regions":{}}"#,
-    )
-    .unwrap();
-    let error = store
-        .apply(serde_json::from_value(json!({"kind":"tabSessions"})).unwrap())
-        .unwrap_err();
-    assert_eq!(
-        error,
-        "tab-sessions/left%2Fprobe.tree.json does not name a tab id or a section surface id"
-    );
+    for name in ["a+b", "%41", "%2fx", "%zz"] {
+        let path = folder.join(format!("{name}.json"));
+        fs::write(&path, r#"{"format":1,"regions":{}}"#).unwrap();
+        let error = store
+            .apply(serde_json::from_value(json!({"kind":"tabSessions"})).unwrap())
+            .unwrap_err();
+        assert_eq!(
+            error,
+            format!("tab-sessions/{name}.json does not name a surface id")
+        );
+        fs::remove_file(&path).unwrap();
+    }
 }
 
 // contract: workspace.tab-session.rejects-other-format, workspace.tab-session.rejects-invalid-request
@@ -842,26 +871,43 @@ fn tab_session_rejects_other_format_and_invalid_requests() {
         );
     }
     for (request, want) in [
-        (json!({"kind":"tabSession"}), "tab session requires a tab"),
         (
-            json!({"kind":"tabSession", "tab":"../tab-a"}),
-            "invalid tab session tab: ../tab-a",
+            json!({"kind":"tabSession"}),
+            "tab session requires a tab".to_string(),
+        ),
+        (
+            json!({"kind":"tabSession", "tab":""}),
+            "tab session requires a tab".to_string(),
+        ),
+        (
+            json!({"kind":"tabSession", "tab":"a".repeat(251)}),
+            format!(
+                "tab session file name of {} exceeds 255 bytes",
+                "a".repeat(251)
+            ),
+        ),
+        (
+            json!({"kind":"tabSessionPut", "tab":"/".repeat(84), "regions":{"page":{"session":"A"}}}),
+            format!(
+                "tab session file name of {} exceeds 255 bytes",
+                "/".repeat(84)
+            ),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{}}),
-            "invalid tab session of tab-a: empty",
+            "invalid tab session of tab-a: empty".to_string(),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{"page":{"session":""}}}),
-            "invalid tab session region of tab-a: page",
+            "invalid tab session region of tab-a: page".to_string(),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{"page":{"session":"A", "other":1}}}),
-            "invalid tab session region of tab-a: page",
+            "invalid tab session region of tab-a: page".to_string(),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{"page":"A"}}),
-            "invalid tab session region of tab-a: page",
+            "invalid tab session region of tab-a: page".to_string(),
         ),
     ] {
         assert_eq!(refused(request), want);

@@ -1,0 +1,100 @@
+{
+  "name": "tab-session-kept-by-the-kind-of-the-surface",
+  "description": "The page reads the stored session of a tab whose id starts with dialog/, and the window save of a quit reads the interactionState of its region and writes its session.",
+  "replay": false,
+  "reason": "The tab sessions read and write the tab-sessions files of the configuration directory and the document regions read the state of a window; the producer builds neither state (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "bytes": {
+      "type": "integer",
+      "example": 52
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "7dad12ab-beb2-498b-9b81-1b708a6e8100",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSession",
+          "tab": "dialog/x/y/z"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "format": 1,
+          "regions": {
+            "page": {
+              "session": "S-d"
+            }
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "dialog/x/y/z",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "S-d"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "dialog/x/y/z",
+          "regions": {
+            "page": {
+              "session": "S-d"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

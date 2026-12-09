@@ -1081,14 +1081,19 @@ mod tests {
     // contract: modal.dialog-surface-blurs-the-other-documents
     #[test]
     fn a_placed_dialog_surface_is_a_dialog_that_blurs_the_other_surfaces() {
+        let views = held_views(&[("tab-1", None), ("dialog/main/probe/edit", Some("edit"))]);
+        let is_dialog = |surface: &str| views.is_dialog(surface);
         let overlay = Overlay::default();
         assert!(!overlay.dialog(), "no dialog before a placement");
         assert!(
             overlay
-                .placed_dialog(&[
-                    placement("tab-1", true),
-                    placement("dialog/main/probe/edit", true)
-                ])
+                .placed_dialog(
+                    &[
+                        placement("tab-1", true),
+                        placement("dialog/main/probe/edit", true)
+                    ],
+                    &is_dialog
+                )
                 .changed,
             "the first placement of the dialog changes the state"
         );
@@ -1103,13 +1108,13 @@ mod tests {
         );
         assert!(
             !overlay
-                .placed_dialog(&[placement("dialog/main/probe/edit", true)])
+                .placed_dialog(&[placement("dialog/main/probe/edit", true)], &is_dialog)
                 .changed,
             "a placement of the same dialog changes nothing"
         );
         assert!(
             overlay
-                .placed_dialog(&[placement("dialog/main/probe/edit", false)])
+                .placed_dialog(&[placement("dialog/main/probe/edit", false)], &is_dialog)
                 .changed,
             "a hidden dialog surface ends the dialog"
         );
@@ -1125,18 +1130,20 @@ mod tests {
     // contract: keyboard.dialog-surface-key-wait
     #[test]
     fn the_keys_wait_for_the_dialog_surface_until_it_takes_the_keyboard() {
+        let views = held_views(&[("tab-1", None), ("dialog/main/probe/edit", Some("edit"))]);
+        let is_dialog = |surface: &str| views.is_dialog(surface);
         let overlay = Overlay::default();
         let shown = [
             placement("tab-1", true),
             placement("dialog/main/probe/edit", true),
         ];
         assert_eq!(
-            overlay.placed_dialog(&shown).keys,
+            overlay.placed_dialog(&shown, &is_dialog).keys,
             Some(true),
             "the first placement of the dialog starts the key wait"
         );
         assert_eq!(
-            overlay.placed_dialog(&shown).keys,
+            overlay.placed_dialog(&shown, &is_dialog).keys,
             None,
             "a later placement keeps it"
         );
@@ -1153,17 +1160,17 @@ mod tests {
             "an ended wait ends once"
         );
         assert_eq!(
-            overlay.placed_dialog(&[]).keys,
+            overlay.placed_dialog(&[], &is_dialog).keys,
             None,
             "the end of a dialog that took the keyboard has no wait to end"
         );
-        assert_eq!(overlay.placed_dialog(&shown).keys, Some(true));
+        assert_eq!(overlay.placed_dialog(&shown, &is_dialog).keys, Some(true));
         assert_eq!(
-            overlay.placed_dialog(&[]).keys,
+            overlay.placed_dialog(&[], &is_dialog).keys,
             Some(false),
             "the end of a dialog that did not take the keyboard ends its wait"
         );
-        overlay.placed_dialog(&shown);
+        overlay.placed_dialog(&shown, &is_dialog);
         assert!(
             overlay.end_dialog(),
             "the start of a main page ends the dialog and its wait"
@@ -1172,6 +1179,58 @@ mod tests {
             !overlay.dialog(),
             "no dialog after the start of a main page"
         );
+    }
+
+    // The views of a sync of the surfaces: each surface with the name of its dialog, whose start value dialog is {name, opener}, or
+    // None for a view whose start value dialog is null.
+    fn held_views(views: &[(&str, Option<&str>)]) -> crate::view_lifecycle::ViewLifecycle {
+        let lifecycle = crate::view_lifecycle::ViewLifecycle::default();
+        for (surface, dialog) in views {
+            let start = crate::surfaces::ViewStart {
+                dialog: Some(dialog.map_or(
+                    serde_json::Value::Null,
+                    |name| serde_json::json!({"name": name, "opener": "tab-1"}),
+                )),
+                ..Default::default()
+            };
+            lifecycle.track(surface, 7, "probe", "ui/page.html", true, start.into());
+        }
+        lifecycle
+    }
+
+    // The host takes a placed surface as the dialog surface of the window by the start value dialog of its view, never by the form
+    // of its id (docs/spec/exposure.md#surface-ids): a shown surface whose start value dialog is set blurs and starts the key wait
+    // whatever its id, and a shown tab whose id starts with dialog/ and whose start value dialog is null does neither.
+    // contract: modal.dialog-surface-is-keyed-by-its-start-value
+    #[test]
+    fn the_host_keys_a_dialog_surface_by_its_start_value() {
+        let views = held_views(&[("dialog/x/y/z", None), ("tab-dialog", Some("@modal"))]);
+        let is_dialog = |surface: &str| views.is_dialog(surface);
+        let overlay = Overlay::default();
+        let tab = overlay.placed_dialog(&[placement("dialog/x/y/z", true)], &is_dialog);
+        assert!(
+            !tab.changed && tab.keys.is_none() && !overlay.dialog(),
+            "a tab of the form of a dialog id is no dialog"
+        );
+        assert_eq!(overlay.dialog_surface(), None);
+        let shown = overlay.placed_dialog(
+            &[
+                placement("dialog/x/y/z", true),
+                placement("tab-dialog", true),
+            ],
+            &is_dialog,
+        );
+        assert!(
+            shown.changed && shown.keys == Some(true) && overlay.dialog(),
+            "a surface whose start value dialog is set is the dialog"
+        );
+        assert_eq!(overlay.dialog_surface().as_deref(), Some("tab-dialog"));
+        assert!(
+            overlay.background_of("dialog/x/y/z") && !overlay.background_of("tab-dialog"),
+            "the tab behind the dialog is blurred and the dialog is not"
+        );
+        overlay.placed_dialog(&[placement("dialog/x/y/z", true)], &is_dialog);
+        assert!(!overlay.dialog(), "a placement without the dialog ends it");
     }
 
     // contract: modal.state.poisoned-lock-is-recovered, host.locks.poisoned-state-is-recovered

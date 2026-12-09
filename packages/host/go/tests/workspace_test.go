@@ -758,11 +758,48 @@ func TestTabSessionNamesASectionSurfaceFile(t *testing.T) {
 	if err != nil || !slices.Equal(listed.([]string), []string{"spc-aaaaaa/bottom/probe.tree", "spc-aaaaaa/c3:right/probe.dom", "spc-aaaaaa/left/probe.tree", "spc-aaaaaa/top/probe.tree", "tab-a"}) {
 		t.Fatalf("the listing is %v (%v)", listed, err)
 	}
-	for _, tab := range []string{"spc-aaaaaa/left/Probe.tree", "spc-aaaaaa/probe.tree", "spc-aaaaaa/left/probe.tree/x", "spc-aaaaaa/c3:middle/probe.tree",
-		"spc-aaaaaa/middle/probe.tree", "left/probe.tree", "c3:right/probe.dom", "spc-aaaaa/left/probe.tree", "spc-aaaaa1/left/probe.tree", "prj-aaaaaa/left/probe.tree"} {
-		if _, err := store.Apply(host.WorkspaceRequest{Kind: "tabSession", Tab: tab}); err == nil || err.Error() != "invalid tab session tab: "+tab {
-			t.Fatalf("a read of %q returned %v, want the invalid tab error", tab, err)
+}
+
+// The store takes any non-empty surface id and reads no form of it (docs/spec/exposure.md#surface-ids): an id with "/" that is no
+// section surface id, an id with a space, "+", "%" or a letter that is not ASCII, and an id whose file name is 255 bytes each name the
+// file of the RFC 3986 percent-encoding of the id inside the folder, which the listing returns as the id.
+// contract: workspace.tab-session.any-surface-id
+func TestTabSessionTakesAnySurfaceId(t *testing.T) {
+	config := t.TempDir()
+	store := host.NewWorkspace(config)
+	regions := host.Record{"page": map[string]any{"session": "AAAA"}}
+	longest := strings.Repeat("a", 255-len(".json"))
+	cases := []struct{ tab, file string }{
+		{"dialog/x/y/z", "dialog%2Fx%2Fy%2Fz.json"},
+		{"../tab-a", "..%2Ftab-a.json"},
+		{"left/probe.tree", "left%2Fprobe.tree.json"},
+		{"a b+c%d", "a%20b%2Bc%25d.json"},
+		{"탭", "%ED%83%AD.json"},
+		{longest, longest + ".json"},
+	}
+	for _, c := range cases {
+		if _, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessionPut", Tab: c.tab, Regions: regions}); err != nil {
+			t.Fatalf("put of %q: %v", c.tab, err)
 		}
+		if _, err := os.Stat(filepath.Join(config, "tab-sessions", c.file)); err != nil {
+			t.Fatalf("session file of %q: %v", c.tab, err)
+		}
+		document, err := store.Apply(host.WorkspaceRequest{Kind: "tabSession", Tab: c.tab})
+		if err != nil || document.(host.Record)["regions"] == nil {
+			t.Fatalf("read of %q returned %v (%v)", c.tab, document, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(config, "tab-a.json")); !os.IsNotExist(err) {
+		t.Fatalf("the id ../tab-a wrote a file outside the folder: %v", err)
+	}
+	listed, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessions"})
+	want := []string{}
+	for _, c := range cases {
+		want = append(want, c.tab)
+	}
+	slices.Sort(want)
+	if err != nil || !slices.Equal(listed.([]string), want) {
+		t.Fatalf("the listing is %q (%v), want %q", listed, err, want)
 	}
 }
 
@@ -781,12 +818,18 @@ func TestTabSessionListRefusesAFileOfAnotherName(t *testing.T) {
 	if listed, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessions"}); err != nil || len(listed.([]string)) != 0 {
 		t.Fatalf("a folder with only a write in progress lists %v (%v), want []", listed, err)
 	}
-	if err := os.WriteFile(filepath.Join(folder, "left%2Fprobe.tree.json"), []byte(`{"format":1,"regions":{}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	_, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessions"})
-	if err == nil || err.Error() != "tab-sessions/left%2Fprobe.tree.json does not name a tab id or a section surface id" {
-		t.Fatalf("the listing returned %v, want the refusal of the file", err)
+	for _, name := range []string{"a+b", "%41", "%2fx", "%zz"} {
+		path := filepath.Join(folder, name+".json")
+		if err := os.WriteFile(path, []byte(`{"format":1,"regions":{}}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := store.Apply(host.WorkspaceRequest{Kind: "tabSessions"})
+		if want := "tab-sessions/" + name + ".json does not name a surface id"; err == nil || err.Error() != want {
+			t.Fatalf("the listing returned %v, want %q", err, want)
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -817,7 +860,8 @@ func TestTabSessionRejectsOtherFormatAndInvalidRequests(t *testing.T) {
 		want string
 	}{
 		{host.WorkspaceRequest{Kind: "tabSession"}, "tab session requires a tab"},
-		{host.WorkspaceRequest{Kind: "tabSession", Tab: "../tab-a"}, "invalid tab session tab: ../tab-a"},
+		{host.WorkspaceRequest{Kind: "tabSession", Tab: strings.Repeat("a", 251)}, "tab session file name of " + strings.Repeat("a", 251) + " exceeds 255 bytes"},
+		{host.WorkspaceRequest{Kind: "tabSessionPut", Tab: strings.Repeat("/", 84), Regions: host.Record{"page": map[string]any{"session": "A"}}}, "tab session file name of " + strings.Repeat("/", 84) + " exceeds 255 bytes"},
 		{host.WorkspaceRequest{Kind: "tabSessionPut", Tab: "tab-a", Regions: host.Record{}}, "invalid tab session of tab-a: empty"},
 		{host.WorkspaceRequest{Kind: "tabSessionPut", Tab: "tab-a", Regions: host.Record{"page": map[string]any{"session": ""}}}, "invalid tab session region of tab-a: page"},
 		{host.WorkspaceRequest{Kind: "tabSessionPut", Tab: "tab-a", Regions: host.Record{"page": map[string]any{"session": "A", "other": 1}}}, "invalid tab session region of tab-a: page"},

@@ -336,13 +336,16 @@ type sessionHarness struct {
 	stored   []string
 	history  map[string]map[string]string
 	attached []string
+	// kinds holds the kind of each surface that the window holds, as SurfaceLinks.Kind answers it; a surface that it lacks is not held.
+	kinds map[string]string
 }
 
 func newSessions() *sessionHarness {
 	h := &sessionHarness{store: &sessionStore{files: map[string]map[string]workbench.TabRegionSession{}}, timers: &clock{}, events: &stateEvents{},
-		history: map[string]map[string]string{}}
+		history: map[string]map[string]string{}, kinds: map[string]string{}}
 	h.sessions = workbench.NewTabSessions(workbench.TabSessionPorts{
 		Store: h.store,
+		Kind:  func(surface string) string { return h.kinds[surface] },
 		Interaction: func(tab string, answer func(map[string]string, error)) {
 			answer(h.history[tab], nil)
 		},
@@ -601,18 +604,46 @@ func TestTheHostStoreCallsTheWorkspaceKindsInOrder(t *testing.T) {
 	})
 }
 
-// A dialog surface ends with its close and no layout reopens it, so the session of its regions is neither read nor written; the host
-// refuses a session file of a dialog id (docs/spec/projects.md#persistence).
+// A dialog surface ends with its close and no layout reopens it, so the session of its regions is neither read nor written; the kind of
+// the surface that the window holds decides it, not the form of its id (docs/spec/projects.md#persistence).
+// contract: tab-session.kept-by-the-kind-of-the-surface
 func TestTheRegionsOfADialogSurfaceKeepNoTabSession(t *testing.T) {
-	for _, dialog := range []string{"dialog/main/card/edit"} {
+	for _, dialog := range []string{"dialog/main/card/edit", "tab-7"} {
 		t.Run(dialog, func(t *testing.T) { regionsKeepNoTabSession(t, dialog) })
 	}
 }
 
-// regionsKeepNoTabSession checks that the regions of the surface dialog, a dialog surface (F1128-2,
+// A surface id is opaque (docs/spec/exposure.md#surface-ids): a tab whose id starts with dialog/ keeps its session as every tab does, so
+// a navigation and the save of the window write it and a read answers it.
+// contract: tab-session.kept-by-the-kind-of-the-surface
+func TestATabWhoseIdHasTheFormOfADialogIdKeepsItsTabSession(t *testing.T) {
+	const tab = "dialog/x/y/z"
+	h := newSessions()
+	h.kinds[tab] = "tab"
+	h.attached = []string{tab}
+	h.history[tab] = map[string]string{"page": "S-d"}
+	h.sessions.Navigated(tab, "page", at(0, "https://a.test/"))
+	h.timers.tick(1000)
+	equal(t, h.store.puts, []string{tab})
+	flushed := false
+	h.sessions.Flush(func() { flushed = true })
+	equal(t, flushed, true)
+	equal(t, h.store.puts, []string{tab, tab})
+	var read map[string]string
+	h.sessions.Read(tab, func(regions map[string]string, err error) {
+		if err != nil {
+			t.Fatalf("the read of the tab failed: %v", err)
+		}
+		read = regions
+	})
+	equal(t, read, map[string]string{"page": "S-d"})
+}
+
+// regionsKeepNoTabSession checks that the regions of the surface dialog, which the window holds as a dialog surface (F1128-2,
 // docs/spec/projects.md#persistence), keep no tab session.
 func regionsKeepNoTabSession(t *testing.T, dialog string) {
 	h := newSessions()
+	h.kinds[dialog] = "dialog"
 	h.attached = []string{dialog}
 	h.history[dialog] = map[string]string{"page": "S-d"}
 	h.sessions.Navigated(dialog, "page", at(0, "https://a.test/"))

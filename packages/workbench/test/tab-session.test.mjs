@@ -13,12 +13,16 @@ const { createTabSessions, decodedBytes, SESSION_LIMIT, tabSessionCore } = await
 const { flushEvents } = await import("../page-log.js");
 await importing.finish();
 
-// One start of the page: the document regions and the tab sessions over the host store.
-function start(failures = [], stored = []) {
+// The kind of each surface that the window of a test holds, as mountedSurfaceKind of surface-modules.js answers it: null for a surface
+// that the window does not hold.
+const kindOf = (kinds) => (surface) => kinds[surface] ?? null;
+
+// One start of the page: the document regions and the tab sessions over the host store; kinds is the kind of each held surface.
+function start(failures = [], stored = [], kinds = {}) {
   const regions = createDocumentRegions();
   const store = new HostWorkspaceStore(host);
   const sessions = createTabSessions({ store, failed: (source, error) => failures.push(error.message), stored: (source) => stored.push(source),
-    interaction: (tab) => regions.interaction(tab), tabs: () => regions.tabs() });
+    interaction: (tab) => regions.interaction(tab), tabs: () => regions.tabs(), surfaceKind: kindOf(kinds) });
   regions.useSessions((tab) => sessions.read(tab));
   return { regions, sessions, store };
 }
@@ -94,7 +98,7 @@ test("a session that the store refuses to read is logged and the region attaches
 
 test("navigation commits of a tab are coalesced to one write per second; a title change is no commit", async () => {
   // The deadline and the due reads are the decisions of the core: a navigation of a tab is read one second after its first.
-  const core = tabSessionCore();
+  const core = tabSessionCore({ surfaceKind: kindOf({}) });
   core.navigated("tab-a", "page", at(0, "https://a.test/"), 0);
   core.navigated("tab-a", "page", at(1, "https://a.test/", "https://a.test/2"), 0);
   core.navigated("tab-b", "page", at(0, "https://b.test/"), 0);
@@ -134,7 +138,7 @@ test("navigation commits of a tab are coalesced to one write per second; a title
 // The read of the sessions names what asked for it: a navigation commit, the save of a window, or the unload of a tab.
 test("each read of the sessions of a tab records its cause", async () => {
   const wire = selectPageWire("tab-session-cause");
-  const core = tabSessionCore();
+  const core = tabSessionCore({ surfaceKind: kindOf({}) });
   core.navigated("tab-a", "page", { index: 0, entries: [{ url: "https://a.test/", title: "" }] }, 0);
   assert.deepEqual(core.due(1000), [{ type: "read", tab: "tab-a", cause: "navigation" }]);
   const reads = [...core.read("tab-a", "navigation"), ...core.read("tab-a", "flush"), ...core.read("tab-a", "unload")];
@@ -165,7 +169,7 @@ test("a region session over 1 MiB decoded is dropped with a warn event and the o
   assert.equal(decodedBytes(large), SESSION_LIMIT + 2);
   assert.equal(decodedBytes("QQ=="), 1);
   // The decision of the core: the large region is dropped with its warn event, and the others are written.
-  assert.deepEqual(tabSessionCore().regions("tab-a", { page: large, side: "AAAA" }), [
+  assert.deepEqual(tabSessionCore({ surfaceKind: kindOf({}) }).regions("tab-a", { page: large, side: "AAAA" }), [
     { type: "event", level: "warn", event: "workbench.tab.session.dropped", fields: { tab: "tab-a", region: "page", bytes: SESSION_LIMIT + 2 } },
     { type: "write", tab: "tab-a", regions: { side: { session: "AAAA" } } },
   ]);
@@ -200,7 +204,7 @@ test("closing a tab removes its file after the layout write, and the reconcile r
   await sessions.capture("tab-a", "unload");
   assert.equal(wire.calls.length, calls, "a later state of a closing region called the host");
   // The reconcile decision: each listed tab that no layout keeps is an orphan event and a removal.
-  assert.deepEqual(tabSessionCore().reconcile(["tab-b", "tab-c"], (tab) => tab === "tab-b"), [
+  assert.deepEqual(tabSessionCore({ surfaceKind: kindOf({}) }).reconcile(["tab-b", "tab-c"], (tab) => tab === "tab-b"), [
     { type: "event", level: "info", event: "workbench.tab.session.orphan", fields: { tab: "tab-c" } },
     { type: "write", tab: "tab-c", regions: null },
   ]);
@@ -246,18 +250,45 @@ test("a succeeding write withdraws the error of the failed session write of its 
   await wire.finish();
 });
 
-// A dialog surface ends with its close and no layout reopens it, so the session of its regions is neither read nor written; the host
-// refuses a session file of a dialog id (docs/spec/projects.md#persistence).
+// A dialog surface ends with its close and no layout reopens it, so the session of its regions is neither read nor written; the kind of
+// the surface that the window holds decides it, not the form of its id (docs/spec/projects.md#persistence).
+// contract: tab-session.kept-by-the-kind-of-the-surface
 test("the regions of a dialog surface keep no tab session", async () => {
-  const core = tabSessionCore();
-  core.navigated("dialog/main/card/edit", "page", at(0, "https://a.test/"), 0);
+  const kinds = { "dialog/main/card/edit": "dialog", "tab-7": "dialog", "dialog/main/card/@modal-1": "modal" };
+  const core = tabSessionCore({ surfaceKind: kindOf(kinds) });
+  for (const dialog of Object.keys(kinds)) core.navigated(dialog, "page", at(0, "https://a.test/"), 0);
   assert.equal(core.deadline(), null, "a navigation of a dialog region starts no read");
 
   const wire = selectPageWire("tab-session-import-the-regions-of-a-dialog-surface");
-  const { regions, sessions } = start();
-  regions.attached("dialog/main/card/edit", "page");
-  assert.equal(await sessions.read("dialog/main/card/edit"), undefined);
-  sessions.navigated("dialog/main/card/edit", "page", at(0, "https://a.test/"));
+  const { regions, sessions } = start([], [], kinds);
+  for (const dialog of Object.keys(kinds)) {
+    regions.attached(dialog, "page");
+    assert.equal(await sessions.read(dialog), undefined);
+    sessions.navigated(dialog, "page", at(0, "https://a.test/"));
+  }
   await sessions.flush();
   assert.deepEqual(wire.calls.filter(({ name }) => name === "workspace"), [], "no session of the dialog is read or written");
+});
+
+// A surface id is opaque (docs/spec/exposure.md#surface-ids): a tab whose id starts with dialog/ keeps its session as every tab does,
+// so an attach reads it and the save of the window writes it.
+// contract: tab-session.kept-by-the-kind-of-the-surface
+test("a tab whose id has the form of a dialog id keeps its tab session", async () => {
+  const tab = "dialog/x/y/z";
+  const core = tabSessionCore({ surfaceKind: kindOf({ [tab]: "tab" }) });
+  core.navigated(tab, "page", at(0, "https://a.test/"), 0);
+  assert.equal(core.deadline(), 1000, "a navigation of the tab is read one second after it");
+
+  const wire = selectPageWire("tab-session-kept-by-the-kind-of-the-surface");
+  wire.declareReply("workspace:tabSession", { result: { format: 1, regions: { page: { session: "S-d" } } } });
+  wire.declareReply("documentInteractionState", [{ result: "S-d" }]);
+  wire.declareReply("workspace:tabSessionPut", [{ result: "$bytes" }]);
+  const { regions, sessions } = start([], [], { [tab]: "tab" });
+  assert.deepEqual(await sessions.read(tab), { page: "S-d" });
+  regions.attached(tab, "page");
+  sessions.navigated(tab, "page", at(0, "https://a.test/"));
+  await sessions.flush();
+  await sessions.idle();
+  assert.deepEqual(workspaceCalls(wire, "tabSessionPut"), [{ kind: "tabSessionPut", tab, regions: { page: { session: "S-d" } } }]);
+  await wire.finish();
 });
