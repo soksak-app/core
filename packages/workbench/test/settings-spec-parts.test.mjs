@@ -60,7 +60,7 @@ test("the actions of a plugin row are the line settingsPluginActions on the page
   generated("settingsPluginActions", ".set-plugin-row__actions");
   assert.match(blockOf(CSS, "settingsPluginActions"), /gap:var\(--u-4\);flex:0 0 auto;width:var\(--set-control-w\)/);
   assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugActions("), "the page keeps plugActions");
-  assert.match(read("packages/workbench/settings-plugins.js"), /settingsPluginActionsElement\(document\.createElement\("div"\)\)/);
+  assert.match(read("packages/workbench/settings-plugins.js"), /settingsPluginActionsElement\(document\)/);
 });
 
 test("the sets of a page stand in the column settingsSetList, and the button New set in its line settingsSetNew", () => {
@@ -82,8 +82,8 @@ test("the row 필요 of a plugin page before installation is the line settingsPl
   const plugins = read("packages/workbench/components-plugins.js");
   assert.ok(!plugins.includes("function plugNeeds(") && !plugins.includes("function plugNeed("), "the page keeps plugNeeds or plugNeed");
   const page = read("packages/workbench/settings-plugins.js");
-  assert.match(page, /settingsPluginNeedsElement\(document\.createElement\("div"\)\)/);
-  assert.match(page, /settingsPluginNeedElement\(document\.createElement\("div"\)\)/);
+  assert.match(page, /settingsPluginNeedsElement\(document\)/);
+  assert.match(page, /settingsPluginNeedElement\(document\)/);
   assert.match(page, /settingsPluginNeedNameElement\(document, \{ text: "없음" \}\)/);
 });
 
@@ -91,7 +91,7 @@ test("the removal control of a plugin page is the line settingsPluginRemoval on 
   generated("settingsPluginRemoval", ".set-removal");
   assert.match(blockOf(CSS, "settingsPluginRemoval"), /\.set-removal\{display:flex;align-items:center;gap:var\(--u-4\)\}/);
   assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugRemoval("), "the page keeps plugRemoval");
-  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginRemovalElement\(document\.createElement\("div"\)\)/g)?.length, 1);
+  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginRemovalElement\(document\)/g)?.length, 1);
 });
 
 test("the group name above a row of a search result is the line settingsSearchCrumb on the page", () => {
@@ -122,7 +122,7 @@ test("the head of Browse is settingsBrowseHead with its lines and cells on the p
   assert.match(blockOf(CSS, "settingsBrowseCount"), /margin-inline-start:auto/);
   assert.ok(!/\.set-browse-(top|sub) > /.test(handOf(CSS)), "a hand rule lays out an item of a line of Browse");
   const plugins = read("packages/workbench/settings-plugins.js");
-  for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) assert.match(plugins, new RegExp(`settingsBrowse${name}Element\\(document\\.createElement\\("div"\\)\\)`));
+  for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) assert.match(plugins, new RegExp(`settingsBrowse${name}Element\\(document\\)`));
   assert.ok(!plugins.includes("controlLine(") && !plugins.includes("plugBrowseHead("), "the page keeps a hand line of Browse");
 });
 
