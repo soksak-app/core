@@ -26,7 +26,10 @@ fn manifest(id: &str, name: &str, categories: &[&str]) -> Value {
 }
 
 /// open opens a window of 1200 by 800 whose model loads manifests and draws its frames.
-fn open(app: &mut TestAppContext, manifests: &[Value]) -> (Entity<Shell>, &mut VisualTestContext) {
+fn open<'a>(
+    app: &'a mut TestAppContext,
+    manifests: &[Value],
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
     app.update(gpui_kit::init);
     let environment =
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
