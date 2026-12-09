@@ -18,11 +18,12 @@ use crate::{
     surfaces::{SurfaceSlots, TopItem},
 };
 
-/// Part is a part of the top layer of a window, by its owner: the selection layer belongs to its card, and the error toasts, the
+/// Part is a part of the top layer of a window, by its owner: the selection layer and the shown layers of spec tabs belong to their cards, and the error toasts, the
 /// notice center and the debug view belong to the window.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Part {
     Picker,
+    SpecLayers,
     Toasts,
     Notices,
     Debug,
@@ -35,7 +36,7 @@ impl Part {
     /// lie above the cover.
     pub fn lies_in_the_layer(self, covered: bool) -> bool {
         match self {
-            Part::Picker => !covered,
+            Part::Picker | Part::SpecLayers => !covered,
             Part::Toasts | Part::Notices | Part::Debug => true,
         }
     }

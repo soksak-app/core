@@ -27,7 +27,7 @@ dispatcher는 해석된 각 node를 그 kind의 generated component, 곧 workben
 
 ## View 없는 seat
 
-spec surface에는 view가 없다. window가 tab, layer, tab overlay, section의 seat에 그 seat의 frame으로 tree를 직접 그린다. 어떤 host도 보이든 숨겨지든 spec surface를 `syncSurfaces`로 받지 않으므로, 어떤 host도 그 surface의 view를 만들거나 놓거나 붙잡거나 올리지 않는다. window는 seat를 잡을 때 surface를 mount하고 seat가 끝날 때 unmount한다. spec tab의 보이는 layer는 window가 다른 부분을 그리듯 layer의 frame에, card 위에, layer의 raise 순서대로 그린다.
+spec surface에는 view가 없다. window가 tab, layer, tab overlay, section의 seat에 그 seat의 frame으로 tree를 직접 그린다. 어떤 host도 보이든 숨겨지든 spec surface를 `syncSurfaces`로 받지 않으므로, 어떤 host도 그 surface의 view를 만들거나 놓거나 붙잡거나 올리지 않는다. window는 seat를 잡을 때 surface를 mount하고 seat가 끝날 때 unmount한다. spec tab의 보이는 layer는 window가 다른 부분을 그리듯 layer의 frame에, card 위에, layer의 raise 순서대로 그린다. 이 layer는 그 card의 [최상위 층](native-surfaces.ko.md#최상위-층) 부분이므로 card의 native view 위에 놓이고 그 frame이 layer의 item이 된다. dialog surface가 덮는 동안에는 selection layer처럼 기본 층에 남는다.
 
 ## Spec surface의 element
 

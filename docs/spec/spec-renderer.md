@@ -27,7 +27,7 @@ The dispatcher draws each resolved node by its kind with the generated component
 
 ## Seats without a view
 
-A spec surface has no view: the window draws its tree in the seat of its tab, layer, tab overlay or section, with the frame of that seat. No host ever receives a spec surface in `syncSurfaces`, shown or hidden, so no host creates, places, keeps or raises a view for it; the window itself mounts the surface when its seat is held and unmounts it when the seat ends. The window draws the tree of a shown layer of a spec tab at the frame of the layer, above the cards, in the order of the raises of the layers, as it draws its other parts of the window.
+A spec surface has no view: the window draws its tree in the seat of its tab, layer, tab overlay or section, with the frame of that seat. No host ever receives a spec surface in `syncSurfaces`, shown or hidden, so no host creates, places, keeps or raises a view for it; the window itself mounts the surface when its seat is held and unmounts it when the seat ends. The window draws the tree of a shown layer of a spec tab at the frame of the layer, above the cards, in the order of the raises of the layers, as it draws its other parts of the window. Such a layer is a part of the [top layer](native-surfaces.md#top-layer) of its card, so it lies above the native views of the cards and its frame is an item of the layer; under the cover of a dialog surface it stays in the base layer, as the selection layer does.
 
 ## Elements of a spec surface
 

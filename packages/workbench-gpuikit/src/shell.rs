@@ -86,7 +86,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SPEC_CALLS, SpecHost, SpecPush},
+    spec_host::{SPEC_CALLS, SpecHost, SpecLayer, SpecPush, spec_layer_part},
     spec_kinds::generated_spec_kinds,
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
@@ -2542,7 +2542,8 @@ pub struct Fields {
 }
 
 /// top_parts returns the parts of the top layer of the window of draw in a window of viewport, each recording its bounds into
-/// surfaces as an item of the top layer, with the focus handles of the shown toasts in toast_focus: the selection layer under anchor
+/// surfaces as an item of the top layer, with the focus handles of the shown toasts in toast_focus: the shown spec layers with their
+/// drawn trees (spec), lowest raise first, and the selection layer under anchor
 /// on the work screen unless a dialog surface covers the workbench (covered), the error toasts above a dialog surface, the notice
 /// center and the debug panel, back to front ([top layer](crate::top_layer)). The top layer keeps the stacking order of the window, so
 /// a covered selection layer stays in the base layer ([picker_part]).
@@ -2554,6 +2555,7 @@ fn top_parts(
     covered: bool,
     anchor: Option<Bounds<Pixels>>,
     viewport: Size<Pixels>,
+    spec: Vec<(SpecLayer, AnyElement)>,
     window: &mut Window,
     cx: &mut App,
 ) -> Vec<gpui_kit::AnyElement> {
@@ -2562,6 +2564,12 @@ fn top_parts(
     let top = chrome_height(&draw.frame);
     let bar = chrome::status_bar_height(draw);
     let mut parts = Vec::new();
+    if Part::SpecLayers.lies_in_the_layer(covered) {
+        parts.extend(
+            spec.into_iter()
+                .map(|(layer, tree)| spec_layer_part(&layer, tree, Some(surfaces))),
+        );
+    }
     if Part::Picker.lies_in_the_layer(covered)
         && let Some(layer) = picker_part(draw, anchor, height, Some(surfaces))
     {
@@ -4268,6 +4276,20 @@ impl Shell {
         let (_, viewport) = self.surfaces.drawn_size();
         let anchor = model.picker_anchor(&self.binder, self.plane);
         let covered = model.keyboard_modal().is_some();
+        // The spec layers of the top layer draw into the binder of the layer, whose elements follow those of the window.
+        let layers = match Part::SpecLayers.lies_in_the_layer(covered) {
+            true => model.spec_layers(),
+            false => Vec::new(),
+        };
+        let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
+        let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
+        let spec = layers
+            .into_iter()
+            .filter_map(|layer| {
+                let tree = trees.remove(&layer.surface)?;
+                Some((layer, tree))
+            })
+            .collect();
         let parts = top_parts(
             &draw,
             &self.surfaces,
@@ -4275,6 +4297,7 @@ impl Shell {
             covered,
             anchor,
             viewport,
+            spec,
             window,
             cx,
         );
@@ -11102,6 +11125,25 @@ impl Shell {
         for (call, answer) in std::mem::take(&mut *self.spec_answers.borrow_mut()) {
             self.send_view_reply(&call, &answer, cx);
         }
+        let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
+        let drawn = self.spec_draw(self.binder.clone(), look, ids, window, cx);
+        for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
+            self.model.fail("ui", gap);
+        }
+        drawn
+    }
+
+    /// spec_draw returns the drawn tree of each spec surface of ids that holds a tree, drawn with the generated components at look into
+    /// binder, the binder of the window or of its top layer; a press of a drawn element runs through [Shell::spec_press], and a kind
+    /// without a component is reported to the next frame of the window.
+    fn spec_draw(
+        &self,
+        binder: Rc<Binder>,
+        look: FrameLook,
+        ids: Vec<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> BTreeMap<String, AnyElement> {
         let gaps = self.spec_gaps.clone();
         let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
         let shell = cx.entity().downgrade();
@@ -11132,18 +11174,14 @@ impl Shell {
         let dispatcher = SpecDispatcher::new(
             "gpuikit",
             report,
-            vec![generated_spec_kinds(self.binder.clone(), look, press)],
+            vec![generated_spec_kinds(binder, look, press)],
         );
-        let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
         let mut drawn = BTreeMap::new();
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
                 drawn.insert(id, div().size_full().children(nodes).into_any_element());
             }
-        }
-        for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
-            self.model.fail("ui", gap);
         }
         drawn
     }
@@ -11368,24 +11406,18 @@ impl Render for Shell {
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
                 // A shown layer of a spec tab has no view: the window draws its tree at the frame of the layer above the cards, in
-                // the order of the raises ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+                // the order of the raises, as a part of the top layer unless a dialog surface covers the workbench
+                // ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
                 let root =
-                    model.spec_layers().into_iter().fold(root, |root, layer| {
-                        match spec_drawn.borrow_mut().remove(&layer.surface) {
-                            Some(tree) => root.part(
-                                div()
-                                    .absolute()
-                                    .left(px(layer.frame.x as f32))
-                                    .top(px(layer.frame.y as f32))
-                                    .w(px(layer.frame.width as f32))
-                                    .h(px(layer.frame.height as f32))
-                                    .overflow_hidden()
-                                    .occlude()
-                                    .child(tree),
-                            ),
-                            None => root,
-                        }
-                    });
+                    match Part::SpecLayers.lies_in_the_layer(model.keyboard_modal().is_some()) {
+                        true => root,
+                        false => model.spec_layers().into_iter().fold(root, |root, layer| {
+                            match spec_drawn.borrow_mut().remove(&layer.surface) {
+                                Some(tree) => root.part(spec_layer_part(&layer, tree, None)),
+                                None => root,
+                            }
+                        }),
+                    };
                 // After the settings tab of the window was closed, the work screen shows the hint that opens it again
                 // ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
                 let root = match !model.settings.open && model.settings.opened_once {
@@ -11447,6 +11479,14 @@ impl Render for Shell {
             },
             false => {
                 let anchor = model.picker_anchor(&self.binder, self.plane);
+                let spec = model
+                    .spec_layers()
+                    .into_iter()
+                    .filter_map(|layer| {
+                        let tree = spec_drawn.borrow_mut().remove(&layer.surface)?;
+                        Some((layer, tree))
+                    })
+                    .collect();
                 top_parts(
                     &draw,
                     &self.surfaces,
@@ -11454,6 +11494,7 @@ impl Render for Shell {
                     covered,
                     anchor,
                     viewport,
+                    spec,
                     window,
                     cx,
                 )

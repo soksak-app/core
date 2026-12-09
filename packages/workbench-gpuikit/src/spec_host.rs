@@ -5,7 +5,12 @@
 //! `ui.state`, `ui.patch` and `ui.rows.reply` of a service to the mounted surfaces of its plugin, which the next frame applies. A spec
 //! surface has no view, so the placement never holds it; the window draws its tree with the generated components.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
+
+use gpui_kit::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
 
 use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
@@ -18,6 +23,8 @@ use crate::{
     shell::{Model, Screen},
     sidebar_sections::DrawnSidebar,
     spec_surface::{SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecSurface},
+    surfaces::SurfaceSlots,
+    top_layer::TopShape,
     view_commands,
 };
 
@@ -228,6 +235,26 @@ impl Model {
         layers.sort_by_key(|layer| layer.raise);
         layers
     }
+}
+
+/// spec_layer_part returns the part that draws tree, the drawn tree of the spec layer layer, at the frame of the layer, an object of the
+/// top layer of the slots top as the item `spec <surface>` of radius 0, or of none in the base layer. It takes the presses on its frame
+/// from what lies under it ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+pub fn spec_layer_part(
+    layer: &SpecLayer,
+    tree: AnyElement,
+    top: Option<&Rc<SurfaceSlots>>,
+) -> AnyElement {
+    let frame = div()
+        .absolute()
+        .left(px(layer.frame.x as f32))
+        .top(px(layer.frame.y as f32))
+        .w(px(layer.frame.width as f32))
+        .h(px(layer.frame.height as f32))
+        .overflow_hidden()
+        .occlude()
+        .child(tree);
+    TopShape::new(top, format!("spec {}", layer.surface), px(0.), frame).into_any_element()
 }
 
 /// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its
