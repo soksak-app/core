@@ -2812,6 +2812,7 @@ impl RenderOnce for ControlsSelect {
                     }
                 }
             });
+        let face = crate::components::accessible(face, "combobox", shown.clone());
         let face = Bound::new(self.binder.clone(), self.name.clone(), face)
             .role("combobox")
             .focus(&focus)
