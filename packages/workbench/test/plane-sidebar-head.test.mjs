@@ -93,9 +93,8 @@ test("the head name and layout word draw the design text sizes, weight and color
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
   const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(head, /font-family:var\(--sidebar-head-font-stack\)/, "the head reads the mono font of the design");
-  assert.match(head, /font-size:var\(--sidebar-head-font-size\)/, "the head text is 11 px at the base size");
-  assert.match(head, /font-weight:var\(--sidebar-head-weight\)/, "the head text is weight 600");
+  // The head is the generated sidebarHead, a row whose texts state their own font, size and weight (the name and the layout word below),
+  // so the row states only the color that they and the fold icon share.
   assert.match(head, /color:var\(--fg2\)/, "the head text is fg2");
   // The name is the generated sidebarHeadTitle: the steps size-small, mono and weight-strong that 11 px and 600 of .sb-h take, in fg2,
   // one line that ends in an ellipsis where the head cuts it.
