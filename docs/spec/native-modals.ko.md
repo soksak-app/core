@@ -11,12 +11,12 @@ mygo host는 modal web view를 만들지 않는다: 그 workbench의 modal은 na
 | 모드 | 웹뷰 영역 | 배경 | 닫기 |
 | --- | --- | --- | --- |
 | `dialog` | 메인 콘텐츠 뷰포트 | 불투명도 50%의 검정색; 각 배경 웹 문서와 image region에 3px 블러 | debug view는 × 버튼으로 닫기 |
-| dialog surface | sidebar를 포함한 창의 content | dialog의 page가 그리는 불투명도 50%의 검정색; 다른 각 문서와 image region에 3px 블러 | page가 닫는다([dialog](plugins.ko.md#dialogs)) |
+| dialog surface | sidebar를 포함한 창의 content | dialog의 page가 그리는 불투명도 50%의 검정색; workbench의 그림과 다른 각 문서와 image region에 3px 블러 | page가 닫는다([dialog](plugins.ko.md#dialogs)) |
 | `menu` | 선택 메뉴 사각형 | 배경색 및 블러 없음 | 선택, 외부 클릭, Escape |
 
 메인 문서가 카드 사각형을 측정한다. 카드 이동은 전체 뷰포트 대화상자 웹뷰를 이동하지 않고 DOM 위치를 갱신한다. 대화상자 웹뷰는 메인 창과 함께 크기를 변경하고, 배경 입력을 차단하며, 새로 생성된 표면 위에 표시된다. 이 웹뷰는 dialog surface가 열려 있지 않을 때만 열린다. [dialog surface](plugins.ko.md#dialogs)는 modal web view가 아니라 plugin의 view surface이며, 그 순서는 [surface host container](native-surfaces.ko.md#surface-host-container)의 규칙이다.
 
-대화상자 문서가 `body::before` 의사 요소로 반투명 배경을 그린다. workbench의 애플리케이션 배경은 메인 문서의 element이고 네이티브 페인트 클립은 그 element의 inline style이므로, 메인 문서의 style sheet만 받는 대화상자 문서에는 둘 다 없다. 복사된 애플리케이션 배경은 네이티브 표면을 가릴 것이다. 카드는 의사 요소 위에 놓이며 선명하게 유지한다. 메인 웹뷰는 자기 콘텐츠에 CSS 블러를 적용하고, 호스트는 각 document web view, 곧 view 표면의 page와 각 document region, 그리고 각 image region을 같은 반경의 native filter로 흐리게 한다([native surfaces](native-surfaces.ko.md)). 대화상자의 CSS 필터는 다른 네이티브 웹뷰를 흐리게 만들 수 없다. 호스트는 웹뷰 API로 불리언 `window.__soksakBackground`를 설정한다. 배경 스크립트는 초기화 전에 설정된 상태를 적용하고 이후 설정도 같은 속성으로 처리한다.
+대화상자 문서가 `body::before` 의사 요소로 반투명 배경을 그린다. workbench의 애플리케이션 배경은 메인 문서의 element이고 네이티브 페인트 클립은 그 element의 inline style이므로, 메인 문서의 style sheet만 받는 대화상자 문서에는 둘 다 없다. 복사된 애플리케이션 배경은 네이티브 표면을 가릴 것이다. 카드는 의사 요소 위에 놓이며 선명하게 유지한다. 메인 웹뷰는 자기 콘텐츠에 CSS 블러를 적용하고, 호스트는 각 document web view, 곧 view 표면의 page와 각 document region, 그리고 각 image region을 같은 반경의 native filter로 흐리게 한다([native surfaces](native-surfaces.ko.md)). 대화상자의 CSS 필터는 다른 네이티브 웹뷰를 흐리게 만들 수 없다. dialog surface와 보이는 modal을 포함한 모든 대화상자 뒤에서 workbench의 그림은 반경 `scrim-blur`로 흐려진다. 메인 웹뷰는 호스트가 `window.__soksakBackground`로 설정하는 CSS 블러를 적용하고, mygo workbench는 자기 그림을 직접 흐리게 하며, GPUI가 그림 위에 filter를 그리지 않는 gpuikit 호스트에서는 대화상자가 열린 동안 호스트가 workbench의 view를 native filter로 흐리게 한다([gpuikit 결정](hosts.ko.md#gpuikit-결정)). 호스트는 웹뷰 API로 불리언 `window.__soksakBackground`를 설정한다. 배경 스크립트는 초기화 전에 설정된 상태를 적용하고 이후 설정도 같은 속성으로 처리한다.
 
 열기, 닫기, 표면 생성, 표면 탐색에 현재 배경 상태를 적용해야 한다. 닫을 때 페이지의 기존 스타일을 변경하지 않고 적용한 스타일시트를 제거한다. 메인 문서를 다시 로드하면 해당 모달과 배경 효과를 제거한다. 모달 웹뷰와 해당 초기 문서는 투명하고 카드는 자체 배경을 그린다. 별도의 OS 창이나 플랫폼 시각 효과 뷰는 필요하지 않다.
 
