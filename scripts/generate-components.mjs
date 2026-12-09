@@ -103,6 +103,7 @@ const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
 // host because each places against the direct parent (mygo Absolute: the padding box of the parent; GPUI: the parent of taffy).
 export const PLACE_ANCHORS = Object.freeze(["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right", "fill"]);
 const PLACE_KEYS = Object.freeze(["anchor", "x", "y", "over"]);
+const PLACEMENT_KEYS = Object.freeze(["place", "stage", "layer"]);
 const PLACE_OVERS = Object.freeze(["parent", "window"]);
 /** The side of the x axis (left, right or null for the middle) and of the y axis (top, bottom or null) that anchor names. */
 const anchorSides = (anchor) => {
@@ -813,6 +814,38 @@ export function readSpec(spec, declaration) {
         } else refuse(name, `a select has the state ${state.state}`);
       }
     };
+    // The placement of a part, place, stage and layer, which a row, a text and a button take (F1987-14.12).
+    const placement = (value) => {
+    if (value.stage !== undefined && value.stage !== true) refuse(name, "the look stage is not true");
+    if (value.place !== undefined) {
+      const place = value.place;
+      onlyKeys(name, "the look place", place, PLACE_KEYS);
+      if (!PLACE_ANCHORS.includes(place.anchor)) refuse(name, `the look place anchor ${place.anchor} is not one of ${PLACE_ANCHORS.join(", ")}`);
+      if (place.over !== undefined && !PLACE_OVERS.includes(place.over)) refuse(name, `the look place over ${place.over} is not parent or window`);
+      const sides = anchorSides(place.anchor);
+      for (const axis of ["x", "y"]) {
+        if (place[axis] === undefined) continue;
+        if (sides[axis] === null) refuse(name, `the look place anchor ${place.anchor} takes no ${axis}`);
+        const offset = place[axis];
+        if (typeof offset !== "string" || !((steps.has(offset) && offset.startsWith("u-")) || Object.hasOwn(chrome, offset))) {
+          refuse(name, `the look place ${axis} ${offset} is no step u- of the scale and no chrome metric`);
+        }
+      }
+      if (value.stage !== undefined) refuse(name, "the look has both place and stage: a placed part anchors its placed items already");
+    }
+    if (value.layer !== undefined) {
+      if (!Object.hasOwn(LAYERS, value.layer)) refuse(name, `the look layer ${value.layer} is not one of ${Object.keys(LAYERS).join(", ")}`);
+      if (value.place === undefined && value.stage === undefined) refuse(name, "the look layer needs place or stage, as only a placed or staged part has an order");
+    }
+    };
+    let placed;
+    if (!["row", "radios"].includes(kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined)) {
+      if (kind !== "text" && kind !== "button") refuse(name, `a part of the kind ${kind} takes no place, stage or layer`);
+      placement(component.look);
+      placed = component.look;
+      const { place, stage, layer, ...rest } = component.look;
+      component = { ...component, look: rest };
+    }
     if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
@@ -878,27 +911,7 @@ export function readSpec(spec, declaration) {
       if (value.wrap !== undefined && (value.wrap !== true || value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only");
       if (value.minHeight !== undefined) metric(name, "minHeight", value.minHeight);
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
-      if (value.stage !== undefined && value.stage !== true) refuse(name, "the look stage is not true");
-      if (value.place !== undefined) {
-        const place = value.place;
-        onlyKeys(name, "the look place", place, PLACE_KEYS);
-        if (!PLACE_ANCHORS.includes(place.anchor)) refuse(name, `the look place anchor ${place.anchor} is not one of ${PLACE_ANCHORS.join(", ")}`);
-        if (place.over !== undefined && !PLACE_OVERS.includes(place.over)) refuse(name, `the look place over ${place.over} is not parent or window`);
-        const sides = anchorSides(place.anchor);
-        for (const axis of ["x", "y"]) {
-          if (place[axis] === undefined) continue;
-          if (sides[axis] === null) refuse(name, `the look place anchor ${place.anchor} takes no ${axis}`);
-          const offset = place[axis];
-          if (typeof offset !== "string" || !((steps.has(offset) && offset.startsWith("u-")) || Object.hasOwn(chrome, offset))) {
-            refuse(name, `the look place ${axis} ${offset} is no step u- of the scale and no chrome metric`);
-          }
-        }
-        if (value.stage !== undefined) refuse(name, "the look has both place and stage: a placed part anchors its placed items already");
-      }
-      if (value.layer !== undefined) {
-        if (!Object.hasOwn(LAYERS, value.layer)) refuse(name, `the look layer ${value.layer} is not one of ${Object.keys(LAYERS).join(", ")}`);
-        if (value.place === undefined && value.stage === undefined) refuse(name, "the look layer needs place or stage, as only a placed or staged part has an order");
-      }
+      placement(value);
       if (value.between !== undefined) {
         if (value.direction !== "column" || value.scroll === true) refuse(name, "the look between is a line of a column that does not scroll");
         if (value.gap !== undefined) refuse(name, "the look between draws its line in the room between two items and takes no gap");
@@ -1328,7 +1341,7 @@ export function readSpec(spec, declaration) {
     if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
-    return component;
+    return placed === undefined ? component : { ...component, look: placed };
   }), tokens);
 }
 
@@ -2617,7 +2630,22 @@ function pageIconRules(component) {
 }
 
 /** The rules of a component on the page, one per line as app.css writes them. */
+/** Whether a part other than a row is placed, staged or layered (F1987-14.12). */
+const placedPart = (component) => !["row", "radios"].includes(component.parts.kind) && PLACEMENT_KEYS.some((key) => component.look?.[key] !== undefined);
+
 function pageRules(component) {
+  const rules = pageRulesOf(component);
+  if (!placedPart(component)) return rules;
+  // A placed text or button takes the declarations of its placement on the rule of its class.
+  const look = component.look;
+  const decls = [...pagePlace(look), ...(look.layer === undefined ? [] : [`z-index:${LAYERS[look.layer]}`])];
+  const cls = component.targets.page.class;
+  const head = new RegExp(`^((?:button)?\\.${cls.replace(/-/g, "\\-")})\\{([^\\n]*)\\}$`, "m");
+  if (!head.test(rules)) return [`.${cls}{${decls.join(";")}}`, rules].filter((text) => text !== "").join("\n");
+  return rules.replace(head, (_, selector, body) => `${selector}{${body === "" ? "" : `${body};`}${decls.join(";")}}`);
+}
+
+function pageRulesOf(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "select") return pageSelectRules(component);
@@ -3303,6 +3331,25 @@ function goSelect(component) {
 
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
+  const text = goMethodOf(component);
+  if (!placedPart(component)) return text;
+  // A placed text or button takes the calls of its placement on its element: a statement on the element it names, else the end of the
+  // chain of its text.
+  const look = component.look;
+  const calls = goPlace(look, (value) => goLength(value)) + (look.layer === undefined ? "" : `.ZIndex(${LAYERS[look.layer]})`);
+  if (calls === "") return text;
+  const lines = text.split("\n");
+  const named = lines.findIndex((line) => /^\t\w+ := /.test(line));
+  if (named >= 0) lines.splice(named + 1, 0, `\t${/^\t(\w+) := /.exec(lines[named])[1]}${calls}`);
+  else {
+    const chain = lines.findIndex((line) => line.startsWith("\tui.Text("));
+    if (chain < 0) throw new Error(`${component.name}: mygo finds no element to place`);
+    lines[chain] += calls;
+  }
+  return lines.join("\n");
+}
+
+function goMethodOf(component) {
   unwritten(component, "mygo");
   if (component.parts.kind === "select") return goSelect(component);
   if (component.parts.kind === "radios") return goRadios(component);
@@ -4849,6 +4896,27 @@ function rustSelect(component) {
 
 /** The component of gpuikit, by its part. */
 function rustComponent(component) {
+  const text = rustComponentOf(component);
+  if (!placedPart(component)) return text;
+  // A placed text or button takes its own calls on the div it draws, a middle anchor its cell and a window level its deferred element
+  // around the value of its render, and LAYER names its order among its siblings.
+  const look = component.look;
+  const { own, outer } = rustPlace(look, (value) => rustLength(value, (name) => `declarations().length(${JSON.stringify(name)})`));
+  let lines = text.split("\n");
+  const div = lines.findIndex((line) => /^ {8}(let \w+ = )?(div\(\)|crate::components::accessible\(div\(\)\.id\(id\), .*\))$/.test(line));
+  if (own.length > 0) {
+    if (div < 0) throw new Error(`${component.name}: gpuikit finds no div to place`);
+    lines.splice(div + 1, 0, ...own.map((call) => `            ${call}`));
+  }
+  const impl = lines.indexOf(`impl ${rustType(component.name)} {`);
+  if (impl >= 0) lines.splice(impl + 1, 0, ...rustLayerConst(look));
+  const render = lines.findIndex((line) => line.startsWith("    fn render("));
+  const close = lines.findIndex((line, at) => at > render && line === "    }");
+  lines = [...lines.slice(0, render + 1), ...rustLayer(look, rustOuter(outer, lines.slice(render + 1, close))), ...lines.slice(close)];
+  return lines.join("\n");
+}
+
+function rustComponentOf(component) {
   unwritten(component, "gpuikit");
   if (component.parts.kind === "select") return rustSelect(component);
   if (component.parts.kind === "radios") return rustRadios(component);
