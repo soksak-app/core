@@ -3354,3 +3354,26 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
     );
     assert!(line.size.width <= px(metric("w-reading")));
 }
+
+/// The description of a row is the paragraph ControlsRowDescription of the spec under the name of its row, within the label column
+/// (docs/spec/settings.md#rows, F1987-7.32).
+#[test]
+fn the_description_of_a_row_stands_under_its_name() {
+    let pane = pane();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(settings_row(
+                &pane,
+                "모서리",
+                "카드 모서리의 둥글기.",
+                div().w(px(40.)).h(px(20.)),
+                Vec::<AnyElement>::new(),
+            ))
+            .into_any_element()
+    });
+    let name = text(&texts, "모서리").bounds();
+    let description = text(&texts, "카드 모서리의 둥글기.").bounds();
+    assert!(description.origin.y >= name.origin.y + name.size.height);
+    assert_eq!(description.origin.x, name.origin.x);
+}
