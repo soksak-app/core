@@ -182,7 +182,7 @@ export function pickerGroupElement(root, { depth = 0 } = {}) {
 // generated:end pickerGroup
 // generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group in the document doc, showing label, exposed as the element name. */
-export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 16 16", mark, depth = 0, active = false, highlighted = false, grouped = false } = {}) {
+export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "0 0 16 16", mark, depth = 0, active = false, highlighted = false, grouped = false } = {}) {
   const el = doc.createElement("button");
   el.className = "picker__item";
   el.type = "button";

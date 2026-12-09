@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
-import { DECLARATION, FAMILIES, holderMark, LAYERS, readSpec, specFile } from "./generate-components.mjs";
+import { DECLARATION, FAMILIES, holderMark, LAYERS, NESTED_ROW_LOOK_KEYS, readSpec, specFile } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -832,13 +832,16 @@ export function convertPart(name, read = readRepo) {
     params.push({ name: "text", kind: "text" });
     parts.text = "text";
   }
-  // The nested parts, in the child format of the generator: each text of its own text parameter, and the children of the caller in a
-  // slot after them. The generator nests parts in a button only, so a nested part of another kind is a todo of the generator.
+  // The nested parts, in the child format of the generator: each text of its own text parameter, each nested row of a children parameter
+  // of its key, and the children of the caller in a slot after them; a button and a row nest parts (F1987-18.01).
   if (nested.length > 0) {
-    for (const child of nested) if (child.text !== undefined && !params.some((param) => param.name === child.text)) params.push({ name: child.text, kind: "text" });
+    for (const child of nested) {
+      const param = child.kind === "row" ? { name: child.key, kind: "children" } : child.text !== undefined ? { name: child.text, kind: "text" } : null;
+      if (param !== null && !params.some((each) => each.name === param.name)) params.push(param);
+    }
     const slot = parts.children === "children" ? [{ kind: "slot", children: "children" }] : [];
     parts.children = [...nested, ...slot];
-    if (kind !== "button") todo.push({ kind: "generator", where: `.${base}`, what: "nested parts", why: `the generator nests parts in a button only, not in a ${kind}` });
+    if (!["button", "row"].includes(kind)) todo.push({ kind: "generator", where: `.${base}`, what: "nested parts", why: `the generator nests parts in a button and a row only, not in a ${kind}` });
   }
   for (const { modifier } of modifiers) params.push({ name: modifier, kind: "flag" });
 
@@ -876,8 +879,7 @@ export function convertPart(name, read = readRepo) {
     const holderSpecs = [...new Set(holders.map((entry) => entry.holder))].map((holder) => specComponents(read).find((each) => each.name === holder)).filter((each) => each !== undefined);
     readSpec({ components: [...holderSpecs, component] }, JSON.parse(read(DECLARATION)));
   } catch (error) {
-    // The refusal of a row that holds nested parts is the todo of the nested parts above.
-    if (!(nested.length > 0 && /: its row holds /.test(error.message))) todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
+    todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
   }
   return { component, todo, ...(uses.length > 0 ? { uses } : {}) };
 }
@@ -919,8 +921,16 @@ function innerPart(cls, sheets, code) {
   const where = rules.own.map((rule) => rule.where).join("; ") || `.${cls}`;
   const { look, todo } = lookOf(own, kind, where);
   const text = paramNameOf(textArg) ?? camel(cls.replace(/^.*__/, ""));
-  const part = kind === "text" ? { kind, text, look } : { kind, look };
-  if (kind === "row") todo.push({ kind: "generator", where, what: "nested row", why: "the child format of the generator holds text, icon, svg and slot children" });
+  // A nested row is named by its key, the last word of its class, and holds the parts that the page code appends to it, which its caller
+  // gives through a slot of a children parameter of that key (F1987-18.02).
+  const key = camel(cls.replace(/^.*__/, ""));
+  // A nested row takes the look keys of a nested row only; any other key of its look, as shrink, is a todo of its part.
+  const outside = kind === "row" ? Object.keys(look).filter((field) => !NESTED_ROW_LOOK_KEYS.includes(field)) : [];
+  for (const field of outside) {
+    todo.push({ kind: "generator", where, what: `look ${field}`, why: `a nested row takes no look field ${field}` });
+    delete look[field];
+  }
+  const part = kind === "text" ? { kind, text, look } : { kind, key, look, children: [{ kind: "slot", children: key }] };
   if (rules.own.length === 0) todo.push({ kind: "source", where: `.${cls}`, what: "CSS rule", why: "no stylesheet of the page has a rule of the class alone" });
   for (const [modifier] of rules.modifiers) todo.push({ kind: "generator", where: `.${cls}--${modifier}`, what: "modifier of a nested part", why: "a nested part takes no modifier" });
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule of a nested part" });

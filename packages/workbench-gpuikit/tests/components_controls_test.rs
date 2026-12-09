@@ -16,12 +16,12 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, Palette, mono_font, read_font_families},
+    components::{FrameLook, Look, Palette, mono_font, read_font_families},
     components_binder::Root,
     components_cards::CardButton,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
-        ControlsSelect, Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant,
+        ControlsSelect, Number, Search, SelectOption, Slider, Text, ControlsToggle, Tone, Variant,
         button_look, choosing,
     },
     declarations::declarations,
@@ -321,13 +321,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
                 })
             };
             vec![
-                Toggle::new(binder, "core.settings-tab.set", "켜기", false, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "켜기", false, look().unframed())
                     .on_change(change.clone())
                     .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "끄기", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "끄기", true, look().unframed())
                     .on_change(change.clone())
                     .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "막힘", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "막힘", true, look().unframed())
                     .disabled(true)
                     .on_change(change)
                     .into_any_element(),
@@ -339,7 +339,7 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert!(toggles.iter().all(|toggle| toggle.role == Some("switch")));
     assert_eq!(
         size_of(&toggles[0]),
-        (px(sheet("Toggle", "width")), px(sheet("Toggle", "height")))
+        (px(sheet("controlsToggle", "width")), px(sheet("controlsToggle", "height")))
     );
     press(cx, &toggles[0]);
     press(cx, &toggles[1]);
@@ -351,13 +351,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert_eq!(facts(&toggles[0]), (Some(String::new()), Some(false)));
     assert_eq!(facts(&toggles[2]), (Some(String::new()), Some(true)));
     let d = declarations();
-    assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
-    assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
+    assert_eq!(d.number("set-knob"), sheet("controlsToggle", "knob-size"));
+    assert_eq!(d.number("set-knob-inset"), sheet("controlsToggle", "knob-inset"));
     assert_eq!(
         d.number("set-toggle-w") - d.number("set-knob") - 2. * d.number("set-knob-inset"),
-        sheet("Toggle", "knob-travel")
+        sheet("controlsToggle", "knob-travel")
     );
-    assert_eq!(d.number("set-r-pill"), sheet("Toggle", "radius"));
+    assert_eq!(d.number("set-r-pill"), sheet("controlsToggle", "radius"));
 }
 
 #[gpui_kit::test]
@@ -748,7 +748,14 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
     // The icon stands the border and u-4 inside the edge of the box, and the text u-3 after the icon, where the design pads the text
     // of its input inside the border; the box lays the hint after the field, so it keeps no end padding for it.
-    let (bw, step) = (look().palette.bw, |name: &str| look().step(name));
+    let (bw, step) = (look().palette.bw, |name: &str| {
+        FrameLook {
+            palette: look().palette,
+            size: look().size,
+            frame: 1.,
+        }
+        .step(name)
+    });
     assert_eq!(bw + step("u-4"), px(sheet("Search", "icon-left")));
     assert_eq!(
         step("u-4") + d.length("set-menu-icon") + step("u-3"),

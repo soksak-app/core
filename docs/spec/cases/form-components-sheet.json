@@ -23,7 +23,7 @@
       ]
     },
     {
-      "name": "Toggle",
+      "name": "controlsToggle",
       "measures": [
         { "name": "width", "value": 34, "unit": "px", "source": "docs/design/settings-projects-plugins.html:187 .c-toggle width 34px" },
         { "name": "height", "value": 20, "unit": "px", "source": "docs/design/settings-projects-plugins.html:187 .c-toggle height 20px" },

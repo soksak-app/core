@@ -195,11 +195,6 @@ func absoluteBox(c *ui.Context, left, top float32, children func()) {
 	ui.Box(c).Absolute().Left(left).Top(top).Children(children)
 }
 
-// closeMarkText draws the mark of the close button of a tab in color, one line at the lines height of the close button.
-func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
-	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
-}
-
 // surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
 func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
 	m := s.metrics
@@ -647,3 +642,30 @@ func (s *Shell) cardToolRow(c *ui.Context, children func()) {
 }
 
 // generated:end cardToolRow
+
+// generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardTabClose draws the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the
+// pointer, showing label in the color color. It presses the command command with params under the element name name.
+func (s *Shell) cardTabClose(c *ui.Context, name, command, label, item, title, accessible string, params any, color ui.Color) ui.Element {
+	background := ui.Color{}
+	spoken := label
+	if accessible != "" {
+		spoken = accessible
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Tooltip(title).Cursor(ui.CursorPointer).AlignItems(ui.Center).Padding(0, s.metrics.tabXPad, 0, s.metrics.tabXPad).Opacity(float32(s.options.Declared.ChromeNumber("tab-x-opacity", ""))).Radius(s.step("r-2"))
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	// The hover draws the background in no at tab-x-hover-mix (packages/workbench/app.css .tab__x:hover).
+	hovered := button.Hovered()
+	if hovered {
+		button.Opacity(float32(s.options.Declared.ChromeNumber("opaque", "")))
+		background = faded(s.palette.No, s.chromePercent("tab-x-hover-mix"))
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeightTight)).TextColor(color)
+	})
+	return button
+}
+
+// generated:end cardTabClose

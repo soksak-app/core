@@ -16,7 +16,7 @@ use crate::{
     binder::Text,
     components::{FrameLook, Hold},
     components_cards::CardButton,
-    components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
+    components_controls::{ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
         DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
         DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
@@ -29,12 +29,12 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
-        NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
-        NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
-        notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
-        notice_icon, notice_kind_color, notice_meta_row, notice_panel, notice_ring, notice_scroll,
-        notice_spacer, notice_text_button,
+        FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEntryText,
+        NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading, NoticeProgressBar,
+        NoticeQuietLabel, NoticeSource, NoticeTime, NoticeUnreadDot, Section, notice_bar,
+        notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
+        notice_head_button, notice_icon, notice_kind_color, notice_meta_row, notice_panel,
+        notice_ring, notice_scroll, notice_spacer,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -346,12 +346,12 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 .into_any_element(),
             notice_spacer().into_any_element(),
             NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
-            Toggle::new(
+            ControlsToggle::new(
                 draw.binder,
                 "core.notices.quiet",
                 "조용히",
                 quiet,
-                draw.look,
+                draw.look.unframed(),
             )
             .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
             .into_any_element(),
@@ -381,15 +381,14 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                     [
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
                         notice_spacer().into_any_element(),
-                        notice_text_button(
+                        NoticeClearButton::new(
                             draw.binder,
-                            &draw.look,
-                            NoticeButton::Clear,
                             "core.notices.clear",
-                            json!({"group": named}),
                             "지우기",
-                            draw.press("core.notices.clear", json!({"group": named})),
+                            named.clone(),
+                            draw.frame,
                         )
+                        .on_press(draw.press("core.notices.clear", json!({"group": named})))
                         .into_any_element(),
                     ],
                 )
@@ -414,15 +413,13 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
                 notice_spacer().into_any_element(),
-                notice_text_button(
+                NoticeClearAllButton::new(
                     draw.binder,
-                    &draw.look,
-                    NoticeButton::ClearAll,
                     "core.notices.clear-all",
-                    json!({}),
                     "모두 지우기",
-                    draw.press("core.notices.clear-all", json!({})),
+                    draw.frame,
                 )
+                .on_press(draw.press("core.notices.clear-all", json!({})))
                 .into_any_element(),
             ],
         )
@@ -474,20 +471,19 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     let acting = entry.source["kind"] != "card" || card.is_some();
     for action in entry.actions.iter().filter(|_| acting) {
         meta.push(
-            notice_action(
+            ToastAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::Action,
-                entry.id.clone(),
-                // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
+                "core.notices.action",
                 action["label"].as_str().unwrap_or_default().to_string(),
-                draw.press(
-                    // default: as the label above; an action without params runs its command with an empty object.
-                    action["command"].as_str().unwrap_or_default(),
-                    // default: an action without params runs its command with an empty object.
-                    action.get("params").cloned().unwrap_or_else(|| json!({})),
-                ),
+                entry.id.clone(),
+                draw.frame,
             )
+            .on_press(draw.press(
+                // default: as the label above; an action without params runs its command with an empty object.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with an empty object.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ))
             .into_any_element(),
         );
     }

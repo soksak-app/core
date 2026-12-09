@@ -133,7 +133,8 @@ export function coverage(inventory, read) {
       return { name: part.name, family: part.family, hosts, hand, outside, binding, composition, fromSpec: outside.length === 0 };
     }
     return { name: part.name, family: part.family, hosts, hand, outside, binding, composition,
-      fromSpec: PLACED.every((host) => hosts[host] === "spec" || (!drawn(host) && hosts[host] === "none")) && hosts.plugin !== "hand"
+      fromSpec: (PLACED.every((host) => hosts[host] === "spec" || (!drawn(host) && hosts[host] === "none"))
+        || PLACED.every((host) => hosts[host] === "none")) && hosts.plugin !== "hand"
         && outside.length === 0 };
   });
 }

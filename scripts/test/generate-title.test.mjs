@@ -95,7 +95,7 @@ test("gpuikit writes the title function, the tooltip of the div and the box at r
   assert.ok(!drawn.includes("crate::components::transparent()"), drawn);
 });
 
-test("an item tells apart the elements of one name: mygo binds it, gpuikit keys the element by it, and the page and the plugin take none", () => {
+test("an item tells apart the elements of one name: mygo binds it, gpuikit keys the element by it, and the page keys it while it is not empty", () => {
   const params = [...toggle().params, { name: "item", kind: "item" }];
   const component = read(toggle({ params }));
   const mygo = writerOf("mygo")(component);
@@ -104,7 +104,7 @@ test("an item tells apart the elements of one name: mygo binds it, gpuikit keys 
   const gpuikit = writerOf("gpuikit")(component);
   assert.ok(gpuikit.includes("    item: SharedString,"), gpuikit);
   assert.ok(gpuikit.includes('        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());'), gpuikit);
-  assert.ok(!writerOf("page")(component).includes("item"), "the page factory takes no item");
+  assert.ok(writerOf("page")(component).includes('if (item !== "") el.dataset.key = item;'), "the page keys the element by its item");
   refused(toggle({ params: [...params, { name: "other", kind: "item" }] }), /only one parameter is an item/);
   refused(toggle({ params: [...params.slice(0, 2), { name: "item", kind: "item" }], behaviors: [], role: null, states: [], title: undefined }), /an item needs an element name and a press/);
 });

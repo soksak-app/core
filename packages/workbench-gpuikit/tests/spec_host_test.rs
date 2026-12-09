@@ -10,6 +10,7 @@ use gpui_kit::{
     Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px, size,
 };
 use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::spec_host::SpecInput;
 use soksak_workbench_gpuikit::{
     binder::Binder,
     layers::Frame,
@@ -232,6 +233,7 @@ fn a_modal_of_a_spec_surface_is_refused() {
     let refused = model.layout_command(
         "core.layout.open",
         &json!({"card": "a", "plugin": "boxprobe", "presentation": "modal"}),
+        &json!({"kind": "outside"}),
         &Binder::default(),
         Some(size(px(1200.), px(800.))),
     );

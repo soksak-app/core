@@ -8,15 +8,14 @@ use std::rc::Rc;
 use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder};
 use serde_json::{Value, json};
 
-use crate::shortcuts::shortcut_hint;
-
 use crate::{
     accounts::{ID_MAX, is_account_id},
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, ControlsSegmented, ControlsSelect, Folder, Number, Search,
-        SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
+        Badge, Button, Caption, Choice, ControlsButton, ControlsSegmented, ControlsSelect,
+        ControlsToggle, Folder, Number, Search, SelectOption, Slider, Text, Tone, Variant,
+        choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -44,7 +43,7 @@ use crate::{
     settings_search::SearchResults,
     settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
-    shortcuts::{key_text, shortcut_row},
+    shortcuts::{key_text, shortcut_hint, shortcut_row},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
@@ -1285,12 +1284,12 @@ fn item_row(
     if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
         let on = draw.model.debug_on();
         let press = draw.press("core.settings.debug", json!({"on": !on}));
-        let switch = Toggle::new(
+        let switch = ControlsToggle::new(
             draw.binder,
             "core.settings-tab.debug",
             name.to_string(),
             on,
-            draw.look,
+            draw.look.unframed(),
         )
         .key("debug")
         .on_change(Rc::new(move |_, window, cx| press(window, cx)));
@@ -1385,12 +1384,12 @@ fn item_row(
         "Toggle" => {
             let on = value.as_bool()?;
             let press = change(&json!(!on));
-            Toggle::new(
+            ControlsToggle::new(
                 draw.binder,
                 "core.settings-tab.set",
                 name.to_string(),
                 on,
-                draw.look,
+                draw.look.unframed(),
             )
             .key(key.clone())
             .disabled(disabled)
@@ -1518,26 +1517,33 @@ fn item_row(
                 }
                 .named(draw.binder, "core.settings-tab.secret-state")
             });
-            let set = Button::new(
+            let set = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.secret-set",
                 "설정",
-                draw.look,
+                key.clone(),
+                None,
+                false,
+                off,
+                false,
+                "primary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .variant(Variant::Primary)
-            .small()
-            .disabled(off)
             .on_press(send);
-            let clear = Button::new(
+            let clear = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.secret-clear",
                 "지우기",
-                draw.look,
+                key.clone(),
+                None,
+                false,
+                off,
+                false,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .small()
-            .disabled(off)
             .on_press(draw.press(
                 "core.settings.secret.clear",
                 json!({"plugin": plugin, "key": item_key}),
@@ -2555,12 +2561,12 @@ fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
             if list.switches {
                 let press = change(side, Value::Bool(!on));
                 row = row.control(
-                    Toggle::new(
+                    ControlsToggle::new(
                         draw.binder,
                         "core.settings-tab.side",
                         format!("{name} 사이드바 보이기"),
                         on,
-                        draw.look,
+                        draw.look.unframed(),
                     )
                     .key(side.to_string())
                     .on_change(Rc::new(move |_, window, cx| press(window, cx))),
@@ -2812,12 +2818,12 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
     let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
     let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
     actions = actions.part(
-        Toggle::new(
+        ControlsToggle::new(
             draw.binder,
             "core.settings-tab.plugins.switch",
             format!("{} 사용", text(&row["name"])),
             installed["enabled"] != false,
-            draw.look,
+            draw.look.unframed(),
         )
         .key(format!("plugin:{id}"))
         .disabled(busy)
@@ -3030,7 +3036,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             look,
             &draw.fields.settings_scroll,
             format!("plugin/{}/preview", page.id),
-            vec![body.into_any_element()],
+            vec![page_column(vec![body.into_any_element()])],
         ),
         foot(look, "바꾼 값은 바로 저장된다", None::<Caption>),
     )

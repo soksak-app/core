@@ -66,16 +66,6 @@ func noticeFootRow(c *ui.Context, s *Shell, children func()) {
 		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
-// noticeTextButton draws button as a text button of the center without a frame or a fill, its label in one line at size and weight in
-// color: the clear button of a group (.notice-center__label button), the clear-all button of the foot (.notice-center__foot button) and
-// the action of an entry (.toast__action).
-func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {
-	// The button holds the size and the weight of its label, because the element tree folds the label into it.
-	button.Row().AlignItems(ui.Center).Shrink(0).Label(label).FontSize(size).FontWeight(weight).Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(size).FontWeight(weight).TextColor(color)
-	})
-}
-
 // noticeSpacer draws the empty box that takes the free width of a row.
 func noticeSpacer(c *ui.Context) {
 	ui.Box(c).Grow(1)
@@ -191,6 +181,65 @@ func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
 }
 
 // generated:end noticeFootText
+
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeClearAllButton draws the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing
+// text in the color rail. It presses the command command with params under the element name name.
+func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption())
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Rail)
+	})
+	return button
+}
+
+// generated:end noticeClearAllButton
+
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeClearButton draws the clear control of a group of the notice center, which runs core.notices.clear with its group in one line,
+// showing text in the color fg3. It presses the command command with params under the element name name.
+func (s *Shell) noticeClearButton(c *ui.Context, name, command, text, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", "")))
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("notice-title-weight", ""))).TextColor(s.palette.Fg3)
+	})
+	return button
+}
+
+// generated:end noticeClearButton
+
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardAction draws the action of the status line of a card, in brackets, which runs its command in one line, showing text in the
+// color focus. It presses the command command with params under the element name name.
+func (s *Shell) noticeCardAction(c *ui.Context, name, command, text, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textSmall())
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textSmall()).TextColor(s.palette.Focus)
+	})
+	return button
+}
+
+// generated:end noticeCardAction
+
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardText draws the text of the status line of a card, in one line at the size of the line that ends in an ellipsis where the line
+// cuts it, showing text in the color muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeCardText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeCardText
 
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 

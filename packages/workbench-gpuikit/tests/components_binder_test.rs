@@ -58,6 +58,7 @@ impl Element for Probe {
     ) {
         self.binder.record(
             "core.card".into(),
+            "".into(),
             Some(bounds),
             None,
             None,
@@ -164,6 +165,7 @@ fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tre
     let seen = Rc::new(RefCell::new(Vec::new()));
     binder.record(
         "core.card".into(),
+        "".into(),
         None,
         None,
         None,

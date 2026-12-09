@@ -116,10 +116,10 @@ test("a button of children takes an icon child, a height and an edge, and refuse
   assert.throws(() => read(withChildren([{ ...icon, look: { ...icon.look, shade: "fg" } }, label])), /the icon child icon has the unknown field shade/);
   assert.throws(() => read(chip({}, { edge: false })), /the look edge is not true/);
   assert.throws(() => read(chip({}, { height: "u-4" })), /the look height u-4 is no chrome metric/);
-  // gpuikit gives the icon its color when it renders and the hover of the part colors it by the hover of its group, which a modifier
-  // has none of, so a modifier that draws a hover color draws none over the icon there (F1987-7.38).
+  // gpuikit gives the icon its color when it renders; a pressed part reads the hover of its icon as a hovered flag of its own
+  // (F1987-7.92), so the chip, which is pressed, takes a hover color of a modifier, and its flag active stays one state or one modifier.
   assert.equal(read(chip({ states: [...chip().states, { state: "hover", look: { color: "fg" } }] })).states.at(-1).look.color, "fg");
-  assert.throws(() => read(chip({ modifiers: [{ modifier: "active", look: { color: "fg2" }, hover: { color: "fg" } }] })), /an icon child takes no hover color of a modifier/);
+  assert.throws(() => read(chip({ modifiers: [{ modifier: "active", look: { color: "fg2" }, hover: { color: "fg" } }] })), /the flag parameter active is read by both a state and a modifier/);
 });
 
 test("the page draws the icon of a child into the button before its label and the height and the edge of the look", () => {

@@ -355,7 +355,7 @@ test("Status draws one row per part with the badge column, the title over the pa
   assert.equal(style(row).gridTemplateColumns, "var(--set-status-badge-w) minmax(0, 1fr) auto");
   assert.equal(row.querySelector(".set-status__p").textContent, "~/.claude.json");
   const fix = row.querySelector("button");
-  assert.deepEqual([fix.textContent, fix.dataset.expose, fix.classList.contains("set-btn--sm")], ["고치기", "core.settings-tab.setup-install", true]);
+  assert.deepEqual([fix.textContent, fix.dataset.expose, fix.dataset.size === "sm"], ["고치기", "core.settings-tab.setup-install", true]);
 });
 
 // The box of the rows is a list named by the label of its item, in every host, so a reader announces the rows as one named list

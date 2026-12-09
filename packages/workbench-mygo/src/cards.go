@@ -663,16 +663,9 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		if !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {
 			return
 		}
-		closing := s.binder.Press(c, "core.card.tab-close", "core.tab.close", tab.ID, tabParam{tab.ID})
-		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX).PaddingX(m.tabXPad).Radius(s.radiusSmall()).Label("닫기").Tooltip("닫기")
-		if closing.Hovered() {
-			closing.Background(faded(s.palette.No, m.tabXHoverMix))
-		} else {
-			closing.Opacity(m.tabXOpacity)
-		}
-		closing.Children(func() {
-			s.closeMarkText(c, size, color)
-		})
+		// The close mark is the generated cardTabClose of the spec, which draws its own hover and opacity; its placement stays here.
+		closing := s.cardTabClose(c, "core.card.tab-close", "core.tab.close", "✕", tab.ID, "닫기", "닫기", tabParam{tab.ID}, color)
+		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX)
 	})
 }
 

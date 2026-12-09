@@ -151,7 +151,7 @@ test("a mark of gpuikit is the Icon of the color of its tone, and the svg of its
 
 // The close control of each toast is core.notices.close, so an item keys it apart from the others: mygo binds it with the item, gpuikit keys
 // its id and its hover by it, and the page tells them apart by their params.
-test("a button of an icon takes an item: mygo binds it, gpuikit keys the element and its hover by it, and the page takes none", () => {
+test("a button of an icon takes an item: mygo binds it, gpuikit keys the element and its hover by it, and the page keys it while it is not empty", () => {
   const read = readOne(sampleClose());
   assert.ok(Array.isArray(read), read);
   const [component] = read;
@@ -161,7 +161,8 @@ test("a button of an icon takes an item: mygo binds it, gpuikit keys the element
   assert.match(rust, /let id = ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\);/);
   assert.match(rust, /ElementId::Name\(format!\("\{\}\/\{\}\/hover", self\.name, self\.item\)\.into\(\)\),/);
   assert.match(rust, /    item: SharedString,/);
-  assert.match(written("page", component), /export function sampleCloseElement\(doc, \{ name, text, icon = "settings-close" \} = \{\}\) \{/);
+  assert.match(written("page", component), /export function sampleCloseElement\(doc, \{ name, text, icon = "settings-close", item = "" \} = \{\}\) \{/);
+  assert.match(written("page", component), /  if \(item !== ""\) el\.dataset\.key = item;/);
 });
 
 /** The components of toast.json by name. */

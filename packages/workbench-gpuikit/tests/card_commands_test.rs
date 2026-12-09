@@ -3093,21 +3093,17 @@ fn a_press_in_the_base_window_closes_the_selection_layer_of_the_top_layer() {
 // contract: surfaces.top-layer.platform-layer-follows-the-items
 #[test]
 fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
-    let opened = |app: &mut TestAppContext| {
-        let (binder, shell, cx) = open(app, model(pair(0.5, 0.5)), 1200.);
-        shell.update(cx, |shell, cx| shell.attach_layer(cx));
-        perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
-        redraw(cx);
-        assert_eq!(status(&shell, cx, "core.picker")["open"], true);
-        assert_eq!(
-            drawn(&binder, "core.picker.item"),
-            0,
-            "the base window leaves the layer to the window of the top layer"
-        );
-        (shell, cx)
-    };
     let mut app = TestAppContext::single();
-    let (shell, cx) = opened(&mut app);
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
     cx.simulate_keystrokes("escape");
     redraw(cx);
     assert_eq!(
@@ -3117,7 +3113,16 @@ fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
     );
 
     let mut app = TestAppContext::single();
-    let (shell, cx) = opened(&mut app);
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
     let menu = status(&shell, cx, "core.picker");
     let count = menu["items"]
         .as_array()

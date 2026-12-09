@@ -134,7 +134,7 @@ type metrics struct {
 	// The radius of the project list of the home (docs/design/settings-projects-plugins.html, .ln-list).
 	homeListR                                                                                                          float32
 	homeRowPadY, homeRowMinH                                                                                           float32
-	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon                                                           float32
+	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap      float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
@@ -154,6 +154,11 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The padding of a button of the component set and of its small size, and the opacity of a disabled button (set-btn-pad,
+	// set-btn-sm-pad and set-disabled-opacity), which the generated controlsButton reads.
+	setBtnPad, setBtnSmPad, setDisabledOpacity float32
+	// The gap between the items of the head of the sidebar (sidebar-head-gap), which the generated sidebarHead reads.
+	sidebarHeadGap float32
 	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
 	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
 	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
@@ -377,6 +382,9 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-search-r", &m.homeSearchR)
 	read("home-search-text", &m.homeSearchText)
 	read("home-search-icon", &m.homeSearchIcon)
+	read("home-search-pad-start", &m.homeSearchPadStart)
+	read("home-search-pad-end", &m.homeSearchPadEnd)
+	read("home-search-gap", &m.homeSearchGap)
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)
@@ -420,6 +428,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-btn-pad", &m.setBtnPad)
+	read("set-btn-sm-pad", &m.setBtnSmPad)
+	read("set-disabled-opacity", &m.setDisabledOpacity)
+	read("sidebar-head-gap", &m.sidebarHeadGap)
 	read("set-range-h", &m.setRangeH)
 	read("set-range-r", &m.setRangeR)
 	read("set-range-min-w", &m.setRangeMinW)

@@ -293,7 +293,7 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane sett
 func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	switch control.kind {
 	case controlButton:
-		s.drawButton(c, control, pane)
+		s.settingsButton(c, control)
 	case controlSwatch:
 		s.drawSwatch(c, control, pane)
 	case controlSwitch:
@@ -408,66 +408,25 @@ func (s *Shell) draftParams(control *SettingsControl) map[string]any {
 	return params
 }
 
-// drawButton draws a button, the .ui-button of packages/workbench/app.css. A button that is on has the fill of a chosen chip.
-func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	on := control.On != nil && *control.On
-	// A disabled button takes no press and stands at the disabled opacity of the settings (.set-btn:disabled); one without a command is
-	// an element that binds no command.
-	var button ui.Element
-	if control.Command == nil {
-		button = s.exposedBox(c, control.Name, "", control.item()).Row().Role(ui.RoleButton)
-	} else if control.draftValue {
-		button = s.binder.PressWith(c, control.Name, control.Command.Name, control.item(), func() map[string]any { return s.draftParams(control) })
-	} else {
-		button = s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+// settingsButton draws a button of the settings through the generated controlsButton of the component set (F1987-7.125). A button
+// without a command binds none, and a primary button and a small one take the variant and the size of the component set.
+func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
+	variant, size := control.variant, "md"
+	if control.Primary {
+		variant = "primary"
 	}
-	if control.Disabled {
-		button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+	if control.small {
+		size = "sm"
 	}
-	look := s.buttonLook(control.variant, control.Primary, control.small, pane)
-	// A Button is as high as a field unless it is small, and an explicit height of its own wins (.c-btn with height ctl-h).
-	if !control.small {
-		look.Height = pane.fieldH
+	command, params := "", any(nil)
+	if control.Command != nil {
+		command, params = control.Command.Name, control.Command.Params
 	}
-	if on {
-		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
+	if control.draftValue {
+		params = func() map[string]any { return s.draftParams(control) }
 	}
-	ink := paintButton(button, look)
-	// The button holds the font and the text size of its label, as .set-btn declares font-family ui-font, so a button outside the settings
-	// tab, such as the open button of the closed hint, draws its label in the UI font, and the label that the element tree folds into the
-	// button reports the size it is drawn at.
-	button.Font(s.settingsFont()).FontSize(look.Text).FontWeight(int(look.Weight))
-	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
-	if control.Icon == "" {
-		button.Label(control.Label)
-	}
-	if control.title != "" {
-		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
-		button.Tooltip(control.title)
-	}
-	if control.iconOnly {
-		// The square icon button (.set-btn--icon): as wide as it is high, with its label as its tip and its accessible name
-		// (docs/spec/settings.md#controls).
-		side := pane.fieldH
-		if control.small {
-			side = pane.buttonSmH
-		}
-		button.Label(control.Label).Size(side, side).Shrink(0).Padding(0).Justify(ui.Center).Tooltip(control.Label).Children(func() {
-			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
-		})
-		return
-	}
-	button.Children(func() {
-		if control.Icon == "" {
-			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
-			return
-		}
-		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
-		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
-			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
-			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
-		})
-	})
+	s.controlsButton(c, control.Name, command, control.Label, control.item(), control.Icon, params, control.iconOnly, control.Disabled,
+		control.On != nil && *control.On, variant, size)
 }
 
 // SwatchColors is the color of each part of a theme swatch, the .set-theme of the Theme of the component set
@@ -538,7 +497,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Label(control.Label)
+	body := s.controlsToggle(c, control.Name, control.Label, on, control.Disabled)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -547,25 +506,8 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		params[control.param] = on
 		run(params)
 	}
-	// A disabled switch stands at the disabled opacity of the settings (.set-toggle:disabled).
-	if control.Disabled {
-		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
-	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)
-	s.toggleLook(c, body, on, pane)
-}
-
-// toggleLook draws body as the Toggle of the component set, the .set-toggle of packages/workbench/settings.css: set-toggle-w by
-// set-toggle-h, the track in edge and the knob in fg at the start while off, the track in rail and the knob in acc-fg at the end while on.
-func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {
-	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
-	if on {
-		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
-	}
-	body.Size(pane.toggleW, pane.toggleH).Radius(pane.toggleH / 2).Background(track).Children(func() {
-		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
-	})
 }
 
 // settingsSelect draws the select of a setting as the Select of the component set (controlsSelect of docs/spec/components/controls.json):
@@ -642,8 +584,8 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 	ui.Row(c).Shrink(1).MinWidth(0).Children(func() {
 		s.toastUndo(c, "core.settings-tab.toast", text, func() {
 			s.toastUndoText(c, text)
-			s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-				kind: controlButton, small: true, variant: "ghost"}, pane)
+			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+				kind: controlButton, small: true, variant: "ghost"})
 		})
 	})
 }
@@ -2158,7 +2100,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
 			if row.action != nil {
-				s.drawButton(c, row.action, pane)
+				s.settingsButton(c, row.action)
 			}
 		})
 	})
@@ -2224,8 +2166,8 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().Font(s.settingsFont()).FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
 		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
 		// (button({variant: "primary", size: "sm", icon: "settings"})).
-		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}}, s.readSettingsPane())
+		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+			Command: &ControlCommand{Name: "core.settings.open"}})
 	})
 	hint.Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 }

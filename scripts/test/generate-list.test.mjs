@@ -58,11 +58,11 @@ test("the reader takes a row of the role listbox with its label, align end and c
     /its label label is no text parameter that is always given/);
   refused(list({ params: [{ name: "name", kind: "element", optional: true }, { name: "label", kind: "text" }, { name: "rows", kind: "children" }] }),
     /the element of a listbox is not optional/);
-  // A row of no element name has neither a label nor a role, and the reader refuses the label first.
-  refused(list({ element: null }), /a row of no element name has no label/);
+  // A row of no element name has neither a label nor a role, and the reader refuses its label, which needs the role group or list.
+  refused(list({ element: null }), /a row of a label needs the role group or list/);
   refused(list({}, { clip: 1 }), /the look clip is not true/);
   // A row may align at the start too (F1987-6.34), so only another word is refused.
-  refused(column({ align: "middle" }), /the look align middle is not center, start or end/);
+  refused(column({ align: "middle" }), /the look align middle is not center, start, end or stretch/);
 });
 
 test("the page writes the list box with its role and label, and the rules of clip and align end", () => {

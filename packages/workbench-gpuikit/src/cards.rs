@@ -21,7 +21,7 @@ use crate::{
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
-    components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
+    components_notice::{NoticeCardAction, NoticeCardText, notice_card_line, notice_icon},
     components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
@@ -860,28 +860,24 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     }
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
-        tail.push(
-            CardStatusText::new(entry.text.clone(), p.muted, draw.look.unframed())
-                .into_any_element(),
-        );
+        tail.push(NoticeCardText::new(entry.text.clone(), draw.frame).into_any_element());
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {
         tail.push(
-            notice_action(
+            NoticeCardAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::LineAction,
-                entry.id.clone(),
-                // default: check_action_form requires a text label of each action.
+                "core.notices.action",
                 action["label"].as_str().unwrap_or_default().to_string(),
-                draw.press(
-                    // default: check_action_form requires a text command of each action.
-                    action["command"].as_str().unwrap_or_default(),
-                    // default: an action without params runs its command with the empty params.
-                    action.get("params").cloned().unwrap_or_else(|| json!({})),
-                ),
+                entry.id.clone(),
+                draw.frame,
             )
+            .on_press(draw.press(
+                // default: check_action_form requires a text command of each action.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with the empty params.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ))
             .into_any_element(),
         );
     }

@@ -488,3 +488,41 @@ declare global {
   }
 }
 // generated:end controlsSearchKeyText
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-button>: the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled. */
+export interface SokControlsButtonElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  variant: "secondary" | "primary" | "ghost" | "danger";
+  size: "md" | "sm";
+  iconOnly: boolean;
+  disabled: boolean;
+  selected: boolean;
+  addEventListener<K extends keyof SokControlsButtonEventMap>(type: K, listener: (this: SokControlsButtonElement, event: SokControlsButtonEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+}
+/** The events of <sok-controls-button>: press, when the person presses it. */
+export interface SokControlsButtonEventMap extends HTMLElementEventMap {
+  press: CustomEvent<null>;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-button": SokControlsButtonElement;
+  }
+}
+// generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-toggle>: the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked. */
+export interface SokControlsToggleElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  now: string | null;
+  disabled: string | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-toggle": SokControlsToggleElement;
+  }
+}
+// generated:end controlsToggle

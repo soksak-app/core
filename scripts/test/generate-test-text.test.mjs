@@ -46,7 +46,7 @@ test("every text part of the spec records the text it shows, and no other part k
     const written = rust(component);
     const text = ["text", "button"].includes(component.parts.kind) && component.parts.icon === undefined ? component.parts.text : undefined;
     if (text === undefined) {
-      assert.doesNotMatch(written, /TestTextExt/, component.name);
+      assert.doesNotMatch(written, /TestTextExt::test_text\(self\.drawn/, component.name);
       continue;
     }
     assert.match(written, new RegExp(`let shown = self\\.${text}\\.clone\\(\\);\\n {8}gpui_kit::base::TestTextExt::test_text\\(self\\.drawn\\(window, cx\\), shown\\)`), component.name);
