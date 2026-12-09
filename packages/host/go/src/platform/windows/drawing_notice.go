@@ -26,15 +26,22 @@ const (
 )
 
 // drawnTicket returns the ticket of the drawing notice that the JSON of a web message names, and false for a message of another kind,
-// which belongs to the framework.
-func drawnTicket(message string) (uint64, bool) {
-	var notice struct {
-		SurfaceDrawn *uint64 `json:"surfaceDrawn"`
+// which belongs to the framework. A notice whose surfaceDrawn is no whole number from 0, such as null, which the page writes for NaN
+// and Infinity, is refused with the message (docs/spec/hosts.md#rules).
+func drawnTicket(message string) (uint64, bool, error) {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(message), &members); err != nil {
+		return 0, false, nil
 	}
-	if err := json.Unmarshal([]byte(message), &notice); err != nil || notice.SurfaceDrawn == nil {
-		return 0, false
+	raw, ok := members["surfaceDrawn"]
+	if !ok {
+		return 0, false, nil
 	}
-	return *notice.SurfaceDrawn, true
+	var ticket *uint64
+	if err := json.Unmarshal(raw, &ticket); err != nil || ticket == nil {
+		return 0, true, fmt.Errorf("the drawing notice %s names no whole number from 0 as its ticket", message)
+	}
+	return *ticket, true, nil
 }
 
 // watchMessages subscribes to the web messages of the web view, which WebView2 raises on the UI thread.
@@ -48,7 +55,11 @@ func (v *nativeWebview) watchMessages() error {
 		// default: CoTaskMemFree returns nothing and sets no error.
 		procCoTaskMemFree.Call(text)
 		// silent: a web message that is no drawing notice belongs to the framework, which receives it through its own subscription.
-		if ticket, ok := drawnTicket(sys.UTF16ToString(message)); ok {
+		ticket, ok, err := drawnTicket(sys.UTF16ToString(message))
+		switch {
+		case err != nil:
+			logError("drawing notice", fmt.Sprintf("window %#x: %v", v.window, err))
+		case ok:
 			v.noticeDrawn(ticket)
 		}
 	})

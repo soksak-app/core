@@ -34,13 +34,17 @@ pub(super) struct Notices {
 const SUBCLASS: usize = 0x736f_6b6e;
 
 /// The ticket of the drawing notice that the JSON of a web message names, or None for a message of another kind, which belongs to the
-/// framework.
-pub(super) fn drawn_ticket(message: &str) -> Option<u64> {
-    serde_json::from_str::<serde_json::Value>(message)
+/// framework. A notice whose surfaceDrawn is no whole number from 0, such as null, which the page writes for NaN and Infinity, is
+/// refused with the message (docs/spec/hosts.md#rules).
+pub(super) fn drawn_ticket(message: &str) -> Option<Result<u64, String>> {
+    let ticket = serde_json::from_str::<serde_json::Value>(message)
         // default: a message that is no JSON is a message of the framework, which names no ticket.
         .ok()?
         .get("surfaceDrawn")?
-        .as_u64()
+        .as_u64();
+    Some(ticket.ok_or_else(|| {
+        format!("the drawing notice {message} names no whole number from 0 as its ticket")
+    }))
 }
 
 /// Subscribes to the web messages of the main web view core of window, which WebView2 raises on the UI thread, and ends the drawing
@@ -56,8 +60,13 @@ pub(super) fn watch(window: HWND, core: &ICoreWebView2) -> Result<(), String> {
         let message = unsafe { text.to_string() };
         unsafe { CoTaskMemFree(Some(text.0.cast_const().cast())) };
         // silent: a web message that is no drawing notice belongs to the framework, which receives it through its own subscription.
-        if let Some(ticket) = message.ok().as_deref().and_then(drawn_ticket) {
-            notice_drawn(key, ticket);
+        match message.ok().as_deref().and_then(drawn_ticket) {
+            Some(Ok(ticket)) => notice_drawn(key, ticket),
+            Some(Err(refusal)) => super::application_log::log_error(
+                "drawing notice",
+                format!("window {key:#x}: {refusal}"),
+            ),
+            None => {}
         }
         Ok(())
     }));
