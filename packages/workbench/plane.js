@@ -86,11 +86,13 @@ const dimmed = (cardId) =>
    plane dispatches pointerdown on the matching slot element. The code that already receives pointerdown handles the focus
    move and the closing of the layer.
 
-   One surface is one tab, so its id is the id of the tab. A press on a shown layer below another shown layer raises it first. */
+   The id is the id of a tab or of the overlay that the seat of a tab holds. A press on a shown layer below another shown layer raises it
+   first; the seat of a layer names the tab of the layer, also while it holds the overlay of that tab (docs/spec/plugins.md#tab-overlays). */
 export const pressSurface = (tabId) => {
-  raiseLayer(tabId);
   const slot = document.querySelector(
     `[data-native-surface-id="${tabId}"][data-native-surface]`);
+  // default: a surface without the seat of a layer is the tab of its id.
+  raiseLayer(slot?.dataset.layerTab ?? tabId);
   // default: a press whose surface has no slot reaches no card (null); the record names it.
   const card = slot?.closest(".card")?.dataset.cardId ?? null;
   const decision = !slot ? "no-slot" : card === focusedId ? "focused" : "focus";
@@ -3231,6 +3233,9 @@ export function placeModalInLayout({ tab: modalId, card: cardId, side }) {
  * shows its overlay over (docs/spec/plugins.md#tab-overlays); a tab that is not there fails as core.layout.select fails.
  */
 export function tabInLayout(id) {
+  // The tab of a layer without a home is a tab of the shown space that no card holds (docs/spec/plugins.md#layers).
+  const loose = looseLayers.find((tab) => tab.id === id);
+  if (loose) return { card: null, tab: loose.id, plugin: loose.plugin };
   const named = layoutTab(id);
   if (named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
   return { card: named.card.id, tab: named.tab.id, plugin: named.tab.plugin };
@@ -3253,14 +3258,15 @@ export const openOverlaysOf = (tabId) => [...(overlaysOpen.get(tabId) ?? [])];
 export const storedOverlaysOf = (tabId) => spaceTab(tabId)?.overlays ?? [];
 
 /**
- * Stores in each tab of the grid the overlays that its reader offers and the tab does not store yet, after the program state of a tab
- * changed: an overlay that matched a tab stays an overlay of it while the tab exists (docs/spec/plugins.md#tab-overlays).
+ * Stores in each tab of the grid and of the layers without a home the overlays that its reader offers and the tab does not store yet,
+ * after the program state of a tab changed: an overlay that matched a tab stays an overlay of it while the tab exists
+ * (docs/spec/plugins.md#tab-overlays).
  */
 function storeOfferedOverlays() {
   let changed = false;
-  for (const card of grid.cards) {
-    // default: a seat card has no data, so it holds no tab.
-    for (const tab of card.data?.tabs ?? []) {
+  // default: a seat card has no data, so it holds no tab; the tabs of the layers without a home are tabs of the space as well.
+  for (const tabs of [...grid.cards.map((card) => card.data?.tabs ?? []), looseLayers]) {
+    for (const tab of tabs) {
       if (!hasPlugin(tab.plugin)) continue;
       // default: a tab that no overlay matched stores none yet.
       const stored = tab.overlays ?? [];
@@ -3329,9 +3335,9 @@ export function unseatedOverlays(tabs, seated) {
  * It answers {tab, overlay, shown, surface}; an application that changes nothing answers the same.
  */
 export function showTabOverlay(tabId, name, shown) {
-  const named = layoutTab(tabId);
-  if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
-  const { tab } = named;
+  // The tab of a layer without a home is a tab of the shown space too (docs/spec/plugins.md#layers).
+  const tab = looseLayers.find((entry) => entry.id === tabId) ?? layoutTab(tabId)?.tab;
+  if (!tab) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   if (shown) {
     openOverlay(tab.id, name);
     if (tab.overlay !== name) {
@@ -4423,7 +4429,8 @@ export function layersState() {
 
 /**
  * Draws a seat for each layer of the shown space: the seat of a shown layer stands at its frame, and the seat of a hidden layer is hidden,
- * so the placement keeps its view with a seat that is not visible. The seat of a layer that ended or of another space is removed.
+ * so the placement keeps its view with a seat that is not visible. The seat holds the shown overlay of the tab of the layer, or else the
+ * tab, as the seat of a card does (docs/spec/plugins.md#tab-overlays). The seat of a layer that ended or of another space is removed.
  */
 function drawLayerSeats() {
   // A drag of the chip of a layer ends with its layer and with a change of the shown space.
@@ -4431,25 +4438,27 @@ function drawLayerSeats() {
   const layers = spaceLayers().filter((layer) => hasPlugin(layer.tab.plugin));
   const wanted = new Set(layers.map((layer) => layer.tab.id));
   for (const seat of plane.querySelectorAll(":scope > .layer-seat")) {
-    if (wanted.has(seat.dataset.nativeSurfaceId)) continue;
+    if (wanted.has(seat.dataset.layerTab)) continue;
     clearSlotSurface(seat);
     seat.remove();
   }
   for (const layer of layers) {
     const id = layer.tab.id;
-    let seat = plane.querySelector(`:scope > .layer-seat[data-native-surface-id="${CSS.escape(id)}"]`);
-    const created = seat === null;
-    if (created) {
+    let seat = plane.querySelector(`:scope > .layer-seat[data-layer-tab="${CSS.escape(id)}"]`);
+    if (seat === null) {
       seat = layerSeat();
+      seat.dataset.layerTab = id;
       plane.append(seat);
     }
-    const surface = surfaceForTab(layer.tab);
+    // The shown overlay of the tab takes the seat of the layer, and the tab keeps its surface out of sight.
+    const surface = seatedSurface(layer.tab);
+    const seated = surface.surfaceId;
     setData(seat, "nativeSurface", "view");
-    setData(seat, "nativeSurfaceId", id);
+    setData(seat, "nativeSurfaceId", seated);
     setData(seat, "nativeSeat", "layer");
     setData(seat, "nativeLayer", LAYER_SEAT);
     setData(seat, "nativeRaise", String(orderOf(id).raise));
-    setData(seat, "nativePlugin", layer.tab.plugin);
+    setData(seat, "nativePlugin", surface.pluginId);
     setData(seat, "nativeTitle", layer.tab.title);
     setData(seat, "nativeDim", "false");
     const { x, y, width, height } = layer.frame;
@@ -4458,11 +4467,14 @@ function drawLayerSeats() {
     const visible = layer.shown && !surfacesHidden;
     seat.hidden = !visible;
     setSlotSurface(seat, surface);
-    if (!created) continue;
     mountSurface(seat, surface, {
       onState: (state) => {
         seat.dataset.surfaceStatus = state.phase;
-        surfaceStates.set(id, { phase: state.phase, error: state.phase === "error" ? surfaceErrorText(state) : null });
+        const next = { phase: state.phase, error: state.phase === "error" ? surfaceErrorText(state) : null };
+        // A redraw of a mounted surface gives its current state again; an unchanged state announces nothing.
+        const previous = surfaceStates.get(seated);
+        if (previous?.phase === next.phase && previous.error === next.error) return;
+        surfaceStates.set(seated, next);
         surfaceStateChanged();
       },
     }).catch((error) => report(`layer ${id}: ${error.message}`));

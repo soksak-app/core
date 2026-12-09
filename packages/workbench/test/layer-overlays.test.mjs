@@ -139,6 +139,8 @@ test("core.tab.overlay takes the tab of a layer without a home, whose overlay ta
     assert.deepEqual(seats(), [{ surface, shown: true, frame: FRAME }], "the overlay holds the seat of the layer");
     assert.deepEqual(await layerOf(ids.layered), { frame: FRAME, shown: true, home: null });
     assert.equal(plane.capture().layers[0].overlay, LOG, "the stored tab keeps its shown overlay");
+    // A change of a program state stores the offered overlays on each tab, as the page draws the activities again after it.
+    plane.redrawActivities();
     assert.deepEqual(plane.capture().layers[0].overlays, [LOG], "the stored tab keeps the overlays that matched it");
     // An overlay that is not an overlay of the tab is refused as on the tab of a card.
     await assert.rejects(run("core.tab.overlay", { tab: ids.layered, overlay: `${GUI}.none`, shown: true }),
