@@ -1,0 +1,839 @@
+//! The shadow tree of a spec surface ([spec surface renderer](../../../docs/spec/spec-renderer.md)). A spec surface is drawn by the
+//! workbench from the tree that its plugin declares as data: the shadow tree resolves that spec against the surface state of the plugin
+//! UI protocol (docs/spec/plugin-ui.md), applies the messages of the service once per frame with the reader of the protocol, windows
+//! every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the generated components draw. No
+//! code of this module draws. It holds the same rules as spec_surface.go of the mygo workbench.
+
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet, HashMap},
+    rc::Rc,
+};
+
+use gpui_kit::{AnyElement, App, Window};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+/// CAP_NODES is the cap nodes and CAP_WINDOW_ROWS the cap windowRows of docs/spec/plugin-ui.json.
+pub const CAP_NODES: usize = 5000;
+pub const CAP_WINDOW_ROWS: usize = 512;
+
+/// SpecRow is a row of a list: its key and the value that the item:/ slots of the row read.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SpecRow {
+    pub key: String,
+    pub value: Value,
+}
+
+/// SpecWindow is the window of a list that core holds: the length of the whole list, the index of the first held row and the held
+/// rows.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SpecWindow {
+    pub length: usize,
+    pub from: usize,
+    pub rows: Vec<SpecRow>,
+}
+
+/// SpecState is the surface state of the protocol.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecState {
+    pub revision: u64,
+    pub state: Map<String, Value>,
+    pub lists: BTreeMap<String, SpecWindow>,
+    pub inert: bool,
+}
+
+/// SpecReply is the reply of a message of the service.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct SpecReply {
+    pub outcome: String,
+    pub current: u64,
+}
+
+/// SpecRefusal is a refusal of the reader: the reason under which core.ui.load counts it and its text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpecRefusal {
+    pub reason: String,
+    pub text: String,
+}
+
+/// SpecApply is the reader of the protocol: it applies the message call with params to state and returns the next state and the
+/// reply, or a refusal; it does not change state. The host gives the reader of the Rust sok.
+pub type SpecApply =
+    Rc<dyn Fn(&SpecState, &str, &Value) -> Result<(SpecState, SpecReply), SpecRefusal>>;
+
+/// SpecAnswer answers the view call of a message with its reply or the text of its refusal.
+pub type SpecAnswer = Box<dyn FnOnce(Result<SpecReply, String>)>;
+
+/// SpecCall is a command that an element of a spec surface runs, with its resolved params and the drawn revision.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpecCall {
+    pub command: String,
+    pub params: Map<String, Value>,
+    pub revision: u64,
+}
+
+/// SpecRowsRequest is the event ui.rows that asks the service for the rows of a window.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct SpecRowsRequest {
+    pub surface: String,
+    pub list: String,
+    pub from: usize,
+    pub count: usize,
+    pub revision: u64,
+}
+
+/// SpecFrame is what a frame of a surface did: whether a message applied, whether a reply asked the service for the whole state, the
+/// windows to ask for and the refusals.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecFrame {
+    pub applied: bool,
+    pub need_state: bool,
+    pub rows: Vec<SpecRowsRequest>,
+    pub refused: Vec<String>,
+}
+
+/// SpecDrawn is a resolved node: its kind, its place in the spec, its resolved props, its element name, the key of its row, its
+/// events, its children, whether it is the empty row of a row not held, whether its surface is inert and the draft of its text widget.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecDrawn {
+    pub kind: String,
+    pub path: String,
+    pub props: Map<String, Value>,
+    pub expose: String,
+    pub item: String,
+    pub events: BTreeMap<String, SpecCall>,
+    pub children: Vec<SpecDrawn>,
+    pub empty: bool,
+    pub inert: bool,
+    pub draft: String,
+    commit: Option<SpecCommit>,
+}
+
+/// SPEC_EMPTY_ROW is the kind of the empty row that stands for a row of the window that core does not hold.
+pub const SPEC_EMPTY_ROW: &str = "ListEmptyRow";
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+struct SpecEvent {
+    #[serde(default)]
+    command: String,
+    #[serde(default)]
+    params: Map<String, Value>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SpecCommit {
+    #[serde(default)]
+    command: String,
+    #[serde(default)]
+    value_name: String,
+    #[serde(default)]
+    on: Vec<String>,
+    #[serde(default)]
+    params: Map<String, Value>,
+}
+
+/// SpecNode is a node of a surface spec.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct SpecNode {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    props: Map<String, Value>,
+    #[serde(default)]
+    children: Vec<SpecNode>,
+    #[serde(default)]
+    item: Option<Box<SpecNode>>,
+    #[serde(default)]
+    on: Value,
+    #[serde(default)]
+    cases: BTreeMap<String, SpecNode>,
+    #[serde(default)]
+    default: Option<Box<SpecNode>>,
+    #[serde(default)]
+    when: Option<Map<String, Value>>,
+    #[serde(default)]
+    expose: String,
+    #[serde(default)]
+    press: Option<SpecEvent>,
+    #[serde(default)]
+    select: Option<SpecEvent>,
+    #[serde(default)]
+    commit: Option<SpecCommit>,
+}
+
+/// A message of the service that waits for the next frame, with the function that answers its view call.
+struct SpecMessage {
+    call: String,
+    params: Value,
+    answer: SpecAnswer,
+}
+
+/// SpecSurface is the shadow tree of one mounted spec surface.
+pub struct SpecSurface {
+    plugin: String,
+    surface: String,
+    spec: SpecNode,
+    apply: SpecApply,
+    state: SpecState,
+    pending: Vec<SpecMessage>,
+    tree: Vec<SpecDrawn>,
+    nodes: usize,
+    dirty: bool,
+    builds: usize,
+    views: BTreeMap<String, (usize, usize)>,
+    asked: HashMap<String, SpecRowsRequest>,
+    in_flight: BTreeSet<String>,
+    drafts: HashMap<(String, String), String>,
+    updates: usize,
+    applied: usize,
+    refused: BTreeMap<String, usize>,
+}
+
+/// text is the text of a value as a case name or a format reads it: a text as it is, any other value as JSON.
+fn text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
+impl SpecSurface {
+    /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies.
+    pub fn new(plugin: &str, surface: &str, spec: &str, apply: SpecApply) -> Result<Self, String> {
+        let spec: SpecNode =
+            serde_json::from_str(spec).map_err(|error| format!("ui {surface}: spec: {error}"))?;
+        Ok(Self {
+            plugin: plugin.into(),
+            surface: surface.into(),
+            spec,
+            apply,
+            state: SpecState::default(),
+            pending: Vec::new(),
+            tree: Vec::new(),
+            nodes: 0,
+            dirty: false,
+            builds: 0,
+            views: BTreeMap::new(),
+            asked: HashMap::new(),
+            in_flight: BTreeSet::new(),
+            drafts: HashMap::new(),
+            updates: 0,
+            applied: 0,
+            refused: BTreeMap::new(),
+        })
+    }
+
+    /// revision is the revision of the applied state.
+    pub fn revision(&self) -> u64 {
+        self.state.revision
+    }
+
+    /// inert reports whether the service of the surface is not running.
+    pub fn inert(&self) -> bool {
+        self.state.inert
+    }
+
+    /// builds is the number of times that the tree was built.
+    pub fn builds(&self) -> usize {
+        self.builds
+    }
+
+    /// offer holds a message of the service until the next frame; answer receives its reply then.
+    pub fn offer(&mut self, call: &str, params: Value, answer: SpecAnswer) {
+        self.pending.push(SpecMessage {
+            call: call.into(),
+            params,
+            answer,
+        });
+    }
+
+    /// frame applies the messages held since the last frame in their order, builds the tree once when one of them applied, refuses
+    /// the frame when its tree holds more nodes than the cap, answers each message and asks for the windows that the held rows do not
+    /// cover.
+    pub fn frame(&mut self) -> SpecFrame {
+        let mut frame = SpecFrame::default();
+        if !self.pending.is_empty() {
+            let (before, in_flight) = (self.state.clone(), self.in_flight.clone());
+            let mut applied_now = 0;
+            let mut answers: Vec<(SpecAnswer, Result<SpecReply, String>)> = Vec::new();
+            for message in std::mem::take(&mut self.pending) {
+                self.updates += 1;
+                if message.call == "ui.rows.reply" && !self.requested(&message.params) {
+                    let stale = SpecReply {
+                        outcome: "stale".into(),
+                        current: self.state.revision,
+                    };
+                    answers.push((message.answer, Ok(stale)));
+                    continue;
+                }
+                match (self.apply)(&self.state, &message.call, &message.params) {
+                    Err(refusal) => {
+                        *self.refused.entry(refusal.reason).or_default() += 1;
+                        frame.refused.push(refusal.text.clone());
+                        answers.push((message.answer, Err(refusal.text)));
+                    }
+                    Ok((next, reply)) => {
+                        match reply.outcome.as_str() {
+                            "need-state" => frame.need_state = true,
+                            "applied" => {
+                                self.state = next;
+                                applied_now += 1;
+                                if message.call == "ui.state" {
+                                    self.in_flight.clear();
+                                } else if message.call == "ui.rows.reply" {
+                                    self.in_flight.remove(
+                                        message.params["list"].as_str().unwrap_or_default(),
+                                    );
+                                }
+                            }
+                            _ => {}
+                        }
+                        answers.push((message.answer, Ok(reply)));
+                    }
+                }
+            }
+            if applied_now > 0 {
+                let (tree, nodes) = self.build();
+                if nodes > CAP_NODES {
+                    self.state = before;
+                    self.in_flight = in_flight;
+                    let text = format!(
+                        "ui {}: {nodes} nodes exceed the cap {CAP_NODES}",
+                        self.surface
+                    );
+                    *self.refused.entry("nodes".into()).or_default() += 1;
+                    frame.refused.push(text.clone());
+                    for answer in &mut answers {
+                        answer.1 = Err(text.clone());
+                    }
+                } else {
+                    (self.tree, self.nodes, self.dirty) = (tree, nodes, false);
+                    self.applied += applied_now;
+                    frame.applied = true;
+                }
+            }
+            for (answer, result) in answers {
+                answer(result);
+            }
+        }
+        frame.rows = self.ask();
+        frame
+    }
+
+    /// requested reports whether a rows reply has the range of the latest request of its list, or the shorter tail of that range at
+    /// the end of the list.
+    fn requested(&self, params: &Value) -> bool {
+        let (Some(list), Some(from), Some(rows)) = (
+            params["list"].as_str(),
+            params["from"].as_u64(),
+            params["rows"].as_array(),
+        ) else {
+            return true; // the reader refuses the shape.
+        };
+        let Some(request) = self.asked.get(list) else {
+            return false;
+        };
+        let from = from as usize;
+        let length = self.state.lists.get(list).map_or(0, |window| window.length);
+        from == request.from
+            && (rows.len() == request.count
+                || rows.len() < request.count && from + rows.len() == length)
+    }
+
+    /// view records the visible rows of list that the host draws: first is the index of the first visible row and visible their
+    /// number.
+    pub fn view(&mut self, list: &str, first: usize, visible: usize) {
+        if self.views.get(list) != Some(&(first, visible)) {
+            self.views.insert(list.into(), (first, visible));
+            self.dirty = true;
+        }
+    }
+
+    /// window returns the range [from, end) of list that the renderer draws: the window around the visible rows when the host
+    /// reported them, else the held window.
+    fn window(&self, list: &str) -> (usize, usize) {
+        let held = self.state.lists.get(list).cloned().unwrap_or_default();
+        let Some(&(first, visible)) = self.views.get(list) else {
+            return (held.from, held.from + held.rows.len().min(CAP_WINDOW_ROWS));
+        };
+        let first = first.min(held.length.saturating_sub(visible));
+        let from = first.saturating_sub(visible);
+        let end = (first + 2 * visible)
+            .min(held.length)
+            .min(from + CAP_WINDOW_ROWS);
+        (from, end.max(from))
+    }
+
+    /// ask returns the requests of the windows that the held rows do not cover and that are not in flight.
+    fn ask(&mut self) -> Vec<SpecRowsRequest> {
+        let mut requests = Vec::new();
+        if self.state.revision == 0 {
+            return requests;
+        }
+        let lists: Vec<String> = self.views.keys().cloned().collect();
+        for list in lists {
+            if self.in_flight.contains(&list) {
+                continue;
+            }
+            let (from, end) = self.window(&list);
+            let held = self.state.lists.get(&list).cloned().unwrap_or_default();
+            if end <= from || held.from <= from && end <= held.from + held.rows.len() {
+                continue;
+            }
+            let request = SpecRowsRequest {
+                surface: self.surface.clone(),
+                list: list.clone(),
+                from,
+                count: end - from,
+                revision: self.state.revision,
+            };
+            self.asked.insert(list.clone(), request.clone());
+            self.in_flight.insert(list);
+            requests.push(request);
+        }
+        requests
+    }
+
+    /// tree returns the drawn tree, built again when a view, a draft or the inert state changed it since the last build.
+    pub fn tree(&mut self) -> Vec<SpecDrawn> {
+        if self.dirty && self.state.revision > 0 {
+            (self.tree, self.nodes) = self.build();
+            self.dirty = false;
+        }
+        self.tree.clone()
+    }
+
+    /// build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
+    fn build(&mut self) -> (Vec<SpecDrawn>, usize) {
+        self.builds += 1;
+        let mut nodes = 0;
+        let spec = self.spec.clone();
+        let tree = self.resolve(&spec, &Value::Null, "", "0", &mut nodes);
+        (tree, nodes)
+    }
+
+    /// resolve returns the drawn nodes of node: none when its when test fails or a Switch has no case, else one.
+    fn resolve(
+        &self,
+        node: &SpecNode,
+        row: &Value,
+        item: &str,
+        path: &str,
+        nodes: &mut usize,
+    ) -> Vec<SpecDrawn> {
+        if let Some(test) = &node.when
+            && !self.test(test, row)
+        {
+            return Vec::new();
+        }
+        if node.kind == "Switch" {
+            let on = text(&self.value(&node.on, row));
+            if let Some(chosen) = node.cases.get(&on) {
+                return self.resolve(chosen, row, item, &format!("{path}/{on}"), nodes);
+            }
+            return match &node.default {
+                Some(default) => {
+                    self.resolve(default, row, item, &format!("{path}/default"), nodes)
+                }
+                None => Vec::new(),
+            };
+        }
+        *nodes += 1;
+        let mut drawn = SpecDrawn {
+            kind: node.kind.clone(),
+            path: path.into(),
+            expose: node.expose.clone(),
+            item: item.into(),
+            inert: self.state.inert,
+            ..SpecDrawn::default()
+        };
+        let mut formats = Vec::new();
+        for (name, value) in &node.props {
+            if let Some(template) = value.get("format").and_then(Value::as_str) {
+                formats.push((name.clone(), template.to_string()));
+                continue;
+            }
+            drawn.props.insert(name.clone(), self.value(value, row));
+        }
+        for (name, template) in formats {
+            let formatted = format_template(&template, &drawn.props);
+            drawn.props.insert(name, Value::String(formatted));
+        }
+        for (name, event) in [("press", &node.press), ("select", &node.select)] {
+            if let Some(event) = event {
+                let call = SpecCall {
+                    command: event.command.clone(),
+                    params: self.params(&event.params, row),
+                    revision: self.state.revision,
+                };
+                drawn.events.insert(name.into(), call);
+            }
+        }
+        if node.commit.is_some() || node.kind == "Field" || node.kind == "TextArea" {
+            drawn.draft = self.draft(&node.expose, item);
+            drawn.commit = node.commit.as_ref().map(|commit| SpecCommit {
+                params: self.params(&commit.params, row),
+                ..commit.clone()
+            });
+        }
+        for (i, child) in node.children.iter().enumerate() {
+            drawn
+                .children
+                .extend(self.resolve(child, row, item, &format!("{path}/{i}"), nodes));
+        }
+        if let (true, false, Some(template)) = (node.kind == "List", node.id.is_empty(), &node.item)
+        {
+            let (from, end) = self.window(&node.id);
+            let held = self.state.lists.get(&node.id).cloned().unwrap_or_default();
+            drawn.props.insert("length".into(), held.length.into());
+            drawn.props.insert("from".into(), from.into());
+            for index in from..end {
+                let row_path = format!("{path}/{index}");
+                match index
+                    .checked_sub(held.from)
+                    .and_then(|at| held.rows.get(at))
+                {
+                    Some(held_row) => drawn.children.extend(self.resolve(
+                        template,
+                        &held_row.value,
+                        &held_row.key,
+                        &row_path,
+                        nodes,
+                    )),
+                    None => {
+                        *nodes += 1;
+                        drawn.children.push(SpecDrawn {
+                            kind: SPEC_EMPTY_ROW.into(),
+                            path: row_path,
+                            empty: true,
+                            inert: self.state.inert,
+                            ..SpecDrawn::default()
+                        });
+                    }
+                }
+            }
+        }
+        vec![drawn]
+    }
+
+    /// value resolves a slot: a pointer into the state, a pointer into the value of the row, a literal text or a literal.
+    fn value(&self, value: &Value, row: &Value) -> Value {
+        match value {
+            Value::String(slot) if slot.starts_with("item:/") => row
+                .pointer(&slot["item:".len()..])
+                .cloned()
+                .unwrap_or(Value::Null),
+            Value::String(slot) if slot.starts_with('/') => state_pointer(&self.state.state, slot),
+            Value::Object(object)
+                if object.len() == 1 && object.get("text").is_some_and(Value::is_string) =>
+            {
+                object["text"].clone()
+            }
+            other => other.clone(),
+        }
+    }
+
+    /// params resolves each slot of the params of an event.
+    fn params(&self, params: &Map<String, Value>, row: &Value) -> Map<String, Value> {
+        params
+            .iter()
+            .map(|(name, value)| (name.clone(), self.value(value, row)))
+            .collect()
+    }
+
+    /// test evaluates a when test: eq, ne and in compare the value of a slot with literals, empty holds for no value or an empty value,
+    /// and not negates a test.
+    fn test(&self, test: &Map<String, Value>, row: &Value) -> bool {
+        let Some((op, operand)) = test.iter().next() else {
+            return false;
+        };
+        match op.as_str() {
+            "not" => !operand
+                .as_object()
+                .is_some_and(|inner| self.test(inner, row)),
+            "empty" => match self.value(operand, row) {
+                Value::Null => true,
+                Value::String(text) => text.is_empty(),
+                Value::Array(items) => items.is_empty(),
+                Value::Object(members) => members.is_empty(),
+                _ => false,
+            },
+            "eq" | "ne" | "in" => {
+                let Some([slot, literal]) = operand.as_array().map(Vec::as_slice) else {
+                    return false;
+                };
+                let value = text(&self.value(slot, row));
+                match op.as_str() {
+                    "in" => literal
+                        .as_array()
+                        .is_some_and(|choices| choices.iter().any(|choice| text(choice) == value)),
+                    "eq" => value == text(literal),
+                    _ => value != text(literal),
+                }
+            }
+            _ => false,
+        }
+    }
+
+    /// set_draft sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it.
+    pub fn set_draft(&mut self, expose: &str, item: &str, value: &str) {
+        self.drafts
+            .insert((expose.into(), item.into()), value.into());
+        self.dirty = true;
+    }
+
+    /// draft is the draft of the text widget expose in the row item.
+    pub fn draft(&self, expose: &str, item: &str) -> String {
+        self.drafts
+            .get(&(expose.to_string(), item.to_string()))
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// drawn_of returns the drawn node of the element expose in the row item.
+    fn drawn_of(&mut self, expose: &str, item: &str) -> Option<SpecDrawn> {
+        fn find(nodes: &[SpecDrawn], expose: &str, item: &str) -> Option<SpecDrawn> {
+            nodes.iter().find_map(|node| {
+                if node.expose == expose && node.item == item {
+                    Some(node.clone())
+                } else {
+                    find(&node.children, expose, item)
+                }
+            })
+        }
+        find(&self.tree(), expose, item)
+    }
+
+    /// commit returns the command that the text widget expose in the row item commits on trigger, enter or blur: none while the
+    /// surface is inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+    pub fn commit(
+        &mut self,
+        expose: &str,
+        item: &str,
+        trigger: &str,
+        composing: bool,
+    ) -> Option<SpecCall> {
+        if self.state.inert || composing && trigger == "enter" {
+            return None;
+        }
+        let commit = self.drawn_of(expose, item)?.commit?;
+        if !commit.on.iter().any(|on| on == trigger) {
+            return None;
+        }
+        let mut params = commit.params;
+        params.insert(commit.value_name, Value::String(self.draft(expose, item)));
+        Some(SpecCall {
+            command: commit.command,
+            params,
+            revision: self.state.revision,
+        })
+    }
+
+    /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
+    pub fn press(&mut self, expose: &str, item: &str, event: &str) -> Option<SpecCall> {
+        if self.state.inert {
+            return None;
+        }
+        self.drawn_of(expose, item)?.events.remove(event)
+    }
+
+    /// service_ended makes the tree inert, drawn as it is, and returns the place and the text of the error display.
+    pub fn service_ended(&mut self) -> (String, String) {
+        self.state.inert = true;
+        self.dirty = true;
+        let plugin = &self.plugin;
+        (
+            format!("ui {plugin}"),
+            format!("the service of {plugin} ended; its screens wait for it to start again"),
+        )
+    }
+
+    /// elements are the element names that the spec declares, sorted, which core registers for the surface.
+    pub fn elements(&self) -> Vec<String> {
+        fn walk(node: &SpecNode, names: &mut BTreeSet<String>) {
+            if !node.expose.is_empty() {
+                names.insert(node.expose.clone());
+            }
+            node.children
+                .iter()
+                .chain(node.cases.values())
+                .for_each(|child| walk(child, names));
+            node.item
+                .iter()
+                .chain(node.default.iter())
+                .for_each(|child| walk(child, names));
+        }
+        let mut names = BTreeSet::new();
+        walk(&self.spec, &mut names);
+        names.into_iter().collect()
+    }
+}
+
+/// state_pointer returns the value at the JSON pointer pointer of the state, or null, without copying the state.
+fn state_pointer(state: &Map<String, Value>, pointer: &str) -> Value {
+    let rest = &pointer[1..];
+    let (first, tail) = rest
+        .split_once('/')
+        .map_or((rest, None), |(first, tail)| (first, Some(tail)));
+    let first = first.replace("~1", "/").replace("~0", "~");
+    let found = state.get(&first).and_then(|value| match tail {
+        Some(tail) => value.pointer(&format!("/{tail}")),
+        None => Some(value),
+    });
+    found.cloned().unwrap_or(Value::Null)
+}
+
+/// format_template replaces each {name} of template with the resolved prop name.
+fn format_template(template: &str, props: &Map<String, Value>) -> String {
+    let mut formatted = String::new();
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        let Some(close) = rest[open..].find('}') else {
+            break;
+        };
+        formatted.push_str(&rest[..open]);
+        if let Some(value) = props
+            .get(&rest[open + 1..open + close])
+            .filter(|value| !value.is_null())
+        {
+            formatted.push_str(&text(value));
+        }
+        rest = &rest[open + close + 1..];
+    }
+    formatted + rest
+}
+
+/// SpecPluginLoad is the entry of a plugin in the status core.ui.load: its surfaces, the messages received and applied, the refusals
+/// by reason, the nodes drawn and the bytes of its surface states.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpecPluginLoad {
+    pub plugin: String,
+    pub surfaces: usize,
+    pub updates: usize,
+    pub applied: usize,
+    pub refused: BTreeMap<String, usize>,
+    pub nodes: usize,
+    pub state_bytes: usize,
+}
+
+/// spec_load_of returns the load of the plugins of surfaces, ordered by plugin.
+pub fn spec_load_of(surfaces: &[&SpecSurface]) -> Vec<SpecPluginLoad> {
+    let mut by_plugin: BTreeMap<String, SpecPluginLoad> = BTreeMap::new();
+    for surface in surfaces {
+        let load = by_plugin
+            .entry(surface.plugin.clone())
+            .or_insert_with(|| SpecPluginLoad {
+                plugin: surface.plugin.clone(),
+                ..SpecPluginLoad::default()
+            });
+        load.surfaces += 1;
+        load.updates += surface.updates;
+        load.applied += surface.applied;
+        load.nodes += surface.nodes;
+        for (reason, count) in &surface.refused {
+            *load.refused.entry(reason.clone()).or_default() += count;
+        }
+    }
+    by_plugin.into_values().collect()
+}
+
+/// SpecElements holds the element names of each mounted spec surface; an agent sees one group of elements per surface.
+#[derive(Clone, Debug, Default)]
+pub struct SpecElements {
+    by_surface: BTreeMap<String, Vec<String>>,
+}
+
+impl SpecElements {
+    /// register registers names for surface when it mounts.
+    pub fn register(&mut self, surface: &str, names: Vec<String>) {
+        self.by_surface.insert(surface.into(), names);
+    }
+
+    /// unregister removes the names of surface when it unmounts.
+    pub fn unregister(&mut self, surface: &str) {
+        self.by_surface.remove(surface);
+    }
+
+    /// declares reports whether a mounted spec surface registered name.
+    pub fn declares(&self, name: &str) -> bool {
+        self.by_surface
+            .values()
+            .any(|names| names.iter().any(|registered| registered == name))
+    }
+
+    /// groups returns the element names of each surface.
+    pub fn groups(&self) -> BTreeMap<String, Vec<String>> {
+        self.by_surface.clone()
+    }
+}
+
+/// SpecDrawer draws a resolved node with the generated component of its kind, with the drawn children of the node.
+pub type SpecDrawer = Rc<dyn Fn(&SpecDrawn, Vec<AnyElement>, &mut Window, &mut App) -> AnyElement>;
+
+/// SpecDispatcher draws each resolved node by its kind. The kinds come from its sources: the generated code of the app and, for a
+/// plugin installed at run time, the plan interpreter. A kind of no source is a gap, reported once, and draws nothing.
+pub struct SpecDispatcher {
+    host: String,
+    report: Rc<dyn Fn(String)>,
+    kinds: HashMap<String, SpecDrawer>,
+    gaps: RefCell<BTreeSet<String>>,
+}
+
+impl SpecDispatcher {
+    /// new returns the dispatcher of host with the kinds of sources; report receives the error of each gap.
+    pub fn new(
+        host: &str,
+        report: Rc<dyn Fn(String)>,
+        sources: Vec<BTreeMap<String, SpecDrawer>>,
+    ) -> Self {
+        let kinds = sources.into_iter().flatten().collect();
+        Self {
+            host: host.into(),
+            report,
+            kinds,
+            gaps: RefCell::default(),
+        }
+    }
+
+    /// drawer_of returns the drawer of kind, or records kind as a gap of surface.
+    pub fn drawer_of(&self, surface: &str, kind: &str) -> Option<SpecDrawer> {
+        if let Some(draw) = self.kinds.get(kind) {
+            return Some(draw.clone());
+        }
+        if self.gaps.borrow_mut().insert(kind.into()) {
+            (self.report)(format!(
+                "ui {surface}: kind {kind} has no component in {}",
+                self.host
+            ));
+        }
+        None
+    }
+
+    /// gaps are the kinds that no source drew, sorted.
+    pub fn gaps(&self) -> Vec<String> {
+        self.gaps.borrow().iter().cloned().collect()
+    }
+
+    /// draw draws nodes of surface, each with the drawer of its kind and its children inside it.
+    pub fn draw(
+        &self,
+        surface: &str,
+        nodes: &[SpecDrawn],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<AnyElement> {
+        nodes
+            .iter()
+            .filter_map(|node| {
+                let draw = self.drawer_of(surface, &node.kind)?;
+                let children = self.draw(surface, &node.children, window, cx);
+                Some(draw(node, children, window, cx))
+            })
+            .collect()
+    }
+}
