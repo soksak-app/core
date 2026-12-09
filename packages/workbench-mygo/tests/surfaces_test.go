@@ -493,6 +493,7 @@ func surfaceShellOn(t testing.TB, document string, stored *surfaceHost) *shellFi
 		t.Fatal(err)
 	}
 	f.shell = shell
+	// The host answers the window buttons centered in the bar of the shell (chromeAnswer), so the bar is read from the shell.
 	stored.barHeight = shell.ChromeBarHeight
 	f.tester = ui.NewTester(func(c *ui.Context) {
 		f.inView = true
