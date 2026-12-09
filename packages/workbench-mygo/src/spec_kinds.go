@@ -179,7 +179,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.debugChoiceRow(c, children)
 	}
 	kinds["debugFileText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.debugFileText(c, n.Expose, specText(n, "text"))
+		s.debugFileText(c, n.Expose, specText(n, "text"), specFlag(n, "tail"))
 	}
 	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugTimelineRow(c, children)

@@ -781,7 +781,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-plugin-list"
+          "class": "set-plugin-list",
+          "tag": "div"
         }
       }
     },
@@ -809,7 +810,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-accounts-list"
+          "class": "set-accounts-list",
+          "tag": "div"
         }
       }
     },
@@ -839,7 +841,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-plugin-row__actions"
+          "class": "set-plugin-row__actions",
+          "tag": "div"
         }
       }
     },
@@ -924,7 +927,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-needs"
+          "class": "set-needs",
+          "tag": "div"
         }
       }
     },
@@ -952,7 +956,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-need"
+          "class": "set-need",
+          "tag": "div"
         }
       }
     },
@@ -1008,7 +1013,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-removal"
+          "class": "set-removal",
+          "tag": "div"
         }
       }
     },
@@ -1263,7 +1269,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-head"
+          "class": "set-browse-head",
+          "tag": "div"
         }
       }
     },
@@ -1292,7 +1299,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-top"
+          "class": "set-browse-top",
+          "tag": "div"
         }
       }
     },
@@ -1321,7 +1329,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-search"
+          "class": "set-browse-search",
+          "tag": "div"
         }
       }
     },
@@ -1350,7 +1359,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-sort"
+          "class": "set-browse-sort",
+          "tag": "div"
         }
       }
     },
@@ -1531,7 +1541,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-sub"
+          "class": "set-browse-sub",
+          "tag": "div"
         }
       }
     },
@@ -1558,7 +1569,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-count"
+          "class": "set-browse-count",
+          "tag": "div"
         }
       }
     },
@@ -1629,7 +1641,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-tool"
+          "class": "set-tool",
+          "tag": "div"
         }
       }
     },
@@ -1657,7 +1670,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-tool__search"
+          "class": "set-tool__search",
+          "tag": "div"
         }
       }
     },
@@ -1712,7 +1726,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-card"
+          "class": "set-browse-card",
+          "tag": "div"
         }
       }
     },
@@ -1756,7 +1771,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-card__box"
+          "class": "set-browse-card__box",
+          "tag": "div"
         }
       }
     },
@@ -1784,7 +1800,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-card__text"
+          "class": "set-browse-card__text",
+          "tag": "div"
         }
       }
     },
@@ -1842,7 +1859,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-plugin-sections"
+          "class": "set-plugin-sections",
+          "tag": "span"
         }
       }
     },
@@ -1870,7 +1888,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-plugin-warn"
+          "class": "set-plugin-warn",
+          "tag": "div"
         }
       }
     },

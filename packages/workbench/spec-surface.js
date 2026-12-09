@@ -1225,7 +1225,7 @@ export function specList(ctx, n, box, children, row) {
   };
   place(kept.top, 0);
   // The rows scroll in the generated scroll box of the list.
-  const scroller = genericListScrollElement(doc.createElement("div"));
+  const scroller = genericListScrollElement(doc);
   scroller.append(box);
   const report = () => {
     const rows = specListRows({ heights: heights(), from, count, top: scroller.scrollTop, viewport: scroller.clientHeight });

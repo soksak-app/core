@@ -155,10 +155,11 @@ export function debugImageElement(doc, { name, label } = {}) {
 }
 // generated:end debugImage
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable in the document doc, showing text, exposed as the element name. */
-export function debugFileTextElement(doc, { name, text } = {}) {
+/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while tail is set in the document doc, showing text, exposed as the element name. */
+export function debugFileTextElement(doc, { name, text, tail = false } = {}) {
   const el = doc.createElement("pre");
   el.className = "dbg-card__text";
+  if (tail) queueMicrotask(() => el.scrollIntoView?.({ block: "end" }));
   el.dataset.expose = name;
   el.textContent = text;
   return el;
@@ -166,8 +167,9 @@ export function debugFileTextElement(doc, { name, text } = {}) {
 // generated:end debugFileText
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons and returns root. */
-export function debugTimelineRowElement(root) {
+/** Creates the div of a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons in the document doc, sets its class and returns it. */
+export function debugTimelineRowElement(doc) {
+  const root = doc.createElement("div");
   root.className = "dbg-card__pick";
   return root;
 }
@@ -215,8 +217,9 @@ export function debugRowsElement(root, { name, label = "" } = {}) {
 }
 // generated:end debugRows
 // generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Sets the class of root to the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file and returns root. */
-export function debugFileActionsElement(root) {
+/** Creates the span of the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file in the document doc, sets its class and returns it. */
+export function debugFileActionsElement(doc) {
+  const root = doc.createElement("span");
   root.className = "dbg-row__acts";
   return root;
 }

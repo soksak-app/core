@@ -270,7 +270,7 @@ test("the page draws the path of a row with its title and the meta as a column o
   for (const hand of ["export function homeRowPath(", "export function homeRowMeta("]) assert.equal(parts.includes(hand), false, `the page keeps ${hand}`);
   const home = read("packages/workbench/home.js");
   assert.match(home, /parts\.homeRowPathElement\(document, \{ name: 'core\.home\.row-path', text: project\.root \}\)/);
-  assert.match(home, /parts\.homeRowMetaElement\(document\.createElement\('div'\)\)/);
+  assert.match(home, /parts\.homeRowMetaElement\(document\)/);
   assert.match(home, /parts\.homeRowMetaLineElement\(document, \{ text: `스페이스 \$\{project\.spaces\.length\}` \}\)/);
 });
 
@@ -317,7 +317,7 @@ test("the page draws the project list from the spec as the list box of core.home
     "border-radius": "var(--home-list-r)", background: "var(--card)" })) assert.equal(rule.get(property), value, `.home__list ${property}`);
   assert.notEqual(blockOf(PAGE, "homeList"), "", `${PAGE} has no generated block homeList`);
   const home = read("packages/workbench/home.js");
-  assert.match(home, /parts\.homeListElement\(document\.createElement\('div'\), \{ name: 'core\.home\.list', label: '프로젝트' \}\)/);
+  assert.match(home, /parts\.homeListElement\(document, \{ name: 'core\.home\.list', label: '프로젝트' \}\)/);
   assert.equal(home.includes('homeRegion("home__list"'), false, "the page draws the list by hand");
 });
 

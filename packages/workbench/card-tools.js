@@ -54,7 +54,7 @@ export function framePair(toolbar) {
   const gy = toolbar.querySelector(":scope > .chrome__act[data-do=gy]");
   if (!gx || !gy) return;
   // The frame is cardToolPair of the spec, a group named by the names of its two buttons, as in every host.
-  const frame = cardToolPairElement(toolbar.ownerDocument.createElement("span"), { label: `${names["group-x"]}, ${names["group-y"]}` });
+  const frame = cardToolPairElement(toolbar.ownerDocument, { label: `${names["group-x"]}, ${names["group-y"]}` });
   gx.before(frame);
   frame.append(gx, gy);
 }
