@@ -42,7 +42,11 @@ pub fn reply(id: u64, answer: &Result<Value, Refusal>) -> Value {
 }
 
 /// change returns the argument of the host call `exposureChanged` for value, the value of the watched status name: `{name, value}`
-/// with the text of the value.
-pub fn change(name: &str, value: &Value) -> Value {
-    json!({"name": name, "value": page_text(value)})
+/// with the text of the value, and `{name, surface, value}` for a watch that names the surface surface
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+pub fn change(name: &str, surface: Option<&str>, value: &Value) -> Value {
+    match surface {
+        Some(surface) => json!({"name": name, "surface": surface, "value": page_text(value)}),
+        None => json!({"name": name, "value": page_text(value)}),
+    }
 }

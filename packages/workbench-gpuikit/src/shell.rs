@@ -68,7 +68,7 @@ use crate::{
     },
     registry::{self, Changed, Refusal, Statuses},
     rename::Committed,
-    requests, screens,
+    requests, roles, screens,
     secrets::{self, Secrets},
     session_recovery, settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
@@ -383,6 +383,11 @@ pub struct Model {
     /// roles holds the role status `{seq, roles}` that the host answered last, or the error of its read, and None before the first
     /// answer ([role status](../../../docs/spec/agent-roles.md#role-status)).
     pub roles: Option<Result<Value, String>>,
+    /// tab_roles holds the role status `{role, generation, state, seq, fingerprint, path}` of each tab that the host answered last,
+    /// by tab, the status `core.tab.role` of its surface ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+    pub tab_roles: HashMap<String, Value>,
+    /// roles_reading holds the tabs whose stored role the window reads now.
+    pub roles_reading: HashSet<String>,
     /// setup holds the setup parts of the agents of the machine that the host answered last and the kinds of the setup operation
     /// that runs ([agents](../../../docs/spec/settings.md#agents)).
     pub setup: crate::setup::Setup,
@@ -394,6 +399,10 @@ pub struct Model {
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
     /// such as `secret <plugin>.<key>`, until its request answers with the error of that place.
     pub request_places: HashMap<String, String>,
+    /// request_errors holds, by command, the error that the request of a command answers when the window shows that error at
+    /// another place than its error display, such as the error of a tab, or shows it nowhere, until its request answers with it; it
+    /// comes before the answer and the failures of the command.
+    pub request_errors: HashMap<String, String>,
     /// view_replies holds the answers of the view calls that the store answered, which the shell sends after the next frame.
     pub view_replies: Vec<(Call, Result<Value, Refusal>)>,
     /// data_stored holds the project, the plugin and the key of each write of the project data that the store accepted, whose event
@@ -622,9 +631,12 @@ impl Model {
             accounts: Default::default(),
             sessions: Default::default(),
             roles: None,
+            tab_roles: HashMap::new(),
+            roles_reading: HashSet::new(),
             packages: BTreeMap::new(),
             answers: HashMap::new(),
             request_places: HashMap::new(),
+            request_errors: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
             data_held: Vec::new(),
@@ -2751,6 +2763,164 @@ impl Shell {
         );
     }
 
+    /// hold_order makes the order order wait, after its last call, until ended ends, so a request that started before answers
+    /// after it.
+    fn hold_order(
+        &mut self,
+        order: &'static str,
+        ended: futures::channel::oneshot::Receiver<()>,
+        cx: &mut Context<Self>,
+    ) {
+        let previous = self.orders.remove(order);
+        let task = cx.spawn(async move |_, _| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            // default: an end that its holder dropped, also with an ended shell, ends the order as a sent end does.
+            let _ = ended.await;
+        });
+        self.orders.insert(order, task);
+    }
+
+    /// write_role sends request, the role write `rolePut` with the role role or `roleConfirm`, of command for tab through
+    /// `workspace` in the order of the layout writes, and the model takes its answer (`Model::role_written`). hold, when given, ends
+    /// when the answer is taken.
+    fn write_role(
+        &mut self,
+        command: &str,
+        tab: String,
+        request: Value,
+        role: Option<String>,
+        hold: Option<futures::channel::oneshot::Sender<()>>,
+        cx: &mut Context<Self>,
+    ) {
+        let answered = command.to_string();
+        self.call_in_order(
+            "layout",
+            command,
+            move |calls| calls("workspace", request),
+            move |model, answer| {
+                model.role_written(&answered, &tab, role.as_deref(), answer);
+                drop(hold);
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// open_with_role runs `core.layout.open` with params, whose start parameter role names role
+    /// ([start parameters](../../../docs/spec/agent-roles.md#start-parameters)): the window reads the role definitions and refuses
+    /// a role that roles.json does not define before the layout changes, opens the tab, and gives a tab that the open added the
+    /// role through `rolePut` after the write of its layout, so the open answers once the status of the tab is pending. A failed
+    /// role write is the answer of the open, and the added tab stays with the failure as its error. A tab that the open selects
+    /// keeps its role, because the parameter applies to the start of a tab. The request answers after the role write.
+    fn open_with_role(&mut self, params: &Value, role: String, cx: &mut Context<Self>) {
+        const COMMAND: &str = "core.layout.open";
+        let (hold, held) = futures::channel::oneshot::channel::<()>();
+        self.hold_order("role open", held, cx);
+        let (params, caller) = (params.clone(), self.caller.clone());
+        self.then_in_order(
+            "roles",
+            |calls| calls("workspace", json!({"kind": "rolesStatus"})),
+            move |shell, read, cx| {
+                shell.model.take_roles(read.clone());
+                let defined = read.map(|status| {
+                    status["roles"]
+                        .as_array()
+                        .is_some_and(|roles| roles.iter().any(|entry| entry["id"] == role.as_str()))
+                });
+                let refused = match defined {
+                    Ok(true) => None,
+                    Ok(false) => Some(format!("unknown agent role {role}")),
+                    Err(error) => Some(error),
+                };
+                if let Some(refused) = refused {
+                    shell
+                        .model
+                        .request_errors
+                        .insert(COMMAND.to_string(), refused);
+                    cx.notify();
+                    return;
+                }
+                let before: HashSet<String> = shell
+                    .model
+                    .held_tabs()
+                    .iter()
+                    .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+                    .collect();
+                shell.caller = caller;
+                let opened = shell.run_checked(COMMAND, Checked::Layout, &params, cx);
+                shell.caller = json!({"kind": "core"});
+                cx.notify();
+                let placed = match opened {
+                    Ok(placed) => placed,
+                    Err(error) => {
+                        shell
+                            .model
+                            .request_errors
+                            .insert(COMMAND.to_string(), error);
+                        return;
+                    }
+                };
+                shell
+                    .model
+                    .answers
+                    .insert(COMMAND.to_string(), placed.clone());
+                // default: an open answers the tab that it placed.
+                let tab = placed["tab"].as_str().unwrap_or_default().to_string();
+                if before.contains(&tab) {
+                    return;
+                }
+                let request = json!({"kind": "rolePut", "tab": tab, "role": role.clone()});
+                shell.write_role(COMMAND, tab, request, Some(role), Some(hold), cx);
+            },
+            cx,
+        );
+    }
+
+    /// read_tab_role starts the read of the stored role of tab through `workspace {kind: role}` when the window holds no role status
+    /// of the tab and reads none, in the order of the layout writes, so a read after the write of a role finds it. The window keeps
+    /// the answer as the status `core.tab.role` of the surface of the tab, which its watches then receive, and reads the stored
+    /// record at the first read of the status, so a tab whose role was stored before a restart shows it
+    /// ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+    fn read_tab_role(&mut self, tab: &str, cx: &mut Context<Self>) {
+        if self.model.role_unread(tab) {
+            self.reread_tab_role(tab, cx);
+        }
+    }
+
+    /// reread_tab_role reads the stored role of tab through `workspace {kind: role}` in the order of the layout writes.
+    fn reread_tab_role(&mut self, tab: &str, cx: &mut Context<Self>) {
+        self.model.roles_reading.insert(tab.to_string());
+        let (read, request) = (tab.to_string(), json!({"kind": "role", "tab": tab}));
+        self.call_in_order(
+            "layout",
+            roles::TAB_ROLE,
+            move |calls| calls("workspace", request),
+            move |model, answer| {
+                model.role_read(&read, answer);
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// read_tab_roles reads the stored role of each tab whose role status the window holds and does not read now, after a change of
+    /// the stored workspace, because a role change of any window changes it
+    /// ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+    pub fn read_tab_roles(&mut self, cx: &mut Context<Self>) {
+        let held: Vec<String> = self
+            .model
+            .tab_roles
+            .keys()
+            .filter(|tab| !self.model.roles_reading.contains(*tab))
+            .cloned()
+            .collect();
+        for tab in held {
+            self.reread_tab_role(&tab, cx);
+        }
+    }
+
     /// send_retain sends the retain snapshot of every layout with `sidecarsRetain` when a tab, a space or a project left the layouts,
     /// in the order of the layout writes, after the write that dropped them. It waits while a placement runs, because the views of
     /// the tabs that left send to their sidecars until the placement without them ends and a message after the retain opens a new
@@ -3309,9 +3479,13 @@ impl Shell {
         changed: &Changed,
     ) -> Result<Value, Refusal> {
         let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
-        self.statuses.answer(method, params, changed, &|name| {
-            read_status(model, binder, plane, held, name)
-        })
+        self.statuses.answer(
+            method,
+            params,
+            changed,
+            &|name| read_status(model, binder, plane, held, name),
+            &|name, surface| read_surface_status(model, name, surface),
+        )
     }
 
     /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, arranges the window
@@ -3352,9 +3526,10 @@ impl Shell {
         }
         self.settle_frame(cx);
         let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
-        let mut failures = self
-            .statuses
-            .publish(&|name| read_status(model, binder, plane, held, name));
+        let mut failures = self.statuses.publish(
+            &|name| read_status(model, binder, plane, held, name),
+            &|name, surface| read_surface_status(model, name, surface),
+        );
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -3945,13 +4120,25 @@ impl Shell {
             return;
         }
         let changes = self.changes.clone();
-        let changed: Changed =
-            Rc::new(move |name, value| changes.borrow_mut().push(requests::change(name, value)));
+        // A watch that names a surface sends the values of the status of that surface with the surface.
+        let surface = request.params["surface"].as_str().map(str::to_string);
+        let changed: Changed = Rc::new(move |name, value| {
+            changes
+                .borrow_mut()
+                .push(requests::change(name, surface.as_deref(), value))
+        });
         let answer = if request.method == "surface.window" {
             self.model.surface_window(&request.params)
         } else {
             self.status(&request.method, &request.params, &changed)
         };
+        // The first read of the role of a tab reads its stored record, which the watches of the status then receive.
+        if answer.is_ok()
+            && request.params["name"] == roles::TAB_ROLE
+            && let Some(tab) = request.params["surface"].as_str()
+        {
+            self.read_tab_role(tab, cx);
+        }
         self.send_changes(cx);
         self.send_reply(request.id, &answer, cx);
     }
@@ -3969,7 +4156,10 @@ impl Shell {
         let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         let drawn = binder.tree();
         exposure_list::list(model, &|kind, name| match kind {
-            "status" => read_status(model, binder, plane, held, name).is_some(),
+            "status" => {
+                read_status(model, binder, plane, held, name).is_some()
+                    || registry::ON_SURFACE.contains(&name)
+            }
             "element" => drawn.iter().any(|element| element.name == name),
             _ => commands::runner(name).is_some(),
         })
@@ -4229,9 +4419,21 @@ impl Shell {
             cx.notify();
             return;
         }
+        // The confirmation of a role runs on the surface of its caller, so a caller that is no surface makes a malformed request
+        // ([confirmation](../../../docs/spec/agent-roles.md#confirmation)).
+        if command == ShellCommand::TabRoleConfirm.name() && caller.surface.is_none() {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message: format!("{command} requires the surface of its caller"),
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
         self.model.request_places.remove(&command);
+        self.model.request_errors.remove(&command);
         let started = match commands::runner(&command) {
             None => {
                 let refusal = Refusal {
@@ -4327,13 +4529,22 @@ impl Shell {
                         .failures
                         .iter()
                         .find(|failure| failure.id > shown && failure.place == place);
-                    let answer = match failed {
-                        Some(failure) => Err(Refusal {
+                    let answer = match (shell.model.request_errors.remove(&command), failed) {
+                        (Some(error), _) => {
+                            shell.model.answers.remove(&command);
+                            Err(Refusal {
+                                code: registry::FAILED,
+                                message: error,
+                            })
+                        }
+                        (None, Some(failure)) => Err(Refusal {
                             code: registry::FAILED,
                             message: failure.text.clone(),
                         }),
                         // default: a command that stored no answer answers null.
-                        None => Ok(shell.model.answers.remove(&command).unwrap_or_default()),
+                        (None, None) => {
+                            Ok(shell.model.answers.remove(&command).unwrap_or_default())
+                        }
                     };
                     shell.replies.push((asker, answer));
                     cx.notify();
@@ -5202,7 +5413,16 @@ impl Shell {
         let owner = self.model.watched_status(&call.plugin, name)?;
         let named = status_watches::named_surface(&call.params, &call.plugin, &owner, &self.held)?;
         let core = owner == Owner::Core;
-        if core && read_status(&self.model, &self.binder, self.plane, &self.held, name).is_none() {
+        // A core status of a surface has no value without one, so its watch is refused before any read, and a refused watch leaves
+        // no watcher ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+        let on_surface = core && registry::ON_SURFACE.contains(&name);
+        if on_surface && named.is_none() {
+            return Err(format!("status.watch for {name} requires a surface"));
+        }
+        if core
+            && !on_surface
+            && read_status(&self.model, &self.binder, self.plane, &self.held, name).is_none()
+        {
             return Err(format!(
                 "view call {} {name} is not implemented in the gpuikit workbench",
                 call.command
@@ -5253,10 +5473,22 @@ impl Shell {
         let mut events = Vec::new();
         let mut failures = Vec::new();
         let mut cancels = Vec::new();
+        let mut unread = Vec::new();
         for index in 0..self.status_watches.views.len() {
             let watch = &self.status_watches.views[index];
-            let read = match watch.core {
-                true => read_status(
+            let read = match (watch.core, &watch.named) {
+                // A core status of a surface is read for the surface that the watch names, and its first read reads the stored
+                // record of the tab.
+                (true, Some(named)) if registry::ON_SURFACE.contains(&watch.name.as_str()) => {
+                    if self.model.role_unread(named) {
+                        unread.push(named.clone());
+                    }
+                    read_surface_status(&self.model, &watch.name, named)
+                        // default: a status that is not registered is the error of its read.
+                        .unwrap_or_else(|| Err(format!("status {} is not registered", watch.name)))
+                        .map(Some)
+                }
+                (true, _) => read_status(
                     &self.model,
                     &self.binder,
                     self.plane,
@@ -5318,6 +5550,9 @@ impl Shell {
         for (place, error) in failures {
             self.model.fail(&place, error);
             cx.notify();
+        }
+        for tab in unread {
+            self.read_tab_role(&tab, cx);
         }
         for (plugin, surface) in cancels {
             self.model
@@ -5976,6 +6211,15 @@ impl Shell {
         params: &Value,
         cx: &mut Context<Self>,
     ) -> Result<Option<Value>, String> {
+        // An open of a tab with the start parameter role gives the tab that it adds that role; a modal is no tab and takes no role
+        // ([start parameters](../../../docs/spec/agent-roles.md#start-parameters)).
+        if command == "core.layout.open"
+            && params["presentation"] != "modal"
+            && let Some(role) = roles::start_role(params)?
+        {
+            self.open_with_role(params, role, cx);
+            return Ok(None);
+        }
         let shell = match commands::runner(command) {
             None => return Err(commands::unregistered(command)),
             Some(Runner::Shell(shell)) => shell,
@@ -6631,16 +6875,31 @@ impl Shell {
                 if self.placing {
                     let (end, ended) = futures::channel::oneshot::channel();
                     self.placement_ends.push(end);
-                    let previous = self.orders.remove(ORDER);
-                    let task = cx.spawn(async move |_, _| {
-                        if let Some(previous) = previous {
-                            previous.await;
-                        }
-                        // default: a placement whose shell ended sends no end, and the request ended with that shell.
-                        let _ = ended.await;
-                    });
-                    self.orders.insert(ORDER, task);
+                    self.hold_order(ORDER, ended, cx);
                 }
+                Ok(())
+            }
+            // The host assigns the role in the order of the layout writes, so it finds a tab whose layout the window stored, and a
+            // refused role is the answer of the request and the error of the tab
+            // ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)).
+            ShellCommand::TabRole => {
+                // default: the declared schema requires a text tab and a role that is a text or null, which names the role null.
+                let tab = params["tab"].as_str().unwrap_or_default().to_string();
+                let role = params["role"].as_str().unwrap_or("null").to_string();
+                let request = json!({"kind": "rolePut", "tab": tab, "role": params["role"]});
+                self.write_role(command, tab, request, Some(role), None, cx);
+                Ok(())
+            }
+            // The confirmation names no tab: it runs on the surface of its caller, and its error is the answer of its request
+            // ([confirmation](../../../docs/spec/agent-roles.md#confirmation)).
+            ShellCommand::TabRoleConfirm => {
+                let surface = self.caller["surface"]
+                    .as_str()
+                    .filter(|_| self.caller["kind"] == "surface")
+                    .ok_or_else(|| format!("{command} requires the surface of its caller"))?
+                    .to_string();
+                let request = json!({"kind": "roleConfirm", "tab": surface, "fingerprint": params["fingerprint"]});
+                self.write_role(command, surface, request, None, None, cx);
                 Ok(())
             }
             // default: the request refused a tab that is no text (memory_tab), the declared schema requires a boolean keep and
@@ -7831,6 +8090,15 @@ fn send_placement(
         json!({"ticket": ticket, "placements": placements, "settled": true}),
     )
     .map(drop)
+}
+
+/// read_surface_status reads the status name of the surface surface of the window that shows model: its value, and None for a status
+/// that the gpuikit workbench does not serve on a surface ([ON_SURFACE](registry::ON_SURFACE)).
+fn read_surface_status(model: &Model, name: &str, surface: &str) -> Option<Result<Value, String>> {
+    match name {
+        roles::TAB_ROLE => Some(Ok(model.tab_role(surface))),
+        _ => None,
+    }
 }
 
 /// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the

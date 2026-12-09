@@ -44,11 +44,28 @@ pub fn reported(params: &Value) -> Result<Option<TabError>, String> {
 /// <cause> in the language of the page, cut by characters to [LIMIT] with an ellipsis, with the full cause when the text cuts it. A control character of the
 /// cause shows as a space, because the text of a tab error holds none.
 pub fn save_failed(command: &str, cause: &str) -> TabError {
+    failed(&format!("저장하지 못했습니다 · {command}: "), cause)
+}
+
+/// ROLE_FAILURE_PREFIX starts the error of a tab whose role core could not assign
+/// ([failures of a role](../../../docs/spec/agent-roles.md#failures-of-a-role)).
+pub const ROLE_FAILURE_PREFIX: &str = "역할을 지정하지 못했습니다 · ";
+
+/// role_failed returns the error of a tab whose role role, the role identifier or `null`, core could not assign with the cause
+/// cause: the text 역할을 지정하지 못했습니다 · <role>: <cause>, cut as the error of a refused save is cut
+/// ([failures of a role](../../../docs/spec/agent-roles.md#failures-of-a-role)).
+pub fn role_failed(role: &str, cause: &str) -> TabError {
+    failed(&format!("{ROLE_FAILURE_PREFIX}{role}: "), cause)
+}
+
+/// failed returns the error of a tab whose text is prefix and then cause, cut by characters to [LIMIT] with an ellipsis, with the
+/// full cause when the text cuts it. A control character of the cause shows as a space, because the text of a tab error holds none.
+fn failed(prefix: &str, cause: &str) -> TabError {
     let shown_cause: String = cause
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
-    let text = format!("저장하지 못했습니다 · {command}: {shown_cause}");
+    let text = format!("{prefix}{shown_cause}");
     match text.chars().count() > LIMIT {
         false => TabError { text, cause: None },
         true => TabError {
