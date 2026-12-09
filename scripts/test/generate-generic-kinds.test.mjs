@@ -218,3 +218,18 @@ test("the suggestion list stands at the caret of its field in mygo", () => {
   assert.match(body(go, "func (s *Shell) specField("), /field\.CaretBounds\(\)/);
   assert.match(body(go, "func (s *Shell) specField("), /specSuggestAnchor\(field\.Bounds\(\), caret, drawn\)/);
 });
+
+test("a tone of a text box names its fill and color, and a mix of the tone is the share of its fill at the chrome percent", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  const probe = { family: "generic", components: [{ name: "probeTone", kind: "Probe", family: "generic", summary: "a probe", element: null, role: null,
+    params: [{ name: "tone", kind: "tone", mix: "set-badge-mix", tones: { ok: { fill: "ok", color: "ok" } }, default: { fill: "fg2", color: "fg2" } }, { name: "text", kind: "text", default: "" }],
+    parts: { kind: "text", text: "text" }, look: { scale: "text-caption-at-base", wrap: "none", height: "set-badge-h", padding: ["u-0", "set-badge-pad"], radius: "set-r-pill", fill: "tone", color: "tone", align: "center" },
+    states: [], behaviors: [], modifiers: [], targets: { page: { class: "probe-tone" } } }] };
+  const out = readSpec(probe, declaration);
+  const [component] = Array.isArray(out) ? out : out.components;
+  const tone = component.params.find((param) => param.name === "tone");
+  assert.deepEqual(tone.default.fill, { alpha: "set-badge-mix", of: "fg2" });
+  assert.deepEqual(tone.tones.ok, { fill: { alpha: "set-badge-mix", of: "ok" }, color: "ok" });
+  assert.throws(() => readSpec({ ...probe, components: [{ ...probe.components[0], params: [{ ...probe.components[0].params[0], mix: "set-title-h" }, probe.components[0].params[1]] }] }, declaration), /share/);
+});
