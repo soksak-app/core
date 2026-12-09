@@ -7669,7 +7669,8 @@
       },
       {
         "name": "core.settings-tab.section-title",
-        "description": "The title of a section of a page above its box, a heading of level 3, one for each titled section in the order of the page. Its text is the title of the section."
+        "description": "The title of a section of a page above its box, a heading of level 3, one for each titled section in the order of the page. Its text is the title of the section.",
+        "many": true
       },
       {
         "name": "core.settings-tab.dot",
