@@ -423,9 +423,9 @@ fn window_sidebar(
     ) {
         // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
         (Ok(head), Ok(name)) => {
-            // The × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card shows; gpui keeps no focus of a group, so the
-            // hold takes the focus of the card as false until the card tells it.
-            let fold = SidebarFoldHold::new(false, draw.frame).part(
+            // The × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or the focus of the hold shows; gpui keeps
+            // no focus of a group.
+            let fold = SidebarFoldHold::new(side, draw.frame).part(
                 SidebarFold::new(
                     draw.binder,
                     "core.sidebar.fold",

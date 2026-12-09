@@ -756,18 +756,18 @@ impl RenderOnce for SidebarHeadLayout {
 // generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarFoldHold is the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
-/// sidebar card or the keyboard focus is in it: a row of no element name. Its children are its items.
+/// sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarFoldHold {
-    focused: bool,
+    item: SharedString,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SidebarFoldHold {
-    /// new returns the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it.
-    pub fn new(focused: bool, _look: FrameLook) -> Self {
+    /// new returns the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side.
+    pub fn new(item: impl Into<SharedString>, _look: FrameLook) -> Self {
         Self {
-            focused,
+            item: item.into(),
             children: Vec::new(),
         }
     }
@@ -787,12 +787,20 @@ impl ParentElement for SidebarFoldHold {
 }
 
 impl RenderOnce for SidebarFoldHold {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = crate::components::part_focus_handle(
+            ElementId::Name(format!("sidebarFoldHold/{}", self.item).into()),
+            false,
+            window,
+            cx,
+        );
+        let within = focus.contains_focused(window, cx);
         div()
+            .track_focus(&focus)
             .flex()
             .items_center()
             .flex_none()
-            .when(!(self.focused), |row| {
+            .when(!(within), |row| {
                 row.hidden().group_hover("card", |style| style.flex())
             })
             .children(self.children)

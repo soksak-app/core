@@ -51,7 +51,9 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
+        // The card is the group whose hover shows the fold (sidebarFoldHold of the spec).
         div()
+            .group("card")
             .w(px(200.))
             .child(
                 SidebarHead::new(binder, "core.sidebar.head", "", "left", frame_look()).children([
@@ -59,7 +61,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     StatusSpacer.into_any_element(),
-                    SidebarFoldHold::new(true, frame_look())
+                    SidebarFoldHold::new("left", frame_look())
                         .part(
                             SidebarFold::new(
                                 binder,
@@ -82,6 +84,8 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         rect(&head),
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
+    // The pointer over the card shows the fold.
+    cx.hover(point(px(100.), px(14.)));
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
@@ -106,7 +110,7 @@ fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
         // The hold of a fold outside a hovered card takes no place (sidebarFoldHold of the spec), and its fold keeps its element.
         div()
             .child(
-                SidebarFoldHold::new(false, frame_look()).part(
+                SidebarFoldHold::new("left", frame_look()).part(
                     SidebarFold::new(
                         binder,
                         "core.sidebar.fold",

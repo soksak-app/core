@@ -460,7 +460,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 			binder.Absent(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title)
 			return
 		}
-		s.sidebarFoldHold(c, func() {
+		s.sidebarFoldHold(c, frame.Side, func() {
 			s.sidebarFold(c, "core.sidebar.fold", "core.settings.change", title, "card-close", frame.Side, params)
 		}, shown)
 	})

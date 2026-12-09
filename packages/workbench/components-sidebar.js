@@ -43,7 +43,7 @@ export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
 }
 // generated:end sidebarHeadLayout
 // generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the span of the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it in the document doc, sets its class and returns it. */
+/** Creates the span of the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side in the document doc, sets its class and returns it. */
 export function sidebarFoldHoldElement(doc) {
   const root = doc.createElement("span");
   root.className = "sidebar-head__fold-hold";

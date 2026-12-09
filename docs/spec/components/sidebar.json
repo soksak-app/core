@@ -163,10 +163,14 @@
     {
       "name": "sidebarFoldHold",
       "family": "sidebar",
-      "summary": "the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it",
+      "summary": "the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "item",
+          "kind": "item"
+        },
         {
           "name": "children",
           "kind": "children"
@@ -180,8 +184,9 @@
         "fixed": true,
         "align": "center",
         "reveal": {
+          "flags": [],
           "hover": "card",
-          "focus": true,
+          "focus": "group",
           "leave": true
         }
       },

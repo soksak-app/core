@@ -736,7 +736,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarHeadLayout(c, n.Expose, specText(n, "text"))
 	}
 	kinds["sidebarFoldHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarFoldHold(c, children, specFlag(n, "hovered"))
+		s.sidebarFoldHold(c, n.Item, children, specFlag(n, "hovered"))
 	}
 	kinds["sidebarFold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarFold(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
