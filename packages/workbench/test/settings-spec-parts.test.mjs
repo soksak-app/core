@@ -1,0 +1,46 @@
+// The parts of the settings tab that docs/spec/components/settings.json draws in every workbench: each is the generated block of its
+// component in settings.css and settings-components.js, mygo components_settings.go and gpuikit components_settings.rs, each host draws
+// it through that block, and no hand function or hand rule draws it any more (docs/spec/settings.md).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+
+const dom = new JSDOM("<body></body>", { url: "http://localhost/" });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+
+const parts = await import("../settings-components.js");
+const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+const CSS = read("packages/workbench/settings.css");
+const GO = read("packages/workbench-mygo/src/components_settings.go");
+const RUST = read("packages/workbench-gpuikit/src/components_settings.rs");
+
+/** The generated block name of text, or "" when text has none. */
+function blockOf(text, name) {
+  const start = text.indexOf(`generated:begin ${name} `);
+  const end = text.indexOf(`generated:end ${name}`);
+  return start < 0 || end < start ? "" : text.slice(start, end);
+}
+
+/** The text outside every generated block of text. */
+const handOf = (text) => text.replace(/generated:begin (\w+) [\s\S]*?generated:end \1/g, "");
+
+/** Asserts that name has its generated block in every workbench and that the class selector has no hand rule. */
+function generated(name, selector) {
+  for (const [host, text] of [["settings.css", CSS], ["mygo", GO], ["gpuikit", RUST]]) assert.notEqual(blockOf(text, name), "", `${host} has no block ${name}`);
+  assert.ok(blockOf(CSS, name).includes(`${selector}{`), `the block ${name} holds the rule ${selector}`);
+  assert.ok(!new RegExp(`^${selector.replace(/[.]/g, "\\.")}\\s*\\{`, "m").test(handOf(CSS)), `a hand rule draws ${selector}`);
+}
+
+test("the meta line of a plugin row is the paragraph settingsPluginMeta in every workbench", () => {
+  generated("settingsPluginMeta", ".set-plugin-meta");
+  const meta = parts.settingsPluginMetaElement(document, { text: "터미널 · alpha · v1.0.0" });
+  assert.equal(meta.outerHTML, '<p class="set-plugin-meta">터미널 · alpha · v1.0.0</p>');
+  assert.match(blockOf(CSS, "settingsPluginMeta"), /font-family:var\(--ui-mono-font\);font-size:var\(--set-text-xs\)/);
+  assert.match(blockOf(CSS, "settingsPluginMeta"), /padding:var\(--set-plugin-meta-gap\) 0 0 0/);
+  assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugMeta("), "the page keeps plugMeta");
+  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 3);
+  assert.match(handOf(GO), /s\.settingsPluginMeta\(c, row\.description\)/);
+  assert.match(handOf(RUST), /SettingsPluginMeta::new\(meta, look\.unframed\(\)\)/);
+});
