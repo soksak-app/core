@@ -169,7 +169,7 @@ fn the_row_of_a_part_holds_its_control_area_at_the_control_width() {
                 binder,
                 "/skill",
                 &pane,
-                div().flex_grow_1().h(px(20.)),
+                vec![div().h(px(20.)).into_any_element()],
                 None::<gpui_kit::Div>,
                 Some(div().w(px(40.)).h(px(24.))),
             ))
