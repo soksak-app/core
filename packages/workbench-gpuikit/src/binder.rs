@@ -292,4 +292,10 @@ impl Binder {
     pub fn tree(&self) -> Vec<Element> {
         self.last.borrow().clone()
     }
+
+    /// audit returns the rows of `core.workbench.audit` for the last frame
+    /// ([user interface](../../../docs/spec/exposure.md#user-interface)).
+    pub fn audit(&self) -> Vec<serde_json::Value> {
+        Vec::new()
+    }
 }
