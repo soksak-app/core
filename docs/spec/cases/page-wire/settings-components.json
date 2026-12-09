@@ -113,17 +113,106 @@
       "reply": {
         "result": "$notices-bytes"
       }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "settings home",
+                "text": "http:// 또는 https:// 로 시작"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
     }
   ],
   "variables": {
     "generated-2": {
       "type": "string",
-      "example": "p494065dc-7189-49cc-b782-a43360b15d76.1",
+      "example": "pcb7ff439-9141-4094-8503-0b080badfa37.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-10T07:34:50.650+09:00",
+      "example": "2026-12-10T07:48:55.793+09:00",
       "source": "page"
     },
     "notices-bytes": {
@@ -133,7 +222,12 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "p494065dc-7189-49cc-b782-a43360b15d76.2",
+      "example": "pcb7ff439-9141-4094-8503-0b080badfa37.2",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "cb7ff439-9141-4094-8503-0b080badfa37",
       "source": "page"
     }
   }
