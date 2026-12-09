@@ -7,7 +7,8 @@ import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, formToggle, formValue, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
-  controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement }
+  controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
@@ -568,18 +569,18 @@ export function keyLine(pairs, controls = []) {
   return formKeyLine(document, pairs, controls);
 }
 
-/** Search: the search icon, one line and the shortcut hint. Each typed text runs command with the text as valueName. */
+/**
+ * Search: the search icon, one line and the shortcut hint, the box controlsSearchBox core.settings-tab.search-box that holds the icon
+ * controlsSearchIcon, the bare field controlsSearchField and the key hint controlsSearchKey (F1987-7.87). Each typed text runs command
+ * with the text as valueName. The box is keyed by the element name of the field, or by the key of the search field of a plugin page,
+ * its item command.
+ */
 export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
-  const wrap = element("div", "set-search-c");
-  wrap.innerHTML = designIcon("search");
-  const input = element("input", "set-input");
+  const wrap = controlsSearchBoxElement(document.createElement("div"), { label: placeholder });
+  wrap.dataset.expose = "core.settings-tab.search-box";
+  wrap.dataset.key = key ?? expose;
   // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
-  input.type = "text";
-  input.value = now;
-  input.placeholder = placeholder;
-  input.spellcheck = false;
-  input.setAttribute("aria-label", placeholder);
-  input.dataset.expose = expose;
+  const input = controlsSearchFieldElement(document, { name: expose, now, placeholder, label: placeholder });
   // default: a search field without a key is the one field of its element name.
   if (key !== null) input.dataset.key = key;
   input.dataset.live = "";
@@ -592,8 +593,12 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
     // The event of the window of the field, so the binder of that document takes it.
     input.dispatchEvent(new input.ownerDocument.defaultView.Event("input", { bubbles: true }));
   });
-  wrap.append(input);
-  if (kbd !== null) wrap.append(element("span", "set-kbd", kbd));
+  wrap.append(controlsSearchIconElement(document, { icon: designIcon("search", "design") }), input);
+  if (kbd !== null) {
+    const hint = controlsSearchKeyElement(document.createElement("span"));
+    hint.append(controlsSearchKeyTextElement(document, { text: kbd }));
+    wrap.append(hint);
+  }
   return wrap;
 }
 

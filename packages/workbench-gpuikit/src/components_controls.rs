@@ -1382,6 +1382,7 @@ pub struct Search {
     key: SharedString,
     state: Entity<InputState>,
     look: Look,
+    placeholder: SharedString,
     hint: Option<SharedString>,
     query: Option<Change<SharedString>>,
 }
@@ -1400,6 +1401,7 @@ impl Search {
             key: SharedString::default(),
             state: state.clone(),
             look,
+            placeholder: SharedString::default(),
             hint: None,
             query: None,
         }
@@ -1407,6 +1409,12 @@ impl Search {
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// placeholder sets the placeholder of the field, which also labels its box.
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = placeholder.into();
         self
     }
 
@@ -1426,60 +1434,64 @@ impl Search {
 
 impl RenderOnce for Search {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).change.borrow_mut() = self.query.clone();
-        let look = self.look;
-        self.state
-            .update(cx, |state, _| state.set_editor_style(editor_style(&look)));
-        let focused = self.state.focus_handle(cx).is_focused(window);
+        // The placeholder is set once, when the state is made, because a set notifies the field and draws it again.
+        if !self.placeholder.is_empty() {
+            let (state, placeholder) = (self.state.clone(), self.placeholder.clone());
+            window.use_keyed_state(
+                element_id(&self.name, &format!("{}/placeholder", self.key).into()),
+                cx,
+                move |window, cx| {
+                    state.update(cx, |state, cx| {
+                        state.set_placeholder(placeholder, window, cx)
+                    })
+                },
+            );
+        }
+        // The parts are the components controlsSearchBox, controlsSearchIcon, controlsSearchField, controlsSearchKey and
+        // controlsSearchKeyText of docs/spec/components/controls.json; Search only composes them and runs the query (F1987-7.87).
+        let look = self.look.unframed();
+        // The box is keyed by the element name of its field, or by the key of a field of a key, the search field of a plugin page.
+        let item = if self.key.is_empty() {
+            self.name.clone()
+        } else {
+            self.key.clone()
+        };
+        let field = ControlsSearchField::new(&self.binder, self.name.clone(), &self.state, look)
+            .key(self.key.clone())
+            .on_value(set_text(
+                &self.state,
+                &events.read(cx).sent.clone(),
+                self.query,
+            ));
         let state = self.state.clone();
-        let frame = field_frame(&self.look, focused, false, false)
-            // The input keeps Escape only to clean its text; the capture phase, which runs before the input, decides from the text at
-            // the key whether the input cleans it or passes the key on.
+        // The input keeps Escape only to clean its text; the capture phase, which runs before the input, decides from the text at the
+        // key whether the input cleans it or passes the key on.
+        let room = div()
+            .flex_1()
+            .min_w_0()
             .capture_action(move |_: &InputEscape, _, cx| {
                 state.update(cx, |state, _| {
                     let clean = !state.value().is_empty();
                     state.set_clean_on_escape(clean);
                 });
             })
-            .relative()
-            .pl(d.length("set-search-pad-start"))
-            .pr(d.length("set-search-pad-end"))
-            .child(
-                div()
-                    .absolute()
-                    .left(d.length("set-search-icon-x") - p.bw)
-                    .child(Icon::new("search", d.length("set-menu-icon"), p.muted)),
-            )
-            .child(Input::new(&self.state))
-            .when_some(self.hint, |frame, hint| {
-                frame.child(
-                    div()
-                        .absolute()
-                        .right(d.length("set-kbd-x") - p.bw)
-                        .h(d.length("set-kbd-h"))
-                        .px(d.length("u-2"))
-                        .border(p.bw)
-                        .border_color(p.edge)
-                        .rounded(d.length("set-r-in"))
-                        .text_color(p.muted)
-                        .stack_font(&mono_font())
-                        .text_size(d.length("set-text-kbd"))
-                        .line_height(d.length("set-kbd-line"))
-                        .child(hint),
-                )
-            });
-        Bound::new(self.binder, self.name, frame)
-            .role("textbox")
-            .focus(&self.state.focus_handle(cx))
-            .disabled(false)
-            .on_value(set_text(
-                &self.state,
-                &events.read(cx).sent.clone(),
-                self.query,
-            ))
+            .child(field);
+        ControlsSearchBox::new(
+            &self.binder,
+            "core.settings-tab.search-box",
+            item,
+            self.placeholder,
+            look,
+        )
+        .part(ControlsSearchIcon::new(look))
+        .part(room)
+        .children(
+            self.hint.map(|hint| {
+                ControlsSearchKey::new(look).part(ControlsSearchKeyText::new(hint, look))
+            }),
+        )
     }
 }
 
@@ -3641,3 +3653,293 @@ impl RenderOnce for ControlsSliderUnit {
 }
 
 // generated:end controlsSliderUnit
+
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSearchBox is the box of a search field: the search icon, the field and the key hint in one field-high frame: a row of its size
+/// in bg whose top line has the width , recorded as the element of its name with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct ControlsSearchBox {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsSearchBox {
+    /// new returns the box of a search field: the search icon, the field and the key hint in one field-high frame of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsSearchBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsSearchBox {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
+        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let hover = hovered;
+        let d = declarations();
+        let p = self.look.palette;
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .track_focus(&focus)
+            .flex()
+            .items_center()
+            .h(d.length("field-h"))
+            .gap(self.look.step("u-3"))
+            .pr(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .w_full()
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .on_hover(on_hover)
+            .when(hover, |row| {
+                row.border_color(crate::components::mix(
+                    p.fg,
+                    declarations().share("set-hover-edge-mix"),
+                    p.edge,
+                ))
+            })
+            .when(within, |row| {
+                row.border_color(p.rail)
+                    .shadow(crate::components::edge_ring(
+                        p.acc_soft,
+                        d.length("set-focus-ring"),
+                    ))
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSearchIcon is the search icon at the start of a search box.
+#[derive(IntoElement)]
+pub struct ControlsSearchIcon {
+    look: FrameLook,
+}
+
+impl ControlsSearchIcon {
+    pub fn new(look: FrameLook) -> Self {
+        Self { look }
+    }
+}
+
+impl RenderOnce for ControlsSearchIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("set-menu-icon");
+        let color = self.look.palette.muted;
+        let icon = crate::components::Icon::new("search", size, color);
+        div().flex_none().size(size).child(icon.drawn("design"))
+    }
+}
+
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSearchField is the text of a search, bare in its box between the icon and the key hint, a text input of the state that the
+/// caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
+#[derive(IntoElement)]
+pub struct ControlsSearchField {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    look: FrameLook,
+    key: SharedString,
+    value: Option<crate::binder::Value>,
+}
+
+impl ControlsSearchField {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            look,
+            key: SharedString::default(),
+            value: None,
+        }
+    }
+
+    /// key sets the key of the item, which names the field among the fields of its element name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
+    pub fn on_value(mut self, value: crate::binder::Value) -> Self {
+        self.value = Some(value);
+        self
+    }
+}
+
+impl RenderOnce for ControlsSearchField {
+    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);
+        let color = self.look.palette.fg;
+        let editor = gpui_kit::base::input::InputEditorStyle {
+            foreground: color.into(),
+            muted_foreground: self.look.palette.muted.into(),
+            caret: color.into(),
+            ..Default::default()
+        };
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(editor);
+        });
+        let field = div()
+            .flex()
+            .items_center()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .text_size(declarations().length("set-text"))
+            .w_full()
+            .min_w_0()
+            .child(gpui_kit::base::input::Input::new(&self.state));
+        let bound = Bound::new(self.binder, self.name, field)
+            .role("textbox")
+            .focus(&focus);
+        match self.value {
+            Some(value) => bound.on_value(value),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSearchKey is the key hint at the end of a search box: the key text in an edged box: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct ControlsSearchKey {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ControlsSearchKey {
+    /// new returns the key hint at the end of a search box: the key text in an edged box.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ControlsSearchKey {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ControlsSearchKey {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(d.length("set-kbd-h"))
+            .pr(self.look.step("u-2"))
+            .pl(self.look.step("u-2"))
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r-in"))
+            .children(self.children)
+    }
+}
+
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSearchKeyText is the key text of the hint of a search box, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsSearchKeyText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsSearchKeyText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsSearchKeyText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-kbd"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+// generated:end controlsSearchKeyText

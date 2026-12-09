@@ -87,7 +87,7 @@ func TestTheInstalledPageDrawsThePluginRowsOfTheDesign(t *testing.T) {
 	lead := terminal.Bounds.X + terminal.Bounds.W - padX - controlW - gap
 	// The tool row stands outside the card of the rows: the search starts at the outer edge of the card, the edge line before the first
 	// row, and ends u-6 and the edge line above it.
-	search := exposedNodeOf(f, "core.settings-tab.search", "").Bounds
+	search := exposedNodeOf(f, "core.settings-tab.search-box", "core.settings-tab.search").Bounds
 	first := rows[0].Bounds
 	if at := first.X - edge; search.X < at-0.5 || search.X > at+0.5 {
 		t.Errorf("the search %+v starts at %v, not at the outer edge %v of the card of the rows", search, search.X, at)

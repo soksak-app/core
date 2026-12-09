@@ -15,7 +15,7 @@ const rust = read("../../workbench-gpuikit/src/components_controls.rs");
 
 /** The generated block of name in source. */
 function block(source, name) {
-  const match = source.match(new RegExp(`generated:begin ${name} [\\s\\S]*?generated:end ${name}\\n`));
+  const match = source.match(new RegExp(`generated:begin ${name} [\\s\\S]*?generated:end ${name}\\b[^\\n]*\\n`));
   assert.ok(match, `no block ${name}`);
   return match[0];
 }

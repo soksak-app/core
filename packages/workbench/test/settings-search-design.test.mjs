@@ -19,21 +19,33 @@ function declarationsOf(selector) {
 /** The declared value of a property in the rules of selector. */
 function valueOf(selector, property) {
   const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = declarationsOf(selector).match(new RegExp(`(?:^|[\\s;])${escaped}\\s*:\\s*([^;]+);`));
+  // A generated rule ends its last declaration without a semicolon.
+  const match = `${declarationsOf(selector)};`.match(new RegExp(`(?:^|[\\s;])${escaped}\\s*:\\s*([^;]+);`));
   assert.ok(match, `${selector} does not declare ${property}`);
   return match[1].trim();
 }
 
+// The box of the search draws the border of the field and holds the icon, the field and the hint in a row (F1987-7.87): the icon is
+// bw + u-4 (9) from the start, as the design places it at 9 inside the edge, and the text bw + u-4 + set-menu-icon + u-3 (31), as the
+// design pads the input 30 inside its 1 px edge.
 test("the search icon is 9 px from the start and 16 px square in the muted color", () => {
-  assert.equal(valueOf(".set-search-c > svg", "left"), "var(--set-search-icon-x)");
-  assert.equal(valueOf(".set-search-c > svg", "width"), "var(--set-menu-icon)");
-  assert.equal(valueOf(".set-search-c > svg", "height"), "var(--set-menu-icon)");
-  assert.equal(valueOf(".set-search-c > svg", "color"), "var(--muted)");
+  assert.equal(valueOf(".set-search-c", "padding"), "0 var(--u-3) 0 var(--u-4)");
+  assert.equal(valueOf(".set-search-icon", "width"), "var(--set-menu-icon)");
+  assert.equal(valueOf(".set-search-icon", "height"), "var(--set-menu-icon)");
+  assert.equal(valueOf(".set-search-icon", "color"), "var(--muted)");
+  assert.deepEqual([workbench.chrome["set-menu-icon"], workbench.chrome["set-search-icon-x"], workbench.chrome["set-search-pad-start"]], ["16px", "9px", "30px"]);
 });
 
-test("the search field has the 30 px start and 44 px end padding of the design", () => {
-  assert.equal(valueOf(".set-search-c > .set-input", "padding-left"), "var(--set-search-pad-start)");
-  assert.equal(valueOf(".set-search-c > .set-input", "padding-right"), "var(--set-search-pad-end)");
+test("the search box has the field height, the edge border, the bg surface and the text 6 px after the icon", () => {
+  assert.equal(valueOf(".set-search-c", "height"), "var(--field-h)");
+  assert.equal(valueOf(".set-search-c", "border"), "var(--bw) solid var(--edge)");
+  assert.equal(valueOf(".set-search-c", "border-radius"), "var(--set-r)");
+  assert.equal(valueOf(".set-search-c", "background"), "var(--bg)");
+  assert.equal(valueOf(".set-search-c", "gap"), "var(--u-3)");
+  assert.equal(valueOf(".set-search-c:focus-within", "border-color"), "var(--rail)");
+  assert.equal(valueOf("input.set-search-input", "font-size"), "var(--set-text)");
+  assert.equal(valueOf("input.set-search-input", "border"), "0");
+  assert.equal(valueOf("input.set-search-input::placeholder", "color"), "var(--muted)");
 });
 
 test("the input has the field height, the 6 px corner, the 1 px edge border, the bg surface and the fg text at 12.5 px", () => {
@@ -51,16 +63,14 @@ test("the focused input has the rail border and the 3 px ring of the design focu
   assert.equal(valueOf(".set-input:focus", "box-shadow"), "0 0 0 var(--set-focus-ring) var(--acc-soft)");
 });
 
-test("the shortcut hint is the 18 px mono key box 6 px from the end, with 4 px side padding and a 4 px corner", () => {
-  assert.equal(valueOf(".set-kbd", "right"), "var(--set-kbd-x)");
+test("the shortcut hint is the 18 px mono key box at the end, with 4 px side padding and a 4 px corner", () => {
   assert.equal(valueOf(".set-kbd", "height"), "var(--set-kbd-h)");
-  assert.equal(valueOf(".set-kbd", "padding-left"), "var(--u-2)");
-  assert.equal(valueOf(".set-kbd", "padding-right"), "var(--u-2)");
+  assert.equal(valueOf(".set-kbd", "padding"), "0 var(--u-2)");
   assert.equal(valueOf(".set-kbd", "border"), "var(--bw) solid var(--edge)");
   assert.equal(valueOf(".set-kbd", "border-radius"), "var(--set-r-in)");
-  assert.equal(valueOf(".set-kbd", "color"), "var(--muted)");
-  assert.equal(valueOf(".set-kbd", "font-size"), "var(--set-text-kbd)");
-  assert.equal(valueOf(".set-kbd", "line-height"), "var(--set-kbd-line)");
+  assert.equal(valueOf(".set-kbd__text", "color"), "var(--muted)");
+  assert.equal(valueOf(".set-kbd__text", "font-family"), "var(--ui-mono-font)");
+  assert.equal(valueOf(".set-kbd__text", "font-size"), "var(--set-text-kbd)");
 });
 
 test("the midnight dark theme holds the design values of the search colors: fg3 muted, line2 edge, bg3 bg, fg, acc rail", () => {

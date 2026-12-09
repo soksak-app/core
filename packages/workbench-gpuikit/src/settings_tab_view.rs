@@ -71,6 +71,10 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         draw.fields.settings_find.state(),
         draw.look,
     )
+    // The menu search shows its placeholder and the key of core.settings-tab.find.focus as its hint, as the other hosts do
+    // ([menu](../../../docs/spec/settings.md#menu)).
+    .placeholder("설정 찾기")
+    .hint(shortcut_hint("core.settings-tab.find.focus"))
     .on_query(draw.input("core.settings-tab.find", "query"));
     // A search shows its result in place of the page, and clearing the query shows the page again
     // ([search](../../../docs/spec/settings.md#search)).

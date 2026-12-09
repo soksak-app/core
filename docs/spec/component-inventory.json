@@ -6786,10 +6786,10 @@
       "gpuikit": []
     },
     {
-      "name": "controlsSearch",
+      "name": "controlsSearchBox",
       "family": "controls",
-      "summary": "Search field: a text input with the search icon at its start and an optional shortcut key hint at its end",
-      "spec": null,
+      "summary": "The box of a Search: one field-high frame of the edge border that holds the search icon, the field and the key hint, with the hover and the focus of the field",
+      "spec": "controlsSearchBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6798,9 +6798,109 @@
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
+          "line": 194,
+          "selector": ".c-input:hover"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-search-c"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchBox"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchIcon",
+      "family": "controls",
+      "summary": "The search icon at the start of a Search, set-menu-icon square in the muted color",
+      "spec": "controlsSearchIcon",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
           "line": 264,
           "selector": ".c-search>.ico"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-search-icon"
         },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchIconElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchIcon"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchIcon"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchField",
+      "family": "controls",
+      "summary": "The text of a Search: a text input bare in its box, with no clear control",
+      "spec": "controlsSearchField",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 265,
+          "selector": ".c-search .c-input"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-search-input"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchFieldElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchField"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsSearchField"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchKey",
+      "family": "controls",
+      "summary": "The key hint at the end of a Search: an edged box set-kbd-h high",
+      "spec": "controlsSearchKey",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 266,
@@ -6810,39 +6910,58 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-search-c"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-search-c > svg"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-search-c > .set-input"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-kbd"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "search"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchKeyElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSearchControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchKey"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Search"
+          "symbol": "ControlsSearchKey"
+        }
+      ]
+    },
+    {
+      "name": "controlsSearchKeyText",
+      "family": "controls",
+      "summary": "The key text of the hint of a Search, in the mono font at set-text-kbd",
+      "spec": "controlsSearchKeyText",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 266,
+          "selector": ".c-kbd"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-kbd__text"
         },
         {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSearchKeyTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSearchKeyText"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "field_frame"
+          "symbol": "ControlsSearchKeyText"
         }
       ]
     },

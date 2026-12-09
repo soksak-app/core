@@ -92,7 +92,7 @@ func TestTheSettingsSearchFillsTheMenuWidth(t *testing.T) {
 	f.tester.SetSize(1200, 3200)
 	f.settle()
 	nodes := f.tester.ElementTree()
-	field, ok := exposedNode(nodes, "core.settings-tab.find", "")
+	field, ok := exposedNode(nodes, "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatal("no search field of the settings menu")
 	}
@@ -112,7 +112,7 @@ func TestTheSettingsSearchFieldEndsAboveTheFirstMenuItem(t *testing.T) {
 	f.tester.SetSize(1200, 3200)
 	f.settle()
 	nodes := f.tester.ElementTree()
-	field, ok := exposedNode(nodes, "core.settings-tab.find", "")
+	field, ok := exposedNode(nodes, "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatal("no search field of the settings menu")
 	}

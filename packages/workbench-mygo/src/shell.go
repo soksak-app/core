@@ -160,6 +160,9 @@ type metrics struct {
 	// The padding before the unit of a Stepper and the text size of its steps, which the generated controlsStepUnitText and
 	// controlsStepButton read (docs/spec/components/controls.json).
 	setUnitInPadStart, setStepText float32
+	// The height of the key hint of a search box and the size of its key text, which the generated controlsSearchKey and
+	// controlsSearchKeyText read (docs/spec/components/controls.json).
+	setKbdH, setTextKbd float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
@@ -365,6 +368,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-opt-hint-gap", &m.setOptHintGap)
 	read("set-unit-in-pad-start", &m.setUnitInPadStart)
 	read("set-step-text", &m.setStepText)
+	read("set-kbd-h", &m.setKbdH)
+	read("set-text-kbd", &m.setTextKbd)
 	read("set-focus-ring", &m.setFocusRing)
 	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)

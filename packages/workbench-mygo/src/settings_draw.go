@@ -13,10 +13,10 @@ import (
 type settingsPane struct {
 	// The menu takes the lengths of the menu of the settings design (docs/spec/settings.md#menu).
 	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart float32
-	menuIcon, searchIconX, searchPadStart, searchPadEnd             float32
+	menuIcon                                                        float32
 	// backPadY, backGap and backSpace are the padding, the gap and the space below of the back link (.vs-link.bl-back).
-	backPadY, backGap, backSpace       float32
-	kbdH, kbdLine, kbdX, kbdR, kbdPadX float32
+	backPadY, backGap, backSpace float32
+	kbdR, kbdPadX                float32
 	// keysGapY and keysGapX are the gaps of the shortcut line of the workspace sidebar group, and keysTop its space under the box.
 	keysGapY, keysGapX, keysTop float32
 	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.
@@ -127,10 +127,9 @@ func (s *Shell) readSettingsPane() settingsPane {
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"), backPadY: metric("set-back-pad-y"), backGap: metric("set-back-gap"), backSpace: metric("set-back-space"),
 		inputR: metric("set-r"), inputPadX: metric("set-input-pad"), themePairGap: metric("theme-pair-gap"), themeSwatchR: metric("theme-swatch-r"), themeBoxR: metric("theme-box-r"), themeCardR: metric("theme-card-r"), chipH: metric("set-chip-h"), chipGap: metric("set-chip-gap"), chipR: metric("set-r-chip"), chipX: metric("set-chip-x"), chipRmPad: metric("set-chip-rm-pad"), rIn: metric("set-r-in"), badgeH: metric("set-badge-h"), badgePadX: metric("set-badge-pad"), badgeGap: metric("u-2"), badgeR: metric("set-r-pill"), badgeMix: share("set-badge-mix"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
-		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("u-2"),
+		kbdR: metric("set-r-in"), kbdPadX: metric("u-2"),
 		keysGapY: metric("set-keys-gap-y"), keysGapX: metric("set-keys-gap-x"), keysTop: metric("u-4"),
 		btnGap: metric("set-btn-gap"), optHintGap: metric("set-opt-hint-gap"),
-		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
 		setCardNameGap: metric("set-card-name-gap"), setCardLineGap: metric("set-card-line-gap"),

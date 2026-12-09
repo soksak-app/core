@@ -1049,6 +1049,224 @@
           "class": "set-unit"
         }
       }
+    },
+    {
+      "name": "controlsSearchBox",
+      "family": "controls",
+      "summary": "the box of a search field: the search icon, the field and the key hint in one field-high frame",
+      "element": "name",
+      "role": "group",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "height": "field-h",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-3",
+          "u-0",
+          "u-4"
+        ],
+        "gap": "u-3",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "focusWithin": "field"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": {
+              "mix": "set-hover-edge-mix",
+              "of": "fg",
+              "with": "edge"
+            }
+          },
+          "design": "docs/design/settings-projects-plugins.html:194 .c-input:hover"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-search-c"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchIcon",
+      "family": "controls",
+      "summary": "the search icon at the start of a search box",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [],
+      "parts": {
+        "kind": "icon"
+      },
+      "look": {
+        "icon": "search",
+        "stroke": "design",
+        "size": "set-menu-icon",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-search-icon"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchField",
+      "family": "controls",
+      "summary": "the text of a search, bare in its box between the icon and the key hint",
+      "element": "name",
+      "role": "textbox",
+      "behaviors": [],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "now",
+          "kind": "text"
+        },
+        {
+          "name": "placeholder",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "field",
+        "value": "now",
+        "type": "text",
+        "placeholder": "placeholder",
+        "label": "label"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "color": "fg",
+        "width": "fill",
+        "placeholder": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-search-input"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchKey",
+      "family": "controls",
+      "summary": "the key hint at the end of a search box: the key text in an edged box",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "height": "set-kbd-h",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "u-2"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r-in"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-kbd"
+        }
+      }
+    },
+    {
+      "name": "controlsSearchKeyText",
+      "family": "controls",
+      "summary": "the key text of the hint of a search box",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "none",
+        "font": "ui-mono-font",
+        "size": "set-text-kbd",
+        "color": "muted"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-kbd__text"
+        }
+      }
     }
   ]
 }

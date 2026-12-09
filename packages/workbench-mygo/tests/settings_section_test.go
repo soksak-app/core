@@ -92,7 +92,7 @@ func TestTheSectionCardStartsEightPointsBelowTheDescription(t *testing.T) {
 	if !ok {
 		t.Fatalf("the group %s has no card, so the section component is not drawn", name)
 	}
-	search := exposedNodeOf(f, "core.settings-tab.search", "").Bounds
+	search := exposedNodeOf(f, "core.settings-tab.search-box", "core.settings-tab.search").Bounds
 	if gap := search.Y - (help.Bounds.Y + help.Bounds.H); !designNear(gap, 8) {
 		t.Fatalf("the tool row starts %v below the description, want 8", gap)
 	}

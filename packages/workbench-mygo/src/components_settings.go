@@ -1589,12 +1589,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	})
 }
 
-// drawSearchControl draws the Search of the settings design, the .set-search-c of packages/workbench/settings.css: the field of
-// .set-input, set-r round with the edge border on the background, the search icon at set-search-icon-x, the text between
-// set-search-pad-start and set-search-pad-end, and the shortcut hint at the end. The design draws no clear control, so the field has
-// none and the end of the field stays free for the hint. Escape empties the field, as it empties a search field of the browser.
+// drawSearchControl draws the Search of the settings design (.c-search and .c-kbd) from the spec: the box controlsSearchBox
+// core.settings-tab.search-box, which draws the border, the hover and the focus of its field, holds the search icon controlsSearchIcon,
+// the bare field controlsSearchField and the key hint controlsSearchKey at the end (F1987-7.87). The box is keyed by the element name of
+// its field, or by the key of the search field of a plugin. The design draws no clear control, so the field has none and the end of the
+// box stays free for the hint. Escape empties the field, as it empties a search field of the browser.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
-	pane, value := s.readSettingsPane(), *control.Value
+	value := *control.Value
 	tab := &s.settingsTab
 	if draft, drafted := tab.drafts[control.draft]; control.draft != "" && drafted {
 		value = draft
@@ -1607,40 +1608,24 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 		}
 		s.runControl(control, text)
 	}
-	ui.Box(c).FillWidth().Height(pane.fieldH).Shrink(0).Children(func() {
+	item := control.Name
+	if control.Name == "core.settings-tab.item-search" {
+		item = control.item()
+	}
+	s.controlsSearchBox(c, "core.settings-tab.search-box", item, func() {
+		s.controlsSearchIcon(c)
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
-		field := s.binder.Bound(ui.TextInputBase(c, &value), control.Name).Label(control.item()).Placeholder(control.Label)
-		// .set-input:hover mixes the text color into the edge, and .set-input:focus has the rail border and the ring of chip-on.
-		edge, focused := s.palette.Edge, field.Focused()
-		if focused {
-			edge = s.palette.Rail
-		} else if field.Hovered() {
-			edge = mixed(s.palette.Fg, s.palette.Edge, pane.hoverEdgeMix)
-		}
-		radius, ring := pane.inputR, faded(s.palette.Rail, s.metrics.chipOnMix)
-		field.FocusRing(false).FillWidth().Height(pane.fieldH).Padding(0, pane.searchPadEnd, 0, pane.searchPadStart).Radius(radius).
-			Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).
-			Font(s.settingsFont()).FontSize(s.settingsText("set-text")).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			if focused {
-				w := pane.focusRing
-				painter.Stroke(ui.Rect{X: box.X - w, Y: box.Y - w, W: box.W + 2*w, H: box.H + 2*w}, ring, radius+w, w)
-			}
-		})
+		field := s.controlsSearchField(c, control.Name, &value, control.Label, control.Label)
 		if field.Changed() {
 			set(value)
 		}
 		if value != "" && field.Shortcut(0, ui.KeyEscape) {
 			set("")
 		}
-		top := (pane.fieldH - pane.menuIcon) / 2
-		ui.Icon(c, s.designIcon("search")).Absolute().Left(pane.searchIconX).Top(top).Size(pane.menuIcon, pane.menuIcon).TextColor(s.palette.Muted)
 		if control.kbd != "" {
-			// .set-kbd: the key text in the mono font at set-text-kbd, in an edged box set-kbd-h high and set-kbd-x from the end.
-			ui.Text(c, control.kbd).Absolute().Right(pane.kbdX).Top((pane.fieldH-pane.kbdH)/2).Height(pane.kbdH).Padding(0, pane.kbdPadX).
-				Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.kbdR).TextColor(s.palette.Muted).Font(s.settingsMono()).
-				FontSize(s.settingsText("set-text-kbd")).FixedLineHeight(pane.kbdLine).NoWrap()
+			s.controlsSearchKey(c, func() { s.controlsSearchKeyText(c, control.kbd) })
 		}
-	})
+	}, control.Label)
 }
 
 // drawSetupRow draws the name, state, file and optional action of a setup part. The error of a part shows in the error toast.

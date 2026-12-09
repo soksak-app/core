@@ -36,7 +36,7 @@ func TestTheSearchFieldOfTheSettingsIsAFieldHeight(t *testing.T) {
 		t.Fatal(err)
 	}
 	want, _ := declared.Metric("field-h")
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.find", "find")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatalf("no search field in %q", f.tester.Texts())
 	}

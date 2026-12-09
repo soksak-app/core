@@ -471,6 +471,61 @@ export function controlsSliderUnitElement(doc, { text } = {}) {
 }
 // generated:end controlsSliderUnit
 
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the box of a search field: the search icon, the field and the key hint in one field-high frame, a group labelled by label and returns root. */
+export function controlsSearchBoxElement(root, { label = "" } = {}) {
+  root.className = "set-search-c";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the search icon at the start of a search box in the document doc: icon is the markup of the declared icon search at the stroke design. */
+export function controlsSearchIconElement(doc, { icon }) {
+  const el = doc.createElement("span");
+  el.className = "set-search-icon";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = icon;
+  return el;
+}
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of a search, bare in its box between the icon and the key hint in the document doc, showing now, exposed as the element name. */
+export function controlsSearchFieldElement(doc, { name, now = "", placeholder = null, label = null } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-search-input";
+  el.type = "text";
+  el.dataset.expose = name;
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (label !== null) el.setAttribute("aria-label", label);
+  if (placeholder !== null) el.placeholder = placeholder;
+  el.value = now;
+  return el;
+}
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the key hint at the end of a search box: the key text in an edged box and returns root. */
+export function controlsSearchKeyElement(root) {
+  root.className = "set-kbd";
+  return root;
+}
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the key text of the hint of a search box in the document doc, showing text. */
+export function controlsSearchKeyTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-kbd__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSearchKeyText
+
 /**
  * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
  * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which

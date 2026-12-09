@@ -741,7 +741,7 @@ func TestTheHeadOfInstalledIsTheToolbarWithTheSegmentedFilter(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
 	tree := f.tester.ElementTree()
-	search, ok := exposedNode(tree, "core.settings-tab.search", "")
+	search, ok := exposedNode(tree, "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}

@@ -118,7 +118,10 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select"]);
+// An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select", "icon"]);
+// The look of an icon part: the declared icon, its named stroke, its size and its color.
+const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -413,7 +416,9 @@ export function readSpec(spec, declaration) {
     // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
     // A progress bar is no element.
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
-    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress");
+    // An icon draws a mark of the design, which names nothing: it has no element name and no role (F1987-7.87).
+    if (kind === "icon" && (component.element !== null || component.role !== null)) refuse(name, "an icon has no element name and no role");
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "icon");
     if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
@@ -526,6 +531,10 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the part", component.parts, ["kind", "fraction"]);
       if (params.get(component.parts.fraction)?.kind !== "fraction") refuse(name, `its bar fills ${component.parts.fraction}, which is no fraction parameter`);
       if (component.role !== "progressbar") refuse(name, "a progress bar needs the role progressbar");
+    } else if (kind === "icon") {
+      // The icon of an icon part is fixed by its look, so it takes no parameter.
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.params.length > 0) refuse(name, "an icon has no parameter");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -848,6 +857,17 @@ export function readSpec(spec, declaration) {
       if (!steps.has(halfStep(height))) refuse(name, `the look height ${height} has no step u- of half of it`);
       for (const [key, token] of [["track", track], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
+    } else if (kind === "icon") {
+      // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
+      onlyKeys(name, "the look", component.look, ICON_PART_LOOK_KEYS);
+      const { icon, stroke, size } = component.look;
+      if (!Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
+      if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
+      if (typeof size !== "string") refuse(name, "the look of an icon needs a size");
+      metric(name, "size", size, "the look");
+      color("the look", component.look.color);
+      if (component.states.length > 0) refuse(name, "an icon has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "an icon has no modifier");
     } else if (kind === "field") {
       // A field draws its text look, its height, its border, its background, its radius and the color of its placeholder.
       const { height, border, background, radius, placeholder, align, ...rest } = component.look;
@@ -1312,6 +1332,7 @@ function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
+  if (component.parts.kind === "icon") return pageIconPartFactory(component);
   if (component.parts.kind === "progress") return pageProgressFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
@@ -1836,6 +1857,33 @@ function rustProgress(component) {
 }
 
 /** The factory of a space on the page: an empty span of its class. */
+/**
+ * The factory of an icon part on the page (F1987-7.87): a span of its class that holds the markup of its declared icon, hidden from the
+ * accessibility tree as a mark of the design. The caller passes the markup, as designIcon of icons.js draws it on the page and iconOf of the
+ * element draws it in a plugin, since the shapes of a plugin import nothing.
+ */
+function pageIconPartFactory(component) {
+  const { icon, stroke } = component.look;
+  return [
+    `/** Creates ${component.summary} in the document doc: icon is the markup of the declared icon ${icon} at the stroke ${stroke}. */`,
+    `export function ${component.name}Element(doc, { icon }) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.setAttribute("aria-hidden", "true");`,
+    "  el.innerHTML = icon;",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of an icon part on the page: a box of its size that keeps its size in a row, in its color, and its svg filling the box. */
+function pageIconPartRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { size, color } = component.look;
+  return [`${selector}{display:flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
+    `${selector} > svg{width:100%;height:100%}`].join("\n");
+}
+
 function pageSpaceFactory(component) {
   return [
     `/** Creates ${component.summary} in the document doc. */`,
@@ -2325,6 +2373,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
+  if (component.parts.kind === "icon") return pageIconPartRules(component);
   if (component.parts.kind === "progress") return pageProgressRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
@@ -3013,6 +3062,7 @@ function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
+  if (component.parts.kind === "icon") return goIconPart(component);
   if (component.parts.kind === "progress") return goProgress(component);
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
@@ -3144,6 +3194,20 @@ function goDot(component) {
 }
 
 /** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
+/**
+ * The draw method of an icon part on the Shell of mygo (F1987-7.87): the declared icon of its look at its named stroke, of its size, which
+ * keeps its size in a row, in its color; it returns the icon, so a caller places it.
+ */
+function goIconPart(component) {
+  const { icon, stroke, size, color } = component.look;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}, and returns it.`),
+    `func (s *Shell) ${component.name}(c *ui.Context) ui.Element {`,
+    `\treturn ui.Icon(c, s.declaredIcon(${JSON.stringify(icon)}, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(${goColor(component, color)})`,
+    "}",
+  ].join("\n");
+}
+
 function goSpace(component) {
   return [
     `// ${component.name} draws ${component.summary}.`,
@@ -4639,6 +4703,7 @@ function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
+  if (component.parts.kind === "icon") return rustIconPart(component);
   if (component.parts.kind === "progress") return rustProgress(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
@@ -4988,6 +5053,42 @@ function rustDot(component) {
 }
 
 /** The component of a space: a unit struct that renders a div that grows. */
+/**
+ * The component of an icon part in gpuikit (F1987-7.87): a struct that keeps the frame look and renders the Icon of the declared icon of
+ * its look at its named stroke, of its size, in its color, in a box that keeps its size in a row.
+ */
+function rustIconPart(component) {
+  const type = rustType(component.name);
+  const { icon, stroke, size, color } = component.look;
+  // A chrome metric is the length of the declaration, as the chevron of a select is.
+  const length = rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`);
+  const made = `crate::components::Icon::new(${JSON.stringify(icon)}, size, color)`;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    pub fn new(look: FrameLook) -> Self {",
+    "        Self { look }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    `        let size = ${length};`,
+    `        let color = ${rustColor(component, color)};`,
+    // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
+    ...(`        let icon = ${made};`.length <= 100 ? [`        let icon = ${made};`]
+      : ["        let icon = crate::components::Icon::new(", `            ${JSON.stringify(icon)},`, "            size,", "            color,", "        );"]),
+    `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 function rustSpace(component) {
   const type = rustType(component.name);
   return [
@@ -5515,6 +5616,8 @@ function pluginDraw(component) {
   unwritten(component, "plugin");
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
+  // An icon passes the markup of its declared icon at its stroke, which the runtime reads (F1987-7.87).
+  if (component.parts.kind === "icon") return [`    return ${factory}(doc, { icon: this.iconOf(${JSON.stringify(component.look.icon)}, ${JSON.stringify(component.look.stroke)}) });`];
   // A dot passes every parameter by its name in one object, as its page factory takes them: a tone, or an element name, a label and an
   // item.
   if (component.parts.kind === "dot") {

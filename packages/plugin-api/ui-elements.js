@@ -444,6 +444,79 @@ ELEMENTS.set("sok-controls-slider-unit", (Base) => class extends Base {
 });
 // generated:end controlsSliderUnit
 
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-box>: the box of a search field: the search icon, the field and the key hint in one field-high frame. */
+ELEMENTS.set("sok-controls-search-box", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsSearchBoxElement(doc.createElement("div"), { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-icon>: the search icon at the start of a search box. */
+ELEMENTS.set("sok-controls-search-icon", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    return shapes.controlsSearchIconElement(doc, { icon: this.iconOf("search", "design") });
+  }
+});
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-field>: the text of a search, bare in its box between the icon and the key hint. */
+ELEMENTS.set("sok-controls-search-field", (Base) => class extends Base {
+  static observedAttributes = ["name", "now", "placeholder", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get now() { return this.getAttribute("now") ?? ""; }
+  set now(value) { this.setAttribute("now", value); }
+  get placeholder() { return this.getAttribute("placeholder"); }
+  set placeholder(value) { if (value === null) this.removeAttribute("placeholder"); else this.setAttribute("placeholder", value); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  draw(doc) {
+    return shapes.controlsSearchFieldElement(doc, { name: this.name, now: this.now, placeholder: this.placeholder, label: this.label });
+  }
+});
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-key>: the key hint at the end of a search box: the key text in an edged box. */
+ELEMENTS.set("sok-controls-search-key", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    const root = shapes.controlsSearchKeyElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-key-text>: the key text of the hint of a search box. */
+ELEMENTS.set("sok-controls-search-key-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsSearchKeyTextElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsSearchKeyText
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

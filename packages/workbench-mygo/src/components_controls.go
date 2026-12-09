@@ -513,3 +513,63 @@ func (s *Shell) controlsSliderUnit(c *ui.Context, text string) {
 }
 
 // generated:end controlsSliderUnit
+
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchBox draws the box of a search field: the search icon, the field and the key hint in one field-high frame as the element
+// name, labelled by label: a row of the size width by height whose top line has the width undefined, and children draws its items.
+func (s *Shell) controlsSearchBox(c *ui.Context, name, item string, children func(), label string) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.fieldH).Padding(0, s.step("u-3"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
+	if row.Hovered() {
+		row.BorderColor(mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")))
+	}
+	if row.FocusWithin() {
+		row.BorderColor(s.palette.Rail)
+	}
+	s.edgeFocus(row, row.FocusWithin(), s.metrics.setR, s.palette.AccSoft).Children(children)
+}
+
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchIcon draws the search icon at the start of a search box, and returns it.
+func (s *Shell) controlsSearchIcon(c *ui.Context) ui.Element {
+	return ui.Icon(c, s.declaredIcon("search", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchField draws the text of a search, bare in its box between the icon and the key hint, a text input of now in the color fg.
+// It is the element name; the caller keeps now and reads the field that it returns.
+func (s *Shell) controlsSearchField(c *ui.Context, name string, now *string, placeholder, label string) ui.Element {
+	field := s.binder.Bound(ui.TextInputBase(c, now), name)
+	if label != "" {
+		field.Label(label)
+	}
+	field.FillWidth().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Placeholder(placeholder).FocusRing(false)
+	return field
+}
+
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchKey draws the key hint at the end of a search box: the key text in an edged box: a row of no element name, and children
+// draws its items.
+func (s *Shell) controlsSearchKey(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Height(s.metrics.setKbdH).Padding(0, s.step("u-2"), 0, s.step("u-2")).AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setRIn).Children(children)
+}
+
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSearchKeyText draws the key text of the hint of a search box, showing text in the color muted. It is no element.
+func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsSearchKeyText

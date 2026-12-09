@@ -256,3 +256,65 @@ declare global {
   }
 }
 // generated:end controlsSliderUnit
+
+// generated:begin controlsSearchBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-box>: the box of a search field: the search icon, the field and the key hint in one field-high frame. */
+export interface SokControlsSearchBoxElement extends HTMLElement {
+  name: string | null;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-box": SokControlsSearchBoxElement;
+  }
+}
+// generated:end controlsSearchBox
+
+// generated:begin controlsSearchIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-icon>: the search icon at the start of a search box. */
+export interface SokControlsSearchIconElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-icon": SokControlsSearchIconElement;
+  }
+}
+// generated:end controlsSearchIcon
+
+// generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-field>: the text of a search, bare in its box between the icon and the key hint. */
+export interface SokControlsSearchFieldElement extends HTMLElement {
+  name: string | null;
+  now: string;
+  placeholder: string | null;
+  label: string | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-field": SokControlsSearchFieldElement;
+  }
+}
+// generated:end controlsSearchField
+
+// generated:begin controlsSearchKey by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-key>: the key hint at the end of a search box: the key text in an edged box. */
+export interface SokControlsSearchKeyElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-key": SokControlsSearchKeyElement;
+  }
+}
+// generated:end controlsSearchKey
+
+// generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-search-key-text>: the key text of the hint of a search box. */
+export interface SokControlsSearchKeyTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-search-key-text": SokControlsSearchKeyTextElement;
+  }
+}
+// generated:end controlsSearchKeyText

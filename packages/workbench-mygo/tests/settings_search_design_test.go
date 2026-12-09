@@ -83,7 +83,7 @@ func TestTheSearchFieldDrawsTheDesignValues(t *testing.T) {
 			t.Errorf("%s is #%02x%02x%02x, not the design value %s", c.role, c.got.R, c.got.G, c.got.B, c.hex)
 		}
 	}
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.find", "find")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatalf("no search field in %q", f.tester.Texts())
 	}

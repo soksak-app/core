@@ -995,13 +995,14 @@ func plainLength(t *testing.T, name string) float32 {
 	return float32(value)
 }
 
-// The search of the settings is the Search of the design (.set-search-c of packages/workbench/settings.css): the .set-input field,
-// field-h high with the edge border on the background, the search icon at set-search-icon-x and the text from set-search-pad-start.
+// The search of the settings is the Search of the design (.c-search of the settings design): the box controlsSearchBox, field-h high with
+// the edge border on the background, the search icon at set-search-icon-x (its border and u-4) and the text from set-search-pad-start
+// (the icon, u-3 after it), F1987-7.87.
 func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -1058,7 +1059,7 @@ func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -1118,7 +1119,7 @@ func TestTheSearchOfInstalledIsTheWidthOfTheToolbarSearch(t *testing.T) {
 	}
 	check := func(border float32) {
 		t.Helper()
-		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 		if !ok {
 			t.Fatalf("no search in %q", f.tester.Texts())
 		}

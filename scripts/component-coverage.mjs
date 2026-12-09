@@ -174,8 +174,8 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
       }
     }
     // The icon of a button of an icon draws at a text step or a chrome metric, or an image icon at a chrome metric -at-base (F1987-6.24),
-    // in a box of widths of the scale or chrome metrics.
-    if (look.icon !== undefined) {
+    // in a box of widths of the scale or chrome metrics. An icon part names its declared icon in its look and its size beside it (F1987-7.87).
+    if (look.icon !== undefined && typeof look.icon === "object") {
       if (look.icon.scale !== undefined) {
         if (!chrome.has(look.icon.scale)) findings.push(`${component.family} ${component.name}: ${place} icon scale ${look.icon.scale}`);
       } else if (!onScale("size", look.icon.size)) findings.push(`${component.family} ${component.name}: ${place} icon size ${words(look.icon.size)}`);

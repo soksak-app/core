@@ -236,9 +236,11 @@ test("Search has the icon, the field and the shortcut hint of the design", () =>
   const input = find.querySelector("input");
   assert.equal(input.dataset.command, "core.settings-tab.find");
   assert.equal(input.dataset.value, "query");
-  assert.deepEqual([style(input).paddingLeft, style(input).paddingRight], ["var(--set-search-pad-start)", "var(--set-search-pad-end)"]);
+  // The box holds the icon, the field and the hint in a row (F1987-7.87); settings-search-design.test.mjs holds its padding and its gap.
+  assert.deepEqual([find.dataset.expose, find.dataset.key], ["core.settings-tab.search-box", "core.settings-tab.find"]);
+  assert.deepEqual([...find.children].map((child) => child.className), ["set-search-icon", "set-search-input", "set-kbd"]);
   const kbd = find.querySelector(".set-kbd");
-  assert.deepEqual([kbd.textContent, style(kbd).height, style(kbd).right], ["⌘F", "var(--set-kbd-h)", "var(--set-kbd-x)"]);
+  assert.deepEqual([kbd.textContent, style(kbd).height], ["⌘F", "var(--set-kbd-h)"]);
 });
 
 // The Search of the design is an input of type text (.c-search): the design draws no clear control, so the end of the field holds

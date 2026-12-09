@@ -76,10 +76,10 @@ func TestTheButtonsOfASetAreASegment(t *testing.T) {
 	f.box("core.settings-tab.delete", "delete:set-1")
 }
 
-// The element of a search is the whole field with its border.
+// The box of a search is the whole field with its border (F1987-7.87).
 func TestTheSearchOfPluginsIsTheWholeField(t *testing.T) {
 	f := settingsSection(t, "plugins")
-	f.box("core.settings-tab.search", "plugin-search")
+	f.box("core.settings-tab.search-box", "core.settings-tab.search")
 }
 
 // A double-click rename exposes the whole input border box, whose shared height is 26.

@@ -696,7 +696,10 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     assert!(fields[1].value.is_none(), "a disabled field takes no value");
     let searches = named(&binder, "core.settings-tab.find");
     assert_eq!(searches[0].role, Some("textbox"));
-    assert_eq!(size_of(&searches[0]).1, px(sheet("Search", "height")));
+    // The box of the search draws the field height and holds the field (controlsSearchBox, F1987-7.87).
+    let boxes = named(&binder, "core.settings-tab.search-box");
+    assert_eq!(boxes[0].role, Some("group"));
+    assert_eq!(size_of(&boxes[0]).1, px(sheet("Search", "height")));
 
     // Typed text goes out on Enter, once; Enter on the same text sends nothing.
     cx.update(|window, cx| inputs[0].update(cx, |input, cx| input.focus(window, cx)));
@@ -718,14 +721,13 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Text", "padding-x"));
     assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
-    assert_eq!(d.number("set-search-icon-x"), sheet("Search", "icon-left"));
+    // The icon stands the border and u-4 inside the edge of the box, and the text u-3 after the icon, where the design pads the text
+    // of its input inside the border; the box lays the hint after the field, so it keeps no end padding for it.
+    let (bw, step) = (look().palette.bw, |name: &str| look().step(name));
+    assert_eq!(bw + step("u-4"), px(sheet("Search", "icon-left")));
     assert_eq!(
-        d.number("set-search-pad-start"),
-        sheet("Search", "padding-left")
-    );
-    assert_eq!(
-        d.number("set-search-pad-end"),
-        sheet("Search", "padding-right")
+        step("u-4") + d.length("set-menu-icon") + step("u-3"),
+        px(sheet("Search", "padding-left"))
     );
 }
 

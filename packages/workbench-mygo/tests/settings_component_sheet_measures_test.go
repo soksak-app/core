@@ -155,7 +155,7 @@ var sheetReaders = map[string]sheetReader{
 	"Slider value-box-width":     sheetRead("core.settings-tab.number-box", "componentsheet.gutter", drawnWidth),
 	"Slider value-box-height":    sheetRead("core.settings-tab.number-box", "componentsheet.gutter", drawnHeight),
 	"Slider value-box-font-size": sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnFontSize),
-	"Search height":              sheetRead("core.settings-tab.item-search", "componentsheet.search", drawnHeight),
+	"Search height":              sheetRead("core.settings-tab.search-box", "componentsheet.search", drawnHeight),
 	"Chip height":                sheetRead("core.settings-tab.value-chip", "dom", drawnHeight),
 	"Chip radius":                sheetRead("core.settings-tab.value-chip", "dom", drawnRadius),
 	"Chip padding-x": func(d sheetDrawn) (float32, error) {

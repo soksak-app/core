@@ -148,11 +148,13 @@ const MAP = {
     "unit-font-size": { sel: ".set-unit", prop: "font-size" },
     "disabled-opacity": { sel: ".set-range:disabled", prop: "opacity" },
   },
+  // The box of a search draws the border of the field and lays the icon, the field and the hint in a row (F1987-7.87): the icon stands
+  // its border and its start padding from its edge, and the text, which the design pads inside the border of its input, after the
+  // start padding, the icon and the gap.
   Search: {
-    "icon-left": { sel: ".set-search-c>svg", prop: "left" },
-    "padding-left": { sel: ".set-search-c>.set-input", prop: "padding-left" },
-    "padding-right": { sel: ".set-search-c>.set-input", prop: "padding-right" },
-    height: { sel: ".set-input", prop: "height" },
+    "icon-left": { derive: (at) => at(".set-search-c", "border") + at(".set-search-c", "padding", 3) },
+    "padding-left": { derive: (at) => at(".set-search-c", "padding", 3) + at(".set-search-icon", "width") + at(".set-search-c", "gap") },
+    height: { sel: ".set-search-c", prop: "height" },
   },
   Badge: {
     height: { sel: ".set-badge", prop: "height" },
@@ -207,10 +209,11 @@ const MAP = {
 // Measures that are no part of a component: the widths that the design sheet gives the wrapper of a demonstration row, which the
 // settings tab sets by its control column (docs/spec/settings.md#rows), the thumb of the Gecko range, which no host draws: the
 // Wails and Tauri hosts draw the page in WebKit, and the end padding of the value of a Slider, the room that the design keeps for the
-// unit laid over the input, as the box draws the unit after its field (controlsSliderValueBox).
+// unit laid over the input, as the box draws the unit after its field (controlsSliderValueBox), and the end padding of a search, the room
+// that the design keeps for the hint laid over the input, as the box draws the hint after its field (controlsSearchBox).
 const NOT_COMPONENT = new Set([
   "Select design-width", "Select design-width.disabled", "Text design-width", "Text design-width.disabled", "Slider design-width",
-  "Search design-width", "Order design-width", "Slider thumb-size.moz", "Slider value-box-padding-right",
+  "Search design-width", "Order design-width", "Slider thumb-size.moz", "Slider value-box-padding-right", "Search padding-right",
 ]);
 
 function declared(sel, prop, part = 0) {
