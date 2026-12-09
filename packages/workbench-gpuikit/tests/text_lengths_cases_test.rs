@@ -1,18 +1,12 @@
 //! The length in characters of a tab report, of a notice and of a group counts Unicode scalar values
 //! ([tab reports](../../../docs/spec/plugins.md#tab-reports), [notices](../../../docs/spec/notifications.md#notices),
 //! [groups](../../../docs/spec/groups.md#commands)): each limit and
-//! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench. The workbench serves no `tab.title` and no
-//! `tab.footer` yet, so those limits are checked as refused calls.
+//! each cut of `docs/spec/cases/text-lengths.json` on the checks of the gpuikit workbench.
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
-    card_commands::group_request,
-    layout::groups::group_name,
-    notices::Notice,
-    settings_sets::validate_sidebars,
-    tab_errors,
-    toasts::notice_line,
-    view_calls::{Route, route},
+    card_commands::group_request, layout::groups::group_name, notices::Notice,
+    settings_sets::validate_sidebars, tab_errors, tab_texts, toasts::notice_line,
 };
 
 fn cases() -> Value {
@@ -36,21 +30,21 @@ fn stored(name: &str, text: &str) -> Value {
     entry
 }
 
-/// accepted returns whether the check of the limit name accepts text, or None for a call that the workbench does not serve.
-fn accepted(name: &str, text: &str) -> Option<bool> {
+/// accepted returns whether the check of the limit name accepts text.
+fn accepted(name: &str, text: &str) -> bool {
     match name {
-        "tab.title" | "tab.footer" => None,
-        "tab.error" => Some(tab_errors::reported(&json!(text)).is_ok()),
+        "tab.title" | "tab.footer" => tab_texts::reported(name, &json!(text)).is_ok(),
+        "tab.error" => tab_errors::reported(&json!(text)).is_ok(),
         "notice.title" | "notice.text" | "notice.action.label" => {
-            Some(Notice::read(&stored(name, text)).is_ok())
+            Notice::read(&stored(name, text)).is_ok()
         }
         // The name that `core.group.rename` and a group of `core.layout.plan` take, and the request of `core.group.create`.
-        "group.name" => Some(group_name(text).is_ok()),
-        "group.request" => Some(group_request(Some(&json!(text))).is_some_and(|read| read.is_ok())),
+        "group.name" => group_name(text).is_ok(),
+        "group.request" => group_request(Some(&json!(text))).is_some_and(|read| read.is_ok()),
         // The title of a sidebar set, which the check of the sets reads after `core.settings.sets.update` changes it.
         "settings.set.title" => {
             let sets = json!([{"id": "set-1", "title": text, "sections": [], "layout": "list"}]);
-            Some(validate_sidebars(&sets, &json!([]), "lengths", None).is_ok())
+            validate_sidebars(&sets, &json!([]), "lengths", None).is_ok()
         }
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
@@ -68,30 +62,20 @@ fn each_limit_of_a_tab_report_and_of_a_notice_counts_unicode_scalar_values() {
             limit["min"].as_u64().unwrap_or_default() as usize,
             limit["max"].as_u64().unwrap_or_default() as usize,
         );
-        if accepted(name, "a").is_none() {
-            assert!(
-                matches!(route(name), Route::Refused(_)),
-                "{name} is served without a check of its length"
-            );
-            continue;
-        }
         for character in ["a", wide] {
-            assert_eq!(
+            assert!(
                 accepted(name, &character.repeat(max)),
-                Some(true),
                 "{name} refuses {max} of {character}"
             );
-            assert_eq!(
-                accepted(name, &character.repeat(max + 1)),
-                Some(false),
+            assert!(
+                !accepted(name, &character.repeat(max + 1)),
                 "{name} accepts {} of {character}",
                 max + 1
             );
         }
         if min > 0 {
-            assert_eq!(
-                accepted(name, &"a".repeat(min - 1)),
-                Some(false),
+            assert!(
+                !accepted(name, &"a".repeat(min - 1)),
                 "{name} accepts {} characters",
                 min - 1
             );
