@@ -6,7 +6,7 @@
 //! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look; the radius setting comes
 //! from the caller.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
 use gpui_kit::{
     Anchor, AnyElement, App, Bounds, BoxShadow, FocusHandle, InteractiveElement, IntoElement,
@@ -20,14 +20,85 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Look, mix, transparent},
+    components::{FrameLook, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
 
-/// metric returns the picker chrome token `picker-<name>`, a length in points.
-fn metric(name: &str) -> Pixels {
-    declarations().length(&format!("picker-{name}"))
+/// PICKER_STEPS names the step of the scale of each length of the layer by its name in the case `docs/spec/cases/picker-lengths.json`,
+/// and PICKER_HEIGHTS the chrome metric of each height limit, which stays a metric until the scale has height roles.
+const PICKER_STEPS: [(&str, &str); 21] = [
+    ("minW", "w-picker-min"),
+    ("maxW", "w-picker"),
+    ("groupedMaxW", "w-picker-grouped"),
+    ("groupedMargin", "u-12"),
+    ("anchorGap", "u-3"),
+    ("outerPad", "u-2"),
+    ("shadowY", "u-6"),
+    ("shadowBlur", "u-16"),
+    ("headTop", "u-2"),
+    ("headX", "u-4"),
+    ("headBottom", "u-3"),
+    ("gap", "u-4"),
+    ("groupTop", "u-3"),
+    ("groupBottom", "u-2"),
+    ("pad", "u-4"),
+    ("indent", "u-6"),
+    ("icon", "size-lead"),
+    ("iconH", "size-lead"),
+    ("groupedIcon", "u-12"),
+    ("itemPadY", "u-3"),
+    ("noteGap", "u-4"),
+];
+const PICKER_HEIGHTS: [(&str, &str); 2] = [
+    ("maxH", "picker-max-h"),
+    ("groupedMaxH", "picker-grouped-max-h"),
+];
+
+/// picker_lengths returns the lengths and the texts of the layer by their names in the case `docs/spec/cases/picker-lengths.json` at
+/// the text size size, the radius radius and the frame factor frame: the picker is chrome in no card, so each is its step of the
+/// scale, its chrome metric or the text size times the chrome ratio of its text, times the frame factor
+/// ([rendering](../../../docs/spec/text-size.md#rendering)).
+pub fn picker_lengths(size: f32, radius: f32, frame: f32) -> HashMap<&'static str, Pixels> {
+    let declared = declarations();
+    let steps = declared.scale_steps(size, radius);
+    let mut out: HashMap<&'static str, Pixels> = PICKER_STEPS
+        .iter()
+        .map(|(name, step)| {
+            let value = steps.get(*step).unwrap_or_else(|| {
+                panic!("the scale has no step {step} of the picker length {name}")
+            });
+            (*name, px(value * frame))
+        })
+        .collect();
+    for (name, metric) in PICKER_HEIGHTS {
+        out.insert(name, declared.length(metric) * frame);
+    }
+    let text =
+        |at_base: &str| px(size * declared.number(at_base) / declared.number("text-base") * frame);
+    out.insert("caption", text("text-caption-at-base"));
+    out.insert("control", text("text-control-at-base"));
+    out
+}
+
+/// Lengths are the lengths and the texts of the layer at a frame look, read by their names in the case.
+struct Lengths(HashMap<&'static str, Pixels>);
+
+impl Lengths {
+    fn of(look: &FrameLook) -> Self {
+        Self(picker_lengths(
+            look.size,
+            f32::from(look.palette.r),
+            look.frame,
+        ))
+    }
+
+    fn get(&self, name: &str) -> Pixels {
+        *self
+            .0
+            .get(name)
+            .unwrap_or_else(|| panic!("the picker has no length {name}"))
+    }
 }
 
 /// rounded returns the radius setting radius by the chrome ratio ratio, rounded to a point (`--r-sm` and `--r-xs`).
@@ -43,30 +114,34 @@ pub enum PickerPlace {
     At(Point<Pixels>),
 }
 
-/// picker_size returns the largest size of the layer: `picker-max-w` by `picker-max-h`, or, for a layer whose items stand in groups,
-/// `picker-grouped-max-w` by the smaller of `picker-grouped-max-h` and the window height less `picker-grouped-margin`.
-pub fn picker_size(grouped: bool, window_height: Pixels) -> Size<Pixels> {
+/// picker_size returns the largest size of the layer at look, by the lengths of the case `docs/spec/cases/picker-lengths.json`, as each
+/// picker component names them: `maxW` by `maxH`, or, for a layer whose items stand in groups, `groupedMaxW` by the smaller of
+/// `groupedMaxH` and the window height less `groupedMargin`.
+pub fn picker_size(look: &FrameLook, grouped: bool, window_height: Pixels) -> Size<Pixels> {
+    let l = Lengths::of(look);
     if grouped {
         Size {
-            width: metric("grouped-max-w"),
-            height: metric("grouped-max-h").min(window_height - metric("grouped-margin")),
+            width: l.get("groupedMaxW"),
+            height: l
+                .get("groupedMaxH")
+                .min(window_height - l.get("groupedMargin")),
         }
     } else {
         Size {
-            width: metric("max-w"),
-            height: metric("max-h"),
+            width: l.get("maxW"),
+            height: l.get("maxH"),
         }
     }
 }
 
 /// picker_layer draws the layer of the picker at place, at most max in size, above the other objects of the window, the `.picker` of
-/// the design: a column at least `picker-min-w` wide with the padding `picker-outer-pad` and the line height `line-height`, on the
+/// the design: a column at least `minW` wide with the padding `outerPad` and the line height `line-height`, on the
 /// card fill with the edge line of the theme border width, the middle radius of the radius setting by `r-sm-ratio`, and the shadow
-/// `picker-shadow-y`, `picker-shadow-blur` in black at `picker-shadow-alpha`. Below its anchor it stands `picker-anchor-gap` away.
+/// `shadowY`, `shadowBlur` in black at `picker-shadow-alpha`. Below its anchor it stands `anchorGap` away.
 /// The panel takes the pointer over its bounds and runs close for a press outside it, and it holds the keyboard while it is open and
 /// runs the press of each key of keys, a keystroke of GPUI with its press ([LayerKeys]).
 pub fn picker_layer(
-    look: &Look,
+    look: &FrameLook,
     radius: Pixels,
     place: PickerPlace,
     max: Size<Pixels>,
@@ -75,11 +150,12 @@ pub fn picker_layer(
     content: impl IntoElement,
 ) -> impl IntoElement {
     let declared = declarations();
+    let l = Lengths::of(look);
     let positioner = match place {
         PickerPlace::Below { anchor, start } => Positioner::side(anchor)
             .placement(Placement::Bottom)
             .align(if start { Align::Start } else { Align::End })
-            .offset(metric("anchor-gap")),
+            .offset(l.get("anchorGap")),
         PickerPlace::At(position) => Positioner::corner(Anchor::TopLeft, position),
     };
     let shadow = mix(
@@ -92,10 +168,10 @@ pub fn picker_layer(
         .occlude()
         .flex()
         .flex_col()
-        .min_w(metric("min-w"))
+        .min_w(l.get("minW"))
         .max_w(max.width)
         .max_h(max.height)
-        .p(metric("outer-pad"))
+        .p(l.get("outerPad"))
         .line_height(relative(declared.number("line-height")))
         .bg(look.palette.card)
         .border(look.palette.bw)
@@ -103,8 +179,8 @@ pub fn picker_layer(
         .rounded(rounded(radius, "r-sm-ratio"))
         .shadow(vec![BoxShadow {
             color: shadow.into(),
-            offset: point(px(0.), metric("shadow-y")),
-            blur_radius: metric("shadow-blur"),
+            offset: point(px(0.), l.get("shadowY")),
+            blur_radius: l.get("shadowBlur"),
             spread_radius: px(0.),
             inset: false,
         }])
@@ -161,16 +237,17 @@ impl RenderOnce for LayerKeys {
     }
 }
 
-/// picker_head draws the question of the layer over its items with the padding `picker-head-pad-top`, `picker-head-pad-x` and
-/// `picker-head-pad-bottom`, in the caption size and the muted color. GPUI 0.3.15 sets no letter spacing of a text, so the question
+/// picker_head draws the question of the layer over its items with the padding `headTop`, `headX` and
+/// `headBottom`, in the caption size and the muted color. GPUI 0.3.15 sets no letter spacing of a text, so the question
 /// has no tracking of a section (`section-tracking`).
-pub fn picker_head(look: &Look, title: impl Into<SharedString>) -> impl IntoElement {
+pub fn picker_head(look: &FrameLook, title: impl Into<SharedString>) -> impl IntoElement {
+    let l = Lengths::of(look);
     div()
         .flex_shrink_0()
-        .pt(metric("head-pad-top"))
-        .px(metric("head-pad-x"))
-        .pb(metric("head-pad-bottom"))
-        .text_size(look.text("text-caption-at-base"))
+        .pt(l.get("headTop"))
+        .px(l.get("headX"))
+        .pb(l.get("headBottom"))
+        .text_size(l.get("caption"))
         .text_color(look.palette.muted)
         .child(title.into())
 }
@@ -204,7 +281,7 @@ pub enum PickerRow {
 #[allow(clippy::too_many_arguments)]
 pub fn picker_menu(
     binder: &Rc<Binder>,
-    look: &Look,
+    look: &FrameLook,
     radius: Pixels,
     place: PickerPlace,
     max: Size<Pixels>,
@@ -234,28 +311,29 @@ pub fn picker_menu(
     )
 }
 
-/// picker_group draws the heading of a group at depth, indented by `picker-indent` for each level, with the padding
-/// `picker-group-pad-top`, `picker-pad` and `picker-group-pad-bottom` and the gap `picker-gap`: the map of the plane of the group at
-/// the asset path map, `picker-grouped-icon` by `picker-icon-h`, named `core.picker.group-icon`, and its name, named
+/// picker_group draws the heading of a group at depth, indented by `indent` for each level, with the padding
+/// `groupTop`, `pad` and `groupBottom` and the gap `gap`: the map of the plane of the group at
+/// the asset path map, `groupedIcon` by `iconH`, named `core.picker.group-icon`, and its name, named
 /// `core.picker.group-name`, in the caption size and the muted color. It takes no press.
 pub fn picker_group(
     binder: &Rc<Binder>,
-    look: &Look,
+    look: &FrameLook,
     depth: usize,
     map: impl Into<SharedString>,
     name: impl Into<SharedString>,
 ) -> impl IntoElement {
-    let (icon, icon_h, pad) = (metric("grouped-icon"), metric("icon-h"), metric("pad"));
+    let l = Lengths::of(look);
+    let (icon, icon_h, pad) = (l.get("groupedIcon"), l.get("iconH"), l.get("pad"));
     div()
         .w_full()
         .flex()
         .flex_row()
         .items_center()
-        .gap(metric("gap"))
-        .pt(metric("group-pad-top"))
+        .gap(l.get("gap"))
+        .pt(l.get("groupTop"))
         .pr(pad)
-        .pb(metric("group-pad-bottom"))
-        .pl(pad + metric("indent") * depth as f32)
+        .pb(l.get("groupBottom"))
+        .pl(pad + l.get("indent") * depth as f32)
         .child(Bound::new(
             binder.clone(),
             "core.picker.group-icon",
@@ -282,7 +360,7 @@ pub fn picker_group(
                 div()
                     .min_w_0()
                     .truncate()
-                    .text_size(look.text("text-caption-at-base"))
+                    .text_size(l.get("caption"))
                     .text_color(look.palette.muted)
                     .child(name.clone()),
             )
@@ -309,11 +387,11 @@ pub struct PickerItem {
 }
 
 /// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
-/// binder presses it, a row with the padding `picker-item-pad-y` and `picker-pad`, indented by `picker-indent` for each level, the
-/// gap `picker-gap` and the small radius of the radius setting by `r-xs-ratio`. It holds the icon slot, `picker-icon` by
-/// `picker-icon-h`, or `picker-grouped-icon` wide in a layer of groups so that the names of the items and of the headings start at
+/// binder presses it, a row with the padding `itemPadY` and `pad`, indented by `indent` for each level, the
+/// gap `gap` and the small radius of the radius setting by `r-xs-ratio`. It holds the icon slot, `icon` by
+/// `iconH`, or `groupedIcon` wide in a layer of groups so that the names of the items and of the headings start at
 /// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`, and the mark at the end
-/// of the row after `picker-item-note-gap` in the caption size and the muted color. The row takes fg at the share `chip-hover-mix`
+/// of the row after `noteGap` in the caption size and the muted color. The row takes fg at the share `chip-hover-mix`
 /// under the pointer and for the item that a key gave the focus, as `.picker__item:focus-visible` of the page draws the look of a
 /// hovered item, and at the share `chip-sel-mix` for another active item. The item that holds the keyboard focus of the layer gives
 /// the focus of the window to its button, so Enter and Space press it, as the focused item button of the page and of the mygo
@@ -321,7 +399,7 @@ pub struct PickerItem {
 /// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
 pub fn picker_item(
     binder: &Rc<Binder>,
-    look: &Look,
+    look: &FrameLook,
     radius: Pixels,
     item: PickerItem,
     press: Press,
@@ -341,7 +419,7 @@ pub fn picker_item(
 #[derive(IntoElement)]
 struct PickerItemButton {
     binder: Rc<Binder>,
-    look: Look,
+    look: FrameLook,
     radius: Pixels,
     item: PickerItem,
     press: Press,
@@ -373,7 +451,7 @@ impl RenderOnce for PickerItemButton {
 /// item_row draws the button id of item with the focus handle focus, as [picker_item] describes it.
 fn item_row(
     binder: &Rc<Binder>,
-    look: &Look,
+    look: &FrameLook,
     radius: Pixels,
     item: PickerItem,
     press: Press,
@@ -381,8 +459,9 @@ fn item_row(
     focus: &FocusHandle,
 ) -> impl IntoElement + use<> {
     let declared = declarations();
-    let icon = metric(if item.grouped { "grouped-icon" } else { "icon" });
-    let (icon_h, pad) = (metric("icon-h"), metric("pad"));
+    let l = Lengths::of(look);
+    let icon = l.get(if item.grouped { "groupedIcon" } else { "icon" });
+    let (icon_h, pad) = (l.get("iconH"), l.get("pad"));
     let fg = look.palette.fg;
     let hover = mix(fg, declared.share("chip-hover-mix"), transparent());
     let active = mix(fg, declared.share("chip-sel-mix"), transparent());
@@ -393,10 +472,10 @@ fn item_row(
         .flex()
         .flex_row()
         .items_center()
-        .gap(metric("gap"))
-        .py(metric("item-pad-y"))
+        .gap(l.get("gap"))
+        .py(l.get("itemPadY"))
         .pr(pad)
-        .pl(pad + metric("indent") * item.depth as f32)
+        .pl(pad + l.get("indent") * item.depth as f32)
         .rounded(rounded(radius, "r-xs-ratio"))
         .cursor_pointer()
         .when(item.focused, |row| row.bg(hover))
@@ -423,7 +502,7 @@ fn item_row(
                 "core.picker.item-name",
                 div()
                     .whitespace_nowrap()
-                    .text_size(look.text("text-control-at-base"))
+                    .text_size(l.get("control"))
                     .child(item.name.clone()),
             )
             .text(item.name.clone()),
@@ -435,8 +514,8 @@ fn item_row(
                 .flex_row()
                 .justify_end()
                 .items_center()
-                .pl(metric("item-note-gap"))
-                .text_size(look.text("text-caption-at-base"))
+                .pl(l.get("noteGap"))
+                .text_size(l.get("caption"))
                 .text_color(look.palette.muted)
                 .child(item.mark),
         );

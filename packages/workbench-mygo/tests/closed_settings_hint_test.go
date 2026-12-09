@@ -83,8 +83,8 @@ func TestTheOpenButtonOfTheClosedHintIsTheSmallPrimaryButton(t *testing.T) {
 	}
 }
 
-// The hint is the box of the design's .closed-hint: its open button ends closed-hint-pad-end and the border inside the box, whose edge
-// stands u-8 from the right of the window, its text is set-text-sm high in its line, and the border line2 of the box stands closed-hint-pad-start before
+// The hint is the box of the design's .closed-hint: its open button ends u-6 and the border inside the box, whose edge
+// stands u-8 from the right of the window, its text is set-text-sm high in its line, and the border line2 of the box stands u-8 before
 // the text (docs/spec/settings.md#opening-and-closing).
 func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
 	f := projectWithPlugins(t)
@@ -107,7 +107,7 @@ func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
 	right := float32(f.tester.Image().Bounds().Dx())
 	open := exposedNodeOf(f, "core.settings-tab.reopen", "").Bounds
 	edge := f.palette().BorderWidth
-	if want := right - metric("u-8") - edge - metric("closed-hint-pad-end"); math.Abs(float64(open.X+open.W-want)) > 0.5 {
+	if want := right - metric("u-8") - edge - metric("u-6"); math.Abs(float64(open.X+open.W-want)) > 0.5 {
 		t.Errorf("the open button ends at %v, not at %v inside the padding and the border of the box u-8 from the window edge", open.X+open.W, want)
 	}
 	text, ok := f.tester.Find("설정이 닫혀 있다")
@@ -121,7 +121,7 @@ func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
 	// The box starts at a fraction of a pixel, so the border is the pixel column that holds the most of it: the one at the middle of
 	// the border before the box of the text node.
 	node, _ := nodeLabeled(f.tester.ElementTree(), "설정이 닫혀 있다")
-	border := float32(math.Floor(float64(node.Bounds.X - metric("closed-hint-pad-start") - edge/2)))
+	border := float32(math.Floor(float64(node.Bounds.X - metric("u-8") - edge/2)))
 	if pixel, want := f.pixelOf(border, text.Y+text.H/2), themeToken(t, "midnight", "dark", "line2"); !closeTo(pixel, want, 2) {
 		t.Errorf("the border of the box at x %v is %v, not line2 %v", border, pixel, want)
 	}
