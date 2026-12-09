@@ -80,7 +80,7 @@ test("the page head has padding 16, 24, 14 and 24 points and a gap of 16 points,
 test("the page head title draws 16 points at weight 650", () => {
   const body = rule(".set-head__title");
   assert.equal(points(declaration(body, "font-size")), 16);
-  assert.equal(declaration(body, "font-weight"), "650");
+  assert.equal(points(declaration(body, "font-weight")), 650);
 });
 
 test("the page head description draws in fg2, the color of the design head", () => {

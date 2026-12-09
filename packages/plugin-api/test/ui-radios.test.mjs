@@ -186,3 +186,26 @@ test("the reader refuses radios whose options are empty in the spec and a now th
   assert.throws(() => read({ params: params({ options: { default: [] } }) }), /the options are empty/);
   assert.throws(() => read({ params: params({ now: { optional: false } }) }), /now/);
 });
+
+// An attribute is a string while the value of a choice may be a number: the element takes now as the choice whose value reads as the
+// attribute and sends choose with the number (F1987-6.29).
+test("the plugin element of radios takes now of a number choice and sends choose with the number", async () => {
+  const { window, document, shapes } = await page();
+  const { defineElements } = await import("../ui-elements.js");
+  const elements = new Map();
+  new Function("ELEMENTS", "shapes", "room", writer("plugin")(read()))(elements, shapes, {});
+  defineElements(window, elements);
+  const host = document.createElement("sok-controls-segmented");
+  const events = [];
+  for (const name of ["choose", "part-error"]) host.addEventListener(name, (event) => events.push([name, event.detail]));
+  host.setAttribute("name", "probe.size");
+  host.setAttribute("choice", "probe.size.choice");
+  host.options = [{ value: 12, text: "12" }, { value: 14, text: "14" }];
+  host.setAttribute("now", "14");
+  document.body.append(host);
+  assert.deepEqual(events, []);
+  const radios = [...host.shadowRoot.querySelectorAll('[role="radio"]')];
+  assert.deepEqual(radios.map((el) => el.getAttribute("aria-checked")), ["false", "true"]);
+  radios[0].click();
+  assert.deepEqual(events, [["choose", 12]]);
+});

@@ -33,11 +33,11 @@
           "symbol": "statusBarElement"
         },
         {
-          "file": "packages/workbench/statusbar.js",
-          "symbol": "createStatusBar"
+          "file": "packages/workbench/components-bars.js",
+          "symbol": "createWorkStatusBar"
         },
         {
-          "file": "packages/workbench/statusbar.js",
+          "file": "packages/workbench/components-bars.js",
           "symbol": "createHomeStatusBar"
         }
       ],
@@ -47,12 +47,12 @@
           "symbol": "statusBar"
         },
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawStatusBar"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "workStatusBar"
         },
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawHomeStatus"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "homeStatusBar"
         }
       ],
       "gpuikit": [
@@ -61,8 +61,12 @@
           "symbol": "StatusBar"
         },
         {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "status_bar"
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "work_status_bar"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "home_status_bar"
         }
       ]
     },
@@ -193,8 +197,8 @@
     {
       "name": "statusSeparator",
       "family": "status",
-      "summary": "the '·' text between the project count and the open count of the home status line",
-      "spec": null,
+      "summary": "the '·' status text between the project count and the open count of the home status line",
+      "spec": "statusText",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -204,28 +208,32 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".statusbar__item"
+        },
+        {
           "file": "packages/workbench/components-bars.js",
-          "symbol": "statusSeparatorElement"
+          "symbol": "statusTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawHomeStatus"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "statusText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "status_bar"
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "StatusText"
         }
       ]
     },
     {
       "name": "statusKeyHint",
       "family": "status",
-      "summary": "the key hint '⌘, 설정' at the right end of the work screen status bar (key of core.settings.open), text only, not an element",
-      "spec": null,
+      "summary": "the key hint '⌘, 설정' at the right end of the work screen status bar (key of core.settings.open), a status text that is no element",
+      "spec": "statusText",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -235,17 +243,26 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".statusbar__item"
+        },
+        {
           "file": "packages/workbench/components-bars.js",
-          "symbol": "statusKeyElement"
+          "symbol": "statusTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/statusbar.go",
-          "symbol": "drawStatusBar"
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "statusText"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "StatusText"
+        }
+      ]
     },
     {
       "name": "statusWorkItem",
@@ -4620,7 +4637,7 @@
       "name": "chromeToolSeparator",
       "family": "menu",
       "summary": "The thin vertical line between the side switches and the settings button.",
-      "spec": null,
+      "spec": "chromeToolSeparator",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4630,20 +4647,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
+          "file": "packages/workbench/app.css",
           "symbol": ".chrome-sep"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeToolSeparatorElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChromeActs"
+          "symbol": "chromeToolSeparator"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "ToolSeparator"
+          "symbol": "ChromeToolSeparator"
         }
       ]
     },
@@ -4986,9 +5007,19 @@
       "name": "pickerGroup",
       "family": "menu",
       "summary": "A group heading inside a grouped picker: the map of the plane (own card filled) and the group name, indented by tree depth; not pressable.",
-      "spec": null,
-      "design": [],
+      "spec": "pickerGroup",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 397,
+          "selector": ".vs-qp-g"
+        }
+      ],
       "page": [
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "pickerGroupElement"
+        },
         {
           "file": "packages/workbench/app.css",
           "symbol": ".picker__group"
@@ -5008,6 +5039,10 @@
       ],
       "mygo": [
         {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerGroup"
+        },
+        {
           "file": "packages/workbench-mygo/src/components_picker.go",
           "symbol": "drawPickerGroup"
         },
@@ -5018,6 +5053,10 @@
       ],
       "gpuikit": [
         {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerGroup"
+        },
+        {
           "file": "packages/workbench-gpuikit/src/components_picker.rs",
           "symbol": "picker_group"
         }
@@ -5026,9 +5065,19 @@
     {
       "name": "pickerItem",
       "family": "menu",
-      "summary": "One pressable row of a picker (also the items of the tab context menu): icon cell, name, and a right-aligned note or mark.",
-      "spec": null,
+      "summary": "One pressable row of a picker (also the items of the tab context menu): icon cell, name, and a right-aligned note or mark; the active row keeps acc-soft under the hover.",
+      "spec": "pickerItem",
       "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 399,
+          "selector": ".vs-qp-i"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 400,
+          "selector": ".vs-qp-i.hi"
+        },
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 213,
@@ -5042,63 +5091,23 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__name"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item small"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item[data-active=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item:hover"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerItem"
+          "symbol": "pickerItemElement"
         },
         {
-          "file": "packages/workbench/tab-menu.js",
-          "symbol": "tabMenuItems"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.picker__item"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerItem"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "pickerIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "tabMenuItems"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerItem"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_item"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "item_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "PickerItem"
         }
       ]
@@ -5919,7 +5928,7 @@
       "name": "controlsSelect",
       "family": "controls",
       "summary": "Select box: the chosen value (ellipsis) and a chevron in one field-high box; opens the option popover",
-      "spec": null,
+      "spec": "controlsSelect",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5963,31 +5972,23 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-text-w"
+          "symbol": ".set-select-w"
         },
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formSelect"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "select"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Select"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "SelectOption"
+          "symbol": "ControlsSelect"
         }
       ]
     },
@@ -5995,7 +5996,7 @@
       "name": "controlsSelectPopover",
       "family": "controls",
       "summary": "The floating list of a Select under (or over) its box, at least as wide as the box",
-      "spec": null,
+      "spec": "controlsSelect",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6020,14 +6021,14 @@
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Select"
+          "symbol": "ControlsSelect"
         }
       ]
     },
@@ -6035,7 +6036,7 @@
       "name": "controlsSelectOption",
       "family": "controls",
       "summary": "One option of a Select popover: check mark of the chosen value, label, optional mono hint at the end; highlighted row on acc-soft",
-      "spec": null,
+      "spec": "controlsSelect",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6087,14 +6088,14 @@
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSelect"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSelect"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Select"
+          "symbol": "ControlsSelect"
         }
       ]
     },
@@ -6367,7 +6368,7 @@
       "name": "controlsLink",
       "family": "controls",
       "summary": "Web address link in the accent color, underlined; opens through core.url.open",
-      "spec": null,
+      "spec": "controlsLink",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6383,14 +6384,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formLink"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "link"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsLink"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsLink"
+        }
+      ]
     },
     {
       "name": "controlsKeyLine",
@@ -6528,7 +6535,7 @@
       "name": "controlsValue",
       "family": "controls",
       "summary": "Read-only value of a row on one line in the text color, mono form at set-text-sm; ellipsis at the end",
-      "spec": null,
+      "spec": "controlsValue",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6553,14 +6560,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formValue"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "value"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsValue"
+        }
+      ]
     },
     {
       "name": "controlsChoiceRow",
@@ -6873,7 +6886,7 @@
       "name": "settingsMenuLabel",
       "family": "settings",
       "summary": "the label of a menu group (설정, 플러그인, 설정이 있는 플러그인)",
-      "spec": null,
+      "spec": "settingsMenuLabel",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6885,18 +6898,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-menu__label"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsMenuLabelElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawMenuLabel"
+          "symbol": "settingsMenuLabel"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu"
+          "symbol": "SettingsMenuLabel"
         }
       ]
     },
@@ -7128,7 +7145,7 @@
       "name": "settingsPageTitle",
       "family": "settings",
       "summary": "the page title in the head (also the plugin name and the search title)",
-      "spec": null,
+      "spec": "settingsPageTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7140,30 +7157,30 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-head__title"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTitle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginHead"
+          "symbol": "settingsPageTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
+          "symbol": "SettingsPageTitle"
         }
       ]
     },
     {
       "name": "settingsPageDescription",
       "family": "settings",
-      "summary": "the description line(s) under the page title",
-      "spec": null,
+      "summary": "the description under the page title, one paragraph whose line breaks stay inside it",
+      "spec": "settingsPageDescription",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7175,22 +7192,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-head__desc"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageDescriptionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTitle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginHead"
+          "symbol": "settingsPageDescription"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
+          "symbol": "SettingsPageDescription"
         }
       ]
     },
@@ -11111,24 +11128,28 @@
       "name": "debugCaption",
       "family": "debug",
       "summary": "muted caption that describes the list of diagnostic files",
-      "spec": null,
+      "spec": "debugCaption",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__caption"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugCaptionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugCaption"
+          "symbol": "debugCaption"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_caption"
+          "symbol": "DebugCaption"
         }
       ]
     },
@@ -11322,37 +11343,25 @@
       "name": "debugNote",
       "family": "debug",
       "summary": "short muted note: file facts (size · time), the 'front cut' mark, omitted-rows note, selection warning",
-      "spec": null,
+      "spec": "debugNote",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-row__facts"
+          "symbol": ".dbg-note"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__cut"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__warning"
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugNoteElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugNote"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugNamedNote"
+          "symbol": "debugNote"
         }
       ],
       "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "note"
-        },
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
           "symbol": "DebugNote"

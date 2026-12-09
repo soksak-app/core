@@ -100,7 +100,6 @@ type DebugView struct {
 	Failure   *string
 	// Scroll receives the scroll position of the shown content.
 	Scroll *ui.ScrollState
-	Style  DebugStyle
 }
 
 func sizeText(size int64) string {
@@ -129,26 +128,26 @@ func TimeText(modified int64, locale string) string {
 
 func megabytes(size int64) string { return fmt.Sprintf("%.1f", float64(size)/1024/1024) }
 
-// DrawDebugView draws the view and returns its scrim, which owns the modal focus scope.
-func DrawDebugView(c *ui.Context, binder *Binder, view DebugView, shown *ShownErrors) ui.Element {
-	st := view.Style
-	return drawDebugScrim(c, binder, st, func() {
-		drawDebugCard(c, binder, view, func() {
-			drawDebugHead(c, st, func() {
-				drawDebugTitle(c, st)
-				st.Close(c, binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")
+// DrawDebugView draws the view in the look of the shell and returns its scrim, which owns the modal focus scope. Its parts are the
+// components of the shell, so a test draws the view of a shell as the window draws it.
+func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors) ui.Element {
+	st := s.debugStyle()
+	return s.drawDebugScrim(c, st, func() {
+		s.drawDebugCard(c, st, view, func() {
+			s.drawDebugHead(c, st, func() {
+				s.drawDebugTitle(c, st)
+				st.Close(c, s.binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")
 			})
-			drawDebugScroll(c, view, func() {
-				drawDebugBody(c, st, func() { drawDebugPane(c, binder, view, shown) })
+			s.drawDebugScroll(c, view, func() {
+				s.drawDebugBody(c, st, func() { s.drawDebugPane(c, st, view, shown) })
 			})
 		})
 	})
 }
 
-func drawDebugPane(c *ui.Context, binder *Binder, view DebugView, shown *ShownErrors) {
-	st := view.Style
-	drawDebugCaption(c, st, "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.")
-	drawDebugActions(c, binder, view)
+func (s *Shell) drawDebugPane(c *ui.Context, st DebugStyle, view DebugView, shown *ShownErrors) {
+	s.debugCaption(c, "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.")
+	s.drawDebugActions(c, st, view)
 	if view.Failure != nil {
 		shown.Show(debugErrorPlace, *view.Failure, "")
 	} else {
@@ -156,71 +155,70 @@ func drawDebugPane(c *ui.Context, binder *Binder, view DebugView, shown *ShownEr
 	}
 	switch {
 	case view.Viewing != nil:
-		drawDebugFile(c, binder, st, *view.Viewing, view.TextTail)
+		s.drawDebugFile(c, st, *view.Viewing, view.TextTail)
 	case view.Timeline != nil:
-		drawDebugTimeline(c, binder, st, *view.Timeline)
+		s.drawDebugTimeline(c, st, *view.Timeline)
 	case view.State != nil:
-		drawDebugState(c, binder, st, *view.State)
+		s.drawDebugState(c, st, *view.State)
 	default:
-		drawDebugList(c, binder, st, view.Entries)
+		s.drawDebugList(c, st, view.Entries)
 	}
 }
 
-func drawDebugActions(c *ui.Context, binder *Binder, view DebugView) {
-	st := view.Style
+func (s *Shell) drawDebugActions(c *ui.Context, st DebugStyle, view DebugView) {
 	operation := view.Operation
 	saving := operation != nil && operation.Action == "save-all" && operation.State == "running"
-	drawDebugActionRow(c, st, func() {
-		drawDebugButton(c, binder, st, "core.debug.save-all", "core.debug.save-all", "", "모두 저장", nil).Disabled(saving)
-		drawDebugButton(c, binder, st, "core.debug.timeline", "core.debug.timeline", "", "타임라인", nil)
+	s.drawDebugActionRow(c, st, func() {
+		s.drawDebugButton(c, st, "core.debug.save-all", "core.debug.save-all", "", "모두 저장", nil).Disabled(saving)
+		s.drawDebugButton(c, st, "core.debug.timeline", "core.debug.timeline", "", "타임라인", nil)
 	})
 	if saving && operation.Writing {
-		drawDebugProgress(c, binder, st, operation)
+		s.drawDebugProgress(c, st, operation)
 	}
 }
 
-func drawDebugList(c *ui.Context, binder *Binder, st DebugStyle, entries []DebugEntry) {
+func (s *Shell) drawDebugList(c *ui.Context, st DebugStyle, entries []DebugEntry) {
 	states := DebugStateFiles(entries)
 	for _, file := range entries {
-		drawDebugFileRow(c, binder, st, file, slices.Contains(states, file.Path))
+		s.drawDebugFileRow(c, st, file, slices.Contains(states, file.Path))
 	}
 }
 
-func drawDebugFile(c *ui.Context, binder *Binder, st DebugStyle, file DebugShown, textTail bool) {
-	drawDebugBar(c, st, func() {
-		drawDebugButton(c, binder, st, "core.debug.list", "core.debug.list", "", "목록", nil)
-		drawDebugPath(c, st, file.Path+" · "+sizeText(file.Size))
+func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
+	s.drawDebugBar(c, st, func() {
+		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", nil)
+		s.drawDebugPath(c, st, file.Path+" · "+sizeText(file.Size))
 		if file.Truncated {
-			drawDebugNote(c, st, "앞부분 생략")
+			s.debugNote(c, "", "앞부분 생략")
 		}
 	})
 	if file.Kind == "image" {
-		drawDebugImage(c, binder, st, file)
+		s.drawDebugImage(c, st, file)
 		return
 	}
-	drawDebugFileText(c, binder, st, file, textTail)
+	s.drawDebugFileText(c, st, file, textTail)
 }
 
-func drawDebugState(c *ui.Context, binder *Binder, st DebugStyle, state DebugStateView) {
-	drawDebugBar(c, st, func() {
-		drawDebugButton(c, binder, st, "core.debug.state.list", "core.debug.list", "", "목록", nil)
-		drawDebugPath(c, st, state.Path)
+func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateView) {
+	s.drawDebugBar(c, st, func() {
+		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", nil)
+		s.drawDebugPath(c, st, state.Path)
 	})
 	with := state.With
 	if with == "" {
 		with = debugWithout
 	}
-	drawDebugCompare(c, binder, st, &with, state.Compare)
-	drawDebugGroup(binder.Name(c, "core.debug.state.differences", ""), "차이", func() {
+	s.drawDebugCompare(c, st, &with, state.Compare)
+	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.differences", ""), "차이", func() {
 		for i, difference := range state.Differences {
-			binder.Name(c, "core.debug.state.difference", strconv.Itoa(i))
-			drawDebugLineText(c, st, differenceLine(difference))
+			s.binder.Name(c, "core.debug.state.difference", strconv.Itoa(i))
+			s.drawDebugLineText(c, st, differenceLine(difference))
 		}
 	})
-	drawDebugGroup(binder.Name(c, "core.debug.state.tree", ""), "상태", func() {
+	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.tree", ""), "상태", func() {
 		for i, line := range state.Lines {
-			binder.Name(c, "core.debug.state.line", strconv.Itoa(i))
-			drawDebugLineText(c, st, line)
+			s.binder.Name(c, "core.debug.state.line", strconv.Itoa(i))
+			s.drawDebugLineText(c, st, line)
 		}
 	})
 }
@@ -235,37 +233,37 @@ func differenceLine(difference DebugDifference) string {
 	return fmt.Sprintf("%s: %s -> %s", difference.Path, value(difference.A), value(difference.B))
 }
 
-func drawDebugTimeline(c *ui.Context, binder *Binder, st DebugStyle, timeline DebugTimeline) {
-	drawDebugBar(c, st, func() {
-		drawDebugButton(c, binder, st, "core.debug.timeline.list", "core.debug.list", "", "목록", nil)
+func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
+	s.drawDebugBar(c, st, func() {
+		s.drawDebugButton(c, st, "core.debug.timeline.list", "core.debug.list", "", "목록", nil)
 		label := "따라가기 다시 시작"
 		if timeline.Following {
 			label = "따라가기 멈춤"
 		}
-		drawDebugButton(c, binder, st, "core.debug.timeline.follow", "core.debug.timeline.follow", "", label, map[string]any{"on": !timeline.Following})
+		s.drawDebugButton(c, st, "core.debug.timeline.follow", "core.debug.timeline.follow", "", label, map[string]any{"on": !timeline.Following})
 		if timeline.Older {
-			drawDebugButton(c, binder, st, "core.debug.timeline.older", "core.debug.timeline.older", "", "이전 행", nil)
+			s.drawDebugButton(c, st, "core.debug.timeline.older", "core.debug.timeline.older", "", "이전 행", nil)
 		}
 		if timeline.Omitted > 0 {
 			line := fmt.Sprintf("앞쪽 %d행은 보관하지 않음", timeline.Omitted)
-			drawDebugNamedNote(binder.Name(c, "core.debug.timeline.omitted", ""), st, line)
+			s.debugNote(c, "core.debug.timeline.omitted", line)
 		}
 	})
-	drawTimelineFilters(c, binder, st, timeline)
-	drawDebugSaveRow(c, binder, st)
-	drawDebugGroup(binder.Name(c, "core.debug.timeline.rows", ""), "타임라인", func() {
+	s.drawTimelineFilters(c, st, timeline)
+	s.drawDebugSaveRow(c, st)
+	s.drawDebugGroup(s.binder.Name(c, "core.debug.timeline.rows", ""), "타임라인", func() {
 		for index, row := range timeline.Rows {
-			drawDebugTimelineRow(c, binder, st, index, row)
+			s.drawDebugTimelineRow(c, st, index, row)
 		}
 	})
 }
 
-func drawTimelineFilters(c *ui.Context, binder *Binder, st DebugStyle, timeline DebugTimeline) {
+func (s *Shell) drawTimelineFilters(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
 	filter := timeline.Filter
-	drawDebugFilterRow(c, st, func() {
-		drawDebugFilterSelect(c, binder, st, "channel", "channel", "channel", filter.Channel, []string{"other", "debug", "all"})
-		drawDebugFilterSelect(c, binder, st, "level", "level", "가장 낮은 level", filter.Level, []string{"error", "warn", "info", "debug", "trace"})
-		drawDebugFilterSelect(c, binder, st, "layer", "layer", "layer", filter.Layer,
+	s.drawDebugFilterRow(c, st, func() {
+		s.drawDebugFilterSelect(c, st, "channel", "channel", "channel", filter.Channel, []string{"other", "debug", "all"})
+		s.drawDebugFilterSelect(c, st, "level", "level", "가장 낮은 level", filter.Level, []string{"error", "warn", "info", "debug", "trace"})
+		s.drawDebugFilterSelect(c, st, "layer", "layer", "layer", filter.Layer,
 			[]string{"all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"})
 		for _, field := range []struct{ member, name, label, value string }{
 			{"text", "text", "찾을 글자", filter.Text},
@@ -279,7 +277,7 @@ func drawTimelineFilters(c *ui.Context, binder *Binder, st DebugStyle, timeline 
 			{"from", "from", "시작 시각 (UTC)", filter.From},
 			{"to", "to", "끝 시각 (UTC)", filter.To},
 		} {
-			drawDebugFilterField(c, binder, st, timeline, field.member, field.name, field.label, field.value)
+			s.drawDebugFilterField(c, st, timeline, field.member, field.name, field.label, field.value)
 		}
 	})
 }

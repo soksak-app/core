@@ -123,9 +123,6 @@ func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
 // showing label in the color fg. It presses the command command with params under the element name name.
 func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item string, params any, pressed bool) {
 	background, edge := s.palette.Bg, s.palette.Edge
-	if pressed {
-		background, edge = s.mix(s.palette.Rail, "mix-3", s.palette.Bg), s.palette.Rail
-	}
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(controlsOverlayToggleTitle(label, pressed)).Cursor(ui.CursorPointer).Checked(pressed).AlignItems(ui.Center).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	button.Height(s.metrics.cardButton)
@@ -133,6 +130,9 @@ func (s *Shell) controlsOverlayToggle(c *ui.Context, name, command, label, item 
 	hovered := button.Hovered()
 	if hovered {
 		edge = s.palette.Rail
+	}
+	if pressed {
+		background, edge = s.mix(s.palette.Rail, "mix-3", s.palette.Bg), s.palette.Rail
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
@@ -218,3 +218,107 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 }
 
 // generated:end controlsSegmented
+
+// generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
+// under it: the box of the role combobox under the element name name that shows the chosen choice of options and its list of an option per
+// choice (ui.SelectBase), option naming no option, as Item builds its row in the context of the select; item tells the selects of one name
+// apart, and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are reported once,
+// and the box is then disabled and shows no text. It returns the box, which the caller sizes.
+func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {
+	known := false
+	for _, choice := range options {
+		known = known || now != nil && choice.Value == *now
+	}
+	failed := len(options) == 0 || now != nil && !known
+	if len(options) == 0 {
+		s.partError("controlsSelect: the options are empty")
+	} else if failed {
+		s.partError("controlsSelect: now " + *now + " is no value of the options")
+	}
+	off := disabled || failed
+	// An absent now shows the text of the first choice and checks no option.
+	value, shown := "", ""
+	if known {
+		value = *now
+	}
+	for at, choice := range options {
+		if !failed && (known && choice.Value == value || !known && at == 0) {
+			shown = choice.Text
+		}
+	}
+	run := s.binder.Control(c, name, command, item)
+	selector := ui.SelectBase(c, &value)
+	trigger := s.binder.Bound(selector.Trigger, name).Role(ui.RoleComboBox).Cursor(ui.CursorPointer)
+	if label != "" {
+		trigger.Label(label)
+	}
+	trigger.ShowChildren()
+	open := selector.Open()
+	// Tab closes the list as the focus leaves the box.
+	focused := ui.Local(trigger, "focused", func() bool { return false })
+	if open && *focused && !trigger.Focused() {
+		selector.SetOpen(false)
+		open = false
+	}
+	*focused = trigger.Focused()
+	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
+	at := ui.Local(trigger, "at", func() int { return 0 })
+	if open && len(options) > 0 {
+		if trigger.Shortcut(0, ui.KeyDown) {
+			selector.Highlight(options[(*at+1)%len(options)].Value)
+		} else if trigger.Shortcut(0, ui.KeyUp) {
+			selector.Highlight(options[(*at+len(options)-1)%len(options)].Value)
+		}
+	}
+	edge := s.palette.Edge
+	if open {
+		edge = s.palette.Rail
+	}
+	if !open && !off && trigger.Hovered() {
+		edge = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))
+	}
+	trigger.Row().Height(s.metrics.fieldH).Padding(0, s.step("u-4"), 0, s.metrics.setInputPad).Gap(s.step("u-4")).Radius(s.metrics.setR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center)
+	s.selectFocus(trigger, open, trigger.FocusVisible(), s.metrics.setR, s.palette.AccSoft, s.metrics.setFocusRing)
+	if off {
+		trigger.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+	}
+	trigger.Children(func() {
+		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).Grow(1)
+		ui.Icon(c, s.declaredIcon("settings-down", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
+	})
+	selector.Popup(func(panel ui.Element) {
+		panel.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).AttachEdgeMargin(s.metrics.setPopEdge).Margin(s.metrics.setPopGap, 0, 0, 0)
+		// The options past the most height of the list scroll.
+		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
+			for index, choice := range options {
+				row := selector.Item(choice.Value).Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setOptPadStart).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+				if row.Highlighted() {
+					*at = index
+					row.Background(s.palette.AccSoft)
+				}
+				on := known && choice.Value == *now
+				row.Children(func() {
+					mark := ui.Box(c).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0)
+					if on {
+						mark.Children(func() {
+							ui.Icon(c, s.declaredIcon("settings-check", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)
+						})
+					}
+					ui.Text(c, choice.Text).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
+					if choice.Hint != "" {
+						ui.Spacer(c).Grow(1)
+						ui.Text(c, choice.Hint).Margin(0, 0, 0, s.metrics.setOptHintGap).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+					}
+				})
+			}
+		})
+	})
+	if trigger.Changed() && !off {
+		run(press(value))
+	}
+	return trigger
+}
+
+// generated:end controlsSelect

@@ -1,0 +1,125 @@
+// Verifies that the three readers of the parity facts (docs/spec/host-parity.md#parity-facts) give the same facts for sources of the
+// same meaning: acorn for JavaScript (scripts/parity/facts-js.mjs), go/parser for Go (scripts/parity-go.go) and syn for Rust
+// (scripts/rust-syntax --parity). The Go and the Rust reader run through go run and cargo run, as scripts/check-parity.mjs runs them.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { javascriptRawFacts } from "../parity/facts-js.mjs";
+import { rawFacts } from "../parity/facts.mjs";
+
+const JS = `function run(command) {
+  switch (command) {
+    case "tab.title":
+    case "page.done":
+      return 1;
+    case "runtime.x":
+      throw new Error("x");
+  }
+}
+host.on("view-call", f);
+if (body.event === "program.state") {}
+registry.method("surface.window", f);
+if (method === "exposure.list") {}
+manifest.surface;
+loaded.exposes.commands;
+function card() { element("div"); }
+`;
+
+const GO = `package bench
+
+func (s *Shell) runViewCall(call viewCallEvent) error {
+	switch call.Command {
+	case "tab.title", "page.done":
+		return nil
+	case "runtime.x":
+		return fmt.Errorf("view call %s is refused", call.Command)
+	}
+	return nil
+}
+
+func (s *Shell) event(name string, data []any) {
+	switch name {
+	case "view-call":
+		s.viewCall(data)
+	}
+}
+
+func (s *Shell) read(message message) {
+	if message.Event == "program.state" {
+		return
+	}
+	s.registry.Method("surface.window", s.surfaceSpace)
+	_ = loaded.Exposes["commands"]
+	if request.Method == "exposure.list" {
+		return
+	}
+}
+
+type PluginManifest struct {
+	Surface any \`json:"surface"\`
+}
+
+func (s *Shell) card() { ui.Box() }
+`;
+
+const RUST = `pub fn route(command: &str) -> Route {
+    match command {
+        "tab.title" | "page.done" => Route::Page,
+        "runtime.x" => Route::Refused(format!("view call {command} is refused")),
+        _ => Route::Refused(String::new()),
+    }
+}
+
+impl App {
+    pub fn emit(&self, name: &str, payload: &Value) -> Result<(), String> {
+        match name {
+            "view-call" => Ok(()),
+            _ => Err(String::new()),
+        }
+    }
+}
+
+fn read(members: &Map<String, Value>, request: &Request, manifest: &Value) {
+    let _ = match members.get("event").and_then(Value::as_str) {
+        Some(event @ ("program.state")) => event,
+        _ => return,
+    };
+    if request.method == "exposure.list" {}
+    if request.method.as_str() == "surface.window" {}
+    let _ = manifest["surface"].clone();
+    let _ = loaded.exposes.get("commands");
+}
+
+impl Card {
+    fn render(&self) -> Div {
+        div().on_click(|_, _, _| {})
+    }
+}
+`;
+
+const facts = (result) => ({
+  routed: [...result.routed].sort(), refused: [...result.refused].sort(), hostEvents: [...result.hostEvents].sort(),
+  sidecarEvents: [...result.sidecarEvents].sort(), requests: [...result.requests].sort(), members: [...result.members].sort(),
+});
+const expected = {
+  routed: ["page.done", "tab.title"], refused: ["runtime.x"], hostEvents: ["view-call"], sidecarEvents: ["program.state"],
+  requests: ["exposure.list", "surface.window"], members: ["exposes.commands", "surface"],
+};
+
+test("the JavaScript reader gives the facts of the shared sources", () => {
+  assert.deepEqual(facts(javascriptRawFacts({ file: "answer.js", text: JS, router: true })), expected);
+});
+
+test("the Go reader gives the facts of the shared sources", { timeout: 300000 }, () => {
+  const [result] = rawFacts("Go", [{ file: "packages/bench/src/view_calls.go", text: GO, router: true, test: false }]);
+  assert.equal(result.error, undefined);
+  assert.deepEqual(facts(result), expected);
+  assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Shell.card ui.Box"]);
+});
+
+test("the Rust reader gives the facts of the shared sources, and the listener of a function without a binder element", { timeout: 600000 }, () => {
+  const [result] = rawFacts("Rust", [{ file: "packages/bench/src/components_card.rs", text: RUST, router: true, test: false }]);
+  assert.equal(result.error, undefined);
+  assert.deepEqual(facts(result), expected);
+  assert.deepEqual(result.listeners.map(({ where }) => where), ["Card::render"]);
+  assert.deepEqual(result.drawing.map(({ where, call }) => `${where} ${call}`), ["Card::render div"]);
+});

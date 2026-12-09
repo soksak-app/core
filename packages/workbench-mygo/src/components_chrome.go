@@ -136,8 +136,8 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 			s.chromeSwitch(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side,
 				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)}, on)
 		}
-		// The separator is the design .tb-sep: 1 point wide, u-8 high, line2, with u-2 on both sides.
-		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
+		// The separator is chromeToolSeparator of docs/spec/components/menu.json, the design .tb-sep.
+		s.chromeToolSeparator(c)
 	}
 	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", nil)
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
@@ -169,11 +169,11 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
-	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	button.Children(func() {
 		size := s.frameLength(s.metrics.actIcon)
@@ -192,11 +192,11 @@ func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, p
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
-	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
 	// .c-btn.ghost:hover:not(:disabled)).
 	if button.Hovered() {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+		button.Background(s.palette.Bg4)
 	}
 	button.Children(func() {
 		size := s.frameLength(s.metrics.actIcon)
@@ -230,6 +230,15 @@ func (s *Shell) chromeTools(c *ui.Context, children func()) {
 }
 
 // generated:end chromeTools
+
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeToolSeparator draws the thin line of the design .tb-sep between the side switches and the settings button of the title bar.
+func (s *Shell) chromeToolSeparator(c *ui.Context) {
+	ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
+}
+
+// generated:end chromeToolSeparator
 
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -320,10 +329,10 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 	if place == "column" {
 		button.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()
 	}
-	// The hover draws the background in fg at alpha-2.
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)).
 	hovered := button.Hovered()
 	if hovered {
-		background = s.alpha(s.palette.Fg, "alpha-2")
+		background = s.palette.Bg4
 	}
 	button.Background(background)
 	button.Children(func() {
@@ -332,3 +341,55 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 }
 
 // generated:end chromeBarAdd
+
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
+// name, and children draws its items.
+func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
+	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(children)
+}
+
+// generated:end pickerGroup
+
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerItem draws an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group, showing label
+// in the color fg. It presses the command command with params under the element name name.
+func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bounds, mark string, params any, active, grouped bool, depth int, focus func(ui.Element) bool) ui.Element {
+	background := ui.Color{}
+	slot := s.frameLength(s.step("size-lead"))
+	if grouped {
+		slot = s.frameLength(s.step("u-12"))
+	}
+	var button ui.Element
+	ui.Box(c).FillWidth().Children(func() {
+		row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).Radius(s.frameLength(s.step("r-2")))
+		button = s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)
+		button.Absolute().Left(0).Top(0).Right(0).Bottom(0).FocusRing(false)
+		highlighted := focus(button)
+		// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, .br-row:hover and .vs-ext:hover).
+		if button.Hovered() {
+			background = s.palette.Bg4
+		}
+		if highlighted || button.FocusVisible() {
+			background = s.palette.Bg4
+		}
+		if active {
+			background = s.palette.AccSoft
+		}
+		row.Background(background)
+		row.Children(func() {
+			ui.Box(s.binder.Name(c, "core.picker.item-icon", key)).Size(slot, s.frameLength(s.step("size-lead"))).Role(ui.RoleGroup).Label(label).Center().Children(func() {
+				if svg := s.svgIcon(icon, bounds, "icon"); svg != nil {
+					ui.Icon(c, svg).Size(s.frameLength(s.step("size-lead")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Fg)
+				}
+			})
+			ui.Text(s.binder.Name(c, "core.picker.item-name", key), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.textControl())).TextColor(s.palette.Fg)
+			ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step("u-4"))).Margin(0, 0, 0, ui.Auto).SingleLine().FontSize(s.frameLength(s.textCaption())).TextColor(s.palette.Muted)
+		})
+	})
+	return button
+}
+
+// generated:end pickerItem

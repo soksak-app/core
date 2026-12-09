@@ -1,0 +1,11 @@
+{
+  "name": "@sok-check/probe-viewcall",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Runtime parity fixture: a view that sends a view call named by a command and answers the answer or the refusal.",
+  "license": "MIT",
+  "repository": "https://github.com/soksak-app/core",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "events.json", "ui"]
+}

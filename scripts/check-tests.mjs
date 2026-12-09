@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -153,7 +153,10 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs", "scripts/rust-syntax/src/parity.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs", "scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("parity check", "js-ts", ["scripts/check-parity.mjs", "scripts/parity/facts-js.mjs", "scripts/parity/facts.mjs"], ["scripts/test/check-parity.test.mjs", "scripts/test/parity-readers.test.mjs"], { sharedTests: true }),
+  lane("runtime parity runner", "js-ts", ["scripts/check-parity-runtime.mjs", "scripts/generate-contract.mjs"], ["scripts/test/check-parity-runtime.test.mjs"]),
+  lane("parity Go reader", "go", ["scripts/parity-go.go"], ["scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs", "scripts/test/platform/linux/system/main-thread-calls.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/check-native-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("binding audit Go reader", "go", ["scripts/purego-bindings.go"], ["scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -200,7 +203,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go", "packages/workbench-mygo/src/settings_text_size_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/picker_icon_box_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go", "packages/workbench-mygo/src/settings_text_size_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -406,6 +409,65 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F2110",
+    implementation: [
+      { file: "scripts/check-parity.mjs", symbol: "export function auditMembers(facts, members) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity.test.mjs", id: "a plugin.json member that the table lacks fails, and a dotted field names itself and its first member" },
+    ],
+    expected: "Each plugin.json member that a workbench reads is a row of the manifest table, exposes and settings among them, and check-parity fails for a member the table lacks.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2107-5",
+    implementation: [
+      { file: "scripts/parity/facts-js.mjs", symbol: "facts.members.push(`exposes.${member}`);" },
+    ],
+    tests: [
+      { file: "scripts/test/parity-readers.test.mjs", id: "the JavaScript reader gives the facts of the shared sources" },
+      { file: "scripts/test/check-parity.test.mjs", id: "a plugin.json member that the table lacks fails, and a dotted field names itself and its first member" },
+    ],
+    expected: "A read of a member of a value named exposes is the member exposes.<name>, and a dotted member that the plugin.json table lacks fails.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-1",
+    implementation: [
+      { file: "scripts/check-parity-runtime.mjs", symbol: "export function caseSteps(file, json) {" },
+      { file: "scripts/check-parity-runtime.mjs", symbol: "export function runtimeFindings(apps, cases, exemptions) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "a case is its steps in order, and a case with command and params is the one step run" },
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "a step fails when its answer is not the refusal, the success or the value that it states" },
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the runtime findings are the gaps of each labelled workbench, judged against the open items that list them" },
+    ],
+    expected: "A runtime case runs its steps in order, a step answers what it states, and each gap of a labelled workbench is listed under Runtime: of an open item.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-3",
+    implementation: [
+      { file: "scripts/generate-contract.mjs", symbol: "export function viewCallCasesText(markdown) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the contract generator writes one routing case per row of the view call names table and the unrouted case" },
+    ],
+    expected: "The view call names table generates one routing runtime case per row and the unrouted case, and the static check fails when the file differs from the output.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2109-2",
+    implementation: [
+      { file: "scripts/check-parity-runtime.mjs", symbol: "export function staticFindings({ files, rows, commands, unrun }) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity-runtime.test.mjs", id: "the static findings join the cases with the rows and the declared commands with the steps" },
+    ],
+    expected: "Each case of a runtime case file is a row of the runtime cases table, each row a case, and each core command is run by a step or listed unrun.",
+    levels: ["unit"],
+  },
   {
     id: "F2009-5",
     implementation: [
@@ -889,6 +951,39 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.05",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function readBars(components, tokens) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-bars.test.mjs", id: "the reader takes the bars of a row and refuses a slot that no part draws or that shows no value of the bar" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "the status bar and the status line of the project home are bars of statusBar in status.json" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "a bar of the page creates its slots once, binds the command of each button and writes the values on each draw" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "a bar of mygo draws the row of its element and the method of the part of each slot, a slot of a when inside its condition" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "a bar of gpuikit returns the row of its element with the part of each slot in lines that rustfmt keeps" },
+      { file: "scripts/test/generate-bars.test.mjs", id: "every workbench draws the status bar only in the generated block of statusBar" },
+    ],
+    expected: "A row of the spec takes bars, its slots in order, and the status bar of the work screen and the status line of the project home are the bars of statusBar in status.json, which the page, mygo and gpuikit draw in the generated block of statusBar.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.01",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-rule.test.mjs", id: "the reader takes a rule of a length and an inset step and a fill token, and refuses the rest" },
+      { file: "scripts/test/generate-rule.test.mjs", id: "a rule of the page is a hidden span one pixel wide with its length, its inset and its fill" },
+      { file: "scripts/test/generate-rule.test.mjs", id: "a rule of mygo is a box one point wide that reads its lengths at the frame factor of its look" },
+      { file: "scripts/test/generate-rule.test.mjs", id: "a rule of gpuikit is a div one point wide at the factor of its frame look" },
+      { file: "scripts/test/generate-rule.test.mjs", id: "the separator of the title bar tools is the rule chromeToolSeparator of menu.json in every host" },
+      { file: "scripts/test/generate-test-text.test.mjs", id: "a generated text part of gpuikit renders through drawn and records its text with test_text" },
+      { file: "scripts/test/generate-test-text.test.mjs", id: "every text part of the spec records the text it shows, and no other part kind does" },
+    ],
+    expected: "A rule of the spec is a line one point thick of no element, as long as its length with its inset on both sides in its fill, at the frame factor when it follows the frame, in the page, mygo and gpuikit, and the separator of the title bar tools is the rule of menu.json in each.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.23",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
@@ -956,6 +1051,37 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-select.test.mjs", id: "gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking" },
     ],
     expected: "gpuikit draws a select of the spec on the Select of gpui-base with Positioner, the round arrows, Tab and the press outside, and reports through Binder::fail.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.29",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pluginSelectDraw(component) {" },
+      { file: "packages/plugin-api/ui-elements.js", symbol: "chosenValue(options, now) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-select-element.test.mjs", id: "the element of a select takes now of a number choice and sends choose with the number" },
+      { file: "packages/plugin-api/test/ui-select-element.test.mjs", id: "the runtime reports an undeclared design icon, stroke or chrome metric as part-error" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "the plugin element of radios takes now of a number choice and sends choose with the number" },
+    ],
+    expected: "The element of a select draws the page factory with the declared icons and metrics, exposes the box and each option, and sends choose and part-error.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.30",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect(" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustSelect(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/select-adoption.test.mjs", id: "controls.json declares controlsSelect, the select of the settings, with the text of its choice as an element" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "the page draws the select of the spec: formSelect and the rules of .set-select, .set-pop and .set-opt are the generated block" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "mygo draws every select of the settings with controlsSelect and reads every chrome metric that it names" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "gpuikit draws every select with ControlsSelect, and the hand Select and its panics are gone" },
+      { file: "scripts/test/select-adoption.test.mjs", id: "the plugin binding holds the element of controlsSelect and its declarations" },
+      { file: "scripts/test/generate-select.test.mjs", id: "a select of a value element exposes the text of the chosen choice under that element name in every host" },
+    ],
+    expected: "controlsSelect draws every select of the settings in the page, mygo, gpuikit, the view kit and the plugin element, the text of its choice core.settings-tab.select-value.",
     levels: ["unit"],
   },
   {
@@ -3981,7 +4107,7 @@ const FEATURE_LINKS = [
   {
     id: "F1798-280",
     implementation: [
-      { file: "packages/workbench-mygo/src/statusbar.go", symbol: "workStatusBar = \"core.statusbar\"" },
+      { file: "packages/workbench-mygo/src/statusbar.go", symbol: "workStatusBarName = \"core.statusbar\"" },
       { file: "packages/workbench/exposure.json", symbol: "\"name\": \"core.home.status\"," },
     ],
     tests: [
@@ -4585,7 +4711,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-17-28",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width float32) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl" },
@@ -6355,7 +6481,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1259-5-3-4",
-    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect" }],
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_select_value_test.go", id: "TestTheSelectBoxHoldsItsValueAndTheChevronIconWithTheDesignInsets" }],
     expected: "The mygo select box holds its value and the chevron icon with the insets of the design select.",
     levels: ["unit"],
@@ -7001,7 +7127,7 @@ const FEATURE_LINKS = [
   {
     id: "F1250-4-16",
     implementation: [
-      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "settingsPageTitle" },
+      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "pageHeadTitle" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_plugin_list_titles_test.go", id: "TestTheHeadsOfThePluginListPagesShowTheirTitles" },
@@ -10866,7 +10992,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room float32) []float32 {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func SidebarSeats(frame SidebarFrame) []SidebarSeat {" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) buildPluginTab(b *settingsBuilder) error {" },
-      { file: "packages/workbench-mygo/src/debug_screen.go", symbol: "func DrawDebugView(c *ui.Context, binder *Binder, view DebugView, shown *ShownErrors) ui.Element {" },
+      { file: "packages/workbench-mygo/src/debug_screen.go", symbol: "func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors) ui.Element {" },
       { file: "packages/workbench-mygo/src/debug_state.go", symbol: "func ParseDebugState(file, text string, truncated bool) (DebugState, error) {" },
     ],
     tests: [
@@ -20882,7 +21008,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/surface-modules.js", symbol: "export function holdCompositionDeclarations(surfaceIds, place) {" },
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
-      { file: "packages/workbench-mygo/src/components_picker.go", symbol: "ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap)" },
+      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step(\"u-4\"))).Margin(0, 0, 0, ui.Auto)" },
       { file: "packages/workbench/components-form.js", symbol: "const input = part(doc, multiline ? \"textarea\" : \"input\", `set-input${multiline ? \" set-input--multi\" : \"\"}${mono ? \" set-input--mono\" : \"\"}`);" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
@@ -20941,7 +21067,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDrawer) {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "body := func(c *ui.Context, place SidebarSeat) {" },
       { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "static void keepFrame(NSWindow *window, BOOL wasVisible, NSRect given) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width float32) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "\"titlebar\": s.surfaces.row" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "func (s *Shell) adopt(value any, chrome windowChrome) error {" },
       { file: "packages/host/go/src/windows.go", symbol: "func (s *Surfaces) startWorkbenchTitlebar(common Record, shown bool) error {" },
@@ -23109,7 +23235,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1865-5",
-    implementation: [{ file: "packages/workbench/components-form.js", symbol: "const within = (e, el) => e.composedPath().includes(el);" }],
+    implementation: [{ file: "packages/workbench/components-form.js", symbol: "const within = (event, el) => event.composedPath().includes(el);" }],
     tests: [{ file: "packages/plugin-api/test/ui-kit.test.mjs", id: "Select opens its list, moves the highlight, and a chosen option runs the command with its value${shadow ? \" inside a shadow root\" : \"\"}" }],
     expected: "The list of a Select stays open for a press inside it in a document and in a shadow root.",
     levels: ["unit"],
@@ -26525,6 +26651,14 @@ export function auditWorkbenchCases(specification, files, sides, exemptions = []
   return errors;
 }
 
+/** The findings of the workbench cases of the repository (rule 4 of workbench conformance), with the exemptions that its checklists list. */
+export function repositoryWorkbenchCases() {
+  const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
+  return auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
+    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
+    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT)));
+}
+
 /** Current counts come from the discovered inventory and canonical checklist, never copied document totals. */
 export function inventorySummary({ trackCount, implementationCount, testCount }, checklistSource) {
   const counts = checklistCounts(checklistSource);
@@ -26694,10 +26828,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   errors.push(...auditDeclaredContractCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
     repositoryFiles().filter((path) => CONTRACT_DECLARATION_SOURCES.some(({ directory, file }) => path.startsWith(directory) && file.test(path)))
       .map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
-  const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
-  errors.push(...auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
-    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
-    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT))));
+  errors.push(...repositoryWorkbenchCases());
   // F795-3 to F795-10 replace the stand-ins that this audit finds; until they are complete the check prints the count of
   // each kind, and F795-11 makes every finding an error when they are complete.
   const standIns = auditStandIns(repositoryFiles());

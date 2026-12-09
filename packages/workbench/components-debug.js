@@ -104,12 +104,11 @@ export function debugCard(name) {
       `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
     '</header>' +
     '<div class="dbg-card__pane">' +
-      '<p class="dbg-card__caption">애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.</p>' +
       '<div class="dbg-card__actions"></div>' +
       '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span><span class="dbg-card__cut" hidden>앞부분 생략</span></div>' +
+        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
         '<pre class="dbg-card__text" data-expose="core.debug.text"></pre>' +
         '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
       '</div>' +
@@ -120,11 +119,40 @@ export function debugCard(name) {
         '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
       '</div>' +
       '<div class="dbg-card__timeline" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__cut" data-expose="core.debug.timeline.omitted" hidden></span></div>' +
+        '<div class="dbg-card__bar"></div>' +
         '<div class="dbg-card__filters"></div>' +
-        '<div class="dbg-card__save"><span class="dbg-card__warning" data-expose="core.debug.timeline.warning"></span></div>' +
+        '<div class="dbg-card__save"></div>' +
         '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
       '</div>' +
     '</div>';
+  el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
+  const cut = debugNoteElement(document, { text: "앞부분 생략" });
+  cut.hidden = true;
+  el.querySelector(".dbg-card__view .dbg-card__bar").append(cut);
+  const omitted = debugNoteElement(document, { name: "core.debug.timeline.omitted", text: "" });
+  omitted.hidden = true;
+  el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
+  el.querySelector(".dbg-card__save").append(debugNoteElement(document, { name: "core.debug.timeline.warning", text: "" }));
   return el;
 }
+
+// generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the caption that describes the list of the diagnostic files in the document doc, showing text. */
+export function debugCaptionElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "dbg-card__caption";
+  el.textContent = text;
+  return el;
+}
+// generated:end debugCaption
+
+// generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates a short muted note of the view: the facts of a file, the cut mark, the omitted rows or the warning of a selection in the document doc, showing text, exposed when name is a string. */
+export function debugNoteElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "dbg-note";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end debugNote

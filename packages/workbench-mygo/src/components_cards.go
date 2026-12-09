@@ -406,6 +406,17 @@ func (s *Shell) declaredIcon(name, stroke string) *ui.SVG {
 	return s.parsedIcon(s.iconDocument(name, stroke, s.options.Declared.Icons[name].SVG))
 }
 
+// svgIcon returns the icon of the SVG elements elements of a plugin in the view box box, lines in the current color at the width of the
+// stroke stroke of iconStrokes, or nil for no elements: the child of the kind svg of a button of children draws it, an empty slot while it
+// is nil (docs/spec/host-parity.md#structure-fields).
+func (s *Shell) svgIcon(elements, box, stroke string) *ui.SVG {
+	if elements == "" {
+		return nil
+	}
+	return s.parsedIcon(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + box + `" fill="none" stroke="currentColor" stroke-width="` +
+		s.options.Declared.IconStroke(stroke) + `" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`)
+}
+
 // parsedIcon parses the SVG document of an icon once.
 func (s *Shell) parsedIcon(document string) *ui.SVG {
 	if icon, ok := s.icons[document]; ok {

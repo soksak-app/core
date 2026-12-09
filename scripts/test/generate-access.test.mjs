@@ -61,7 +61,7 @@ test("components.rs maps each role of Bound to the role of the accessibility tre
   const source = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
   assert.match(source, /pub fn accessible\(\n?\s*element: Stateful<Div>,\n?\s*role: &str,\n?\s*label: impl Into<SharedString>,?\n?\) -> ObservedElement<Stateful<Div>> \{/);
   for (const [role, kit] of [["button", "Button"], ["link", "Link"], ["radio", "RadioButton"], ["radiogroup", "RadioGroup"], ["group", "Group"],
-    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"]]) {
+    ["img", "Image"], ["heading", "Heading"], ["paragraph", "Paragraph"], ["combobox", "ComboBox"]]) {
     assert.ok(source.includes(`"${role}" => Role::${kit},`), `${role} → Role::${kit}`);
   }
   assert.match(source, /pub fn toggled\(on: bool\) -> Toggled \{/);

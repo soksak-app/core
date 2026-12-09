@@ -67,7 +67,8 @@ function columns(depth) {
   const x = (node, rule, iconRule, override) => {
     const own = declarations(rule);
     const box = sides(own.get("padding"));
-    const left = px(declarations(override).get("padding-left") ?? box[box.length === 4 ? 3 : 1], vars,
+    // A generated row of an indent writes its start side as padding-inline-start (F1987-6.31), the left side of a left-to-right text.
+    const left = px(declarations(override).get("padding-left") ?? own.get("padding-inline-start") ?? box[box.length === 4 ? 3 : 1], vars,
       Number(node.style.getPropertyValue("--depth") || 0));
     const icon = px(declarations(iconRule).get("width"), vars, 0);
     const gap = px(own.get("gap"), vars, 0);
@@ -76,7 +77,8 @@ function columns(depth) {
   return {
     heading: x(el.querySelector(".picker__group"), ".picker__group", ".picker--grouped .picker__group svg", ".picker__group"),
     items: [...el.querySelectorAll(".picker__item")].map((b) => ({
-      ...x(b, ".picker__item", ".picker--grouped .picker__item svg", ".picker--grouped .picker__item[data-group]"), slots: b.querySelectorAll("svg").length })),
+      // An item is the generated button pickerItem, whose slot a layer of groups widens by its modifier grouped (F1987-6.35).
+      ...x(b, "button.picker__item", "button.picker__item--grouped > svg", "button.picker__item"), slots: b.querySelectorAll("svg").length })),
   };
 }
 

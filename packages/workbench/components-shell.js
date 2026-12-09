@@ -141,38 +141,66 @@ export function pickerHead(ask, doc) {
   return element("div", "picker__head", ask, doc);
 }
 
-/** The heading of a picker group: its icon and its name, at the depth of the group. */
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the heading of a group of the picker, the map of its plane and its name at the depth of the group and returns root. */
+export function pickerGroupElement(root, { depth = 0 } = {}) {
+  root.className = "picker__group";
+  root.style.setProperty("--depth", String(depth));
+  return root;
+}
+// generated:end pickerGroup
+// generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group in the document doc, showing label, exposed as the element name. */
+export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 16 16", mark, depth = 0, active = false, highlighted = false, grouped = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "picker__item";
+  el.type = "button";
+  el.toggleAttribute("data-highlighted", highlighted);
+  el.toggleAttribute("data-active", active);
+  el.classList.toggle("picker__item--grouped", grouped);
+  el.style.setProperty("--depth", String(depth));
+  el.dataset.expose = name;
+  el.dataset.key = key;
+  const iconEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  iconEl.setAttribute("viewBox", bounds);
+  iconEl.setAttribute("aria-hidden", "true");
+  iconEl.dataset.expose = "core.picker.item-icon";
+  iconEl.innerHTML = icon;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "picker__item__label";
+  labelEl.dataset.expose = "core.picker.item-name";
+  labelEl.textContent = label;
+  const markEl = doc.createElement("span");
+  markEl.className = "picker__item__mark";
+  markEl.textContent = mark;
+  el.append(iconEl, labelEl, markEl);
+  return el;
+}
+// generated:end pickerItem
+
+/** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
 export function pickerGroup(heading, doc) {
-  const title = element("div", "picker__group", null, doc);
+  const title = pickerGroupElement(element("div", "", null, doc), { depth: heading.depth });
   title.dataset.group = heading.id;
-  title.style.setProperty("--depth", String(heading.depth));
   title.innerHTML = `<svg data-expose="core.picker.group-icon" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
     '<span class="picker__group-name" data-expose="core.picker.group-name"></span>';
   title.querySelector(".picker__group-name").textContent = heading.name;
   return title;
 }
 
-/** One item of a picker: its icon, its name and its mark. The item is a button that its layer marks with a command. */
-export function pickerItem(item, heading, doc) {
+/**
+ * One item of a picker: its icon, its name and its mark, the item pickerItemElement of the spec at the depth of its heading. The item is
+ * a button that its layer marks with a command; a layer of groups widens its icon slot to the map of a heading (grouped).
+ */
+export function pickerItem(item, heading, doc, grouped = false) {
   // An item draws its icon and its mark as given: a missing value is refused here, so the text undefined never reaches the icon slot.
   if (typeof item.svg !== "string") throw new Error(`picker item "${item.key}" has no svg: pass an icon string, empty when the item has none`);
   if (typeof item.mark !== "string") throw new Error(`picker item "${item.key}" has no mark: pass a mark string, empty when the item has none`);
-  const b = element("button", "picker__item", null, doc);
-  // default: an item without its own element name is a picker item.
-  b.dataset.expose = item.expose ?? "core.picker.item";
-  b.type = "button";
-  b.dataset.key = item.key;
-  b.dataset.active = String(item.active === true);
-  if (heading) {
-    b.dataset.group = heading.id;
-    b.style.setProperty("--depth", String(heading.depth));
-  }
-  // default: a plugin mark is a 16-unit icon, and only an item that passes an icon of another size also gives a viewBox.
-  const box = item.viewBox === undefined ? "0 0 16 16" : item.viewBox;
-  b.innerHTML = `<svg data-expose="core.picker.item-icon" viewBox="${box}" aria-hidden="true">${item.svg}</svg>` +
-    '<span class="picker__name" data-expose="core.picker.item-name"></span><small></small>';
-  b.querySelector(".picker__name").textContent = item.name;
-  b.querySelector("small").textContent = item.mark;
+  // default: an item without its own element name is a picker item, and a plugin mark is a 16-unit icon, so only an item that passes an
+  // icon of another size also gives a viewBox (the default bounds of the factory).
+  const b = pickerItemElement(doc, { name: item.expose ?? "core.picker.item", key: item.key, label: item.name, icon: item.svg, bounds: item.viewBox,
+    mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
+  if (heading) b.dataset.group = heading.id;
   return b;
 }
 
@@ -274,6 +302,16 @@ export function chromeToolsElement(root) {
   return root;
 }
 // generated:end chromeTools
+
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the thin line of the design .tb-sep between the side switches and the settings button of the title bar in the document doc. */
+export function chromeToolSeparatorElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "chrome-sep";
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+// generated:end chromeToolSeparator
 
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */

@@ -118,6 +118,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
+/* generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.chrome-sep{flex:none;width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}
+/* generated:end chromeToolSeparator */
 /* generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .settings-chip{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--u-1) 0 0;border-radius:var(--r-2)}
 :root[data-frame-text] .settings-chip{zoom:var(--frame-text)}
@@ -141,7 +144,7 @@ button.bar-tab-add{font-family:var(--font-mono);font-size:var(--size-title);flex
 button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}
 button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}
 button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}
-button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}
+button.bar-tab-add:hover{background:var(--bg4)}
 button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBarAdd */
 
@@ -190,13 +193,13 @@ button.brand:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.chrome-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
 button.chrome-act > svg{width:var(--act-icon);height:var(--act-icon)}
-button.chrome-act:hover{color:var(--fg);background:var(--inset)}
+button.chrome-act:hover{color:var(--fg);background:var(--bg4)}
 button.chrome-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeAct */
 /* generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.tb-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
 button.tb-tg > svg{width:var(--act-icon);height:var(--act-icon)}
-button.tb-tg:hover{color:var(--fg);background:var(--inset)}
+button.tb-tg:hover{color:var(--fg);background:var(--bg4)}
 button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSwitch */
 /* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
@@ -596,25 +599,25 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .picker__head{padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted);letter-spacing:var(--section-tracking)}
 /* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
 .picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
-.picker--grouped .picker__group svg,.picker--grouped .picker__item svg{width:calc(var(--u-12) * var(--frame-text))}
+.picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
-.picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));
-  padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
-  font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted)}
+/* generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);font-size:calc(var(--size-small) * var(--frame-text));color:var(--muted)}
+/* generated:end pickerGroup */
+.picker__group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker__group svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto}
 .picker__group rect{fill:none;stroke:currentColor;stroke-width:var(--picker-group-stroke)}
 .picker__group rect[data-own=true]{fill:currentColor}
-.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));width:var(--fill);
-  padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
-  border:0;border-radius:var(--r-2);background:transparent;color:var(--fg);
-  font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
-.picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
-  stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
-.picker__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picker__item small{margin-left:auto;padding-left:calc(var(--u-4) * var(--frame-text));color:var(--muted);font-size:calc(var(--text-caption) * var(--frame-text));flex:0 0 auto}
-.picker__item[data-active=true]{color:var(--fg);background:var(--chip-sel)}
-.picker__item:hover,.picker__item:focus-visible{outline:0;color:var(--fg);
-  background:var(--chip-hover)}
+/* generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);border:0;background:none;border-radius:calc(var(--r-2) * var(--frame-text));color:var(--fg);cursor:pointer}
+button.picker__item > svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
+.picker__item__label{font-size:calc(var(--text-control) * var(--frame-text));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker__item__mark{font-size:calc(var(--text-caption) * var(--frame-text));flex:none;white-space:nowrap;padding:0 0 0 calc(var(--u-4) * var(--frame-text));color:var(--muted);margin-inline-start:auto}
+button.picker__item--grouped > svg{width:calc(var(--u-12) * var(--frame-text))}
+button.picker__item:hover{background:var(--bg4)}
+button.picker__item[data-highlighted],button.picker__item:focus-visible{outline:0;background:var(--bg4)}
+button.picker__item[data-active]{background:var(--acc-soft)}
+/* generated:end pickerItem */
 
 /* Settings
    An overlay that covers the whole plane and the card inside it. While a modal is open, the overlay blocks the divider
@@ -635,18 +638,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
-.set-card__nav{display:flex;flex-direction:column;gap:var(--set-nav-gap);width:var(--set-nav-w);flex:0 0 auto;
-  padding:var(--set-nav-pad-y) var(--set-nav-pad-x);border-right:var(--bw) solid var(--edge)}
-/* The current section has a mark on the left in the same color as the rail. It has the same
-   meaning as the line that joins a sidebar to a card. */
-.set-nav{position:relative;text-align:left;padding:var(--set-nav-item-pad-y) var(--set-nav-item-pad-x);border:0;
-  border-radius:var(--r-2);background:transparent;color:var(--muted);
-  font:inherit;font-size:var(--text-control);cursor:pointer}
-.set-nav:hover{color:var(--fg);background:var(--inset)}
-.set-nav[data-on=true]{background:var(--chip-sel);color:var(--fg)}
-.set-nav[data-on=true]::before{content:"";position:absolute;left:0;top:var(--set-nav-mark-inset);bottom:var(--set-nav-mark-inset);
-  width:var(--set-nav-mark-w);border-radius:var(--set-nav-mark-r);background:var(--rail)}
-
 .set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
 .set-scope-tabs button{padding:var(--u-4) var(--u-2);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
@@ -664,7 +655,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
 .dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
-.dbg-card__caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
+/* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
+/* generated:end debugCaption */
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
@@ -675,7 +668,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 .dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
 .dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
-.dbg-card__cut{font-size:var(--text-small);color:var(--muted)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
 .dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
@@ -688,8 +680,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
 .dbg-card__save{display:flex;gap:var(--u-4);align-items:center}
-.dbg-card__warning{font-size:var(--text-small);color:var(--muted)}
-.dbg-row__facts{font-size:var(--text-small);color:var(--muted);font-variant-numeric:tabular-nums}
+/* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end debugNote */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);

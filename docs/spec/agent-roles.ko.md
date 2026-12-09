@@ -196,7 +196,7 @@ role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. �
 
 ## Failures of a role
 
-core가 할당하지 못한 role은 결코 조용히 지나가지 않는다. `core.layout.open`이나 `core.tab.role`의 role 작업이 예를 들어 `role file <path>: write failed: <os error>`로 실패하면, 명령은 그 오류로 답하고 tab은 실패를 자신의 오류로 보인다. 문장은 `역할을 지정하지 못했습니다 · <role>: <error>`이며, `<role>`은 role 식별자 또는 `null`이고, 거부된 저장처럼 tab 오류의 한도로 자른다([tab reports](plugins.md#tab-reports)). card가 보이고, `core.grid`가 tab의 `error`로 보고하며, error display가 나타날 때 application log에 쓴다. tab에 대한 다음 role 할당이 그 오류를 지운다. surface가 스스로 보고한 오류는 남는다. layout을 떠난 tab은 window의 error display에 실패를 보인다.
+core가 할당하지 못한 role은 결코 조용히 지나가지 않는다. `core.layout.open`이나 `core.tab.role`의 role 작업이 예를 들어 `role file <path>: write failed: <os error>`로 실패하면, 명령은 그 오류로 답하고 tab은 실패를 자신의 오류로 보인다. 문장은 `역할을 지정하지 못했습니다 · <role>: <error>`이며, `<role>`은 role 식별자 또는 `null`이고, 거부된 저장처럼 tab 오류의 한도로 자른다([tab reports](plugins.md#tab-reports)). card가 보이고, `core.grid`가 tab의 `error`로 보고하며, error display가 나타날 때 application log에 쓴다. tab에 대한 다음 role 할당이 그 오류를 지운다. surface가 스스로 보고한 오류는 남는다. layout을 떠난 tab은 window의 error display에 실패를 보인다. tab은 window의 project의 space가 그것을 가지는 동안, 그 space가 보이든 아니든 layout 안에 있으므로, 보이는 space 뒤의 space에 있는 tab은 실패를 자기 card에 보인다. window의 어떤 space도 가지지 않는 tab만 layout을 떠난 것이다.
 
 ## Confirmation
 

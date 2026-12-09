@@ -108,7 +108,7 @@ const MAP = {
     radius: { sel: ".set-select", prop: "border-radius" },
     "border-width": { sel: ".set-select", prop: "border" },
     "font-size": { sel: ".set-select", prop: "font-size" },
-    "disabled-opacity": { sel: ".set-input:disabled,.set-select:disabled", prop: "opacity" },
+    "disabled-opacity": { sel: ".set-select:disabled", prop: "opacity" },
   },
   Text: {
     height: { sel: ".set-input", prop: "height" },
@@ -117,7 +117,7 @@ const MAP = {
     "border-width": { sel: ".set-input", prop: "border" },
     "font-size": { sel: ".set-input", prop: "font-size" },
     "font-size.mono": { sel: ".set-input--mono", prop: "font-size" },
-    "disabled-opacity": { sel: ".set-input:disabled,.set-select:disabled", prop: "opacity" },
+    "disabled-opacity": { sel: ".set-input:disabled", prop: "opacity" },
   },
   Number: {
     height: { sel: ".set-stepper", prop: "height" },

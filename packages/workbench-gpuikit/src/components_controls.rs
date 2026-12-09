@@ -1,5 +1,5 @@
 //! The controls of the component set of the gpuikit workbench ([controls](../../../docs/spec/settings.md#controls)): Button, the
-//! workbench button, Toggle, Segmented, Badge, Caption, Chip, Text, Search, Number, Slider and Select. Each control takes its behavior from the primitive of `gpui-base` that the component
+//! workbench button, Toggle, Segmented, Badge, Caption, Chip, Text, Search, Number, Slider and the select (ControlsSelect). Each control takes its behavior from the primitive of `gpui-base` that the component
 //! table names ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)), draws the look of the settings design with
 //! the chrome tokens of `workbench.json` and the colors of the applied theme, and records each interactive element through the binder
 //! with its element name, its role and the handler that a press runs.
@@ -10,10 +10,10 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle,
-    Focusable, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent,
-    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, TextAlign, Window,
+    AnyElement, App, AppContext, Axis, BoxShadow, Div, ElementId, Entity, FocusHandle, Focusable,
+    FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseDownEvent, ParentElement,
+    Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription,
+    TextAlign, Window,
     base::{
         Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
         RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
@@ -32,8 +32,7 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press, Value},
     components::{
-        FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow,
-        transparent,
+        FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, transparent,
     },
     components_binder::Bound,
     declarations::declarations,
@@ -2053,378 +2052,12 @@ impl RenderOnce for Slider {
     }
 }
 
-/// SelectOption is one option of a Select: its value, its text and an optional hint at the end of its line.
+/// SelectOption is one option of a select (ControlsSelect): its value, its text and an optional hint at the end of its line.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SelectOption {
     pub value: SharedString,
     pub text: SharedString,
     pub hint: Option<SharedString>,
-}
-
-/// SelectState is the state of a Select between frames: whether its list is open, the highlighted option, the bounds of its box,
-/// under which the list opens, and the focus of its box.
-struct SelectState {
-    open: bool,
-    at: usize,
-    trigger: Option<Bounds<Pixels>>,
-    focus: FocusHandle,
-}
-
-/// Select is the select of the component set: the value and the chevron in one box, and the list of its options under the box, or
-/// over it when no room is below. A press of the box opens or closes the list; ↑ and ↓ move the highlight, Enter chooses, Escape
-/// closes, and a press outside the box and the list closes it. Only a choice runs the choose handler, with the value of the option.
-/// The box is the element of its name with the role combobox, whose value handler chooses a value, and each option the element of
-/// the same name with the role option.
-#[derive(IntoElement)]
-pub struct Select {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    label: SharedString,
-    look: Look,
-    options: Vec<SelectOption>,
-    now: SharedString,
-    disabled: bool,
-    choose: Option<Change<SharedString>>,
-}
-
-impl Select {
-    /// new returns the select of the element name name with the options options and the chosen value now, which is one of them.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        options: Vec<SelectOption>,
-        now: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        let name: SharedString = name.into();
-        let now: SharedString = now.into();
-        if !options.iter().any(|option| option.value == now) {
-            panic!("the select {name} chooses {now}, which is none of its options");
-        }
-        Self {
-            binder: binder.clone(),
-            name,
-            key: SharedString::default(),
-            label: SharedString::default(),
-            look,
-            options,
-            now,
-            disabled: false,
-            choose: None,
-        }
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    /// label sets the name of the box for assistive technology.
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = label.into();
-        self
-    }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// on_choose sets the handler that a choice runs with the value of the option.
-    pub fn on_choose(mut self, choose: Change<SharedString>) -> Self {
-        self.choose = Some(choose);
-        self
-    }
-}
-
-impl RenderOnce for Select {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
-        let disabled = self.disabled;
-        let now = self
-            .options
-            .iter()
-            .position(|option| option.value == self.now)
-            // default: a value that no option holds marks the first option.
-            .unwrap_or_default();
-        let state =
-            window.use_keyed_state(element_id(&self.name, &self.key), cx, |_, cx| SelectState {
-                open: false,
-                at: 0,
-                trigger: None,
-                focus: cx.focus_handle(),
-            });
-        if disabled && state.read(cx).open {
-            state.update(cx, |state, _| state.open = false);
-        }
-        let (open, at, trigger, focus) = {
-            let state = state.read(cx);
-            (state.open, state.at, state.trigger, state.focus.clone())
-        };
-        let count = self.options.len();
-        let set_open: Change<bool> = Rc::new({
-            let state = state.clone();
-            move |open, _, cx| {
-                state.update(cx, |state, cx| {
-                    state.open = open;
-                    state.at = now;
-                    cx.notify();
-                })
-            }
-        });
-        let choose: Change<usize> = Rc::new({
-            let (state, focus, choose) = (state.clone(), focus.clone(), self.choose.clone());
-            let values: Vec<SharedString> = self
-                .options
-                .iter()
-                .map(|option| option.value.clone())
-                .collect();
-            move |index, window, cx| {
-                state.update(cx, |state, cx| {
-                    state.open = false;
-                    cx.notify();
-                });
-                focus.focus(window, cx);
-                if let Some(choose) = choose.as_ref() {
-                    choose(values[index].clone(), window, cx);
-                }
-            }
-        });
-        let highlight = {
-            let state = state.clone();
-            move |index: usize, cx: &mut App| {
-                state.update(cx, |state, cx| {
-                    if state.at != index {
-                        state.at = index;
-                        cx.notify();
-                    }
-                })
-            }
-        };
-        let (edge, ring) = if open {
-            (p.rail, Some(p.chip_on()))
-        } else {
-            (p.edge, None)
-        };
-        let select = SelectBase::new(element_id(&self.name, &format!("{}/box", self.key).into()))
-            .open(open)
-            .disabled(disabled)
-            .focus_handle(&focus)
-            .accessibility_label(self.label.clone())
-            .accessibility_value(self.options[now].text.clone())
-            .on_open_change({
-                let set_open = set_open.clone();
-                move |open, window, cx| set_open(open, window, cx)
-            })
-            .on_confirm({
-                let choose = choose.clone();
-                move |window, cx| choose(at, window, cx)
-            })
-            .flex()
-            .items_center()
-            .gap(d.length("u-4"))
-            .size_full()
-            .pl(d.length("set-input-pad"))
-            .pr(d.length("u-4"))
-            // The value text is the element core.settings-tab.select-value of every Select, as exposure.json declares it.
-            .child(
-                Bound::new(
-                    self.binder.clone(),
-                    "core.settings-tab.select-value",
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .text_ellipsis()
-                        .whitespace_nowrap()
-                        .child(self.options[now].text.clone()),
-                )
-                .text(self.options[now].text.clone()),
-            )
-            .child(Icon::new(
-                "settings-down",
-                d.length("set-menu-icon"),
-                p.muted,
-            ));
-        let press: Press = Rc::new({
-            let (set_open, focus) = (set_open.clone(), focus.clone());
-            move |window, cx| {
-                focus.focus(window, cx);
-                set_open(!open, window, cx);
-            }
-        });
-        let face = div()
-            .id(element_id(&self.name, &format!("{}/face", self.key).into()))
-            .w_full()
-            .h(d.length("field-h"))
-            .border(p.bw)
-            .border_color(edge)
-            .rounded(d.length("set-r"))
-            .bg(p.bg)
-            .text_color(p.fg)
-            .text_size(d.length("set-text"))
-            .when_some(ring, |face, ring| {
-                face.shadow(vec![ring_shadow(ring, d.length("set-focus-ring"))])
-            })
-            .when(disabled, |face| {
-                face.opacity(d.number("set-input-disabled-opacity"))
-            })
-            .when(!disabled && !open, |face| {
-                face.hover(move |style| {
-                    style.border_color(mix(p.fg, d.share("set-hover-edge-mix"), p.edge))
-                })
-            })
-            .when(!disabled, |face| {
-                let press = press.clone();
-                face.on_click(move |_, window, cx| press(window, cx))
-            })
-            .child(select)
-            .on_prepaint({
-                let state = state.clone();
-                move |bounds, _, cx| {
-                    if state.read(cx).trigger != Some(bounds) {
-                        state.update(cx, |state, _| state.trigger = Some(bounds));
-                    }
-                }
-            });
-        let face = Bound::new(self.binder.clone(), self.name.clone(), face)
-            .role("combobox")
-            .focus(&focus)
-            .text(self.options[now].text.clone())
-            .disabled(disabled);
-        let face = if disabled {
-            face
-        } else {
-            let (choose, values) = (
-                choose.clone(),
-                self.options
-                    .iter()
-                    .map(|option| option.value.clone())
-                    .collect::<Vec<_>>(),
-            );
-            face.on_press(press).on_value(Rc::new(
-                move |value: &str, window: &mut Window, cx: &mut App| match values
-                    .iter()
-                    .position(|option| option.as_ref() == value)
-                {
-                    Some(index) => choose(index, window, cx),
-                    None => panic!("the select has no option {value}"),
-                },
-            ))
-        };
-        let list = (open && !disabled)
-            .then_some(trigger)
-            .flatten()
-            .map(|trigger| {
-                let options = self.options.iter().enumerate().map(|(index, option)| {
-                    let chosen = index == now;
-                    let row = div()
-                        .id(element_id(
-                            &self.name,
-                            &format!("{}/option/{index}", self.key).into(),
-                        ))
-                        .flex()
-                        .items_center()
-                        .gap(d.length("set-btn-gap"))
-                        .h(d.length("field-h"))
-                        .pl(d.length("set-opt-pad-start"))
-                        .pr(d.length("set-input-pad"))
-                        .rounded(d.length("set-r-chip"))
-                        .text_color(p.fg)
-                        .whitespace_nowrap()
-                        .when(index == at, |row| row.bg(p.chip_on()))
-                        .on_mouse_move({
-                            let highlight = highlight.clone();
-                            move |_, _, cx| highlight(index, cx)
-                        })
-                        .on_click({
-                            let choose = choose.clone();
-                            move |_, window, cx| choose(index, window, cx)
-                        })
-                        .child(
-                            div()
-                                .flex()
-                                .justify_center()
-                                .w(d.length("set-menu-icon"))
-                                .when(chosen, |check| {
-                                    check.child(Icon::new(
-                                        "settings-check",
-                                        d.length("set-menu-icon"),
-                                        p.rail,
-                                    ))
-                                }),
-                        )
-                        .child(option.text.clone())
-                        .when_some(option.hint.clone(), |row, hint| {
-                            row.child(
-                                div()
-                                    .ml_auto()
-                                    .pl(d.length("set-opt-hint-gap"))
-                                    .text_color(p.muted)
-                                    .stack_font(&mono_font())
-                                    .text_size(d.length("set-text-xs"))
-                                    .child(hint),
-                            )
-                        });
-                    let choose = choose.clone();
-                    Bound::new(self.binder.clone(), self.name.clone(), row)
-                        .role("option")
-                        .text(option.text.clone())
-                        .disabled(false)
-                        .on_press(Rc::new(move |window, cx| choose(index, window, cx)))
-                });
-                let pop = div()
-                    .id(element_id(&self.name, &format!("{}/list", self.key).into()))
-                    .min_w(trigger.size.width)
-                    .max_h(d.length("set-pop-max-h"))
-                    .overflow_y_scroll()
-                    .p(d.length("u-2"))
-                    .border(p.bw)
-                    .border_color(p.edge)
-                    .rounded(d.length("set-pop-r"))
-                    .bg(p.card)
-                    .shadow(vec![pop_shadow()])
-                    .text_size(d.length("set-text"))
-                    .on_mouse_down_out({
-                        let set_open = set_open.clone();
-                        move |event: &MouseDownEvent, window, cx| {
-                            if !trigger.contains(&event.position) {
-                                set_open(false, window, cx);
-                            }
-                        }
-                    })
-                    .children(options);
-                deferred(
-                    Positioner::side(trigger)
-                        .placement(Placement::Bottom)
-                        .align(Align::Start)
-                        .offset(d.length("set-pop-gap"))
-                        .margin(d.length("set-pop-edge"))
-                        .occlude()
-                        .child(pop),
-                )
-            });
-        div()
-            .relative()
-            .w_full()
-            .on_action({
-                let highlight = highlight.clone();
-                move |_: &SelectUp, _, cx| {
-                    if open {
-                        highlight((at + count - 1) % count, cx);
-                    }
-                }
-            })
-            .on_action(move |_: &SelectDown, _, cx| {
-                if open {
-                    highlight((at + 1) % count, cx);
-                }
-            })
-            .child(face)
-            .children(list)
-    }
 }
 
 // generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -2464,8 +2097,8 @@ impl ControlsLink {
     }
 }
 
-impl RenderOnce for ControlsLink {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ControlsLink {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if let Some(press) = &self.press {
             let opens = self.binder.pressed_command(press);
             assert!(
@@ -2501,6 +2134,13 @@ impl RenderOnce for ControlsLink {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ControlsLink {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -2547,12 +2187,15 @@ impl ControlsOverlayToggle {
     }
 }
 
-impl RenderOnce for ControlsOverlayToggle {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ControlsOverlayToggle {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
         let hover_border = self.look.palette.rail;
+        let pressed_hover_background = self.look.mix(p.rail, "mix-3", p.bg);
+        let pressed_hover_border = self.look.palette.rail;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
@@ -2572,6 +2215,13 @@ impl RenderOnce for ControlsOverlayToggle {
             .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
             .hover(move |style| style.border_color(hover_border))
+            .when(self.pressed, |button| {
+                button.hover(move |style| {
+                    style
+                        .bg(pressed_hover_background)
+                        .border_color(pressed_hover_border)
+                })
+            })
             .when(self.pressed, |button| {
                 button
                     .bg(self
@@ -2599,6 +2249,13 @@ impl RenderOnce for ControlsOverlayToggle {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ControlsOverlayToggle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -2643,8 +2300,8 @@ impl ControlsValue {
     }
 }
 
-impl RenderOnce for ControlsValue {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ControlsValue {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
             .id(ElementId::Name(self.name.clone()))
@@ -2662,6 +2319,13 @@ impl RenderOnce for ControlsValue {
             })
             .child(self.text.clone());
         Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+impl RenderOnce for ControlsValue {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -2881,3 +2545,426 @@ impl RenderOnce for ControlsSegmented {
 }
 
 // generated:end controlsSegmented
+
+// generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
+/// under it: the box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list
+/// of an option per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose
+/// gives the press of a choice of a new value. The Select of gpui-base opens the list on Down and Up, chooses on Enter and Space and closes
+/// it on Escape; Down and Up move the highlight round at the ends while it is open, and Tab and a press outside close it. A now that is no
+/// value, an empty list and a value of no option are reported through Binder::fail, and the box is then disabled and shows no text.
+#[derive(IntoElement)]
+pub struct ControlsSelect {
+    binder: Rc<Binder>,
+    name: SharedString,
+    option: SharedString,
+    current: SharedString,
+    label: Option<SharedString>,
+    item: SharedString,
+    options: Vec<SelectOption>,
+    now: Option<SharedString>,
+    disabled: bool,
+    look: FrameLook,
+    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,
+}
+
+impl ControlsSelect {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        option: impl Into<SharedString>,
+        current: impl Into<SharedString>,
+        options: Vec<SelectOption>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            option: option.into(),
+            current: current.into(),
+            label: None,
+            item: SharedString::default(),
+            options,
+            now: None,
+            disabled: false,
+            look,
+            choose: None,
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = item.into();
+        self
+    }
+
+    pub fn now(mut self, now: impl Into<SharedString>) -> Self {
+        self.now = Some(now.into());
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {
+        self.choose = Some(Rc::new(choose));
+        self
+    }
+}
+
+impl RenderOnce for ControlsSelect {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let known = self
+            .now
+            .as_ref()
+            .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
+        let error = if self.options.is_empty() {
+            Some("controlsSelect: the options are empty".to_string())
+        } else {
+            self.now
+                .as_ref()
+                .filter(|_| !known)
+                .map(|now| format!("controlsSelect: now {now} is no value of the options"))
+        };
+        let failed = error.is_some();
+        if let Some(error) = error {
+            self.binder.fail("workbench", error);
+        }
+        let off = self.disabled || failed;
+        // The checked option is the one of now; an absent now shows the text of the first choice and checks no option.
+        let checked = self
+            .now
+            .as_ref()
+            .filter(|_| !failed)
+            .and_then(|now| self.options.iter().position(|option| option.value == *now));
+        let shown: SharedString = if failed {
+            SharedString::default()
+        } else {
+            self.options[checked.unwrap_or_default()].text.clone()
+        };
+        let id = format!("{}/{}", self.name, self.item);
+        let state = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, cx| {
+            crate::components::SelectState {
+                open: false,
+                at: 0,
+                trigger: None,
+                focus: cx.focus_handle(),
+            }
+        });
+        if off && state.read(cx).open {
+            state.update(cx, |state, _| state.open = false);
+        }
+        let (open, at, trigger, focus) = {
+            let state = state.read(cx);
+            (state.open, state.at, state.trigger, state.focus.clone())
+        };
+        let count = self.options.len();
+        // The list opens with the checked option highlighted, else the first.
+        let set_open: Change<bool> = Rc::new({
+            let state = state.clone();
+            move |open, _, cx| {
+                state.update(cx, |state, cx| {
+                    state.open = open;
+                    state.at = checked.unwrap_or_default();
+                    cx.notify();
+                })
+            }
+        });
+        // A choice of now presses nothing.
+        let presses: Vec<Option<Press>> = self
+            .options
+            .iter()
+            .enumerate()
+            .map(|(index, option)| {
+                self.choose
+                    .as_ref()
+                    .filter(|_| !off && checked != Some(index))
+                    .map(|choose| choose(&option.value))
+            })
+            .collect();
+        // A choice closes the list, gives the focus back to the box and runs its press.
+        let choose: Change<usize> = Rc::new({
+            let (state, focus) = (state.clone(), focus.clone());
+            move |index, window, cx| {
+                state.update(cx, |state, cx| {
+                    state.open = false;
+                    cx.notify();
+                });
+                focus.focus(window, cx);
+                if let Some(press) = presses.get(index).cloned().flatten() {
+                    press(window, cx);
+                }
+            }
+        });
+        let highlight = {
+            let state = state.clone();
+            move |index: usize, cx: &mut App| {
+                state.update(cx, |state, cx| {
+                    if state.at != index {
+                        state.at = index;
+                        cx.notify();
+                    }
+                })
+            }
+        };
+        let edge = if open { p.rail } else { p.edge };
+        // The box draws the focus of a part while it holds the focus by the keyboard, as the focus_visible of GPUI.
+        let visible = !open && focus.is_focused(window) && window.last_input_was_keyboard();
+        let select = SelectBase::new(ElementId::Name(format!("{id}/box").into()))
+            .open(open)
+            .disabled(off)
+            .focus_handle(&focus)
+            .when_some(self.label.clone(), |select, label| {
+                select.accessibility_label(label)
+            })
+            .accessibility_value(shown.clone())
+            .on_open_change({
+                let set_open = set_open.clone();
+                move |open, window, cx| set_open(open, window, cx)
+            })
+            .on_confirm({
+                let choose = choose.clone();
+                move |window, cx| choose(at, window, cx)
+            })
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .size_full()
+            .pr(self.look.step("u-4"))
+            .pl(d.length("set-input-pad"))
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    self.current.clone(),
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .child(shown.clone()),
+                )
+                .text(shown.clone()),
+            )
+            .child(Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("design"));
+        let press: Press = Rc::new({
+            let (set_open, focus) = (set_open.clone(), focus.clone());
+            move |window, cx| {
+                focus.focus(window, cx);
+                set_open(!open, window, cx);
+            }
+        });
+        let face = div()
+            .id(ElementId::Name(format!("{id}/face").into()))
+            .w_full()
+            .h(d.length("field-h"))
+            .border(p.bw)
+            .border_color(edge)
+            .rounded(d.length("set-r"))
+            .bg(p.bg)
+            .text_color(p.fg)
+            .stack_font(&FontStack::declared(d.token("ui-font")))
+            .text_size(d.length("set-text"))
+            .when(open, |face| {
+                face.shadow(vec![BoxShadow {
+                    color: p.acc_soft.into(),
+                    offset: point(px(0.), px(0.)),
+                    blur_radius: px(0.),
+                    spread_radius: d.length("set-focus-ring"),
+                    inset: false,
+                }])
+            })
+            .when(visible, |face| {
+                face.shadow(crate::components::part_focus(&self.look))
+            })
+            .when(off, |face| {
+                face.opacity(d.number("set-input-disabled-opacity"))
+                    .cursor_not_allowed()
+            })
+            .when(!off, |face| face.cursor_pointer())
+            .when(!off && !open, |face| {
+                face.hover(move |style| {
+                    style.border_color(crate::components::mix(
+                        p.fg,
+                        declarations().share("set-hover-edge-mix"),
+                        p.edge,
+                    ))
+                })
+            })
+            .when(!off, |face| {
+                let press = press.clone();
+                face.on_click(move |_, window, cx| press(window, cx))
+            })
+            // Tab closes the list as the focus leaves the box.
+            .on_key_down({
+                let set_open = set_open.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    if open && event.keystroke.key == "tab" {
+                        set_open(false, window, cx);
+                    }
+                }
+            })
+            .child(select)
+            .on_prepaint({
+                let state = state.clone();
+                move |bounds, _, cx| {
+                    if state.read(cx).trigger != Some(bounds) {
+                        state.update(cx, |state, _| state.trigger = Some(bounds));
+                    }
+                }
+            });
+        let face = crate::components::accessible(face, "combobox", shown.clone());
+        let face = Bound::new(self.binder.clone(), self.name.clone(), face)
+            .role("combobox")
+            .focus(&focus)
+            .expanded(open)
+            .text(shown.clone())
+            .disabled(off);
+        let face = if off {
+            face
+        } else {
+            let (choose, binder) = (choose.clone(), self.binder.clone());
+            let values: Vec<SharedString> = self
+                .options
+                .iter()
+                .map(|option| option.value.clone())
+                .collect();
+            face.on_press(press).on_value(Rc::new(
+                move |value: &str, window: &mut Window, cx: &mut App| match values
+                    .iter()
+                    .position(|option| option.as_ref() == value)
+                {
+                    Some(index) => choose(index, window, cx),
+                    None => binder.fail(
+                        "workbench",
+                        format!("controlsSelect: value {value} is no value of the options"),
+                    ),
+                },
+            ))
+        };
+        let list = (open && !off).then_some(trigger).flatten().map(|trigger| {
+            let rows = self.options.iter().enumerate().map(|(index, option)| {
+                let on = checked == Some(index);
+                let row = div()
+                    .id(ElementId::Name(format!("{id}/option/{index}").into()))
+                    .flex()
+                    .items_center()
+                    .gap(d.length("set-btn-gap"))
+                    .h(d.length("field-h"))
+                    .pr(d.length("set-input-pad"))
+                    .pl(d.length("set-opt-pad-start"))
+                    .rounded(d.length("set-r-chip"))
+                    .text_color(p.fg)
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .when(index == at, |row| row.bg(p.acc_soft))
+                    .on_mouse_move({
+                        let highlight = highlight.clone();
+                        move |_, _, cx| highlight(index, cx)
+                    })
+                    .on_click({
+                        let choose = choose.clone();
+                        move |_, window, cx| choose(index, window, cx)
+                    })
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            .justify_center()
+                            .w(d.length("set-menu-icon"))
+                            .when(on, |mark| {
+                                mark.child(
+                                    Icon::new("settings-check", d.length("set-menu-icon"), p.rail)
+                                        .drawn("design"),
+                                )
+                            }),
+                    )
+                    .child(option.text.clone())
+                    .when_some(option.hint.clone(), |row, hint| {
+                        row.child(
+                            div()
+                                .ml_auto()
+                                .pl(d.length("set-opt-hint-gap"))
+                                .text_color(p.muted)
+                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
+                                .text_size(d.length("set-text-xs"))
+                                .child(hint),
+                        )
+                    });
+                let choose = choose.clone();
+                Bound::new(self.binder.clone(), self.option.clone(), row)
+                    .role("option")
+                    .checked(on)
+                    .text(option.text.clone())
+                    .on_press(Rc::new(move |window, cx| choose(index, window, cx)))
+            });
+            let pop = div()
+                .id(ElementId::Name(format!("{id}/list").into()))
+                .min_w(trigger.size.width)
+                .max_h(d.length("set-pop-max-h"))
+                .overflow_y_scroll()
+                .p(self.look.step("u-2"))
+                .border(p.bw)
+                .border_color(p.edge)
+                .rounded(d.length("set-pop-r"))
+                .bg(p.card)
+                // The declared shadow: black at its opacity, its y below the list and blurred by its blur.
+                .shadow(vec![BoxShadow {
+                    color: gpui_kit::black().opacity(d.number("set-pop-shadow-opacity")),
+                    offset: point(px(0.), d.length("set-pop-shadow-y")),
+                    blur_radius: d.length("set-pop-shadow-blur"),
+                    spread_radius: px(0.),
+                    inset: false,
+                }])
+                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .text_size(d.length("set-text"))
+                .on_mouse_down_out({
+                    let set_open = set_open.clone();
+                    move |event: &MouseDownEvent, window, cx| {
+                        if !trigger.contains(&event.position) {
+                            set_open(false, window, cx);
+                        }
+                    }
+                })
+                .children(rows);
+            deferred(
+                Positioner::side(trigger)
+                    .placement(Placement::Bottom)
+                    .align(Align::Start)
+                    .offset(d.length("set-pop-gap"))
+                    .margin(d.length("set-pop-edge"))
+                    .occlude()
+                    .child(pop),
+            )
+        });
+        div()
+            .relative()
+            .w_full()
+            .on_action({
+                let highlight = highlight.clone();
+                move |_: &SelectUp, _, cx| {
+                    if open && count > 0 {
+                        highlight((at + count - 1) % count, cx);
+                    }
+                }
+            })
+            .on_action(move |_: &SelectDown, _, cx| {
+                if open && count > 0 {
+                    highlight((at + 1) % count, cx);
+                }
+            })
+            .child(face)
+            .children(list)
+    }
+}
+
+// generated:end controlsSelect
