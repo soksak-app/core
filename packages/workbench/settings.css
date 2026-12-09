@@ -97,78 +97,25 @@
 .set-box{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
 /* generated:end controlsBox */
 
-/* The fold of a Section: the whole head row is one button of the field height in the title heading, with the chevron, the title and the end
-   slot of a count or a summary. The chevron turns down while the box is open, and a folded section hides its box only and shows its
-   summary in the end slot (docs/spec/settings.md#controls). */
+/* The fold of a Section: the whole head row is settingsFold, one button of the field height in the title heading, with the chevron, the
+   title and the end of a summary and the end parts. A folded section hides its box only (docs/spec/settings.md#controls). */
 .set-group__name--fold {
   padding-left: 0;
 }
 
-.set-fold {
-  display: flex;
-  align-items: center;
-  gap: var(--u-2);
-  box-sizing: border-box;
-  width: var(--fill);
-  height: var(--field-h);
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--set-grp-indent);
-  border: 0;
-  border-radius: var(--set-r);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
+/* generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-fold{display:flex;align-items:center;gap:var(--u-2);padding:0 var(--u-4) 0 var(--set-grp-indent);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
+button.set-fold > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none;color:var(--muted);transition:transform var(--set-toggle-transition)}
+button.set-fold[aria-expanded="true"] > svg{transform:rotate(90deg)}
+.set-fold__label{font-family:var(--ui-font);font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-fold__end{display:flex;align-items:center;margin-inline-start:auto;flex:none;gap:var(--u-4)}
+.set-fold__summary{font-family:var(--ui-font);font-size:var(--set-text-help);font-weight:var(--weight-regular);flex:none;white-space:nowrap;color:var(--muted)}
+.set-fold__summary:empty{display:none}
+button.set-fold[aria-expanded="true"] .set-fold__summary{display:none}
+button.set-fold:hover{background:var(--bg4)}
+button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsFold */
 
-/* The design draws no fold; the head takes the hover fill of the borderless buttons of the design (.c-nav-i:hover, .c-row.click:hover). */
-.set-fold:hover {
-  background: var(--bg4);
-}
-
-.set-fold > svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--icon-stroke-icon);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--muted);
-  transition: transform var(--set-toggle-transition);
-}
-
-.set-fold[aria-expanded="true"] > svg {
-  transform: rotate(90deg);
-}
-
-.set-fold__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-fold__end {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--u-4);
-  font-weight: 400;
-}
-
-.set-fold__summary {
-  color: var(--muted);
-  font-size: var(--set-text-help);
-  white-space: nowrap;
-}
-
-.set-group:not([data-folded="true"]) .set-fold__summary,
 .set-group[data-folded="true"] > .set-box {
   display: none;
 }
@@ -844,8 +791,7 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 .set-btn:focus-visible,
 .set-toggle:focus-visible,
 .set-segmented__b:focus-visible,
-.set-chip__x:focus-visible,
-.set-fold:focus-visible {
+.set-chip__x:focus-visible {
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }

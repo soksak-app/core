@@ -2021,3 +2021,35 @@ func (s *Shell) settingsStatusList(c *ui.Context, label string, children func())
 }
 
 // generated:end settingsStatusList
+// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFold draws the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
+// at its end the summary while the box is folded and the end parts, showing label in the color fg. It presses the command command with
+// params under the element name name.
+func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summary string, params any, expanded bool, end func()) {
+	background := ui.Color{}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Expanded(expanded).ShowChildren().AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, s.step("u-4"), 0, s.metrics.setGrpIndent).FillWidth().Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.fieldH)
+	// The hover draws the background in bg4 (canvas/Components.dc.html:173 .set-fold:hover).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+	}
+	button.Background(background)
+	button.Children(func() {
+		chevronIcon := ui.Icon(c, s.declaredIcon(chevron, "icon")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Muted)
+		if expanded {
+			chevronIcon.Rotate(90)
+		}
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextSm).FontWeight(int(s.options.Declared.ChromeNumber("set-grp-t-weight", ""))).TextColor(s.palette.Fg)
+		ui.Row(c).Margin(0, 0, 0, ui.Auto).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+			if !expanded && summary != "" {
+				ui.Text(c, summary).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).FontWeight(s.weight("weight-regular")).TextColor(s.palette.Muted)
+			}
+			end()
+		})
+	})
+}
+
+// generated:end settingsFold

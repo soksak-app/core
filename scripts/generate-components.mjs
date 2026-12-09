@@ -1004,18 +1004,43 @@ export function readSpec(spec, declaration) {
           const where = `the icon child ${child.icon}`;
           onlyKeys(name, where, child, ["kind", "icon", "look"]);
           if (params.get(child.icon)?.kind !== "icon") refuse(name, `its icon child draws ${child.icon}, which is no icon parameter`);
-          onlyKeys(name, where, child.look ?? {}, ["size", "stroke"]);
+          onlyKeys(name, where, child.look ?? {}, ["size", "stroke", "color", "turn"]);
           if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
           metric(name, "size", child.look.size, where);
           if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
+          // An icon child may have a color of its own, and turn by an angle while a flag state is set, over a duration (F1987-8.84).
+          if (child.look.color !== undefined) color(where, child.look.color);
+          const { turn } = child.look;
+          if (turn !== undefined) {
+            onlyKeys(name, `${where} turn`, turn, ["state", "angle", "duration"]);
+            if (!flagStates(component).some((state) => state.state === turn.state) || flagOf(component, turn.state) === undefined) {
+              refuse(name, `${where} turn state ${turn.state} is no state of a flag`);
+            }
+            if (!Number.isInteger(turn.angle) || turn.angle === 0 || Math.abs(turn.angle) > 360) refuse(name, `${where} turn angle ${turn.angle} is no whole number of degrees`);
+            if (turn.duration !== undefined && !/^\d*\.?\d+s$/.test(chrome[turn.duration] ?? "")) refuse(name, `${where} turn duration ${turn.duration} is no chrome metric of seconds`);
+          }
           continue;
         }
         // A slot child holds the parts of a children parameter after the text, the end of a menu item, which takes the free space before it
         // (.c-nav-i .end of the design, F1987-7.38).
         if (child.kind === "slot") {
-          onlyKeys(name, `the slot child ${child.children}`, child, ["kind", "children"]);
+          onlyKeys(name, `the slot child ${child.children}`, child, ["kind", "children", "look", "lead"]);
           if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
           if (child !== childrenOf(component).at(-1)) refuse(name, "the slot child is the last child");
+          // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
+          // the text is empty, as the summary of a folded section (F1987-8.84).
+          onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
+          if (child.look?.gap !== undefined && !(steps.has(child.look.gap) && child.look.gap.startsWith("u-"))) refuse(name, `the slot child gap ${child.look.gap} is no step u- of the scale`);
+          if (child.look?.fixed !== undefined && child.look.fixed !== true) refuse(name, "the slot child fixed is not true");
+          if (child.lead !== undefined) {
+            const where = `the lead ${child.lead.text}`;
+            onlyKeys(name, where, child.lead, ["text", "unless", "look"]);
+            if (params.get(child.lead.text)?.kind !== "text") refuse(name, `${where} is no text parameter`);
+            if (!flagStates(component).some((state) => state.state === child.lead.unless) || flagOf(component, child.lead.unless) === undefined) {
+              refuse(name, `${where} unless ${child.lead.unless} is no state of a flag`);
+            }
+            look(where, child.lead.look ?? {});
+          }
           continue;
         }
         if (child.kind !== "text") refuse(name, "a child of a button is a text part");
@@ -2199,8 +2224,15 @@ function pageTextFactory(component, kit = false) {
       }
       // A slot child is a span of the class <class>__<children> that holds the parts of its children parameter.
       if (child.kind === "slot") {
-        lines.push(`  const ${child.children}El = doc.createElement("span");`, `  ${child.children}El.className = ${JSON.stringify(childClass(component, child))};`,
-          `  ${child.children}El.append(...${child.children});`);
+        lines.push(`  const ${child.children}El = doc.createElement("span");`, `  ${child.children}El.className = ${JSON.stringify(childClass(component, child))};`);
+        // The lead of a slot is a span of the class <class>__<text> before its parts, which the rules hide while it is empty or while
+        // its flag state is set.
+        const { lead } = child;
+        if (lead !== undefined) {
+          lines.push(`  const ${lead.text}El = doc.createElement("span");`, `  ${lead.text}El.className = ${JSON.stringify(childClass(component, lead))};`,
+            `  ${lead.text}El.textContent = ${lead.text};`);
+        }
+        lines.push(`  ${child.children}El.append(${lead === undefined ? "" : `${lead.text}El, `}...${child.children});`);
         if (icons) lines.push(`  el.append(${child.children}El);`);
         continue;
       }
@@ -2635,12 +2667,24 @@ function pageTextRules(component) {
   for (const child of children ?? []) {
     // An icon child is the svg of the button at the size of its look, which keeps its size in the row.
     if (child.kind === "icon") {
-      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none}`);
+      // An icon of a color of its own draws in it, and an icon that turns turns over the duration of its turn while its state is set.
+      const { turn } = child.look;
+      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none${
+        child.look.color === undefined ? "" : `;color:${pageColor(component, child.look.color)}`}${turn?.duration === undefined ? "" : `;transition:transform var(--${turn.duration})`}}`);
+      if (turn !== undefined) rules.push(`${selector}${FLAG_STATES[turn.state].selector} > svg{transform:rotate(${turn.angle}deg)}`);
       continue;
     }
-    // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design).
+    // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design), a gap apart; its lead
+    // hides while it is empty and while its state is set.
     if (child.kind === "slot") {
-      rules.push(`.${childClass(component, child)}{display:flex;align-items:center;margin-inline-start:auto}`);
+      rules.push(`.${childClass(component, child)}{display:flex;align-items:center;margin-inline-start:auto${child.look?.fixed === true ? ";flex:none" : ""}${
+        child.look?.gap === undefined ? "" : `;gap:var(--${child.look.gap})`}}`);
+      const { lead } = child;
+      if (lead !== undefined) {
+        const own = [...pageDeclarations(component, lead.look ?? {}), ...(pageColor(component, lead.look?.color) === null ? [] : [`color:${pageColor(component, lead.look.color)}`])];
+        if (own.length > 0) rules.push(`.${childClass(component, lead)}{${own.join(";")}}`);
+        rules.push(`.${childClass(component, lead)}:empty{display:none}`, `${selector}${FLAG_STATES[lead.unless].selector} .${childClass(component, lead)}{display:none}`);
+      }
       continue;
     }
     const own = [...pageDeclarations(component, child.look), ...(pageColor(component, child.look.color) === null ? [] : [`color:${pageColor(component, child.look.color)}`]),
@@ -2676,7 +2720,8 @@ function pageTextRules(component) {
   for (const state of ordered) {
     const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}`
       : `${selector}:${state.state}${state.state === "hover" ? enabled : ""}`;
-    rules.push(`${stateSelector}{${over(state.look)}}`);
+    // A state that draws nothing over the look, as the state expanded that only turns an icon, writes no rule.
+    if (over(state.look) !== "") rules.push(`${stateSelector}{${over(state.look)}}`);
   }
   // A modifier draws over the hover after the hover of the part.
   for (const each of modifierHovers(component)) rules.push(`${marked(each)}:hover${enabled}{${over(each.hover)}}`);
@@ -3413,9 +3458,24 @@ function goTextMethod(component) {
   // The body of a press part: its label, or a ui.Text of each child of a button of children in its own look and the color of the button
   // when it names none; a child at the end takes the free space before it.
   // An icon child is a ui.Icon of the declared icon at its named stroke and size, in the color of the button.
-  const iconLine = (child) => `\t\tui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${colorValue})`;
+  // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set; mygo turns it at once.
+  const iconLine = (child) => {
+    const drawn = `ui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`;
+    const { turn } = child.look;
+    if (turn === undefined) return `\t\t${drawn}`;
+    return `\t\t${child.icon}Icon := ${drawn}\n\t\tif ${flagOf(component, turn.state).name} {\n\t\t\t${child.icon}Icon.Rotate(${turn.angle})\n\t\t}`;
+  };
   // A slot child is a row at the end that holds the parts of its children parameter; a text child takes the weight of a state of a flag.
-  const slotLine = (child) => `\t\tui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Children(${child.children})`;
+  // A slot of a lead draws the lead first while it is not empty and its flag is not set, then the parts of the caller.
+  const slotLine = (child) => {
+    const row = `ui.Row(c).Margin(0, 0, 0, ui.Auto)${child.look?.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${child.look?.gap === undefined ? "" : `.Gap(${length(child.look.gap)})`}`;
+    const { lead } = child;
+    if (lead === undefined) return `\t\t${row}.Children(${child.children})`;
+    const text = `ui.Text(c, ${lead.text})${goStructure(lead.look ?? {}, framed)}${goText(component, lead.look ?? {}, lead.look?.weight === undefined ? weightValue : undefined, undefined, undefined, framed)}`
+      + `.TextColor(${lead.look?.color === undefined ? colorValue : goColor(component, lead.look.color)})`;
+    return [`\t\t${row}.Children(func() {`, `\t\t\tif !${flagOf(component, lead.unless).name} && ${lead.text} != "" {`, `\t\t\t\t${text}`, "\t\t\t}",
+      `\t\t\t${child.children}()`, "\t\t})"].join("\n");
+  };
   const bodyLines = () => (childrenOf(component) === undefined ? [`\t\t${textLine("c")}`] : childrenOf(component).map((child) => (child.kind === "icon" ? iconLine(child)
     : child.kind === "slot" ? slotLine(child) : `\t\tui.Text(c, ${child.text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, undefined, undefined, framed)}`
@@ -5229,7 +5289,8 @@ function rustTextComponent(component) {
   }
   // An icon child takes its color when the part renders: the color of the look, and that of each modifier and state of a flag that the
   // caller chooses, in the order of the spec.
-  if ((childrenOf(component) ?? []).some((child) => child.kind === "icon")) {
+  // An icon of a color of its own reads none of them.
+  if ((childrenOf(component) ?? []).some((child) => child.kind === "icon" && child.look.color === undefined)) {
     const colored = overLooks(component).filter((each) => each.look.color !== undefined);
     if (colored.length === 0) lines.push(`        let color = ${rustColor(component, look.color ?? "fg")};`);
     else {
@@ -5351,7 +5412,8 @@ function rustTextComponent(component) {
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
-    lines.push(...rustWhen(each.rust, local, calls));
+    // A state that draws nothing, as the state expanded that only turns an icon, takes no when.
+    if (calls.length > 0) lines.push(...rustWhen(each.rust, local, calls));
   }
   if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
   // A disabled button takes no press, as the page and mygo give a disabled button none.
@@ -5371,17 +5433,20 @@ function rustTextComponent(component) {
         // An icon child is the Icon of the declared icon at its size and named stroke in the color of the part; the formatter breaks it
         // over the lines of the child while it is wider than a line.
         const size = rustLength(child.look.size, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
-        const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size}, color)`;
+        // An icon of a color of its own draws in it, and an icon that turns turns by its angle while its flag is set (F1987-8.84).
+        const tint = child.look.color === undefined ? "color" : rustColor(component, child.look.color);
+        const icon = `crate::components::Icon::new(self.${child.icon}.clone(), ${size}, ${tint})`;
         // The hover color of the part colors the icon by the hover of the group of the part (F1987-7.38).
         const grouped = hoverColor === undefined ? [] : [`.group_hover(${JSON.stringify(component.name)}, icon_hover)`];
-        const drawn = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped].join("");
+        const turned = child.look.turn === undefined ? [] : [`.turned(self.${flagOf(component, child.look.turn.state).name}, ${child.look.turn.angle}.)`];
+        const drawn = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned].join("");
         // rustfmt breaks the arguments of the Icon over their own lines while the call reaches the 100 columns of a line.
-        const args = [`self.${child.icon}.clone()`, size, "color"];
+        const args = [`self.${child.icon}.clone()`, size, tint];
         if (`            .child(${icon}${drawn})${end}`.length <= 100) lines.push(`            .child(${icon}${drawn})${end}`);
         else if (`                ${icon}${drawn},`.length <= 100) lines.push("            .child(", `                ${icon}${drawn},`, `            )${end}`);
         else if (`                ${icon}`.length < 100) lines.push("            .child(", `                ${icon}`, `                    ${drawn},`, `            )${end}`);
         else {
-          const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped];
+          const calls = [`.drawn(${JSON.stringify(child.look.stroke)})`, ...grouped, ...turned];
           lines.push("            .child(", "                crate::components::Icon::new(", ...args.map((arg) => `                    ${arg},`), "                )",
             ...calls.map((call, index) => `                ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
         }
@@ -5390,7 +5455,20 @@ function rustTextComponent(component) {
       // A slot child is a row at the end of the part that holds the parts the caller added.
       if (child.kind === "slot") {
         // The formatter keeps the chain on the line of the child while it fits in 60 columns.
-        const calls = [".ml_auto()", ".flex()", ".items_center()", `.children(self.${rustSnake(child.children)})`];
+        // A slot of a lead draws the lead first while it is not empty and its flag is not set (F1987-8.84).
+        const gap = child.look?.gap === undefined ? [] : [`.gap(${rustLength(child.look.gap, (name) => `declarations().length(${JSON.stringify(name)})`)})`];
+        const head = [".ml_auto()", ...(child.look?.fixed === true ? [".flex_none()"] : []), ".flex()", ".items_center()", ...gap];
+        const { lead } = child;
+        if (lead !== undefined) {
+          const text = [...rustLook(component, lead.look ?? {}, ""), `.child(self.${rustSnake(lead.text)}.clone())`];
+          const condition = `!self.${flagOf(component, lead.unless).name} && !self.${rustSnake(lead.text)}.is_empty()`;
+          lines.push("            .child(", "                div()", ...head.map((call) => `                    ${call}`),
+            `                    .when(${condition}, |row| {`, "                        row.child(", "                            div()",
+            ...text.map((call, index) => `                                ${call}${index === text.length - 1 ? "," : ""}`), "                        )", "                    })",
+            `                    .children(self.${rustSnake(child.children)}),`, `            )${end}`);
+          return;
+        }
+        const calls = [...head, `.children(self.${rustSnake(child.children)})`];
         const one = `            .child(div()${calls.join("")})${end}`;
         if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
         else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);

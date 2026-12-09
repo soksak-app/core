@@ -12,13 +12,14 @@ use std::{
 use gpui_kit::{
     App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
     FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Render, RenderOnce,
-    Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window,
+    Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled,
+    Transformation, Window,
     base::{
         ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
     },
     img, point,
     prelude::FluentBuilder,
-    px, svg,
+    px, radians, svg,
 };
 use svgtypes::FontFamily;
 
@@ -997,6 +998,7 @@ pub struct Icon {
     color: Rgba,
     path: SharedString,
     hover: Option<(SharedString, Rgba)>,
+    turn: f32,
 }
 
 impl Icon {
@@ -1010,7 +1012,15 @@ impl Icon {
             size,
             color,
             hover: None,
+            turn: 0.,
         }
+    }
+
+    /// turned turns the icon by degrees around its center while on is set, as the chevron of a fold head turns while its box shows
+    /// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+    pub fn turned(mut self, on: bool, degrees: f32) -> Self {
+        self.turn = if on { degrees } else { 0. };
+        self
     }
 
     /// group_hover colors the icon color while the pointer is over the element of the group group, as the hover of a part colors its
@@ -1049,6 +1059,9 @@ impl RenderOnce for Icon {
             .text_color(self.color)
             .when_some(self.hover, |icon, (group, color)| {
                 icon.group_hover(group, move |style| style.text_color(color))
+            })
+            .when(self.turn != 0., |icon| {
+                icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
             })
     }
 }

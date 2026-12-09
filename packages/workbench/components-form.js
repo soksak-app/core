@@ -87,7 +87,7 @@ export function formSection(doc, { label = null, titleName = null, description =
       end.append(summary);
     }
     end.append(...fold.end);
-    head.append(part(doc, "span", "set-fold__title", label), end);
+    head.append(part(doc, "span", "set-fold__label", label), end);
     title.append(head);
     el.append(title);
   } else if (label !== null && label !== "") el.append(controlsSectionTitleElement(doc, { name: titleName, text: label }));

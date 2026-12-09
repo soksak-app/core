@@ -4562,3 +4562,142 @@ impl RenderOnce for SettingsStatusList {
 }
 
 // generated:end settingsStatusList
+// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
+/// at its end the summary while the box is folded and the end parts, showing label in the color fg, which the hover draws the background in
+/// bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsFold {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    chevron: SharedString,
+    summary: SharedString,
+    expanded: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    end: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFold {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        chevron: impl Into<SharedString>,
+        summary: impl Into<SharedString>,
+        expanded: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            chevron: chevron.into(),
+            summary: summary.into(),
+            expanded,
+            look: look.unframed(),
+            press: None,
+            end: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// end adds part as the next part of the end of the item, after its text.
+    pub fn end(mut self, part: impl IntoElement) -> Self {
+        self.end.push(part.into_any_element());
+        self
+    }
+}
+
+impl SettingsFold {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_background = self.look.palette.bg4;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_expanded(self.expanded)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-4"))
+            .pl(declarations().length("set-grp-indent"))
+            .w_full()
+            .rounded(declarations().length("set-r"))
+            .h(declarations().length("field-h"))
+            .hover(move |style| style.bg(hover_background))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.chevron.clone(),
+                    declarations().length("set-menu-icon"),
+                    self.look.palette.muted,
+                )
+                .drawn("icon")
+                .turned(self.expanded, 90.),
+            )
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_size(declarations().length("set-text-sm"))
+                    .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
+                    .child(self.label.clone()),
+            )
+            .child(
+                div()
+                    .ml_auto()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .gap(self.look.step("u-4"))
+                    .when(!self.expanded && !self.summary.is_empty(), |row| {
+                        row.child(
+                            div()
+                                .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                                .flex_none()
+                                .whitespace_nowrap()
+                                .text_size(declarations().length("set-text-help"))
+                                .font_weight(self.look.weight("weight-regular"))
+                                .text_color(self.look.palette.muted)
+                                .child(self.summary.clone()),
+                        )
+                    })
+                    .children(self.end),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .expanded(self.expanded)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsFold {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsFold

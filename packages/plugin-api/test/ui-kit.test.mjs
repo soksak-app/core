@@ -226,7 +226,7 @@ test("Section draws the title and description outside the box and the rows in on
   assert.notEqual(box.id, "");
   // The chevron is the design icon at the stroke icon, which settingsFold of the spec draws in every workbench (F1987-8.84).
   assert.equal(head.querySelector("svg").outerHTML, new JSDOM(designIcon("chevron-right", "icon")).window.document.body.innerHTML);
-  assert.equal(head.querySelector(".set-fold__title").textContent, "도구 호출");
+  assert.equal(head.querySelector(".set-fold__label").textContent, "도구 호출");
   const end = head.querySelector(".set-fold__end");
   assert.equal(end.querySelector(".set-fold__summary").textContent, "12개");
   assert.equal(end.lastElementChild, count);
@@ -431,7 +431,7 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
   };
   for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
-  for (const selector of [".set-group__name", ".set-fold__title", ".set-row__name", ".set-select__v", ".set-path--elide"]) {
+  for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide"]) {
     assert.match(rule(selector), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
   }
   assert.match(rule(".set-path--elide"), /direction: rtl;/);

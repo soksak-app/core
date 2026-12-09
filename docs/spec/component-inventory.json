@@ -7553,8 +7553,8 @@
     {
       "name": "settingsFold",
       "family": "settings",
-      "summary": "the fold head of a folding section: chevron, title, end slot with summary; hides the box when folded",
-      "spec": null,
+      "summary": "the fold head of a folding section: chevron that turns while the box shows, title, end with the summary while folded; the section hides its box when folded",
+      "spec": "settingsFold",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -7605,27 +7605,15 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold > svg"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold__title"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold__end"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold__summary"
+          "symbol": "button.set-fold"
         },
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-group__name--fold"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsFoldElement"
         },
         {
           "file": "packages/workbench/components-form.js",
@@ -7636,8 +7624,18 @@
           "symbol": "setFormFolded"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFold"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFold"
+        }
+      ]
     },
     {
       "name": "settingsRow",

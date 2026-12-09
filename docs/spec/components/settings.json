@@ -601,6 +601,124 @@
           "class": "set-status"
         }
       }
+    },
+    {
+      "name": "settingsFold",
+      "family": "settings",
+      "summary": "the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "chevron",
+          "kind": "icon",
+          "default": "chevron-right"
+        },
+        {
+          "name": "expanded",
+          "kind": "flag"
+        },
+        {
+          "name": "summary",
+          "kind": "text"
+        },
+        {
+          "name": "end",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "chevron",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "icon",
+              "color": "muted",
+              "turn": {
+                "state": "expanded",
+                "angle": 90,
+                "duration": "set-toggle-transition"
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text-sm",
+              "weight": "set-grp-t-weight",
+              "wrap": "ellipsis"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "end",
+            "look": {
+              "gap": "u-4",
+              "fixed": true
+            },
+            "lead": {
+              "text": "summary",
+              "unless": "expanded",
+              "look": {
+                "font": "ui-font",
+                "size": "set-text-help",
+                "weight": "weight-regular",
+                "color": "muted",
+                "wrap": "none"
+              }
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-grp-indent"
+        ],
+        "gap": "u-2",
+        "radius": "set-r",
+        "color": "fg",
+        "width": "fill"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "canvas/Components.dc.html:173 .set-fold:hover"
+        },
+        {
+          "state": "expanded",
+          "look": {},
+          "design": "canvas/Components.dc.html:190 .set-fold[aria-expanded=\"true\"] > svg"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-fold"
+        }
+      }
     }
   ]
 }
