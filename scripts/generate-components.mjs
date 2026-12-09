@@ -940,8 +940,11 @@ const goLength = (value, frame = false) => {
 };
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
-function goText(component, look, weight = undefined, size = undefined) {
+function goText(component, look, weight = undefined, size = undefined, frame = false) {
   let chain = "";
+  // A text of the frame reads each length and text size at the frame factor.
+  const length = (value) => goLength(value, frame);
+  const scaled = (value) => (frame ? `s.frameLength(${value})` : value);
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
@@ -949,10 +952,10 @@ function goText(component, look, weight = undefined, size = undefined) {
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
-  if (look.size !== undefined) chain += `.FontSize(${size ?? goLength(look.size)})`;
-  if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
-  if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${goLength(look.line)})`;
-  else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? `s.metrics.${goName(look.size)}`}, s.metrics.${goName(look.line)}))`;
+  if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
+  if (look.scale !== undefined) chain += `.FontSize(${scaled(`s.text${goName(look.scale, true)}()`)})`;
+  if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
+  else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? length(look.size)}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   return chain;
@@ -1089,6 +1092,10 @@ function goTextMethod(component) {
   const choices = paramsOf(component, "choice").map((param) => param.name);
   const depths = paramsOf(component, "depth").map((param) => param.name);
   const look = lookOf(component, "mygo");
+  // A part of the frame reads each length and text size of its look and of its modifiers at the frame factor.
+  const framed = look.frame === true;
+  const length = (value) => goLength(value, framed);
+  const scaled = (value) => (framed ? `s.frameLength(${value})` : value);
   const hover = component.states.find((state) => state.state === "hover");
   const flagged = flagStates(component);
   const overs = overLooks(component);
@@ -1124,10 +1131,10 @@ function goTextMethod(component) {
   if (filled) declared.push("background"), bases.push("ui.Color{}");
   if (edged) declared.push("edge"), bases.push("ui.Color{}");
   // The text size and the padding of a modifier replace those of the look, so the label reads them from the variables size and pad.
-  const pads = (padding) => `[4]float32{${paddingSides(padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`;
+  const pads = (padding) => `[4]float32{${paddingSides(padding).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")}}`;
   const sized = modifies(component, "size");
   const padded = modifies(component, "padding");
-  if (sized) declared.push("size"), bases.push(goLength(look.size));
+  if (sized) declared.push("size"), bases.push(length(look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
   // Each modifier, then each state of a flag, sets the variables while the caller chooses it.
@@ -1138,19 +1145,19 @@ function goTextMethod(component) {
     if (each.look.weight !== undefined) names.push("weight"), values.push(goWeight(each.look.weight));
     if (each.look.background !== undefined) names.push("background"), values.push(goColor(component, each.look.background));
     if (each.look.border !== undefined) names.push("edge"), values.push(goColor(component, each.look.border));
-    if (each.look.size !== undefined) names.push("size"), values.push(goLength(each.look.size));
+    if (each.look.size !== undefined) names.push("size"), values.push(length(each.look.size));
     if (each.look.padding !== undefined) names.push("pad"), values.push(pads(each.look.padding));
     if (names.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
   const labelLook = { ...look, ...(padded ? { padding: undefined } : {}) };
   const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, false, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
-    if (look.size !== undefined) font += `.FontSize(${sized ? "size" : goLength(look.size)})`;
-    if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
+    if (look.size !== undefined) font += `.FontSize(${sized ? "size" : length(look.size)})`;
+    if (look.scale !== undefined) font += `.FontSize(${scaled(`s.text${goName(look.scale, true)}()`)})`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
@@ -1163,8 +1170,8 @@ function goTextMethod(component) {
     for (const each of overs.filter((item) => item.state === undefined)) {
       const calls = [];
       const height = each.look.height;
-      if (height !== undefined) calls.push(`.Height(s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`})`);
-      if (each.look.width !== undefined) calls.push(`.Width(${goLength(each.look.width)})`);
+      if (height !== undefined) calls.push(`.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
+      if (each.look.width !== undefined) calls.push(`.Width(${length(each.look.width)})`);
       if (each.look.square === true) calls.push(".AspectRatio(1)");
       if (calls.length > 0) lines.push(`\tif ${each.go} {`, `\t\tbutton${calls.join("")}`, "\t}");
     }
@@ -1202,9 +1209,9 @@ function goTextMethod(component) {
     if (look.fill === undefined) lines.push(`\t${textLine(at)}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text.
-      lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`);
+      lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")}}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
-      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
+      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${length(look.radius)}).Background(${goColor(component, look.fill)}).Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
     }
   }
