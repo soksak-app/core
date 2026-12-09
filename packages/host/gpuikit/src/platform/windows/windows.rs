@@ -58,6 +58,8 @@ pub(crate) fn current() -> &'static dyn Platform {
 /// through `gpui_kit::platform::application`, which panics when the backend does not start, so the error of the start is
 /// returned to the host.
 pub fn application() -> Result<gpui::Application, String> {
+    // default: a second application of the same process, as in a test, keeps the provider that the first gave.
+    let _ = soksak_host::top_layer::provide(&top_layer::WindowsTopLayer);
     let platform = gpui_windows::WindowsPlatform::new(false)
         .map_err(|error| format!("the Windows backend of GPUI did not start: {error:#}"))?;
     Ok(gpui::Application::with_platform(Rc::new(platform)))
