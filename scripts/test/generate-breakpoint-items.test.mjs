@@ -55,6 +55,8 @@ test("the page draws each breakpoint of the row and of its nested rows in a cont
     + ".sample-line__control{justify-content:flex-start;flex:1 1 0;min-width:0;min-height:var(--field-h)}}"), css);
   assert.ok(css.includes("@container (width < 320px){.sample-line{flex-direction:column;align-items:stretch;gap:var(--u-2)}.sample-line__label{max-width:none}"
     + ".sample-line__control{flex:0 0 auto;width:var(--fill);min-height:0}}"), css);
+  // The breakpoints follow the rules of the nested rows, which they override at the same specificity.
+  assert.ok(css.indexOf("@container (width < 480px)") > css.indexOf(".sample-line__control{display:flex"), css);
   assert.ok(write("page", "css")(one(box())).includes("@container (width < 480px){.sample-box{padding:var(--u-2) var(--u-6);min-height:0}}"));
 });
 
@@ -74,7 +76,9 @@ test("mygo draws the one range that the width is in, narrowest first, on the row
 
 test("gpuikit keys the measured count of a row of no element name by its component and draws each range on the row and its nested rows", () => {
   const rust = write("gpuikit", "rust")(one(line())).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").replace(/, \)/g, ")").replace(/,\)/g, ")");
-  assert.ok(rust.includes('ElementId::Name("sampleLine.below".into())'), rust);
+  // Two sibling rows of no element name are two places, so each keeps its own measured width (F1987-31.10).
+  assert.ok(rust.includes('ElementId::Name(format!("sampleLine.below.{}", self.place).into())'), rust);
+  assert.ok(rust.includes("pub fn new(place: impl Into<SharedString>, look: FrameLook)"), rust);
   assert.ok(rust.includes(".when(below == 2, |row| row.flex_col())"), rust);
   assert.ok(rust.includes(".when(below == 1, |row| row.gap(self.look.step(\"u-6\")))"), rust);
   assert.ok(rust.includes('.when(below == 1, |row| { row.max_w(gpui_kit::relative(declarations().share("set-row-label-max"))) })'), rust);

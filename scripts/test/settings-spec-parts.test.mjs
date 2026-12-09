@@ -191,3 +191,30 @@ test("the side list of a sidebar group is the list settingsSideList in mygo and 
   assert.match(blockOf(GO, "settingsSideList"), /\.Role\(ui\.RoleList\)\.Label\(label\)/);
   assert.match(blockOf(RUST, "settingsSideList"), /accessible\(.*"list", self\.label\.clone\(\)\)/s);
 });
+
+test("the rows of a box are settingsRowPad around settingsRow or settingsRowWide, and the tab is settingsTab, in mygo and gpuikit", () => {
+  for (const name of ["settingsRowPad", "settingsRow", "settingsRowLead", "settingsRowWide", "settingsTab"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsRowPad\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsRow\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsRowWide\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsTab\(c\.Key\(Exposed\{Name: "core\.settings-tab"\}\), func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsRowPad::new\(/);
+  assert.match(handOf(RUST), /SettingsRow::new\(/);
+  assert.match(handOf(RUST), /SettingsRowWide::new\(/);
+  assert.match(handOf(RUST), /SettingsTab::new\(/);
+  // No hand row, wide row or tab is left.
+  assert.doesNotMatch(handOf(GO), /func \(s \*Shell\) drawWideRow\(/);
+  assert.doesNotMatch(handOf(RUST), /pub fn (settings_row|wide_row|settings_tab)\(/);
+});
+
+test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in every host", async () => {
+  const { coverage } = await import("../component-coverage.mjs");
+  const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+  const states = coverage(inventory, read);
+  for (const name of ["settingsRow", "settingsRowControl", "settingsTab"]) {
+    const state = states.find((each) => each.name === name);
+    assert.ok(state, name);
+    for (const host of ["page", "mygo", "gpuikit", "plugin"]) assert.notEqual(state.hosts[host], "hand", `${name} ${host}`);
+    assert.ok(state.fromSpec, name);
+  }
+});
