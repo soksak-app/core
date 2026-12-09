@@ -127,6 +127,14 @@ pub enum Route {
     RuntimeProgramRun,
     RuntimeDialogOpen,
     RuntimeDialogClose,
+    RuntimeShortcutsRead,
+    RuntimeContributions,
+    RuntimeContributionsFail,
+    RuntimeTextSizeRead,
+    RuntimeTextSizeOn,
+    RuntimeLogLevelsOn,
+    RuntimeSettingsRead,
+    RuntimeSettingsOn,
     Refused(String),
 }
 
@@ -183,15 +191,15 @@ pub fn route(command: &str) -> Route {
         "page.done" => Route::PageDone,
         "tab.keep" => Route::TabKeep,
         "runtime.error" => Route::RuntimeError,
-        "runtime.shortcuts.read"
-        | "runtime.contributions"
-        | "runtime.contributions.fail"
-        | "runtime.textSize.read"
-        | "runtime.textSize.on"
-        | "runtime.log.levels.on"
-        | "runtime.settings.read"
-        | "runtime.settings.on"
-        | "composition.declaration"
+        "runtime.shortcuts.read" => Route::RuntimeShortcutsRead,
+        "runtime.contributions" => Route::RuntimeContributions,
+        "runtime.contributions.fail" => Route::RuntimeContributionsFail,
+        "runtime.textSize.read" => Route::RuntimeTextSizeRead,
+        "runtime.textSize.on" => Route::RuntimeTextSizeOn,
+        "runtime.log.levels.on" => Route::RuntimeLogLevelsOn,
+        "runtime.settings.read" => Route::RuntimeSettingsRead,
+        "runtime.settings.on" => Route::RuntimeSettingsOn,
+        "composition.declaration"
         | "composition.place"
         | "composition.report"
         | "document.attach"

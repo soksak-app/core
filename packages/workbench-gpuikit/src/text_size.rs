@@ -117,7 +117,7 @@ impl Model {
     }
 
     /// frame_factor returns the frame factor, the applied common setting `textSize`.
-    fn frame_factor(&self) -> Result<f64, String> {
+    pub(crate) fn frame_factor(&self) -> Result<f64, String> {
         let (value, _) = self.applied("textSize");
         value
             .as_f64()
@@ -136,7 +136,7 @@ impl Model {
 
     /// content_factors returns each content card of the shown space with its card factor in the order of the tree, none while the
     /// window shows no space.
-    fn content_factors(&self) -> Result<Vec<(String, f64)>, String> {
+    pub(crate) fn content_factors(&self) -> Result<Vec<(String, f64)>, String> {
         let Some(space) = self
             .shown_space()
             .and_then(|_| self.opened())

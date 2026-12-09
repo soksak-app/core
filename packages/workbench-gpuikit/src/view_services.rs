@@ -8,7 +8,10 @@ use std::collections::{BTreeMap, HashSet};
 use serde_json::{Map, Value, json};
 
 use crate::{
+    declarations::Shortcut,
     owned_sessions::{SessionSend, Taken},
+    placement::{SERVICE, overlay_of},
+    settings_plugins::Form,
     shell::Model,
     view_calls::Call,
 };
@@ -249,6 +252,11 @@ pub struct Follows {
     pub registered: HashSet<String>,
     /// dialog is the call `runtime.dialog.open` of the opener of the open dialog, which the close of the dialog answers.
     pub dialog: Option<Call>,
+    /// text_sizes, settings and levels hold the value that each view that follows the text scale, the settings of its plugin or
+    /// the log levels received last, null for levels that it has not received.
+    pub text_sizes: BTreeMap<(String, u64), f64>,
+    pub settings: BTreeMap<(String, u64), Value>,
+    pub levels: BTreeMap<(String, u64), Value>,
 }
 
 impl Follows {
@@ -265,7 +273,80 @@ impl Follows {
             }
         }
         self.screens.retain(|_, watchers| !watchers.is_empty());
+        let kept = |(held, at): &(String, u64)| held != surface || *at > generation;
+        self.text_sizes.retain(|view, _| kept(view));
+        self.settings.retain(|view, _| kept(view));
+        self.levels.retain(|view, _| kept(view));
         left
+    }
+
+    /// follow_text_size makes the view of surface and generation follow its text scale, which it read as scale.
+    pub fn follow_text_size(&mut self, surface: &str, generation: u64, scale: f64) {
+        self.text_sizes
+            .insert((surface.to_string(), generation), scale);
+    }
+
+    /// text_size_changes returns each view that follows its text scale whose scale, which current reads for its surface, differs
+    /// from the scale it received last, with the new scale, which it records as received. A surface off the screen, for which current
+    /// reads None, keeps its scale.
+    pub fn text_size_changes(
+        &mut self,
+        current: impl Fn(&str) -> Option<f64>,
+    ) -> Vec<(String, u64, Value)> {
+        let mut changes = Vec::new();
+        for ((surface, generation), sent) in &mut self.text_sizes {
+            if let Some(scale) = current(surface)
+                && scale != *sent
+            {
+                *sent = scale;
+                changes.push((surface.clone(), *generation, json!(scale)));
+            }
+        }
+        changes
+    }
+
+    /// follow_settings makes the view of surface and generation follow the settings of its plugin, whose values it read as values.
+    pub fn follow_settings(&mut self, surface: &str, generation: u64, values: Value) {
+        self.settings
+            .insert((surface.to_string(), generation), values);
+    }
+
+    /// settings_changes returns each view that follows the settings of its plugin whose values, which current reads for its surface,
+    /// differ from the values it received last, with the new values, which it records as received. A surface whose plugin current
+    /// does not know, for which it reads null, keeps its values.
+    pub fn settings_changes(
+        &mut self,
+        current: impl Fn(&str) -> Value,
+    ) -> Vec<(String, u64, Value)> {
+        let mut changes = Vec::new();
+        for ((surface, generation), sent) in &mut self.settings {
+            let values = current(surface);
+            if !values.is_null() && values != *sent {
+                *sent = values.clone();
+                changes.push((surface.clone(), *generation, values));
+            }
+        }
+        changes
+    }
+
+    /// follow_levels makes the view of surface and generation follow the log levels, which it has not received yet.
+    pub fn follow_levels(&mut self, surface: &str, generation: u64) {
+        self.levels
+            .entry((surface.to_string(), generation))
+            .or_insert(Value::Null);
+    }
+
+    /// levels_changes returns each view that follows the log levels whose levels differ from classes, the stored level of each class
+    /// of the policy in force, with classes, which it records as received.
+    pub fn levels_changes(&mut self, classes: &Value) -> Vec<(String, u64, Value)> {
+        let mut changes = Vec::new();
+        for ((surface, generation), sent) in &mut self.levels {
+            if sent != classes {
+                *sent = classes.clone();
+                changes.push((surface.clone(), *generation, classes.clone()));
+            }
+        }
+        changes
     }
 
     /// watch_screen adds the screen watch of the view of surface and generation on session, and returns whether the window
@@ -552,4 +633,133 @@ pub fn dialog_close(dialog: Option<&Dialog>, call: &Call) -> Result<Value, Strin
     let fields = object(&call.command, &call.params)?;
     // default: a close without a result answers null.
     Ok(fields.get("result").cloned().unwrap_or_default())
+}
+
+/// shortcut_rows returns the rows of the shortcut table that the view call `runtime.shortcuts.read` reads: each row that the workbench
+/// or the views own, as `{key, owner, command}` ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
+pub fn shortcut_rows(table: &[Shortcut]) -> Value {
+    table
+        .iter()
+        .filter(|row| row.owner == "workbench" || row.owner == "view")
+        .map(|row| json!({"key": row.key, "owner": row.owner, "command": row.command}))
+        .collect()
+}
+
+/// point_of reads the member point of the params of the view call command, as the extension point of plugin, which points holds
+/// among the points that the plugin declares in `extends`, and refuses a point that the plugin does not declare.
+fn point_of<'a>(
+    command: &str,
+    params: &'a Value,
+    points: &[String],
+    plugin: &str,
+) -> Result<&'a str, String> {
+    let fields = object(command, params)?;
+    // default: a missing point reads as the empty text, which no plugin declares.
+    let point = fields.get("point").and_then(Value::as_str).unwrap_or_default();
+    if !points.iter().any(|declared| declared == point) {
+        return Err(format!("extension point {point} is not declared by {plugin}"));
+    }
+    Ok(point)
+}
+
+/// contributions_of answers the view call `runtime.contributions {point}` of the view of plugin, whose declared extension points
+/// points holds, from resolved, the resolved contributions of the window: the connected items of the point, each as `{plugin, index,
+/// item, module, folder}` with its module on the core root ([extension points](../../../docs/spec/plugins.md#extension-points)).
+pub fn contributions_of(
+    resolved: &[Value],
+    points: &[String],
+    plugin: &str,
+    params: &Value,
+) -> Result<Value, String> {
+    let point = point_of("runtime.contributions", params, points, plugin)?;
+    let name = format!("{plugin}.{point}");
+    Ok(resolved
+        .iter()
+        .filter(|item| item["point"] == name.as_str() && item["state"] == "connected")
+        .map(|item| {
+            json!({
+                "plugin": item["plugin"],
+                "index": item["index"],
+                "item": item["item"],
+                // default: resolve gives a connected item its module as text.
+                "module": format!("soksak://core{}", item["module"].as_str().unwrap_or_default()),
+                "folder": item["folder"],
+            })
+        })
+        .collect())
+}
+
+/// fail_contribution answers the view call `runtime.contributions.fail {point, plugin, index, reason}` of the view of plugin: the
+/// connected item index of plugin at the point becomes invalid with the reason `extend failed: <reason>`, as `fail(reason)` of the
+/// surface context makes it. An empty reason and an item that is not connected are refused.
+pub fn fail_contribution(
+    resolved: &mut [Value],
+    points: &[String],
+    plugin: &str,
+    params: &Value,
+) -> Result<(), String> {
+    let command = "runtime.contributions.fail";
+    let fields = object(command, params)?;
+    let reason = fields
+        .get("reason")
+        .and_then(Value::as_str)
+        .filter(|reason| !reason.is_empty())
+        .ok_or_else(|| format!("view call {command} requires a non-empty reason"))?;
+    let point = point_of(command, params, points, plugin)?;
+    let name = format!("{plugin}.{point}");
+    // default: a missing contributor or index reads as the empty text and 0, which the error names.
+    let contributor = fields.get("plugin").and_then(Value::as_str).unwrap_or_default();
+    let index = fields.get("index").and_then(Value::as_u64).unwrap_or_default();
+    let item = resolved
+        .iter_mut()
+        .find(|item| {
+            item["point"] == name.as_str()
+                && item["state"] == "connected"
+                && item["plugin"] == contributor
+                && item["index"] == index
+        })
+        .ok_or_else(|| {
+            format!("view call {command}: {point} has no connected item {index} of {contributor}")
+        })?;
+    item["state"] = json!("invalid");
+    item["reason"] = json!(format!("extend failed: {reason}"));
+    Ok(())
+}
+
+impl Model {
+    /// surface_text_size returns the text scale of the view surface surface: the frame factor for a service and a dialog, which are in
+    /// no card, and the frame factor times the factor of the card for a tab of the shown space and for the tab overlay of such a tab
+    /// ([text size](../../../docs/spec/text-size.md)). A surface of no shown card is refused.
+    pub fn surface_text_size(&self, surface: &str) -> Result<f64, String> {
+        let frame = self.frame_factor()?;
+        if surface.starts_with(SERVICE)
+            || self.dialog.as_ref().is_some_and(|dialog| dialog.id == surface)
+        {
+            return Ok(frame);
+        }
+        let tab = overlay_of(surface).map_or(surface, |(tab, _)| tab);
+        let card = self
+            .card_of_tab(tab)
+            .ok_or_else(|| format!("surface {surface} is not in the layout"))?;
+        self.content_factors()?
+            .into_iter()
+            .find(|(id, _)| *id == card)
+            .map(|(_, factor)| frame * factor)
+            .ok_or_else(|| format!("surface {surface} is not in the layout"))
+    }
+
+    /// view_settings returns the values of the settings of plugin, one member for each local key, without a secret setting, whose
+    /// value only `core.settings.secret.read` of its consumer reads ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+    pub fn view_settings(&self, plugin: &str) -> Value {
+        let prefix = format!("{plugin}.");
+        self.plugin_settings
+            .iter()
+            .filter(|setting| !matches!(setting.form, Form::Secret(_)))
+            .filter_map(|setting| {
+                let local = setting.key.strip_prefix(&prefix)?;
+                Some((local.to_string(), self.applied(&setting.key).0))
+            })
+            .collect::<Map<String, Value>>()
+            .into()
+    }
 }

@@ -3232,6 +3232,7 @@ impl Shell {
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
         self.publish_activities(cx);
+        self.follow_views(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
         // The frame showed the end of a text that the debug view opened, and the scroll position of its pane is the distance that
@@ -4552,9 +4553,141 @@ impl Shell {
                     Err(error) => Err(view_calls::failed(error)),
                 }
             }
+            Route::RuntimeShortcutsRead => Ok(view_services::shortcut_rows(declarations().shortcuts())),
+            Route::RuntimeContributions => view_services::contributions_of(
+                &self.model.contributions,
+                &self.plugin_points(&call.plugin),
+                &call.plugin,
+                &call.params,
+            )
+            .map_err(view_calls::failed),
+            Route::RuntimeContributionsFail => {
+                let points = self.plugin_points(&call.plugin);
+                view_services::fail_contribution(
+                    &mut self.model.contributions,
+                    &points,
+                    &call.plugin,
+                    &call.params,
+                )
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed)
+            }
+            // A view off the screen keeps the scale that it read last.
+            Route::RuntimeTextSizeRead | Route::RuntimeTextSizeOn => self
+                .model
+                .surface_text_size(&call.surface)
+                .or_else(|error| {
+                    self.follows
+                        .text_sizes
+                        .get(&(call.surface.clone(), call.generation))
+                        .copied()
+                        .ok_or(error)
+                })
+                .map(|scale| match call.command.as_str() {
+                    "runtime.textSize.on" => {
+                        self.follows
+                            .follow_text_size(&call.surface, call.generation, scale);
+                        Value::Null
+                    }
+                    _ => json!(scale),
+                })
+                .map_err(view_calls::failed),
+            Route::RuntimeLogLevelsOn => {
+                self.follows.follow_levels(&call.surface, call.generation);
+                Ok(Value::Null)
+            }
+            Route::RuntimeSettingsRead => Ok(self.model.view_settings(&call.plugin)),
+            Route::RuntimeSettingsOn => {
+                let values = self.model.view_settings(&call.plugin);
+                self.follows
+                    .follow_settings(&call.surface, call.generation, values);
+                Ok(Value::Null)
+            }
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// plugin_points returns the extension points that the loaded plugin plugin declares in `extends`.
+    fn plugin_points(&self, plugin: &str) -> Vec<String> {
+        self.model
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin)
+            .map(|loaded| loaded.extends.clone())
+            // default: a plugin that the window does not load declares no extension point.
+            .unwrap_or_default()
+    }
+
+    /// push_view_event sends the view event event with data to the view of surface and generation through the host call `viewEvent`,
+    /// in the order of the answers of the views.
+    fn push_view_event(
+        &mut self,
+        surface: String,
+        generation: u64,
+        event: &str,
+        data: Value,
+        cx: &mut Context<Self>,
+    ) {
+        let argument =
+            json!({"surface": surface, "generation": generation, "event": event, "data": data});
+        self.call_in_order(
+            view_calls::ORDER,
+            "view event",
+            move |calls| calls("viewEvent", argument),
+            |_, sent| sent.map(drop),
+            cx,
+        );
+    }
+
+    /// follow_views sends each view that follows its text scale or the settings of its plugin the value that changed since it received
+    /// the last one, after each frame, because a frame shows each change of a factor and of a setting
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    fn follow_views(&mut self, cx: &mut Context<Self>) {
+        let model = &self.model;
+        let mut events: Vec<(String, u64, &str, Value)> = self
+            .follows
+            .text_size_changes(|surface| model.surface_text_size(surface).ok())
+            .into_iter()
+            .map(|(surface, generation, scale)| (surface, generation, "textSize", scale))
+            .collect();
+        let held = &self.held;
+        let settings = self.follows.settings_changes(|surface| {
+            held.surfaces
+                .iter()
+                .find(|placed| placed["id"].as_str() == Some(surface))
+                .and_then(|placed| placed["plugin"].as_str())
+                .map_or(Value::Null, |plugin| model.view_settings(plugin))
+        });
+        events.extend(
+            settings
+                .into_iter()
+                .map(|(surface, generation, values)| (surface, generation, "settings", values)),
+        );
+        for (surface, generation, event, data) in events {
+            self.push_view_event(surface, generation, event, data, cx);
+        }
+    }
+
+    /// log_policy takes payload, the value of the event `log-policy` `{classes}`, the policy in force of the page gate, and sends each
+    /// view that follows the log levels the stored level of each class when it differs from the levels that it received last
+    /// ([logging](../../../docs/spec/logging.md#policy)).
+    pub fn log_policy(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let classes = &payload["classes"];
+        if !classes.is_object() {
+            self.model.fail(
+                "log policy",
+                format!("the event log-policy {payload} names no classes"),
+            );
+            cx.notify();
+            return;
+        }
+        for (surface, generation, levels) in self.follows.levels_changes(classes) {
+            self.push_view_event(surface, generation, "log.levels", levels, cx);
+        }
     }
 
     /// end_dialog ends the open dialog and answers the open call of its opener with answer, the result of its close or the reason

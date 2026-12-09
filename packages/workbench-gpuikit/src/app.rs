@@ -62,7 +62,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "exit-request",
     "exposure-registered",
     "image-event",
-    "log-policy",
     "memory-pressure",
     "modal-content",
     "modal-position",
@@ -231,6 +230,10 @@ impl App {
             }
             "project-activity" => {
                 shell.project_activity(payload, cx);
+                Ok(())
+            }
+            "log-policy" => {
+                shell.log_policy(payload, cx);
                 Ok(())
             }
             "sidecar-failure" => {

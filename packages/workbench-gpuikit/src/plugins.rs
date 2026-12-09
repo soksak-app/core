@@ -115,6 +115,9 @@ pub struct LoadedPlugin {
     /// dialogs is `dialogs` of plugin.json, the declaration `{page, regions?}` of each dialog that the views of the plugin open by its
     /// name, the empty object for a plugin that declares none ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub dialogs: Map<String, Value>,
+    /// extends holds the names of the extension points that `extends` of plugin.json declares, empty for a plugin that declares
+    /// none ([extension points](../../../docs/spec/plugins.md#extension-points)).
+    pub extends: Vec<String>,
 }
 
 impl LoadedPlugin {
@@ -310,6 +313,11 @@ impl LoadedPlugin {
             unload,
             background: manifest.get("background").is_some(),
             dialogs,
+            // default: a plugin without extends declares no extension point.
+            extends: manifest["extends"]
+                .as_object()
+                .map(|extends| extends.keys().cloned().collect())
+                .unwrap_or_default(),
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest
