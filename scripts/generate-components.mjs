@@ -701,7 +701,8 @@ export function readSpec(spec, declaration) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
         // A row may be as wide as a chrome metric, as the settings menu is set-menu-w wide (F1987-7.37).
         // A button of children may fill the width of its container, as an item of the menu does (F1987-7.38).
-        const boxMetric = (((key === "minWidth" && value.fill !== undefined) || (kind === "row" && where === "the look"))
+        // A text may be as wide as a chrome metric too, as the mark of a notice is notice-glyph wide (F1987-12.10).
+        const boxMetric = (((key === "minWidth" && value.fill !== undefined) || ((kind === "row" || kind === "text") && where === "the look"))
           && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]))
           || (key === "width" && value[key] === "fill" && childrenOf(component) !== undefined && where === "the look");
         if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
