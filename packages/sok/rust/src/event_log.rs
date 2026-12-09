@@ -1191,7 +1191,7 @@ fn line(seq: u64, pending: &Pending) -> String {
     let member = |name: &str, value: &Option<String>| match value {
         Some(value) => format!(
             ",\"{name}\":{}",
-            serde_json::to_string(value).expect("a string serializes")
+            crate::json_write::write_json_string(value).expect("a string serializes")
         ),
         None => String::new(),
     };
@@ -1205,7 +1205,7 @@ fn line(seq: u64, pending: &Pending) -> String {
         class,
         pending.layer,
         page,
-        serde_json::to_string(&pending.event).expect("a string serializes"),
+        crate::json_write::write_json_string(&pending.event).expect("a string serializes"),
         cids,
         pending.fields.get(),
         undeclared,

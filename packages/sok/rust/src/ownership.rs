@@ -91,7 +91,7 @@ pub(crate) fn own_configuration(config_dir: &Path) -> Result<Box<dyn FnOnce() + 
             pid: pid as i32,
             boot: format!("{nanos}-{pid}"),
         };
-        let text = serde_json::to_string(&owner)
+        let text = crate::json_write::write_json_string(&owner)
             .map_err(|error| format!("{}: {error}", path.display()))?;
         let mut writer = &file;
         writer

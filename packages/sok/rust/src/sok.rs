@@ -26,6 +26,7 @@ mod files;
 mod hook;
 pub mod identity;
 pub mod install;
+pub mod json_write;
 pub mod log_index;
 pub mod log_policy;
 pub mod log_query;

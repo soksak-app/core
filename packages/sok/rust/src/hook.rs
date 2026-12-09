@@ -681,7 +681,8 @@ fn run_role_identity(
             additional_context: &identity,
         },
     };
-    let text = serde_json::to_string(&output).map_err(|error| Error::Failed(error.to_string()))?;
+    let text = crate::json_write::write_json_string(&output)
+        .map_err(|error| Error::Failed(error.to_string()))?;
     stdout
         .write_all(format!("{text}\n").as_bytes())
         .map_err(|error| Error::Failed(error.to_string()))

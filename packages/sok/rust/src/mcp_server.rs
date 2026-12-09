@@ -333,7 +333,8 @@ impl Server {
         if !matches!(request.request, ClientRequest::CallToolRequest(_)) {
             return;
         }
-        let id = serde_json::to_string(&request.id).expect("a request id is a number or a text");
+        let id = crate::json_write::write_json_string(&request.id)
+            .expect("a request id is a number or a text");
         // A call whose arguments are not read finds no entry and fails with that text.
         if let Ok(call) = serde_json::from_slice::<CallLine>(line) {
             locked(&self.arguments).insert(id, call.params.arguments);
@@ -1083,7 +1084,8 @@ impl ServerHandler for Handler {
     ) -> Result<CallToolResponse, ErrorData> {
         // The arguments are read from the text that the input kept, not from the values of the library, which hold a number as a
         // 64-bit value and lose its text.
-        let id = serde_json::to_string(&context.id).expect("a request id is a number or a text");
+        let id = crate::json_write::write_json_string(&context.id)
+            .expect("a request id is a number or a text");
         let Some(arguments) = locked(&self.server.arguments).remove(&id) else {
             return Err(ErrorData::internal_error(
                 "the arguments of the call were not read",
@@ -1262,7 +1264,7 @@ fn refusal(line: &[u8]) -> Refusal {
             id,
             jsonrpc: "2.0",
         };
-        match serde_json::to_vec(&answer) {
+        match crate::json_write::write_json(&answer) {
             Ok(mut answer) => {
                 answer.push(b'\n');
                 Refusal::Answer(answer)

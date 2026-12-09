@@ -70,8 +70,8 @@ impl Registration {
     }
 
     fn write(&self, file: &Path) -> Result<(), String> {
-        let mut bytes =
-            serde_json::to_vec(self).map_err(|error| format!("{}: {error}", file.display()))?;
+        let mut bytes = crate::json_write::write_json(self)
+            .map_err(|error| format!("{}: {error}", file.display()))?;
         bytes.push(b'\n');
         replace_file(file, &bytes)
     }

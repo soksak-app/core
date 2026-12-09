@@ -137,7 +137,10 @@ fn releases_of(owner: &str) -> Option<Vec<u8>> {
         .iter()
         .map(|name| json!({"name": name, "download_count": FIXTURE_DOWNLOADS}))
         .collect();
-    Some(serde_json::to_vec(&json!([{ "assets": assets }])).expect("a JSON value serializes"))
+    Some(
+        crate::json_write::write_json(&json!([{ "assets": assets }]))
+            .expect("a JSON value serializes"),
+    )
 }
 
 /// The last segment of the release URL of each version of each plugin of the registry folder `dir`.

@@ -77,7 +77,8 @@ pub fn print_json<T: serde::Serialize + ?Sized>(
     stdout: &mut dyn Write,
     value: &T,
 ) -> Result<(), String> {
-    let text = serde_json::to_string_pretty(value).map_err(|error| error.to_string())?;
+    let text =
+        crate::json_write::write_json_pretty_string(value).map_err(|error| error.to_string())?;
     writeln!(stdout, "{text}").map_err(|error| error.to_string())
 }
 

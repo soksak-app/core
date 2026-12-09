@@ -373,7 +373,8 @@ pub fn write_starter_job(
     config_dir: &Path,
     request: StarterJobRequest,
 ) -> Result<StarterJob, String> {
-    let request_value = serde_json::to_value(&request).map_err(|error| error.to_string())?;
+    let request_value =
+        crate::json_write::json_value(&request).map_err(|error| error.to_string())?;
     let mut request_object = request_value
         .as_object()
         .cloned()
@@ -937,7 +938,7 @@ fn install_plugin_unless(
         }
         check_service_folders(config_dir, &state)?;
         install::validate_installed(
-            &serde_json::to_value(&state).map_err(|error| error.to_string())?,
+            &crate::json_write::json_value(&state).map_err(|error| error.to_string())?,
         )?;
         if stop() {
             return Err(STOPPED.to_string());

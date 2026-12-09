@@ -48,13 +48,15 @@ fn null() -> Raw {
 
 /// Writes an object as compact JSON text, members in the order of their names and the separators as they are.
 fn encode(object: &Object) -> Result<String, Failure> {
-    let text = serde_json::to_string(object).map_err(|error| Failure::Other(error.to_string()))?;
+    let text = crate::json_write::write_json_string(object)
+        .map_err(|error| Failure::Other(error.to_string()))?;
     Ok(keep_separators(&text))
 }
 
 /// Writes a string as JSON text, as `encode` writes a string member.
 fn encode_text(text: &str) -> Result<String, Failure> {
-    let encoded = serde_json::to_string(text).map_err(|error| Failure::Other(error.to_string()))?;
+    let encoded = crate::json_write::write_json_string(text)
+        .map_err(|error| Failure::Other(error.to_string()))?;
     Ok(keep_separators(&encoded))
 }
 
@@ -149,7 +151,10 @@ fn canonical(value: &RawValue, out: &mut String) -> Result<(), String> {
                 if n > 0 {
                     out.push(',');
                 }
-                out.push_str(&serde_json::to_string(name).map_err(|error| error.to_string())?);
+                out.push_str(
+                    &crate::json_write::write_json_string(name)
+                        .map_err(|error| error.to_string())?,
+                );
                 out.push(':');
                 canonical(member, out)?;
             }
@@ -168,7 +173,10 @@ fn canonical(value: &RawValue, out: &mut String) -> Result<(), String> {
         }
         Some(b'"') => {
             let decoded: String = serde_json::from_str(text).map_err(|error| error.to_string())?;
-            out.push_str(&serde_json::to_string(&decoded).map_err(|error| error.to_string())?);
+            out.push_str(
+                &crate::json_write::write_json_string(&decoded)
+                    .map_err(|error| error.to_string())?,
+            );
         }
         // A number, true, false or null: the text of the endpoint, which the parse of the whole value checked.
         _ => out.push_str(text),
@@ -591,7 +599,8 @@ pub fn read_exposure(result: &str) -> Result<Exposure, Failure> {
 /// The text of a member name as the default encoder of Go writes it: with the escapes of <, >, &, and the line and paragraph
 /// separators.
 fn member_name(name: &str) -> Result<String, Failure> {
-    let text = serde_json::to_string(name).map_err(|error| Failure::Other(error.to_string()))?;
+    let text = crate::json_write::write_json_string(name)
+        .map_err(|error| Failure::Other(error.to_string()))?;
     Ok(text
         .replace('<', "\\u003c")
         .replace('>', "\\u003e")

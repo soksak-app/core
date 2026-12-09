@@ -59,7 +59,7 @@ pub fn bounded_serialize<T: serde::Serialize + ?Sized>(
         limit,
         produced: 0,
     };
-    match serde_json::to_writer(&mut writer, value) {
+    match crate::json_write::write_json_to(&mut writer, value, false) {
         Ok(()) => Ok((
             String::from_utf8(writer.text).map_err(|error| error.to_string())?,
             None,

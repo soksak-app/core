@@ -58,7 +58,7 @@ impl Environment {
             claude_config_dir: &'a Option<String>,
             environment: &'a std::collections::BTreeMap<String, String>,
         }
-        serde_json::to_string(&Line {
+        crate::json_write::write_json_string(&Line {
             home: &self.home,
             path: &self.path,
             claude_config_dir: &self.claude_config_dir,
@@ -395,7 +395,8 @@ pub fn not_current(parts: &[Part], kinds: &[Kind]) -> Option<String> {
 }
 
 fn print(stdout: &mut dyn Write, value: &impl Serialize) -> Result<(), Error> {
-    let out = serde_json::to_string_pretty(value).map_err(|error| error.to_string())?;
+    let out =
+        crate::json_write::write_json_pretty_string(value).map_err(|error| error.to_string())?;
     writeln!(stdout, "{out}").map_err(|error| Error::Failed(error.to_string()))
 }
 

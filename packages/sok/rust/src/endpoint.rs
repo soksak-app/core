@@ -141,7 +141,7 @@ impl Client {
     }
 
     fn write(&mut self, message: &impl Serialize) -> Result<(), String> {
-        let body = serde_json::to_vec(message).map_err(|error| error.to_string())?;
+        let body = crate::json_write::write_json(message).map_err(|error| error.to_string())?;
         self.write_frame(&body)
     }
 

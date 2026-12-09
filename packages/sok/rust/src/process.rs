@@ -112,7 +112,7 @@ fn run_wait(
         }
         WaitEnd::Ended(Ok(())) => {}
     }
-    let output = serde_json::to_string_pretty(&json!({"pid": pid, "ended": true}))
+    let output = crate::json_write::write_json_pretty_string(&json!({"pid": pid, "ended": true}))
         .map_err(|error| crate::Error::Failed(format!("process wait result: {error}")))?;
     writeln!(stdout, "{output}").map_err(|error| error.to_string())?;
     Ok(())

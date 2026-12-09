@@ -405,7 +405,8 @@ pub fn read_growth(
         let mut after = request.clone();
         after.insert(
             "after".into(),
-            serde_json::to_value(&next).map_err(|error| format!("the cursor {next:?}: {error}"))?,
+            soksak_sok::json_write::json_value(&next)
+                .map_err(|error| format!("the cursor {next:?}: {error}"))?,
         );
         let page = read_page(calls("logQuery", Value::Object(after))?)?;
         grown.rows.extend(page.rows);
