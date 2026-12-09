@@ -36,6 +36,7 @@ pub struct GenericText {
     named: Option<(Rc<Binder>, SharedString)>,
     text: SharedString,
     mono: bool,
+    accented: bool,
     textSize: SharedString,
     tone: SharedString,
     textWeight: SharedString,
@@ -46,6 +47,7 @@ impl GenericText {
     pub fn new(
         text: impl Into<SharedString>,
         mono: bool,
+        accented: bool,
         textSize: impl Into<SharedString>,
         tone: impl Into<SharedString>,
         textWeight: impl Into<SharedString>,
@@ -55,6 +57,7 @@ impl GenericText {
             named: None,
             text: text.into(),
             mono,
+            accented,
             textSize: textSize.into(),
             tone: tone.into(),
             textWeight: textWeight.into(),
@@ -96,6 +99,9 @@ impl GenericText {
             .when(&*self.tone == "accent", |text| {
                 text.text_color(self.look.palette.rail)
             })
+            .when(self.accented, |text| {
+                text.text_color(self.look.palette.acc_fg)
+            })
             .child(self.text.clone());
         match self.named {
             Some((binder, name)) => Bound::new(binder, name, text)
@@ -114,6 +120,125 @@ impl RenderOnce for GenericText {
 }
 
 // generated:end genericText
+
+// generated:begin genericDivider by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericDivider is a line across a spec surface with its label centered between two lines: a line of rule, the label in fg3 and a line,
+/// or one line for an empty label.
+#[derive(IntoElement)]
+pub struct GenericDivider {
+    label: SharedString,
+    look: FrameLook,
+}
+
+impl GenericDivider {
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for GenericDivider {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let line = move || div().flex_1().h(p.bw).bg(p.rule);
+        let label = self.label;
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(p.fg3);
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .child(line())
+            .when(!label.is_empty(), |row| {
+                row.child(text.child(label)).child(line())
+            })
+    }
+}
+
+// generated:end genericDivider
+
+// generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock, showing
+/// label in the color fg. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct GenericElapsedText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    label: SharedString,
+    accented: bool,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl GenericElapsedText {
+    pub fn new(
+        label: impl Into<SharedString>,
+        accented: bool,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            named: None,
+            label: label.into(),
+            accented,
+            tone: tone.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl GenericElapsedText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.step("size-small"))
+            .text_color(self.look.palette.fg)
+            .when(&*self.tone == "muted", |text| {
+                text.text_color(self.look.palette.fg3)
+            })
+            .when(&*self.tone == "warn", |text| {
+                text.text_color(self.look.palette.warn)
+            })
+            .when(&*self.tone == "accent", |text| {
+                text.text_color(self.look.palette.rail)
+            })
+            .when(self.accented, |text| {
+                text.text_color(self.look.palette.acc_fg)
+            })
+            .child(self.label.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.label)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for GenericElapsedText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
@@ -1053,6 +1178,71 @@ impl RenderOnce for GenericTextArea {
 }
 
 // generated:end genericTextArea
+
+// generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericCard is a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of
+/// warn, answering a border of the accent and none a dashed border: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericCard {
+    tone: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericCard {
+    /// new returns a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border.
+    pub fn new(tone: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            tone: tone.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-2"))
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.step("r-2"))
+            .when(&*self.tone == "end", |row| {
+                row.bg(p.rail).border_color(p.rail)
+            })
+            .when(&*self.tone == "warn", |row| row.border_color(p.warn))
+            .when(&*self.tone == "answering", |row| row.border_color(p.rail))
+            .when(&*self.tone == "none", |row| row.border_dashed())
+            .children(self.children)
+    }
+}
+
+// generated:end genericCard
 
 // generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 

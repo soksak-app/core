@@ -50,7 +50,13 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.debugTitle(c, specText(n, "text"))
 	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
+		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
+	}
+	kinds["Divider"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericDivider(c, specText(n, "label"))
+	}
+	kinds["ElapsedText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericElapsedText(c, n.Expose, s.specClock(n), specFlag(n, "onAccent") || specContext(n, "accent"), specTextOr(n, "tone", "default"))
 	}
 	kinds["Row"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericRow(c, children)
@@ -69,6 +75,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")))
+	}
+	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.genericCard(c, children, specTextOr(n, "tone", "default"))
 	}
 	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericAvatar(c, specText(n, "text"))
@@ -409,7 +418,11 @@ func specIsToken(name string) bool {
 func specProvide(tree []SpecDrawn, held []string) {
 	for i := range tree {
 		tree[i].Context = held
-		specProvide(tree[i].Children, held)
+		own := held
+		if tree[i].Kind == "Card" && specText(tree[i], "tone") == "end" {
+			own = append(own[:len(own):len(own)], "accent")
+		}
+		specProvide(tree[i].Children, own)
 	}
 }
 

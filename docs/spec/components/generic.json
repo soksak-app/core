@@ -53,6 +53,12 @@
         {
           "name": "mono",
           "kind": "flag"
+        },
+        {
+          "name": "accented",
+          "prop": "onAccent",
+          "kind": "flag",
+          "context": "accent"
         }
       ],
       "parts": {
@@ -107,12 +113,134 @@
           "look": {
             "color": "rail"
           }
+        },
+        {
+          "modifier": "accented",
+          "look": {
+            "color": "acc-fg"
+          }
         }
       ],
       "behaviors": [],
       "targets": {
         "page": {
           "class": "spec-text"
+        }
+      }
+    },
+    {
+      "name": "genericDivider",
+      "kind": "Divider",
+      "family": "generic",
+      "summary": "a line across a spec surface with its label centered between two lines",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "label",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "divider",
+        "label": "label"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "color": "fg3",
+        "fill": "rule",
+        "gap": "u-3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-divider"
+        }
+      }
+    },
+    {
+      "name": "genericElapsedText",
+      "kind": "ElapsedText",
+      "family": "generic",
+      "summary": "the time since a start in a spec surface after its prefix, which the host draws from its frame clock",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "default": "",
+          "clock": true
+        },
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "default",
+            "muted",
+            "warn",
+            "accent"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "accented",
+          "prop": "onAccent",
+          "kind": "flag",
+          "context": "accent"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "label"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "size-small",
+        "wrap": "ellipsis",
+        "color": "fg"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "tone",
+          "value": "muted",
+          "look": {
+            "color": "fg3"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "warn",
+          "look": {
+            "color": "warn"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "accent",
+          "look": {
+            "color": "rail"
+          }
+        },
+        {
+          "modifier": "accented",
+          "look": {
+            "color": "acc-fg"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-elapsed"
         }
       }
     },
@@ -674,6 +802,101 @@
       "targets": {
         "page": {
           "class": "spec-textarea"
+        }
+      }
+    },
+    {
+      "name": "genericCard",
+      "kind": "Card",
+      "family": "generic",
+      "summary": "a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "default",
+            "start",
+            "end",
+            "warn",
+            "answering",
+            "none"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-2",
+        "padding": [
+          "u-3",
+          "u-4"
+        ],
+        "radius": "r-2",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "background": "card"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "tone",
+          "value": "end",
+          "look": {
+            "background": "rail",
+            "border": "rail"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "warn",
+          "look": {
+            "border": "warn"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "answering",
+          "look": {
+            "border": "rail"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "none",
+          "look": {
+            "dashed": true
+          }
+        }
+      ],
+      "provides": [
+        {
+          "param": "tone",
+          "value": "end",
+          "context": "accent"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "spec-card"
         }
       }
     },

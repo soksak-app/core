@@ -4,18 +4,46 @@ import { fitLines } from "./components-form.js";
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end in the document doc, showing text, exposed when name is a string. */
-export function genericTextElement(doc, { name = null, text = "", textSize = "default", tone = "default", textWeight = "default", mono = false } = {}) {
+export function genericTextElement(doc, { name = null, text = "", textSize = "default", tone = "default", textWeight = "default", mono = false, accented = false } = {}) {
   const el = doc.createElement("span");
   el.className = "spec-text";
   el.dataset.textSize = textSize;
   el.dataset.tone = tone;
   el.dataset.textWeight = textWeight;
   el.classList.toggle("spec-text--mono", mono);
+  el.classList.toggle("spec-text--accented", accented);
   if (name !== null) el.dataset.expose = name;
   el.textContent = text;
   return el;
 }
 // generated:end genericText
+
+// generated:begin genericDivider by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates a line across a spec surface with its label centered between two lines in the document doc: a line of rule, the label in fg3 and a line, or one line for an empty label. */
+export function genericDividerElement(doc, { label = "" } = {}) {
+  const el = doc.createElement("div");
+  el.className = "spec-divider";
+  el.setAttribute("role", "separator");
+  const text = doc.createElement("span");
+  text.className = "spec-divider__label";
+  text.textContent = label;
+  el.append(text);
+  return el;
+}
+// generated:end genericDivider
+
+// generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the time since a start in a spec surface after its prefix, which the host draws from its frame clock in the document doc, showing label, exposed when name is a string. */
+export function genericElapsedTextElement(doc, { name = null, label = "", tone = "default", accented = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "spec-elapsed";
+  el.dataset.tone = tone;
+  el.classList.toggle("spec-elapsed--accented", accented);
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = label;
+  return el;
+}
+// generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Sets the class of root to a horizontal stack of a spec surface: its children centered across it with a small gap and returns root. */
@@ -241,6 +269,15 @@ export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows 
   return el;
 }
 // generated:end genericTextArea
+
+// generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Sets the class of root to a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border and returns root. */
+export function genericCardElement(root, { tone = "default" } = {}) {
+  root.className = "spec-card";
+  root.dataset.tone = tone;
+  return root;
+}
+// generated:end genericCard
 
 // generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a round badge of a spec surface with its initials centered in the document doc, showing text. */

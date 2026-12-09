@@ -139,7 +139,8 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
+  "divider"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -235,8 +236,13 @@ const OVERLAY_ANCHORS = Object.freeze(["top-start", "top", "top-end", "bottom-st
 const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The fields of a look that a modifier of a row draws (docs/spec/spec-renderer.md#generic-kinds): the alignment of its items, its growth
-// to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props.
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll"]);
+// to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props;
+// and its background, the color of the border of its look and the dashed style of that border, as a Card takes them from its tone
+// (F1987-6.98).
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed"]);
+// The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
+// (F1987-6.98).
+const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
@@ -420,7 +426,7 @@ export function readSpec(spec, declaration) {
         : param.kind === "depth" || param.kind === "item" || param.kind === "svg" ? ["name", "kind"]
         // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
         : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
-        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into"] : [])];
+        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into", "clock"] : [])];
       // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
       // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
       onlyKeys(name, `the parameter ${param.name}`, param, component.family === "generic" ? [...paramKeys, "prop"] : paramKeys);
@@ -514,6 +520,12 @@ export function readSpec(spec, declaration) {
     }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
+    // A text of the clock is drawn by the host from its frame clock: the prefix and the time since the start of the node, as an ElapsedText;
+    // it is the text of a text part (F1987-6.98).
+    for (const param of component.params.filter((each) => each.clock !== undefined)) {
+      if (param.clock !== true) refuse(name, `the parameter ${param.name} has the clock ${param.clock}, which is not true`);
+      if (!(kind === "text" && component.parts.text === param.name)) refuse(name, `the clock text ${param.name} is not the text of its part`);
+    }
     for (const place of INTOS) {
       const into = component.params.filter((param) => param.into?.includes(place));
       if (into.length > 1) refuse(name, `the parameters ${into.map((param) => param.name).join(" and ")} go into ${place}`);
@@ -526,12 +538,14 @@ export function readSpec(spec, declaration) {
     if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
     // A paragraph of runs is no element: the element that holds it names it, as a bubble holds its body (F1987-6.95).
     if (kind === "rich" && component.element !== null) refuse(name, "a paragraph of runs has no element name");
+    // A divider is no element: it marks a seam between the parts of its holder, with its label as the name of the separator (F1987-6.98).
+    if (kind === "divider" && component.element !== null) refuse(name, "a divider has no element name");
     // A countdown is no element: it is the bar of the time left of the element that holds it (F1987-6.34).
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
     // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown" || kind === "stack" || kind === "rich");
+      || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -672,6 +686,11 @@ export function readSpec(spec, declaration) {
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
       if (component.role !== null) refuse(name, "a mark has no role");
+    } else if (kind === "divider") {
+      // A divider draws the text of its label between two lines; a divider of an empty label draws one line (F1987-6.98).
+      onlyKeys(name, "the part", component.parts, ["kind", "label"]);
+      if (params.get(component.parts.label)?.kind !== "text") refuse(name, `its divider shows ${component.parts.label}, which is no text parameter`);
+      if (component.role !== null) refuse(name, "a divider has no role");
     } else if (kind === "rich") {
       // A text of runs draws the blocks of a blocks parameter, the runs of each inline (F1987-6.95, F1987-6.96).
       onlyKeys(name, "the part", component.parts, ["kind", "blocks"]);
@@ -1150,6 +1169,17 @@ export function readSpec(spec, declaration) {
       } else color("the look", ink);
       if (component.states.length > 0) refuse(name, "a mark has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a mark has no modifier");
+    } else if (kind === "divider") {
+      // A divider has the text scale and the color of its label, the fill of its lines, each a theme token, and a gap, a space step; it has
+      // no state and no modifier (F1987-6.98).
+      onlyKeys(name, "the look", component.look, DIVIDER_LOOK_KEYS);
+      const { scale, color: ink, fill, gap } = component.look;
+      if (!(String(scale).endsWith("-at-base") && Number(chrome[scale]) > 0)) refuse(name, `the look scale ${scale} is no chrome metric -at-base`);
+      for (const [key, token] of [["color", ink], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
+      if (typeof gap !== "string" || !gap.startsWith("u-")) refuse(name, "the look gap is no space step u-");
+      metric(name, "gap", gap, "the look");
+      if (component.states.length > 0) refuse(name, "a divider has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a divider has no modifier");
     } else if (kind === "rich") {
       // A paragraph of runs has a text scale and a color, and a mention its color and weight, a code its background and radius and a link
       // its color, each a theme token or a step; it has no state and no modifier (F1987-6.95).
@@ -1561,6 +1591,14 @@ export function readSpec(spec, declaration) {
         if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
+        // The colors of a modifier of a row are theme tokens; the color and the style of the border recolor the border of the look.
+        for (const key of ["background", "border"]) {
+          if (modifier.look[key] !== undefined && !tokens.has(modifier.look[key])) refuse(name, `${where} ${key} ${modifier.look[key]} is no theme token`);
+        }
+        for (const key of ["border", "dashed"]) {
+          if (modifier.look[key] !== undefined && component.look.border === undefined) refuse(name, `${where} ${key} needs a border of the look`);
+        }
+        if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         continue;
       }
       // A modifier of a text of runs colors its runs, which the reader of its look reads (F1987-6.97).
@@ -2036,6 +2074,7 @@ function pageFactory(component) {
   if (component.parts.kind === "range") return pageRangeFactory(component);
   if (component.parts.kind === "mark") return pageMarkFactory(component);
   if (component.parts.kind === "rich") return pageRichFactory(component);
+  if (component.parts.kind === "divider") return pageDividerFactory(component);
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.kind === "stack") return pageStackFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
@@ -2664,6 +2703,108 @@ function richInks(component) {
     .map((modifier) => ({ flag: modifier.modifier, value: read(modifier.look) })) });
   return { text: ink(color, (look) => look.color), mention: ink(mention.color, (look) => look.mention?.color),
     link: ink(link.color, (look) => look.link?.color), code: ink(code.background, (look) => look.code?.background) };
+}
+
+/** The words of a divider in a comment: a line, the label and a line, or one line for an empty label (F1987-6.98). */
+const dividerWords = (component) => `a line of ${component.look.fill}, the ${component.parts.label} in ${component.look.color} and a line, or one line for an empty ${component.parts.label}`;
+
+/**
+ * The factory of a divider on the page (F1987-6.98): a div of its class and the role separator that holds the span of its label; the rules
+ * draw a line before and after it, and one line while the label is empty.
+ */
+function pageDividerFactory(component) {
+  const { label } = component.parts;
+  const cls = component.targets.page.class;
+  return [
+    `/** Creates ${component.summary} in the document doc: ${dividerWords(component)}. */`,
+    `export function ${component.name}Element(doc, { ${label} = "" } = {}) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(cls)};`,
+    '  el.setAttribute("role", "separator");',
+    '  const text = doc.createElement("span");',
+    `  text.className = ${JSON.stringify(`${cls}__label`)};`,
+    `  text.textContent = ${label};`,
+    "  el.append(text);",
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a divider on the page: a row of the gap, a line of bw before and after the label, and one line for an empty label. */
+function pageDividerRules(component) {
+  const cls = `.${component.targets.page.class}`;
+  const { scale, color, fill, gap } = component.look;
+  return [
+    `${cls}{display:flex;align-items:center;gap:${pageLength(gap)};min-width:0;font-size:var(--text-${scaleStep(scale)});color:${cssColor(color)}}`,
+    `${cls}::before,${cls}::after{content:"";flex:1 1 0;height:var(--bw);background:${cssColor(fill)}}`,
+    `${cls}__label{flex:none;white-space:nowrap}`,
+    `${cls}__label:empty{display:none}`,
+    `${cls}:has(> ${cls}__label:empty)::after{display:none}`,
+  ].join("\n");
+}
+
+/** The draw method of a divider in mygo (F1987-6.98): a row of the gap of a line that grows, the label and a second line. */
+function goDivider(component) {
+  const { label } = component.parts;
+  const { scale, color, fill, gap } = component.look;
+  const line = `ui.Box(c).Grow(1).Height(s.palette.BorderWidth).Background(${goColor(component, fill)})`;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: ${dividerWords(component)}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${label} string) {`,
+    `\tui.Row(c).AlignItems(ui.Center).Gap(s.step(${JSON.stringify(gap)})).Children(func() {`,
+    `\t\t${line}`,
+    `\t\tif ${label} != "" {`,
+    `\t\t\tui.Text(c, ${label}).SingleLine().FontSize(s.text${goName(scaleStep(scale), true)}()).TextColor(${goColor(component, color)})`,
+    `\t\t\t${line}`,
+    "\t\t}",
+    "\t})",
+    "}",
+  ].join("\n");
+}
+
+/** The component of a divider in gpuikit (F1987-6.98): a row of the gap of a line that grows, the label and a second line. */
+function rustDivider(component) {
+  const type = rustType(component.name);
+  const label = rustSnake(component.parts.label);
+  const { scale, color, fill, gap } = component.look;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: ${dividerWords(component)}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    `    ${label}: SharedString,`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    `    pub fn new(${label}: impl Into<SharedString>, look: FrameLook) -> Self {`,
+    "        Self {",
+    `            ${label}: ${label}.into(),`,
+    "            look: look.unframed(),",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let p = self.look.palette;",
+    `        let line = move || div().flex_1().h(p.bw).bg(${rustColor(component, fill, "p")});`,
+    `        let ${label} = self.${label};`,
+    "        let text = div()",
+    "            .flex_none()",
+    "            .whitespace_nowrap()",
+    `            .text_size(self.look.text(${JSON.stringify(scale)}))`,
+    `            .text_color(${rustColor(component, color, "p")});`,
+    "        div()",
+    "            .flex()",
+    "            .items_center()",
+    `            .gap(self.look.step(${JSON.stringify(gap)}))`,
+    "            .child(line())",
+    `            .when(!${label}.is_empty(), |row| {`,
+    `                row.child(text.child(${label})).child(line())`,
+    "            })",
+    "    }",
+    "}",
+  ].join("\n");
 }
 
 /**
@@ -4082,6 +4223,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "range") return pageRangeRules(component);
   if (component.parts.kind === "mark") return pageMarkRules(component);
   if (component.parts.kind === "rich") return pageRichRules(component);
+  if (component.parts.kind === "divider") return pageDividerRules(component);
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.kind === "stack") return pageStackRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
@@ -4158,7 +4300,10 @@ function pageRulesOf(component) {
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
       scroll: { y: "overflow-y:auto;min-height:0" } };
-    const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCss[key][String(value)]).join(";")}}`);
+    // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
+    const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`, border: () => `border-color:${cssColor(value)}`,
+      dashed: () => "border-style:dashed" })[key]?.() ?? rowCss[key][String(value)];
+    const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified].join("\n");
   }
   return pageTextRules(component);
@@ -4375,16 +4520,16 @@ const goWidth = (look, key, frame) => {
   return `.${call}(${goLength(look[key], frame)})`;
 };
 
-function goStructure(look, frame = false, depth = "depth") {
+function goStructure(look, frame = false, depth = "depth", box = isBox(look)) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
   const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  if (look.padding !== undefined && !isBox(look)) chain += `.Padding(${sides.join(", ")})`;
+  if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (!isBox(look)) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
+  if (!box) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
   return chain;
 }
 
@@ -4803,6 +4948,7 @@ function goMethod(component) {
   if (component.parts.kind === "range") return goRange(component);
   if (component.parts.kind === "mark") return goMark(component);
   if (component.parts.kind === "rich") return goRich(component);
+  if (component.parts.kind === "divider") return goDivider(component);
   if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.kind === "stack") return goStack(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
@@ -4858,7 +5004,8 @@ function goRow(component) {
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
   if (look.grow === true) chain += ".Grow(1).Shrink(1).MinWidth(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
-  chain += goStructure(look, look.frame === true, depth) + goSelf(look);
+  // A row draws its border on itself, so its padding and its widths are its own and no box of a text is around it (F1987-6.98).
+  chain += goStructure(look, look.frame === true, depth, false) + goSelf(look);
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
@@ -4909,7 +5056,10 @@ function goRow(component) {
       : `row := ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
     chain = opened;
     for (const each of modified.filter((one) => one.look.scroll === undefined)) {
-      const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : [])];
+      const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
+        // Its colors draw over the background and the border of the look (F1987-6.98).
+        ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
+        ...(each.look.border === undefined ? [] : [`.BorderColor(${goColor(component, each.look.border)})`]), ...(each.look.dashed === true ? [".BorderStyle(ui.BorderDashed)"] : [])];
       chain += `\n\tif ${each.go} {\n\t\trow${calls.join("")}\n\t}`;
     }
   }
@@ -6526,6 +6676,7 @@ function rustComponent(component) {
   if (component.parts.kind === "range") return rustRange(component);
   if (component.parts.kind === "mark") return rustMark(component);
   if (component.parts.kind === "rich") return rustRich(component);
+  if (component.parts.kind === "divider") return rustDivider(component);
   if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.kind === "stack") return rustStackComponent(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
@@ -6755,7 +6906,7 @@ function rustRow(component) {
   if (look.wrap === true) calls.push(".flex_wrap()");
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
   const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
-  for (const each of modified) {
+  for (const each of modified.filter((one) => one.look.align !== undefined || one.look.grow !== undefined || one.look.scroll !== undefined)) {
     const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
       ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : [])];
     calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
@@ -6795,6 +6946,16 @@ function rustRow(component) {
     calls.push(".shadow(vec![gpui_kit::BoxShadow {", `    color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${look.shadow}-opacity`)})),`,
       `    offset: gpui_kit::point(gpui_kit::px(0.), d.length(${JSON.stringify(`${look.shadow}-y`)})),`,
       `    blur_radius: d.length(${JSON.stringify(`${look.shadow}-blur`)}),`, "    spread_radius: gpui_kit::px(0.),", "    inset: false,", "}])");
+  }
+  // The colors of a modifier draw over the background and the border of the look, so they follow them; the formatter keeps the arguments
+  // of when on its line while they fit in 60 columns, and else gives the closure a block (F1987-6.98).
+  for (const each of modified) {
+    const over = [...(each.look.background === undefined ? [] : [`.bg(${rustColor(component, each.look.background, "p")})`]),
+      ...(each.look.border === undefined ? [] : [`.border_color(${rustColor(component, each.look.border, "p")})`]), ...(each.look.dashed === true ? [".border_dashed()"] : [])];
+    if (over.length === 0) continue;
+    const args = `${each.rust}, |row| row${over.join("")}`;
+    if (args.length <= 60) calls.push(`.when(${args})`);
+    else calls.push(`.when(${each.rust}, |row| {`, `    row${over.join("")}`, "})");
   }
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
@@ -7928,6 +8089,8 @@ export function goSpecArg(component, name, type) {
     if (name === "item") return "n.Item";
     if (name === ownElement(component)) return "n.Expose";
     if (component.params.some((param) => param.name === name && param.kind === "element")) return `specName(n, ${prop})`;
+    // A text of the clock is the label that the host draws from its frame clock, which wakes the host at its next change (F1987-6.98).
+    if (specParam(component, name)?.clock === true) return "s.specClock(n)";
     const fallback = specTextDefault(component, name);
     return fallback === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${fallback})`;
   }
@@ -7994,6 +8157,8 @@ export function rustSpecArg(component, name, type) {
     if (name === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
     if (component.params.some((param) => param.name === rustCamel(name) && param.kind === "element")) return `spec_name(n, ${prop})`;
+    // A text of the clock is the label that the host draws from its frame clock (F1987-6.98).
+    if (specParam(component, rustCamel(name))?.clock === true) return "spec_clock(n, window, cx)";
     const fallback = specTextDefault(component, rustCamel(name));
     return fallback === undefined ? `spec_text(n, ${prop})` : `spec_text_or(n, ${prop}, ${fallback})`;
   }
@@ -8128,6 +8293,8 @@ export function pageSpecArg(component, name) {
   if (param.kind === "fraction") return `specFraction(n, ${prop})`;
   if (param.kind === "number") return `specCount(n, ${prop})`;
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
+  // A text of the clock is the label that the renderer draws from its frame clock (F1987-6.98).
+  if (param.clock === true) return "ctx.clock(n)";
   if (["text", "icon", "svg"].includes(param.kind)) {
     if (param.optional) return `specNow(n, ${prop})`;
     return specTextDefault(component, name) === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${specTextDefault(component, name)})`;

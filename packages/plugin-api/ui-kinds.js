@@ -12,6 +12,12 @@ export { List };
 /** One text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end. */
 export const Text = kind("Text");
 
+/** A line across a spec surface with its label centered between two lines. */
+export const Divider = kind("Divider");
+
+/** The time since a start in a spec surface after its prefix, which the host draws from its frame clock. */
+export const ElapsedText = kind("ElapsedText");
+
 /** A horizontal stack of a spec surface: its children centered across it with a small gap. */
 export const Row = container("Row");
 
@@ -29,6 +35,9 @@ export const Select = kind("Select");
 
 /** A text field of several lines of a spec surface, at least its rows high, which commits its draft. */
 export const TextArea = kind("TextArea");
+
+/** A bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border. */
+export const Card = container("Card");
 
 /** A round badge of a spec surface with its initials centered. */
 export const Avatar = kind("Avatar");

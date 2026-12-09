@@ -1261,3 +1261,45 @@ func specSelect(n SpecDrawn) func(value string) map[string]any {
 		return params
 	}
 }
+
+// specElapsed is the label of the time ms since a start: 5s, 1m 5s, 1h 2m (docs/spec/spec-renderer.md#generic-kinds).
+func specElapsed(ms int64) string {
+	seconds := max(0, ms/1000)
+	if seconds < 60 {
+		return fmt.Sprintf("%ds", seconds)
+	}
+	if seconds < 3600 {
+		return fmt.Sprintf("%dm %ds", seconds/60, seconds%60)
+	}
+	return fmt.Sprintf("%dh %dm", seconds/3600, seconds/60%60)
+}
+
+// specElapsedLabel is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the time
+// since its start, and next, the clock of the next change of the label, at which the host draws its next frame; next is 0 for a node of no
+// start, which draws only its prefix.
+func specElapsedLabel(n SpecDrawn, now int64) (text string, next int64) {
+	prefix := specText(n, "prefix")
+	var start int64
+	switch value := n.Props["start"].(type) {
+	case float64:
+		start = int64(value)
+	case int:
+		start = int64(value)
+	case int64:
+		start = value
+	case json.Number:
+		parsed, err := value.Int64()
+		if err != nil {
+			return prefix, 0
+		}
+		start = parsed
+	default:
+		return prefix, 0
+	}
+	seconds := max(0, (now-start)/1000)
+	step := int64(1000)
+	if seconds >= 3600 {
+		step = 60000
+	}
+	return prefix + specElapsed(now-start), start + (seconds*1000/step+1)*step
+}
