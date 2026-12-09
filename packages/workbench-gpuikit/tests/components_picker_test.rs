@@ -13,8 +13,8 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_picker::{
-        PickerItem, PickerPlace, picker_group, picker_head, picker_item, picker_layer, picker_list,
-        picker_size,
+        PickerItem, PickerPlace, picker_group, picker_head, picker_item, picker_layer,
+        picker_lengths, picker_list, picker_size,
     },
     declarations::declarations,
 };
@@ -150,4 +150,30 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
         Modifiers::none(),
     );
     assert_eq!(*log.borrow(), ["pick b", "close"]);
+}
+
+/// The picker reads the frame factor (docs/spec/text-size.md#rendering): each of its lengths and texts is the one that the case
+/// `docs/spec/cases/picker-lengths.json` gives at the text size, the radius and the frame factor of a case, as the page and mygo read it.
+#[test]
+fn the_picker_lengths_are_the_steps_of_the_scale_at_the_frame_factor() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../docs/spec/cases/picker-lengths.json");
+    let text = std::fs::read_to_string(&path).expect("the picker case");
+    let file: serde_json::Value = serde_json::from_str(&text).expect("the picker case is JSON");
+    for case in file["cases"].as_array().expect("the cases") {
+        let number = |key: &str| case[key].as_f64().expect("a number") as f32;
+        let (size, radius, frame) = (number("size"), number("radius"), number("frame"));
+        let got = picker_lengths(size, radius, frame);
+        for (name, want) in case["lengths"].as_object().expect("the lengths") {
+            let want = want.as_f64().expect("a length") as f32;
+            let value: f32 = (*got
+                .get(name.as_str())
+                .unwrap_or_else(|| panic!("the picker has no length {name}")))
+            .into();
+            assert!(
+                (value - want).abs() < 1e-3,
+                "size {size}, radius {radius}, frame {frame}: {name} = {value}, want {want}"
+            );
+        }
+    }
 }
