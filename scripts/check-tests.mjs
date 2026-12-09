@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -641,6 +641,22 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-text-box.test.mjs", id: "gpuikit draws the key cap with the border of the theme width in its token and no background" },
     ],
     expected: "A text of the spec may draw its box by a border of the theme width in a theme token on every side, with its padding and its radius and no fill, in the page, mygo and gpuikit alike.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.67",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRowFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-reveal.test.mjs", id: "the reader takes a row shown by its flags and the hover of a group, and refuses a flag or a group it does not know" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "the page marks the flags of the row and hides it at no opacity until a flag or the hover of its group shows it" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "gpuikit draws the row at no opacity until a flag or the hover of its group shows it" },
+    ],
+    expected: "A row of the spec may keep its place at no opacity and show while a flag of its own is set or while the pointer is over the row of the group that holds it, in the page, mygo and gpuikit alike.",
     levels: ["unit"],
   },
   {
