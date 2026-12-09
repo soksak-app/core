@@ -159,10 +159,6 @@ func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(strin
 	return unsupported("document capture")
 }
 
-func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
-	return unsupported("covered drawing of document regions")
-}
-
 func (implementation) CloseWebview(unsafe.Pointer) {
 	unreachable("native webview close")
 }

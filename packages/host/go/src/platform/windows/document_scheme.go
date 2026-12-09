@@ -34,6 +34,9 @@ const schemeTargetVersion = "110.0.1587.40"
 
 // The vtable slots of the scheme (WebView2.h, verified with webview2-com-sys 0.39.1).
 const (
+	// ICoreWebView2EnvironmentOptions.
+	optionsGetAdditionalBrowserArguments = 3
+
 	// ICoreWebView2EnvironmentOptions4.
 	options4GetCustomSchemeRegistrations = 3
 
@@ -76,6 +79,10 @@ const (
 	stgmReadShareDenyWrite = 0x00000020
 	fileAttributeNormal    = 0x80
 )
+
+// documentBrowserArguments are the AdditionalBrowserArguments of the region environments: none, except in a diagnostic build
+// (document_draw_covered.go), which turns off the native window occlusion of Chromium.
+var documentBrowserArguments = ""
 
 // schemeObject is one interface of the COM objects of the scheme: the address of its vtable. The objects are variables of the package
 // that live for the process, so their references count nothing and their last release frees nothing.
@@ -152,7 +159,7 @@ var schemeOptions = sync.OnceValue(func() uintptr {
 	no := syscall.NewCallback(func(this, out uintptr) uintptr { writeUint32(out, 0); return 0 })
 	yes := syscall.NewCallback(func(this, out uintptr) uintptr { writeUint32(out, 1); return 0 })
 	objects.optionsVtable = [11]uintptr{optionsQuery, count, count,
-		empty, refused, // AdditionalBrowserArguments
+		syscall.NewCallback(func(this, out uintptr) uintptr { return answerText(out, documentBrowserArguments) }), refused,
 		empty, refused, // Language
 		syscall.NewCallback(func(this, out uintptr) uintptr { return answerText(out, schemeTargetVersion) }), refused,
 		no, refused, // AllowSingleSignOnUsingOSPrimaryAccount
