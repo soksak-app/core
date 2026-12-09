@@ -132,7 +132,7 @@ export function chromeOverlays() {
  * which the head of a layer draws too.
  */
 export function overlayToggle(label, shown) {
-  const button = formOverlayToggle(document, { label, shown });
+  const button = formOverlayToggle(document, { label, pressed: shown });
   button.dataset.expose = "core.tab.overlay";
   return button;
 }

@@ -325,7 +325,7 @@ func (s *Shell) openCardTools(card string) error {
 	}
 	overlayItems := make([]pickerItem, 0, len(toggles))
 	for i, overlay := range toggles {
-		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: overlayToggleTitle(overlay), Active: overlay.Shown})
+		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: controlsOverlayToggleTitle(overlay.Label, overlay.Shown), Active: overlay.Shown})
 	}
 	items = append(overlayItems, items...)
 	for _, tool := range tools {

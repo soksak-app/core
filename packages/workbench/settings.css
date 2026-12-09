@@ -1043,42 +1043,13 @@
   height: var(--set-menu-icon);
 }
 
-/* The toggle of a tab overlay of a card head and of the head of a layer (docs/spec/plugins.md#tab-overlays): the frame of the workbench
-   button at the height of a card button with the small text, the border edge that turns rail under the pointer, the fill bg, and while
-   its overlay is shown the fill rail mixed with bg at mix-3 and the border rail. */
-.set-overlay-toggle {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  height: var(--card-button);
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--u-4);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--r-2);
-  background: var(--bg);
-  color: var(--fg);
-  font-size: var(--text-small);
-  line-height: var(--line-height-tight);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.set-overlay-toggle:hover:not(:disabled) {
-  border-color: var(--rail);
-}
-
-.set-overlay-toggle[aria-pressed="true"] {
-  border-color: var(--rail);
-  background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));
-}
-
-.set-overlay-toggle:focus-visible {
-  outline: var(--bw) solid var(--focus);
-}
+/* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-overlay-toggle{display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
+.set-overlay-toggle__label{font-size:var(--text-small);flex:none;white-space:nowrap}
+button.set-overlay-toggle[aria-pressed="true"]{background:color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));border-color:var(--rail)}
+button.set-overlay-toggle:hover{border-color:var(--rail)}
+button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsOverlayToggle */
 
 .set-btn:disabled,
 .set-toggle:disabled {

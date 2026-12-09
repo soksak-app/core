@@ -19,7 +19,8 @@ use crate::{
     cards::{drawn_plane, group_focus, head_tool_states, shown_cards, space_tree},
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
-    components_cards::{CARD_TOOLS, overlay_tip},
+    components_cards::CARD_TOOLS,
+    components_controls::controls_overlay_toggle_title,
     components_picker::{
         PickerItem, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
     },
@@ -524,7 +525,7 @@ impl Model {
                         let params = json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
                         let item = LayerItem {
                             key: format!("overlay-{index}"),
-                            name: overlay_tip(&overlay.label, overlay.shown),
+                            name: controls_overlay_toggle_title(&overlay.label, overlay.shown),
                             // The toggle shows its label and no icon, so its item draws none.
                             icon: None,
                             mark: String::new(),

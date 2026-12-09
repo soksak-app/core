@@ -2506,6 +2506,113 @@ impl RenderOnce for ControlsLink {
 
 // generated:end controlsLink
 
+// generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsOverlayToggle is the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown,
+/// showing label in the color fg, which the hover draws the border in rail. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ControlsOverlayToggle {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ControlsOverlayToggle {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            pressed,
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ControlsOverlayToggle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_border = self.look.palette.rail;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .track_focus(&focus)
+            .cursor_pointer()
+            .tipped(
+                controls_overlay_toggle_title(&self.label, self.pressed),
+                self.look.look(),
+            )
+            .flex()
+            .items_center()
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.step("r-2"))
+            .h(declarations().length("card-button"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .bg(self.look.palette.bg)
+            .hover(move |style| style.border_color(hover_border))
+            .when(self.pressed, |button| {
+                button
+                    .bg(self
+                        .look
+                        .mix(self.look.palette.rail, "mix-3", self.look.palette.bg))
+                    .border_color(self.look.palette.rail)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-small-at-base"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+/// The title of the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown, its tooltip.
+pub fn controls_overlay_toggle_title(label: &str, pressed: bool) -> String {
+    if pressed {
+        format!("{label} 닫고 탭 보기")
+    } else {
+        format!("{label} 보기")
+    }
+}
+
+// generated:end controlsOverlayToggle
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsValue is a read-only value of a row, showing text in the color fg. It is the element of its name.

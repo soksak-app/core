@@ -86,14 +86,16 @@ test("OverlayToggle draws the toggle of a tab overlay and runs its command with 
   const { window, ui, runs } = kit();
   assert.equal(typeof ui.OverlayToggle, "function", "the kit has no OverlayToggle");
   const toggle = ui.OverlayToggle({ label: "LOG", shown: false, command: "probe.overlay", params: { tab: "t" }, expose: "probe.overlay" });
-  assert.deepEqual([toggle.tagName, toggle.className, toggle.type, toggle.textContent, toggle.getAttribute("aria-label"),
-    toggle.getAttribute("aria-pressed"), toggle.title], ["BUTTON", "set-overlay-toggle", "button", "LOG", "LOG", "false", "LOG 보기"]);
+  // The text of the button is its accessible name, the label in its span (controlsOverlayToggle of docs/spec/components/controls.json).
+  assert.deepEqual([toggle.tagName, toggle.className, toggle.type, toggle.textContent, toggle.firstElementChild.className,
+    toggle.getAttribute("aria-pressed"), toggle.title], ["BUTTON", "set-overlay-toggle", "button", "LOG", "set-overlay-toggle__label", "false", "LOG 보기"]);
   click(window, toggle);
   assert.deepEqual(runs, [{ name: "probe.overlay", params: { tab: "t", shown: true } }]);
   assert.equal(ui.OverlayToggle({ label: "LOG", shown: true, command: "probe.overlay", expose: "probe.overlay" }).title, "LOG 닫고 탭 보기");
   // The look is the rule of the kit on declared chrome metrics and theme tokens, with no value of its own.
-  for (const rule of [".set-overlay-toggle {", "height: var(--card-button);", ".set-overlay-toggle:hover:not(:disabled) {",
-    '.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));",
+  for (const rule of ["button.set-overlay-toggle {", "height: var(--card-button);", "button.set-overlay-toggle:hover {",
+    'button.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));",
+    ".set-overlay-toggle__label {", "font-size: var(--text-small);",
     "--card-button: 20px;", "--mix-3: 25%;"]) {
     assert.ok(UI_STYLE.includes(rule), `the stylesheet of the kit lacks ${rule}`);
   }
