@@ -500,6 +500,10 @@ func pointerOf(element ui.Element) (float32, float32) {
 
 // tabOf returns the tab id of the shown plane.
 func (s *Shell) tabOf(id string) (layout.Tab, error) {
+	// The tab of a layer without a home is a tab of the space that no card holds (docs/spec/plugins.md#layers).
+	if index := s.looseIndex(id); index >= 0 {
+		return s.looseLayers[index], nil
+	}
 	card := s.cardOfTab(id)
 	if card == "" {
 		return layout.Tab{}, fmt.Errorf("no tab %s", id)

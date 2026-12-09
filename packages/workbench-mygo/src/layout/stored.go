@@ -181,7 +181,7 @@ func isWindowSidebar(id string) bool { return IsWindowSide(id) }
 
 // layoutMembers are the members of a stored space layout (docs/spec/groups.md#storage), with groups, the earlier group list that
 // CheckStoredLayout and ReadTree refuse with a text of its own.
-var layoutMembers = []string{"state", "leader", "lastCard", "focusedId", "named", "sidebars", "windowSidebars", "groups"}
+var layoutMembers = []string{"state", "leader", "lastCard", "focusedId", "named", "sidebars", "windowSidebars", "groups", "layers"}
 
 // CheckStoredLayout is the reason the stored layout of a space cannot be opened with the loaded plugins units, or nil when it can.
 func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
@@ -284,6 +284,9 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 			return fmt.Errorf("invalid stored active tab %s", id)
 		}
 	}
+	if err := checkStoredLayers(kept, state, units); err != nil {
+		return err
+	}
 	for _, id := range sidebarIDs {
 		if strings.HasPrefix(id, "rail-") || strings.HasPrefix(id, "window:") {
 			return fmt.Errorf("obsolete stored sidebar %s", id)
@@ -296,6 +299,58 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 		return errEarlierGroups
 	}
 	return nil
+}
+
+// checkStoredLayers checks the member layers of a stored layout, the tabs of the layers of the space without a home
+// (docs/spec/projects.md#owned-members): a list of stored tabs that each hold the mark of a layer and that no card and no earlier entry
+// holds.
+func checkStoredLayers(kept map[string]json.RawMessage, state State, units []PluginUnit) error {
+	raw, has := kept["layers"]
+	if !has {
+		return nil
+	}
+	items, ok := list(raw)
+	if !ok {
+		return errors.New("layout member layers is invalid")
+	}
+	held := map[string]bool{}
+	for _, leaf := range cardsOf(state.Root) {
+		fields, _, _ := object(leaf.Data)
+		tabs, _ := list(fields["tabs"])
+		for _, rawTab := range tabs {
+			tab, _, _ := object(rawTab)
+			held[tabText(tab)] = true
+		}
+	}
+	for _, rawTab := range items {
+		tab, _, isObject := object(rawTab)
+		if _, layer := tab["layer"]; !isObject || !layer {
+			return fmt.Errorf("tab %s of layers holds no layer", tabText(tab))
+		}
+		if err := checkStoredTab(tab, units); err != nil {
+			return err
+		}
+		id := tabText(tab)
+		if held[id] {
+			return fmt.Errorf("tab %s is held twice", id)
+		}
+		held[id] = true
+	}
+	return nil
+}
+
+// tabText is the id of a stored tab as a refusal writes it: its text, the JSON of an id that is no text, and undefined without one, as a
+// JavaScript template writes tab.id.
+func tabText(tab map[string]json.RawMessage) string {
+	value, has := tab["id"]
+	if !has {
+		return "undefined"
+	}
+	var id string
+	if json.Unmarshal(value, &id) != nil {
+		return string(value)
+	}
+	return id
 }
 
 // checkStoredTab checks a stored tab of a content card against the loaded plugin units.

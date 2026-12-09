@@ -674,6 +674,9 @@ type Shell struct {
 	// adoptedSpaces holds the keys of the spaces whose stored layout the plane adopted, so a space shown again keeps its layers shown
 	// (docs/spec/projects.md#owned-members).
 	adoptedSpaces map[string]bool
+	// looseLayers are the tab records of the layers without a home of the shown space in their order, each with the mark layer
+	// {frame, shown}: the list of the space that holds the tabs that no card holds (docs/spec/plugins.md#layers).
+	looseLayers []layout.Tab
 	// layerOrder is the order of the layers of the window by the id of their tab, state of the window and not of the stored layout
 	// (docs/spec/native-surfaces.md#surface-host-container).
 	layerOrder map[string]layerTurn

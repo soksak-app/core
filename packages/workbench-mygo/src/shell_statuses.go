@@ -25,6 +25,9 @@ type gridStatus struct {
 	// Cards holds the content cards and Groups the group cards, each in workbench order (docs/spec/groups.md#status-and-queries).
 	Cards  []gridCardStatus      `json:"cards"`
 	Groups []gridGroupCardStatus `json:"groups"`
+	// Layers are the tabs of the layers without a home of the shown space, which no card holds, with the members of a tab of a card
+	// (docs/spec/plugins.md#layers).
+	Layers []gridTabStatus `json:"layers"`
 }
 
 // gridMinimum is the least size of a content card in core.grid.
@@ -263,7 +266,7 @@ func (s *Shell) gridState() (any, error) {
 	status := gridStatus{Width: s.plane.Width(), Height: s.plane.Height(), Gap: s.plane.Gap(),
 		Minimum: gridMinimum{Width: s.plane.MinWidth(), Height: s.plane.MinHeight()}, Plane: plane,
 		Lines: map[string][]float64{"x": linePositions(s.plane, "x"), "y": linePositions(s.plane, "y")}, Cards: []gridCardStatus{},
-		Groups: []gridGroupCardStatus{}}
+		Groups: []gridGroupCardStatus{}, Layers: []gridTabStatus{}}
 	if s.fullscreen != "" {
 		status.Fullscreen = &s.fullscreen
 	}
@@ -327,6 +330,15 @@ func (s *Shell) gridState() (any, error) {
 			}
 		}
 		status.Cards = append(status.Cards, entry)
+	}
+	// The window shows the work screen by the state of the window and not by what a frame drew.
+	work := s.plane != nil && !s.browsing && s.opened() != nil && !s.settingsTabInFront()
+	for _, tab := range s.looseLayers {
+		// No card selects the tab of a layer without a home, so its description reads it from an empty card data.
+		described := s.gridTab(&layout.CardData{}, tab)
+		mark := tab.Layer()
+		described.Layer, described.Visible = true, work && mark != nil && mark.Shown
+		status.Layers = append(status.Layers, described)
 	}
 	return status, nil
 }

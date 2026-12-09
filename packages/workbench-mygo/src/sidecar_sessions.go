@@ -34,9 +34,12 @@ func (s *Shell) layoutSurfaces() ([]retainedSurface, error) {
 			if err != nil {
 				return nil, fmt.Errorf("space %s: %w", space.ID, err)
 			}
-			eachTab(cards, func(tab layout.Tab, _ bool) {
+			hold := func(tab layout.Tab, _ bool) {
 				surfaces = append(surfaces, retainedSurface{tab.ID, project.Root, tab.Plugin})
-			})
+			}
+			eachTab(cards, hold)
+			// The layers without a home of the space hold their surfaces as the tabs of its cards do (docs/spec/plugins.md#layers).
+			eachLooseTab(stored.Layers, hold)
 			sections, err := s.spaceSections(project, space.ID, cards)
 			if err != nil {
 				return nil, fmt.Errorf("space %s: %w", space.ID, err)

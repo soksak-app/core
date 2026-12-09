@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -1223,10 +1224,45 @@ type layoutOpenParam struct {
 	Path   *string         `json:"path"`
 	Params json.RawMessage `json:"params"`
 	Side   *string         `json:"side"`
-	// Neighbour puts a new tab in the neighbour toward Side when there is one, and Presentation is tab or modal
+	// Neighbour puts a new tab in the neighbour toward Side when there is one, and Presentation is tab, modal or layer
 	// (docs/spec/plugins.md#presentations).
 	Neighbour    *bool   `json:"neighbour"`
 	Presentation *string `json:"presentation"`
+	// Frame and Shown are the frame of a layer without a home and whether it is shown, which only the presentation layer takes
+	// (docs/spec/plugins.md#layers).
+	Frame *layerFrameParam `json:"frame"`
+	Shown *bool            `json:"shown"`
+}
+
+// checkLayoutOpen refuses the params of core.layout.open that its presentation does not take: a layer without a home has no card, so the
+// declaration does not require card and the layer refuses card, path, side and neighbour, and every other presentation requires card
+// and refuses frame and shown (docs/spec/cli.md#acting-on-a-layout).
+func checkLayoutOpen(raw json.RawMessage, value layoutOpenParam) error {
+	var named map[string]json.RawMessage
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &named); err != nil {
+			return fmt.Errorf("core.layout.open: %w", err)
+		}
+	}
+	has := func(keys ...string) bool {
+		return slices.ContainsFunc(keys, func(key string) bool {
+			_, held := named[key]
+			return held
+		})
+	}
+	if value.Presentation != nil && *value.Presentation == "layer" {
+		if has("card", "path", "side", "neighbour") {
+			return errors.New("invalid params for core.layout.open")
+		}
+		return nil
+	}
+	if !has("card") {
+		return errors.New("command core.layout.open: parameter card is required")
+	}
+	if has("frame", "shown") {
+		return errors.New("invalid params for core.layout.open")
+	}
+	return nil
 }
 
 // registerLayout registers the layout operations.
@@ -1242,6 +1278,10 @@ func (s *Shell) registerLayout() {
 			answer(nil, fmt.Errorf("core.layout.open: %w", err))
 			return
 		}
+		if err := checkLayoutOpen(raw, value); err != nil {
+			answer(nil, err)
+			return
+		}
 		if err := s.requirePlane(); err != nil {
 			answer(nil, err)
 			return
@@ -1255,6 +1295,13 @@ func (s *Shell) registerLayout() {
 	command(s, "core.layout.select", func(value tabParam) (any, error) {
 		if err := s.requirePlane(); err != nil {
 			return nil, err
+		}
+		// A layer without a home has no card to select it in, so the select shows and raises it (docs/spec/plugins.md#layers).
+		if entry := s.layerOf(value.Tab); entry != nil && entry.home == "" {
+			if err := s.showLooseLayer(entry); err != nil {
+				return nil, err
+			}
+			return map[string]any{"card": nil, "tab": entry.tab.ID}, nil
 		}
 		card, tab, err := s.layoutTab(value.Tab)
 		if err != nil {
@@ -1281,6 +1328,10 @@ func (s *Shell) registerLayout() {
 		// No tab of the window takes the identifier of a closed tab, so a closed tab is in no layout.
 		if s.closedTabs[value.Tab] {
 			return closed(true), nil
+		}
+		// The close of a layer without a home is core.layer.off of it (docs/spec/plugins.md#layers).
+		if entry := s.layerOf(value.Tab); entry != nil && entry.home == "" {
+			return s.offLayer(tabParam{entry.tab.ID})
 		}
 		_, tab, err := s.layoutTab(value.Tab)
 		if err != nil {
@@ -1339,8 +1390,11 @@ func (s *Shell) moveLayoutTab(value layoutMoveParam) (map[string]string, error) 
 }
 
 // openLayoutTab selects the first tab of the plugin with the params in the target card, or adds one to the card, or splits the card
-// toward the side with it.
+// toward the side with it; the presentation layer opens a layer without a home, whose answer names no card.
 func (s *Shell) openLayoutTab(value layoutOpenParam) (map[string]string, error) {
+	if value.Presentation != nil && *value.Presentation == "layer" {
+		return s.openLooseLayer(value)
+	}
 	switch {
 	case value.Plugin != nil && value.Path != nil:
 		return nil, fmt.Errorf("core.layout.open takes plugin or path, not both")
@@ -1496,7 +1550,7 @@ func (s *Shell) layoutCard(id string) (string, error) {
 	if _, ok := s.findCard(id); ok && !isPlace(id) {
 		return id, nil
 	}
-	return "", s.outOfLayout("card", id, func(cards []layout.Card) bool {
+	return "", s.outOfLayout("card", id, func(cards []layout.Card, _ []layout.Tab) bool {
 		return slices.ContainsFunc(cards, func(card layout.Card) bool { return card.ID == id && !isPlace(id) })
 	})
 }
@@ -1521,8 +1575,9 @@ func (s *Shell) layoutTab(id string) (string, string, error) {
 	if card := s.cardOfTab(id); card != "" {
 		return card, id, nil
 	}
-	return "", "", s.outOfLayout("tab", id, func(cards []layout.Card) bool {
-		found := false
+	// The tabs of a stored layout are those of its cards and of its layers without a home.
+	return "", "", s.outOfLayout("tab", id, func(cards []layout.Card, layers []layout.Tab) bool {
+		found := slices.ContainsFunc(layers, func(tab layout.Tab) bool { return tab.ID == id })
 		eachTab(cards, func(tab layout.Tab, _ bool) { found = found || tab.ID == id })
 		return found
 	})
@@ -1530,7 +1585,7 @@ func (s *Shell) layoutTab(id string) (string, string, error) {
 
 // outOfLayout is the failure of a card or a tab id that is not in the shown space: the other space of the shown project that holds it,
 // or no space.
-func (s *Shell) outOfLayout(kind, id string, holds func(cards []layout.Card) bool) error {
+func (s *Shell) outOfLayout(kind, id string, holds func(cards []layout.Card, layers []layout.Tab) bool) error {
 	project := s.opened()
 	for _, space := range project.Spaces {
 		if space.ID == project.ActiveSpaceID {
@@ -1544,7 +1599,7 @@ func (s *Shell) outOfLayout(kind, id string, holds func(cards []layout.Card) boo
 		if err != nil {
 			return fmt.Errorf("space %s: %w", space.ID, err)
 		}
-		if holds(cards) {
+		if holds(cards, stored.Layers) {
 			return fmt.Errorf("%s %s is in space %s, which is not active", kind, id, space.ID)
 		}
 	}

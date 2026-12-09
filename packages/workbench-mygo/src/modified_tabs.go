@@ -64,6 +64,10 @@ func (s *Shell) askModified(card string, tab layout.Tab, words modifiedAnswers, 
 	if _, drawn := layer.drawn[layer.anchor]; !drawn {
 		layer.anchor = "core.card/" + card
 	}
+	// A layer without a home has no card, so its question opens at the plane (docs/spec/plugins.md#layers).
+	if card == "" {
+		layer.anchor = "core.plane"
+	}
 	// Closing the layer keeps the tab, as the keep answer does.
 	layer.dismiss = func() { answered(false) }
 }
@@ -196,8 +200,9 @@ func (s *Shell) askedCloseCard(id string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	// The close asks only about the tabs that the card draws, which close; its layers stay without a home (docs/spec/plugins.md#layers).
 	if data != nil {
-		for _, tab := range data.TabList() {
+		for _, tab := range data.DrawnTabs() {
 			if s.tabModified(tab.ID) {
 				s.askModified(id, tab, closeAnswers, func(settled bool) {
 					if !settled {
@@ -237,6 +242,12 @@ func (s *Shell) settleModified(words modifiedAnswers, done func(settled bool)) {
 				if s.tabModified(tab.ID) {
 					modified = append(modified, asked{card.ID, tab})
 				}
+			}
+		}
+		// A layer without a home has no card, so its question opens at the plane (docs/spec/plugins.md#layers).
+		for _, tab := range s.looseLayers {
+			if s.tabModified(tab.ID) {
+				modified = append(modified, asked{"", tab})
 			}
 		}
 	}

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -14,12 +16,12 @@ import (
 
 // The layers of a window (docs/spec/plugins.md#layers): core.layer.place turns a tab of a content card of the shown space, whose plugin
 // declares the presentation layer, into a layer, the tab surface itself in a floating frame over the cards. One model holds it: the tab
-// stays in the data of its home card at its place with the mark layer {frame, shown}, which the stored layout and core.grid carry, so no
-// second list of layers can disagree with the card. The card neither selects nor draws the tab; the surface keeps its id, its view and
-// its session.
+// stays in the data of its home card at its place with the mark layer {frame, shown}, which the stored layout and core.grid carry. The
+// card neither selects nor draws the tab; the surface keeps its id, its view and its session. A layer without a home, whose card closed or
+// that core.layout.open opened, is a tab of the list of the space, which no card holds, so no tab is in two places.
 
-// layerEntry is one layer of the shown space as its home card holds it: the tab record, its frame in points of the content of the
-// window, whether it is shown, and the card that holds it.
+// layerEntry is one layer of the shown space as its home card or the list of the layers without a home holds it: the tab record, its frame
+// in points of the content of the window, whether it is shown, and the card that holds it, "" for a layer without a home.
 type layerEntry struct {
 	tab   layout.Tab
 	frame layerFrame
@@ -105,7 +107,66 @@ func (s *Shell) shownLayers() []*layerEntry {
 			}
 		}
 	}
+	// The layers without a home follow the layers of the cards, in the order of their list.
+	for _, tab := range s.looseLayers {
+		if mark := tab.Layer(); mark != nil {
+			layers = append(layers, &layerEntry{tab: tab, frame: mark.Frame, shown: mark.Shown})
+		}
+	}
 	return layers
+}
+
+// looseIndex returns the index of the tab id in the list of the layers without a home of the shown space, or -1.
+func (s *Shell) looseIndex(id string) int {
+	return slices.IndexFunc(s.looseLayers, func(tab layout.Tab) bool { return tab.ID == id })
+}
+
+// leaveLayerPlace takes the tab of the layer entry out of its place: its home card, which selects the tab that a close would select and
+// stays, or the list of the layers without a home.
+func (s *Shell) leaveLayerPlace(entry *layerEntry) error {
+	if entry.home == "" {
+		if index := s.looseIndex(entry.tab.ID); index >= 0 {
+			s.looseLayers = slices.Delete(slices.Clone(s.looseLayers), index, index+1)
+		}
+		return nil
+	}
+	home, err := s.cardData(entry.home)
+	if err != nil {
+		return err
+	}
+	home.RemoveTab(entry.tab.ID)
+	home.SettleActiveTab()
+	return s.storeCard(entry.home, home)
+}
+
+// keepLayersOf takes the layer tabs of the content cards ids out of their cards into the end of the list of the layers without a home, in
+// the order of the cards and of their tabs, before the cards close: each stays a layer at its frame, shown or closed
+// (docs/spec/plugins.md#layers).
+func (s *Shell) keepLayersOf(ids []string) {
+	for _, id := range ids {
+		data, err := s.cardData(id)
+		if err != nil || data == nil {
+			continue // A place card holds no tab.
+		}
+		for _, tab := range data.TabList() {
+			if tab.IsLayer() {
+				s.looseLayers = append(slices.Clone(s.looseLayers), tab)
+			}
+		}
+	}
+}
+
+// showLooseLayer serves the select of the tab of a layer without a home: no card holds the tab to select it in, so the layer is shown and
+// stands above the other layers, and it stays a layer (docs/spec/plugins.md#layers).
+func (s *Shell) showLooseLayer(entry *layerEntry) error {
+	if !entry.shown {
+		if err := s.markLayer(entry, &layout.LayerMark{Frame: entry.frame, Shown: true}); err != nil {
+			return err
+		}
+	}
+	s.raiseLayer(entry.tab.ID)
+	s.settle()
+	return nil
 }
 
 // layerOf returns the layer of the shown space whose tab is tab, or nil.
@@ -118,8 +179,20 @@ func (s *Shell) layerOf(tab string) *layerEntry {
 	return nil
 }
 
-// markLayer changes the mark of the layer entry in the data of its home card to mark, and takes the mark away for nil.
+// markLayer changes the mark of the layer entry in the data of its home card, or in the list of the layers without a home, to mark, and
+// takes the mark away for nil.
 func (s *Shell) markLayer(entry *layerEntry, mark *layout.LayerMark) error {
+	if entry.home == "" {
+		index := s.looseIndex(entry.tab.ID)
+		if index < 0 {
+			return fmt.Errorf("no tab %s", entry.tab.ID)
+		}
+		layers := slices.Clone(s.looseLayers)
+		layers[index].Rest = maps.Clone(layers[index].Rest)
+		layers[index].SetLayer(mark)
+		s.looseLayers = layers
+		return nil
+	}
 	data, err := s.cardData(entry.home)
 	if err != nil {
 		return err
@@ -135,14 +208,25 @@ func (s *Shell) markLayer(entry *layerEntry, mark *layout.LayerMark) error {
 // layersOnAdopt returns the stored state of the space key as the plane adopts it: the first adoption of the space in this window closes
 // every layer, so a window that opens a project shows its stored layers closed, and a space that the window shows again shows its layers
 // as they were (docs/spec/projects.md#owned-members); a layer tab whose plugin is not loaded or does not declare the presentation layer
-// loses its mark and is a tab of its card again.
-func (s *Shell) layersOnAdopt(state layout.State, key string) (layout.State, error) {
+// loses its mark and is a tab of its card again. A layer without a home has no card to join, so it keeps its mark also while its plugin is
+// not loaded or does not declare the presentation layer, and it stays closed then.
+func (s *Shell) layersOnAdopt(state layout.State, loose []layout.Tab, key string) (layout.State, []layout.Tab, error) {
 	first := !s.adoptedSpaces[key]
 	if s.adoptedSpaces == nil {
 		s.adoptedSpaces = map[string]bool{}
 	}
 	s.adoptedSpaces[key] = true
-	return layout.WithCardData(state, func(_ string, raw json.RawMessage) (json.RawMessage, error) {
+	layers := make([]layout.Tab, 0, len(loose))
+	for _, tab := range loose {
+		tab.Rest = maps.Clone(tab.Rest)
+		unit := s.units[tab.Plugin]
+		if mark := tab.Layer(); mark != nil && (first || unit == nil || !unit.Layer || len(unit.Composition) == 0) {
+			mark.Shown = false
+			tab.SetLayer(mark)
+		}
+		layers = append(layers, tab)
+	}
+	adopted, err := layout.WithCardData(state, func(_ string, raw json.RawMessage) (json.RawMessage, error) {
 		data, err := layout.DecodeCardData(raw)
 		if err != nil || data == nil {
 			return raw, err
@@ -168,6 +252,7 @@ func (s *Shell) layersOnAdopt(state layout.State, key string) (layout.State, err
 		data.SettleActiveTab()
 		return json.Marshal(data)
 	})
+	return adopted, layers, err
 }
 
 // layerTurn is the order of a layer: turn is the number of the place or of the last raise after which the layer stands above the layers
@@ -372,31 +457,28 @@ func (s *Shell) homeData(home string) (*layout.CardData, error) {
 	return data, nil
 }
 
-// moveLayerHome takes the tab of the layer entry out of its home, which keeps its card and selects the tab that a close selects, into
-// home as its last tab with mark, and home keeps its selected tab.
+// moveLayerHome takes the tab of the layer entry out of its home, which keeps its card and selects the tab that a close selects, or out of
+// the list of the layers without a home, into home as its last tab with mark, and home keeps its selected tab.
 func (s *Shell) moveLayerHome(entry *layerEntry, home string, mark layout.LayerMark) error {
-	target, err := s.homeData(home)
-	if err != nil {
-		return err
-	}
-	former, err := s.cardData(entry.home)
-	if err != nil {
+	if _, err := s.homeData(home); err != nil {
 		return err
 	}
 	tab := entry.tab
 	tab.Rest = maps.Clone(tab.Rest)
 	tab.SetLayer(&mark)
-	former.RemoveTab(tab.ID)
-	former.SettleActiveTab()
-	if err := s.storeCard(entry.home, former); err != nil {
+	if err := s.leaveLayerPlace(entry); err != nil {
+		return err
+	}
+	target, err := s.homeData(home)
+	if err != nil {
 		return err
 	}
 	target.Tabs = append(target.TabList(), tab)
 	return s.storeCard(home, target)
 }
 
-// moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab record joins
-// card as its last tab, or keeps its place when card is its home, or joins a new card of the group card, or with a side a new card that a
+// moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab record leaves its
+// home card or the list of the layers without a home and joins card as its last tab, or keeps its place when card is its home, or joins a new card of the group card, or with a side a new card that a
 // split of card toward the side makes, as a drop of the tab does; an empty card splits as every card does. The tab keeps its record and its surface id, so the view stays. A refusal
 // keeps the layer, and a repeat finds the tab in its target as a move of the tab of a card does.
 func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[string]string, error) {
@@ -420,16 +502,8 @@ func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[stri
 	}
 	tab.Rest = maps.Clone(tab.Rest)
 	tab.SetLayer(nil)
-	// The tab leaves its home card once the move is known to fit, so a refusal keeps the layer.
-	leaveHome := func() error {
-		home, err := s.cardData(entry.home)
-		if err != nil {
-			return err
-		}
-		home.RemoveTab(tab.ID)
-		home.SettleActiveTab()
-		return s.storeCard(entry.home, home)
-	}
+	// The tab leaves its place once the move is known to fit, so a refusal keeps the layer.
+	leaveHome := func() error { return s.leaveLayerPlace(entry) }
 	at := card
 	switch {
 	case value.Side != nil || s.isGroup(card):
@@ -478,6 +552,145 @@ func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[stri
 		return nil, err
 	}
 	return map[string]string{"card": at, "tab": tab.ID}, nil
+}
+
+// openLooseLayer serves core.layout.open with the presentation layer (docs/spec/plugins.md#layers), whose params the handler checked: it
+// opens a tab of the plugin with the params as a layer without a home of the shown space at the end of its list, at the frame or at the
+// default frame, shown unless shown is false, or takes the layer without a home that holds a tab of the plugin with the same params, so a
+// second application answers the same tab. The answer names the tab and no card.
+func (s *Shell) openLooseLayer(value layoutOpenParam) (map[string]string, error) {
+	if value.Plugin == nil {
+		return nil, fmt.Errorf("core.layout.open needs plugin or path")
+	}
+	known, err := s.knownPlugin(*value.Plugin)
+	if err != nil {
+		return nil, err
+	}
+	if unit := s.units[known.ID]; unit == nil || !unit.Layer || len(unit.Composition) == 0 {
+		return nil, fmt.Errorf("plugin %s does not declare the presentation layer", known.ID)
+	}
+	frame := defaultLayerFrame
+	if value.Frame != nil {
+		if frame, err = checkLayerFrame(value.Frame); err != nil {
+			return nil, err
+		}
+	}
+	checked, err := checkTabParams(known, value.Params)
+	if err != nil {
+		return nil, err
+	}
+	want, err := jsonValue(checked)
+	if err != nil {
+		return nil, err
+	}
+	// default: an open without shown shows the layer.
+	shown := value.Shown == nil || *value.Shown
+	for _, entry := range s.shownLayers() {
+		if entry.home != "" || entry.tab.Plugin != known.ID {
+			continue
+		}
+		stored, err := jsonValue(entry.tab.Rest["params"])
+		if err != nil {
+			return nil, fmt.Errorf("the params of tab %s: %w", entry.tab.ID, err)
+		}
+		if !reflect.DeepEqual(stored, want) {
+			continue
+		}
+		mark := layout.LayerMark{Frame: entry.frame, Shown: shown}
+		if value.Frame != nil {
+			mark.Frame = frame
+		}
+		if err := s.markLayer(entry, &mark); err != nil {
+			return nil, err
+		}
+		s.settle()
+		return map[string]string{"tab": entry.tab.ID}, nil
+	}
+	// The new tab takes its origin from the active tab of the focused card, as a new tab of that card does
+	// (docs/spec/projects.md#tab-origin); a window without a focused card or without an active tab there has no source tab.
+	var source *layout.Tab
+	if s.focused != "" {
+		if data, err := s.cardData(s.focused); err == nil && data != nil {
+			source = data.ActiveTab()
+		}
+	}
+	tab, err := s.newTabOf(known, source)
+	if err != nil {
+		return nil, err
+	}
+	if checked != nil {
+		tab.Rest["params"] = checked
+	}
+	tab.SetLayer(&layout.LayerMark{Frame: frame, Shown: shown})
+	s.looseLayers = append(slices.Clone(s.looseLayers), tab)
+	// A layer that opens stands above the layers placed before it.
+	s.orderOf(tab.ID)
+	s.layerTurns++
+	s.layerOrder[tab.ID] = layerTurn{turn: s.layerTurns}
+	s.settle()
+	return map[string]string{"tab": tab.ID}, nil
+}
+
+// moveLooseTab serves core.tab.move of the tab of a layer without a home: every move ends the layer by the rules of the move
+// (docs/spec/plugins.md#layers). The centre and the strip of a card take the tab into it, at index for the strip, and an edge of a card
+// splits it toward that side into a new card that holds the tab.
+func (s *Shell) moveLooseTab(entry *layerEntry, card layout.Target, zone string, index *int) error {
+	if len(card) == 0 {
+		return fmt.Errorf("tab %s moves to no card", entry.tab.ID)
+	}
+	if !slices.Contains(tabZones, zone) {
+		return fmt.Errorf("unknown zone %s", zone)
+	}
+	if index != nil && zone != "strip" {
+		return fmt.Errorf("index is given with zone strip only")
+	}
+	if len(card) > 1 {
+		return fmt.Errorf("tab %s moves to the %s of one card, not of %s", entry.tab.ID, zone, strings.Join(card, ", "))
+	}
+	switch zone {
+	case "strip":
+		target, err := s.layoutCard(card[0])
+		if err != nil {
+			return err
+		}
+		if s.isGroup(target) {
+			return fmt.Errorf("card %s is a group and has no tab strip", target)
+		}
+		if index == nil {
+			return fmt.Errorf("index is required with zone strip")
+		}
+		data, err := s.homeData(target)
+		if err != nil {
+			return err
+		}
+		if count := len(data.TabList()); *index < 0 || *index > count {
+			return fmt.Errorf("index %d is outside the tabs of card %s, 0 to %d", *index, target, count)
+		}
+		if _, err := s.moveLayerTab(entry, layoutMoveParam{Tab: entry.tab.ID, Card: target}); err != nil {
+			return err
+		}
+		if data, err = s.cardData(target); err != nil {
+			return err
+		}
+		at := slices.IndexFunc(data.Tabs, func(tab layout.Tab) bool { return tab.ID == entry.tab.ID })
+		if at < 0 {
+			return fmt.Errorf("no tab %s", entry.tab.ID)
+		}
+		moving := data.Tabs[at]
+		data.RemoveTab(moving.ID)
+		data.InsertTabs(*index, moving)
+		if err := s.storeCard(target, data); err != nil {
+			return err
+		}
+		s.settle()
+		return nil
+	case "centre":
+		_, err := s.moveLayerTab(entry, layoutMoveParam{Tab: entry.tab.ID, Card: card[0]})
+		return err
+	}
+	side := zone
+	_, err := s.moveLayerTab(entry, layoutMoveParam{Tab: entry.tab.ID, Card: card[0], Side: &side})
+	return err
 }
 
 // layerDragging is the drag of the chip of the head of a layer: its tab, whether a move came after its start, and the card of its drop
@@ -599,21 +812,17 @@ func (s *Shell) offLayer(value tabParam) (any, error) {
 	if s.tabModified(entry.tab.ID) {
 		return nil, fmt.Errorf("tab %s holds changes that are not saved", entry.tab.ID)
 	}
-	// The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated.
-	home, err := s.cardData(entry.home)
-	if err != nil {
-		return nil, err
-	}
-	home.RemoveTab(entry.tab.ID)
-	home.SettleActiveTab()
-	if err := s.storeCard(entry.home, home); err != nil {
+	// The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated, or the list of the
+	// layers without a home.
+	if err := s.leaveLayerPlace(entry); err != nil {
 		return nil, err
 	}
 	s.settleThen(s.droppedTabs([]string{entry.tab.ID}))
 	return closed(true), nil
 }
 
-// layersStatus returns the value of core.layers: the layers of the shown space in the order of core.grid.
+// layersStatus returns the value of core.layers: the layers of the shown space in the order of core.grid, then the layers without a home
+// with the home null.
 func (s *Shell) layersStatus() any {
 	layers := s.shownLayers()
 	list := make([]layerStatusEntry, 0, len(layers))

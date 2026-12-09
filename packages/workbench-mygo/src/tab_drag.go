@@ -293,6 +293,9 @@ func (s *Shell) movedTab(tab string) (any, error) {
 // moveTab moves a tab to the centre, to the tab strip at index or to an edge of a card, as a drop does; it refuses in the order of
 // docs/spec/groups.md#commands.
 func (s *Shell) moveTab(tab string, card layout.Target, zone string, index *int) error {
+	if entry := s.layerOf(tab); entry != nil && entry.home == "" {
+		return s.moveLooseTab(entry, card, zone, index)
+	}
 	from := s.cardOfTab(tab)
 	if from == "" {
 		return fmt.Errorf("no tab %s", tab)

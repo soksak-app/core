@@ -251,6 +251,15 @@ func (s *Shell) shownProject(err error) {
 	}
 }
 
+// eachLooseTab calls visit with each tab of the layers without a home layers and whether its layer is shown, as a shown layer is shown
+// as the active tab of a card is (docs/spec/plugins.md#layers).
+func eachLooseTab(layers []layout.Tab, visit func(tab layout.Tab, shown bool)) {
+	for _, tab := range layers {
+		mark := tab.Layer()
+		visit(tab, mark != nil && mark.Shown)
+	}
+}
+
 // eachTab calls visit with each tab of state and whether it is the active tab of its card.
 func eachTab(cards []layout.Card, visit func(tab layout.Tab, active bool)) {
 	for _, card := range cards {
@@ -279,7 +288,7 @@ func (s *Shell) backgroundTabs() []BackgroundTab {
 		if project := s.opened(); project != nil {
 			root = project.Root
 		}
-		eachTab(s.contentCards(), func(tab layout.Tab, active bool) {
+		visit := func(tab layout.Tab, active bool) {
 			directory, params, err := tabStart(tab, root)
 			if err != nil {
 				// A tab whose stored origin or params are not of their form opens no background session, and the reason is shown.
@@ -287,7 +296,9 @@ func (s *Shell) backgroundTabs() []BackgroundTab {
 				return
 			}
 			tabs = append(tabs, BackgroundTab{ID: tab.ID, Plugin: tab.Plugin, Active: active, Directory: directory, Params: params})
-		})
+		}
+		eachTab(s.contentCards(), visit)
+		eachLooseTab(s.looseLayers, visit)
 	}
 	return tabs
 }
@@ -393,6 +404,7 @@ func (s *Shell) eachLayoutTab(visit func(project, space string, tab layout.Tab, 
 		for _, space := range project.Spaces {
 			if project.ID == s.active && space.ID == project.ActiveSpaceID && s.plane != nil {
 				eachTab(s.contentCards(), func(tab layout.Tab, active bool) { visit(project.ID, space.ID, tab, active) })
+				eachLooseTab(s.looseLayers, func(tab layout.Tab, shown bool) { visit(project.ID, space.ID, tab, shown) })
 				continue
 			}
 			var stored storedLayout
@@ -404,6 +416,7 @@ func (s *Shell) eachLayoutTab(visit func(project, space string, tab layout.Tab, 
 				return fmt.Errorf("space %s: %w", space.ID, err)
 			}
 			eachTab(cards, func(tab layout.Tab, _ bool) { visit(project.ID, space.ID, tab, false) })
+			eachLooseTab(stored.Layers, func(tab layout.Tab, _ bool) { visit(project.ID, space.ID, tab, false) })
 		}
 	}
 	return nil
