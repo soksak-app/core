@@ -750,6 +750,8 @@ impl Model {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
             self.directories.remove(&tab);
+            self.labels.remove(&tab);
+            self.footers.remove(&tab);
             self.tab_errors.remove(&tab);
             self.closed_tabs.insert(tab);
         }
@@ -818,6 +820,24 @@ impl Model {
         };
     }
 
+    /// set_label keeps the title that the surface of the tab reported with `tab.title`, and removes it for None
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn set_label(&mut self, tab: &str, label: Option<String>) {
+        match label {
+            Some(label) => self.labels.insert(tab.to_string(), label),
+            None => self.labels.remove(tab),
+        };
+    }
+
+    /// set_footer keeps the footer text that the surface of the tab reported with `tab.footer`, and removes it for None
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn set_footer(&mut self, tab: &str, footer: Option<String>) {
+        match footer {
+            Some(footer) => self.footers.insert(tab.to_string(), footer),
+            None => self.footers.remove(tab),
+        };
+    }
+
     /// source_origin returns the origin `{directory}` of a new tab beside the card id of tree: the directory that the source tab, the
     /// active tab of the card or, for a group card, of the first content card inside it, reported at this moment, or null when that
     /// tab reported none or the card has no active tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
@@ -872,6 +892,8 @@ impl Model {
         self.overlays_open.remove(tab);
         self.modified.remove(tab);
         self.directories.remove(tab);
+        self.labels.remove(tab);
+        self.footers.remove(tab);
         self.tab_errors.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         self.withdraw_tab_notices(tab);

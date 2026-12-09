@@ -432,6 +432,12 @@ pub struct Model {
     /// directories holds the working directory that the surface of each tab reported, by tab id, which the layout does not store
     /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) directories: HashMap<String, String>,
+    /// labels holds the title that the surface of each tab reported with `tab.title`, by tab id, which the layout does not store
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) labels: HashMap<String, String>,
+    /// footers holds the footer text that the surface of each tab reported with `tab.footer`, by tab id, which the layout does not
+    /// store ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) footers: HashMap<String, String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -627,6 +633,8 @@ impl Model {
             tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
+            labels: HashMap::new(),
+            footers: HashMap::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -4319,6 +4327,37 @@ impl Shell {
                 .map(|opened| {
                     cx.notify();
                     Value::Bool(opened)
+                })
+                .map_err(view_calls::failed),
+            // The tab of a view is the tab whose identifier is the surface of the view.
+            Route::TabTitle | Route::TabFooter => view_calls::tab_text(&call.command, &call.params)
+                .map(|text| {
+                    match call.command.as_str() {
+                        "tab.title" => self.model.set_label(&call.surface, text),
+                        _ => self.model.set_footer(&call.surface, text),
+                    }
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            // A tab notice belongs to the card of the tab of the view, and a page notice to the plugin of the view
+            // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+            Route::TabNotify | Route::PageNotify => {
+                let tab = (call.command == "tab.notify").then_some(call.surface.as_str());
+                self.model
+                    .view_notice(tab, &call.plugin, &call.params)
+                    .map(|id| {
+                        cx.notify();
+                        Value::String(id)
+                    })
+                    .map_err(view_calls::failed)
+            }
+            Route::TabProgress | Route::TabDone | Route::PageProgress | Route::PageDone => self
+                .model
+                .view_notice_change(&call.command, &call.params)
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
                 })
                 .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),

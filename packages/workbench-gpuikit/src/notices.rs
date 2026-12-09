@@ -446,6 +446,10 @@ fn control(character: char) -> bool {
     matches!(character, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}')
 }
 
+/// NOTICE_FIELDS are the fields of a notice of `tab.notify` and `page.notify`
+/// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+const NOTICE_FIELDS: [&str; 5] = ["kind", "title", "text", "action", "system"];
+
 /// check_text refuses a text field name of fewer than min or more than max characters or with a control character.
 fn check_text(name: &str, value: &str, min: usize, max: usize) -> Result<(), String> {
     let length = value.chars().count();
@@ -728,12 +732,22 @@ impl Model {
     /// `tab.notify` does, adds the notice of the card or the plugin as an unread entry, queues its log line and answers its id
     /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
     fn add_notice(&mut self, params: &Value) -> Result<String, Refusal> {
+        self.add_notice_of(params, None)
+    }
+
+    /// add_notice_of runs [add_notice](Self::add_notice) with the tab tab of the card as the source, in place of the active tab of the
+    /// card, when tab is given: a notice of `tab.notify` belongs to the tab of its view.
+    fn add_notice_of(&mut self, params: &Value, tab: Option<&str>) -> Result<String, Refusal> {
         let (source, plugin) = match (params.get("card"), params.get("plugin")) {
             (Some(card), None) => {
                 let card = card
                     .as_str()
                     .ok_or_else(|| invalid(format!("card must be a text, not {card}")))?;
-                let source = self.card_source(card).map_err(invalid)?;
+                let source = match tab {
+                    Some(tab) => self.tab_source(card, tab),
+                    None => self.card_source(card),
+                }
+                .map_err(invalid)?;
                 // default: the source of a card names its plugin as text; the empty text is not reached.
                 let plugin = source["plugin"].as_str().unwrap_or_default().to_string();
                 (source, plugin)
@@ -1015,6 +1029,65 @@ impl Model {
         }
     }
 
+    /// view_notice answers the view calls `tab.notify` and `page.notify` of the view of plugin: params are the notice fields
+    /// `{kind, title, text?, action?, system?}`, which run the one path of `core.notices.add`. With tab, the notice belongs to the
+    /// card that holds the tab, with the tab as its source; without, it belongs to the plugin and no card
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)). It answers the id of the notice.
+    pub fn view_notice(
+        &mut self,
+        tab: Option<&str>,
+        plugin: &str,
+        params: &Value,
+    ) -> Result<String, String> {
+        let fields = params
+            .as_object()
+            .ok_or_else(|| format!("a notice must be an object, not {params}"))?;
+        if let Some(found) = fields
+            .keys()
+            .find(|key| !NOTICE_FIELDS.contains(&key.as_str()))
+        {
+            return Err(format!(
+                "a notice takes only kind, title, text, action and system; found {found}"
+            ));
+        }
+        let mut request = fields.clone();
+        match tab {
+            Some(tab) => {
+                let card = self
+                    .card_of_tab(tab)
+                    .ok_or_else(|| format!("no tab {tab}"))?;
+                request.insert("card".to_string(), Value::String(card));
+            }
+            None => {
+                request.insert("plugin".to_string(), Value::String(plugin.to_string()));
+            }
+        }
+        self.add_notice_of(&Value::Object(request), tab)
+            .map_err(|refusal| refusal.message)
+    }
+
+    /// view_notice_change answers the view calls `tab.progress`, `page.progress`, `tab.done` and `page.done`, which take the params
+    /// of `core.notices.progress` and `core.notices.done` and run their path
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    pub fn view_notice_change(&mut self, command: &str, params: &Value) -> Result<(), String> {
+        let core = match command.rsplit('.').next() {
+            Some("progress") => "core.notices.progress",
+            _ => "core.notices.done",
+        };
+        self.notice_command(core, params)
+            .map(drop)
+            .map_err(|refusal| refusal.message)
+    }
+
+    /// card_of_tab returns the content card of a project of the window that holds the tab tab, or None.
+    pub(crate) fn card_of_tab(&self, tab: &str) -> Option<String> {
+        self.open
+            .iter()
+            .filter_map(|id| self.project(id))
+            .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
+            .find_map(|space| card_holding(&space["layout"]["state"]["root"], tab))
+    }
+
     /// card_source returns the source of a notice of the content card card of a project of the window: the card, its active tab,
     /// the plugin of that tab and the title of that tab as its label. A card that no project of the window holds is refused.
     fn card_source(&self, card: &str) -> Result<Value, String> {
@@ -1082,6 +1155,23 @@ fn tab_fields(card: &str, tab: &Value) -> Result<Value, String> {
 }
 
 /// card_node returns the stored node of the content card id under node.
+/// card_holding returns the id of the content card under node whose data holds the tab tab, or None.
+fn card_holding(node: &Value, tab: &str) -> Option<String> {
+    let holds = node["data"]["tabs"]
+        .as_array()
+        .is_some_and(|tabs| tabs.iter().any(|held| held["id"] == tab));
+    if holds {
+        return node["card"].as_str().map(str::to_string);
+    }
+    if let Some(inner) = node.get("inner") {
+        return card_holding(inner, tab);
+    }
+    node["kids"]
+        .as_array()?
+        .iter()
+        .find_map(|kid| card_holding(&kid["node"], tab))
+}
+
 fn card_node<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
     if node["card"] == id {
         return Some(node);

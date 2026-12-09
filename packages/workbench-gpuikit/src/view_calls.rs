@@ -103,6 +103,14 @@ pub enum Route {
     OverlayStateRead,
     OverlayStateWrite,
     SurfaceMenu,
+    TabTitle,
+    TabFooter,
+    TabNotify,
+    TabProgress,
+    TabDone,
+    PageNotify,
+    PageProgress,
+    PageDone,
     Refused(String),
 }
 
@@ -128,12 +136,20 @@ pub fn route(command: &str) -> Route {
         "runtime.data.set" => Route::RuntimeDataSet,
         "runtime.data.replace" => Route::RuntimeDataReplace,
         "runtime.data.on" => Route::RuntimeDataOn,
+        "tab.title" => Route::TabTitle,
         "tab.focus" => Route::TabFocus,
         "tab.params" => Route::TabParams,
+        "tab.footer" => Route::TabFooter,
         "surface.menu" => Route::SurfaceMenu,
         "tab.directory" => Route::TabDirectory,
         "tab.modified" => Route::TabModified,
         "tab.error" => Route::TabError,
+        "tab.notify" => Route::TabNotify,
+        "tab.progress" => Route::TabProgress,
+        "tab.done" => Route::TabDone,
+        "page.notify" => Route::PageNotify,
+        "page.progress" => Route::PageProgress,
+        "page.done" => Route::PageDone,
         "tab.keep" => Route::TabKeep,
         "runtime.sidecar.send"
         | "runtime.clipboard.read"
@@ -150,14 +166,6 @@ pub fn route(command: &str) -> Route {
         | "runtime.program.run"
         | "runtime.dialog.open"
         | "runtime.dialog.close"
-        | "tab.title"
-        | "tab.footer"
-        | "tab.notify"
-        | "tab.progress"
-        | "tab.done"
-        | "page.notify"
-        | "page.progress"
-        | "page.done"
         | "runtime.error"
         | "runtime.shortcuts.read"
         | "runtime.contributions"
@@ -200,6 +208,31 @@ pub fn modified(params: &Value) -> Result<bool, String> {
     params
         .as_bool()
         .ok_or_else(|| format!("view call tab.modified requires true or false, not {params}"))
+}
+
+/// tab_text reads the params of the view call `tab.title`, a text of 1 to 256 characters, or `tab.footer`, a text of 1 to 1024
+/// characters, each without control characters, or null, which removes it, as the surface context entries `tab.title(text)` and
+/// `tab.footer(text)` take their values, and refuses any other value with the text of that entry
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub fn tab_text(command: &str, params: &Value) -> Result<Option<String>, String> {
+    let (name, max) = match command {
+        "tab.title" => ("title", 256),
+        _ => ("footer", 1024),
+    };
+    match params {
+        Value::Null => Ok(None),
+        Value::String(text)
+            if (1..=max).contains(&text.encode_utf16().count())
+                && !text.chars().any(
+                    |character| matches!(character, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}'),
+                ) =>
+        {
+            Ok(Some(text.clone()))
+        }
+        _ => Err(format!(
+            "a tab {name} must be 1 to {max} characters without control characters"
+        )),
+    }
 }
 
 /// menu_point reads the params of the view call `surface.menu`, the point `{x, y}` of a right click in the coordinates of the view,
