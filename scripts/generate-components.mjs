@@ -133,6 +133,9 @@ const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
 // shorthand) and its radius (a chrome metric), the three together.
 const BOX_KEYS = Object.freeze(["fill", "radius"]);
+// A box of a text may also take its height (a space step or a chrome metric, which is the line of its text too), the center alignment
+// of its text and the frame text factor of the title bar, as the count badge of the bell (F1987-6.11).
+const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
 const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base"]);
 /** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
@@ -465,8 +468,10 @@ export function readSpec(spec, declaration) {
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
       }
       for (const key of WIDTH_KEYS) {
-        if (value[key] !== undefined && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
-          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale`);
+        // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.11).
+        const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
         }
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
@@ -474,7 +479,7 @@ export function readSpec(spec, declaration) {
     const look = (where, value, box = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS] : LOOK_KEYS);
+      onlyKeys(name, where, value, box ? [...LOOK_KEYS, ...BOX_KEYS, ...TEXT_BOX_KEYS] : LOOK_KEYS);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
@@ -501,7 +506,17 @@ export function readSpec(spec, declaration) {
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
       if (boxKeys.length > 0 && (boxKeys.length < BOX_KEYS.length || value.padding === undefined)) refuse(name, "a box needs fill, padding and radius");
       if (typeof value.fill === "object") color(`${where} fill`, value.fill);
-      else if (value.fill !== undefined && !tokens.has(value.fill)) refuse(name, `${where} fill ${value.fill} is no theme token`);
+      else if (value.fill !== undefined && !tokens.has(value.fill) && params.get(value.fill)?.kind !== "tone") {
+        refuse(name, `${where} fill ${value.fill} is no theme token and no tone parameter`);
+      }
+      // The height, the alignment and the frame of a box (F1987-6.11).
+      for (const key of ["height", "align"]) if (value[key] !== undefined && value.fill === undefined) refuse(name, `${where} ${key} needs a box`);
+      if (value.height !== undefined && !(steps.has(value.height) && value.height.startsWith("u-")) && !Object.hasOwn(chrome, value.height)) {
+        refuse(name, `${where} height ${value.height} is no step u- of the scale and no chrome metric`);
+      }
+      if (value.height !== undefined && value.line !== undefined) refuse(name, `${where} has both height and line`);
+      if (value.align !== undefined && value.align !== "center") refuse(name, `${where} align ${value.align} is not center`);
+      if (value.frame !== undefined && value.frame !== true) refuse(name, `${where} frame is not true`);
       if (value.radius !== undefined) metric(name, "radius", value.radius, where);
     };
     if (kind === "row" || kind === "radios") {
@@ -626,9 +641,9 @@ export function readSpec(spec, declaration) {
     for (const param of paramsOf(component, "fraction")) {
       if (kind !== "progress" || component.parts.fraction !== param.name) refuse(name, `the fraction parameter ${param.name} is read by no progress bar`);
     }
-    // A tone is read by the fill of a dot.
+    // A tone is read by the fill of a dot or of the box of a text (F1987-6.11).
     for (const param of paramsOf(component, "tone")) {
-      if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+      if ((kind !== "dot" && kind !== "text") || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
