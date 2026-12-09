@@ -1,0 +1,10 @@
+{
+  "description": "The answers and refusals of the group commands (docs/spec/groups.md#commands). A group is made with core.group.create, and the other commands name it by the group identifier that it answers.",
+  "cases": [
+    { "name": "group.rename.renames-the-group", "steps": [ { "fixture": {} }, { "run": "core.group.create", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "g", "result": { "group": "$any", "card": "$any", "tab": "$any" } }, { "run": "core.group.rename", "params": { "group": "$g.group", "name": "Renamed" }, "result": { "group": "$g.group", "name": "Renamed" } } ] },
+    { "name": "group.dissolve.replaces-the-group-with-its-members", "steps": [ { "fixture": {} }, { "run": "core.group.create", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "g", "result": { "group": "$any", "card": "$any", "tab": "$any" } }, { "run": "core.group.dissolve", "params": { "group": "$g.group" }, "result": { "dissolved": true } } ] },
+    { "name": "group.leader.makes-the-card-the-leader", "steps": [ { "fixture": {} }, { "run": "core.group.create", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "g", "result": { "group": "$any", "card": "$any", "tab": "$any" } }, { "run": "core.group.leader", "params": { "card": "$g.card" }, "result": { "card": "$g.card" } } ] },
+    { "name": "group.menu.opens-the-close-menu", "steps": [ { "fixture": {} }, { "run": "core.group.create", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "g", "result": { "group": "$any", "card": "$any", "tab": "$any" } }, { "run": "core.group.menu", "params": { "group": "$g.group" }, "result": null } ] },
+    { "name": "group.menu.refuses-a-content-card", "steps": [ { "fixture": {} }, { "run": "core.group.menu", "params": { "group": "main" }, "error": "card main is not a group" } ] }
+  ]
+}
