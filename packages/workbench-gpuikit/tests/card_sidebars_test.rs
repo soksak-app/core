@@ -401,7 +401,7 @@ fn the_sides_of_a_card_keep_their_order_whatever_order_they_were_shown_in() {
 }
 
 /// A card draws each side that it shows: a sidebar control in its head for each side, in the order top, bottom, left, right,
-/// pressed while the side is open; a grip on the inner edge of each side; the status line `<side> 사이드바 · <set>` of each open
+/// pressed while the side is open; a grip on the inner edge of each side; the status line (`<side>`, the sidebar label, `· <set>`) of each open
 /// side; and a folded side keeps only the divider width (docs/spec/example-model.md#example-model).
 #[test]
 fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {

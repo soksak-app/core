@@ -52,7 +52,7 @@ pub fn save_failed(command: &str, cause: &str) -> TabError {
 pub const ROLE_FAILURE_PREFIX: &str = "역할을 지정하지 못했습니다 · ";
 
 /// role_failed returns the error of a tab whose role role, the role identifier or `null`, core could not assign with the cause
-/// cause: the text 역할을 지정하지 못했습니다 · <role>: <cause>, cut as the error of a refused save is cut
+/// cause: the role-assignment failure message followed by ` · <role>: <cause>`, cut as the error of a refused save is cut
 /// ([failures of a role](../../../docs/spec/agent-roles.md#failures-of-a-role)).
 pub fn role_failed(role: &str, cause: &str) -> TabError {
     failed(&format!("{ROLE_FAILURE_PREFIX}{role}: "), cause)

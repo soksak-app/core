@@ -123,8 +123,8 @@ impl Model {
     /// drawn_sides returns the sides that the content card id of tree draws in a card of the size size, width by height in points
     /// ([example model](../../../docs/spec/example-model.md#example-model)): each presented side in the order top, bottom, left,
     /// right with its extent in the card, the shown size of an open side or the divider of a folded one, and the text of its status
-    /// line, `<side> 사이드바 · <set title>`; the text of the content footer that names the sides folded for lack of space, `<sides>
-    /// 사이드바: 공간 부족으로 접힘`, or None without such a side; and the bounds of the size of a side.
+    /// line, the side title (the side, its sidebar label and the set title); the text of the content footer that names the sides folded for lack of space, `<sides>
+    /// followed by the folded-sides label`, or None without such a side; and the bounds of the size of a side.
     pub fn drawn_sides(
         &self,
         tree: &GroupTree,

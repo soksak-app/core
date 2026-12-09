@@ -54,7 +54,7 @@ fn plugins_state() -> Value {
     })
 }
 
-/// model returns the model of a window that loaded notes and read plugins_state, whose settings tab is open on the page 모양.
+/// model returns the model of a window that loaded notes and read plugins_state, whose settings tab is open on the appearance page.
 fn model() -> Model {
     let environment =
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
@@ -133,7 +133,7 @@ fn status(shell: &Entity<Shell>, binder: &Binder, cx: &mut VisualTestContext) ->
     cx.update(|_, cx| shell.read(cx).model().settings_tab_status(binder))
 }
 
-/// A search that matches catalog plugins that are not installed shows the card with the button 찾아보기에서 보기, the element
+/// A search that matches catalog plugins that are not installed shows the card with the browse-find button, the element
 /// core.settings-tab.browse-find, which runs `core.settings-tab.browse {query}` and opens Browse on the query
 /// ([search](../../../docs/spec/settings.md#search)).
 #[test]
@@ -199,8 +199,8 @@ fn texts(binder: &Binder, name: &str) -> Vec<String> {
 }
 
 /// Browse shows its head, with the search, the sort, the chips of the categories, the segment of the maker and the switch, and one
-/// row for each catalog plugin that its filters keep, sorted by the select 정렬: the name button core.settings-tab.browse-row, the
-/// install button of a plugin that is not installed and the badge 설치됨 of an installed one. The status lists the rows and their
+/// row for each catalog plugin that its filters keep, sorted by the sort select: the name button core.settings-tab.browse-row, the
+/// install button of a plugin that is not installed and the installed badge of an installed one. The status lists the rows and their
 /// actions in document order and counts the rows that show ([browse](../../../docs/spec/settings.md#browse)).
 #[test]
 fn browse_draws_the_catalog_rows_that_its_filters_keep() {
@@ -277,7 +277,7 @@ fn browse_draws_the_catalog_rows_that_its_filters_keep() {
 }
 
 /// Installed shows the tool row with the search core.settings-tab.search and the filter, the row of each installed plugin that the
-/// filter and the search keep and the card whose button 찾아보기 opens Browse; the status lists the rows that show
+/// filter and the search keep and the card whose browse button opens Browse; the status lists the rows that show
 /// ([installed](../../../docs/spec/settings.md#installed)).
 #[test]
 fn installed_draws_the_rows_that_its_filter_and_search_keep() {
@@ -328,7 +328,7 @@ fn installed_draws_the_rows_that_its_filter_and_search_keep() {
 }
 
 /// A setup part in state error shows its error through the error display path at the place `setup:<part>:<file>`, and a part that is
-/// absent writes the record `<part name> 없음` of that place once, without a shown error; the status lists both lines, and a part that
+/// absent writes the missing-part record (`<part name>` followed by the absent label) of that place once, without a shown error; the status lists both lines, and a part that
 /// is in place again withdraws its line ([agents](../../../docs/spec/settings.md#agents)).
 #[test]
 fn the_setup_parts_show_their_error_lines() {
@@ -543,7 +543,7 @@ fn open_widths(
 }
 
 /// A first width outside the range of the minimum and the maximum shows the line of the rule as an error of the tab and the button
-/// 범위 안으로 맞추기, core.settings-tab.fix, which writes the width cut to the range in the common scope
+/// the fit-to-range button, core.settings-tab.fix, which writes the width cut to the range in the common scope
 /// ([layout values](../../../docs/spec/settings.md#layout-values)).
 #[test]
 fn a_first_width_outside_the_range_shows_its_line_and_the_fix() {

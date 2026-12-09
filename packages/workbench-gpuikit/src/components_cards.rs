@@ -1052,7 +1052,7 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
 /// stage `all` shows ⋯ alone. The choices that the owner of the group offers stand after the name as the Segmented
-/// `core.group.choices` of the accessible name 배치, whose segments `core.group.choice` run its handler with their choice
+/// `core.group.choices` of the accessible name of the placement label, whose segments `core.group.choice` run its handler with their choice
 /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the

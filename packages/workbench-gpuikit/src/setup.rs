@@ -28,7 +28,7 @@ pub struct Setup {
     pub parts: Vec<Value>,
     pub running: Option<Vec<String>>,
     last: u64,
-    /// inline holds the line `<part name> 없음` of each absent part by its place `setup:<part>:<file>`, which the error display draws
+    /// inline holds the missing-part line (`<part name>` followed by the absent label) of each absent part by its place `setup:<part>:<file>`, which the error display draws
     /// in its inline form and records once, when it appears ([agents](../../../docs/spec/settings.md#agents)).
     pub inline: BTreeMap<String, String>,
 }
@@ -165,7 +165,7 @@ pub fn install_kinds(value: &Value) -> Result<Vec<String>, String> {
 
 impl Model {
     /// show_part_errors shows the error lines of the setup parts of the last answer at the place `setup:<part>:<file>` of each: the
-    /// error of a part in state error through the error display path, and the line `<part name> 없음` of an absent part in the inline
+    /// error of a part in state error through the error display path, and the missing-part line (`<part name>` followed by the absent label) of an absent part in the inline
     /// form, whose record the application log receives once, when it appears, with no toast; a part without such a line withdraws the
     /// line of its place ([agents](../../../docs/spec/settings.md#agents)).
     pub fn show_part_errors(&mut self) {
