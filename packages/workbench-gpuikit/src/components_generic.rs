@@ -661,12 +661,15 @@ impl RenderOnce for GenericChoiceGroup {
                 });
             group = group.child(
                 Bound::new(self.binder.clone(), self.choice.clone(), radio)
+                    .item(format!("{}:{}", self.item, option.value))
                     .role("radio")
                     .text(option.text)
                     .map_press(press),
             );
         }
-        Bound::new(self.binder, self.name, group).role("radiogroup")
+        Bound::new(self.binder, self.name, group)
+            .item(self.item.clone())
+            .role("radiogroup")
     }
 }
 
@@ -879,6 +882,7 @@ impl RenderOnce for GenericSelect {
                         .whitespace_nowrap()
                         .child(shown.clone()),
                 )
+                .item(self.item.clone())
                 .text(shown.clone()),
             )
             .child(Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("design"));
@@ -951,6 +955,7 @@ impl RenderOnce for GenericSelect {
         let face =
             crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);
         let face = Bound::new(self.binder.clone(), self.name.clone(), face)
+            .item(self.item.clone())
             .role("combobox")
             .focus(&focus)
             .expanded(open)
@@ -1029,6 +1034,7 @@ impl RenderOnce for GenericSelect {
                     });
                 let choose = choose.clone();
                 Bound::new(self.binder.clone(), self.option.clone(), row)
+                    .item(option.value.clone())
                     .role("option")
                     .checked(on)
                     .text(option.text.clone())

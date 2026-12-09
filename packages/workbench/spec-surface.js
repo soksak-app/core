@@ -979,7 +979,8 @@ export function specParent(root, children) {
 export function specRadios(ctx, n, element, { box, segments }) {
   for (const { value, el } of segments) {
     if (n.expose !== "") el.dataset.expose = specName(n, element);
-    el.dataset.key = String(value);
+    // A radio is keyed by the item of its node and its value, as mygo keys it and gpuikit records the item (F2117).
+    el.dataset.key = `${n.item}:${value}`;
     el.addEventListener("click", () => ctx.select(n, value));
   }
   return box;
@@ -991,6 +992,9 @@ export function specSelectBox(n, element, { wrap, box, shown }) {
     box.dataset.expose = n.expose;
     shown.dataset.expose = specName(n, element);
   }
+  // The box and its shown value are keyed by the item of the node, as mygo keys them and gpuikit records the item (F2117).
+  box.dataset.key = n.item;
+  shown.dataset.key = n.item;
   return wrap;
 }
 

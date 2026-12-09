@@ -6541,13 +6541,17 @@ function rustRadios(component) {
     "                    radio.on_change(move |_, _, window, cx| press(window, cx))",
     "                });",
     "            group = group.child(",
+    // A radio is keyed by the item of its group and its value, as mygo keys it and the page sets data-key (F2117).
     `                Bound::new(self.binder.clone(), self.${item.element}.clone(), radio)`,
+    '                    .item(format!("{}:{}", self.item, option.value))',
     '                    .role("radio")',
     "                    .text(option.text)",
     "                    .map_press(press),",
     "            );",
     "        }",
-    `        Bound::new(self.binder, self.${component.element}, group).role("radiogroup")`,
+    `        Bound::new(self.binder, self.${component.element}, group)`,
+    "            .item(self.item.clone())",
+    '            .role("radiogroup")',
     "    }",
     "}",
   );
@@ -6755,7 +6759,7 @@ function rustSelect(component) {
       "                    .text_ellipsis()", "                    .whitespace_nowrap()", "                    .child(shown.clone()),"]
       : ["                Bound::new(", "                    self.binder.clone(),", `                    self.${current}.clone(),`, "                    div()",
         "                        .flex_1()", "                        .min_w_0()", "                        .overflow_hidden()", "                        .text_ellipsis()",
-        "                        .whitespace_nowrap()", "                        .child(shown.clone()),", "                )", "                .text(shown.clone()),"]),
+        "                        .whitespace_nowrap()", "                        .child(shown.clone()),", "                )", "                .item(self.item.clone())", "                .text(shown.clone()),"]),
     "            )",
     `            .child(${icon(chevron, color(chevron.color))});`,
     "        let press: Press = Rc::new({",
@@ -6832,6 +6836,8 @@ function rustSelect(component) {
     "        let face =",
     `            crate::components::accessible(face, "combobox", shown.clone()).aria_expanded(open);`,
     `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
+    // The box and its shown value are keyed by the item of the select, as mygo keys them and the page sets data-key (F2117).
+    "            .item(self.item.clone())",
     '            .role("combobox")',
     "            .focus(&focus)",
     "            .expanded(open)",
@@ -6915,7 +6921,9 @@ function rustSelect(component) {
   lines[lines.length - 1] += ";";
   lines.push(
     "                let choose = choose.clone();",
+    // An option is keyed by its value, as the page sets data-key (F2117).
     `                Bound::new(self.binder.clone(), self.${item.element}.clone(), row)`,
+    "                    .item(option.value.clone())",
     '                    .role("option")',
     "                    .checked(on)",
     "                    .text(option.text.clone())",
