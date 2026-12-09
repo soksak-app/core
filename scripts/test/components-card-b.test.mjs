@@ -374,3 +374,14 @@ test("the status line of a card is the generated cardStatus in the three workben
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn card_status_row\(/);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /CardStatus::new\(/);
 });
+
+
+test("the rail outline of the plane is the generated planeRail in the page and mygo", async () => {
+  const { component, hosts } = await generatedPart("planeRail");
+  // A line of the theme border width in rail over the cards (docs/spec/external-sidebars.md#override-context-and-rail-border).
+  assert.deepEqual(component.look, { color: "rail", layer: "rail-z" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "none" });
+  assert.match(read("packages/workbench/components-shell.js"), /planeRailElement\(doc\)/);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.rail\{position:absolute;inset:0;z-index:3;/m);
+  assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRail\(p, &path\)/);
+});

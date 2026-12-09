@@ -2012,6 +2012,21 @@ test("a border of a seam color takes that color while the cards share one line",
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, border: { ...spec.look.border, seam: "nothing" } } }] }, DECLARATION), /seam/);
 });
 
+test("an outline strokes the path of its caller in a line of the theme border width over the plane", () => {
+  const spec = { name: "sampleRail", family: "card", summary: "a rail", element: null, role: null, params: [], parts: { kind: "outline" },
+    look: { color: "rail", layer: "rail-z" }, states: [], behaviors: [], targets: { page: { class: "sample-rail" } } };
+  const [rail] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page")(rail), /createElementNS\("http:\/\/www\.w3\.org\/2000\/svg", "path"\)/);
+  const page = writerOf("page", 1)(rail);
+  assert.match(page, /\.sample-rail\{position:absolute;inset:0;z-index:var\(--rail-z\);pointer-events:none;overflow:visible\}/);
+  assert.match(page, /\.sample-rail path\{fill:none;stroke:var\(--rail\);stroke-width:var\(--bw\)/);
+  assert.match(writerOf("mygo")(rail), /p\.StrokePath\(path, s\.palette\.BorderWidth, s\.palette\.Rail\)/);
+  const rust = rustTokens(writerOf("gpuikit")(rail));
+  assert.match(rust, /PathBuilder::stroke\(width\);build\(&mutpath\);/);
+  assert.match(rust, /window\.paint_path\(path,color\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, layer: "bw" } }] }, DECLARATION), /the look layer bw is no chrome z-index/);
+});
+
 test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
   const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
