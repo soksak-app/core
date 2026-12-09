@@ -2,7 +2,10 @@
 //! `core.screen` reports the shown screen and the open modal, `core.themes` the theme catalog of `workbench.json`, `core.projects`
 //! each saved project with its pin and its open state, and `core.project` the shown project, as page and mygo report them.
 
-use std::{rc::Rc, sync::Arc};
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Map, Value, json};
@@ -385,6 +388,79 @@ fn the_verification_status_reports_the_rows_of_the_drawn_plane() {
             "{name} in {verify}"
         );
     }
+}
+
+/// A failed verification of the drawn plane is one record `workbench.record.error` at the place `verify` that names each failed row,
+/// and a read that measures the same line writes nothing more
+/// ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)).
+// contract: verify.failure-is-recorded
+#[test]
+fn a_failed_verification_is_recorded_once() {
+    let mut app = TestAppContext::single();
+    app.update(gpui_kit::init);
+    let logs = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let logged = logs.clone();
+    let calls: Calls = Arc::new(move |name, argument| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        "syncSurfaces" => Err("the host refused the placement".into()),
+        "log" => {
+            logged
+                .lock()
+                .expect("the logs")
+                .push(argument["request"].clone());
+            Ok(Value::Null)
+        }
+        _ => Ok(Value::Null),
+    });
+    let binder = Rc::new(Binder::default());
+    let (shell, cx) = app
+        .add_window_view(move |window, cx| Shell::new(binder, model(Some("p")), calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    let verify = status(&shell, cx, "core.verify").expect("the verification");
+    status(&shell, cx, "core.verify").expect("the verification again");
+    redraw(cx);
+    let failed: Vec<String> = verify["rows"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|row| row["ok"] != true)
+        .map(|row| {
+            format!(
+                "{} ({})",
+                row["name"].as_str().expect("a name"),
+                row["note"].as_str().expect("a note")
+            )
+        })
+        .collect();
+    assert!(!failed.is_empty(), "{verify}");
+    let mut records: Vec<Value> = logs
+        .lock()
+        .expect("the logs")
+        .iter()
+        .flat_map(|request| request["events"].as_array().cloned().into_iter().flatten())
+        .filter(|event| event["event"] == "workbench.record.error")
+        .map(|event| event["fields"].clone())
+        .collect();
+    cx.update(|_, cx| {
+        records.extend(
+            shell
+                .read(cx)
+                .model()
+                .events
+                .iter()
+                .filter(|event| event.event == "workbench.record.error")
+                .map(|event| event.fields.clone()),
+        )
+    });
+    records.retain(|fields| fields["where"] == "verify");
+    assert_eq!(
+        records,
+        vec![
+            json!({"where": "verify", "text": format!("{} fail — {}", failed.len(), failed.join(" · "))})
+        ]
+    );
 }
 
 /// The project home draws no plane, so `core.verify` holds no row of a plane there.

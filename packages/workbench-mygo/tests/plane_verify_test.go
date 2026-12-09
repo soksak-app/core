@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"regexp"
 	"strings"
@@ -818,5 +819,35 @@ func TestTheGridStatesTheCardsOfTheLayout(t *testing.T) {
 	}
 	if fractional == 0 {
 		t.Fatalf("every card of %+v ends on a whole point, so the test shows nothing", grid)
+	}
+}
+
+// A failed verification of the drawn plane is one error record at the place verify that names each failed row, and a read that
+// measures the same line writes nothing more (docs/spec/surface-composition.md#failure-behavior).
+// contract: verify.failure-is-recorded
+func TestAFailedVerificationIsRecordedOnce(t *testing.T) {
+	f, stored := placingShell(t)
+	stored.moved = 3
+	resized(f, 1000)
+	verify := status[workbench.VerifyStatus](t, f, "core.verify")
+	if verify.Failed == 0 {
+		t.Fatalf("core.verify is %+v", verify)
+	}
+	status[workbench.VerifyStatus](t, f, "core.verify")
+	failed := []string{}
+	for _, row := range verify.Rows {
+		if !row.OK {
+			failed = append(failed, row.Name+" ("+row.Note+")")
+		}
+	}
+	want := shownRecord{"verify", fmt.Sprintf("%d fail — %s", verify.Failed, strings.Join(failed, " · "))}
+	var got []shownRecord
+	for _, record := range f.shownRecords() {
+		if record.where == "verify" {
+			got = append(got, record)
+		}
+	}
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("the records are %+v, want %+v", got, want)
 	}
 }
