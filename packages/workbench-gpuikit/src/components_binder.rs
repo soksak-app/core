@@ -312,6 +312,9 @@ impl Bound {
                 .is_some_and(|focus| focus.is_focused(window)),
             self.facts.clone(),
         );
+        if let Some(focus) = &self.focus {
+            self.binder.record_focus(focus);
+        }
         if let Some((key, value)) = self.report.take() {
             self.binder.report(self.name.clone(), key, value);
         }

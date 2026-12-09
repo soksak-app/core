@@ -131,6 +131,7 @@ named! {
         HomeImport = "core.home.import",
         FindFocus = "core.settings-tab.find.focus",
         ProjectRename = "core.project.rename",
+        FocusSet = "core.focus.set",
     }
 }
 

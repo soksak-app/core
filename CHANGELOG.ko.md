@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.card.get`에 content card나 group card의 상태를 탭의 summary status와 함께 답하고, 창 sidebar와 card가 아닌 id를 거부한다.
 - F2060: 모든 workbench는 탭을 id의 모양이 아니라 창이 가진 표면으로 가른다. id에 `/`가 있거나 `service/`, `overlay/`, `dialog/`로 시작하는 탭도 page, mygo, gpuikit에서 `surface` 없는 요청에 답하고, `core.surfaces`는 그것을 탭으로 보고하며, 그 view는 `tab.*`를 받는다. `surface` 없는 요청은 노출 spec대로 탭과 탭 오버레이 가운데서 고른다.

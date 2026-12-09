@@ -2323,6 +2323,9 @@ pub struct Shell {
     /// find_focus is whether the find field of the settings tab takes the keyboard in the next frame, which
     /// `core.settings-tab.find.focus` asks for.
     find_focus: bool,
+    /// element_focus is the focus handle of the element that takes the keyboard in the next frame, which `core.focus.set` asks
+    /// for ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+    element_focus: Option<FocusHandle>,
     /// folder_checks are the host calls `projectFolder` of the latest round of the folder checks of the project home.
     folder_checks: Vec<Task<()>>,
     /// root_focus is the focus of the root of the window, which holds the keyboard while no element holds it, so the keys of the
@@ -2394,6 +2397,7 @@ impl Shell {
             rename_seeded: false,
             search_focus: false,
             find_focus: false,
+            element_focus: None,
             folder_checks: Vec::new(),
             root_focus: cx.focus_handle(),
             settling: None,
@@ -6591,6 +6595,11 @@ impl Shell {
                     self.store_title(command, id, title, cx);
                     Ok(Value::Null)
                 }
+                CheckedCommand::FocusSet => {
+                    self.element_focus = Some(focus_handle_of(&self.binder, params)?);
+                    cx.notify();
+                    Ok(Value::Null)
+                }
             },
         }?;
         // A pick in a surface context menu runs the command of its item on its surface.
@@ -7539,6 +7548,33 @@ fn send_placement(
     .map(drop)
 }
 
+/// focus_handle_of returns the focus handle of the element of `core.focus.set {name, index}` in the tree of the last frame of
+/// binder: the element of the name at the index, the first without one. It refuses a name that the declaration does not hold, an
+/// index that no element of the name has and an element that takes no keyboard focus
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+fn focus_handle_of(binder: &Binder, params: &Value) -> Result<FocusHandle, String> {
+    // default: the declared schema requires name as a text, which the check of the params ran before.
+    let name = params["name"].as_str().unwrap_or_default();
+    if !declarations().is_element(name) {
+        return Err(format!("unknown element {name}"));
+    }
+    // default: a request without index names the first element of the name.
+    let index = params.get("index").and_then(Value::as_i64).unwrap_or(0);
+    let element = usize::try_from(index)
+        .ok()
+        .and_then(|at| {
+            binder
+                .tree()
+                .into_iter()
+                .filter(|element| element.name == name)
+                .nth(at)
+        })
+        .ok_or_else(|| format!("element {name} has no element at index {index}"))?;
+    element
+        .focus
+        .ok_or_else(|| format!("element {name} takes no keyboard focus"))
+}
+
 /// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
 /// size plane and the surfaces of the placement held: its value or the error of its read, and None for a status that the gpuikit
 /// workbench does not register.
@@ -7694,6 +7730,9 @@ impl Render for Shell {
         }
         if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {
             self.fields.settings_find.focus(window, cx);
+        }
+        if let Some(focus) = self.element_focus.take() {
+            window.focus(&focus, cx);
         }
         self.drawn = Some(screen);
         match (&model.renaming, self.rename_seeded) {

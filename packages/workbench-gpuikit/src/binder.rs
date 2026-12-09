@@ -11,7 +11,7 @@ use std::{
     rc::{Rc, Weak},
 };
 
-use gpui_kit::{App, Bounds, Pixels, SharedString, Window};
+use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
 
 /// Pressing is the closure of a [Press].
 type Pressing = dyn Fn(&mut Window, &mut App);
@@ -30,8 +30,9 @@ pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
 /// Element is one element of the element tree: its element name, its index among the elements of that name in the order of the
 /// prepaints, its bounds in window points, the role that its component reports, the declared command that it runs, the handlers
-/// that its component gave it, whether it holds the keyboard focus of the window, and whether an open dialog of the frame makes it
-/// inert. An element that its component keeps out of the layout has no bounds.
+/// that its component gave it, whether it holds the keyboard focus of the window, the focus handle by which it takes that focus,
+/// None for an element that takes no keyboard focus, and whether an open dialog of the frame makes it inert. An element that its
+/// component keeps out of the layout has no bounds.
 #[derive(Clone)]
 pub struct Element {
     pub name: SharedString,
@@ -42,6 +43,7 @@ pub struct Element {
     pub press: Option<Press>,
     pub value: Option<Value>,
     pub focused: bool,
+    pub focus: Option<FocusHandle>,
     pub inert: bool,
     pub facts: Facts,
 }
@@ -198,6 +200,7 @@ impl Binder {
                 press,
                 value,
                 focused,
+                focus: None,
                 inert: false,
                 facts: Facts {
                     text: facts.text.as_deref().map(item_text),
@@ -263,6 +266,16 @@ impl Binder {
                 ..recorded.element
             })
             .collect();
+    }
+
+    /// record_focus gives the element that the frame recorded last focus, the handle by which it takes the keyboard focus. It runs
+    /// right after the record of that element, and a call before any record of the frame stops the build.
+    pub fn record_focus(&self, focus: &FocusHandle) {
+        let mut frame = self.frame.borrow_mut();
+        let recorded = frame
+            .last_mut()
+            .expect("record_focus runs after the record of its element");
+        recorded.element.focus = Some(focus.clone());
     }
 
     /// focused returns the element of the last frame that holds the keyboard focus of the window, or None when no element of the
