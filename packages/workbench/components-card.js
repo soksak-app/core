@@ -5,7 +5,7 @@ import { mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
-import { keyText } from "./settings-components.js";
+import { keyText } from "./key-text.js";
 import { sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
