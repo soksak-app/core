@@ -3,25 +3,32 @@
 use serde_json::Value;
 use soksak_host::command_params::command_params_refusal;
 
-/// Runs each case of docs/spec/cases/command-params.json through the check that the endpoint of the host refuses a host command
-/// with.
+/// Runs each case of docs/spec/cases/command-params.json and command-param-ranges.json through the check that the endpoint of the
+/// host refuses a host command with.
 // contract: exposure.command-params.checked-before-the-run
 #[test]
 fn the_host_refuses_the_params_of_each_case() {
-    let path = concat!(
+    let read = |path: &str| {
+        let text = std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{path}: {error}"));
+        let file: Value =
+            serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"));
+        file["cases"].as_array().expect("cases is a list").clone()
+    };
+    let mut cases = read(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../docs/spec/cases/command-params.json"
-    );
-    let text = std::fs::read_to_string(path).expect("command-params.json is readable");
-    let file: Value = serde_json::from_str(&text).expect("command-params.json is JSON");
-    let cases = file["cases"].as_array().expect("cases is a list");
+    ));
+    cases.extend(read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../docs/spec/cases/command-param-ranges.json"
+    )));
     assert!(
         cases.len() >= 8,
-        "command-params.json holds {} cases, fewer than eight",
+        "command-params.json and command-param-ranges.json hold {} cases, fewer than eight",
         cases.len()
     );
     let mut failures = Vec::new();
-    for case in cases {
+    for case in &cases {
         let name = case["name"].as_str().expect("a case has a name");
         let command = case["command"].as_str().expect("a case has a command");
         let schema = case["schema"]

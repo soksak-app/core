@@ -250,7 +250,7 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
     );
 }
 
-/// Each case of docs/spec/cases/command-params.json gives the refusal of the params of its command by the schema of the case before
+/// Each case of docs/spec/cases/command-params.json and command-param-ranges.json gives the refusal of the params of its command by the schema of the case before
 /// the command runs, or none: the workbench refuses each run of a command with the refusal of its declared params schema
 /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
 // contract: exposure.command-params.checked-before-the-run
@@ -260,12 +260,17 @@ fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
         std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))
             .unwrap_or_else(|error| panic!("{path}: {error}"))
     };
-    let file: Value = serde_json::from_str(&read("../../docs/spec/cases/command-params.json"))
-        .expect("command-params.json is JSON");
-    let cases = file["cases"].as_array().expect("cases is a list");
+    let cases: Vec<Value> = ["command-params.json", "command-param-ranges.json"]
+        .iter()
+        .flat_map(|name| {
+            let file: Value = serde_json::from_str(&read(&format!("../../docs/spec/cases/{name}")))
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            file["cases"].as_array().expect("cases is a list").clone()
+        })
+        .collect();
     assert!(
         cases.len() >= 8,
-        "command-params.json holds {} cases, fewer than eight",
+        "command-params.json and command-param-ranges.json hold {} cases, fewer than eight",
         cases.len()
     );
     let (shortcuts, workbench) = (read("src/shortcuts.json"), read("src/workbench.json"));

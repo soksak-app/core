@@ -1,12 +1,14 @@
 // The check of the parameters of a command against its params schema before it runs (docs/spec/exposure.md#command-parameters). The
-// registry of a document runs every case of docs/spec/cases/command-params.json; the registry of the mygo workbench and the endpoints of
+// registry of a document runs every case of docs/spec/cases/command-params.json and command-param-ranges.json; the registry of the mygo workbench and the endpoints of
 // the Go and Rust hosts run the same cases.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { EXPOSURE_ERRORS, declarationMap, exposureEntries } from "../index.js";
 
-const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/command-params.json", import.meta.url), "utf8"));
+// The range cases are in their own file, because no declared command of core or of a host has a ranged parameter to run at runtime.
+const cases = ["command-params.json", "command-param-ranges.json"]
+  .flatMap((name) => JSON.parse(readFileSync(new URL(`../../../docs/spec/cases/${name}`, import.meta.url), "utf8")).cases);
 
 // contract: exposure.command-params.checked-before-the-run
 test("the registry of a document refuses the parameters of each case before the command runs, with the text of the case", { timeout: 5000 }, async () => {

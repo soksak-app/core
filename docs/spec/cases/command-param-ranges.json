@@ -1,0 +1,19 @@
+{
+  "description": "The check of a number parameter against the range of its params schema, minimum and maximum, before the command runs (docs/spec/exposure.md#command-parameters), in the form of docs/spec/cases/command-params.json: each case names a command, a params schema and the parameters of a request, and the error text that the registry refuses them with, or null when the command runs. The registry of the page, the registry of the mygo workbench, the gpuikit workbench and the endpoints of the Go and Rust hosts run every case with the schema of the case, and the command of a case gives only the name in the refusal text. No declared command of core or of a host has a ranged parameter: a window coordinate is unbounded, since a display may lie left of or above the main display, and a bounded count of core states its own refusal text, so these cases are no runtime cases; a plugin declares a range of its own params (F2072).",
+  "cases": [
+    {
+      "name": "a number inside the declared range runs",
+      "command": "host.window.move",
+      "schema": {"type": "object", "properties": {"x": {"type": "integer", "minimum": 0, "maximum": 100}}, "required": ["x"]},
+      "params": {"x": 100},
+      "error": null
+    },
+    {
+      "name": "a number outside the declared range is refused",
+      "command": "host.window.move",
+      "schema": {"type": "object", "properties": {"x": {"type": "integer", "minimum": 0, "maximum": 100}}, "required": ["x"]},
+      "params": {"x": 101},
+      "error": "invalid params for host.window.move"
+    }
+  ]
+}
