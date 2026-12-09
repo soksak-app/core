@@ -146,6 +146,27 @@ test("structs of one name in several files all count: a field is a float only wh
   }), ["packages/workbench-gpuikit/src/f.rs:3"]);
 });
 
+test("a let takes a float from a float field it reads, from arithmetic with a float literal and from a closure that returns a float", () => {
+  assert.deepEqual(floats({
+    "packages/workbench-gpuikit/src/g.rs": [
+      "struct Plane { width: f64, height: f64, count: u32 }",
+      "fn rules(plane: &Plane, along: Vec<f64>) -> Vec<Value> {",
+      "    let across = match axis { Axis::X => plane.height, Axis::Y => plane.width };",
+      "    let hold = |v: f64| v.max(0.0).min(across);",
+      "    let lines = plane.count;",
+      "    for (line, place) in along.iter().enumerate() {",
+      "        let at = place - 0.5;",
+      "        let start = hold(at);",
+      '        out.push(json!({"x": at}));',
+      '        out.push(json!({"h": across}));',
+      '        out.push(json!({"y": start}));',
+      '        out.push(json!({"n": lines, "line": line, "y": 0, "w": 1}));',
+      "    }",
+      "}",
+    ].join("\n"),
+  }), ["packages/workbench-gpuikit/src/g.rs:9", "packages/workbench-gpuikit/src/g.rs:10", "packages/workbench-gpuikit/src/g.rs:11"]);
+});
+
 test("the product code builds no json! float without Finite", () => {
   const files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   assert.deepEqual(jsonFloatMembers(files, (file) => readFileSync(join(ROOT, file), "utf8")), []);
