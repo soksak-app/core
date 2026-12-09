@@ -4653,7 +4653,12 @@ impl RenderOnce for ControlsToggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let (width, height, knob, inset) = (d.number("set-toggle-w"), d.number("set-toggle-h"), d.number("set-knob"), d.number("set-knob-inset"));
+        let (width, height, knob, inset) = (
+            d.number("set-toggle-w"),
+            d.number("set-toggle-h"),
+            d.number("set-knob"),
+            d.number("set-knob-inset"),
+        );
         let checked = self.checked;
         let change = self.change.filter(|_| !self.disabled);
         let press: Option<Press> = change
