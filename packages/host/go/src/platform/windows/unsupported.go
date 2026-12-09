@@ -174,11 +174,6 @@ func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(strin
 	return unsupported("document capture")
 }
 
-func (implementation) DocumentInteractionState(unsafe.Pointer) (string, bool) {
-	unreachable("document interaction state")
-	return "", false
-}
-
 func (implementation) RestoreDocument(unsafe.Pointer, string) error {
 	return unsupported("document restore")
 }

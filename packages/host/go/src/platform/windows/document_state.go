@@ -7,6 +7,7 @@ package windows
 // no back-forward list.
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -139,6 +140,17 @@ func (s *documentState) pointed(link string) bool {
 	}
 	s.link = link
 	return true
+}
+
+// interactionState is the base64 of the JSON of the kept history, and empty before its first entry, which a restore could not load
+// (docs/spec/native-surfaces.md#document-regions-on-windows).
+func (s *documentState) interactionState() string {
+	if s.index < 0 {
+		return ""
+	}
+	// default: entries of strings and an index always marshal.
+	text, _ := json.Marshal(map[string]any{"entries": s.entries, "index": s.index})
+	return base64.StdEncoding.EncodeToString(text)
 }
 
 // json is the state as the JSON of the other systems; scroll and link come from the script of the region.

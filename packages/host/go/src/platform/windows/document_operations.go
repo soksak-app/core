@@ -188,3 +188,15 @@ func (implementation) SetDocumentAppearance(document unsafe.Pointer, dark bool) 
 		reportDocument(err)
 	}
 }
+
+// DocumentInteractionState returns the interactionState of document (documentState.interactionState), and false for a handle that
+// names no region, such as a closed one.
+func (implementation) DocumentInteractionState(document unsafe.Pointer) (string, bool) {
+	documentRegions.Lock()
+	defer documentRegions.Unlock()
+	region := documentRegions.of[pointerWindow(document)]
+	if region == nil {
+		return "", false
+	}
+	return region.state.interactionState(), true
+}
