@@ -124,3 +124,23 @@ test("the backdrop of a dialog is the generated cover over the whole window, and
   const parts = inventory.parts ?? inventory.components ?? Object.values(inventory).find(Array.isArray);
   assert.equal(parts.find((part) => part.name === "dialogBackdrop")?.spec, "dialogBackdrop");
 });
+
+// The radius of the native blur behind a dialog is the chrome metric scrim-blur (F1987-8.72): setDialogBackground carries
+// {enabled, radius}, each workbench that calls it sends scrim-blur in px, and each host hands the radius to its native blur in place of
+// a constant. The test reads the sources only; it spawns nothing.
+test("setDialogBackground carries the radius scrim-blur to the native blur", () => {
+  const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+  for (const path of ["docs/spec/hosts.md", "docs/spec/hosts.ko.md"]) {
+    assert.ok(read(path).includes("`setDialogBackground` with `{enabled, radius}`") || read(path).includes("`{enabled, radius}`를 받는 host call `setDialogBackground`"), path);
+  }
+  assert.ok(read("packages/workbench-gpuikit/src/shell.rs").includes('json!({ "enabled": open, "radius": declarations().number("scrim-blur") })'), "gpuikit sends no radius");
+  assert.ok(read("packages/workbench-mygo/src/picker.go").includes("host.DialogBackground{Enabled: open, Radius: float64(s.dialogBackdropBlur())}"), "mygo sends no radius");
+  assert.ok(read("packages/host/go/src/modals.go").includes('Radius  float64 `json:"radius"`'), "the Go host takes no radius");
+  assert.ok(read("packages/host/rust/src/modals.rs").includes("pub radius: Option<f64>,"), "the Rust host takes no radius");
+  const native = read("packages/native/src/platform/darwin/webview_geometry.m");
+  assert.ok(native.includes("bool sp_window_dialog_background(void *window, bool enabled, double radius)"), "darwin takes no radius");
+  assert.ok(!native.includes("[filter setValue:@3 forKey:kCIInputRadiusKey]"), "darwin keeps the constant radius");
+  assert.ok(read("packages/host/rust/src/platform/platform.rs").includes("fn set_window_dialog_background(&self, window: Handle, enabled: bool, radius: f64)"));
+  // The page blurs each web document by the rule of the chrome metric (chrome-metrics.test.mjs), not by a native radius.
+  assert.equal(DECLARATION.chrome["scrim-blur"], "3px");
+});

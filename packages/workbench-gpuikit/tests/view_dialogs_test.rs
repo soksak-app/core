@@ -762,7 +762,7 @@ fn backgrounds(record: &Record) -> Vec<Value> {
         .collect()
 }
 
-/// The workbench tells the host of the debug view, the dialog that it draws itself, with `setDialogBackground {enabled}` when it
+/// The workbench tells the host of the debug view, the dialog that it draws itself, with `setDialogBackground {enabled, radius}`, radius scrim-blur, when it
 /// opens and when it closes, so the host blurs the documents and the view of the workbench under it, and tells no dialog surface,
 /// which the host derives from the placement ([native modals](../../../docs/spec/native-modals.md)).
 #[test]
@@ -770,11 +770,17 @@ fn the_debug_view_tells_the_host_of_the_dialog_background() {
     let mut app = TestAppContext::single();
     let (shell, cx, record) = open(&mut app);
     assert!(answer(&shell, cx, "core.debug.open", json!({})).is_ok());
-    assert_eq!(backgrounds(&record), vec![json!({"enabled": true})]);
+    assert_eq!(
+        backgrounds(&record),
+        vec![json!({"enabled": true, "radius": 3.})]
+    );
     assert!(answer(&shell, cx, "core.debug.close", json!({})).is_ok());
     assert_eq!(
         backgrounds(&record),
-        vec![json!({"enabled": true}), json!({"enabled": false})]
+        vec![
+            json!({"enabled": true, "radius": 3.}),
+            json!({"enabled": false, "radius": 3.})
+        ]
     );
     send(
         &shell,
