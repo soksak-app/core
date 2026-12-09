@@ -308,6 +308,6 @@ test("a row of a label is labelled by it in each host", () => {
   assert.ok(native.includes('.role("group")\n            .text(self.label)') || native.includes('.role("group").text(self.label)'), native);
   const factory = write("page", "js")(row);
   assert.ok(factory.includes('root.setAttribute("role", "group");') && factory.includes('root.setAttribute("aria-label", label);'), factory);
-  assert.ok(!go(readSpec({ components: [stepperBox()] }, DECLARATION)[0]).includes("label"));
+  assert.ok(go(readSpec({ components: [stepperBox()] }, DECLARATION)[0]).includes(".Role(ui.RoleGroup).Label(name)"));
   assert.throws(() => readSpec({ components: [{ ...labelled, params: stepperBox().params }] }, DECLARATION), /label/);
 });

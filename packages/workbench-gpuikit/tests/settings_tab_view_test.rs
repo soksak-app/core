@@ -186,7 +186,12 @@ fn the_number_and_slider_rows_step_and_take_an_entry() {
     // The value fields of Gap, Radius and Text size, in the order of the page.
     let values = tab.named("core.settings-tab.number-value");
     assert_eq!(values.len(), 3);
-    assert!(values.iter().all(|value| value.role == Some("textbox")));
+    // The value box of a Slider is a textbox, and the number of a Stepper a spin button, as the input of the type number on the page.
+    let roles: Vec<_> = values.iter().map(|value| value.role).collect();
+    assert_eq!(
+        roles,
+        [Some("textbox"), Some("textbox"), Some("spinbutton")]
+    );
 
     let size = cx.update(|_, cx| tab.shell.read(cx).model().shown_setting("size"));
     let size = size.as_i64().expect("the size is an integer");

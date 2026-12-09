@@ -34,9 +34,10 @@ export function scaleOf({ size, radius }, scale = SCALE) {
 
 /**
  * The widths and the breakpoints of the scale as pairs of w-<role> or bp-<role> and a length in pixels. A width or a breakpoint is a
- * length of a role, not a space, and each is a multiple of roleStep units, so it lines up with the space steps; another is refused.
+ * length of a role, not a space, and each is a multiple of roleStep units, so it lines up with the space steps; another is refused. A
+ * design width of designWidth is a w-<role> outside the role step.
  */
-function roleLengths({ unit, roleStep, width = {}, breakpoint = {} }) {
+function roleLengths({ unit, roleStep, width = {}, designWidth = {}, breakpoint = {} }) {
   const step = roleStep * unit;
   const out = [];
   for (const [kind, prefix, lengths] of [["width", "w", width], ["breakpoint", "bp", breakpoint]]) {
@@ -44,6 +45,13 @@ function roleLengths({ unit, roleStep, width = {}, breakpoint = {} }) {
       if (!(value > 0) || value % step !== 0) throw new Error(`workbench.json: scale ${kind} ${name} ${value} is no multiple of ${step}`);
       out.push([`${prefix}-${name}`, value]);
     }
+  }
+  // A design width is a width that the design draws exactly where a width of the role step would change the drawn control, as the step
+  // of a Stepper (26); it is a w-<role> too, of a name that no width of the role step takes.
+  for (const [name, value] of Object.entries(designWidth)) {
+    if (Object.hasOwn(width, name)) throw new Error(`workbench.json: scale design width ${name} is a width of the role step too`);
+    if (!(value > 0)) throw new Error(`workbench.json: scale design width ${name} ${value} is no length`);
+    out.push([`w-${name}`, value]);
   }
   return out;
 }

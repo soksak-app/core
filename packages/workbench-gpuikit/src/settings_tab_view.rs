@@ -857,6 +857,7 @@ fn item_row(
                     draw.look,
                 )
                 .key(key.clone())
+                .label(name.to_string())
                 // default: a Number item without a step steps by 1.
                 .step(item["step"].as_i64().unwrap_or(1))
                 .disabled(disabled)

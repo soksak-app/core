@@ -302,14 +302,16 @@ ELEMENTS.set("sok-controls-text-input", (Base) => class extends Base {
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
 ELEMENTS.set("sok-controls-number", (Base) => class extends Base {
-  static observedAttributes = ["name", "disabled"];
+  static observedAttributes = ["name", "disabled", "label"];
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
   get disabled() { return this.hasAttribute("disabled"); }
   set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
   draw(doc) {
-    const root = shapes.controlsNumberElement(doc.createElement("div"));
+    const root = shapes.controlsNumberElement(doc.createElement("div"), { disabled: this.disabled, label: this.label });
     root.append(doc.createElement("slot"));
     return root;
   }

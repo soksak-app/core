@@ -375,10 +375,10 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-// controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name, which is also its label:
-// a row of the size width by height whose top line has the width undefined, and children draws its items.
-func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), disabled bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Shrink(0).Height(s.metrics.fieldH).Clip().AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(name)
+// controlsNumber draws the box of a number stepper: − [number unit] + in one field-high frame as the element name, labelled by label: a row
+// of the size width by height whose top line has the width undefined, and children draws its items.
+func (s *Shell) controlsNumber(c *ui.Context, name, item string, children func(), label string, disabled bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Shrink(0).Height(s.metrics.fieldH).Clip().AlignItems(ui.Stretch).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleGroup).Label(label)
 	if row.FocusWithin() {
 		row.BorderColor(s.palette.Rail)
 	}
@@ -400,7 +400,7 @@ func (s *Shell) controlsStepButton(c *ui.Context, name, command, label, item str
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Width(s.step("w-step")).AlignItems(ui.Center).Justify(ui.Center).FontSize(s.metrics.setStepText).Disabled(disabled).DimDisabled(false)
 	s.partFocus(button, button.FocusVisible(), 0)
 	if disabled {
-		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+		button.Opacity(s.step("alpha-7")).Cursor(ui.CursorNotAllowed)
 	}
 	// The hover draws the label in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html:228
 	// .c-step:hover:not(:disabled)).
@@ -428,9 +428,11 @@ func (s *Shell) controlsStepRule(c *ui.Context, children func()) {
 // generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsStepValue draws the number of a stepper, bare in its box, at the end of its line, a text input of value in the color fg. It is
-// the element name; the caller keeps value and reads the field that it returns.
-func (s *Shell) controlsStepValue(c *ui.Context, name string, value *string, label string, disabled bool) ui.Element {
+// the element name; the caller keeps value and reads the field that it returns. It is a spin button, and the step that it returns is 1 for
+// the key Up, -1 for Down and 0 for none, which the caller runs.
+func (s *Shell) controlsStepValue(c *ui.Context, name string, value *string, label string, disabled bool) (ui.Element, int) {
 	field := s.binder.Bound(ui.TextInputBase(c, value), name)
+	field.Role(ui.RoleStepper)
 	if label != "" {
 		field.Label(label)
 	}
@@ -442,7 +444,14 @@ func (s *Shell) controlsStepValue(c *ui.Context, name string, value *string, lab
 	if disabled {
 		field.Cursor(ui.CursorNotAllowed)
 	}
-	return field
+	step := 0
+	if field.Shortcut(0, ui.KeyUp) {
+		step = 1
+	}
+	if field.Shortcut(0, ui.KeyDown) {
+		step = -1
+	}
+	return field, step
 }
 
 // generated:end controlsStepValue

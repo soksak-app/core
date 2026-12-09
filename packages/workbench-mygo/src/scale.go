@@ -26,9 +26,12 @@ type ScaleRules struct {
 	Weight map[string]float64 `json:"weight"`
 	Ratio  map[string]float64 `json:"ratio"`
 	// RoleStep is the step in units of which a width and a breakpoint are a multiple.
-	RoleStep   int                `json:"roleStep"`
-	Width      map[string]float64 `json:"width"`
-	Breakpoint map[string]float64 `json:"breakpoint"`
+	RoleStep int                `json:"roleStep"`
+	Width    map[string]float64 `json:"width"`
+	// DesignWidth holds the widths that the design draws exactly where a width of the role step would change the drawn control, as the
+	// step of a Stepper (26); each is a w-<role> outside the role step, of a name that no width of the role step takes.
+	DesignWidth map[string]float64 `json:"designWidth"`
+	Breakpoint  map[string]float64 `json:"breakpoint"`
 }
 
 // roleLengths calls each with the step name and the length of each width (w-<role>) and each breakpoint (bp-<role>) of the rules.
@@ -39,14 +42,26 @@ func (r ScaleRules) roleLengths(each func(kind, role, name string, value float64
 	for role, value := range r.Breakpoint {
 		each("breakpoint", role, "bp-"+role, value)
 	}
+	for role, value := range r.DesignWidth {
+		each("design width", role, "w-"+role, value)
+	}
 }
 
-// Check refuses a width or a breakpoint that is no multiple of the role step, the message of scaleOf of packages/workbench/scale.js.
+// Check refuses a width or a breakpoint that is no multiple of the role step, and a design width of no length or of the name of a
+// width, the messages of scaleOf of packages/workbench/scale.js.
 // The first refusal in the order of the names is returned, so the same rules give the same error.
 func (r ScaleRules) Check() error {
 	step := float64(r.RoleStep) * r.Unit
 	var refused []string
 	r.roleLengths(func(kind, role, _ string, value float64) {
+		if kind == "design width" {
+			if _, both := r.Width[role]; both {
+				refused = append(refused, fmt.Sprintf("workbench.json: scale design width %s is a width of the role step too", role))
+			} else if value <= 0 {
+				refused = append(refused, fmt.Sprintf("workbench.json: scale design width %s %s is no length", role, strconv.FormatFloat(value, 'f', -1, 64)))
+			}
+			return
+		}
 		if value <= 0 || math.Mod(value, step) != 0 {
 			refused = append(refused, fmt.Sprintf("workbench.json: scale %s %s %s is no multiple of %s", kind, role, strconv.FormatFloat(value, 'f', -1, 64), strconv.FormatFloat(step, 'f', -1, 64)))
 		}

@@ -1,4 +1,5 @@
-// A disabled Stepper dims its box at the disabled opacity of an input, .set-stepper.is-disabled (docs/spec/settings.md#controls).
+// A disabled Stepper dims its box at .5, .c-stepper.is-disabled of the design, and a step at its bound at .35, .c-step:disabled, which
+// draws inside the dimmed box too (docs/design/settings-projects-plugins.html:228-231, docs/spec/settings.md#controls).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -13,10 +14,10 @@ function declarationsOf(selector) {
   return match[1];
 }
 
-test("a disabled Stepper dims its box at the disabled input opacity", () => {
-  assert.match(declarationsOf(".set-stepper--disabled"), /opacity:\s*var\(--set-input-disabled-opacity\)\s*;/);
+test("a disabled Stepper dims its box at the alpha step alpha-5", () => {
+  assert.match(declarationsOf('.set-stepper[aria-disabled="true"]'), /opacity:var\(--alpha-5\)/);
 });
 
-test("a bound step inside a disabled Stepper takes no opacity of its own: the box's .5 is the only dimming", () => {
-  assert.match(declarationsOf(".set-stepper--disabled .set-step:disabled"), /opacity:\s*var\(--set-step-in-disabled-opacity\)\s*;/);
+test("a bound step dims at the alpha step alpha-7, .35 of the design, in a disabled box too", () => {
+  assert.match(declarationsOf("button.set-step:disabled"), /opacity:var\(--alpha-7\)/);
 });

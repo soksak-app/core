@@ -1485,9 +1485,10 @@ impl RenderOnce for Search {
 
 /// Number is the stepper of the component set: `− value unit +` in one box of the field height. A step runs the change handler with
 /// the value one step away, and a step at its bound is disabled; Enter and the loss of the focus run it with the typed text, which
-/// the store refuses when it is outside the range. The box is the element of its name with the role group, each step the element
-/// of the step name with the role button, and the value field the element of the value name with the role textbox, which takes an
-/// entry. Its parts are generated from docs/spec/components/controls.json.
+/// the store refuses when it is outside the range. The box is the element of its name with the role group, labelled by the label of
+/// its setting, each step the element of the step name with the role button, and the value field the element of the value name with
+/// the role spinbutton, which takes an entry and whose keys Up and Down run the steps. Its parts are generated from
+/// docs/spec/components/controls.json.
 #[derive(IntoElement)]
 pub struct Number {
     binder: Rc<Binder>,
@@ -1495,6 +1496,7 @@ pub struct Number {
     step_name: SharedString,
     value_name: SharedString,
     key: SharedString,
+    label: SharedString,
     state: Entity<InputState>,
     look: Look,
     value: i64,
@@ -1526,6 +1528,7 @@ impl Number {
             step_name: step_name.into(),
             value_name: value_name.into(),
             key: SharedString::default(),
+            label: SharedString::default(),
             state: state.clone(),
             look,
             value,
@@ -1540,6 +1543,12 @@ impl Number {
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// label sets the label of the setting, the accessible name of the box.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
         self
     }
 
@@ -1584,7 +1593,17 @@ impl RenderOnce for Number {
         // The parts are the components controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and
         // controlsStepUnitText of docs/spec/components/controls.json; Number only composes them and runs the change.
         let look = self.look.unframed();
-        let step = |mark: &'static str, direction: &str, next: i64, at_bound: bool| {
+        // A step runs the change with the value one step away, and none at its bound; the press of a step and the keys Up and Down of
+        // the value run the same step.
+        let press = |next: i64, at_bound: bool| -> Option<Press> {
+            let enter = enter.clone();
+            (change.is_some() && !at_bound).then(|| -> Press {
+                Rc::new(move |window, cx| enter(&next.to_string(), window, cx))
+            })
+        };
+        let lower = press((value - self.step).max(self.min), value <= self.min);
+        let higher = press((value + self.step).min(self.max), value >= self.max);
+        let step = |mark: &'static str, direction: &str, press: Option<Press>, at_bound: bool| {
             let button = ControlsStepButton::new(
                 &self.binder,
                 self.step_name.clone(),
@@ -1593,37 +1612,43 @@ impl RenderOnce for Number {
                 disabled || at_bound,
                 look,
             );
-            let enter = enter.clone();
-            match change.is_some() && !at_bound {
-                true => button.on_press(Rc::new(move |window, cx| {
-                    enter(&next.to_string(), window, cx)
-                })),
-                false => button,
+            match press {
+                Some(press) => button.on_press(press),
+                None => button,
             }
         };
-        let down = step(
-            "−",
-            "down",
-            (value - self.step).max(self.min),
-            value <= self.min,
-        );
-        let up = step(
-            "+",
-            "up",
-            (value + self.step).min(self.max),
-            value >= self.max,
-        );
+        let down = step("−", "down", lower.clone(), value <= self.min);
+        let up = step("+", "up", higher.clone(), value >= self.max);
+        let on_step: crate::components::Step = Rc::new(move |action, window, cx| {
+            let press = match action {
+                gpui_kit::base::StepAction::Decrement => &lower,
+                gpui_kit::base::StepAction::Increment => &higher,
+            };
+            if let Some(press) = press {
+                press(window, cx);
+            }
+        });
         let field =
             ControlsStepValue::new(&self.binder, self.value_name, &self.state, disabled, look)
                 .key(self.key.clone())
-                .on_value(enter);
-        ControlsNumber::new(&self.binder, self.name, self.key, disabled, look)
-            .part(down)
-            .part(ControlsStepRule::new(look).part(field))
-            .children(self.unit.map(|unit| {
+                .on_value(enter)
+                .on_step(on_step);
+        ControlsNumber::new(
+            &self.binder,
+            self.name,
+            self.key,
+            self.label,
+            disabled,
+            look,
+        )
+        .part(down)
+        .part(ControlsStepRule::new(look).part(field))
+        .children(
+            self.unit.map(|unit| {
                 ControlsStepUnit::new(look).part(ControlsStepUnitText::new(unit, look))
-            }))
-            .part(up)
+            }),
+        )
+        .part(up)
     }
 }
 
@@ -2976,6 +3001,7 @@ pub struct ControlsNumber {
     binder: Rc<Binder>,
     name: SharedString,
     item: SharedString,
+    label: SharedString,
     disabled: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -2987,6 +3013,7 @@ impl ControlsNumber {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
         disabled: bool,
         look: FrameLook,
     ) -> Self {
@@ -2994,6 +3021,7 @@ impl ControlsNumber {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
+            label: label.into(),
             disabled,
             look: look.unframed(),
             children: Vec::new(),
@@ -3021,7 +3049,7 @@ impl RenderOnce for ControlsNumber {
         let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
         let d = declarations();
         let p = self.look.palette;
-        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .track_focus(&focus)
             .flex()
             .flex_none()
@@ -3045,7 +3073,9 @@ impl RenderOnce for ControlsNumber {
                     ))
             })
             .children(self.children);
-        Bound::new(self.binder, self.name, row).role("group")
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
     }
 }
 
@@ -3116,7 +3146,7 @@ impl RenderOnce for ControlsStepButton {
             })
             .when(self.disabled, |button| {
                 button
-                    .opacity(self.look.opacity("alpha-4"))
+                    .opacity(self.look.opacity("alpha-7"))
                     .cursor_not_allowed()
             })
             .focus_visible(move |style| style.shadow(ring))
@@ -3187,7 +3217,8 @@ impl RenderOnce for ControlsStepRule {
 // generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsStepValue is the number of a stepper, bare in its box, at the end of its line, a text input of the state that the caller keeps,
-/// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
+/// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
+/// keys Up and Down run.
 #[derive(IntoElement)]
 pub struct ControlsStepValue {
     binder: Rc<Binder>,
@@ -3197,6 +3228,7 @@ pub struct ControlsStepValue {
     look: FrameLook,
     key: SharedString,
     value: Option<crate::binder::Value>,
+    step: Option<crate::components::Step>,
 }
 
 impl ControlsStepValue {
@@ -3215,6 +3247,7 @@ impl ControlsStepValue {
             look,
             key: SharedString::default(),
             value: None,
+            step: None,
         }
     }
 
@@ -3227,6 +3260,12 @@ impl ControlsStepValue {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// on_step sets the hook that the keys Up and Down run with the direction of the step, while the field is not disabled.
+    pub fn on_step(mut self, step: crate::components::Step) -> Self {
+        self.step = Some(step);
         self
     }
 }
@@ -3259,9 +3298,18 @@ impl RenderOnce for ControlsStepValue {
                     .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)
                     .cursor_not_allowed()
             })
-            .child(gpui_kit::base::input::Input::new(&self.state));
+            .child(
+                gpui_kit::base::NumberInput::new(&self.state)
+                    .stepper(false)
+                    .disabled(disabled)
+                    .size_full()
+                    .when_some(self.step, |number, step| {
+                        number.on_step(move |action, window, cx| step(action, window, cx))
+                    })
+                    .input(gpui_kit::base::input::Input::new(&self.state)),
+            );
         let bound = Bound::new(self.binder, self.name, field)
-            .role("textbox")
+            .role("spinbutton")
             .focus(&focus)
             .disabled(self.disabled);
         match self.value {

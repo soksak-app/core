@@ -1472,7 +1472,7 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	s.controlsNumber(c, "core.settings-tab.stepper", control.item(), func() {
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down)
 		s.controlsStepRule(c, func() {
-			s.drawStepNumber(c, control)
+			s.drawStepNumber(c, control, value, down, up)
 		})
 		if control.unit != "" {
 			s.controlsStepUnit(c, func() {
@@ -1480,30 +1480,41 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 			})
 		}
 		s.drawStepButton(c, control, "+", "up", value >= control.hi, up)
-	}, control.Disabled)
+	}, control.Label, control.Disabled)
 }
 
 // drawStepNumber draws the number of a stepper, controlsStepValue. A value that the person types is sent as typed, so the store judges it.
-func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl) {
+// The keys Up and Down of the number run the step of the − or + button, and none past its bound.
+func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, value, down, up float64) {
 	w := &s.settingsTab
 	key := control.item()
-	value, drafted := w.drafts[key]
+	text, drafted := w.drafts[key]
 	if !drafted {
-		value = *control.Value
+		text = *control.Value
 	}
 	// The number is exposed as core.settings-tab.number-value with the setting key, as the web page does.
 	s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, control.item())
-	field := s.controlsStepValue(c, "core.settings-tab.number-value", &value, control.Label, control.Disabled)
+	field, step := s.controlsStepValue(c, "core.settings-tab.number-value", &text, control.Label, control.Disabled)
+	switch {
+	case step < 0 && value > control.lo:
+		delete(w.drafts, key)
+		s.runControl(control, down)
+		return
+	case step > 0 && value < control.hi:
+		delete(w.drafts, key)
+		s.runControl(control, up)
+		return
+	}
 	if field.Changed() {
-		w.drafts[key] = value
+		w.drafts[key] = text
 		drafted = true
 	}
 	if drafted && (field.Submitted() || !field.Focused()) {
 		delete(w.drafts, key)
-		if number, err := strconv.ParseFloat(value, 64); err == nil {
+		if number, err := strconv.ParseFloat(text, 64); err == nil {
 			s.runControl(control, number)
 		} else {
-			s.runControl(control, value)
+			s.runControl(control, text)
 		}
 	}
 }

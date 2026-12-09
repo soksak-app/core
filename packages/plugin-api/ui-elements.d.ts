@@ -138,6 +138,7 @@ declare global {
 export interface SokControlsNumberElement extends HTMLElement {
   name: string | null;
   disabled: boolean;
+  label: string;
 }
 declare global {
   interface HTMLElementTagNameMap {

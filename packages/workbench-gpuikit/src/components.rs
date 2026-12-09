@@ -671,6 +671,11 @@ pub trait StackFont: Styled + Sized {
 
 impl<E: Styled> StackFont for E {}
 
+/// Step is the hook of a spin button that the keys Up and Down run with the direction of the step: a generated field of the role
+/// spinbutton runs it through the NumberInput of gpui-base, whose key context binds the two keys
+/// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub type Step = std::rc::Rc<dyn Fn(gpui_kit::base::StepAction, &mut Window, &mut App)>;
+
 /// INPUT_DIM is the alpha at which the input of gpui-base draws its text and its placeholder while it is disabled (gpui-base 0.12.0
 /// src/input/base/element.rs:3792 and :4004): a generated field draws its frame at the opacity of its disabled state over this half
 /// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).

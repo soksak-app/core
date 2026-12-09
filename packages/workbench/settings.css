@@ -1215,7 +1215,7 @@ textarea.set-input{display:block;height:auto;padding-top:var(--u-2);padding-bott
 /* generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-step{font-family:var(--ui-font);font-size:var(--set-step-text);flex:none;white-space:nowrap;text-align:center;width:var(--w-step);border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
 button.set-step:hover:not(:disabled){color:var(--fg);background:var(--bg4)}
-button.set-step:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.set-step:disabled{opacity:var(--alpha-7);cursor:not-allowed}
 button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsStepButton */
 

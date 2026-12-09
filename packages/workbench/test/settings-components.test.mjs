@@ -199,10 +199,13 @@ test("Text of an address shows its error line under the field and runs no comman
 test("Number is the stepper of the design with its unit, and an entry moves into the range", () => {
   const num = place(sc.number({ key: "size", now: 13, min: 10, max: 20, unit: "px", label: "글자 크기" }));
   assert.equal(num.dataset.expose, "core.settings-tab.stepper");
-  const [down, input, unit, up] = num.children;
+  const [down, rule, unit, up] = num.children;
+  const input = rule.firstChild;
   assert.deepEqual([down.dataset.expose, input.dataset.expose, unit.textContent, up.dataset.expose], ["core.settings-tab.step", "core.settings-tab.number-value", "px", "core.settings-tab.step"]);
   assert.deepEqual(JSON.parse(up.dataset.params), { key: "size", value: 14, scope: "common" });
-  assert.deepEqual([style(num).height, style(down).width, style(input).width], ["var(--field-h)", "var(--set-step-w)", "var(--set-num)"]);
+  assert.deepEqual([style(num).height, style(down).width, style(input).width], ["var(--field-h)", "var(--w-step)", "var(--w-step-number)"]);
+  // The box is a group labelled by the label of its setting, and the number a spin button, the input of the type number.
+  assert.deepEqual([num.getAttribute("role"), num.getAttribute("aria-label"), input.type], ["group", "글자 크기", "number"]);
   input.value = "99";
   input.dispatchEvent(new window.Event("change"));
   assert.equal(input.value, "99", "an entry above the range is kept as typed, for the store to refuse");

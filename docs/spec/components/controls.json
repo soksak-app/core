@@ -608,11 +608,16 @@
         {
           "name": "disabled",
           "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "text"
         }
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": "children",
+        "label": "label"
       },
       "look": {
         "align": "stretch",
@@ -698,7 +703,7 @@
         {
           "state": "disabled",
           "look": {
-            "opacity": "alpha-4",
+            "opacity": "alpha-7",
             "cursor": "not-allowed"
           },
           "design": "docs/design/settings-projects-plugins.html:228 .c-step:disabled"
@@ -748,7 +753,7 @@
       "family": "controls",
       "summary": "the number of a stepper, bare in its box, at the end of its line",
       "element": "name",
-      "role": "textbox",
+      "role": "spinbutton",
       "behaviors": [],
       "params": [
         {

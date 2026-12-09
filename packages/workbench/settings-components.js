@@ -436,7 +436,7 @@ export function number({ key, now, min, max, step = 1, unit = "", label = "", di
   if (!Number.isInteger(now) || now < min || now > max) throw new Error(`the number ${key} shows ${String(now)}, which is not an integer from ${min} to ${max}`);
   // The parts are the components controlsNumber, controlsStepButton, controlsStepRule, controlsStepValue, controlsStepUnit and
   // controlsStepUnitText of docs/spec/components/controls.json; this function only composes them and marks their commands.
-  const wrap = controlsNumberElement(document.createElement("span"), { disabled });
+  const wrap = controlsNumberElement(document.createElement("span"), { disabled, label });
   wrap.dataset.expose = "core.settings-tab.stepper";
   wrap.dataset.key = key;
   const stepButton = (sign, title) => {

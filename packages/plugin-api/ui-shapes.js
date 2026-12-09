@@ -369,9 +369,11 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
 // generated:end controlsTextInput
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame and returns root. */
-export function controlsNumberElement(root, { disabled = false } = {}) {
+/** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */
+export function controlsNumberElement(root, { disabled = false, label = "" } = {}) {
   root.className = "set-stepper";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
   root.setAttribute("aria-disabled", String(disabled));
   return root;
 }
