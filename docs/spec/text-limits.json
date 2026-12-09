@@ -107,6 +107,19 @@
     {"spec": "settings.md", "where": "shows the line `이름이 필요하다.` under the field. A name of 1 to", "number": 40, "class": "text"},
     {"spec": "settings.md", "where": "- `title`: a string of 1 to", "number": 40, "class": "text", "case": "settings.set.title", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "sidecars.md", "where": "| the value is longer than", "number": 2048, "class": "text"},
-    {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text"}
+    {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text"},
+    {"spec": "exposure.md", "where": "trimmed and cut to its first", "number": 40, "class": "text"},
+    {"spec": "groups.md", "where": "`text` is trimmed and holds 1 to", "number": 12, "class": "text"},
+    {"spec": "groups.md", "where": "a text that is not null or a string of 1 to", "number": 12, "class": "text"},
+    {"spec": "groups.md", "where": "`badge text must be 1 to", "number": 12, "class": "text"},
+    {"spec": "groups.md", "where": "a list of two or more different names of 1 to", "number": 40, "class": "text"},
+    {"spec": "groups.md", "where": "`choices must be two or more different names of 1 to", "number": 40, "class": "text"},
+    {"spec": "groups.md", "where": "a list of two or more different names of 1 to", "number": 40, "class": "text"},
+    {"spec": "groups.md", "where": "which is not a list of two or more different names of 1 to", "number": 40, "class": "text"},
+    {"spec": "host-contract.md", "where": "a text outside 1 to", "number": 12, "class": "text"},
+    {"spec": "host-contract.md", "where": "is refused with `a tab footer must be 1 to", "number": 1024, "class": "text", "case": "tab.footer", "hosts": ["page", "mygo", "gpuikit"]},
+    {"spec": "host-contract.md", "where": "`tab.footer` of a text of", "number": 1025, "class": "observed"},
+    {"spec": "hosts.md", "where": "with the check of the page, 1 to", "number": 1024, "class": "text", "case": "tab.footer", "hosts": ["page", "mygo", "gpuikit"]},
+    {"spec": "plugins.md", "where": "is refused, with `a tab footer must be 1 to", "number": 1024, "class": "text", "case": "tab.footer", "hosts": ["page", "mygo", "gpuikit"]}
   ]
 }

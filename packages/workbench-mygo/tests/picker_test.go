@@ -717,7 +717,8 @@ func TestTheSpaceAppsListTheTabsOfTheSpaceByCard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	indent, _ := declared.Metric("picker-indent")
+	// The indent of a depth is the step u-6 of the scale at the frame factor 1; a space step is the same at every text size.
+	indent := declared.Scale.Steps(13, 10)["u-6"]
 	for index, group := range menu.Groups {
 		if group.Name != want[index].name || group.Depth != want[index].depth {
 			t.Fatalf("group %d is %+v, want %+v", index, group, want[index])
@@ -788,10 +789,8 @@ func TestTheLayerOfAPickerTakesTheMiddleRadius(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, ok := declared.Metric("picker-outer-pad")
-	if !ok {
-		t.Fatal("no metric picker-outer-pad")
-	}
+	// The padding of the layer is the step u-2 of the scale at the frame factor 1.
+	pad := declared.Scale.Steps(13, 10)["u-2"]
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
@@ -812,9 +811,8 @@ func TestTheMarkOfAMenuItemStandsAGapAndTheNoteGapAfterItsName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gap, _ := declared.Metric("picker-gap")
-	noteGap, _ := declared.Metric("picker-item-note-gap")
-	pad, _ := declared.Metric("picker-pad")
+	// The gap, the note gap and the padding of an item are the step u-4 of the scale at the frame factor 1.
+	gap, noteGap, pad := declared.Scale.Steps(13, 10)["u-4"], declared.Scale.Steps(13, 10)["u-4"], declared.Scale.Steps(13, 10)["u-4"]
 	// A long name makes the item wider than the least width of the menu, so the menu takes the width of its content.
 	host := acme()
 	host.installed = strings.Replace(acmeDocument, `"name":"Acme"`, `"name":"Acme with a name longer than the least menu width"`, 1)
@@ -1043,7 +1041,8 @@ func TestARowOfALayerHasTheLineHeightOfThePage(t *testing.T) {
 	if !ok {
 		t.Fatal("no item")
 	}
-	want := 2*metric("picker-item-pad-y") + metric("text-control-at-base")*metric("line-height")
+	// The padding of an item is the step u-3 of the scale at the frame factor 1.
+	want := 2*float32(declared.Scale.Steps(13, 10)["u-3"]) + metric("text-control-at-base")*metric("line-height")
 	if item.Bounds.H < want-1 || item.Bounds.H > want+1 {
 		t.Fatalf("the row is %v high, want %v", item.Bounds.H, want)
 	}
@@ -1260,10 +1259,10 @@ func TestALayerWithoutAQuestionDrawsNoHead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("picker-outer-pad")
-	headTop, _ := declared.Metric("picker-head-pad-top")
-	// The layer at y stands the anchor gap below it.
-	gap, _ := declared.Metric("picker-anchor-gap")
+	// The padding of the layer and the top of the head are the step u-2, and the layer stands the anchor gap u-3 below its anchor, at
+	// the frame factor 1.
+	steps := declared.Scale.Steps(13, 10)
+	pad, headTop, gap := steps["u-2"], steps["u-2"], steps["u-3"]
 	untitled := tab("tab-aaaaaa", "notes")
 	untitled["title"] = ""
 	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(untitled)}})

@@ -59,7 +59,7 @@ const PROJECT = { id: "prj-aaaaaa", root: "/work/project", spaces: [
     root: { card: "main", data: { tabs: [{ id: OWNER, plugin: PLUGIN, title: PLUGIN, origin: { directory: null }, role: null }], activeId: OWNER } } } } },
 ], activeSpaceId: "spc-aaaaaa", named: 2 };
 projects.begin({ common: {}, open: [], projects: [structuredClone(PROJECT)] });
-if ((process.env.PAGE_WIRE_RECORD ?? "") !== "") wire.seedWorkspace({ projects: { format: 4, projects: [structuredClone(PROJECT)] } });
+if ((process.env.PAGE_WIRE_RECORD ?? "") !== "") wire.seedWorkspace({ projects: { format: 5, projects: [structuredClone(PROJECT)] } });
 
 // The plane of the window takes the layout that a project switch loads and gives the layout that a store writes.
 projects.onSwitch({

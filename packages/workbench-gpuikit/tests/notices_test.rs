@@ -47,7 +47,7 @@ fn model() -> Model {
     let manifests = [
         json!({"id": "acme", "name": "Acme", "mark": "A", "icon": "<path d=\"M2 2h12\"/>",
         "surface": {"composition": {"kind": "view", "page": "index.html"}},
-        "exposes": {"command": [{"name": "acme.retry"}]}}),
+        "exposes": {"commands": [{"name": "acme.retry"}]}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.clock = Clock(now);

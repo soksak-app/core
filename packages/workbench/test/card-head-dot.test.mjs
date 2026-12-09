@@ -1,4 +1,5 @@
-// The header of a card begins with a dot of 7px in the accent colour, as the design .card-h draws it (docs/design/settings-projects-plugins.html), declared as card-head-dot.
+// The header of a card begins with the accent dot cardHeadDot of the components spec, of the step u-3 (6px) in the accent colour, as the design
+// .card-h draws it (docs/design/settings-projects-plugins.html); no chrome metric declares its size.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
@@ -7,10 +8,10 @@ import test from "node:test";
 const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 
-test("the card header declares a 7px accent dot", () => {
-  assert.equal(declared["card-head-dot"], "7px", "card-head-dot is not 7px");
+test("the card header draws the accent dot at the step u-3", () => {
+  assert.equal(declared["card-head-dot"], undefined, "a chrome metric card-head-dot is declared beside the step of the spec");
   const rule = css.match(/\n\.chrome__dot\{([^}]*)\}/)?.[1] ?? "";
-  assert.ok(rule.includes("width:var(--card-head-dot)") && rule.includes("height:var(--card-head-dot)"), `the dot rule does not read the declared size: ${rule}`);
+  assert.ok(rule.includes("width:var(--u-3)") && rule.includes("height:var(--u-3)"), `the dot rule does not read the step u-3: ${rule}`);
   assert.ok(rule.includes("background:var(--rail)"), `the dot is not in the accent colour: ${rule}`);
 });
 

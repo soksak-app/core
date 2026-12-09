@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import <UserNotifications/UserNotifications.h>
 #import "notifications.h"
+#import "json_write.h"
 #import "observe_objc.h"
 
 // Delegate of the notification center. Shows the banner even while the application is active, and reports the identifier of the clicked notification.
@@ -16,7 +17,9 @@ static NSString *lastError;
 static NSMutableSet<NSString *> *current;
 
 static void emit(NSDictionary *event) {
-    NSData *json = [NSJSONSerialization dataWithJSONObject:event options:0 error:NULL];
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(event, 0, &refusal);
+    if (!json) json = sp_json_data(@{ @"error": [NSString stringWithFormat:@"the notification event is not JSON: %@", refusal] }, 0, NULL);
     NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
     handler(handlerContext, text.UTF8String);
 }
@@ -178,7 +181,9 @@ void sp_notifications_delivered(void (*done)(void *context, const char *json), v
             UNNotificationContent *content = notification.request.content;
             [list addObject:@{@"identifier": notification.request.identifier, @"title": content.title, @"body": content.body}];
         }
-        NSData *json = [NSJSONSerialization dataWithJSONObject:list options:0 error:NULL];
+        NSString *refusal = nil;
+        NSData *json = sp_json_data(list, 0, &refusal);
+        if (!json) json = sp_json_data(@{ @"error": [NSString stringWithFormat:@"the delivered notifications are not JSON: %@", refusal] }, 0, NULL);
         NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
         dispatch_async(dispatch_get_main_queue(), ^{ done(context, text.UTF8String); });
     }];

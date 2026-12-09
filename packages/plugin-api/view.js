@@ -52,6 +52,17 @@ function pluginOfView() {
   return plugin;
 }
 
+/** The path and the value of the first number in value that JSON cannot carry (NaN, Infinity, -Infinity), or null when it has none. */
+function nonFinite(value, path) {
+  if (typeof value === "number") return Number.isFinite(value) ? null : { path, value };
+  if (value === null || typeof value !== "object") return null;
+  for (const [key, item] of Object.entries(value)) {
+    const found = nonFinite(item, Array.isArray(value) ? `${path}[${key}]` : path ? `${path}.${key}` : key);
+    if (found) return found;
+  }
+  return null;
+}
+
 /**
  * Creates the channel of one view page.
  *
@@ -59,7 +70,10 @@ function pluginOfView() {
  *
  * Returns {send, onMessage}.
  *
- *     send(message)        posts the message through the handler; throws when the handler throws
+ *     send(message)        posts the message through the handler; throws when the handler throws, and throws a TypeError without
+ *                          posting when the message holds a number that JSON cannot carry: the handler gives the native view a
+ *                          Foundation value, which keeps NaN and Infinity, and JSON cannot write them
+ *                          (docs/spec/native-surfaces.md#view-surfaces, view channel item 8)
  *     onMessage(listener)  attaches the one listener of the host messages through window.sokView.attach. The host messages
  *                          that the injected script kept before the attach are passed in order, then each later one.
  *
@@ -70,6 +84,12 @@ export function createViewChannel({ handler }) {
   if (typeof window.sokView?.attach !== "function") throw new Error("the view channel script is not loaded");
   return {
     send(message) {
+      const found = nonFinite(message, "");
+      if (found) {
+        // default: a page outside soksak://<plugin id> is named by its address.
+        const view = PLUGIN.test(window.location.host) ? window.location.host : window.location.href;
+        throw new TypeError(`view channel ${view}: ${found.path || "the message"} is ${found.value}, which JSON cannot carry`);
+      }
       handler.postMessage(message);
     },
     onMessage(listener) {
@@ -591,7 +611,15 @@ export function createViewBridge({ handler, report }) {
       : run
         ? runCommand(run, request.params, context)
         : Promise.resolve({ error: { code: UNREGISTERED_COMMAND, message: `view command ${request.command} is not registered` } });
-    reply.then((payload) => channel.send({ sok: 1, reply: request.id, ...payload }));
+    // A result that the channel refuses, such as one with a number that JSON cannot carry, is the error of the command, so the
+    // request still gets its answer.
+    reply.then((payload) => {
+      try {
+        channel.send({ sok: 1, reply: request.id, ...payload });
+      } catch (error) {
+        channel.send({ sok: 1, reply: request.id, error: { code: FAILED_COMMAND, message: String(error?.message ?? error) } });
+      }
+    }).catch((error) => report({ where: `view command ${request.command}`, text: `reply ${request.id}`, error }));
   };
   const dispatch = (message) => {
     // An idle document renders a new size at once and then waits for the display, so the second size of a run misses a frame.

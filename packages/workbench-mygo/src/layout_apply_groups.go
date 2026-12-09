@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The group cards of a planned arrangement (docs/spec/cli.md#planning-an-arrangement, docs/spec/groups.md#leader): the group nodes of a
@@ -162,9 +164,6 @@ func groupLeaders(tree *planNode, ids []string, old map[string]string, rootOld s
 }
 
 // groupData is the data {name, leader} of a box (docs/spec/groups.md#storage).
-func groupData(name, leader string) (json.RawMessage, error) {
-	return json.Marshal(struct {
-		Name   string `json:"name"`
-		Leader string `json:"leader"`
-	}{name, leader})
+func groupData(name, leader string, owned map[string]json.RawMessage) (json.RawMessage, error) {
+	return layout.BoxData(name, leader, owned), nil
 }

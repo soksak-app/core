@@ -138,6 +138,12 @@ type pluginStarter struct {
 // when that is what the tab waits for.
 func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 	reason := s.placeholderReason(tab.Plugin)
+	if reason == "unread" {
+		// default: the reason unread has no action, so its action and its label are empty.
+		line, _, _ := placeholderOf(tab.Plugin, reason, "", false)
+		s.drawErrorPlaceholder(c, tab, line)
+		return
+	}
 	line, action, label := placeholderOf(tab.Plugin, reason, s.requirers[tab.Plugin], reason == "missing" && s.registryListsPlugin(tab.Plugin))
 	// The line is a paragraph of the page, whose margin of one line stands under it as well as the gap of the placeholder.
 	gap := s.options.Declared.ChromeNumber("placeholder-gap", "px")
@@ -149,6 +155,50 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 		}
 	}
 	s.drawPlaceholder(c, line, float32(gap), button)
+}
+
+// drawErrorPlaceholder draws the placeholder of the reasons unread and params, whose line states a failure: the card shows the state
+// label 열 수 없음 without an action, and the error display shows the line at the place surface <tab id> placeholder while a drawn card
+// shows it (docs/spec/plugins.md#plugins-that-are-not-loaded).
+func (s *Shell) drawErrorPlaceholder(c *ui.Context, tab layout.Tab, line string) {
+	where := "surface " + tab.ID + " placeholder"
+	s.errors.Show(where, line, "")
+	s.surfaces.placeholderErrors[where] = true
+	s.drawPlaceholder(c, "열 수 없음", float32(s.options.Declared.ChromeNumber("placeholder-gap", "px")), nil)
+}
+
+// withdrawPlaceholderErrors withdraws the error of each placeholder that the error display shows and that a frame that drew the plane
+// or the project home no longer draws: the state was read again, the params match, the card selects another tab, or the tab left. A
+// frame that drew neither tells nothing, so the shown errors stay.
+func (s *Shell) withdrawPlaceholderErrors() {
+	drawn := s.surfaces.placeholderErrors
+	s.surfaces.placeholderErrors = map[string]bool{}
+	if s.surfaces.drawnPlane == nil && !s.surfaces.drawnHome {
+		for where := range drawn {
+			s.surfaces.shownPlaceholderErrors[where] = true
+		}
+		return
+	}
+	for where := range s.surfaces.shownPlaceholderErrors {
+		if !drawn[where] {
+			s.errors.HideError(where)
+		}
+	}
+	s.surfaces.shownPlaceholderErrors = drawn
+}
+
+// storedParamsProblem returns the line of the placeholder params of the tab of a loaded plugin with a surface whose stored params do not
+// match its surface.params, or "" when they match: the plugin, the version that the window loaded and the refusal of the tab params
+// check (docs/spec/plugins.md#pluginjson).
+func (s *Shell) storedParamsProblem(tab layout.Tab) string {
+	plugin := s.loadedPlugin(tab.Plugin)
+	if plugin == nil || !plugin.Surface {
+		return ""
+	}
+	if _, err := checkTabParams(plugin, tab.Rest["params"]); err != nil {
+		return plugin.ID + " " + plugin.Version + " 탭의 인자가 선언과 맞지 않습니다: " + err.Error()
+	}
+	return ""
 }
 
 // placeholderRows returns the entries of core.surfaces of the placeholder tabs of the plane: the active tab of each shown card whose
@@ -168,11 +218,17 @@ func (s *Shell) placeholderRows() ([]placeholderStatus, error) {
 			return nil, fmt.Errorf("card %s: %w", card.ID, err)
 		}
 		active := data.ActiveTab()
-		if active == nil || s.units[active.Plugin] != nil {
+		if active == nil {
 			continue
 		}
-		rows = append(rows, placeholderStatus{Surface: active.ID, Plugin: active.Plugin, Visible: true, Placeholder: s.placeholderReason(active.Plugin),
-			Kind: "tab"})
+		reason := "params"
+		switch {
+		case s.units[active.Plugin] == nil:
+			reason = s.placeholderReason(active.Plugin)
+		case s.storedParamsProblem(*active) == "":
+			continue
+		}
+		rows = append(rows, placeholderStatus{Surface: active.ID, Plugin: active.Plugin, Visible: true, Placeholder: reason, Kind: "tab"})
 	}
 	return rows, nil
 }

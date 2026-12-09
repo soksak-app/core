@@ -31,7 +31,7 @@ func workspaceCase(workspace string, projects string) string {
 // TestTheWorkspaceMemberReadsItsStoredForms reads a workspace whose three documents are in their stored forms.
 // contract: pagewire.workspace.reads-stored-forms
 func TestTheWorkspaceMemberReadsItsStoredForms(t *testing.T) {
-	text := workspaceCase(`{"settings": {"format": 1, "theme": "dark"}, "projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root", "spaces": [], "settings": {}}]}, "plugin-data": {"format": 1, "plugins": {}}}`, "")
+	text := workspaceCase(`{"settings": {"format": 1, "theme": "dark"}, "projects": {"format": 5, "projects": [{"id": "prj-one", "root": "$root", "spaces": [], "settings": {}}]}, "plugin-data": {"format": 1, "plugins": {}}}`, "")
 	kase, err := readCaseText(t, text)
 	if err != nil {
 		t.Fatalf("read the workspace member: %v", err)
@@ -46,7 +46,7 @@ func TestTheWorkspaceMemberReadsItsStoredForms(t *testing.T) {
 func TestTheWorkspaceMemberRefusesAnotherFormat(t *testing.T) {
 	for name, workspace := range map[string]string{
 		"settings":    `{"settings": {"format": 2}}`,
-		"projects":    `{"projects": {"format": 3, "projects": []}}`,
+		"projects":    `{"projects": {"format": 4, "projects": []}}`,
 		"plugin-data": `{"plugin-data": {"format": 2, "plugins": {}}}`,
 	} {
 		_, err := readCaseText(t, workspaceCase(workspace, ""))
@@ -68,7 +68,7 @@ func TestTheWorkspaceMemberRefusesAnUnknownMember(t *testing.T) {
 // TestTheWorkspaceProjectRootMustBeAStringVariable refuses a project root that names no declared string variable.
 // contract: pagewire.workspace.project-root-is-string-variable
 func TestTheWorkspaceProjectRootMustBeAStringVariable(t *testing.T) {
-	text := workspaceCase(`{"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$missing"}]}}`, "")
+	text := workspaceCase(`{"projects": {"format": 5, "projects": [{"id": "prj-one", "root": "$missing"}]}}`, "")
 	if _, err := readCaseText(t, text); err == nil || !strings.Contains(err.Error(), "$missing") {
 		t.Fatalf("the reader gave %v, want a refusal that names $missing", err)
 	}
@@ -77,7 +77,7 @@ func TestTheWorkspaceProjectRootMustBeAStringVariable(t *testing.T) {
 // TestTheWorkspaceAndTheProjectsMemberRefuseBoth refuses a case that names the registry twice.
 // contract: pagewire.workspace.refuses-both-registries
 func TestTheWorkspaceAndTheProjectsMemberRefuseBoth(t *testing.T) {
-	text := workspaceCase(`{"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root"}]}}`,
+	text := workspaceCase(`{"projects": {"format": 5, "projects": [{"id": "prj-one", "root": "$root"}]}}`,
 		`[{"id": "prj-one", "root": "$root", "files": {}}]`)
 	if _, err := readCaseText(t, text); err == nil {
 		t.Fatal("the reader accepted a case with both the projects member and the workspace projects")

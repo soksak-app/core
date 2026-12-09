@@ -1032,28 +1032,34 @@ fn view_stop_event_is_sent_once_at_the_fourth_failure() {
         !lifecycle.fail("probe-surface", seconds_after(start, 30)),
         "the fourth failure stops the restarts, which sends the view-stopped event"
     );
-    let event = view_stopped_event("probe-surface", "probe");
+    let event = view_stopped_event("probe-surface", "probe", false);
     assert_eq!(
         event["surface"], "probe-surface",
         "the stop event names the surface"
     );
     assert_eq!(
         event["reason"],
-        view_stop_reason("probe-surface"),
+        view_stop_reason("probe-surface", false),
         "the stop event carries the stop reason"
     );
 }
 
 // contract: view.restart.limit-shows-dialog-error
-// The stop reason of a dialog surface states that the view is created again when its dialog is opened again (docs/spec/plugins.md#dialogs).
+// The stop reason of a dialog surface, a view whose start value dialog is set, states that the view is created again when its dialog is
+// opened again, and a tab whose id starts with dialog/ has the reason of a tab (docs/spec/plugins.md#dialogs).
 #[test]
 fn view_stop_reason_of_a_dialog_names_the_dialog() {
     assert_eq!(
-        view_stop_reason("dialog/main/probe/edit"),
+        view_stop_reason("dialog/main/probe/edit", true),
         "the view failed 4 times within 300 seconds and is created again when its dialog is opened again"
     );
     assert_eq!(
-        view_stopped_event("dialog/main/probe/edit", "probe")["reason"],
+        view_stop_reason("dialog/x/y/z", false),
+        "the view failed 4 times within 300 seconds and is created again when its tab is reopened",
+        "a tab of the form of a dialog id has the reason of a tab"
+    );
+    assert_eq!(
+        view_stopped_event("dialog/main/probe/edit", "probe", true)["reason"],
         "the view failed 4 times within 300 seconds and is created again when its dialog is opened again",
         "the stop event of a dialog carries the dialog reason"
     );
@@ -1064,7 +1070,7 @@ fn view_stop_reason_of_a_dialog_names_the_dialog() {
 #[test]
 fn view_stop_reason_of_a_service_names_the_reload() {
     assert_eq!(
-        view_stop_reason("service/main/probe"),
+        view_stop_reason("service/main/probe", false),
         "the view failed 4 times within 300 seconds and is created again when core.service.reload runs"
     );
 }
@@ -1073,10 +1079,10 @@ fn view_stop_reason_of_a_service_names_the_reload() {
 #[test]
 fn view_stop_event_names_the_surface_plugin_and_reason() {
     assert_eq!(
-        view_stop_reason("probe-surface"),
+        view_stop_reason("probe-surface", false),
         "the view failed 4 times within 300 seconds and is created again when its tab is reopened"
     );
-    let event = view_stopped_event("probe-surface", "probe");
+    let event = view_stopped_event("probe-surface", "probe", false);
     assert_eq!(
         event["surface"], "probe-surface",
         "the event names the surface"
@@ -1084,7 +1090,7 @@ fn view_stop_event_names_the_surface_plugin_and_reason() {
     assert_eq!(event["plugin"], "probe", "the event names the plugin");
     assert_eq!(
         event["reason"],
-        view_stop_reason("probe-surface"),
+        view_stop_reason("probe-surface", false),
         "the event carries the stop reason"
     );
 }

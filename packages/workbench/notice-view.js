@@ -2,7 +2,8 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterEntryText, noticeCenterEntryTitle, noticeCenterFilters, noticeCenterFoot, noticeCenterFootText, noticeCenterGroup, noticeCenterGroupName, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterProgress, noticeCenterSide, noticeCenterSource, noticeCenterSpacer, noticeCenterTime, noticeCenterTitle, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, runToastBar, setIcon } from "./components-notice.js";
+import { chromeBellCountElement } from "./components-shell.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToastList, noticeToasts, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -14,6 +15,10 @@ function glyphOf(kind) {
   const name = GLYPH[kind];
   if (name === undefined) throw new Error(`no icon for notice kind ${kind}`);
   return name;
+}
+/** The options of the mark of a toast of a kind: the icon of the kind in its tone, turning while the notice is in progress. */
+function markOf(kind) {
+  return { icon: glyphOf(kind), kind, turning: kind === "progress" };
 }
 const GROUP_LABEL = { progress: "진행 중", today: "오늘", yesterday: "어제" };
 const FILTER_LABEL = { all: "전체", problems: "오류·경고", progress: "진행 중" };
@@ -37,11 +42,17 @@ export function createBell(document, store) {
   const button = noticeButton(document, "act notice-bell", "알림 센터", "core.chrome.notices", "core.notices.toggle", {});
   bellFace(button);
   button.dataset.on = "false";
-  const count = button.querySelector(".notice-bell__count");
+  // The count is the badge chromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; a new one
+  // replaces the last at each refresh, hidden while every notice is read.
+  let count = null;
   button.refresh = () => {
     const status = store.summary();
-    count.hidden = status.unread === 0;
-    count.textContent = String(status.unread);
+    const { unread, problems } = status;
+    const next = chromeBellCountElement(document, { tone: problems ? "problem" : null, text: String(unread) });
+    next.hidden = unread === 0;
+    if (count === null) button.append(next);
+    else count.replaceWith(next);
+    count = next;
     button.dataset.tone = status.problems ? "problem" : "accent";
     button.dataset.on = String(status.open);
     button.title = status.unread === 0 ? "알림 센터" : `알림 센터, 읽지 않음 ${status.unread}개`;
@@ -88,22 +99,30 @@ export function mountNoticeView(document, store) {
   // A toast element keeps its identity across redraws, so the pointer and the focus on it are not lost.
   function toastNode(notice) {
     if (toastNodes.has(notice.id)) return toastNodes.get(notice.id);
-    const node = noticeToast(document);
+    // The box is toastBoxElement or toastLineElement of the spec by the form, which fill sets; the body is toastBody of the spec.
+    const node = toastBoxElement(document.createElement("div"));
     node.dataset.notice = notice.id;
-    const body = noticeToastBody(document);
-    const head = noticeToastHead(document);
-    const mark = noticeToastMark(document);
-    setIcon(mark, glyphOf(notice.kind));
-    head.append(mark, noticeToastTitle(document));
-    const message = noticeToastText(document);
-    const actions = noticeToastActions(document);
-    body.append(head, message, actions);
-    const close = noticeButton(document, "toast__close", "닫기", "core.notices.close", "core.notices.close", { id: notice.id });
-    close.setAttribute("aria-label", "닫기");
-    // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
-    close.dataset.key = notice.id;
-    setIcon(close, "close");
-    const bar = noticeToastBar(document);
+    const body = toastBodyElement(document.createElement("div"));
+    // The head is toastHead of the spec, the row of the mark and the title.
+    const head = toastHeadElement(document.createElement("div"));
+    // The mark, the title and the text are toastMark, toastTitle and toastText of the spec; fill draws their content (docs/spec/components/toast.json).
+    head.append(toastMarkElement(document, markOf(notice.kind)), toastTitleElement(document, { text: "" }));
+    const message = toastTextElement(document, { text: "" });
+    // The actions are toastActionRow of the spec, which the body holds while the toast shows an action.
+    const actions = toastActionRowElement(document.createElement("div"));
+    // The close control is toastClose of the spec in the card and the deck forms and toastLineClose, the close control in the inverted
+    // foregrounds of the line, in the line form; the binder binds each to core.notices.close of its notice.
+    const closeOf = (control) => {
+      bind(control, "core.notices.close", { id: notice.id });
+      // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
+      control.dataset.key = notice.id;
+      return control;
+    };
+    const close = closeOf(toastCloseElement(document, { name: "core.notices.close", text: "닫기" }));
+    const lineClose = closeOf(toastLineCloseElement(document, { name: "core.notices.close", text: "닫기" }));
+    // The bar is toastBar of the spec, which fill draws each time the timer of the toast starts.
+    const bar = toastBarElement(document, { left: null, time: 0 });
+    node.parts = { body, head, message, actions, close, lineClose };
     node.append(body, close, bar);
     node.release = holdWhile(node, store, notice.id);
     node.setAttribute("role", notice.kind === "error" ? "alert" : "status");
@@ -114,33 +133,48 @@ export function mountNoticeView(document, store) {
   // The remaining time that each toast node last ran its bar for; kept outside the DOM so that it is not drawn.
   const barRemaining = new WeakMap();
 
-  // Draws the content of a toast from the notice record, with the first action only in the line form.
+  // Draws the content of a toast from the notice record, with the first action only in the line form. The card and the deck forms draw
+  // the box of the body, the close control and the bar; the line form draws the line of the head, the first action, the close control and
+  // the bar, and no text (docs/spec/notifications.md#toasts).
   function fill(node, notice, toast, style) {
     node.dataset.kind = notice.kind;
-    node.querySelector(".toast__title").textContent = toast.title;
-    node.querySelector(".toast__text").textContent = notice.text;
-    node.querySelector(".toast__text").hidden = notice.text === "";
-    const actions = node.querySelector(".toast__actions");
+    const { body, head, message, actions, close, lineClose } = node.parts;
+    // A notice keeps its id when its kind changes, as a progress notice ends in a success, so a mark of another kind is drawn anew.
+    const drawn = head.querySelector(".toast__mark");
+    if (drawn.dataset.kind !== notice.kind) drawn.replaceWith(toastMarkElement(document, markOf(notice.kind)));
+    head.querySelector(".toast__title").textContent = toast.title;
+    message.textContent = notice.text;
     actions.replaceChildren();
     const actionsOfToast = store.toastActions(notice.id);
     const shown = style === "line" ? actionsOfToast.slice(0, 1) : actionsOfToast;
     for (const action of shown) {
       // default: an action without parameters runs its command with none.
-      const button = noticeButton(document, "toast__action", action.label, "core.notices.action", action.command, action.params ?? {});
+      // The action is toastAction of the spec, which the binder binds to the command of the action.
+      const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
+      bind(button, action.command, action.params ?? {});
       button.dataset.id = notice.id;
       // Running an action closes its toast (docs/spec/notifications.md#toasts).
       button.addEventListener("click", () => store.close(notice.id));
       actions.append(button);
     }
-    actions.hidden = shown.length === 0;
     const bar = node.querySelector(".toast__bar");
-    bar.hidden = toast.remaining === null;
-    // The bar runs for the remaining time at its first draw and again when a restart raises the remaining time. A redraw with a lower remaining
-    // time writes nothing, so the drawn HTML carries no timer-driven width (docs/spec/notifications.md#toasts).
+    if (style === "line") {
+      toastLineElement(node);
+      node.replaceChildren(head, ...actions.children, lineClose, bar);
+    } else {
+      toastBoxElement(node);
+      body.replaceChildren(head, ...(notice.text === "" ? [] : [message]), ...(shown.length === 0 ? [] : [actions]));
+      node.replaceChildren(body, close, bar);
+    }
+    // The bar is toastBar of the spec: it runs from full for the remaining time at its first draw and again when a restart raises the
+    // remaining time, and a toast without a remaining time shows none. A redraw with a lower remaining time writes nothing, so the drawn HTML
+    // carries no timer-driven width (docs/spec/notifications.md#toasts).
     // default: a toast bar without a recorded remaining time has none.
     const drawnFor = barRemaining.get(node) ?? null;
-    if ((toast.remaining !== null && drawnFor === null) || (toast.remaining !== null && toast.remaining > drawnFor)) {
-      runToastBar(bar, toast.remaining);
+    const started = toast.remaining !== null && (drawnFor === null || toast.remaining > drawnFor);
+    if (started || (toast.remaining === null && drawnFor !== null)) {
+      const left = toast.remaining === null ? null : 1;
+      node.querySelector(".toast__bar").replaceWith(toastBarElement(document, { left, time: toast.remaining ?? 0 }));
     }
     barRemaining.set(node, toast.remaining);
   }
@@ -172,7 +206,8 @@ export function mountNoticeView(document, store) {
     column.hidden = listed.length === 0;
     column.replaceChildren(...listed);
     // default: the toast counter is created when the first toast needs it.
-    counter ??= noticeButton(document, "toast__more", "", "core.toasts.more", "core.toasts.list", { open: true });
+    // The count is toastMore of the spec, whose tone error draws the line form (docs/spec/notifications.md#toasts).
+    counter ??= toastMoreElement(document, { name: "core.toasts.more", text: "" });
     bind(counter, "core.toasts.list", { open: !store.toastStatus().listOpen });
     counter.hidden = rest === 0;
     counter.textContent = style === "line" ? String(rest) : `+${rest}개 더`;
@@ -200,7 +235,7 @@ export function mountNoticeView(document, store) {
     center.dataset.expose = "core.notices.panel";
     center.setAttribute("aria-label", "알림");
     const head = noticeCenterHead(document);
-    head.append(noticeCenterTitle(document, "알림"));
+    head.append(noticeHeadingElement(document, { text: "알림" }));
     // The read-all control is an icon button of the head, named by its label.
     const readAll = noticeButton(document, "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
     readAll.title = "모두 읽음으로";
@@ -233,10 +268,12 @@ export function mountNoticeView(document, store) {
     filters.append(noticeCenterSpacer(document));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
-    const quietButton = noticeButton(document, "notice-center__quiet", "조용히", "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
+    // The switch is the shared Toggle of the component set (.set-toggle) after its label, which names it.
+    const quietButton = noticeButton(document, "notice-center__quiet set-toggle", undefined, "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
     quietButton.setAttribute("role", "switch");
     quietButton.setAttribute("aria-checked", String(quiet));
-    filters.append(quietButton);
+    quietButton.setAttribute("aria-label", "조용히");
+    filters.append(noticeQuietLabelElement(document, { text: "조용히" }), quietButton);
     const groups = noticeCenterGroups(document);
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));
     const order = ["progress", ...new Set(shownEntries.map((e) => e.group).filter((g) => g !== "progress"))];
@@ -246,21 +283,21 @@ export function mountNoticeView(document, store) {
       const section = noticeCenterGroup(document);
       const label = noticeCenterLabel(document);
       // default: an earlier day has no label, so its group id, the day, is its label.
-      label.append(noticeCenterGroupName(document, GROUP_LABEL[group] ?? group));
+      label.append(noticeGroupNameElement(document, { text: GROUP_LABEL[group] ?? group }));
       if (group !== "progress") label.append(noticeButton(document, "notice-center__clear", "지우기", "core.notices.clear", "core.notices.clear", { group }));
       section.append(label);
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
     const foot = noticeCenterFoot(document);
-    foot.append(noticeCenterFootText(document, "오류는 지울 때까지, 나머지는 7일 동안 남는다"));
+    foot.append(noticeFootTextElement(document, { text: "오류는 지울 때까지, 나머지는 7일 동안 남는다" }));
     foot.append(noticeButton(document, "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
       const empty = noticeCenterEmpty(document);
       const mark = noticeCenterEmptyMark(document);
       setIcon(mark, "bell");
-      empty.append(mark, status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다");
+      empty.append(mark, noticeEmptyTextElement(document, { text: status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다" }));
       groups.append(empty);
     }
     center.replaceChildren(head, filters, groups, foot);
@@ -277,16 +314,11 @@ export function mountNoticeView(document, store) {
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
     if (entry.kind === "progress") mark.dataset.expose = "core.notices.ring";
     const body = noticeCenterBody(document);
-    body.append(noticeCenterEntryTitle(document, entry.title));
-    if (entry.text) body.append(noticeCenterEntryText(document, entry.text));
-    if (entry.kind === "progress") {
-      const bar = noticeCenterProgress(document);
-      bar.max = 1;
-      if (entry.progress !== null) bar.value = entry.progress;
-      body.append(bar);
-    }
+    body.append(noticeEntryTitleElement(document, { text: entry.title }));
+    if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));
+    if (entry.kind === "progress") body.append(noticeProgressBarElement(document, entry.progress));
     const meta = noticeCenterMeta(document);
-    meta.append(noticeCenterSource(document, sourceChip(entry.source)));
+    meta.append(noticeSourceElement(document, { text: sourceChip(entry.source) }));
     body.append(meta);
     const actions = noticeCenterActions(document);
     // default: an action without parameters runs its command with none.
@@ -294,7 +326,7 @@ export function mountNoticeView(document, store) {
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
     const side = noticeCenterSide(document);
-    side.append(noticeCenterTime(document, new Date(entry.at).toTimeString().slice(0, 5)));
+    side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
     if (entry.kind !== "progress") {
       const remove = noticeButton(document, "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
       remove.setAttribute("aria-label", `${entry.title} 지우기`);
@@ -302,6 +334,8 @@ export function mountNoticeView(document, store) {
       side.append(remove);
     }
     node.append(mark, body, side);
+    // An unread entry shows the unread dot in the tone of its kind.
+    if (!entry.read) node.append(noticeUnreadDotElement(document, { kind: entry.kind }));
     // A press on the entry reads it (core.notices.read); the press on a card entry also focuses its card (docs/spec/notifications.md#notice-center).
     node.dataset.expose = "core.notices.entry";
     bind(node, "core.notices.read", { id: entry.id });

@@ -113,6 +113,21 @@ pub(super) fn require_region(host: HWND, step: &str, kind: GDI_REGION_TYPE, want
     );
 }
 
+/// The class name of window.
+fn class_of(window: HWND) -> String {
+    let mut name = [0u16; 256];
+    let length = unsafe { GetClassNameW(window, &mut name) } as usize;
+    String::from_utf16_lossy(&name[..length])
+}
+
+/// The child windows of parent from the top of their order without the shadow hosts.
+fn hosts_from_top(parent: HWND) -> Vec<HWND> {
+    children_from_top(parent)
+        .into_iter()
+        .filter(|child| class_of(*child) != "soksak-surface-shadow")
+        .collect()
+}
+
 /// The child windows of parent from the top of their order.
 fn children_from_top(parent: HWND) -> Vec<HWND> {
     let mut children = Vec::new();
@@ -175,9 +190,9 @@ fn a_window_without_a_main_web_view_has_no_surface_host() {
     );
 }
 
-// contract: surface-host.dialog-host-stays-on-top
+// contract: surface-host.hosts-stand-in-the-order-of-their-layers
 #[test]
-fn a_surface_host_lies_above_the_other_child_windows_and_below_the_dialog_host() {
+fn the_surface_hosts_stand_in_the_order_of_their_layers() {
     let _desktop = hold_desktop();
     let (window, _main) = main_window(whole());
     let below = children_from_top(window.0);
@@ -193,14 +208,155 @@ fn a_surface_host_lies_above_the_other_child_windows_and_below_the_dialog_host()
         &below[..],
         "the host changed the order of the windows of the main web view"
     );
-    mark_dialog_surface(first.0).expect("the dialog mark failed");
-    let second = TestSurface::new(&window);
-    let third = TestSurface::new(&window);
-    let order = children_from_top(window.0);
+    let take = |surface: &TestSurface, layer: u8| {
+        set_surface_layer(surface.0, layer)
+            .unwrap_or_else(|error| panic!("the layer {layer} failed: {error}"));
+    };
+    let layered = |layer: u8| {
+        let surface = TestSurface::new(&window);
+        take(&surface, layer);
+        surface
+    };
+    let expect = |what: &str, want: &[&TestSurface]| {
+        let want: Vec<HWND> = want.iter().map(|surface| surface.window()).collect();
+        assert_eq!(&hosts_from_top(window.0)[..want.len()], &want[..], "{what}");
+    };
+    take(&first, 10);
+    let dialog = layered(30);
+    let sidebar = layered(10);
+    let layer = layered(20);
+    expect(
+        "the hosts do not stand by their layers",
+        &[&dialog, &layer, &sidebar, &first],
+    );
+    take(&first, 20);
+    expect(
+        "a host that takes a higher layer does not stand at the top of that layer",
+        &[&dialog, &first, &layer, &sidebar],
+    );
+    take(&layer, 20);
+    expect(
+        "the layer that a host holds moved it",
+        &[&dialog, &first, &layer, &sidebar],
+    );
+    take(&dialog, 10);
+    expect(
+        "a host that takes a lower layer does not stand at the top of that layer",
+        &[&first, &layer, &dialog, &sidebar],
+    );
+}
+
+// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+#[test]
+fn a_raise_puts_a_surface_host_at_the_top_of_its_layer() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let layered = |layer: u8| {
+        let surface = TestSurface::new(&window);
+        set_surface_layer(surface.0, layer)
+            .unwrap_or_else(|error| panic!("the layer {layer} failed: {error}"));
+        surface
+    };
+    let card = layered(10);
+    let first = layered(20);
+    let second = layered(20);
+    let dialog = layered(30);
+    raise_surface(first.0).expect("the raise failed");
+    let want = [
+        dialog.window(),
+        first.window(),
+        second.window(),
+        card.window(),
+    ];
     assert_eq!(
-        &order[..3],
-        &[first.window(), third.window(), second.window()],
-        "the hosts are not the dialog host and the later hosts below it"
+        &hosts_from_top(window.0)[..want.len()],
+        &want[..],
+        "the raised host does not stand at the top of its layer"
+    );
+    unsafe { DestroyWindow(card.window()) }.expect("the host was not destroyed");
+    raise_surface(card.0).expect_err("the raise of a closed host succeeded");
+}
+
+// contract: surface-host.a-layer-host-has-rounded-corners-and-a-shadow-host
+#[test]
+fn a_layer_host_has_rounded_corners_and_a_shadow_host_below_it() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    set_surface_layer(surface.0, 20).expect("the layer 20 failed");
+    let shadow_of = |host: HWND| {
+        let children = children_from_top(window.0);
+        let at = children
+            .iter()
+            .position(|child| *child == host)
+            .expect("the host is no child of its window");
+        let shadow = children
+            .get(at + 1)
+            .copied()
+            .expect("no window stands below the host");
+        assert_eq!(
+            class_of(shadow),
+            "soksak-surface-shadow",
+            "the window below the host is no shadow host"
+        );
+        shadow
+    };
+    let shadow = shadow_of(surface.window());
+    let style = (unsafe { GetWindowLongPtrW(shadow, GWL_EXSTYLE) }) as u32;
+    assert_eq!(
+        style & (WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0),
+        WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0,
+        "the shadow host is no layered window that takes no input"
+    );
+    place_surface(surface.0, 100.0, 80.0, 200.0, 120.0).expect("the host was not placed");
+    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
+    let pixels = |points: f64| (points * scale).round() as i32;
+    let frame = window_rect(surface.window()).expect("the frame of the host");
+    let want = rect(
+        frame.left - pixels(40.0),
+        frame.top - pixels(26.0),
+        frame.right + pixels(40.0),
+        frame.bottom + pixels(54.0),
+    );
+    assert_eq!(
+        window_rect(shadow).expect("the frame of the shadow host"),
+        want,
+        "the shadow host is not the frame of its host widened by 40, 26 and 54 points"
+    );
+    let _content = child(
+        surface.window(),
+        WS_CHILD | WS_VISIBLE,
+        0,
+        0,
+        frame.right - frame.left,
+        frame.bottom - frame.top,
+    );
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
+    assert!(
+        is_shown(shadow),
+        "the shadow host does not show with its host"
+    );
+    assert_eq!(
+        region_of(surface.window()).0,
+        COMPLEXREGION,
+        "the region of the host of layer 20 is no rounded rectangle"
+    );
+    set_surface_hidden_handle(surface.0, true).expect("the host did not hide");
+    assert!(
+        !is_shown(shadow),
+        "the shadow host shows while its host is hidden"
+    );
+    set_surface_layer(surface.0, 10).expect("the layer 10 failed");
+    assert!(
+        !unsafe { IsWindow(Some(shadow)) }.as_bool(),
+        "a host that left layer 20 kept its shadow host"
+    );
+    set_surface_layer(surface.0, 20).expect("the layer 20 failed");
+    let shadow = shadow_of(surface.window());
+    unsafe { DestroyWindow(surface.window()) }.expect("the host was not destroyed");
+    assert!(
+        !unsafe { IsWindow(Some(shadow)) }.as_bool(),
+        "the close of a layer host kept its shadow host"
     );
 }
 
@@ -235,8 +391,9 @@ fn the_top_windows_of_a_window_stay_below_its_window_buttons() {
         &[buttons, first.window()],
         "the host is not directly below the buttons"
     );
-    mark_dialog_surface(first.0).expect("the dialog mark failed");
+    set_surface_layer(first.0, 30).expect("the layer 30 failed");
     let second = TestSurface::new(&window);
+    set_surface_layer(second.0, 10).expect("the layer 10 failed");
     assert_eq!(
         &children_from_top(window.0)[..3],
         &[buttons, first.window(), second.window()],
@@ -440,10 +597,10 @@ fn a_closed_surface_host_is_refused() {
         "the closed host is a window"
     );
     let refused =
-        mark_dialog_surface(surface.0).expect_err("the dialog mark of a closed host succeeded");
+        set_surface_layer(surface.0, 30).expect_err("the layer of a closed host succeeded");
     assert!(
         refused.contains("is no surface host"),
-        "the dialog mark answered {refused}"
+        "the layer answered {refused}"
     );
     // A host that the system destroyed, as with its window, is forgotten as well.
     let other = TestSurface::new(&window);

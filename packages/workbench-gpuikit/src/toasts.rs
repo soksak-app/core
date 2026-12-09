@@ -1,7 +1,10 @@
 //! The toasts of a window ([toasts](../../../docs/spec/notifications.md#toasts)): each error that the window shows is an error notice
 //! whose title and text come from its error line, each `warning` and `error` notice of a card that does not have the focus shows as a
 //! toast with the action Go to card, `core.toasts` reports the shown toasts newest first, and `core.toasts.list` shows or hides the
-//! list of the other toasts of the line form. A toast of a warning or an error waits for the person, so it has no remaining time.
+//! list of the other toasts of the line form. A toast of a warning or an error waits for the person, unless the settings
+//! `autoDismissProblemToasts` and `problemToastDismissSeconds` close it after a delay. The timer of a notice stands while the pointer
+//! is on its toast or its status line or the keyboard focus is in it, and the bar of a toast shows the share of its remaining time
+//! ([toasts](../../../docs/spec/notifications.md#toasts), [places](../../../docs/spec/notifications.md#places)).
 
 use std::collections::BTreeSet;
 
@@ -35,6 +38,26 @@ pub struct Toast {
 }
 
 impl Model {
+    /// toast_held returns whether the pointer or the keyboard focus holds the toast of the notice id.
+    pub fn toast_held(&self, id: &str) -> bool {
+        self.notices
+            .timers
+            .get(id)
+            .is_some_and(|timer| timer.holders.contains(&NoticePlace::Toast))
+    }
+
+    /// toast_bar returns the share of the remaining time of toast in the time that it shows and the milliseconds left, or None while
+    /// it waits for the person; ToastBar draws it.
+    pub fn toast_bar(&self, toast: &Toast) -> Option<(f32, f32)> {
+        let span = self.toast_span(&toast.kind)?;
+        let remaining = self.toast_remaining(&toast.id, &toast.kind)?;
+        let share = match span {
+            0 => 0.,
+            span => remaining as f32 / span as f32,
+        };
+        Some((share, remaining as f32))
+    }
+
     /// toasts_list runs `core.toasts.list {open}`: the line form shows the list of its other toasts while open is true.
     pub fn toasts_list(&mut self, params: &Value) -> Result<Value, String> {
         self.toast_list = params["open"]
@@ -315,7 +338,8 @@ impl Model {
     }
 
     /// toasts_status returns the value of `core.toasts`: the shown toasts newest first, each with its id, its kind, its title, its
-    /// count and its remaining time, null while it waits for the person, and whether the line form shows the list of its other toasts.
+    /// count and its remaining time in milliseconds, null while it waits for the person, and whether the line form shows the list of its
+    /// other toasts.
     pub fn toasts_status(&self) -> Value {
         let toasts: Vec<Value> = self
             .toasts()

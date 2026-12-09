@@ -335,7 +335,7 @@ pub struct Timer {
 
 /// NoticePlace is a drawn place of a shown notice that the pointer or the keyboard focus holds
 /// ([places](../../../docs/spec/notifications.md#places)).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum NoticePlace {
     Toast,
     Line,
@@ -1219,7 +1219,7 @@ impl Model {
             .plugins
             .iter()
             .find(|loaded| loaded.id == plugin)
-            .and_then(|loaded| loaded.exposes.get("command"))
+            .and_then(|loaded| loaded.exposes.get("commands"))
             .and_then(Value::as_array)
             .is_some_and(|commands| commands.iter().any(|entry| entry["name"] == command));
         match declared {

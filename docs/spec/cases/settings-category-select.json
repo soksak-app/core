@@ -1,0 +1,13 @@
+{
+  "description": "The select of a plugin setting with a category (docs/spec/settings.md#plugins). A window loads the plugins of the file, each enabled, and stores the common settings of a case, the members of settings.json. The plugin acme declares the setting shell, a Select of the category terminal, and two loaded plugins serve that category, so the setting takes no value of its own. The select of acme.shell lists in options its choices in order, each [value, text]: the choice 선택 of the empty value first while the setting has no value, then the plugins of the category by name. shown is the text of the box, the element core.settings-tab.select-value of the key.",
+  "plugins": [
+    {"maker": "acme", "id": "acme", "name": "Acme", "description": "A plugin with a settings page.", "mark": "A", "icon": "<path d=\"M1 1h14\"/>", "surface": {"composition": {"kind": "view", "page": "a.html"}}, "settings": [{"id": "acme", "label": "Acme", "description": "The settings of Acme.", "sections": [{"id": "main", "label": "Main", "items": [{"component": "Select", "key": "shell", "label": "Shell", "category": "terminal"}]}]}]},
+    {"maker": "acme", "id": "term", "name": "Term", "description": "A plugin of the category terminal.", "mark": "T", "icon": "<path d=\"M1 1h14\"/>", "surface": {"composition": {"kind": "view", "page": "t.html"}}, "categories": ["terminal"]},
+    {"maker": "acme", "id": "xterm", "name": "XTerm", "description": "Another plugin of the category terminal.", "mark": "X", "icon": "<path d=\"M1 1h14\"/>", "surface": {"composition": {"kind": "view", "page": "x.html"}}, "categories": ["terminal"]}
+  ],
+  "key": "acme.shell",
+  "cases": [
+    {"name": "a setting without a value lists the empty choice first and shows it", "common": {}, "options": [["", "선택"], ["term", "Term"], ["xterm", "XTerm"]], "shown": "선택"},
+    {"name": "a setting with a value lists the plugins only and shows the chosen one", "common": {"acme.shell": "xterm"}, "options": [["term", "Term"], ["xterm", "XTerm"]], "shown": "XTerm"}
+  ]
+}

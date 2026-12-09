@@ -34,4 +34,5 @@ test("the bell shows the unread count in the accent, and in the error token whil
   bell.refresh();
   assert.equal(count().textContent, "2");
   assert.equal(bell.dataset.tone, "problem");
+  assert.equal(count().dataset.tone, "problem", "the badge chromeBellCount fills itself in the tone problem");
 });

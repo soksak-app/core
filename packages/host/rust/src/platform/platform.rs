@@ -196,6 +196,10 @@ mod devtools_input;
 mod foreground_wait;
 
 #[cfg(any(windows, test))]
+#[path = "windows/layer_shadow.rs"]
+mod layer_shadow;
+
+#[cfg(any(windows, test))]
 #[path = "windows/mouse_watch.rs"]
 mod mouse_watch;
 
@@ -869,9 +873,15 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn render_occluded(&self, view: &PlatformWebview, render: bool) -> Result<(), String>;
     /// Creates a logical SurfaceHost in the window composition of the window. This call does not create a DOM webview.
     fn create_surface(&self, window: Handle) -> Result<Handle, String>;
-    /// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it
-    /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface.
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String>;
+    /// Gives the surface host the layer of the seat of its surface, 10, 20 or 30: the hosts of a window stand in the order of their
+    /// layers and the hosts of one layer in the order in which they took it, so a new layer puts the host at the top of that layer
+    /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface and at each
+    /// change of the layer of the surface.
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String>;
+    /// Puts the surface host at the top of its layer, as the raise of a pressed layer does
+    /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread. A host of layer 20 has rounded corners and a
+    /// shadow host directly below it, which set_surface_layer gives and takes.
+    fn raise_surface(&self, surface: Handle) -> Result<(), String>;
     /// Keeps view, a surface host or a web view of the library, alive until release_view, so a native view element of a window
     /// without a main page can name it after its surface closed (docs/spec/hosts.md#native-views).
     fn retain_view(&self, view: Handle) -> Result<(), String>;
@@ -905,6 +915,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Gives the window overlays of window to its window composition (docs/spec/native-surfaces.md#surface-host-container).
     fn set_window_overlays(&self, window: Handle, overlays: &[WindowOverlay])
     -> Result<(), String>;
+    /// Blurs the drawing of the framework below the window composition of window while its dialog state is open (enabled) and
+    /// removes the blur when it ends, for a window without a main page whose composition lies above the view of the framework
+    /// (docs/spec/hosts.md#gpuikit-decisions). A window with a main page blurs its page itself and is left unchanged. Call it on
+    /// the main thread.
+    fn set_window_dialog_background(&self, window: Handle, enabled: bool) -> Result<(), String>;
     /// Receives the files dropped on the window of the main webview. receive receives {"urls":[...],"x":..,"y":..}
     /// (page coordinates).
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String>;

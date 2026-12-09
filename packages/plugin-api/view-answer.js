@@ -171,10 +171,11 @@ export const PLUGIN_HOST_CALLS = new Set(["exposureReply"]);
 export const REGION_EVENTS = new Set(["document-stream", "document-state", "document-message", "image-event"]);
 
 // The native events that plugin code may subscribe to through its native handle (docs/spec/native-surfaces.md#view-surfaces, docs/spec/exposure.md#relay).
-// The four region events, document-capture, the event that settles a region capture of the calling surface, and exposure-request, the
-// declared route of view exposure: the forwarded exposure request reaches the view through this subscription. Every other event name
-// is refused.
-export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request"]);
+// The four region events, document-capture, the event that settles a region capture of the calling surface, exposure-request, the
+// declared route of view exposure: the forwarded exposure request reaches the view through this subscription, and group-choice, the
+// choice that the person pressed in the header of a group that the tab of the view owns (docs/spec/groups.md#owned-groups). Every other
+// event name is refused.
+export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request", "group-choice"]);
 
 /**
  * The plugin-facing native handle of a surface: the host calls and the native events that plugin code reaches through runtime.native.

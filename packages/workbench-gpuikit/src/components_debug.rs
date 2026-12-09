@@ -6,8 +6,8 @@ use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
     App, BoxShadow, Div, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
-    IntoElement, ParentElement, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Window,
+    IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, Window,
     base::{Dialog, Progress, Scrollbar, TestTextExt},
     div, img, point,
     prelude::FluentBuilder,
@@ -16,9 +16,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{Look, Palette},
+    components::{FrameLook, Look, Palette},
     components_binder::Bound,
-    components_controls::{FieldState, Select, SelectOption, Text as Field, WorkbenchButton},
+    components_controls::{FieldState, Text as Field, WorkbenchButton},
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -39,8 +39,8 @@ pub struct DebugStyle {
     pub muted: Hsla,
     /// The line width of the theme shape.
     pub border: Pixels,
-    /// The corner of the card, the theme radius at r-sm-ratio, and of a button and an image, the theme radius at r-xs-ratio, each
-    /// rounded to whole points.
+    /// The corner of the card, the theme radius at r-sm-ratio rounded to whole points, and of a button and an image, the radius step
+    /// r-2 of the theme radius.
     pub radius: Pixels,
     pub button_radius: Pixels,
     /// The space above the card (set-card-top), its width (dbg-card-w) and its greatest height as a share of the window height
@@ -73,7 +73,7 @@ pub struct DebugStyle {
     pub caption_gap: Pixels,
     pub actions_gap: Pixels,
     pub actions_margin: Pixels,
-    /// The spaces space-1, space-2 and space-3.
+    /// The spaces u-2, u-4 and u-6.
     pub space1: Pixels,
     pub space2: Pixels,
     pub space3: Pixels,
@@ -108,7 +108,7 @@ impl DebugStyle {
             muted: palette.muted.into(),
             border: px(f32::from(palette.bw)),
             radius: corner("r-sm-ratio"),
-            button_radius: corner("r-xs-ratio"),
+            button_radius: Look { palette, size }.radius_small(),
             top: declared.length("set-card-top"),
             card_w: declared.length("dbg-card-w"),
             card_max_h: declared.unit("set-card-max-h", "vh") / 100.,
@@ -129,9 +129,9 @@ impl DebugStyle {
             caption_gap: declared.length("set-caption-gap"),
             actions_gap: declared.length("set-actions-gap"),
             actions_margin: declared.length("set-actions-margin"),
-            space1: declared.length("space-1"),
-            space2: declared.length("space-2"),
-            space3: declared.length("space-3"),
+            space1: declared.length("u-2"),
+            space2: declared.length("u-4"),
+            space3: declared.length("u-6"),
             line_height: declared.number("line-height"),
             text_control: text("text-control-at-base"),
             text_small: text("text-small-at-base"),
@@ -294,18 +294,43 @@ pub fn debug_pane(
         )
 }
 
-/// debug_caption draws the caption that describes the list of files: the small text in the muted color, set-caption-gap above the
-/// actions.
-pub fn debug_caption(style: &DebugStyle, text: impl Into<SharedString>) -> impl IntoElement {
-    let text: SharedString = text.into();
-    div()
-        .w_full()
-        .mb(style.caption_gap)
-        .text_size(style.text_small)
-        .text_color(style.muted)
-        .child(text.clone())
-        .test_text(text)
+// generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugCaption is the caption that describes the list of the diagnostic files, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct DebugCaption {
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl DebugCaption {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugCaption {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.step("size-small"))
+            .line_height(self.look.step("line-small"))
+            .text_color(self.look.palette.muted)
+            .pb(self.look.step("u-6"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugCaption {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugCaption
 
 /// DebugButton is a button of the view: its element name, its text, the name that it gives an accessibility client when the text is a
 /// mark, the handler of its press, and whether it is disabled.
@@ -381,29 +406,58 @@ pub fn debug_actions(
         )
 }
 
-/// DebugNote is a short note of a bar: its text and, when an element shows it, the element name.
+// generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugNote is a short muted note of the view: the facts of a file, the cut mark, the omitted rows or the warning of a selection, showing
+/// text in the color muted. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
 pub struct DebugNote {
-    pub name: Option<SharedString>,
-    pub text: SharedString,
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// note draws a short note at the small text size in the muted color; a named note is its element with the role note.
-fn note(binder: &Rc<Binder>, style: &DebugStyle, note: DebugNote) -> impl IntoElement {
-    let drawn = div()
-        .flex_shrink_0()
-        .whitespace_nowrap()
-        .text_size(style.text_small)
-        .text_color(style.muted)
-        .child(note.text.clone())
-        .test_text(note.text.clone());
-    match note.name {
-        Some(name) => Bound::new(binder.clone(), name, drawn)
-            .role("note")
-            .text(note.text)
-            .into_any_element(),
-        None => drawn.into_any_element(),
+impl DebugNote {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
     }
 }
+
+impl DebugNote {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-small"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for DebugNote {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugNote
 
 /// path draws the name in a bar or a file row: one line at the control text size in the text color, cut with an ellipsis, that takes
 /// the room of its row.
@@ -420,8 +474,8 @@ fn path(style: &DebugStyle, text: SharedString) -> impl IntoElement {
 }
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
-/// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by space-1 above and below, on the card color, and
-/// space-3 above the body.
+/// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
+/// u-6 above the body.
 pub fn debug_bar(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -445,13 +499,11 @@ pub fn debug_bar(
                 .map(|button| debug_button(binder, style, button, None)),
         )
         .when_some(path_text, |bar, text| bar.child(path(style, text)))
-        .when_some(bar_note, |bar, bar_note| {
-            bar.child(note(binder, style, bar_note))
-        })
+        .children(bar_note)
 }
 
 /// debug_file_row draws a file of the list, the element core.debug.file with the role row: its path, its facts (size and modification
-/// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and space-2 apart, in a row dbg-row-gap
+/// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and u-4 apart, in a row dbg-row-gap
 /// apart and at least dbg-row-h high. The column of the state action keeps its place on a file without a state.
 pub fn debug_file_row(
     binder: &Rc<Binder>,
@@ -474,14 +526,7 @@ pub fn debug_file_row(
             .gap(style.row_gap)
             .min_h(style.row_h)
             .child(path(style, file.into()))
-            .child(note(
-                binder,
-                style,
-                DebugNote {
-                    name: None,
-                    text: facts.into(),
-                },
-            ))
+            .child(DebugNote::new(facts, style.look.unframed()))
             .child(
                 div()
                     .flex()
@@ -595,63 +640,14 @@ pub fn debug_group(
     .role("group")
 }
 
-/// debug_compare draws the choice of the state file that the shown state file is compared with, the select core.debug.state.with
-/// with No comparison, whose value is empty, and the other state files, in a group at the start of its row, space-3 above the differences.
-/// A choice runs choose with the chosen path.
-pub fn debug_compare(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    files: Vec<String>,
-    with: Option<&str>,
-    choose: Text,
-) -> impl IntoElement {
-    let options = std::iter::once(SelectOption {
-        value: SharedString::default(),
-        text: "비교 안 함".into(),
-        hint: None,
-    })
-    .chain(files.into_iter().map(|file| SelectOption {
-        value: file.clone().into(),
-        text: file.into(),
-        hint: None,
-    }))
-    .collect();
-    div().flex().flex_row().w_full().mb(style.space3).child(
-        Select::new(
-            binder,
-            "core.debug.state.with",
-            options,
-            // default: no compared file selects the empty value No comparison.
-            with.unwrap_or_default().to_string(),
-            style.look,
-        )
-        .label("비교할 상태 파일")
-        .on_choose(choose),
-    )
-}
-
-/// debug_filter_select draws a selection box of the filter of the timeline, the select of the element name with the values values,
-/// the value now chosen and the name label for assistive technology. A choice runs choose with the chosen value.
-pub fn debug_filter_select(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    name: &'static str,
-    label: &'static str,
-    values: &[&str],
-    now: &str,
-    choose: Text,
-) -> impl IntoElement {
-    let options = values
-        .iter()
-        .map(|value| SelectOption {
-            value: value.to_string().into(),
-            text: value.to_string().into(),
-            hint: None,
-        })
-        .collect();
-    Select::new(binder, name, options, now.to_string(), style.look)
-        .label(label)
-        .on_choose(choose)
+/// debug_choice_row draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
+pub fn debug_choice_row(style: &DebugStyle, choice: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .w_full()
+        .mb(style.space3)
+        .child(choice)
 }
 
 /// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the
@@ -670,7 +666,7 @@ pub fn debug_filter_field(
 }
 
 /// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with
-/// the role note, space-2 apart.
+/// the role note, u-4 apart.
 pub fn debug_save_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -684,14 +680,10 @@ pub fn debug_save_row(
         .w_full()
         .gap(style.space2)
         .child(debug_button(binder, style, save, None))
-        .child(note(
-            binder,
-            style,
-            DebugNote {
-                name: Some("core.debug.timeline.warning".into()),
-                text: warning.into(),
-            },
-        ))
+        .child(
+            DebugNote::new(warning, style.look.unframed())
+                .named(binder, "core.debug.timeline.warning"),
+        )
 }
 
 /// DebugRow is a row of the timeline: its text, whether it is a context row around a chosen row, and whether it is selected.
@@ -702,7 +694,7 @@ pub struct DebugRow {
 }
 
 /// debug_timeline_row draws a row of the timeline: its selection button, its context button and its text, the element
-/// core.debug.timeline.row, space-2 apart. A context row is in the muted color and a selected row is bold.
+/// core.debug.timeline.row, u-4 apart. A context row is in the muted color and a selected row is bold.
 pub fn debug_timeline_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -731,7 +723,7 @@ pub fn debug_timeline_row(
         )
 }
 
-/// debug_filter_row draws the wrapping row of the filter controls of the timeline, space-2 apart and space-3 above the save row.
+/// debug_filter_row draws the wrapping row of the filter controls of the timeline, u-4 apart and u-6 above the save row.
 pub fn debug_filter_row(
     style: &DebugStyle,
     controls: impl IntoIterator<Item = impl IntoElement>,
@@ -749,7 +741,7 @@ pub fn debug_filter_row(
 
 /// debug_progress draws the progress of a save of the logs folder: the bar core.debug.progress with the role progressbar, which
 /// takes the room of its row, and after it the text of the written and the listed megabytes at the small text size in the muted color,
-/// space-2 apart and space-2 above the rest of the pane. gpui_base::Progress reports done, a share from 0 to 1, as its value from 0
+/// u-4 apart and u-4 above the rest of the pane. gpui_base::Progress reports done, a share from 0 to 1, as its value from 0
 /// to 100, and the bar is the progress bar of a notice entry ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 pub fn debug_progress(
     binder: &Rc<Binder>,

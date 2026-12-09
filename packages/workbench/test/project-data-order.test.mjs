@@ -25,7 +25,7 @@ const wire = selectPageWire("project-data-order-session");
 // A recording answers from the stored workspace of the two projects and from the declared replies of the native calls, in the order of the
 // tests: the first publication and the fourth fail, the second read of the tab state fails, the second open is a remote one, and the fifth
 // open fails.
-wire.seedWorkspace({ settings: { format: 1, ...COMMON }, projects: { format: 4, projects: projectsSnapshot }, open: [] });
+wire.seedWorkspace({ settings: { format: 1, ...COMMON }, projects: { format: 5, projects: projectsSnapshot }, open: [] });
 const failedPublication = { error: "native project publication failed" };
 wire.declareReply("projectShown", [failedPublication, { result: null }, { result: null }, failedPublication]);
 wire.declareReply("workspace:tabState", [{ result: null }, { error: "tab-state store open failed" }]);

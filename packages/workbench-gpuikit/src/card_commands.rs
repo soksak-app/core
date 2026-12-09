@@ -16,22 +16,25 @@ use serde_json::{Value, json};
 
 use crate::{
     binder::{Binder, Press},
-    cards::{drawn_plane, head_tool_states, shown_cards, space_tree},
+    cards::{drawn_plane, group_focus, head_tool_states, shown_cards, space_tree},
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
-    components_cards::{CARD_TOOLS, overlay_tip},
-    components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
+    components_cards::CARD_TOOLS,
+    components_controls::controls_overlay_toggle_title,
+    components_picker::{
+        PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
+    },
     declarations::declarations,
-    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, state::Axis, tree::is_place},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
-    shell::{Draw, Model, Screen},
+    shell::{Draw, Model, Project, Screen},
     shortcuts::keystroke,
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 18] = [
+pub const CARD_COMMANDS: [&str; 19] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.empty-add",
@@ -50,6 +53,7 @@ pub const CARD_COMMANDS: [&str; 18] = [
     "core.card.add-tab",
     "core.card.split",
     "core.group.create",
+    "core.grid.size",
 ];
 
 /// GroupRequests holds by space id the answer of each request of `core.group.create` that the space answered while the window is
@@ -254,6 +258,7 @@ impl Model {
                 );
             }
             "core.group.create" => return self.create_group(params, plane),
+            "core.grid.size" => return self.grid_size(&text("card")?, params, plane),
             "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
             _ => {}
         }
@@ -323,7 +328,12 @@ impl Model {
         id: &str,
         tab: &str,
     ) -> Option<Bounds<Pixels>> {
-        let index = card_data::tabs_of(&card_data_of(tree, id))
+        // A layer without a home has no card, so its question stands at the plane ([layers](../../../docs/spec/plugins.md#layers)).
+        if id.is_empty() {
+            return drawn_plane(binder);
+        }
+        // The tab row holds the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
+        let index = card_data::drawn_tabs(&card_data_of(tree, id))
             .iter()
             .position(|held| held["id"] == tab)?;
         self.anchor_at(binder, tree, (TAB, index), id)
@@ -426,6 +436,7 @@ impl Model {
             return Err(format!("card {id} cannot {menu}"));
         }
         if !self.toggled(name, id) {
+            self.refuse_modal()?;
             self.plugin_menu(id, key, name, at);
         }
         Ok(Value::Null)
@@ -445,7 +456,9 @@ impl Model {
         if tree.is_group(id) {
             return Err(format!("no card {id}"));
         }
-        if !card_data::tabs_of(&card_data_of(tree, id)).is_empty() {
+        // A card whose every tab is a layer tab draws the empty state, whose button works
+        // ([empty card](../../../docs/spec/example-model.md#empty-card)).
+        if !card_data::drawn_tabs(&card_data_of(tree, id)).is_empty() {
             return Err(format!("card {id} is not empty"));
         }
         self.changeable(tree, id)?;
@@ -453,6 +466,7 @@ impl Model {
             .anchor(binder, tree, NAME, id)
             .ok_or_else(|| format!("card {id} has no empty state"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.focus_card(Some((tree, id)))?;
             self.plugin_menu(id, "add", NAME, at);
         }
@@ -529,7 +543,7 @@ impl Model {
                         let params = json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
                         let item = LayerItem {
                             key: format!("overlay-{index}"),
-                            name: overlay_tip(&overlay.label, overlay.shown),
+                            name: controls_overlay_toggle_title(&overlay.label, overlay.shown),
                             // The toggle shows its label and no icon, so its item draws none.
                             icon: None,
                             mark: String::new(),
@@ -556,6 +570,7 @@ impl Model {
                     group: None,
                 }),
         );
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: CARD_TOOLS.to_string(),
             items,
@@ -582,7 +597,8 @@ impl Model {
         }
         let data = card_data_of(tree, id);
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-        let items: Vec<LayerItem> = card_data::tabs_of(&data)
+        // The tab list shows the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
+        let items: Vec<LayerItem> = card_data::drawn_tabs(&data)
             .iter()
             .map(|tab| LayerItem {
                 // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
@@ -600,6 +616,7 @@ impl Model {
                 group: None,
             })
             .collect();
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("탭 {}개", items.len()),
             items,
@@ -653,7 +670,7 @@ impl Model {
             });
             let data = card_data_of(tree, card);
             let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-            for tab in card_data::tabs_of(&data) {
+            for tab in card_data::drawn_tabs(&data) {
                 // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                 let tab_id = tab["id"].as_str().unwrap_or_default();
                 items.push(LayerItem {
@@ -666,6 +683,7 @@ impl Model {
                 });
             }
         }
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("스페이스 앱 {}개", items.len()),
             items,
@@ -736,14 +754,22 @@ impl Model {
         binder: &Binder,
     ) -> Result<Value, String> {
         self.changeable(&tree, id)?;
+        // The close asks only about the tabs that the cards draw, which close; their layers stay without a home
+        // ([layers](../../../docs/spec/plugins.md#layers)).
         let held: Vec<(String, Value)> = tree
             .content_inside(id)
             .iter()
             .flat_map(|card| {
-                card_data::tabs_of(&card_data_of(&tree, card))
+                card_data::drawn_tabs(&card_data_of(&tree, card))
                     .into_iter()
                     .map(|tab| (card.clone(), tab))
             })
+            .collect();
+        let layers: Vec<Value> = tree
+            .content_inside(id)
+            .iter()
+            .flat_map(|card| card_data::tabs_of(&card_data_of(&tree, card)))
+            .filter(card_data::is_layer_tab)
             .collect();
         if let Some((card, tab)) = held.iter().find(|(_, tab)| {
             tab["id"]
@@ -760,6 +786,7 @@ impl Model {
             .close(id)
             .map_err(|_| format!("card {id} cannot close"))?;
         self.store_layout(&tree, &closed)?;
+        self.keep_layers(layers)?;
         for tab in tabs {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
@@ -788,8 +815,12 @@ impl Model {
         let at = self
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        self.refuse_modal()?;
         self.picker = Some(Picker {
-            title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
+            title: format!(
+                "{} {UNSAVED_ASK}",
+                card_data::tab_name(tab, self.tab_label(&id), false)
+            ),
             items: match then {
                 Unsaved::Apply => APPLY_ANSWERS,
                 _ => UNSAVED_ANSWERS,
@@ -861,6 +892,11 @@ impl Model {
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
+        // The close of the tab of a layer is `core.layer.off` of it, because the question of a close stands at a card, which a layer
+        // has not ([layers](../../../docs/spec/plugins.md#layers)).
+        if self.is_shown_layer(tab) {
+            return self.layer_command("core.layer.off", &json!({"tab": tab}), plane, None);
+        }
         let tree = self.plane_tree(plane)?;
         let card = tree
             .cards()
@@ -900,6 +936,28 @@ impl Model {
         Ok(json!({"closed": true}))
     }
 
+    /// grid_size runs `core.grid.size {card, axis, size}`: it sets the size in points of the card id on the axis, its width on x and
+    /// its height on y, and stores the layout. A card that the grid does not hold and a size that is no finite number from zero are
+    /// refused with `cannot size <card> on <axis>` and change nothing, as page and mygo refuse them.
+    fn grid_size(
+        &mut self,
+        id: &str,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        // default: the declared schema takes x or y, so another axis is no axis and the grid refuses it.
+        let axis = params["axis"].as_str().unwrap_or_default();
+        let size = params["size"]
+            .as_f64()
+            .ok_or_else(|| "core.grid.size: the parameter size is no number".to_string())?;
+        if !tree.set_size(id, Axis::parse(axis), Some(size)) {
+            return Err(format!("cannot size {id} on {axis}"));
+        }
+        self.store_layout(&tree, &[])?;
+        Ok(Value::Null)
+    }
+
     /// lead runs `core.group.leader {card}`: it makes the card id the leader of its level, stores the layout when the leader
     /// changes, and answers `{card, group}` with the group card that holds the level, null for the root level. A card of another
     /// space of the shown project and a card that no space holds are refused.
@@ -935,11 +993,17 @@ impl Model {
             return Err(format!("card {id} is not a group"));
         }
         // A fullscreen card refuses the menu, whose every item changes the layout.
-        let items = group_close_menu(id, self.shown_fullscreen(&tree).as_deref())?;
+        let owner = self.group_owner(id);
+        let items = group_close_menu(
+            id,
+            self.shown_fullscreen(&tree).as_deref(),
+            owner.as_deref(),
+        )?;
         let at = self
             .anchor(binder, &tree, NAME, id)
             .ok_or_else(|| format!("group {id} has no close button"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.close_menu(id, NAME, at, items);
         }
         Ok(Value::Null)
@@ -1019,7 +1083,14 @@ impl Model {
                 .into_iter()
                 .flatten()
                 .filter(|space| space["id"] != record["activeSpaceId"])
-                .find(|space| holds(&space["layout"]["state"]["root"]))
+                .find(|space| {
+                    holds(&space["layout"]["state"]["root"])
+                        // The tabs of a stored layout are those of its cards and of its layers without a home.
+                        || (kind == "tab"
+                            && space["layout"]["layers"]
+                                .as_array()
+                                .is_some_and(|layers| layers.iter().any(|tab| tab["id"] == id)))
+                })
                 // default: the empty id stands for a space without a text id and names no space.
                 .map(|space| space["id"].as_str().unwrap_or_default().to_string())
         });
@@ -1156,7 +1227,12 @@ impl Model {
                 // the tool menu.
                 "group-menu" => {
                     let tree = self.plane_tree(plane)?;
-                    let items = group_close_menu(card, self.shown_fullscreen(&tree).as_deref())?;
+                    let owner = self.group_owner(card);
+                    let items = group_close_menu(
+                        card,
+                        self.shown_fullscreen(&tree).as_deref(),
+                        owner.as_deref(),
+                    )?;
                     let at = self
                         .anchor(binder, &tree, picker.anchor, card)
                         // default: a menu whose anchor is not drawn stays at the place where it opened.
@@ -1199,10 +1275,15 @@ impl Model {
                 _ => Ok(Value::Null),
             },
             Pick::Group => match key {
-                "close" => {
-                    let tree = self.plane_tree(plane)?;
-                    self.close_card(tree, card, binder)
-                }
+                // Close group of an owned group closes its owner tab, which releases the group
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                "close" => match self.group_owner(card) {
+                    Some(owner) => self.close_tab(&owner, binder, plane),
+                    None => {
+                        let tree = self.plane_tree(plane)?;
+                        self.close_card(tree, card, binder)
+                    }
+                },
                 _ => self.dissolve_group(card, plane),
             },
             Pick::SpaceTab => {
@@ -1489,7 +1570,7 @@ impl Model {
 
     /// tabs_named returns the tab counter `named` of the shown layout, 0 for a layout that stores none, and refuses a counter that
     /// is no count.
-    fn tabs_named(&self) -> Result<u64, String> {
+    pub(crate) fn tabs_named(&self) -> Result<u64, String> {
         let layout = self
             .opened()
             .and_then(|project| project.active_space())
@@ -1567,13 +1648,21 @@ impl Model {
             .look()?
             .ok_or("the window has no look while a menu is open")?;
         let palette = applied.palette()?;
-        let number =
-            |name: &str| f64::from(f32::from(declarations().length(&format!("picker-{name}"))));
-        let icon = f64::from(f32::from(palette.bw)) + number("outer-pad") + number("pad");
+        // The picker draws at the frame look, so its columns are the lengths of the case at the frame factor.
+        let frame = applied.frame()?;
+        let lengths = picker_lengths(frame.size, f32::from(frame.palette.r), frame.frame);
+        let number = |name: &str| {
+            f64::from(f32::from(
+                *lengths
+                    .get(name)
+                    .unwrap_or_else(|| panic!("the picker has no length {name}")),
+            ))
+        };
+        let icon = f64::from(f32::from(palette.bw)) + number("outerPad") + number("pad");
         let cell = number(if picker.groups.is_empty() {
             "icon"
         } else {
-            "grouped-icon"
+            "groupedIcon"
         });
         let column = |depth: usize| {
             let start = icon + depth as f64 * number("indent");
@@ -1611,7 +1700,7 @@ pub fn layer(
     let grouped = !picker.groups.is_empty();
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
-            PickerItem {
+            PickerEntry {
                 expose: "core.picker.item".into(),
                 key: item.key.clone().into(),
                 name: item.name.clone().into(),
@@ -1647,16 +1736,17 @@ pub fn layer(
             })
             .collect(),
     };
+    // The picker is chrome in no card, so it draws at the frame look ([rendering](../../../docs/spec/text-size.md#rendering)).
     Some(picker_menu(
         draw.binder,
-        &draw.look,
+        &draw.frame,
         draw.palette().r,
         PickerPlace::Below {
             // default: a menu whose anchor is not drawn stays at the place where it opened.
             anchor: anchor.unwrap_or(picker.opened_at),
             start: picker.start,
         },
-        picker_size(grouped, height),
+        picker_size(&draw.frame, grouped, height),
         draw.press("core.picker.close", json!({})),
         layer_keys(draw),
         picker.title.clone(),
@@ -1688,9 +1778,9 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
 }
 
 /// item_icon returns the asset path of the declared icon name as an item of the picker draws it (`.picker__item svg` of the page
-/// workbench): on the box 16, stroked at `icon-stroke`.
+/// workbench): in the box of its declaration, stroked at the named stroke `icon`.
 fn item_icon(name: &str) -> String {
-    drawn_icon(name, "16", "icon-stroke")
+    drawn_icon(name, "icon")
 }
 
 /// item_depth returns the depth of item in picker: the depth of its heading in a layer of groups, and 0 otherwise.
@@ -1724,24 +1814,30 @@ pub struct GroupCloseItem {
 /// group_close_menu returns the items of the close menu of the group card id while the card fullscreen is fullscreen, None while none
 /// is (`docs/spec/cases/group-close-menu.json`): Close group and Ungroup, neither with an icon, because both are actions of the one close
 /// button of the header and no tool of a head stands for a dissolve; while a card is fullscreen, the refusal of the layout tools,
-/// because every item changes the layout, as `groupCloseMenu` of `packages/workbench/group-cards.js` does.
-pub fn group_close_menu(id: &str, fullscreen: Option<&str>) -> Result<Vec<GroupCloseItem>, String> {
+/// because every item changes the layout, as `groupCloseMenu` of `packages/workbench/group-cards.js` does. A group whose owner tab is
+/// owner lists only Close group, which closes the owner tab ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub fn group_close_menu(
+    id: &str,
+    fullscreen: Option<&str>,
+    owner: Option<&str>,
+) -> Result<Vec<GroupCloseItem>, String> {
     if let Some(shown) = fullscreen {
         return Err(layout_held(id, shown));
     }
     let d = declarations();
-    Ok(vec![
-        GroupCloseItem {
-            key: "close",
-            name: d.card_tool("group-close").to_string(),
-            icon: false,
-        },
-        GroupCloseItem {
+    let mut items = vec![GroupCloseItem {
+        key: "close",
+        name: d.card_tool("group-close").to_string(),
+        icon: false,
+    }];
+    if owner.is_none() {
+        items.push(GroupCloseItem {
             key: "dissolve",
             name: d.card_tool("group-dissolve").to_string(),
             icon: false,
-        },
-    ])
+        });
+    }
+    Ok(items)
 }
 
 pub(crate) fn same_json(a: &Value, b: &Value) -> bool {
@@ -1806,7 +1902,7 @@ fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
 }
 
 /// node_ids returns the ids of the cards and the group cards under the stored node.
-fn node_ids(node: &Value) -> Vec<String> {
+pub(crate) fn node_ids(node: &Value) -> Vec<String> {
     let own = node["card"]
         .as_str()
         .or(node["box"].as_str())
@@ -1833,4 +1929,127 @@ pub(crate) fn card_node_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut
         .as_array_mut()?
         .iter_mut()
         .find_map(|kid| card_node_mut(&mut kid["node"], id))
+}
+
+impl Model {
+    /// card_state returns the state of the card that `core.card.get {card}` reads, its one query, from one walk of the group tree of
+    /// the shown space on the plane of the size plane ([status and queries](../../../docs/spec/groups.md#status-and-queries)): a
+    /// content card is `{card, activeTab, tabs, groups}` with its tabs in tab order as `{tab, plugin, status}`, whose status
+    /// [Model::summarized] fills, and a group card is `{card, groups, focus, group: {name, level, leader, members}}`. A window sidebar
+    /// is refused with `card <id> is a window sidebar`, and an id that is no card of the shown space with the refusal of a card
+    /// outside the layout.
+    pub fn card_state(&self, params: &Value, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+        // default: the declared schema of core.card.get requires card as a text, so a request without one is refused before it runs.
+        let id = params["card"].as_str().unwrap_or_default();
+        let tree = self.plane_tree(plane)?;
+        if !tree.holds(id) {
+            return Err(self.out_of_layout(id));
+        }
+        if is_place(id) {
+            return Err(format!("card {id} is a window sidebar"));
+        }
+        // default: the walk meets each card that the tree holds, so a held card has a path.
+        let groups = tree.path(id).unwrap_or_else(|| json!([]));
+        if tree.is_group(id) {
+            let focused = self
+                .opened()
+                .and_then(Project::active_space)
+                .and_then(|space| space["layout"]["focusedId"].as_str());
+            // default: the walk meets each card that the tree holds, so a held group card has a level.
+            let level = tree.level(id).unwrap_or_default() + 1;
+            return Ok(json!({
+                "card": id,
+                "groups": groups,
+                "focus": group_focus(&tree, focused, id),
+                "group": reported_group(&tree, id, level),
+            }));
+        }
+        let data = card_data_of(&tree, id);
+        let tabs: Vec<Value> = data["tabs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|tab| json!({"tab": tab["id"], "plugin": tab["plugin"], "status": {}}))
+            .collect();
+        Ok(json!({"card": id, "activeTab": data["activeId"], "tabs": tabs, "groups": groups}))
+    }
+
+    /// summarized fills the status of each tab of the card state state with the statuses that the plugin of the tab declares with
+    /// `summary: true`, at the values that the view of the tab answered in its window snapshot, snapshots by tab id; a tab without a
+    /// snapshot keeps the empty status, and a snapshot that the view refused fails with its refusal
+    /// ([entry fields](../../../docs/spec/exposure.md#entry-fields)).
+    pub fn summarized(
+        &self,
+        mut state: Value,
+        snapshots: Vec<(String, Result<Value, String>)>,
+    ) -> Result<Value, String> {
+        let Some(tabs) = state["tabs"].as_array_mut() else {
+            return Ok(state);
+        };
+        for (tab, snapshot) in snapshots {
+            let snapshot = snapshot?;
+            let Some(entry) = tabs.iter_mut().find(|entry| entry["tab"] == tab.as_str()) else {
+                continue;
+            };
+            let summary = self.summary_statuses(entry["plugin"].as_str());
+            let values: serde_json::Map<String, Value> = snapshot["status"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|item| {
+                    let name = item["name"].as_str()?;
+                    summary
+                        .contains(&name)
+                        .then(|| (name.to_string(), item["value"].clone()))
+                })
+                .collect();
+            entry["status"] = Value::Object(values);
+        }
+        Ok(state)
+    }
+
+    /// summary_statuses returns the names of the statuses that the loaded plugin plugin declares with `summary: true`, none for a
+    /// plugin that the window did not load.
+    fn summary_statuses(&self, plugin: Option<&str>) -> Vec<&str> {
+        self.plugins
+            .iter()
+            .filter(|loaded| Some(loaded.id.as_str()) == plugin)
+            .flat_map(|loaded| {
+                loaded
+                    .exposes
+                    .get("status")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+            })
+            .filter(|status| status["summary"] == true)
+            .filter_map(|status| status["name"].as_str())
+            .collect()
+    }
+}
+
+/// reported_group returns the group of the group card id of tree as `core.card.get` reports it, `{name, level, leader, members}`, whose
+/// members of the level level are each content card by its id and each group card with its own group and card, in reading order.
+fn reported_group(tree: &GroupTree, id: &str, level: usize) -> Value {
+    let members: Vec<Value> = tree
+        .ordered(tree.members(Some(id)))
+        .into_iter()
+        .map(|member| {
+            if tree.is_group(&member) {
+                let mut nested = reported_group(tree, &member, level + 1);
+                nested["card"] = json!(member);
+                nested
+            } else {
+                json!(member)
+            }
+        })
+        .collect();
+    json!({
+        // default: a group card that the tree holds has a box, and a box without a stored name is named by the empty text.
+        "name": tree.name(id).unwrap_or_default(),
+        "level": level,
+        // default: a level without a leader reports the empty leader, as the stored data of its box holds none.
+        "leader": tree.leader(Some(id)).unwrap_or_default(),
+        "members": members,
+    })
 }

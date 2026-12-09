@@ -11,29 +11,10 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use crate::{
-    layout::{card_data, state::read_state},
+    layout::card_data,
     notices::CardNotice,
     shell::{Model, Screen},
 };
-
-/// NOTICE_FIELDS are the fields of a notice of `tab.notify` and `page.notify`.
-const NOTICE_FIELDS: [&str; 5] = ["kind", "title", "text", "action", "system"];
-
-/// check_fields refuses params of `tab.notify` or `page.notify` that are no object or hold a field that a notice does not have.
-fn check_fields(command: &str, params: &Value) -> Result<(), String> {
-    let object = params
-        .as_object()
-        .ok_or_else(|| format!("view call {command} requires a notice object, not {params}"))?;
-    match object
-        .keys()
-        .find(|key| !NOTICE_FIELDS.contains(&key.as_str()))
-    {
-        Some(extra) => Err(format!(
-            "a notice takes only kind, title, text, action and system; found {extra}"
-        )),
-        None => Ok(()),
-    }
-}
 
 /// DENIED_LINE is the last line of the tooltip of a tab whose system notice the window keeps, and of the tab list button of its card,
 /// while the permission of the notification center is denied ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
@@ -103,7 +84,7 @@ impl Model {
         plugin: &str,
         params: &Value,
     ) -> Result<String, String> {
-        check_fields("tab.notify", params)?;
+        crate::view_runtime::check_notice(params)?;
         let (kind, title, text, actions, system) = self
             .notice_fields(params, plugin)
             .map_err(|refusal| refusal.message)?;
@@ -134,7 +115,7 @@ impl Model {
     /// page_notify runs the view call `page.notify` of a view of plugin: it gives the plugin a notice with the fields of `tab.notify`,
     /// keeps a system notice under the plugin, and answers the id of the notice.
     pub fn page_notify(&mut self, plugin: &str, params: &Value) -> Result<String, String> {
-        check_fields("page.notify", params)?;
+        crate::view_runtime::check_notice(params)?;
         let mut params = params.clone();
         params["plugin"] = json!(plugin);
         self.add_notice(&params).map_err(|refusal| refusal.message)
@@ -183,28 +164,6 @@ impl Model {
     /// holds_tab returns whether a content card of a project of the window holds the tab tab.
     pub(crate) fn holds_tab(&self, tab: &str) -> bool {
         self.tab_card(tab).is_some()
-    }
-
-    /// tab_card returns the content card of a project of the window that holds the tab tab, or None.
-    fn tab_card(&self, tab: &str) -> Option<String> {
-        self.open
-            .iter()
-            .filter_map(|id| self.project(id))
-            .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
-            // silent: a stored layout that does not read holds no tab here; the window shows its error where it reads the layout.
-            .filter_map(|space| read_state(&space["layout"]["state"]).ok())
-            .find_map(|root| {
-                root.cards()
-                    .into_iter()
-                    .find(|card| {
-                        card.data.as_ref().is_some_and(|data| {
-                            card_data::tabs_of(data)
-                                .iter()
-                                .any(|held| held["id"] == tab)
-                        })
-                    })
-                    .map(|card| card.id.clone())
-            })
     }
 
     /// system_calls drops each kept notice whose tab or plugin is visible or gone, and returns the host calls that bring the

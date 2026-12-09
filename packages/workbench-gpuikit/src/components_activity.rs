@@ -79,8 +79,8 @@ impl ActivityIcon {
 impl RenderOnce for ActivityIcon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = activity_color(&self.look.palette, &self.activity);
-        let icon = Icon::new(format!("activity-{}", self.activity), self.size, color)
-            .drawn("16", "activity-stroke");
+        let icon =
+            Icon::new(format!("activity-{}", self.activity), self.size, color).drawn("activity");
         let label = declarations().activity_name(&self.activity).to_string();
         let image = div()
             .id(ElementId::Name(

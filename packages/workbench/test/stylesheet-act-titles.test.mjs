@@ -11,7 +11,8 @@ const hrefs = [...page.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)].m
 assert.ok(hrefs.length > 0, "index.html links stylesheets");
 
 // The titles of the declared acts: the side switches and each act that index.html creates with a literal title.
-const literal = [...page.matchAll(/\bact\("[^"]+", "([^"]+)"/g)].map((m) => m[1]);
+// chromeActElement of docs/spec/components/menu.json names the title of an act as its label (F1987-6.9).
+const literal = [...page.matchAll(/\bchromeActElement\(document, \{[^}]*label: "([^"]+)"/g)].map((m) => m[1]);
 assert.ok(literal.length > 0, "index.html creates an act with a literal title");
 const titles = new Set([...chromeSwitches().map(({ title }) => title), ...literal]);
 

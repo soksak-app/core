@@ -702,7 +702,8 @@ fn the_space_apps_list_the_tabs_of_the_space_by_card_and_their_pick_moves_fullsc
         3,
         "a map for each card"
     );
-    let indent = f64::from(f32::from(declarations().length("picker-indent")));
+    // The indent of a level is the step u-6 of the scale at the frame factor 1; a space step is the same at every text size.
+    let indent = f64::from(declarations().scale_steps(13., 10.)["u-6"]);
     let columns = &picker["columns"]["groups"];
     assert_eq!(
         columns[0]["icon"].as_f64().map(|icon| icon - indent),
@@ -1528,7 +1529,7 @@ fn group_create_refuses_the_drawn_minimum_before_the_request_and_the_plugin() {
     .expect_err("the drawn minimum refuses the group of b toward bottom");
     assert!(
         minimum.starts_with("card b cannot hold a group toward bottom: card ")
-            && minimum.ends_with(", below its minimum 127x96"),
+            && minimum.ends_with(", below its minimum 126x96"),
         "the group of b is not refused by the drawn minimum: {minimum}"
     );
     for params in [
@@ -2651,7 +2652,7 @@ fn the_grid_keeps_each_card_at_least_the_minimum_card_width() {
     let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
     assert_eq!(
         status(&shell, cx, "core.grid")["minimum"],
-        json!({"width": 127.0, "height": 96.0}),
+        json!({"width": 126.0, "height": 96.0}),
         "the minimum card width of the declaration and the height minimum"
     );
     let split = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
@@ -2667,7 +2668,7 @@ fn the_grid_keeps_each_card_at_least_the_minimum_card_width() {
         .find_map(|_| split(&shell, cx).err())
         .expect("a split of a is refused before the row holds 20 more cards");
     assert!(
-        refusal.ends_with("below its minimum 127x96"),
+        refusal.ends_with("below its minimum 126x96"),
         "the refusal names the minimum card width: {refusal}"
     );
     let before = layout(&shell, cx);

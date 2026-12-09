@@ -71,6 +71,18 @@ pub fn value_text(value: &Value) -> Result<String, String> {
         .map_err(|error| format!("the value text of {ordered} is not UTF-8: {error}"))
 }
 
+/// page_text returns the JSON text of value as the page writes it with JSON.stringify: the members in their order, with no space,
+/// and each number as JsNumbers writes it, so the texts that the workbench hands the host are those of the page
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+pub fn page_text(value: &Value) -> String {
+    let mut text = Vec::new();
+    // silent: a value of serde_json writes to a buffer of memory without an error, and every text that it holds is UTF-8.
+    let _ = value.serialize(&mut serde_json::Serializer::with_formatter(
+        &mut text, JsNumbers,
+    ));
+    String::from_utf8_lossy(&text).into_owned()
+}
+
 /// JsNumbers is the formatter of serde_json that writes each number as the shortest decimal of the double that it denotes in the
 /// form of JavaScript, which ryu-js writes; serde_json writes 2.0 as `2.0`, -0 as `-0.0` and a whole number of 64 bits
 /// exactly.
@@ -246,7 +258,8 @@ impl Model {
         });
     }
 
-    /// held_tabs returns the stored tabs of every space of the projects of the window.
+    /// held_tabs returns the stored tabs of every space of the projects of the window, the tab of a layer among them in its home card
+    /// ([layers](crate::layers)).
     pub(crate) fn held_tabs(&self) -> Vec<Value> {
         self.open
             .iter()

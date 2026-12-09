@@ -38,8 +38,8 @@ impl Model {
     /// set_tab_label makes title the title that the tab tab shows in place of its name, and None removes it.
     pub fn set_tab_label(&mut self, tab: &str, title: Option<String>) {
         match title {
-            Some(title) => self.tab_labels.insert(tab.to_string(), title),
-            None => self.tab_labels.remove(tab),
+            Some(title) => self.labels.insert(tab.to_string(), title),
+            None => self.labels.remove(tab),
         };
     }
 
@@ -70,7 +70,7 @@ impl Model {
     /// tab_label returns the title that the tab tab shows in place of its name: the title that its view reported, else the `label`
     /// that the tab state store kept for it, or None.
     pub fn tab_label(&self, tab: &str) -> Option<&str> {
-        self.tab_labels
+        self.labels
             .get(tab)
             .map(String::as_str)
             // A tab whose view reported no title since it was mounted shows the title that the tab state store kept.
@@ -80,20 +80,20 @@ impl Model {
     /// set_tab_footer makes text the footer text of the tab tab, and None removes it.
     pub fn set_tab_footer(&mut self, tab: &str, text: Option<String>) {
         match text {
-            Some(text) => self.tab_footers.insert(tab.to_string(), text),
-            None => self.tab_footers.remove(tab),
+            Some(text) => self.footers.insert(tab.to_string(), text),
+            None => self.footers.remove(tab),
         };
     }
 
     /// tab_footer returns the footer text of the tab tab, which the content footer of its card shows while the tab is active, or
     /// None.
     pub fn tab_footer(&self, tab: &str) -> Option<&str> {
-        self.tab_footers.get(tab).map(String::as_str)
+        self.footers.get(tab).map(String::as_str)
     }
 
     /// forget_tab_texts removes the title and the footer of the tab tab, which left the window.
     pub(crate) fn forget_tab_texts(&mut self, tab: &str) {
-        self.tab_labels.remove(tab);
-        self.tab_footers.remove(tab);
+        self.labels.remove(tab);
+        self.footers.remove(tab);
     }
 }

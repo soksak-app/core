@@ -1672,6 +1672,37 @@ impl Grid {
         made
     }
 
+    /// The wrap of the card or box `target`: the box `box_id` with `data` and a head of `head` px takes the place of
+    /// `target`, with its fraction, around `target` alone, judged once
+    /// ([add and remove](../../../../packages/soksak/docs/layout.md#add-and-remove)).
+    pub fn wrap(
+        &mut self,
+        target: &str,
+        box_id: &str,
+        data: Option<Value>,
+        head: f64,
+    ) -> Result<(), String> {
+        if box_id.is_empty() {
+            return Err("soksak: a wrap names no box".into());
+        }
+        if !head.is_finite() || head < 0.0 {
+            return Err(format!(
+                "soksak: the head of {} is {}",
+                json_text(&Value::String(box_id.to_string())),
+                text(head)
+            ));
+        }
+        let heads = self.heads.clone();
+        self.heads.insert(box_id.to_string(), head);
+        let made = self
+            .by_cuts(|arena, root, grid| cuts::wrap_node(arena, root, grid, target, box_id, data));
+        if made.is_err() {
+            self.heads = heads;
+            self.derive();
+        }
+        made
+    }
+
     /// Takes the box `id` out of the tree: its inner node takes its place, and its head leaves with it.
     pub fn unwrap(&mut self, id: &str) -> Result<(), String> {
         if !self.boxes.contains_key(id) {
@@ -1688,6 +1719,13 @@ impl Grid {
             self.derive();
         }
         made
+    }
+
+    /// WEIGH: the kids of one cut that hold the ids of `weights`, one id each, share the fractions they had in the
+    /// ratio of their weights, and every other kid keeps its fraction
+    /// ([weights](../../../../packages/soksak/docs/layout.md#weights)).
+    pub fn weigh(&mut self, weights: &serde_json::Map<String, Value>) -> Result<(), String> {
+        self.by_cuts(|arena, root, grid| cuts::weigh_node(arena, root, grid, weights))
     }
 
     /// Gives the kids of every cut that take a fraction equal fractions.

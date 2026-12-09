@@ -102,7 +102,7 @@ func checkWorkspace(file string, kase Case) error {
 	if len(kase.Projects) > 0 {
 		return fmt.Errorf("%s: the projects member and workspace projects name the same registry", file)
 	}
-	if err := checkFormat(file, "projects", workspace.Projects, 4, "projects"); err != nil {
+	if err := checkFormat(file, "projects", workspace.Projects, 5, "projects"); err != nil {
 		return err
 	}
 	list, ok := workspace.Projects["projects"].([]any)

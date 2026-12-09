@@ -193,6 +193,9 @@ function apply(record) {
   }
 }
 
+/** The text of a window sidebar of no set, which names where a set is chosen. */
+const NO_SET = "세트 없음 — 설정 › 작업 공간에서 고른다";
+
 /**
  * Draws the set set of sidebar sidebar in container. context is {card, surface, orientation, window, plugin, side} of the sidebar.
  * If the set, layout, section list and context are the same, the elements and mounts are kept.
@@ -212,7 +215,9 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       return;
     }
     if (record) clearSet(container);
-    container.replaceChildren();
+    // A window sidebar of no set shows where a set is chosen in place of its sections (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    if (context.window) container.replaceChildren(parts.sidebarNoSetElement(container.ownerDocument, { text: NO_SET }));
+    else container.replaceChildren();
     drawn.set(container, { container, sidebar, key: null, set: null, layout: null, context, entries: [] });
     container.dataset.sidebar = sidebar;
     notify();

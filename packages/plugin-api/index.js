@@ -14,6 +14,7 @@ import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids, isCommandCaller } from "./calls.js";
 import { scalarLength } from "./tab-notice.js";
+import { TONES } from "./ui-shapes.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -507,7 +508,6 @@ const PROP_COMPONENTS = Object.freeze({
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
-const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
 /* The entries of the rowControls of an Order: "toggle", or {select: "sidebar-sets", prefix}, where the prefix is a text that may be empty
  * (docs/spec/settings.md#controls). */
 function checkRowControls(where, rowControls) {
@@ -684,8 +684,9 @@ function checkSettingItem(where, item, core, declared) {
     if (item.iconOnly !== undefined && typeof item.iconOnly !== "boolean") throw new Error(`${where}: iconOnly must be a boolean`);
     if (item.iconOnly === true && item.icon === undefined) throw new Error(`${where}: an icon-only button needs an icon`);
   }
-  if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
-    throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
+  // A declared Badge takes the tones of every Badge (docs/spec/settings.md#declarations).
+  if (item.component === "Badge" && item.tone !== undefined && !TONES.includes(item.tone)) {
+    throw new Error(`${where}: tone must be ok, warn, err, acc or neutral`);
   }
   if (item.component === "Chip") {
     if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);
@@ -1260,14 +1261,15 @@ export function validateReleaseFiles(pkg) {
 }
 
 /**
- * surface.presentations is a list of different presentations among tab and modal that holds tab, because a surface is a tab surface
- * first (docs/spec/plugins.md#presentations).
+ * surface.presentations is a list of different presentations among tab, modal and layer that holds tab, because a surface is a tab
+ * surface first (docs/spec/plugins.md#presentations).
  */
+const PRESENTATIONS = ["tab", "modal", "layer"];
 function checkPresentations(where, presentations) {
   if (!Array.isArray(presentations)) throw new Error(`${where}: surface.presentations must be a list of presentations`);
   const seen = new Set();
   for (const value of presentations) {
-    if (value !== "tab" && value !== "modal") throw new Error(`${where}: surface.presentations ${value} is not tab or modal`);
+    if (!PRESENTATIONS.includes(value)) throw new Error(`${where}: surface.presentations ${value} is not tab, modal or layer`);
     if (seen.has(value)) throw new Error(`${where}: surface.presentations ${value} is repeated`);
     seen.add(value);
   }
@@ -1882,7 +1884,22 @@ function validatePluginSidebarDefaults(manifest) {
   }
 }
 
-/** Normalizes the plugin defaults and replaces them with the explicit environment list. */
+/**
+ * Puts the sidebars of the environment beside the normalized plugin defaults (docs/spec/plugins.md#default-sidebar-sets): the
+ * environment entries in their order, then each default set whose id and each default link whose {place, plugin} no environment entry
+ * names, in their order.
+ */
+function besideDefaults(environment, defaults) {
+  const linkKey = (link) => JSON.stringify([link?.place, link?.plugin]);
+  const setIds = new Set(environment.sets.map((set) => set?.id));
+  const linkKeys = new Set(environment.links.map(linkKey));
+  return {
+    sets: [...environment.sets, ...defaults.sets.filter((set) => !setIds.has(set.id))],
+    links: [...environment.links, ...defaults.links.filter((link) => !linkKeys.has(linkKey(link)))],
+  };
+}
+
+/** Normalizes the plugin defaults and puts the explicit environment lists beside them. */
 export function normalizeSidebarDefaults(environment, manifests) {
   const defaults = { sets: [], links: [] };
   for (const manifest of manifests) {
@@ -1900,7 +1917,14 @@ export function normalizeSidebarDefaults(environment, manifests) {
   }
   validateSidebars(defaults, "plugin defaults");
   checkSidebarReferences(defaults, manifests, "plugin defaults");
-  const result = environment.sidebars === undefined ? defaults : structuredClone(environment.sidebars);
+  if (environment.sidebars === undefined) return defaults;
+  // The environment lists are checked for their form before they are put beside the defaults, with the texts of validateSidebars.
+  const declared = environment.sidebars;
+  if (!isObject(declared) || !Array.isArray(declared.sets) || !Array.isArray(declared.links)) {
+    throw new Error("environment.json: sidebars requires sets and links");
+  }
+  only("environment.json sidebars", declared, ["sets", "links"]);
+  const result = besideDefaults(structuredClone(declared), defaults);
   validateSidebars(result, "environment.json");
   checkSidebarReferences(result, manifests, "environment.json");
   return result;
@@ -2026,10 +2050,13 @@ const SCHEMA_TYPES = {
   null: (v) => v === null,
 };
 
-/** Validates one schema. The allowed keywords are type, properties, required, items, enum and secret (docs/spec/exposure.md#entry-fields). */
+/**
+ * Validates one schema. The allowed keywords are type, properties, required, items, enum, minimum, maximum and secret
+ * (docs/spec/exposure.md#entry-fields).
+ */
 function checkSchema(where, schema) {
   if (!isObject(schema)) throw new Error(`${where}: schema must be an object`);
-  only(where, schema, ["type", "properties", "required", "items", "enum", "secret"]);
+  only(where, schema, ["type", "properties", "required", "items", "enum", "minimum", "maximum", "secret"]);
   if (schema.secret !== undefined && typeof schema.secret !== "boolean") throw new Error(`${where}: secret must be a boolean`);
   if (schema.type !== undefined) {
     const types = [].concat(schema.type);
@@ -2049,6 +2076,12 @@ function checkSchema(where, schema) {
   if (schema.items !== undefined) checkSchema(`${where}[]`, schema.items);
   if (schema.enum !== undefined && (!Array.isArray(schema.enum) || schema.enum.length === 0)) {
     throw new Error(`${where}: enum must be a non-empty array`);
+  }
+  for (const bound of ["minimum", "maximum"]) {
+    if (schema[bound] !== undefined && !SCHEMA_TYPES.number(schema[bound])) throw new Error(`${where}: ${bound} must be a number`);
+  }
+  if (schema.minimum !== undefined && schema.maximum !== undefined && schema.minimum > schema.maximum) {
+    throw new Error(`${where}: minimum must not be greater than maximum`);
   }
 }
 
@@ -2081,6 +2114,9 @@ export function checkTabParams(plugin, declaration, params) {
 export function matchesSchema(schema, value) {
   if (schema.enum !== undefined && !schema.enum.some((item) => sameJson(item, value))) return false;
   if (schema.type !== undefined && ![].concat(schema.type).some((type) => SCHEMA_TYPES[type](value))) return false;
+  // The range limits a number only; a value of another kind is not limited by it.
+  if (typeof value === "number" && ((schema.minimum !== undefined && value < schema.minimum)
+    || (schema.maximum !== undefined && value > schema.maximum))) return false;
   if (schema.required !== undefined && isObject(value) && schema.required.some((key) => !Object.hasOwn(value, key))) return false;
   if (schema.properties !== undefined && isObject(value)) {
     for (const [key, sub] of Object.entries(schema.properties)) {
@@ -2112,7 +2148,7 @@ function parameterRefusal(name, schema, params) {
  *
  *     owner   first part of the name: core, host or a plugin id
  *   status  {name, description, schema, summary?, activity?}
- *     commands {name, description, params, result}. params is a schema of type object. A command has no time limit: its
+ *     commands {name, description, params, result, inert?}. params is a schema of type object; inert is true or absent, and only core declares it. A command has no time limit: its
  *                     reply or the end of its peer ends it, so a declaration with timeout is refused.
  *   element {name, description, many?}
  *
@@ -2140,7 +2176,9 @@ export function validateExposes(owner, exposes) {
       // A command ends by its reply or by the end of its peer (docs/spec/exposure.md, command timeout), so the former member is
       // refused by its own name.
       if (key === "commands" && Object.hasOwn(entry, "timeout")) throw new Error(`${at}: timeout is not a member of a command declaration`);
-      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : [])]);
+      // Only a core command declares inert, because a plugin command acts on its own surfaces (docs/spec/exposure.md#entry-fields).
+      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : []),
+        ...(key === "commands" && owner === "core" ? ["inert"] : [])]);
       if (!isText(entry.description)) throw new Error(`${at}: description is required`);
       for (const field of fields[key]) {
         if (entry[field] === undefined) throw new Error(`${at}: ${field} is required`);
@@ -2152,6 +2190,8 @@ export function validateExposes(owner, exposes) {
       if (entry.summary !== undefined && typeof entry.summary !== "boolean") throw new Error(`${at}: summary must be a boolean`);
       // A status with activity true reports the activity of its surface as its value (docs/spec/activity.md#declaration).
       if (entry.activity !== undefined && entry.activity !== true) throw new Error(`${at}: activity must be true`);
+      // A command with inert true is refused while the window shows a dialog or a modal (docs/spec/plugins.md#dialogs).
+      if (entry.inert !== undefined && entry.inert !== true) throw new Error(`${at}: inert must be true`);
     }
   }
   return exposes;
@@ -2449,8 +2489,11 @@ export function actOn(element, { action, value, event }) {
  * A status watch is an event subscription: status.watch sends the current value through changed(name, value, version) of the
  * request, and each later different value is sent with the next version until status.unwatch. A repeated status.watch sends the
  * current value again with its version, so a new subscriber of the same watch receives it (docs/spec/exposure.md#relay).
+ *
+ * dialogRefusal returns the refusal of a run of a command whose declaration carries inert while the window shows a dialog or a modal,
+ * or null; the registry refuses such a run with it after the checks of the request and before the handler (docs/spec/plugins.md#dialogs).
  */
-export function exposureEntries(declared, { place = () => null, inert = () => false } = {}) {
+export function exposureEntries(declared, { place = () => null, inert = () => false, dialogRefusal = () => null } = {}) {
   // The owner of the document may know a place of an element that the document does not lay out; it answers null for any other element.
   const rectOf = (element) => {
     const placed = place(element);
@@ -2513,7 +2556,25 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
       radius: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map((corner) => parseFloat(style[corner])),
       ...(withInert ? { inert: inert(element) } : {}),
       command: element.getAttribute("data-command"), params,
+      ...statesOf(element, role),
     };
+  };
+
+  /**
+   * The states of an element that its item carries: level, the rank of a heading from the tag h1 to h6 or aria-level, checked from
+   * aria-checked and expanded from aria-expanded. A state that the element does not state is left out (docs/spec/exposure.md#window-snapshot).
+   */
+  const statesOf = (element, role) => {
+    const states = {};
+    if (role === "heading") {
+      const level = Number(element.getAttribute("aria-level") ?? /^h([1-6])$/i.exec(element.tagName)?.[1]);
+      if (Number.isInteger(level) && level > 0) states.level = level;
+    }
+    for (const [key, attribute] of [["checked", "aria-checked"], ["expanded", "aria-expanded"]]) {
+      const value = element.getAttribute(attribute);
+      if (value === "true" || value === "false") states[key] = value === "true";
+    }
+    return states;
   };
 
   // default: an unregistered element name has no element, and the caller reports that case as an unregistered error.
@@ -2748,6 +2809,9 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
         // Core sets the caller of every run from the channel of the request, and a run without one is refused before its handler
         // (docs/spec/exposure.md#the-caller-of-a-command).
         if (!isCommandCaller(params.caller)) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${name} requires a caller`);
+        // A command whose effect lands on the workbench behind an open dialog is refused before its handler (docs/spec/plugins.md#dialogs).
+        const refusal = found.declaration.inert === true ? dialogRefusal() : null;
+        if (refusal !== null) throw new ExposureError(EXPOSURE_ERRORS.failed, refusal);
         const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }), caller: params.caller });
         // A command that declares no result (result type null) answers null when it returns nothing. Any other command
         // returns a JSON value, so undefined is refused.

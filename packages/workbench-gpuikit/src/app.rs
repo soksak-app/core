@@ -56,9 +56,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "diagnostics-tick",
     "diagnostics-unlistened",
     "document-event",
-    "document-message",
-    "document-state",
-    "document-stream",
     "exit-request",
     "exposure-registered",
     "image-event",
@@ -73,12 +70,8 @@ pub const EVENTS_LEFT: &[&str] = &[
     "project-activate",
     "run-began",
     "run-ended",
-    "sidecar-failure",
     "surface-input",
-    "surface-pressed",
     "theme",
-    "view-reply",
-    "view-responsiveness",
     "view-source-ended",
     "view-source-registered",
 ];
@@ -181,6 +174,18 @@ impl App {
                 shell.view_call(payload, cx);
                 Ok(())
             }
+            "view-reply" => {
+                shell.view_reply(payload, cx);
+                Ok(())
+            }
+            "view-responsiveness" => {
+                shell.view_responsiveness(payload, cx);
+                Ok(())
+            }
+            "view-presentation-abandoned" => {
+                shell.presentation_abandoned(payload, cx);
+                Ok(())
+            }
             "files-dropped" => {
                 shell.files_dropped(payload, cx);
                 Ok(())
@@ -195,6 +200,11 @@ impl App {
             }
             "appearance" => {
                 shell.appearance(payload, cx);
+                Ok(())
+            }
+            // The reduced motion override of the window, which the turning mark and the remaining-time bar of a toast read.
+            "motion" => {
+                crate::components::set_reduce_motion(gpui_window, payload, cx);
                 Ok(())
             }
             "project-clone" => {
@@ -230,12 +240,43 @@ impl App {
                 shell.window_active(cx);
                 Ok(())
             }
+            // A press on the view of a surface, `[surface]`, raises a shown layer below another shown layer
+            // ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+            "surface-pressed" => {
+                let surface = payload
+                    .get(0)
+                    .and_then(Value::as_str)
+                    .or_else(|| payload.as_str())
+                    .ok_or_else(|| format!("surface-pressed carries no surface: {payload}"))?;
+                shell.press_surface(surface, cx);
+                Ok(())
+            }
+            "log-policy" => {
+                shell.log_policy(payload, cx);
+                Ok(())
+            }
             "project-activity" => {
                 shell.project_activity(payload, cx);
                 Ok(())
             }
             "sidecar-message" => {
                 shell.sidecar_message(payload, cx);
+                Ok(())
+            }
+            "sidecar-failure" => {
+                shell.sidecar_failure(payload, cx);
+                Ok(())
+            }
+            // The events of the regions go to the view of their surface that subscribed to them
+            // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
+            _ if crate::view_regions::REGION_EVENTS.contains(&name) => {
+                shell.region_event(name, payload, cx);
+                Ok(())
+            }
+            // The memory saver consumes the reports of the memory pressure source of the host
+            // ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+            "memory-pressure" => {
+                shell.memory_pressure(payload, cx);
                 Ok(())
             }
             "plugins-changed" => {

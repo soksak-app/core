@@ -29,12 +29,12 @@ const { HostWorkspaceStore } = await import("../host-store.js");
 
 test("a project that another window removes ends without a registered listener and reports no error", async () => {
   // The window starts with the project, and no switch callbacks are registered: the window never opens a project.
-  wire.seedWorkspace({ projects: { format: 4, projects: [structuredClone(PROJECT)] } });
+  wire.seedWorkspace({ projects: { format: 5, projects: [structuredClone(PROJECT)] } });
   await startPage(wire, new HostWorkspaceStore(host), projects, {});
   assert.deepEqual(projects.all().map((project) => project.id), [PROJECT.id]);
 
   // Another window removes the project, and the host reports the change of the workspace.
-  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [] } } });
+  wire.change({ state: "workspace", value: { projects: { format: 5, projects: [] } } });
   wire.deliverNotice({ event: "workspace-changed" });
   await projects.idle();
   // The failure of the read reaches the window after the idle wait resolves, at the end of the microtask queue.

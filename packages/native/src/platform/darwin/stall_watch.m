@@ -14,6 +14,7 @@
 #include <stdatomic.h>
 #include "event_ring.h"
 #import "observe_objc.h"
+#import "json_write.h"
 #include "stall_watch.h"
 
 // The time of the last answer on the clock of sp_mono_ns, or of the first heartbeat while none exists.
@@ -157,8 +158,7 @@ static void storeSample(uint64_t entry, uint64_t at, const uintptr_t *frames, in
         NSMutableArray<NSString *> *names = frameNames(frames, depth);
         NSDictionary *fields = @{@"entry_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)entry],
             @"at_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)at], @"frames": names};
-        NSError *error = nil;
-        NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&error];
+        NSData *json = sp_json_data(fields, 0, NULL);
         if (!json) {
             sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed",
                 "{\"source\":\"stall_watch.samples\",\"kind\":\"sample\",\"reason\":\"the sample cannot be serialized\"}");
@@ -257,10 +257,15 @@ static void storeDue(uint64_t entry) {
             for (NSDictionary *timer in describedTimers) {
                 if ([timer[@"fire"] unsignedLongLongValue] <= wake) [due addObject:timer[@"callout"]];
             }
-            NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"entry_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)entry],
-                @"timers": due} options:0 error:NULL];
-            NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
-            sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_TRACE, "native.main.due", text.UTF8String);
+            NSData *json = sp_json_data(@{@"entry_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)entry],
+                @"timers": due}, 0, NULL);
+            if (json) {
+                NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
+                sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_TRACE, "native.main.due", text.UTF8String);
+            } else {
+                sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed",
+                    "{\"source\":\"stall_watch.timers\",\"kind\":\"timers\",\"reason\":\"the due timers are not JSON\"}");
+            }
         }
         [describedTimers release];
         describedTimers = nil;
@@ -434,7 +439,7 @@ int32_t sp_stall_main_stack(char *buffer, int32_t size) {
         NSDictionary *fields = @{@"waits": @(waits),
             @"turn_ms": @(waits || entry == 0 || now < entry ? 0 : (now - entry) / 1000000),
             @"frames": frameNames(frames, depth)};
-        NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:NULL];
+        NSData *json = sp_json_data(fields, 0, NULL);
         if (!json) return -1;
         if ((NSUInteger)size < json.length + 1) return (int32_t)json.length + 1;
         memcpy(buffer, json.bytes, json.length);
