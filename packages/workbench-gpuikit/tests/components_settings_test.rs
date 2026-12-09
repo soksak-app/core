@@ -2154,6 +2154,7 @@ fn sheet_drawn() -> SheetDrawn {
                 "core.settings-tab.set",
                 "토글",
                 true,
+                look.unframed(),
             ))
             .child(
                 ControlsSegmented::new(

@@ -321,13 +321,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
                 })
             };
             vec![
-                ControlsToggle::new(binder, "core.settings-tab.set", "켜기", false, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "켜기", false, look().unframed())
                     .on_change(change.clone())
                     .into_any_element(),
-                ControlsToggle::new(binder, "core.settings-tab.set", "끄기", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "끄기", true, look().unframed())
                     .on_change(change.clone())
                     .into_any_element(),
-                ControlsToggle::new(binder, "core.settings-tab.set", "막힘", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "막힘", true, look().unframed())
                     .disabled(true)
                     .on_change(change)
                     .into_any_element(),
