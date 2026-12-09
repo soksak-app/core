@@ -60,7 +60,12 @@ type tabOverlayWindow struct {
 
 func newTabOverlayWindow(t *testing.T) *tabOverlayWindow {
 	t.Helper()
-	document := tabOverlayDocument(t)
+	return newTabOverlayWindowOf(t, tabOverlayDocument(t))
+}
+
+// newTabOverlayWindowOf is newTabOverlayWindow over an installed document that holds the plugins of tabOverlayDocument.
+func newTabOverlayWindowOf(t *testing.T, document string) *tabOverlayWindow {
+	t.Helper()
 	stored := &surfaceHost{storedHost: storedHost{installed: document}}
 	// The tab ports give the window its layout operations.
 	timers := &clock{}

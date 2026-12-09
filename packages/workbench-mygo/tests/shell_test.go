@@ -591,6 +591,7 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 		Key         string
 		Base        json.RawMessage
 		Default     json.RawMessage
+		From        json.RawMessage
 		Notices     []any
 	}
 	if err := json.Unmarshal(argument, &request); err != nil {
@@ -719,8 +720,29 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 		h.projects = append(h.projects, request.Project)
 		return request.Project, nil
 	case "pluginData":
-		// The store compares base with the stored value of the key, or its default, as JSON values (docs/spec/plugins.md#plugin-data).
-		if request.Base != nil {
+		// With from the store compares the format and the value of the stored entry with from and base, as the hosts do
+		// (docs/spec/plugins.md#older-stored-formats).
+		if request.From != nil {
+			held, ok := h.pluginData[request.Plugin][request.Key]
+			text, err := json.Marshal(held)
+			if err != nil {
+				return nil, err
+			}
+			// The entry is read as decoded JSON, so a format that a test gives as a Go int compares as the number of the store.
+			var entry struct {
+				Format float64
+				Value  any
+			}
+			var from float64
+			var base any
+			if json.Unmarshal(request.From, &from) != nil || json.Unmarshal(text, &entry) != nil || json.Unmarshal(request.Base, &base) != nil {
+				return nil, fmt.Errorf("pluginData base or from is not JSON")
+			}
+			if !ok || entry.Format != from || !reflect.DeepEqual(entry.Value, base) {
+				return false, nil
+			}
+		} else if request.Base != nil {
+			// The store compares base with the stored value of the key, or its default, as JSON values (docs/spec/plugins.md#plugin-data).
 			standing := request.Default
 			if entry, ok := h.pluginData[request.Plugin][request.Key]; ok {
 				text, err := json.Marshal(entry.(map[string]any)["value"])
