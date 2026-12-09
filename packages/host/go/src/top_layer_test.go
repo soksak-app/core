@@ -5,10 +5,15 @@ package host
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // topLayerCases is the file of the shared cases.
@@ -102,6 +107,117 @@ func TestTopLayerLifecycles(t *testing.T) {
 			if len(state.items) != len(items) {
 				t.Errorf("%s: request %d leaves %d items, want %d", c.Name, i, len(state.items), len(items))
 			}
+		}
+	}
+}
+
+// topLayerCalls records the top layer operations of the platform in their order, and answers blended with the flag it holds.
+type topLayerCalls struct {
+	platform.Platform
+	layer   unsafe.Pointer
+	blended bool
+	calls   *[]string
+}
+
+func (p topLayerCalls) CreateTopLayer(window platform.Window) (unsafe.Pointer, error) {
+	*p.calls = append(*p.calls, fmt.Sprint("create ", window))
+	return p.layer, nil
+}
+
+func (p topLayerCalls) SetTopLayerItems(layer unsafe.Pointer, items []platform.TopLayerItem) {
+	*p.calls = append(*p.calls, fmt.Sprintf("items %v %v", layer == p.layer, items))
+}
+
+func (p topLayerCalls) TopLayerBlended(layer unsafe.Pointer) bool { return layer == p.layer && p.blended }
+
+func (p topLayerCalls) DestroyTopLayer(layer unsafe.Pointer) {
+	*p.calls = append(*p.calls, fmt.Sprint("destroy ", layer == p.layer))
+}
+
+// The transaction of each request of a lifecycle creates the native layer only when the request creates the top layer, gives the
+// layer the items of every request once it exists, an empty list included, and the close of the window destroys it once.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+func TestTopLayerApply(t *testing.T) {
+	previous := system
+	t.Cleanup(func() { system = previous })
+	layer := unsafe.Pointer(new(byte))
+	for _, c := range readTopLayerCases(t).Lifecycles {
+		var calls []string
+		system = topLayerCalls{layer: layer, calls: &calls}
+		s := &Surfaces{}
+		var want []string
+		for i, items := range c.Requests {
+			if err := s.applyTopLayer(platform.Window(7), items); err != nil {
+				t.Fatalf("%s: request %d: %v", c.Name, i, err)
+			}
+			if c.Creates[i] {
+				want = append(want, "create 7")
+			}
+			if c.Exists[i] {
+				want = append(want, fmt.Sprintf("items true %v", platformTopLayerItems(items)))
+			}
+		}
+		s.closeTopLayer()
+		s.closeTopLayer()
+		if c.Exists[len(c.Exists)-1] {
+			want = append(want, "destroy true")
+		}
+		if strings.Join(calls, "; ") != strings.Join(want, "; ") {
+			t.Errorf("%s: calls %q, want %q", c.Name, calls, want)
+		}
+	}
+}
+
+// A creation that the platform refuses is the error of the transaction, and the top layer does not exist after it.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+func TestTopLayerApplyRefused(t *testing.T) {
+	previous := system
+	t.Cleanup(func() { system = previous })
+	system = refusedTopLayer{}
+	s := &Surfaces{}
+	item := TopLayerItem{ID: "dialog", Rect: Rect{W: 10, H: 10}}
+	err := s.applyTopLayer(platform.Window(7), []TopLayerItem{item})
+	if err == nil || err.Error() != "top layer: the platform draws no native top layer" {
+		t.Fatalf("got %v, want the refusal of the platform", err)
+	}
+	if status := s.topLayerStatus(); status != nil {
+		t.Fatalf("the status states %+v after a refused creation, want null", status)
+	}
+}
+
+// refusedTopLayer refuses the creation of the top layer as a platform without its layer does.
+type refusedTopLayer struct{ platform.Platform }
+
+func (refusedTopLayer) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
+	return nil, fmt.Errorf("the platform draws no native top layer")
+}
+
+// The status of a window states null before the top layer exists, and then the items of the last applied request and whether the
+// platform shows the alpha of the layer.
+// contract: surfaces.top-layer.status-states-the-layer
+func TestTopLayerStatus(t *testing.T) {
+	previous := system
+	t.Cleanup(func() { system = previous })
+	var calls []string
+	layer := unsafe.Pointer(new(byte))
+	system = topLayerCalls{layer: layer, blended: true, calls: &calls}
+	s := &Surfaces{}
+	if text, _ := json.Marshal(s.topLayerStatus()); string(text) != "null" {
+		t.Fatalf("the status before the top layer = %s, want null", text)
+	}
+	item := TopLayerItem{ID: "dialog", Rect: Rect{X: 1, Y: 2, W: 30, H: 40}, Radius: 8}
+	for _, step := range []struct {
+		items []TopLayerItem
+		want  string
+	}{
+		{[]TopLayerItem{item}, `{"items":[{"id":"dialog","rect":{"x":1,"y":2,"w":30,"h":40},"radius":8}],"blended":true}`},
+		{nil, `{"items":[],"blended":true}`},
+	} {
+		if err := s.applyTopLayer(platform.Window(7), step.items); err != nil {
+			t.Fatal(err)
+		}
+		if text, _ := json.Marshal(s.topLayerStatus()); string(text) != step.want {
+			t.Errorf("the status = %s, want %s", text, step.want)
 		}
 	}
 }

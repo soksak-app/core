@@ -1,7 +1,9 @@
 //! The top layer of a window ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)), by the cases of
 //! `docs/spec/cases/top-layer.json` that the Go host reads too.
 
-use super::{State, TopLayerItem, check, hit};
+use super::{Layer, State, TopLayerItem, apply, check, close, hit, status};
+use crate::platform::{Handle, TopLayerPlatform};
+use std::cell::RefCell;
 use crate::surfaces::Rect;
 use serde_json::Value;
 
@@ -144,4 +146,128 @@ fn the_top_layer_lifecycles() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Records the top layer operations of the platform in their order, and answers blended with the flag it holds.
+struct Calls {
+    blended: bool,
+    refuse: bool,
+    calls: RefCell<Vec<String>>,
+}
+
+const LAYER: Handle = 0x51;
+
+impl Calls {
+    fn new(blended: bool, refuse: bool) -> Self {
+        Self {
+            blended,
+            refuse,
+            calls: RefCell::new(Vec::new()),
+        }
+    }
+}
+
+impl TopLayerPlatform for Calls {
+    fn create_top_layer(&self, window: Handle) -> Result<Handle, String> {
+        if self.refuse {
+            return Err("the platform draws no native top layer".into());
+        }
+        self.calls.borrow_mut().push(format!("create {window}"));
+        Ok(LAYER)
+    }
+    fn set_top_layer_items(&self, layer: Handle, items: &[TopLayerItem]) -> Result<(), String> {
+        let ids: Vec<&str> = items.iter().map(|item| item.id.as_str()).collect();
+        self.calls
+            .borrow_mut()
+            .push(format!("items {} {ids:?}", layer == LAYER));
+        Ok(())
+    }
+    fn top_layer_blended(&self, layer: Handle) -> bool {
+        layer == LAYER && self.blended
+    }
+    fn destroy_top_layer(&self, layer: Handle) -> Result<(), String> {
+        self.calls
+            .borrow_mut()
+            .push(format!("destroy {}", layer == LAYER));
+        Ok(())
+    }
+}
+
+// The transaction of each request of a lifecycle creates the native layer only when the request creates the top layer, gives
+// the layer the items of every request once it exists, an empty list included, and the close of the window destroys it once.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn the_top_layer_applies() {
+    let mut failures = Vec::new();
+    for case in cases()["lifecycles"].as_array().expect("lifecycles") {
+        let name = case["name"].as_str().expect("a name");
+        let platform = Calls::new(false, false);
+        let layer = Layer::default();
+        let mut want = Vec::new();
+        for (i, request) in case["requests"]
+            .as_array()
+            .expect("requests")
+            .iter()
+            .enumerate()
+        {
+            let request = items(request);
+            let ids: Vec<&str> = request.iter().map(|item| item.id.as_str()).collect();
+            if case["creates"][i].as_bool().expect("creates") {
+                want.push("create 7".to_string());
+            }
+            if case["exists"][i].as_bool().expect("exists") {
+                want.push(format!("items true {ids:?}"));
+            }
+            apply(&layer, &platform, 7, &request).expect("the request applies");
+        }
+        close(&layer, &platform);
+        close(&layer, &platform);
+        let exists = case["exists"].as_array().expect("exists");
+        if exists.last().and_then(Value::as_bool) == Some(true) {
+            want.push("destroy true".to_string());
+        }
+        let calls = platform.calls.borrow().clone();
+        if calls != want {
+            failures.push(format!("{name}: calls {calls:?}, want {want:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+// A creation that the platform refuses is the error of the transaction, and the top layer does not exist after it.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_refused_top_layer_is_the_error_of_the_transaction() {
+    let platform = Calls::new(false, true);
+    let layer = Layer::default();
+    let item = items(&serde_json::json!([{"id": "dialog", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}]));
+    assert_eq!(
+        apply(&layer, &platform, 7, &item),
+        Err("top layer: the platform draws no native top layer".to_string())
+    );
+    assert_eq!(serde_json::to_value(status(&layer, &platform)).expect("JSON"), Value::Null);
+}
+
+// The status of a window states null before the top layer exists, and then the items of the last applied request and
+// whether the platform shows the alpha of the layer.
+// contract: surfaces.top-layer.status-states-the-layer
+#[test]
+fn the_top_layer_status() {
+    let platform = Calls::new(true, false);
+    let layer = Layer::default();
+    assert_eq!(serde_json::to_value(status(&layer, &platform)).expect("JSON"), Value::Null);
+    let item = serde_json::json!({"id": "dialog", "rect": {"x": 1.0, "y": 2.0, "w": 30.0, "h": 40.0}, "radius": 8.0});
+    for (request, want) in [
+        (
+            serde_json::json!([item.clone()]),
+            serde_json::json!({"items": [item], "blended": true}),
+        ),
+        (
+            serde_json::json!([]),
+            serde_json::json!({"items": [], "blended": true}),
+        ),
+    ] {
+        apply(&layer, &platform, 7, &items(&request)).expect("the request applies");
+        assert_eq!(serde_json::to_value(status(&layer, &platform)).expect("JSON"), want);
+    }
 }
