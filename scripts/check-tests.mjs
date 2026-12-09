@@ -1709,6 +1709,61 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1968",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
+      { file: "packages/workbench/settings-secret.js", symbol: "async function stored({ plugin, key }) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {" },
+      { file: "packages/workbench-gpuikit/src/owned_sessions.rs", symbol: "fn checked_secrets(secrets: &Value) -> Result<Vec<(String, String, String)>, String> {" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn run_session_secrets(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "no call of the page other than the env message holds the value" },
+      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.secrets refuses a session that is not open" },
+      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "the declaration of core.session.secrets types secrets, so the registry refuses its shape and the command an empty secrets" },
+      { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestEachSessionSecretsCaseGivesItsAnswer" },
+      { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestSessionSecretsRefusesTheShapeOfItsDeclaration" },
+      { file: "packages/workbench-gpuikit/tests/session_secrets_cases_test.rs", id: "session_secrets_refuses_the_shape_of_its_declaration" },
+      { file: "packages/workbench-gpuikit/tests/session_secrets_cases_test.rs", id: "contract: session.secrets.refusals-and-env" },
+    ],
+    expected: "core.session.secrets refuses the form, the session and each setting in that order before any keychain read and any sidecar request, reads each value in the core, sends the variables in one env message under the owner surface, answers {}, and no other call holds a value, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1968-3",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/secrets.rs", symbol: "pub fn stored_value(answer: &Value) -> Result<Option<String>, String> {" },
+      { file: "packages/workbench-gpuikit/src/owned_sessions.rs", symbol: ".and_then(|answer| secrets::stored_value(&answer));" },
+      { file: "packages/workbench-gpuikit/src/host_calls.rs", symbol: "let service = soksak_host::secret_service(window.app_handle())?;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "contract: session.secrets.refusals-and-env" },
+      { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestEachSessionSecretsCaseGivesItsAnswer" },
+      { file: "packages/workbench-gpuikit/tests/session_secrets_cases_test.rs", id: "contract: session.secrets.refusals-and-env" },
+      { file: "packages/workbench-gpuikit/tests/secrets_test.rs", id: "only_the_consumer_reads_a_secret" },
+    ],
+    expected: "Every case of docs/spec/cases/session-secrets.json gives the same refusal or {}, the same keychain reads and the same env message under the owner surface in the page, mygo and gpuikit, whose keychain answers secretGet with {found, value} as the hosts do; gpuikit answers core.settings.secret.read with {value}.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1968-1",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn run_session_secrets(" },
+      { file: "packages/host/go/src/secret.go", symbol: "func (h *Host) secretService() string {" },
+      { file: "packages/host/rust/src/host.rs", symbol: "pub fn secret_service(app: &AppHandle) -> Result<String, String> {" },
+      { file: "e2e/fixtures/sidecars/secretprobe/src/service.rs", symbol: "merge(&mut session.env, added);" },
+      { file: "e2e/fixtures/secret-session/secretconsumer/ui/secret-consumer.js", symbol: "await bridge.runtime.command(\"core.session.secrets\", { session, secrets: [{ name, plugin: \"secretconsumer\", key: \"token\" }] });" },
+    ],
+    tests: [
+      { file: "e2e/secret-session.test.mjs", id: "a consumer adds its secret setting to a deferred session of another plugin, and only the process environment holds the value" },
+    ],
+    expected: "On each application, the fixture value of the secret setting secretconsumer.token, added by its consumer with core.session.secrets to a deferred session that secretsession owns, reaches the environment of the child process of the fixture sidecar secretprobe, whose screen shows its digest, and no reply, transcript line, record or file of the configuration folder of the check holds the value; the keychain item lies under the hashed service of that folder.",
+    levels: ["application"],
+  },
+  {
     id: "F1966",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },

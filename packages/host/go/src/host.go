@@ -162,11 +162,9 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	}
 	configDirectory := options.ConfigDir
 	if configDirectory == "" {
-		config, err := os.UserConfigDir()
-		if err != nil {
+		if configDirectory, err = DefaultConfigDirectory(identifier); err != nil {
 			return nil, err
 		}
-		configDirectory = filepath.Join(config, identifier)
 	}
 	configDirectory, err = PrepareConfigDirectory(configDirectory)
 	if err != nil {

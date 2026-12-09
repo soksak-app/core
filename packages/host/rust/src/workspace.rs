@@ -31,6 +31,12 @@ pub fn prepare_config_directory(
     dunce::canonicalize(path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
+/// The configuration directory that the host opens without `--config-dir`: the user configuration directory of the
+/// system joined with the identifier of this build (docs/spec/projects.md#persistence).
+pub fn default_config_directory_in(user_config: &Path) -> PathBuf {
+    user_config.join(soksak_sok::identity::identity())
+}
+
 /// The common settings that a project setting cannot override (docs/spec/projects.md#persistence). The host sets the
 /// window title bar from textSize of the common settings before the page starts
 /// (docs/spec/native-surfaces.md#title-bar-height), and the memory of the application that the memory saver settings
