@@ -188,3 +188,40 @@ test("the writers draw the square icon box from the steps and the chrome radius 
   assert.ok(rust.includes('            .h(self.look.step("size-control") + self.look.step("u-2") * 2.)\n'), rust);
   assert.ok(rust.includes('            .rounded(self.look.length("set-r-in"))\n'), rust);
 });
+
+// ---- the settings chip of the title bar --------------------------------------------------------------------------------------------------
+
+const text = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+const menu = () => readSpec(JSON.parse(text("docs/spec/components/menu.json")), DECLARATION);
+
+// The design spaces the group by the gap of the bar that holds it (.tb gap, .tgroup has no margin), so the group has no margin of its own;
+// the hosts agree on the padding u-6 of the chip, where the design draws 10px, and keep it.
+test("the settings chip of the title bar is the group chromeSettingsChip of its open and close parts in the spec", () => {
+  const parts = new Map(menu().map((component) => [component.name, component]));
+  const group = parts.get("chromeSettingsChip");
+  assert.ok(group, "menu.json declares no chromeSettingsChip");
+  assert.deepEqual(group.states, [{ state: "active", look: { background: "bg4", border: "line2" }, design: "docs/design/settings-projects-plugins.html, .tgroup.on" }]);
+  assert.equal(group.look.frame, true);
+  assert.deepEqual(group.look.padding, ["u-0", "u-1", "u-0", "u-0"], "the close control stands u-1 before the end of the group");
+  const open = parts.get("chromeSettingsChipOpen");
+  assert.deepEqual(open.look.padding, ["u-0", "u-6"]);
+  assert.deepEqual(open.parts.children.map((child) => child.kind), ["icon", "text"]);
+  assert.equal(open.parts.children[1].look.font, "ui-mono-font");
+  assert.deepEqual(open.states.map((state) => [state.state, state.look]), [["active", { color: "fg" }]]);
+  const close = parts.get("chromeSettingsChipClose");
+  assert.equal(close.look.radius, "set-r-in");
+  assert.deepEqual(close.look.icon.square, { text: "control", space: "u-2" });
+});
+
+test("the three hosts draw the settings chip through the parts of the spec and keep no hand-written chip", () => {
+  const page = text("packages/workbench/settings-chip.js");
+  for (const factory of ["chromeSettingsChipElement(", "chromeSettingsChipOpenElement(", "chromeSettingsChipCloseElement("]) assert.ok(page.includes(factory), `settings-chip.js calls no ${factory}`);
+  assert.ok(!/export function chip(Open|Close)\(/.test(text("packages/workbench/settings-components.js")), "settings-components.js keeps chipOpen or chipClose");
+  assert.ok(!text("packages/workbench/home.css").includes(".settings-chip__"), "home.css keeps the rules of the chip parts");
+  const mygo = text("packages/workbench-mygo/src/components_chrome.go");
+  for (const call of ["s.chromeSettingsChip(c, ", "s.chromeSettingsChipOpen(c, ", "s.chromeSettingsChipClose(c, "]) assert.ok(mygo.includes(call), `mygo calls no ${call}`);
+  assert.ok(!mygo.includes("func (s *Shell) settingsChipColor("), "mygo keeps settingsChipColor");
+  const rust = text("packages/workbench-gpuikit/src/components_chrome.rs");
+  for (const part of ["ChromeSettingsChip::new(", "ChromeSettingsChipOpen::new(", "ChromeSettingsChipClose::new("]) assert.ok(rust.includes(part), `gpuikit builds no ${part}`);
+  assert.ok(!rust.includes(".ml(look.length(\"u-4\"))"), "gpuikit keeps the margin of the hand-written group");
+});
