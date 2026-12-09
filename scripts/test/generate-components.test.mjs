@@ -734,14 +734,14 @@ test("a gpuikit row binds the declarations and the palette only when a call read
 // A color of a look is a theme color, a mix of two theme colors at a mix step, or a theme color at an alpha step
 // (docs/spec/host-parity.md#the-scale): {"mix": "mix-k", "of": <token>, "with": <token>} and {"alpha": "alpha-k", "of": <token>}.
 const MIX_COLOR = { mix: "mix-2", of: "fg", with: "bg" };
-const ALPHA_COLOR = { alpha: "alpha-1", of: "focus" };
+const ALPHA_COLOR = { alpha: "alpha-3", of: "focus" };
 const mixedBar = () => ({ ...scaleBar(), look: { ...scaleBar().look, background: { mix: "mix-1", of: "fg", with: "bg2" } } });
 
 test("a color of a mix step or an alpha step draws a color-mix of the theme colors at the page", () => {
   const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
   const rules = writerOf("page", 1)(chip);
   for (const declaration of ["color:color-mix(in srgb, var(--fg) var(--mix-2), var(--bg))",
-    "background:color-mix(in srgb, var(--focus) calc(var(--alpha-1) * 100%), transparent)"]) {
+    "background:color-mix(in srgb, var(--focus) calc(var(--alpha-3) * 100%), transparent)"]) {
     assert.ok(rules.includes(declaration), `${declaration} in ${rules}`);
   }
   const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
@@ -752,13 +752,13 @@ test("a color of a mix step or an alpha step draws the same mix in mygo and gpui
   const [chip] = readSpec({ components: [noticeLike({ ...SCALE_CHIP_LOOK, color: MIX_COLOR, fill: ALPHA_COLOR })] }, DECLARATION);
   const [bar] = readSpec({ components: [mixedBar()] }, DECLARATION);
   const go = `${writerOf("mygo")(chip)}\n${writerOf("mygo")(bar)}`;
-  for (const call of ['.TextColor(s.mix(s.palette.Fg, "mix-2", s.palette.Bg))', '.Background(s.alpha(s.palette.Focus, "alpha-1"))',
+  for (const call of ['.TextColor(s.mix(s.palette.Fg, "mix-2", s.palette.Bg))', '.Background(s.alpha(s.palette.Focus, "alpha-3"))',
     '.Background(s.mix(s.palette.Fg, "mix-1", s.palette.Bg2))']) {
     assert.ok(go.includes(call), `${call} in mygo`);
   }
   const rust = `${writerOf("gpuikit")(chip)}\n${writerOf("gpuikit")(bar)}`;
   for (const call of ['.text_color(self.look.mix(self.look.palette.fg, "mix-2", self.look.palette.bg))',
-    '.bg(self.look.alpha(self.look.palette.focus, "alpha-1"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
+    '.bg(self.look.alpha(self.look.palette.focus, "alpha-3"))', '.bg(self.look.mix(p.fg, "mix-1", p.bg2))']) {
     assert.ok(rust.includes(call), `${call} in gpuikit`);
   }
 });
@@ -768,7 +768,7 @@ test("the spec reader refuses a mix or an alpha of another step, of no theme col
   assert.equal(read(MIX_COLOR).length, 1);
   assert.equal(read(ALPHA_COLOR).length, 1);
   for (const [color, refusal] of [
-    [{ ...MIX_COLOR, mix: "alpha-1" }, /the look color mix alpha-1 is no step mix- of the scale/],
+    [{ ...MIX_COLOR, mix: "alpha-3" }, /the look color mix alpha-3 is no step mix- of the scale/],
     [{ ...ALPHA_COLOR, alpha: "mix-5" }, /the look color alpha mix-5 is no step alpha- of the scale/],
     [{ ...MIX_COLOR, with: "black" }, /the look color with black is no theme token/],
     [{ ...ALPHA_COLOR, of: "ink" }, /the look color of ink is no theme token/],

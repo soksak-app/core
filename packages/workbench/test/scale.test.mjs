@@ -15,7 +15,7 @@ test("the scale gives the steps of space, radius, text, line, mix and alpha at t
     "size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
     "line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
     "mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
-    "alpha-1": 0.25, "alpha-2": 0.45, "alpha-3": 0.7,
+    "alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.7,
     "weight-regular": 400, "weight-strong": 600,
     "ratio-sidebar-edge": 0.3, "ratio-activity-icon": 1.2, "ratio-activity-gap": 0.5,
     "w-action": 56, "w-control": 264, "w-debug-card": 640, "w-launcher": 664, "w-project-column": 64,
@@ -57,7 +57,7 @@ test("a value goes to the nearer step of its kind, and a value halfway between t
   assert.deepEqual([1, 3, 5, 7, 9, 10, 40].map((value) => nearestStep(steps, "u", value)), ["u-1", "u-2", "u-3", "u-4", "u-4", "u-6", "u-24"]);
   assert.deepEqual([5, 3, 0].map((value) => nearestStep(steps, "r", value)), ["r-2", "r-3", "r-4"]);
   assert.deepEqual([10, 11.5, 12.5, 16].map((value) => nearestStep(steps, "size", value)), ["size-caption", "size-control", "size-base", "size-title"]);
-  assert.deepEqual([nearestStep(steps, "mix", 70), nearestStep(steps, "alpha", 0.5), nearestStep(steps, "alpha", 0.6)], ["mix-5", "alpha-2", "alpha-3"]);
+  assert.deepEqual([nearestStep(steps, "mix", 70), nearestStep(steps, "alpha", 0.5), nearestStep(steps, "alpha", 0.6)], ["mix-5", "alpha-4", "alpha-5"]);
   assert.deepEqual([36, 44, 56, 80].map((value) => nearestStep(steps, "u", value)), ["u-16", "u-24", "u-32", "u-32"], "a large space and a height");
   assert.throws(() => nearestStep(steps, "gap", 4), /gap/);
 });
@@ -86,7 +86,7 @@ test("the page sets each step of the scale on the root as a CSS value computed f
   assert.equal(properties["r-1"], "max(0px, calc(var(--r) - 2px))");
   assert.equal(properties["size-base"], "round(nearest, calc(var(--size) * 1), 0.5px)");
   assert.equal(properties["line-small"], "round(up, calc(var(--size-small) * 1.45), 2px)");
-  assert.deepEqual([properties["mix-2"], properties["alpha-1"], properties["weight-strong"]], ["15%", "0.25", "600"]);
+  assert.deepEqual([properties["mix-2"], properties["alpha-3"], properties["weight-strong"]], ["15%", "0.25", "600"]);
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM("<!doctype html><html><body></body></html>");
   try {
