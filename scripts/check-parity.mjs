@@ -5,7 +5,8 @@
 // equal that report: an unlisted gap, a listed id that is no gap and a closed item with a gap fail, in both directions.
 //
 //   node scripts/check-parity.mjs                      judge every kind; exit 1 on a failure
-//   node scripts/check-parity.mjs --report             also print the gaps of every kind, sorted, and the drawing share
+//   node scripts/check-parity.mjs --report             also print the gaps of every kind, sorted, the drawing share and the case
+//                                                      files of docs/spec/cases that no row of the workbench or runtime cases names
 //   node scripts/check-parity.mjs --out <folder>       also write the facts of each workbench and the report to the folder
 //   node scripts/check-parity.mjs --write-drawing      write docs/spec/drawing-sites.json from the facts
 //   node scripts/check-parity.mjs --languages <list>   read only the workbenches of these languages (comma separated)
@@ -15,10 +16,11 @@
 // The Go facts come from `go run scripts/parity-go.go` and the Rust facts from `cargo run -q --locked -p soksak-rust-syntax -- --parity`;
 // a run with --languages JavaScript needs neither. The report holds no time and no absolute path, so two runs on one tree give the same
 // bytes.
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tableCells } from "./markdown-table.mjs";
+import { runtimeCaseRows } from "./check-parity-runtime.mjs";
 import { VIEW_CALLS_SPEC, auditWorkbenchViewCalls, hostParityFailures, repositoryViewRouter, specViewCalls } from "./check-hosts-same.mjs";
 import { auditExemptions, collectGaps, repositoryExemptions } from "./workbench-exemptions.mjs";
 import { repositoryWorkbenches } from "./workbench-implementations.mjs";
@@ -154,19 +156,55 @@ export function auditListeners(facts, exemptions) {
   }));
 }
 
+// The folder of the shared case files, which the facts name a case file relative to.
+const CASES = "docs/spec/cases/";
+
 /**
  * Judges the case reads (rule 5, Case reads:): a case file of docs/spec/cases that a test of a workbench names while that test declares
- * no row of the workbench cases table (// contract: <id>) is a gap of the workbench, keyed by the case file.
+ * no row of the workbench cases table (// contract: <id>) whose Files cell names the file is a gap of the workbench, keyed by the case
+ * file. rows maps each row to the case files of its Files cell.
  */
 export function auditCaseReads(facts, rows, exemptions) {
   return facts.flatMap(({ workbench, facts: own }) => {
     const gaps = new Map();
     for (const { test, file, contracts } of own.caseReads) {
-      if (!contracts.some((id) => rows.has(id)) && !gaps.has(file)) gaps.set(file, test);
+      if (!contracts.some((id) => (rows.get(id) ?? []).includes(`${CASES}${file}`)) && !gaps.has(file)) gaps.set(file, test);
     }
     return auditExemptions({ workbench, key: "caseReads", what: "the case file", gaps, exemptions,
-      lacks: (id) => `reads the case file ${id} in a test that declares no row of the workbench cases table` });
+      lacks: (id) => `reads the case file ${id} in a test that declares no row of the workbench cases table that names it in Files` });
   });
+}
+
+/** The rows of the workbench cases table of the host contract, each with the case files of its Files cell. */
+export function workbenchCaseFiles(markdown) {
+  const text = `\n${markdown}`;
+  const start = text.indexOf("\n## Workbench cases\n");
+  if (start < 0) throw new Error("docs/spec/host-contract.md has no section Workbench cases");
+  const next = text.indexOf("\n## ", start + 1);
+  const rows = new Map();
+  for (const line of text.slice(start, next < 0 ? undefined : next).split("\n")) {
+    if (!line.startsWith("| `")) continue;
+    const [first, files] = tableCells(line);
+    const name = /^`([^`]+)`$/.exec(first)?.[1];
+    if (name) rows.set(name, [...(files ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  }
+  return rows;
+}
+
+/**
+ * The case files directly in docs/spec/cases that no Files cell of the workbench cases or the runtime cases table names, sorted: the
+ * files whose behavior is not yet a row, which --report lists as `unnamed <file>`.
+ */
+export function unnamedCaseFiles(root, markdown) {
+  const named = new Set([...workbenchCaseFiles(markdown).values(), ...runtimeCaseRows(markdown).values()].flat());
+  return readdirSync(join(root, CASES)).filter((name) => name.endsWith(".json")).map((name) => `${CASES}${name}`)
+    .filter((file) => !named.has(file)).sort(compare);
+}
+
+/** A case file that a Files cell names and that does not exist fails. */
+export function auditCaseFiles(root, rows) {
+  return [...rows].flatMap(([row, files]) => files.filter((file) => !existsSync(join(root, file)))
+    .map((file) => `docs/spec/host-contract.md: the workbench case ${row} names the case file ${file}, which does not exist`));
 }
 
 /** Judges rule 2 (Mentions:): each file of a workbench that names another workbench is a gap of the workbench, keyed `<file> <other>`. */
@@ -253,7 +291,8 @@ export function parityFailures(root, facts, extra = []) {
     ...auditRequests(facts, specWorkbenchRequests(read(REQUESTS_SPEC)), endpointMethods(read("docs/spec/endpoint.md"), read(REQUESTS_SPEC)), exemptions),
     ...auditMembers(facts, specManifestMembers(read(MANIFEST_SPEC))),
     ...auditListeners(facts, exemptions),
-    ...auditCaseReads(facts, workbenchCaseRows(read("docs/spec/host-contract.md")), exemptions),
+    ...auditCaseReads(facts, workbenchCaseFiles(read("docs/spec/host-contract.md")), exemptions),
+    ...auditCaseFiles(root, workbenchCaseFiles(read("docs/spec/host-contract.md"))),
     ...auditMentions(workbenchMentions(root, repositoryWorkbenches(root)), repositoryWorkbenches(root), exemptions),
   ];
   const drawing = drawingSummary([...facts, ...extra]);
@@ -300,13 +339,16 @@ if (process.argv[1]?.endsWith("check-parity.mjs")) {
   const report = gapReport(gaps);
   const reportText = `${["list\tworkbench\tid", ...report].join("\n")}\n`;
   const drawingText = `${["workbench\tgenerated/all\tshare", ...summary.lines].join("\n")}\n`;
+  const unnamed = unnamedCaseFiles(ROOT, readFileSync(join(ROOT, "docs/spec/host-contract.md"), "utf8"));
+  const unnamedText = `${["unnamed case file", ...unnamed].join("\n")}\n`;
   if (out) {
     mkdirSync(join(out, "facts"), { recursive: true });
     for (const { workbench, facts: own } of facts) writeFileSync(join(out, "facts", `${workbench.replaceAll("/", "-")}.json`), factsText(own));
     writeFileSync(join(out, "gaps.tsv"), reportText);
     writeFileSync(join(out, "drawing.tsv"), drawingText);
+    writeFileSync(join(out, "unnamed-cases.tsv"), unnamedText);
   }
-  if (args.includes("--report")) process.stdout.write(`${reportText}\n${drawingText}`);
+  if (args.includes("--report")) process.stdout.write(`${reportText}\n${drawingText}\n${unnamedText}`);
   failures = [...new Set(failures)];
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length > 0) {
