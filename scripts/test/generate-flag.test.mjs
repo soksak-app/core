@@ -98,3 +98,14 @@ test("a state of a button of children draws an inset ring of the width bw on eve
   assert.match(writerOf("mygo")(drawn), /button\.InsetShadow\(0, 0, 0, s\.palette\.BorderWidth, [^\n]+\)/);
   assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /spread_radius:self\.look\.palette\.bw,inset:true/);
 });
+
+// A progress bar may take the free width of its row beside a text, as the progress of a save of the debug view (F1987-35.07).
+test("a progress bar of grow takes the free width of its row on every host", () => {
+  const bar = (grow) => readOne({ name: "sampleBar", family: "debug", summary: "a sample bar", element: null, role: "progressbar",
+    params: [{ name: "fraction", kind: "fraction" }], parts: { kind: "progress", fraction: "fraction" },
+    look: { height: "u-2", track: "line2", fill: "rail", grow }, states: [], behaviors: [], targets: { page: { class: "sample-bar" } } });
+  assert.match(writerOf("page", 1)(bar(true)), /^\.sample-bar\{display:flex;flex:1 1 0;min-width:0;/m);
+  assert.match(writerOf("mygo")(bar(true)), /ui\.Row\(c\)\.FillWidth\(\)\.Grow\(1\)\.MinWidth\(0\)/);
+  assert.match(writerOf("gpuikit")(bar(true)), /\.w_full\(\)\n\s*\.flex_1\(\)\n\s*\.min_w_0\(\)/);
+  assert.throws(() => bar(1), /the look grow of a progress bar is not true/);
+});

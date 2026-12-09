@@ -61,3 +61,7 @@ test("a tab of a set of the tab layout, selected or missing, is written from the
 test("a line of the timeline, of a state tree or of a difference is written from the spec", () => {
   fromSpec("debugLine");
 });
+
+test("the progress of a save of the logs folder, its row, its bar and its text, is written from the spec", () => {
+  fromSpec("debugProgress");
+});
