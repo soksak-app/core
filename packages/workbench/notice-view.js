@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeRemoveElement, noticeSeparator, noticeSettingsButtonElement, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterEntry, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyElement, noticeEmptyMarkElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFiltersElement, noticeFilterGroupElement, noticeFootTextElement, noticeGroupElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeRemoveElement, noticeSeparator, noticeSettingsButtonElement, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -273,7 +273,8 @@ export function mountNoticeView(document, store) {
     for (const group of order) {
       const entries = shownEntries.filter((e) => e.group === group);
       if (entries.length === 0) continue;
-      const section = noticeCenterGroup(document);
+      // The group is noticeGroup of the spec, a column of its label and its entries.
+      const section = noticeGroupElement(document.createElement("section"));
       const label = noticeGroupLabelElement(document.createElement("div"));
       // default: an earlier day has no label, so its group id, the day, is its label.
       label.append(noticeGroupNameElement(document, { text: GROUP_LABEL[group] ?? group }));
@@ -312,7 +313,8 @@ export function mountNoticeView(document, store) {
     const mark = noticeEntryMarkElement(document, { icon: glyphOf(entry.kind), kind: entry.kind, turning: entry.kind === "progress" });
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
     if (entry.kind === "progress") mark.dataset.expose = "core.notices.ring";
-    const body = noticeCenterBody(document);
+    // The body is noticeEntryBody of the spec, a column in the free width of the entry.
+    const body = noticeEntryBodyElement(document.createElement("div"));
     body.append(noticeEntryTitleElement(document, { text: entry.title }));
     if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));
     if (entry.kind === "progress") body.append(noticeProgressBarElement(document, entry.progress));

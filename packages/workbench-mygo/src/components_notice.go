@@ -14,11 +14,6 @@ func noticeScroll(c *ui.Context, s *Shell, children func()) {
 	ui.Scroll(c).Fill().Column().Children(children)
 }
 
-// noticeColumn draws a column of the center: a group, or the text and rows of an entry.
-func noticeColumn(c *ui.Context, s *Shell, children func()) {
-	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
-}
-
 // noticeEntryBox draws the box that holds an entry and its icon, which stands over the entry as its sibling.
 func noticeEntryBox(c *ui.Context, children func()) {
 	ui.Box(c).FillWidth().Children(children)
@@ -490,6 +485,26 @@ func (s *Shell) noticeEntryMark(c *ui.Context, icon, kind string, turning bool) 
 }
 
 // generated:end noticeEntryMark
+
+// generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeGroup draws a group of the notice center: its label row above its entries: a row of no element name, and items draws its items. It
+// returns the row, which its caller places.
+func (s *Shell) noticeGroup(c *ui.Context, items func()) ui.Element {
+	return ui.Column(c).Children(items)
+}
+
+// generated:end noticeGroup
+
+// generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryBody draws the body of an entry of the notice center: its title, text, progress, meta row and actions, in the free width of
+// the entry: a row of no element name, and items draws its items.
+func (s *Shell) noticeEntryBody(c *ui.Context, items func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(items)
+}
+
+// generated:end noticeEntryBody
 
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.

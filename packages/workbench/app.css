@@ -930,6 +930,14 @@ button.notice-center__remove:focus-visible{outline:var(--bw) solid var(--rail);o
 @media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .notice-center__mark[data-turning] > svg{animation:none}}
 :root[data-reduce-motion="true"] .notice-center__mark[data-turning] > svg{animation:none}
 /* generated:end noticeEntryMark */
+
+/* generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__group{display:flex;flex-direction:column}
+/* generated:end noticeGroup */
+
+/* generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__body{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+/* generated:end noticeEntryBody */
 /* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
 .notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);
   font-size: var(--text-small); white-space: nowrap; overflow: hidden; }

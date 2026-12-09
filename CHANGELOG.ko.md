@@ -16,6 +16,7 @@
 - F1987-7.65: 알림 센터 머리의 모두 읽음, 설정, 닫기 버튼을 모든 workbench가 디자인 spec으로 한 색과 hover, 키보드 focus ring으로 그려요. 읽지 않은 알림이 없으면 모두 읽음이 흐려져요. mygo의 톱니도 다른 머리 버튼과 같은 상자예요.
 - F1987-7.66: 알림 센터 항목의 닫기 control을 모든 workbench가 디자인 spec으로 그리고, 라벨은 항목 제목이에요. page도 pointer가 항목 위에 없어도 보여서 키와 터치로 누를 수 있어요.
 - F1987-7.67: 알림 센터 항목의 표지를 모든 workbench가 디자인 spec으로 그려요. info 항목은 page와 gpuikit에서 rail 대신 toast처럼 focus 색이에요.
+- F1987-7.68: 알림 센터의 묶음과 항목 본문을 모든 workbench가 디자인 spec으로 그리고, mygo와 gpuikit이 label, 항목, 항목의 줄 사이에 더하던 간격이 없어요. gpuikit은 진행 중 묶음에 지우기 버튼을 더 그리지 않아요.
 - F1987-7.63: 설정 탭의 되돌리기 토스트는 포인터가 위에 있거나 키보드 focus가 안에 있는 동안 닫히지 않아요. page와 mygo workbench도 gpuikit처럼 토스트의 시계로 5초를 세요.
 - F1987-7.62: 알림 센터의 버튼 지우기와 모두 지우기를 모든 workbench가 디자인 spec으로 그리고, 키보드 focus ring을 보여요.
 - F1987-7.53: page, mygo, gpuikit workbench에서 toast가 하나의 더미에 놓여요. 더미는 창 높이의 절반을 넘지 않고 더 높으면 스크롤되며, 카드 모양의 수는 toast 위에, 한 줄 모양의 수는 줄 안 닫기 control 앞에 있고, 한 줄 모양의 열린 목록은 나머지 toast를 줄 위에 카드 모양으로 보여요. 덱은 포인터나 키보드 포커스가 펼칠 때까지 앞 toast 뒤의 toast를 올려서 작게 그려요. gpuikit 덱도 이제 펼쳐지며, 작게 그리지는 않고 올리기만 해요. view는 chrome 값 `--toast-stack-share`를 받아요.

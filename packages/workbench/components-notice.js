@@ -243,13 +243,6 @@ export function noticeCenterGroups(document) {
   return node;
 }
 
-/** One group of entries of the notice center: its label and its entries. */
-export function noticeCenterGroup(document) {
-  const node = document.createElement("section");
-  node.className = "notice-center__group";
-  return node;
-}
-
 // generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeGroupNameElement(doc, { name = null, text } = {}) {
@@ -287,13 +280,6 @@ export function noticeEmptyTextElement(doc, { name = null, text } = {}) {
 export function noticeCenterEntry(document) {
   const node = document.createElement("div");
   node.className = "notice-center__entry";
-  return node;
-}
-
-/** The body of an entry of the notice center: its title, its text, its progress, its meta line and its actions. */
-export function noticeCenterBody(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__body";
   return node;
 }
 
@@ -522,6 +508,22 @@ export function noticeEntryMarkElement(doc, { icon, kind = null, turning = false
   return el;
 }
 // generated:end noticeEntryMark
+
+// generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to a group of the notice center: its label row above its entries and returns root. */
+export function noticeGroupElement(root) {
+  root.className = "notice-center__group";
+  return root;
+}
+// generated:end noticeGroup
+
+// generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to the body of an entry of the notice center: its title, text, progress, meta row and actions, in the free width of the entry and returns root. */
+export function noticeEntryBodyElement(root) {
+  root.className = "notice-center__body";
+  return root;
+}
+// generated:end noticeEntryBody
 
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {

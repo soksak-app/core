@@ -14,10 +14,10 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryMark, NoticeEntryTitle,
-        NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading, NoticeLine, NoticeMeta,
-        NoticeSettingsButton, NoticeSource, NoticeUnreadDot, notice_card_line, notice_column,
-        notice_entry, notice_icon, notice_panel, notice_ring, notice_scroll,
+        NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryBody, NoticeEntryMark,
+        NoticeEntryTitle, NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading,
+        NoticeLine, NoticeMeta, NoticeSettingsButton, NoticeSource, NoticeUnreadDot,
+        notice_card_line, notice_entry, notice_icon, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -80,7 +80,8 @@ impl Render for Notices {
                         false,
                         Some(NoticeUnreadDot::new("info", frame(&look))),
                         self.press("entry"),
-                        notice_column([NoticeEntryTitle::new("The build ended.", frame(&look))]),
+                        NoticeEntryBody::new(frame(&look))
+                            .part(NoticeEntryTitle::new("The build ended.", frame(&look))),
                     ))]),
             ))
             .child(notice_card_line(

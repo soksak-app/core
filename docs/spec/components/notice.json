@@ -1103,6 +1103,62 @@
           "class": "notice-center__mark"
         }
       }
+    },
+    {
+      "name": "noticeGroup",
+      "family": "notice",
+      "summary": "a group of the notice center: its label row above its entries",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__group"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryBody",
+      "family": "notice",
+      "summary": "the body of an entry of the notice center: its title, text, progress, meta row and actions, in the free width of the entry",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__body"
+        }
+      }
     }
   ]
 }

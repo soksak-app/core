@@ -133,7 +133,8 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		order = append([]string{"progress"}, order...)
 	}
 	for _, group := range order {
-		noticeColumn(c, s, func() {
+		// The group is noticeGroup of the spec, a column of its label and its entries.
+		s.noticeGroup(c, func() {
 			// The label row is noticeGroupLabel of the spec, which holds the name and the clear button at its two ends.
 			s.noticeGroupLabel(c, func() {
 				s.noticeGroupName(c, "", groupLabel(group))
@@ -145,7 +146,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 			for _, toast := range groups[group] {
 				s.drawNoticeEntry(c, toast)
 			}
-		})
+		}).FillWidth()
 	}
 	if len(order) == 0 {
 		// The empty state of the list: the bell and the text of the filter.
@@ -188,7 +189,8 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		noticeEntry(c, s, entry, shown, func() {
 			// The room of the icon, which stands over the entry as its sibling (see the holder above).
 			noticeIconRoom(c, s)
-			noticeColumn(c, s, func() {
+			// The body is noticeEntryBody of the spec, a column in the free width of the entry.
+			s.noticeEntryBody(c, func() {
 				s.noticeEntryTitle(c, "", displayTitle(toast))
 				if toast.text != "" {
 					s.noticeEntryText(c, "", toast.text)

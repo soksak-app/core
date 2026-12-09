@@ -720,25 +720,58 @@
     {
       "name": "noticeGroup",
       "family": "notice",
-      "summary": "a group of the center: its label row above its entries, and the column of the body of an entry",
-      "spec": null,
+      "summary": "a group of the center: its label row above its entries",
+      "spec": "noticeGroup",
       "design": [],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-center__group"
+        },
+        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterGroup"
+          "symbol": "noticeGroupElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeColumn"
+          "symbol": "noticeGroup"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_column"
+          "symbol": "NoticeGroup"
+        }
+      ]
+    },
+    {
+      "name": "noticeEntryBody",
+      "family": "notice",
+      "summary": "the body column of an entry: title, text, progress, meta row and actions",
+      "spec": "noticeEntryBody",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-center__body"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeEntryBodyElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeEntryBody"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeEntryBody"
         }
       ]
     },
@@ -847,10 +880,6 @@
         {
           "file": "packages/workbench/components-notice.js",
           "symbol": "noticeCenterEntry"
-        },
-        {
-          "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterBody"
         }
       ],
       "mygo": [

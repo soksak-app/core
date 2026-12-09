@@ -5197,7 +5197,8 @@ function rustRow(component) {
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is.
-    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+    // rustfmt keeps a chain within its chain width of 60 on one line, as the bare column noticeGroup (F1987-7.68).
+    ...(bare ? (`div()${calls.join("")}`.length <= 60 ? [`        div()${calls.join("")}`] : ["        div()", ...calls.map((call) => `            ${call}`)])
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
         ...rustAccessibleLines(component, "row", `self.${label[0] ?? element}.clone()`, calls.map((call) => `            ${call}`)),
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),

@@ -29,12 +29,12 @@ use crate::{
     },
     components_notice::{
         NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyMark, NoticeEmptyText,
-        NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle, NoticeFilterGroup,
-        NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
-        NoticeHeadButton, NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel,
-        NoticeRemove, NoticeSettingsButton, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime,
-        NoticeUnreadDot, notice_column, notice_entry, notice_entry_parts, notice_panel, notice_ring,
-        notice_scroll,
+        NoticeEntryActions, NoticeEntryBody, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle,
+        NoticeFilterGroup, NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroup,
+        NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeadButton, NoticeHeading, NoticeMeta,
+        NoticeProgressBar, NoticeQuietLabel, NoticeRemove, NoticeSettingsButton, NoticeSide,
+        NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot, notice_entry, notice_entry_parts,
+        notice_panel, notice_ring, notice_scroll,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -387,37 +387,49 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         .into_iter()
         .filter(|entry| center.filter.holds(entry))
         .collect();
-    let mut group = None;
+    // The entries come in the order of their groups; each group is NoticeGroup of the spec, a column of its label and its entries.
+    let mut groups: Vec<(String, Vec<&Notice>)> = Vec::new();
     for entry in &shown {
         let named = entry.group(&now);
-        if group.as_ref() != Some(&named) {
-            let label = match named.as_str() {
-                "progress" => "진행 중",
-                "today" => "오늘",
-                "yesterday" => "어제",
-                day => day,
-            };
-            parts.push(
-                // The label row is NoticeGroupLabel of the spec, which holds the name and the clear button at its two ends.
-                NoticeGroupLabel::new(draw.frame)
-                    .children([
-                        NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
-                        // The button 지우기 is NoticeClearButton of the spec, told apart by its group.
-                        NoticeClearButton::new(
-                            draw.binder,
-                            "core.notices.clear",
-                            "지우기",
-                            named.clone(),
-                            draw.frame,
-                        )
-                        .on_press(draw.press("core.notices.clear", json!({"group": named})))
-                        .into_any_element(),
-                    ])
-                    .into_any_element(),
-            );
-            group = Some(named);
+        match groups.last_mut() {
+            Some((last, entries)) if *last == named => entries.push(*entry),
+            _ => groups.push((named, vec![*entry])),
         }
-        parts.push(center_entry(draw, entry, &now).into_any_element());
+    }
+    for (named, entries) in groups {
+        let label = match named.as_str() {
+            "progress" => "진행 중",
+            "today" => "오늘",
+            "yesterday" => "어제",
+            day => day,
+        };
+        // The label row is NoticeGroupLabel of the spec, which holds the name and, except for the group 진행 중, the clear button at
+        // its two ends.
+        let mut row = vec![NoticeGroupName::new(label.to_string(), draw.frame).into_any_element()];
+        if named != "progress" {
+            // The button 지우기 is NoticeClearButton of the spec, told apart by its group.
+            row.push(
+                NoticeClearButton::new(
+                    draw.binder,
+                    "core.notices.clear",
+                    "지우기",
+                    named.clone(),
+                    draw.frame,
+                )
+                .on_press(draw.press("core.notices.clear", json!({"group": named})))
+                .into_any_element(),
+            );
+        }
+        let section =
+            NoticeGroup::new(draw.frame).part(NoticeGroupLabel::new(draw.frame).children(row));
+        parts.push(
+            entries
+                .into_iter()
+                .fold(section, |section, entry| {
+                    section.part(center_entry(draw, entry, &now))
+                })
+                .into_any_element(),
+        );
     }
     if shown.is_empty() {
         let text = match center.filter {
@@ -565,7 +577,11 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         press,
         notice_entry_parts(
             mark,
-            notice_column(body),
+            // The body is NoticeEntryBody of the spec, a column in the free width of the entry.
+            body.into_iter()
+                .fold(NoticeEntryBody::new(draw.frame), |column, part| {
+                    column.part(part)
+                }),
             side.into_iter()
                 .fold(NoticeSide::new(draw.frame), |column, part| {
                     column.part(part)
