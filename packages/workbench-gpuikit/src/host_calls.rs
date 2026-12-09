@@ -94,6 +94,11 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("appearance", |window, _| {
         exposure::on_main(window, appearance::current).map(|reply| json!(reply))
     }),
+    // The workbench tells the host of the debug view, the dialog that it draws itself (docs/spec/hosts.md#gpuikit-decisions).
+    ("setDialogBackground", |window, argument| {
+        let request: soksak_host::modals::DialogBackground = take("request", &argument)?;
+        soksak_host::modals::set_dialog_background(window, request).map(|()| Value::Null)
+    }),
     ("exposureReply", |window, argument| {
         exposure::workbench_reply(window, take("request", &argument)?).map(|()| Value::Null)
     }),

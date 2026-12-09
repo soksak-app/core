@@ -2313,6 +2313,8 @@ pub struct Shell {
     held: Held,
     /// placing is whether a placement or a `setTheme` call runs; the lines that frames leave meanwhile wait for its answer.
     placing: bool,
+    /// background_told is whether the host was told last that the debug view is open, with `setDialogBackground`.
+    background_told: bool,
     /// theme is the theme `{scheme, tokens}` that the host holds from the last answered `setTheme`, None before the first answer
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     theme: Option<Value>,
@@ -2448,6 +2450,7 @@ impl Shell {
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
+            background_told: false,
             theme: None,
             theme_failed: None,
             theme_error: None,
@@ -3418,6 +3421,7 @@ impl Shell {
             self.send_data_event(&project, &plugin, &key, cx);
         }
         self.follow_plugins(cx);
+        self.tell_background(cx);
         self.place(cx);
         // A command answers after the placement that shows what it changed and after the keyboard call that follows it, so a key
         // that the caller sends after the answer is delivered to the surface
@@ -3530,6 +3534,25 @@ impl Shell {
                 false => self.end_run(cx),
             }
         }
+    }
+
+    /// tell_background tells the host with `setDialogBackground {enabled}` when the debug view, the dialog that the workbench draws
+    /// itself, opened or closed, so the host blurs the documents, the image regions and the view of the workbench under it; the host
+    /// derives a dialog surface from the placement, so an open dialog or a shown modal is not told
+    /// ([native modals](../../../docs/spec/native-modals.md), [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
+    fn tell_background(&mut self, cx: &mut Context<Self>) {
+        let open = self.model.debug.open;
+        if open == self.background_told {
+            return;
+        }
+        self.background_told = open;
+        self.call_in_order(
+            "appearance",
+            "setDialogBackground",
+            move |calls| calls("setDialogBackground", json!({ "enabled": open })),
+            |_, told| told.map(drop),
+            cx,
+        );
     }
 
     /// window_theme returns the theme of the window, `{scheme, tokens}`, and Err(waits) while it has none: waits is whether a
