@@ -163,3 +163,9 @@ func platformTopLayerItems(items []TopLayerItem) []platform.TopLayerItem {
 	}
 	return out
 }
+
+// topLayerOwner is the answer of host.hit for the point (x, y) of a window whose top layer holds items: the workbench of the top
+// layer for a point that goes to it, and nil for every other point, which answers as without the top layer.
+func topLayerOwner(items []TopLayerItem, x, y float64) map[string]any {
+	return nil
+}

@@ -1,7 +1,7 @@
 //! The top layer of a window ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)), by the cases of
 //! `docs/spec/cases/top-layer.json` that the Go host reads too.
 
-use super::{Layer, State, TopLayerItem, apply, check, close, hit, platform_of, status};
+use super::{Layer, State, TopLayerItem, apply, check, close, hit, owner, platform_of, status};
 use crate::platform::{Handle, TopLayerPlatform};
 use crate::surfaces::Rect;
 use serde_json::Value;
@@ -109,6 +109,33 @@ fn the_top_layer_hits() {
             failures.push(format!(
                 "{name}: ({x}, {y}) goes to the top layer: {got}, want {want}"
             ));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+// host.hit of a point that goes to the top layer answers the workbench of the top layer, and every other point answers as
+// without the top layer.
+// contract: surfaces.top-layer.hit-names-the-layer
+#[test]
+fn the_hit_names_the_top_layer() {
+    let platform = Calls::new(true, false);
+    let mut failures = Vec::new();
+    for case in cases()["hits"].as_array().expect("hits") {
+        let name = case["name"].as_str().expect("a name");
+        let (x, y) = (
+            case["point"]["x"].as_f64().expect("x"),
+            case["point"]["y"].as_f64().expect("y"),
+        );
+        let layer = Layer::default();
+        apply(&layer, &platform, 7, &items(&case["items"])).expect("the request applies");
+        let want = case["top"]
+            .as_bool()
+            .expect("top")
+            .then(|| serde_json::json!({"kind": "workbench", "topLayer": true}));
+        let got = owner(&layer, x, y);
+        if got != want {
+            failures.push(format!("{name}: ({x}, {y}) answers {got:?}, want {want:?}"));
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");

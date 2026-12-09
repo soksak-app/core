@@ -221,6 +221,12 @@ pub(crate) fn status<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) 
     })
 }
 
+/// owner is the answer of `host.hit` for the point (x, y) of the window of layer: the workbench of the top layer for a point that
+/// goes to it, and `None` for every other point, which answers as without the top layer.
+pub(crate) fn owner(_layer: &Layer, _x: f64, _y: f64) -> Option<serde_json::Value> {
+    None
+}
+
 #[cfg(test)]
 #[path = "top_layer_test.rs"]
 mod top_layer_test;
