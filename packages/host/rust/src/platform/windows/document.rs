@@ -542,7 +542,7 @@ fn adopt(
     }
     *region.controller.borrow_mut() = Some(controller);
     watch(document, &core)?;
-    fit(window, region)?;
+    fit(hwnd(document), region)?;
     background::capture(document, region)?;
     let pending = region.pending.borrow_mut().take();
     match pending {
