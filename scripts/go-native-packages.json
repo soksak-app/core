@@ -1,6 +1,7 @@
 {
   "production": [
     "github.com/soksak-app/core/packages/host/mygo/src/platform/darwin/bindings",
+    "github.com/soksak-app/core/packages/host/wailsv3/src/platform/darwin/bindings",
     "github.com/soksak-app/core/packages/host/go/tests/platform/darwin/standalone/dynamic"
   ],
   "test": [

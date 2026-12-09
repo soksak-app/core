@@ -797,8 +797,10 @@ test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wails
 	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 # Per-language CI checks use the same selected host contract without discovering or building the other host.
-test-wailsv3: $(GO_BINDING_CHECKS) build-native build-native-tests copy-frontend-wailsv3
-	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host wailsv3 --cgo-ldflags="$(GO_LINK)"
+# The Wails host loads the dynamic native library with purego on macOS and Linux (build-native-mygo builds it), so its runs there
+# take the Go link flags and only a cgo run (Windows) takes the cgo ones.
+test-wailsv3: $(GO_BINDING_CHECKS) build-native build-native-mygo build-native-tests copy-frontend-wailsv3
+	@$(TEST_DISPLAY) $(call go-env) node scripts/test-hosts.mjs --host wailsv3 --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 test-tauriv2: check-cargo build-native build-native-tests copy-frontend-tauriv2
 	@$(TEST_DISPLAY) node scripts/test-hosts.mjs --host tauriv2

@@ -725,7 +725,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1947",
-    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3', GO_RUNS.wailsv3()), root) }," }],
+    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3'), root) }," }],
     tests: [{ file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" }],
     expected: "The static host contract check lists the Go test sources of the darwin target on any system, each target with the cgo setting of its builds, and those of the system it runs on, so a check on Linux reads the darwin declarations and the Linux ones.",
     levels: ["unit"],
@@ -7635,7 +7635,7 @@ const FEATURE_LINKS = [
     id: "F687-3",
     implementation: [
       { file: "scripts/go-repeat-inputs.mjs", symbol: "export function resolveGoNativeInputs(" },
-      { file: "scripts/test-hosts.mjs", symbol: "const cgoEnabled = host === 'mygo' || CURRENT_PLATFORM === 'linux' ? '0' : '1';" },
+      { file: "scripts/test-hosts.mjs", symbol: "const cgoEnabled = cgo ? '1' : '0';" },
       { file: "scripts/test-discovery.mjs", symbol: "const { env: selectedEnv } = resolveGoNativeInputs({ patterns, tags, cwd, env });" },
       { file: "scripts/go-tests.mjs", symbol: "export async function runGoTests(" },
       { file: "packages/native/Makefile", symbol: "dynamic_library=$(MYGO_LIBRARY)" },

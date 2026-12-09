@@ -610,19 +610,18 @@ function goTestSourceInventory(runs, root) {
 /**
  * The Go hosts run their contract on darwin, and the window tests of the Go host library import the darwin test package, so the
  * inventory lists the test sources of the darwin target on any system, and those of the system that the check runs on, whose
- * cases the check judges, as the Rust declarations are read from every target. Each target lists with the cgo setting of its
- * builds: on darwin the Wails host builds with cgo and the mygo host without it, and the runs of the current system keep theirs.
- * auditDeclarations counts a test only for the cases of the platform of its file.
+ * cases the check judges, as the Rust declarations are read from every target. Each target lists with the runs of its system,
+ * which carry the cgo setting and the tags of its builds. auditDeclarations counts a test only for the cases of the platform of
+ * its file.
  */
-const listedRuns = (host, runs) => {
-  const darwin = runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin', CGO_ENABLED: host === 'mygo' ? '0' : '1' } }));
-  if (CURRENT_PLATFORM === 'darwin') return darwin;
-  return [...darwin, ...runs.map((run) => ({ ...run, env: { ...run.env, GOOS: CURRENT_PLATFORM } }))];
+const listedRuns = (host) => {
+  const forSystem = (system) => GO_RUNS[host]({ system }).map((run) => ({ ...run, env: { ...run.env, GOOS: system } }));
+  return CURRENT_PLATFORM === 'darwin' ? forSystem('darwin') : [...forSystem('darwin'), ...forSystem(CURRENT_PLATFORM)];
 };
 
 const HOST_SOURCES = {
-  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3', GO_RUNS.wailsv3()), root) },
-  mygo: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('mygo', GO_RUNS.mygo()), root) },
+  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3'), root) },
+  mygo: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('mygo'), root) },
 };
 
 /**
@@ -637,11 +636,17 @@ export function goTestList(run, root = ROOT) {
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
 const TEST_TIMEOUT_MS = 120_000;
 
-/** The Go runs of each Go host: its framework adapter with the Go language host library, the Go sok and the Go file watch library. */
-const goRuns = (host, adapter, tag) => (options = {}) => {
+/**
+ * The Go runs of each Go host on `system` (the current one by default): its framework adapter with the Go language host library, the
+ * Go sok and the Go file watch library. systemTags gives the build tags of the host on each system; a host builds with cgo only
+ * where its entry names cgo.
+ */
+const goRuns = (host, adapter, systemTags) => (options = {}) => {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) throw new Error('Go run options must be an object');
-  const { ldflags = '', cgoLdflags = '' } = options;
-  const cgoEnabled = host === 'mygo' || CURRENT_PLATFORM === 'linux' ? '0' : '1';
+  const { ldflags = '', cgoLdflags = '', system = CURRENT_PLATFORM } = options;
+  if (!Object.hasOwn(systemTags, system)) throw new Error(`Go run system must be one of ${Object.keys(systemTags).join(', ')}`);
+  const { tags: tag, cgo } = systemTags[system];
+  const cgoEnabled = cgo ? '1' : '0';
   const env = { ...process.env, CGO_ENABLED: cgoEnabled };
   const selectedFlags = [ldflags, ...(cgoEnabled === '1' ? [cgoLdflags] : [])].filter(Boolean).join(' ');
   const tags = (...names) => ({ ...([...names, ...tag].length > 0 ? { tags: [...names, ...tag].join(' ') } : {}) });
@@ -662,12 +667,17 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
   ];
 };
 
-// On Linux the Wails framework adapter builds without cgo with the tags purego and gtk3, because it runs the purego GTK 3 backend of
-// the Wails fork through the main-thread protocol of the native library (docs/spec/hosts.md#main-thread-of-the-wails-host).
-// On macOS and Windows Wails builds with cgo.
+// The Wails framework adapter builds without cgo on macOS with the tag purego and on Linux with the tags purego and gtk3: it loads the
+// native library with purego and runs the purego backend of the Wails fork through the main-thread protocol of the native library
+// (docs/spec/hosts.md#main-thread-of-the-wails-host). On Windows Wails builds with cgo. The mygo host builds without cgo everywhere.
+const MYGO_TAGS = { tags: ['mygo'], cgo: false };
 export const GO_RUNS = {
-  wailsv3: goRuns('wailsv3', './packages/host/wailsv3/...', CURRENT_PLATFORM === 'linux' ? ['purego', 'gtk3'] : []),
-  mygo: goRuns('mygo', './packages/host/mygo/...', ['mygo']),
+  wailsv3: goRuns('wailsv3', './packages/host/wailsv3/...', {
+    darwin: { tags: ['purego'], cgo: false },
+    linux: { tags: ['purego', 'gtk3'], cgo: false },
+    windows: { tags: [], cgo: true },
+  }),
+  mygo: goRuns('mygo', './packages/host/mygo/...', { darwin: MYGO_TAGS, linux: MYGO_TAGS, windows: MYGO_TAGS }),
 };
 
 // The feature host-test links the native host test library into the tests that start a child whose crash exception they serve.
