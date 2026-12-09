@@ -154,8 +154,14 @@ const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-star
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
-// shorthand) and its radius (a chrome metric), the three together.
+// shorthand) and its radius (a chrome metric), the three together. A box of a text may draw its edge in place of its fill or with it:
+// border, a theme token, a line of the theme width bw on every side, as the key cap of the home (F1987-6.66).
 const BOX_KEYS = Object.freeze(["fill", "radius"]);
+/**
+ * Whether a look draws a box around its text: a fill or a border. The border of a button of children is its own edge (edge: true), which
+ * draws no box of a text.
+ */
+const isBox = (look) => look.fill !== undefined || (look.border !== undefined && look.edge !== true);
 // A box of a text may also take its height (a space step or a chrome metric, which is the line of its text too), the center alignment
 // of its text and the frame text factor of the title bar, as the count badge of the bell (F1987-6.23).
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
@@ -170,18 +176,23 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
   : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href.
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
+// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, and title, the tooltip of the element. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
 const INTOS = Object.freeze(["href", "title"]);
-// The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
+// The look of a row: its height on the page, its side padding and gap (chrome metrics), the center or end alignment of its items, a clip of
+// what its items draw outside it, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
 // A row may also grow to the room that its siblings leave, down to no width, cast a declared shadow under it, and clip what it holds as
 // the holder of an absolute part, as the box of a toast holds its bar at its bottom edge (F1987-7.50).
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", ...STRUCTURE_KEYS,
+// A row of reveal keeps its place at no opacity and shows while a flag of its own is set or the pointer is over the row of its group
+// (F1987-6.67).
+// A row of wrap starts a new line of its items when they do not fit (F1987-6.70).
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -261,9 +272,10 @@ const BEHAVIORS = Object.freeze(["press", "focus"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
-// A combobox is the box of a select (F1987-6.19).
+// A combobox is the box of a select (F1987-6.19). A listbox is a row of an element whose items are options that one selection marks, as the
+// project list of the home, and a text parameter is its accessible name (F1987-6.61).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox"]);
+  "combobox", "listbox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title", "bars"]);
@@ -432,6 +444,8 @@ export function readSpec(spec, declaration) {
     if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
     // A countdown is no element: it is the bar of the time left of the element that holds it (F1987-6.34).
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
+      || kind === "countdown");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -508,9 +522,15 @@ export function readSpec(spec, declaration) {
     } else if (kind === "row") {
       // A row that its caller places (placed: true) is a box that the caller sizes, reads the hover of and moves, as the stack places the
       // box of a toast, so mygo returns its element (F1987-7.50).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed"]);
+      // A row of the role listbox names its accessible name, a text parameter that is always given, in label (F1987-6.61).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
+      const { label } = component.parts;
+      if ((component.role === "listbox") !== (label !== undefined)) refuse(name, "a row of the role listbox needs a label, and a label of a row the role listbox");
+      if (label !== undefined && (params.get(label)?.kind !== "text" || params.get(label).optional || params.get(label).into !== undefined)) {
+        refuse(name, `its label ${label} is no text parameter that is always given`);
+      }
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
       // dots of the same name; a dot of no element has none of them (F1987-6.8).
@@ -610,7 +630,9 @@ export function readSpec(spec, declaration) {
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
       refuse(name, `a ${kind} without an element has no role`);
     }
-    if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
+    if (kind === "row" && !bare && component.role !== "group" && component.role !== "listbox") refuse(name, "a row of an element needs the role group or listbox");
+    if (component.role === "listbox" && kind !== "row") refuse(name, "the role listbox needs a row part");
+    if (component.role === "listbox" && params.get(component.element)?.optional) refuse(name, "the element of a listbox is not optional");
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
     }
@@ -656,12 +678,11 @@ export function readSpec(spec, declaration) {
       }
       for (const key of WIDTH_KEYS) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
-        const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
-        // The width of a row may be the chrome metric fill, the width of its container, as the heading of a picker group (F1987-6.31).
-        // A button of children fills it too, as an item of the picker (F1987-6.35).
-        const rowFill = key === "width" && value[key] === "fill" && (kind === "row" || childrenOf(component) !== undefined) && where === "the look";
-        if (value[key] !== undefined && !boxMetric && !rowFill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
-          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
+        const boxMetric = key === "minWidth" && isBox(value) && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        // The width fill is as wide as the holder, which each host draws itself (F1987-6.68).
+        const fill = key === "width" && value[key] === "fill";
+        if (value[key] !== undefined && !boxMetric && !fill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${isBox(value) ? " and no chrome metric" : ""}${key === "width" ? " and not fill" : ""}`);
         }
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
@@ -678,7 +699,7 @@ export function readSpec(spec, declaration) {
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
@@ -689,7 +710,7 @@ export function readSpec(spec, declaration) {
       // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5); elide-start is that line
       // cut at its start, so the end of the text stays after … (F1987-6.7).
       if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
-      if (ELIDES.includes(value.wrap) && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
+      if (ELIDES.includes(value.wrap) && isBox(value)) refuse(name, `${where}: a text that elides draws no box`);
       // breaks keep shows each newline of the text as a break of its lines (F1987-7.26); a text of one line has no breaks to keep.
       if (value.breaks !== undefined && value.breaks !== "keep") refuse(name, `${where} breaks ${value.breaks} is not keep`);
       if (value.breaks !== undefined && (value.wrap === "none" || ELIDES.includes(value.wrap))) refuse(name, `${where}: a text of one line keeps no breaks`);
@@ -705,14 +726,16 @@ export function readSpec(spec, declaration) {
       if (value.line !== undefined && value.size === undefined) refuse(name, `${where} line needs a size`);
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
-      const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
-      if (boxKeys.length > 0 && (boxKeys.length < BOX_KEYS.length || value.padding === undefined)) refuse(name, "a box needs fill, padding and radius");
+      // A box is a fill or a border, with its padding and its radius.
+      const boxed = isBox(value) || value.radius !== undefined;
+      if (boxed && (!isBox(value) || value.radius === undefined || value.padding === undefined)) refuse(name, "a box needs a fill or a border, padding and radius");
+      if (value.border !== undefined && (typeof value.border !== "string" || !tokens.has(value.border))) refuse(name, `${where} border ${value.border} is no theme token`);
       if (typeof value.fill === "object") color(`${where} fill`, value.fill);
       else if (value.fill !== undefined && !tokens.has(value.fill) && params.get(value.fill)?.kind !== "tone") {
         refuse(name, `${where} fill ${value.fill} is no theme token and no tone parameter`);
       }
       // The height, the alignment and the frame of a box (F1987-6.23).
-      for (const key of ["height", "align"]) if (value[key] !== undefined && value.fill === undefined) refuse(name, `${where} ${key} needs a box`);
+      for (const key of ["height", "align"]) if (value[key] !== undefined && !isBox(value)) refuse(name, `${where} ${key} needs a box`);
       if (value.height !== undefined && !(steps.has(value.height) && value.height.startsWith("u-")) && !Object.hasOwn(chrome, value.height)) {
         refuse(name, `${where} height ${value.height} is no step u- of the scale and no chrome metric`);
       }
@@ -843,7 +866,9 @@ export function readSpec(spec, declaration) {
       else if (value.height !== undefined) textHeight(value.height);
       // A row aligns its items at the center, or at the start, as the head of a toast holds its mark at the first line of its title
       // (F1987-6.34).
-      if (value.align !== undefined && value.align !== "center" && value.align !== "start") refuse(name, `the look align ${value.align} is not center or start`);
+      // A row lays its items at the center or at the end of its cross axis: a column of align end keeps each line at its end, as the
+      // meta of a project row (F1987-6.61).
+      if (value.align !== undefined && !["center", "start", "end"].includes(value.align)) refuse(name, `the look align ${value.align} is not center, start or end`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.grow === true && value.fixed === true) refuse(name, "the look has both grow and fixed");
@@ -853,6 +878,8 @@ export function readSpec(spec, declaration) {
       if (value.shadow !== undefined && (typeof value.shadow !== "string" || SHADOW_METRICS.some((suffix) => !Object.hasOwn(chrome, `${value.shadow}-${suffix}`)))) {
         refuse(name, `the look shadow ${value.shadow} names no declared shadow of the chrome metrics ${SHADOW_METRICS.map((suffix) => `${value.shadow}-${suffix}`).join(", ").replace(/, ([^,]+)$/, " and $1")}`);
       }
+      if (value.wrap !== undefined && value.wrap !== true) refuse(name, "the look wrap is not true");
+      if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "a column does not wrap");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
       if (value.borderTop !== undefined) {
@@ -864,6 +891,18 @@ export function readSpec(spec, declaration) {
       // The focus of a row is that of its element, so a row of no element name takes none.
       if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
       if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
+      // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
+      // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
+      if (value.reveal !== undefined) {
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover"]);
+        if (!Array.isArray(value.reveal.flags) || value.reveal.flags.length === 0 || value.reveal.hover === undefined) refuse(name, "the look reveal needs flags and hover");
+        for (const [at, flag] of value.reveal.flags.entries()) {
+          if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
+          if (value.reveal.flags.indexOf(flag) !== at) refuse(name, `the look reveal names the flag ${flag} twice`);
+        }
+        if (typeof value.reveal.hover !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.reveal.hover)) refuse(name, `the look reveal hover ${value.reveal.hover} is no group name`);
+        if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
+      }
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -1308,8 +1347,9 @@ export function readSpec(spec, declaration) {
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
       // The flag of the turn of a mark is read by the mark (F1987-6.33).
       // The flag of the hold of a countdown is read by the countdown (F1987-6.34).
-      if (!stated && !modified(param) && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)) {
-        refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
+      const revealed = component.look?.reveal?.flags?.includes(param.name) === true;
+      if (!stated && !modified(param) && !revealed && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)) {
+        refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
     for (const param of paramsOf(component, "choice")) if (!modified(param)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
@@ -1347,7 +1387,7 @@ export function readSpec(spec, declaration) {
       if (!(typeof indent === "string" && steps.has(indent) && indent.startsWith("u-"))) refuse(name, `the look indent ${indent} is no step u- of the scale`);
       if (component.look.padding === undefined) refuse(name, "the look indent needs a padding");
       if (depths.length === 0) refuse(name, "the look indent needs a parameter of the kind depth");
-      if (component.look.fill !== undefined) refuse(name, "a part of an indent draws no box");
+      if (isBox(component.look)) refuse(name, "a part of an indent draws no box");
       if (modifies(component, "padding")) refuse(name, "an indent takes no modifier that draws a padding");
     }
     for (const param of depths) if (indent === undefined) refuse(name, `the depth parameter ${param.name} is read by no indent`);
@@ -2022,14 +2062,19 @@ function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
   // A row of an indent takes its depth after its flags and sets it on root, which its start side reads (docs/spec/host-parity.md).
+  // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
   const depths = paramsOf(component, "depth");
-  const options = [...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
+  const listbox = component.role === "listbox";
+  const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
   return [
-    `/** Sets the class of root to ${component.summary} and returns root. */`,
+    `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
+    ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
+    // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
+    ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
     "  return root;",
     "}",
   ].join("\n") + pageBars(component);
@@ -2658,11 +2703,12 @@ function pageLength(value) {
  * of the frame, so the frame adds no declaration.
  */
 function pageBox(component, look) {
-  if (look.fill === undefined) return [];
+  if (!isBox(look)) return [];
   const tone = toneOf(component);
   const height = look.height === undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
   return [...height, ...(look.align === "center" ? ["text-align:center"] : []), `border-radius:var(--${look.radius})`,
-    `background:${tone === undefined ? cssColor(look.fill) : cssColor(toneToken(tone.default, "fill"))}`];
+    ...(look.fill === undefined ? [] : [`background:${tone === undefined ? cssColor(look.fill) : cssColor(toneToken(tone.default, "fill"))}`]),
+    ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(look.border)}`])];
 }
 
 /**
@@ -2976,8 +3022,10 @@ function pageRulesOf(component) {
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
+    if (look.wrap === true) out.push("flex-wrap:wrap");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "start") out.push("align-items:flex-start");
+    if (look.align === "end") out.push("align-items:flex-end");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push("flex:1 1 0", "min-width:0");
@@ -3012,7 +3060,12 @@ function pageRulesOf(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // A row of reveal is at no opacity until a flag of it or the hover of the holder of its group shows it (F1987-6.67).
+    const { reveal } = look;
+    if (reveal !== undefined) out.push("opacity:0");
+    const shown = reveal === undefined ? []
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown].join("\n");
   }
   return pageTextRules(component);
 }
@@ -3198,7 +3251,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
   if (look.scale !== undefined) chain += `.FontSize(${scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
-  if (look.height !== undefined && look.fill !== undefined) chain += ".FixedLineHeight(height)";
+  if (look.height !== undefined && isBox(look)) chain += ".FixedLineHeight(height)";
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
   else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? length(look.size)}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
@@ -3210,6 +3263,9 @@ function goText(component, look, weight = undefined, size = undefined, font = un
  * The builder chain of the structure fields of a look in mygo: each step of the shell, and 0 for u-0. The box of a text draws the padding
  * of the look around the text, so the text itself takes none.
  */
+/** The mygo call of a width key of a look: FillWidth for the width fill (F1987-6.68), else the call of its length. */
+const goWidth = (look, key, frame) => (key === "width" && look[key] === "fill" ? ".FillWidth()" : `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`);
+
 function goStructure(look, frame = false, depth = "depth") {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
@@ -3217,14 +3273,9 @@ function goStructure(look, frame = false, depth = "depth") {
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${sides.join(", ")})`;
+  if (look.padding !== undefined && !isBox(look)) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (look.fill === undefined) {
-    for (const key of WIDTH_KEYS) {
-      if (look[key] === "fill") chain += ".FillWidth()";
-      else if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
-    }
-  }
+  if (!isBox(look)) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
   return chain;
 }
 
@@ -3650,12 +3701,15 @@ function goRow(component) {
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
+    else if (param.kind === "text") params.push([param.name, "string"]);
   }
-  // The flags of a row follow its children.
+  // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
   // The depth of a row of an indent follows its flags.
   const depth = paramsOf(component, "depth")[0]?.name;
   if (depth !== undefined) params.push([depth, "int"]);
+  const { reveal } = look;
+  if (reveal !== undefined) params.push(["hovered", "bool"]);
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
@@ -3674,7 +3728,9 @@ function goRow(component) {
   chain += goStructure(look, look.frame === true, depth);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
+  if (look.align === "end") chain += ".AlignItems(ui.End)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
+  if (look.wrap === true) chain += ".Wrap()";
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
@@ -3689,12 +3745,14 @@ function goRow(component) {
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
-  if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  // mygo names the list box RoleListBox, which its element tree reads as given, and its label is the text of the part label
+  // (F1987-6.61, F1987-6.65).
+  if (!bare) chain += component.role === "listbox" ? `.Role(ui.RoleListBox).Label(${component.parts.label})` : `.Role(ui.RoleGroup).Label(${component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0) chain = `row := ${chain}`;
+  if (focused || framed.length > 0 || reveal !== undefined) chain = `row := ${chain}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
@@ -3704,9 +3762,11 @@ function goRow(component) {
   // A row that its caller places returns its element, which the caller sizes, reads the hover of and moves.
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
-  if (framed.length > 0) chain += `\n\t${end}row.Children(${component.parts.children})`;
-  else if (placed && (focused || framed.length > 0)) chain += `\n\treturn row.Children(${component.parts.children})`;
-  else chain = `${placed ? "return " : ""}${chain}.Children(${component.parts.children})`;
+  // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
+  if (framed.length > 0 || reveal !== undefined) chain += `\n\t${end}row.Children(${component.parts.children})`;
+  else if (placed && focused) chain += `\n\treturn row.Children(${component.parts.children})`;
+  else chain = `${end}${chain}.Children(${component.parts.children})`;
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`)
     + (placed ? " It returns the row, which its caller places." : "");
@@ -4036,7 +4096,7 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
-    if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}`);
+    if (!isBox(look)) lines.push(`\t${textLine(at)}${tip}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -4052,10 +4112,12 @@ function goTextMethod(component) {
       lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side, frame))).join(", ")}}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
       const sized = [...(look.height === undefined ? [] : [".Height(height)"]),
-        ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`),
+        ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => goWidth(look, key, frame)),
         ...(look.align === "center" ? [".Center()"] : [])].join("");
-      const fill = tone === undefined ? goColor(component, look.fill) : "fill";
-      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)}).Background(${fill})${sized}${tip}.Children(func() {`,
+      // A border draws the line of the theme width on every side, in place of the fill or with it (F1987-6.66).
+      const fill = look.fill === undefined ? "" : `.Background(${tone === undefined ? goColor(component, look.fill) : "fill"})`;
+      const edge = look.border === undefined ? "" : `.Border(s.palette.BorderWidth, ${goColor(component, look.border)})`;
+      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}.Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
     }
   }
@@ -4274,12 +4336,14 @@ function rustLook(component, look, indent) {
   // the div of the text, whose padding the structure calls draw; a tone fills it with fill. A button part takes the radius of its look
   // without a fill.
   const length = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
-  if (look.fill !== undefined) {
+  if (isBox(look)) {
     if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
     if (look.align === "center") calls.push(".flex()", ".justify_center()");
   }
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
   if (look.fill !== undefined) calls.push(`.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
+  // A border draws the line of the theme width on every side (F1987-6.66).
+  if (isBox(look) && look.border !== undefined) calls.push(".border(self.look.palette.bw)", `.border_color(${rustColor(component, look.border)})`);
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
@@ -4298,6 +4362,7 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
+  // The width fill is w_full, as wide as the holder (F1987-6.68).
   for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) {
     if (look[key] === "fill") calls.push(".w_full()");
     else if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
@@ -5374,17 +5439,18 @@ function rustRow(component) {
   // The depth of a row of an indent follows its flags.
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
+  // The label of a listbox is its accessible name, which the element records (F1987-6.61).
+  const label = component.parts.label === undefined ? [] : [rustSnake(component.parts.label)];
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...label.map((name) => `${name}: SharedString`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths,
-    rustLookValue(look),
-    "children: Vec::new()"];
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...label.map((name) => `${name}: impl Into<SharedString>`),
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`), "look: FrameLook"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...label.map((name) => `${name}: ${name}.into()`), ...(hasSize ? ["size"] : []),
+    ...lengths, ...flags, ...depths, rustLookValue(look), "children: Vec::new()"];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
@@ -5394,10 +5460,12 @@ function rustRow(component) {
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
+  if (look.align === "end") calls.push(".items_end()");
   if (look.fixed === true) calls.push(".flex_none()");
   // A row that grows takes the room that its siblings leave, down to no width; a row that clips holds an absolute part in its box.
   if (look.grow === true) calls.push(".flex_1()", ".min_w_0()");
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
+  if (look.wrap === true) calls.push(".flex_wrap()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
@@ -5435,6 +5503,11 @@ function rustRow(component) {
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
+  // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
+  if (look.reveal !== undefined) {
+    calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`,
+      `    row.opacity(0.).group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`, "})");
+  }
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
@@ -5489,7 +5562,7 @@ function rustRow(component) {
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
-        ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
+        ...rustAccessibleLines(component, "row", `self.${label[0] ?? element}.clone()`, calls.map((call) => `            ${call}`)),
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",

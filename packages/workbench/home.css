@@ -23,8 +23,24 @@ body[data-screen=home] #projectBar{display:none}
 .home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}
 .home__actions .ui-button svg{width:var(--act-icon);height:var(--act-icon);flex:0 0 auto}
 .home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}
-.home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
-.home-group__title{margin:0;padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted);font-size:var(--set-text-xs);font-weight:var(--home-group-weight)}
+/* generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__list{display:flex;flex-direction:column;position:relative;overflow:hidden;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card)}
+/* generated:end homeList */
+/* generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint{display:flex;flex-wrap:wrap;align-items:center;gap:var(--home-foot-gap);padding:var(--home-foot-pad-y) var(--home-foot-pad-x)}
+/* generated:end homeFoot */
+/* generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint-pair{display:flex;align-items:center;gap:var(--home-kbd-gap)}
+/* generated:end homeFootKey */
+/* generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint-key{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);line-height:var(--line-height);flex:none;white-space:nowrap;padding:0 var(--home-kbd-pad-x);border-radius:var(--home-kbd-r);border:var(--bw) solid var(--edge);color:var(--fg2)}
+/* generated:end homeFootCap */
+/* generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home__hint-label{font-size:var(--set-text-xs);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end homeFootLabel */
+/* generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-group__title{font-size:var(--set-text-xs);font-weight:var(--home-group-weight);line-height:var(--line-height);padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted)}
+/* generated:end homeGroupTitle */
 /* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
 .home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--u-6);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);border-top:var(--bw) solid var(--rule)}
 .home-row:first-child{border-top:0}
@@ -34,9 +50,18 @@ body[data-screen=home] #projectBar{display:none}
 .home-row:not([data-confirm]){cursor:pointer}
 .home-row__main{min-width:0}
 .home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
-.home-row__path{margin:0;overflow:hidden;color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);white-space:nowrap;text-overflow:ellipsis}
-.home-row__missing{margin:0;color:var(--muted);font-size:var(--text-caption)}
-.home-row__meta{margin:0;color:var(--muted);font-size:var(--set-text-help);text-align:right;white-space:nowrap}
+/* generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+/* generated:end homeRowPath */
+/* generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__missing{font-size:var(--size-caption);line-height:var(--line-caption);color:var(--muted)}
+/* generated:end homeRowMissing */
+/* generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__meta{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
+/* generated:end homeRowMeta */
+/* generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__meta-line{font-size:var(--set-text-help);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end homeRowMetaLine */
 .home-row__actions{display:flex;gap:var(--home-ra-gap)}
 .home-row__pin,.home-row__remove{opacity:0}
 .home-row:hover .home-row__pin,.home-row:hover .home-row__remove,.home-row[data-selected=true] .home-row__pin,.home-row[data-selected=true] .home-row__remove{opacity:var(--opaque)}
@@ -49,12 +74,21 @@ body[data-screen=home] #projectBar{display:none}
 .home-row__confirm{grid-column:1/-1;margin:0;color:var(--fg)}
 .home-row[data-confirm]{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--no) var(--home-confirm-mix),transparent)}
 .home-row__buttons{display:flex;gap:var(--u-4)}
-.home-path{display:flex;align-items:center;flex-wrap:wrap;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
-.home-path__value{color:var(--fg);overflow-wrap:anywhere}
-.home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
-.home-clone-progress{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--set-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
-.home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
+/* generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-entry{display:flex;align-items:center;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill)}
+/* generated:end homeEntry */
+/* generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-entry__hint{font-size:var(--set-text);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg2)}
+/* generated:end homeEntryHint */
+/* generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-entry__value{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);overflow-wrap:anywhere;color:var(--fg2)}
+/* generated:end homeEntryValue */
+/* generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-no-results{font-size:var(--set-text);line-height:var(--line-height);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
+/* generated:end homeNoResults */
+/* generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-clone-progress{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);width:var(--fill);color:var(--fg2)}
+/* generated:end homeCloneProgress */
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The edge of a hidden side with a choice: the + <side> button shows while the pointer is over the edge (docs/spec/external-sidebars.md). */

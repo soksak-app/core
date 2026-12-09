@@ -10053,7 +10053,7 @@
       "name": "homeList",
       "family": "home",
       "summary": "the bordered card that holds the group titles, the project rows and the lines that stand in for them",
-      "spec": null,
+      "spec": "homeList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10065,18 +10065,22 @@
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__list"
+        },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeListElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeList"
+          "symbol": "homeList"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_list"
+          "symbol": "HomeList"
         }
       ]
     },
@@ -10084,7 +10088,7 @@
       "name": "homeGroupTitle",
       "family": "home",
       "summary": "the title of a group of rows in the list: Pinned or Recent",
-      "spec": null,
+      "spec": "homeGroupTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10099,19 +10103,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeGroupTitle"
+          "symbol": "homeGroupTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeGroup"
+          "symbol": "homeGroupTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_group"
+          "symbol": "HomeGroupTitle"
         }
       ]
     },
@@ -10238,7 +10242,7 @@
       "name": "homeRowPath",
       "family": "home",
       "summary": "the folder path line of a row in mono, cut with an ellipsis, full path as tooltip",
-      "spec": null,
+      "spec": "homeRowPath",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10253,19 +10257,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowPath"
+          "symbol": "homeRowPathElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowPath"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRowPath"
         }
       ]
     },
@@ -10273,7 +10277,7 @@
       "name": "homeRowMissing",
       "family": "home",
       "summary": "the note under the path of a row whose folder cannot be read or whose stored layout fails",
-      "spec": null,
+      "spec": "homeRowMissing",
       "design": [],
       "page": [
         {
@@ -10282,19 +10286,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowMissing"
+          "symbol": "homeRowMissingElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowMissing"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_missing"
+          "symbol": "HomeRowMissing"
         }
       ]
     },
@@ -10302,7 +10306,7 @@
       "name": "homeRowMeta",
       "family": "home",
       "summary": "the right-aligned meta of a row: the space count and the day of the last opening on two lines",
-      "spec": null,
+      "spec": "homeRowMeta",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10317,19 +10321,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowMeta"
+          "symbol": "homeRowMetaElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowMeta"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_meta"
+          "symbol": "HomeRowMeta"
         }
       ]
     },
@@ -10492,7 +10496,7 @@
       "name": "homePath",
       "family": "home",
       "summary": "the line that stands in for the rows when the query is a folder path: hint, path in mono, primary Open button",
-      "spec": null,
+      "spec": "homeEntry",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10503,39 +10507,23 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": ".home-path"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home-path__value"
+          "symbol": ".home-entry"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homePath"
+          "symbol": "homeEntryElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeNoRows"
+          "symbol": "homeEntry"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_path"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "empty_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_hint"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_mono"
+          "symbol": "HomeEntry"
         }
       ]
     },
@@ -10543,7 +10531,7 @@
       "name": "homeNoResults",
       "family": "home",
       "summary": "the line of a query that matches no project",
-      "spec": null,
+      "spec": "homeNoResults",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10558,19 +10546,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeNoResults"
+          "symbol": "homeNoResultsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeNoRows"
+          "symbol": "homeNoResults"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_no_results"
+          "symbol": "HomeNoResults"
         }
       ]
     },
@@ -10578,24 +10566,28 @@
       "name": "homeGitRow",
       "family": "home",
       "summary": "the line of a git address that matches no project: the address in mono and the primary clone button",
-      "spec": null,
+      "spec": "homeEntry",
       "design": [],
       "page": [
         {
+          "file": "packages/workbench/home.css",
+          "symbol": ".home-entry"
+        },
+        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeGitRow"
+          "symbol": "homeEntryElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeGitRow"
+          "symbol": "homeEntry"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_git_row"
+          "symbol": "HomeEntry"
         }
       ]
     },
@@ -10603,7 +10595,7 @@
       "name": "homeCloneProgress",
       "family": "home",
       "summary": "the last git output line while a clone runs, in mono on one line",
-      "spec": null,
+      "spec": "homeCloneProgress",
       "design": [],
       "page": [
         {
@@ -10612,19 +10604,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeCloneProgress"
+          "symbol": "homeCloneProgressElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeCloneProgress"
+          "symbol": "homeCloneProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_clone_progress"
+          "symbol": "HomeCloneProgress"
         }
       ]
     },
@@ -10632,7 +10624,7 @@
       "name": "homeKeys",
       "family": "home",
       "summary": "the key hint footer of the launcher: key chips each followed by its label",
-      "spec": null,
+      "spec": "homeFoot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10651,24 +10643,20 @@
           "symbol": ".home__hint"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".home__hint kbd"
-        },
-        {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeHint"
+          "symbol": "homeFootElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeKeys"
+          "symbol": "homeFoot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_keys"
+          "symbol": "HomeFoot"
         }
       ]
     },

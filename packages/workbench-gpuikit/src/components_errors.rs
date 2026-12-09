@@ -460,14 +460,21 @@ impl ToastTitle {
     }
 }
 
-impl RenderOnce for ToastTitle {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ToastTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
             .font_weight(self.look.weight("weight-strong"))
             .text_color(self.color)
             .child(self.text)
+    }
+}
+
+impl RenderOnce for ToastTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -491,13 +498,20 @@ impl ToastText {
     }
 }
 
-impl RenderOnce for ToastText {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ToastText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .min_w_0()
             .text_size(self.look.text("text-small-at-base"))
             .text_color(self.look.palette.fg2)
             .child(self.text)
+    }
+}
+
+impl RenderOnce for ToastText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -541,8 +555,8 @@ impl ToastAction {
     }
 }
 
-impl RenderOnce for ToastAction {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ToastAction {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -568,6 +582,13 @@ impl RenderOnce for ToastAction {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ToastAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -803,8 +824,8 @@ impl ToastMore {
     }
 }
 
-impl RenderOnce for ToastMore {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ToastMore {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -837,6 +858,13 @@ impl RenderOnce for ToastMore {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ToastMore {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 

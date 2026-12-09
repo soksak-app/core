@@ -1398,8 +1398,8 @@ impl PickerItem {
     }
 }
 
-impl RenderOnce for PickerItem {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl PickerItem {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
         let focus = self
             .focus
@@ -1492,6 +1492,13 @@ impl RenderOnce for PickerItem {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for PickerItem {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 

@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/debug-select.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -648,6 +648,197 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusText and statusButton with the builder chains of the hand-written components" },
     ],
     expected: "statusText and statusButton of the mygo workbench are generated blocks of components_bars.go with the builder chains of the hand-written components.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.60",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeGroupTitleElement(doc, { text } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeNoResultsElement(doc, { name = null, text } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeCloneProgressElement(doc, { name = null, text } = {}) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeGroupTitle(c *ui.Context, text string) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeNoResults(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeCloneProgress(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeGroupTitle {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeNoResults {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeCloneProgress {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the group title, the no-results line and the clone progress line are components of the family home" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the group title and the lines that stand in for the rows as divs of their classes at their chrome metrics" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws the group title and the lines that stand in for the rows from the spec, at the line box of their chrome size" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws the group title and the lines that stand in for the rows from the spec, at their declared lengths" },
+    ],
+    expected: "The title of a group of project rows, the line of a query that matches no project and the last git line of a running clone are homeGroupTitle, homeNoResults and homeCloneProgress of docs/spec/components/home.json, written into the page, mygo and gpuikit at the chrome metrics of the hand-written page.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.61",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRowFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn accessible(" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-list.test.mjs", id: "the reader takes a row of the role listbox with its label, align end and clip" },
+      { file: "scripts/test/generate-list.test.mjs", id: "the page writes the list box with its role and label, and the rules of clip and align end" },
+      { file: "scripts/test/generate-list.test.mjs", id: "mygo writes the list box as RoleListBox labelled by its label, the clip and align end" },
+      { file: "scripts/test/generate-list.test.mjs", id: "gpuikit writes the list box with the role listbox and its label as the accessible name, the clip and align end" },
+    ],
+    expected: "A row of the spec may be a list box of an element name and a label, stand its items at the end of its cross axis and cut what they draw outside it, in the page, mygo and gpuikit alike.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.66",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageBox(component, look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-text-box.test.mjs", id: "the reader takes a box of a border with its padding and radius, and refuses a border alone or of no token" },
+      { file: "scripts/test/generate-text-box.test.mjs", id: "the page writes the key cap as a kbd with the border on every side and no background" },
+      { file: "scripts/test/generate-text-box.test.mjs", id: "mygo draws the key cap in a box of the border, the padding and the radius, and no background" },
+      { file: "scripts/test/generate-text-box.test.mjs", id: "gpuikit draws the key cap with the border of the theme width in its token and no background" },
+    ],
+    expected: "A text of the spec may draw its box by a border of the theme width in a theme token on every side, with its padding and its radius and no fill, in the page, mygo and gpuikit alike.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.67",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRowFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-reveal.test.mjs", id: "the reader takes a row shown by its flags and the hover of a group, and refuses a flag or a group it does not know" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "the page marks the flags of the row and hides it at no opacity until a flag or the hover of its group shows it" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "mygo takes the hover of the group and draws the row at no opacity until a flag or the hover shows it" },
+      { file: "scripts/test/generate-reveal.test.mjs", id: "gpuikit draws the row at no opacity until a flag or the hover of its group shows it" },
+    ],
+    expected: "A row of the spec may keep its place at no opacity and show while a flag of its own is set or while the pointer is over the row of the group that holds it, in the page, mygo and gpuikit alike.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.68",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageStructure(look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\") {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustStructure(" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-fill-width.test.mjs", id: "the reader takes the width fill of a row and of a text, and refuses another word" },
+      { file: "scripts/test/generate-fill-width.test.mjs", id: "the page writes the width fill as the fill metric" },
+      { file: "scripts/test/generate-fill-width.test.mjs", id: "mygo draws the width fill as FillWidth" },
+      { file: "scripts/test/generate-fill-width.test.mjs", id: "gpuikit draws the width fill as w_full" },
+    ],
+    expected: "A row or a text of the spec may state that it is as wide as its holder, which every host draws itself rather than leaving it to the stretch of the holder.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.69",
+    implementation: [
+      { file: "docs/spec/components/home.json", symbol: "\"name\": \"homeEntry\"" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the lines that stand in for the rows and the clone line state the width fill, which every host draws" },
+    ],
+    expected: "The row of a typed path or git address, the line of no results and the clone line of the home are as wide as the project list in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.70",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-row-wrap.test.mjs", id: "the reader takes a row that wraps, and refuses a wrap of a column or of another value" },
+      { file: "scripts/test/generate-row-wrap.test.mjs", id: "every host wraps the row: flex-wrap on the page, Wrap in mygo, flex_wrap in gpuikit" },
+    ],
+    expected: "A row of the spec may start a new line of its items when they do not fit, in the page, mygo and gpuikit alike.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.71",
+    implementation: [
+      { file: "packages/workbench/home.js", symbol: "parts.homeFootElement(" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.homeFoot(c, func() {" },
+      { file: "packages/workbench-gpuikit/src/home_page.rs", symbol: "HomeFoot::new(look.frame)" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the key hints of the footer are homeFoot of the family home, a row that wraps of key caps in a box of the edge line" },
+      { file: "scripts/test/components-home.test.mjs", id: "every host draws the key hints of the footer from the spec, and homeHint, drawHomeKeys and home_keys are gone" },
+    ],
+    expected: "The key hints of the home footer are homeFoot, homeFootKey, homeFootCap and homeFootLabel of docs/spec/components/home.json, written into the page, mygo and gpuikit: a row that wraps of key caps in the mono font in a box of the edge line, each followed by its label.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.62",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(root) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowPath(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowPath {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowMeta {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the path and the meta of a project row are components of the family home, and core.home.row-path is a declared element" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the path of a row with its title and the meta as a column of lines at its end, from the spec" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws the path of a row with its tooltip and the meta from the spec, and the hand-drawn path and meta are gone" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws the path of a row with its tooltip and the meta from the spec, and home_meta is gone" },
+    ],
+    expected: "The path of a project row is the element core.home.row-path whose whole path is its tooltip, and the meta is a column of its lines at its end, written from docs/spec/components/home.json into the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.63",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeListElement(root, { name, label } = {}) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeList {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the project list is the list box homeList of the family home, of the declared element core.home.list" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the project list from the spec as the list box of core.home.list labelled 프로젝트" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo and gpuikit draw the project list from the spec, and drawHomeList and home_list are gone" },
+    ],
+    expected: "The project list of the home is the list box of the element core.home.list labelled 프로젝트, written from docs/spec/components/home.json into the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.64",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeEntryElement(root) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeEntry(c *ui.Context, items func()) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeEntryValue {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the path row and the git row are the row homeEntry of a hint and a value of the family home" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the path row and the git row from the spec, and homePath and homeGitRow are gone" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo and gpuikit draw the path row and the git row from the spec, and their hand-drawn rows are gone" },
+    ],
+    expected: "The row of a typed path or git address that matches no project is homeEntry of a hint and a value, written from docs/spec/components/home.json into the page, mygo and gpuikit with no line of its own.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7-1",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMissingElement(doc, { name = null, text } = {}) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowMissing {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the note of a row whose folder or layout fails is the component homeRowMissing of the family home" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws homeRowMissing as a div of the class home-row__missing at the caption steps of size and line, muted, wrapping" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws homeRowMissing at the caption steps of size and line, muted, wrapping, where it drew set-text-xs on one line" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws HomeRowMissing at the caption steps of size and line of the frame look, muted, and home_missing is gone" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page calls the generated homeRowMissingElement and keeps no hand-written homeRowMissing" },
+    ],
+    expected: "The note under the path of a project row whose folder or stored layout fails is homeRowMissing of docs/spec/components/home.json, written into the page, mygo and gpuikit: muted, in the caption size, wrapping.",
     levels: ["unit"],
   },
   {
@@ -7266,7 +7457,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-12",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(m.setTextXs)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeFootLabel(c *ui.Context, text string) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_foot_text_test.go", id: "TestTheHomeKeyLabelsHaveTheDesignSize" },
@@ -7277,7 +7468,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-13",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(m.setTextXs).TextColor(s.palette.Fg3)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Fg3)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_path_text_test.go", id: "TestTheHomeRowPathIsDrawnAtTheDesignSize" },
@@ -20048,7 +20239,7 @@ const FEATURE_LINKS = [
   {
     id: "F1777",
     implementation: [
-      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeKeys(c)" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeFoot(c)" },
       { file: "packages/workbench/home.js", symbol: "iconName: 'row-close'" },
     ],
     tests: [
