@@ -431,3 +431,77 @@ test("gpuikit draws the background and the border of a state, and a part of a bo
   assert.ok(hover.includes(".hover(move|style|style.bg(hover_background))"), hover);
   assert.ok(!hover.includes(".border("), hover);
 });
+
+// ---- the modifiers of a part ---------------------------------------------------------------------------------------------------------
+
+// A modifier draws a look over the look of the part while the caller chooses it: a flag modifier while its flag is set, as a small button
+// of the settings (.set-btn--sm), and a value of a choice parameter while the parameter holds it, as a primary button
+// ([data-variant="primary"]). The page marks the element by the class <class>--<flag> and by the data attribute of the choice, mygo
+// and gpuikit read the flag and the value; the modifiers draw before the states, so a state draws over a modifier.
+const SMALL = { name: "sm", kind: "flag" };
+const VARIANT = { name: "variant", kind: "choice", values: ["plain", "primary", "ghost"], default: "plain" };
+const PRIMARY = { modifier: "variant", value: "primary", look: { color: "acc-fg", background: "rail", border: "rail" } };
+const modified = (modifiers, params = [SMALL, VARIANT], extra = {}) => ({
+  name: "sampleButton",
+  family: "settings",
+  summary: "a sample button",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, ...params],
+  parts: { kind: "button", text: "label" },
+  look: { wrap: "none", color: "muted" },
+  states: [],
+  modifiers,
+  behaviors: ["press"],
+  targets: { page: { class: "sample-button" } },
+  ...extra,
+});
+const both = () => read(modified([{ modifier: "sm", look: { color: "fg" } }, PRIMARY]));
+
+test("a modifier reads a flag or a value of a choice parameter and draws color, weight, background and border", () => {
+  assert.deepEqual(both().modifiers.map((each) => each.modifier), ["sm", "variant"]);
+  refused(modified([{ modifier: "label", look: { color: "fg" } }], []), /the modifier label names no flag and no choice parameter/);
+  refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
+  refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
+  refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
+  refused(modified([{ modifier: "sm", look: { padding: ["u-2"] } }], [SMALL]), /the modifier sm draws only color, weight, background and border/);
+  refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
+  refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
+  refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);
+  refused(modified([{ modifier: "active", look: { color: "fg" } }], [{ name: "active", kind: "flag" }], { states: [{ state: "active", look: { color: "fg" } }] }),
+    /the flag parameter active is read by both a state and a modifier/);
+  refused({ ...text({ color: "muted" }), params: [...text({}).params, SMALL], modifiers: [{ modifier: "sm", look: { background: "bg4" } }] },
+    /the modifier sm draws a background or a border only on a button part/);
+});
+
+test("the page marks the element by the class of a flag modifier and the data of a choice, and draws each modifier before the states", () => {
+  const factory = page(both());
+  assert.ok(factory.includes('export function sampleButtonElement(doc, label, name, sm, variant = "plain") {'), factory);
+  assert.ok(factory.includes('  el.classList.toggle("sample-button--sm", sm);'), factory);
+  assert.ok(factory.includes("  el.dataset.variant = variant;"), factory);
+  const rules = css(both()).split("\n");
+  assert.ok(rules[0].includes("border:var(--bw) solid transparent;"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-button.sample-button--sm{color:var(--fg)}"), rules.join("\n"));
+  assert.ok(rules.includes('button.sample-button[data-variant="primary"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}'), rules.join("\n"));
+  const stated = css(read(modified([{ modifier: "sm", look: { color: "fg" } }], [SMALL, { name: "active", kind: "flag" }],
+    { states: [{ state: "active", look: { color: "fg2" } }] }))).split("\n");
+  assert.ok(stated.indexOf("button.sample-button.sample-button--sm{color:var(--fg)}") < stated.indexOf("button.sample-button[data-active]{color:var(--fg2)}"), stated.join("\n"));
+});
+
+test("mygo takes a flag modifier and a choice and draws each modifier from the variables of the look", () => {
+  const drawn = go(both());
+  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, sm bool, variant string) {"), drawn);
+  assert.ok(drawn.includes('\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif sm {\n\t\tcolor = s.palette.Fg\n\t}\n'
+    + '\tif variant == "primary" {\n\t\tcolor, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail\n\t}\n'), drawn);
+  assert.ok(drawn.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), drawn);
+});
+
+test("gpuikit keeps a flag modifier and a choice and draws each modifier while the caller chooses it", () => {
+  const drawn = squeezed(rust(both()));
+  assert.ok(drawn.includes("sm:bool,variant:SharedString,look:FrameLook,"), drawn);
+  assert.ok(drawn.includes("sm:bool,variant:implInto<SharedString>,look:FrameLook,"), drawn);
+  assert.ok(drawn.includes("sm,variant:variant.into(),look,"), drawn);
+  assert.ok(drawn.includes(".when(self.sm,|button|{button.text_color(self.look.palette.fg)})"), drawn);
+  assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
+  assert.ok(drawn.includes(".border(self.look.palette.bw).border_color(crate::components::transparent())"), drawn);
+});
