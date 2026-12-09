@@ -1,0 +1,461 @@
+//! The shadow tree of a spec surface ([spec surface renderer](../../../docs/spec/spec-renderer.md)): resolving the spec against the
+//! surface state, one apply per frame, the node cap and the load, the windowed lists, the local drafts, the elements of a surface, the
+//! dispatcher and the inert tree after the service ends. The cases are those of the mygo test spec_surface_test.go. The messages are
+//! applied by the reader of the protocol; reader_stand_in applies the two messages that these cases send, as that reader does, until
+//! the surface takes the reader of the Rust sok.
+
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+
+use gpui_kit::{IntoElement, div};
+use serde_json::{Value, json};
+use soksak_workbench_gpuikit::spec_surface::{
+    CAP_WINDOW_ROWS, SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecRefusal,
+    SpecReply, SpecRow, SpecRowsRequest, SpecState, SpecSurface, SpecWindow, spec_load_of,
+};
+
+const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
+  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기"}, "name": "/name"}},
+  {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"text": "/notice"}},
+  {"kind": "List", "id": "lines",
+    "item": {"kind": "Switch", "on": "item:/speaker",
+      "cases": {"owner": {"kind": "roomBubble", "props": {"owner": true, "text": "item:/text"}}},
+      "default": {"kind": "roomBubble", "expose": "room.bubble", "props": {"who": "item:/speaker", "text": "item:/text"},
+        "press": {"command": "room.open", "params": {"entry": "item:/id"}}}}},
+  {"kind": "TextArea", "expose": "room.composer",
+    "commit": {"command": "room.send", "valueName": "text", "on": ["enter"], "params": {"room": "/room"}}}
+]}"#;
+
+/// reader_stand_in applies ui.state and ui.rows.reply by the revision rules of the protocol, and refuses a state whose notice is
+/// "too-big" for the cap stateBytes.
+fn reader_stand_in(
+    state: &SpecState,
+    call: &str,
+    params: &Value,
+) -> Result<(SpecState, SpecReply), SpecRefusal> {
+    let revision = params["revision"].as_u64().unwrap();
+    let reply = |outcome: &str, current| SpecReply {
+        outcome: outcome.into(),
+        current,
+    };
+    match call {
+        "ui.state" if revision <= state.revision => {
+            Ok((state.clone(), reply("unchanged", state.revision)))
+        }
+        "ui.state" if params["state"]["notice"] == "too-big" => Err(SpecRefusal {
+            reason: "stateBytes".into(),
+            text: "ui tab-1: state of 9 bytes exceeds 8".into(),
+        }),
+        "ui.state" => Ok((
+            SpecState {
+                revision,
+                state: params["state"].as_object().unwrap().clone(),
+                lists: serde_json::from_value(params["lists"].clone()).unwrap(),
+                inert: false,
+            },
+            reply("applied", revision),
+        )),
+        "ui.rows.reply" if revision < state.revision => {
+            Ok((state.clone(), reply("stale", state.revision)))
+        }
+        "ui.rows.reply" => {
+            let mut next = state.clone();
+            let list = params["list"].as_str().unwrap();
+            let length = state.lists[list].length;
+            next.lists.insert(
+                list.into(),
+                SpecWindow {
+                    length,
+                    from: params["from"].as_u64().unwrap() as usize,
+                    rows: serde_json::from_value(params["rows"].clone()).unwrap(),
+                },
+            );
+            Ok((next, reply("applied", state.revision)))
+        }
+        _ => Err(SpecRefusal {
+            reason: "shape".into(),
+            text: format!("no call {call}"),
+        }),
+    }
+}
+
+fn room() -> SpecSurface {
+    SpecSurface::new("clubhouse", "tab-1", SPEC_ROOM, Rc::new(reader_stand_in)).unwrap()
+}
+
+fn entry(id: &str, speaker: &str, text: &str) -> SpecRow {
+    SpecRow {
+        key: id.into(),
+        value: json!({"id": id, "speaker": speaker, "text": text}),
+    }
+}
+
+/// room_state is the params of ui.state at revision with the first window of the list lines, length long.
+fn room_state(revision: u64, notice: &str, length: usize, rows: Vec<SpecRow>) -> Value {
+    json!({"surface": "tab-1", "revision": revision, "state": {"name": "방", "room": "r1", "notice": notice},
+        "lists": {"lines": SpecWindow { length, from: 0, rows }}})
+}
+
+/// offer offers params of call to surface and records its answer in answers.
+fn offer(surface: &mut SpecSurface, call: &str, params: Value, answers: &Rc<RefCell<Vec<String>>>) {
+    let answers = answers.clone();
+    surface.offer(
+        call,
+        params,
+        Box::new(move |answer: Result<SpecReply, String>| {
+            answers.borrow_mut().push(match answer {
+                Ok(reply) => reply.outcome,
+                Err(text) => text,
+            })
+        }),
+    );
+}
+
+fn find<'a>(tree: &'a [SpecDrawn], kind: &str) -> Option<&'a SpecDrawn> {
+    tree.iter().find_map(|node| {
+        if node.kind == kind {
+            Some(node)
+        } else {
+            find(&node.children, kind)
+        }
+    })
+}
+
+#[test]
+fn a_spec_surface_resolves_slots_when_switch_and_format() {
+    let mut surface = room();
+    let answers = Rc::default();
+    let rows = vec![entry("a", "owner", "hi"), entry("b", "kim", "yo")];
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 2, rows),
+        &answers,
+    );
+    assert!(surface.frame().applied);
+    assert_eq!(*answers.borrow(), vec!["applied"]);
+    let tree = surface.tree();
+    let title = find(&tree, "statusText").unwrap();
+    assert_eq!(
+        (&title.props["text"], title.expose.as_str()),
+        (&json!("방 보기"), "room.title")
+    );
+    assert_eq!(
+        find(&tree, "Column").unwrap().children.len(),
+        3,
+        "when drops the empty notice"
+    );
+    let list = find(&tree, "List").unwrap();
+    assert_eq!(
+        (
+            list.children.len(),
+            &list.props["length"],
+            &list.props["from"]
+        ),
+        (2, &json!(2), &json!(0))
+    );
+    let (owner, other) = (&list.children[0], &list.children[1]);
+    assert_eq!(
+        (
+            owner.kind.as_str(),
+            &owner.props["owner"],
+            &owner.props["text"],
+            owner.item.as_str()
+        ),
+        ("roomBubble", &json!(true), &json!("hi"), "a")
+    );
+    assert_eq!(
+        (
+            &other.props["who"],
+            other.item.as_str(),
+            &other.events["press"].params["entry"]
+        ),
+        (&json!("kim"), "b", &json!("b"))
+    );
+}
+
+#[test]
+fn a_spec_surface_applies_once_per_frame_in_arrival_order() {
+    let mut surface = room();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "one", 0, vec![]),
+        &answers,
+    );
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(3, "three", 0, vec![]),
+        &answers,
+    );
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(2, "two", 0, vec![]),
+        &answers,
+    );
+    assert!(answers.borrow().is_empty(), "answered before the frame");
+    assert!(surface.frame().applied);
+    assert_eq!(*answers.borrow(), vec!["applied", "applied", "unchanged"]);
+    let tree = surface.tree();
+    assert_eq!(
+        find(&tree, "Column").unwrap().children[1].props["text"],
+        json!("three")
+    );
+    assert_eq!((surface.revision(), surface.builds()), (3, 1));
+    let load = spec_load_of(&[&surface]);
+    assert_eq!(
+        (
+            load.len(),
+            load[0].plugin.as_str(),
+            load[0].surfaces,
+            load[0].updates,
+            load[0].applied
+        ),
+        (1, "clubhouse", 1, 3, 2)
+    );
+    assert!(!surface.frame().applied, "an idle frame applied");
+    assert_eq!(surface.builds(), 1);
+}
+
+#[test]
+fn a_spec_surface_counts_refusals_and_keeps_the_last_tree() {
+    let mut surface = room();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "kept", 0, vec![]),
+        &answers,
+    );
+    surface.frame();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(2, "too-big", 0, vec![]),
+        &answers,
+    );
+    let frame = surface.frame();
+    assert!(!frame.applied);
+    assert_eq!(frame.refused, vec!["ui tab-1: state of 9 bytes exceeds 8"]);
+    assert_eq!(
+        find(&surface.tree(), "Column").unwrap().children[1].props["text"],
+        json!("kept")
+    );
+    assert_eq!(
+        spec_load_of(&[&surface])[0].refused,
+        BTreeMap::from([("stateBytes".to_string(), 1)])
+    );
+}
+
+#[test]
+fn a_spec_surface_refuses_more_nodes_than_the_cap() {
+    let item = json!({"kind": "Row", "children": vec![json!({"kind": "statusText"}); 10]});
+    let spec = json!({"kind": "List", "id": "l", "item": item}).to_string();
+    let mut surface = SpecSurface::new("p", "s", &spec, Rc::new(reader_stand_in)).unwrap();
+    let rows: Vec<SpecRow> = (0..CAP_WINDOW_ROWS)
+        .map(|i| SpecRow {
+            key: i.to_string(),
+            value: json!({}),
+        })
+        .collect();
+    let answers = Rc::default();
+    let params = json!({"surface": "s", "revision": 1, "state": {},
+        "lists": {"l": SpecWindow { length: rows.len(), from: 0, rows }}});
+    offer(&mut surface, "ui.state", params, &answers);
+    let frame = surface.frame();
+    let want = "ui s: 5633 nodes exceed the cap 5000";
+    assert!(!frame.applied);
+    assert_eq!(
+        (frame.refused, answers.borrow().clone(), surface.revision()),
+        (vec![want.to_string()], vec![want.to_string()], 0)
+    );
+    assert_eq!(spec_load_of(&[&surface])[0].refused.get("nodes"), Some(&1));
+}
+
+#[test]
+fn a_spec_surface_windows_a_list_and_asks_for_the_window() {
+    let mut surface = room();
+    let answers = Rc::default();
+    let rows = vec![entry("0", "kim", "r0"), entry("1", "kim", "r1")];
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 100, rows),
+        &answers,
+    );
+    surface.frame();
+    surface.view("lines", 40, 10);
+    let frame = surface.frame();
+    let want = SpecRowsRequest {
+        surface: "tab-1".into(),
+        list: "lines".into(),
+        from: 30,
+        count: 30,
+        revision: 1,
+    };
+    assert_eq!(frame.rows, vec![want]);
+    let tree = surface.tree();
+    let list = find(&tree, "List").unwrap();
+    assert_eq!(
+        (
+            list.children.len(),
+            list.children[0].empty,
+            &list.props["from"],
+            &list.props["length"]
+        ),
+        (30, true, &json!(30), &json!(100))
+    );
+    assert!(
+        surface.frame().rows.is_empty(),
+        "asked again while in flight"
+    );
+    let rows: Vec<SpecRow> = (0..30u8)
+        .map(|i| (b'A' + i) as char)
+        .map(|id| entry(&id.to_string(), "kim", &format!("r{id}")))
+        .collect();
+    let reply =
+        json!({"surface": "tab-1", "list": "lines", "revision": 1, "from": 30, "rows": rows});
+    offer(&mut surface, "ui.rows.reply", reply, &answers);
+    surface.frame();
+    let tree = surface.tree();
+    let row = &find(&tree, "List").unwrap().children[5];
+    assert_eq!(
+        (row.empty, row.item.as_str(), &row.props["text"]),
+        (false, "F", &json!("rF"))
+    );
+    surface.view("lines", 300, 10);
+    let asked = surface.frame().rows;
+    assert_eq!(
+        asked
+            .iter()
+            .map(|ask| (ask.from, ask.count))
+            .collect::<Vec<_>>(),
+        vec![(80, 20)]
+    );
+}
+
+#[test]
+fn a_spec_surface_keeps_drafts_and_commits_on_enter_outside_composition() {
+    let mut surface = room();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 0, vec![]),
+        &answers,
+    );
+    surface.frame();
+    surface.set_draft("room.composer", "", "안녕");
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(2, "", 0, vec![]),
+        &answers,
+    );
+    surface.frame();
+    assert_eq!(find(&surface.tree(), "TextArea").unwrap().draft, "안녕");
+    assert_eq!(
+        surface.commit("room.composer", "", "enter", true),
+        None,
+        "an Enter during a composition committed"
+    );
+    assert_eq!(
+        surface.commit("room.composer", "", "blur", false),
+        None,
+        "a blur committed although on holds only enter"
+    );
+    let params = json!({"room": "r1", "text": "안녕"})
+        .as_object()
+        .unwrap()
+        .clone();
+    let want = SpecCall {
+        command: "room.send".into(),
+        params,
+        revision: 2,
+    };
+    assert_eq!(
+        surface.commit("room.composer", "", "enter", false),
+        Some(want)
+    );
+    assert_eq!(
+        surface.draft("room.composer", ""),
+        "안녕",
+        "only core.ui.field.set sets the draft"
+    );
+}
+
+#[test]
+fn a_spec_surface_is_inert_after_the_service_ends() {
+    let mut surface = room();
+    let answers = Rc::default();
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 1, vec![entry("a", "kim", "hi")]),
+        &answers,
+    );
+    surface.frame();
+    let (place, text) = surface.service_ended();
+    assert_eq!(
+        (place.as_str(), text.as_str()),
+        (
+            "ui clubhouse",
+            "the service of clubhouse ended; its screens wait for it to start again"
+        )
+    );
+    let tree = surface.tree();
+    assert!(tree.len() == 1 && tree[0].inert && find(&tree, "roomBubble").unwrap().inert);
+    assert_eq!(surface.press("room.bubble", "a", "press"), None);
+    surface.set_draft("room.composer", "", "x");
+    assert_eq!(surface.commit("room.composer", "", "enter", false), None);
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(2, "", 1, vec![entry("a", "kim", "hi")]),
+        &answers,
+    );
+    surface.frame();
+    assert!(!surface.inert());
+    let call = surface.press("room.bubble", "a", "press").unwrap();
+    assert_eq!((call.command.as_str(), call.revision), ("room.open", 2));
+}
+
+#[test]
+fn spec_elements_are_registered_per_surface() {
+    let surface = room();
+    assert_eq!(
+        surface.elements(),
+        vec!["room.bubble", "room.composer", "room.title"]
+    );
+    let mut elements = SpecElements::default();
+    elements.register("tab-1", surface.elements());
+    elements.register("tab-2", vec!["room.title".to_string()]);
+    assert!(elements.declares("room.composer") && !elements.declares("room.other"));
+    let groups = elements.groups();
+    assert_eq!(groups.keys().collect::<Vec<_>>(), vec!["tab-1", "tab-2"]);
+    assert_eq!(groups["tab-2"], vec!["room.title"]);
+    elements.unregister("tab-1");
+    assert!(!elements.declares("room.composer") && elements.declares("room.title"));
+}
+
+#[test]
+fn the_spec_dispatcher_draws_registered_kinds_and_records_gaps() {
+    let reported = Rc::new(RefCell::new(Vec::<String>::new()));
+    let drawer: SpecDrawer = Rc::new(|_, _, _, _| div().into_any_element());
+    let generated = BTreeMap::from([("statusText".to_string(), drawer.clone())]);
+    let plan = BTreeMap::from([("roomBubble".to_string(), drawer)]);
+    let sink = reported.clone();
+    let report = Rc::new(move |text: String| sink.borrow_mut().push(text));
+    let dispatcher = SpecDispatcher::new("gpuikit", report, vec![generated, plan]);
+    assert!(dispatcher.drawer_of("tab-1", "statusText").is_some());
+    assert!(dispatcher.drawer_of("tab-1", "roomBubble").is_some());
+    assert!(dispatcher.drawer_of("tab-1", "TextArea").is_none());
+    assert!(dispatcher.drawer_of("tab-1", "TextArea").is_none());
+    assert_eq!(
+        *reported.borrow(),
+        vec!["ui tab-1: kind TextArea has no component in gpuikit"]
+    );
+    assert_eq!(dispatcher.gaps(), vec!["TextArea"]);
+}

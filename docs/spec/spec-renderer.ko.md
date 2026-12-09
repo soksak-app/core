@@ -6,17 +6,16 @@
 
 ## Shadow tree
 
-mount된 각 spec surface는 shadow tree 하나를 가진다. 그것은 surface spec, 현재 state와 그 revision, windowed list의 row, 로컬 입력 상태, 그리고 tree가 inert인지다. 그린 tree는 spec, state, 로컬 입력 상태의 순수 함수다. 같은 세 값은 재시작, 다시 읽기, 복원 뒤에도 같은 tree를 그린다.
+mount된 각 spec surface는 shadow tree 하나를 가진다. 그것은 surface spec, plugin UI protocol(`plugin-ui.ko.md`)의 surface state(`revision`, `state`, `lists`, `inert`), 로컬 입력 상태, 그린 tree다. 그린 tree는 spec, surface state, 로컬 입력 상태의 순수 함수다. 같은 세 값은 재시작, 다시 읽기, 복원 뒤에도 같은 tree를 그린다.
 
-- revision이 현재 revision보다 크지 않은 state는 아무것도 바꾸지 않는다. 그래서 다시 보낸 state는 해가 없다.
-- patch는 그 base가 현재 revision일 때만 적용된다. 아니면 그 어느 것도 적용되지 않고 renderer는 service에 전체 state를 요청한다. patch의 op는 JSON Pointer 경로 위의 RFC 6902 `add`, `remove`, `replace`, `move`다. 다른 op는 patch를 거부한다.
-- renderer는 두 tree를 diff하지 않는다. key가 있는 row는 적용을 거쳐도 그 key를 유지하므로 host는 그 key의 element를 유지한다.
+- renderer는 surface에 온 service의 message를 다음 host frame까지 들고 있다가, 도착한 순서대로 protocol의 reader로 적용하며, reader가 각 message의 reply를 준다. message가 몇 개든 renderer는 그 frame에 tree를 한 번 만든다.
+- renderer는 두 tree를 diff하지 않는다. row는 적용을 거쳐도 그 key를 유지하므로 host는 그 key의 element를 유지한다.
 
 ## Node 해석
 
 node는 그려지기 전에 state에 대해 해석된다.
 
-- `/`로 시작하는 문자열 prop 값은 state를 가리키는 JSON Pointer이고, `item:/`로 시작하면 list의 현재 row를 가리키는 pointer다. 아무것도 가리키지 않는 pointer는 값이 없다. 객체 `{"text": "..."}`는 그 글자 그대로다. 그 밖의 값은 literal이다.
+- `/`로 시작하는 문자열 prop 값은 `state`를 가리키는 JSON Pointer이고, `item:/`로 시작하면 list의 현재 row의 `value`를 가리키는 pointer다. 아무것도 가리키지 않는 pointer는 값이 없다. 객체 `{"text": "..."}`는 그 글자 그대로다. 그 밖의 값은 literal이다.
 - `when`은 그 test가 성립하는 동안만 node를 남긴다. `eq`, `ne`, `in`은 pointer의 값을 literal과 비교하고, `empty`는 값 없음, 빈 글자, 빈 list, 빈 객체에서 성립하며, `not`은 test를 뒤집는다.
 - `Switch`는 `on`의 값이 이름 붙인 case를 그리고, 없으면 `default`를, 그것도 없으면 아무것도 그리지 않는다.
 - `format` template은 각 `{name}`을 해석된 prop `name`으로 바꾼다.
@@ -32,25 +31,16 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 
 ## 로컬 입력
 
-`Field`나 `TextArea` node는 host 자체의 글자 widget이다. 그래서 조합, 선택, 클립보드, 되돌리기는 설정 field처럼 host에 남는다. widget의 draft는 shadow tree 안에 surface, element 이름, row key로 있고, state 적용은 그것을 유지한다. draft는 node의 `commit {command, valueName, on}`으로만 plugin에 보내진다. `on`에 `enter`가 있으면 Enter가 commit하고, `blur`가 있으면 focus를 잃을 때 commit하며, 입력기 조합 중의 Enter는 아무것도 commit하지 않는다. commit은 slot의 params와 `valueName` 아래의 draft로 command를 실행하고, draft는 plugin이나 agent가 `core.ui.field.set`으로 다시 정할 때까지 남는다.
+`Field`나 `TextArea` node는 host 자체의 글자 widget이다. 그래서 조합, 선택, 클립보드, 되돌리기는 설정 field처럼 host에 남는다. widget의 draft는 shadow tree 안에 surface, element 이름, row key로 있고, state 적용은 그것을 유지한다. draft는 node의 `commit {command, valueName, on}`으로만 plugin에 보내진다. `on`에 `enter`가 있으면 Enter가 commit하고, `blur`가 있으면 focus를 잃을 때 commit하며, 입력기 조합 중의 Enter는 아무것도 commit하지 않는다. commit은 slot의 params와 `valueName` 아래의 draft로 command를 실행하고, 요청은 tree의 event처럼 그린 revision을 담으며(`plugin-ui.ko.md`), draft는 plugin이나 agent가 `core.ui.field.set`으로 다시 정할 때까지 남는다.
 
 ## Windowed list
 
-모든 `List`는 windowed다. 짧은 list와 긴 list에 mechanism은 하나다. list의 `rows` pointer가 가리키는 state는 첫 row부터의 첫 window의 row를 담는다. list의 `length` pointer가 있으면 그것이 row 수를 담고, 없으면 state에 있는 row 수가 길이다. renderer는 보이는 row 둘레의 window, 곧 보이는 row와 양쪽에 한 화면씩의 overscan을 최대 512 row까지 그린다. renderer가 갖지 않은 window의 row는 추정 높이의 빈 row로 그리며 spinner도 timer도 없고, renderer는 빠진 범위를 그 범위가 진행 중인 동안 한 번만 service에 요청한다. revision이 현재 revision보다 작은 reply는 버리고, 512 row를 넘는 reply는 거부한다. 새 state는 state에서 온 row를 바꾸고 이전 reply의 row를 버린다.
+`id`가 있는 모든 `List`는 windowed다. 짧은 list와 긴 list에 mechanism은 하나다. surface state는 list마다 window `{length, from, rows}` 하나를 가지고, 각 row `{key, value}`는 list의 `item`으로 그려지며 그 key가 row key다. renderer는 보이는 row 둘레의 window를 그린다. host가 처음 보이는 row와 보이는 row 수를 알리면, window는 보이는 row와 양쪽에 한 화면씩의 overscan이며, 길이 안이고 최대 512 row다. 마지막 화면 너머의 처음 보이는 row는 마지막 화면의 첫 row로 본다. host가 보기를 알리기 전에는 renderer는 들고 있는 window를 그린다. surface state가 갖지 않은 window의 row는 추정 높이의 빈 row로 그리며 spinner도 timer도 없다. 들고 있는 row가 window를 덮지 않으면 renderer는 `ui.rows`로 service에 그 window를 한 번 요청하고, 그 list의 reply가 적용된 뒤에만 다시 요청한다.
 
 ## 한도와 부하
 
-renderer는 한도를 넘는 update를 거부하고, 마지막 정상 tree를 유지하며, 거부를 기록한다.
-
-| 한도 | 값 | 거부 |
-| --- | --- | --- |
-| surface마다 그리는 node | 5000 | `ui <surface>: <n> nodes exceed the cap 5000` |
-| surface마다 state byte | 4194304 | `ui <surface>: state of <n> bytes exceeds 4194304` |
-| patch마다 op | 4096 | `ui <surface>: patch of <n> ops exceeds 4096` |
-| reply마다 row | 512 | `ui <surface>: rows reply of <n> exceeds 512` |
-
-renderer는 surface의 update를 host frame마다 최대 한 번 적용한다. frame 전에 온 update는 revision 순서로 함께 적용된다. core status `core.ui.load`는 plugin마다 그 surface, update 수, 적용 수, 이유별 거부, 그린 node 수, state byte를 나열하므로, plugin의 부하를 code를 읽지 않고 볼 수 있다.
+한도는 protocol의 것이다(`plugin-ui.json`). reader는 state byte, patch op, window row 한도를 넘는 message를 거부하고, renderer는 tree의 node가 한도 `nodes`보다 많은 frame을 거부한다: `ui <surface>: <n> nodes exceed the cap 5000`. 그러면 renderer는 그 frame 이전의 surface state와 tree를 유지하고, 그 frame의 각 message에 그 거부로 답한다. 각 거부는 `core.ui.load`에 한도 이름으로, reader의 다른 거부는 `shape`, `revision`, `op`로 세며, plugin마다 받은 message, 적용한 message, 그린 node, state byte와 함께 보인다.
 
 ## Service 종료
 
-plugin의 service가 끝나면 그 surface의 tree는 그려진 채로 inert가 된다. 어떤 element도 command를 실행하지 않고, commit은 아무것도 실행하지 않으며, 모든 element는 window snapshot에서 `inert: true`를 보고한다. error 표시는 그 실패를 위치 `ui <plugin>`으로 보여 준다. service는 선언된 재시작 규칙으로 다시 시작하고, tree는 다음에 적용되는 state로 다시 살아난다.
+plugin의 service가 끝나면 그 surface의 tree는 그려진 채로 inert가 된다. 어떤 element도 command를 실행하지 않고, commit은 아무것도 실행하지 않으며, 그린 모든 node가 inert로 표시되어 그 element는 window snapshot에서 `inert: true`를 보고한다. error 표시는 `the service of <plugin> ended; its screens wait for it to start again`을 위치 `ui <plugin>`으로 보여 준다. tree는 다음에 적용되는 `ui.state`로 다시 살아난다.

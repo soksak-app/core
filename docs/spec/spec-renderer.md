@@ -6,17 +6,16 @@ This specification defines how a workbench draws a surface of a spec plugin: a s
 
 ## Shadow tree
 
-Each mounted spec surface has one shadow tree: the surface spec, the current state with its revision, the rows of its windowed lists, the local input state and whether the tree is inert. The drawn tree is a pure function of the spec, the state and the local input state: the same three values draw the same tree after a restart, a reload or a restore.
+Each mounted spec surface has one shadow tree: the surface spec, the surface state of the plugin UI protocol (`plugin-ui.md`: `revision`, `state`, `lists`, `inert`), the local input state and the drawn tree. The drawn tree is a pure function of the spec, the surface state and the local input state: the same three values draw the same tree after a restart, a reload or a restore.
 
-- A state with a revision that is not greater than the current revision changes nothing, so a resent state is harmless.
-- A patch applies only when its base is the current revision; otherwise nothing of it applies and the renderer asks the service for the whole state. The ops of a patch are `add`, `remove`, `replace` and `move` of RFC 6902 on JSON Pointer paths; any other op refuses the patch.
-- The renderer never diffs two trees. A keyed row keeps its key across applies, so a host keeps the element of that key.
+- The renderer holds the messages of the service for a surface until the next host frame and then applies them in their order of arrival with the reader of the protocol, which gives each message its reply. The renderer builds the tree once for that frame, whatever the number of messages.
+- The renderer never diffs two trees. A row keeps its key across applies, so a host keeps the element of that key.
 
 ## Resolving a node
 
 A node is resolved against the state before it is drawn:
 
-- A prop value that is a string starting with `/` is a JSON Pointer into the state, and one starting with `item:/` is a pointer into the current row of a list. A pointer to nothing gives no value. An object `{"text": "..."}` is the literal text. Every other value is a literal.
+- A prop value that is a string starting with `/` is a JSON Pointer into `state`, and one starting with `item:/` is a pointer into the `value` of the current row of a list. A pointer to nothing gives no value. An object `{"text": "..."}` is the literal text. Every other value is a literal.
 - `when` keeps a node only while its test holds: `eq`, `ne` and `in` compare the value of a pointer with literals, `empty` holds for no value, an empty text, an empty list or an empty object, and `not` negates a test.
 - `Switch` draws the case named by the value of `on`, else its `default`, else nothing.
 - A `format` template replaces each `{name}` with the resolved prop `name`.
@@ -32,25 +31,16 @@ The renderer registers the element names that a surface spec declares (`expose`)
 
 ## Local input
 
-A `Field` or a `TextArea` node is the host's own text widget, so composition, selection, the clipboard and undo stay in the host, as in the settings fields. The draft of the widget lives in the shadow tree under the surface, the element name and the row key, and an apply of state keeps it. The draft is sent to the plugin only by the node's `commit {command, valueName, on}`: Enter commits when `on` holds `enter`, a loss of focus commits when `on` holds `blur`, and an Enter during an input method composition commits nothing. A commit runs the command with the params of the slot and the draft under `valueName`, and the draft stays until the plugin or an agent sets it again with `core.ui.field.set`.
+A `Field` or a `TextArea` node is the host's own text widget, so composition, selection, the clipboard and undo stay in the host, as in the settings fields. The draft of the widget lives in the shadow tree under the surface, the element name and the row key, and an apply of state keeps it. The draft is sent to the plugin only by the node's `commit {command, valueName, on}`: Enter commits when `on` holds `enter`, a loss of focus commits when `on` holds `blur`, and an Enter during an input method composition commits nothing. A commit runs the command with the params of the slot and the draft under `valueName`, and the request carries the drawn revision as an event of the tree does (`plugin-ui.md`), and the draft stays until the plugin or an agent sets it again with `core.ui.field.set`.
 
 ## Windowed lists
 
-Every `List` is windowed; there is one mechanism for short and long lists. The state at the list's `rows` pointer holds the first window of rows from the first row; the list's `length` pointer, when it is given, holds the number of rows, and otherwise the number of rows in the state is the length. The renderer draws the rows of the window around the visible rows: the visible rows and one screen of overscan on each side, at most 512 rows. A row of the window that the renderer does not hold is drawn as an empty row of the estimated height, with no spinner and no timer, and the renderer asks the service for the missing range once while that range is in flight. A reply whose revision is less than the current revision is dropped, and a reply of more than 512 rows is refused. A new state replaces the rows held from the state and drops the rows of older replies.
+Every `List` with an `id` is windowed; there is one mechanism for short and long lists. The surface state holds one window `{length, from, rows}` per list, and each row `{key, value}` is drawn by the `item` of the list with its key as the row key. The renderer draws the rows of the window around the visible rows: when the host reports the first visible row and the number of visible rows, the window is the visible rows and one screen of overscan on each side, inside the length and at most 512 rows; a first visible row beyond the last screen is taken as the first row of the last screen. Before the host reports a view, the renderer draws the held window. A row of the window that the surface state does not hold is drawn as an empty row of the estimated height, with no spinner and no timer. When the held rows do not cover the window, the renderer asks the service for the window with `ui.rows` once and asks again only after a reply for that list has applied.
 
 ## Caps and load
 
-The renderer refuses an update that exceeds a cap, keeps the last good tree and records the refusal:
-
-| Cap | Value | Refusal |
-| --- | --- | --- |
-| nodes drawn per surface | 5000 | `ui <surface>: <n> nodes exceed the cap 5000` |
-| state bytes per surface | 4194304 | `ui <surface>: state of <n> bytes exceeds 4194304` |
-| ops per patch | 4096 | `ui <surface>: patch of <n> ops exceeds 4096` |
-| rows per reply | 512 | `ui <surface>: rows reply of <n> exceeds 512` |
-
-The renderer applies the updates of a surface at most once per host frame: the updates that arrive before the frame apply together in revision order. The core status `core.ui.load` lists per plugin its surfaces, its updates, its applies, its refusals by reason, the nodes drawn and the state bytes, so the load of a plugin is visible without reading code.
+The caps are those of the protocol (`plugin-ui.json`). The reader refuses a message beyond the caps of state bytes, patch ops and window rows; the renderer refuses a frame whose tree holds more nodes than the cap `nodes`: `ui <surface>: <n> nodes exceed the cap 5000`. The renderer then keeps the surface state and the tree of the frame before, and answers each message of the frame with that refusal. Each refusal is counted in `core.ui.load` under its cap name, with `shape`, `revision` or `op` for the other refusals of the reader, beside the messages received, the messages applied, the nodes drawn and the state bytes of each plugin.
 
 ## Service end
 
-When the service of a plugin ends, the trees of its surfaces stay drawn and become inert: no element runs a command, a commit runs nothing, and every element reports `inert: true` in the window snapshot. The error display shows the failure at the place `ui <plugin>`. The service restarts by its declared restart rule, and the tree becomes live again with the next state that applies.
+When the service of a plugin ends, the trees of its surfaces stay drawn and become inert: no element runs a command, a commit runs nothing, and every drawn node is marked inert, so its element reports `inert: true` in the window snapshot. The error display shows `the service of <plugin> ended; its screens wait for it to start again` at the place `ui <plugin>`. The tree becomes live again with the next `ui.state` that applies.
