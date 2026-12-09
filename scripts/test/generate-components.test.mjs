@@ -1033,3 +1033,55 @@ test("a text of no element name may be a paragraph, which the page and mygo draw
 test("a text of no element name is no heading, as gpuikit records a heading only on a named element", () => {
   assert.throws(() => readSpec({ components: [{ ...bareText(), role: "heading", level: 2 }] }, DECLARATION), /a heading needs an element name/);
 });
+
+// chromeBarAdd is the add button + of the tab strips and of the column of the projects (F1987-4.7). The hosts drew it by hand with
+// three differences, which the design decides: the corner is bar-tab-radius of the design .ptab (5px) in place of r-2 of mygo and
+// gpuikit, the font is the mono of the design .ptab in place of the UI font of mygo and gpuikit, and the page zooms it once, through the
+// strips and the column that hold it. The heights are those of each place: space-tab-h beside the space tabs, project-chip-h beside the
+// project tabs of a row, and project-tab-add-h at the width fill in the column.
+const barAdd = () => repositorySpec().find((component) => component.name === "chromeBarAdd");
+
+test("the writers draw chromeBarAdd with the corner and the font of the design and the height of each place", () => {
+  const add = barAdd();
+  assert.ok(add !== undefined, "docs/spec/components/menu.json declares no chromeBarAdd");
+  const css = writerOf("page", 1)(add);
+  for (const rule of ['button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}', 'button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}',
+    'button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}',
+    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) calc(var(--alpha-2) * 100%), transparent)}"]) {
+    assert.ok(css.split("\n").includes(rule), `${rule} in ${css}`);
+  }
+  for (const part of ["font-family:var(--font-mono)", "font-size:var(--size-title)", "padding:0 var(--u-4)", "border-radius:var(--bar-tab-radius)", "color:var(--muted)"]) {
+    assert.ok(css.split("\n")[0].includes(part), `${part} in ${css}`);
+  }
+  assert.ok(!css.includes("zoom"), css);
+  const go = writerOf("mygo")(add);
+  for (const part of ['.Radius(s.frameLength(s.metrics.barTabRadius))', 'Font(s.fontStack("mono-system"))', '.Height(s.frameLength(s.metrics.spaceTabH))',
+    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', 's.alpha(s.palette.Fg, "alpha-2")']) {
+    assert.ok(go.includes(part), `${part} in ${go}`);
+  }
+  const rust = rustTokens(writerOf("gpuikit")(add));
+  for (const part of ['.rounded(self.look.length("bar-tab-radius"))', 'declarations().font_stack("mono-system")', '.h(self.look.length("space-tab-h"))',
+    '.h(self.look.length("project-chip-h"))', '.h(self.look.length("project-tab-add-h")).w_full()']) {
+    assert.ok(rust.includes(rustTokens(part)), `${part} in ${writerOf("gpuikit")(add)}`);
+  }
+});
+
+test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
+  assert.ok(!read("packages/workbench/components-bar.js").includes("barAddButton"), "components-bar.js keeps the hand-written barAddButton");
+  assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
+  assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
+});
+
+test("mygo draws every add button of the strips and of the column through chromeBarAdd", () => {
+  const files = ["components_chrome.go", "components_spaces.go", "components_projects.go"].map((name) => read(`packages/workbench-mygo/src/${name}`));
+  assert.ok(!files.some((text) => text.includes("drawBarAdd")), "mygo keeps the hand-written drawBarAdd");
+  assert.ok(!files[2].includes("projectTabAddH)).Radius"), "the column of mygo keeps its hand-written add button");
+  for (const place of ['"project")', '"space")', '"column")']) assert.ok(files.join("\n").includes(place), `no add button of mygo takes the place ${place}`);
+});
+
+test("gpuikit draws every add button of the strips and of the column through ChromeBarAdd", () => {
+  const files = ["components_chrome.rs", "chrome.rs", "cards.rs", "components_projects.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
+  assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
+  assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
+  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
+});
