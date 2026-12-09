@@ -574,7 +574,7 @@ impl Platform for Windows {
         document: Handle,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::query_document(document, reply)
+        document::query_document(document, reply)
     }
     fn capture_document(
         &self,

@@ -123,13 +123,6 @@ pub fn set_view_responsiveness(
     missing("view channel")
 }
 
-pub fn query_document(
-    _document: Handle,
-    _reply: Box<dyn FnOnce(String) + Send>,
-) -> Result<(), String> {
-    missing("document query")
-}
-
 pub fn capture_document(
     _document: Handle,
     _options: &str,

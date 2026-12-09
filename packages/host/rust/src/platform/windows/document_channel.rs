@@ -6,9 +6,10 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 
-use ::windows::core::{HSTRING, Interface, PCWSTR, PWSTR};
+use ::windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2_11, ICoreWebView2DevToolsProtocolEventReceivedEventArgs,
+    ICoreWebView2, ICoreWebView2_8, ICoreWebView2_11,
+    ICoreWebView2DevToolsProtocolEventReceivedEventArgs,
     ICoreWebView2DevToolsProtocolEventReceivedEventArgs2,
 };
 use webview2_com::{
@@ -27,7 +28,34 @@ pub(super) const WORLD: &str = "soksak-document";
 /// The binding of the script world, which `Runtime.bindingCalled` delivers.
 pub(super) const BINDING: &str = "soksakDocument";
 
-/// The script of a region, in every frame document at its creation. Each frame posts its form flag and the press of the primary button;
+/// The capture script of the page world, in every frame document at its creation before the scripts of the page: WebView2 exposes no
+/// capture state, so it keeps the live camera and microphone tracks that `getUserMedia` gave the page and dispatches `soksak-capture-on`
+/// on the window when the first one starts and `soksak-capture-off` when the last one ends, which the script of the world hears.
+pub(super) const CAPTURE_SCRIPT: &str = r#"(() => {
+const devices = globalThis.MediaDevices?.prototype;
+const tracks = globalThis.MediaStreamTrack?.prototype;
+if (!devices?.getUserMedia || !tracks) return;
+const live = new Set();
+const report = () => dispatchEvent(new Event(live.size ? 'soksak-capture-on' : 'soksak-capture-off'));
+const drop = (track) => { if (live.delete(track) && live.size === 0) report(); };
+const add = (track) => {
+  if (track.readyState !== 'live' || live.has(track)) return;
+  live.add(track);
+  track.addEventListener('ended', () => drop(track), { once: true });
+  if (live.size === 1) report();
+};
+const ask = devices.getUserMedia;
+devices.getUserMedia = function getUserMedia(...values) {
+  return ask.apply(this, values).then((stream) => { for (const track of stream.getTracks()) add(track); return stream; });
+};
+const stop = tracks.stop;
+tracks.stop = function () { stop.call(this); drop(this); };
+const clone = tracks.clone;
+tracks.clone = function () { const copy = clone.call(this); if (live.has(this)) add(copy); return copy; };
+})();"#;
+
+/// The script of a region, in every frame document at its creation. Each frame posts its form flag, its capture flag and the press of the
+/// primary button;
 /// the main frame posts its scroll position, the link under the pointer, the messages of its streams and, in a plugin document, its
 /// messages. The binding is read at each post, so the script does not depend on the order in which the world receives it.
 pub(super) const SCRIPT: &str = r#"(() => {
@@ -47,6 +75,11 @@ addEventListener('pagehide', clear);
 addEventListener('pointerdown', (event) => {
   if (event.isTrusted && event.isPrimary && event.button === 0) post({ kind: 'click' });
 }, true);
+let captured = false;
+const capture = (on) => { if (captured === on) return; captured = on; post({ kind: 'capture', frame, capture: on }); };
+addEventListener('soksak-capture-on', (event) => { if (event.target === window) capture(true); });
+addEventListener('soksak-capture-off', (event) => { if (event.target === window) capture(false); });
+addEventListener('pagehide', () => capture(false));
 if (window !== window.top) return;
 const scroll = () => post({ kind: 'scroll', x: window.scrollX, y: window.scrollY });
 addEventListener('scroll', scroll, { capture: true, passive: true });
@@ -178,7 +211,7 @@ pub(super) enum Effect {
 /// The state of the channel of a region, the fields of the page channel of Linux: whether the script of the document is ready, whether
 /// each stream is on, whether the element tree changed since the last snapshot, the last snapshot seq that was sent and the one that waits
 /// for its acknowledgement (0 for none), whether a snapshot is being taken and whether a new document replaced the one that it is taken
-/// of, and the frames whose form is edited.
+/// of, the frames whose form is edited and the frames that capture the camera or the microphone.
 #[derive(Debug, Default)]
 pub(super) struct Channel {
     ready: bool,
@@ -190,6 +223,7 @@ pub(super) struct Channel {
     last_seq: u64,
     unacknowledged: u64,
     forms: HashSet<String>,
+    captures: HashSet<String>,
 }
 
 /// A JSON object of the script.
@@ -210,6 +244,11 @@ impl Channel {
     /// Whether a frame of the document has an edited form.
     pub(super) fn edited(&self) -> bool {
         !self.forms.is_empty()
+    }
+
+    /// Whether a frame of the document captures the camera or the microphone.
+    pub(super) fn captured(&self) -> bool {
+        !self.captures.is_empty()
     }
 
     /// The effects of the JSON text that the script posted through the binding; the error names a post that is not one of the script.
@@ -240,6 +279,19 @@ impl Channel {
                     self.forms.insert(frame.to_string());
                 } else {
                     self.forms.remove(frame);
+                }
+                Ok(Vec::new())
+            }
+            Some("capture") => {
+                let frame = text(object, "frame");
+                let on = object.get("capture").and_then(serde_json::Value::as_bool);
+                let (Some(frame), Some(on)) = (frame, on) else {
+                    return Err("capture message without frame or flag".into());
+                };
+                if on {
+                    self.captures.insert(frame.to_string());
+                } else {
+                    self.captures.remove(frame);
                 }
                 Ok(Vec::new())
             }
@@ -317,9 +369,10 @@ impl Channel {
     }
 
     /// A new document replaced the earlier one: each stream that is on sends reset, an unacknowledged snapshot is dropped, the script of
-    /// the new document asks for its streams again when it is ready, and every form flag is cleared.
+    /// the new document asks for its streams again when it is ready, and every form and capture flag is cleared.
     pub(super) fn committed(&mut self) -> Vec<Effect> {
         self.forms.clear();
+        self.captures.clear();
         self.replaced = self.taking;
         self.ready = false;
         self.dirty = false;
@@ -398,7 +451,7 @@ pub(super) fn post_script(json: &str) -> Result<String, String> {
 }
 
 /// The calls of the DevTools protocol that make the world of a session before its documents load: the runtime events, the binding of the
-/// world, the script of the region in the world, and the attachment of the frames of other processes (only frames, so no worker waits),
+/// world, the script of the region in the world, the capture script in the world of the page, and the attachment of the frames of other processes (only frames, so no worker waits),
 /// which wait until their session made the same world. A session of such a frame then runs (`Runtime.runIfWaitingForDebugger`).
 pub(super) fn world_calls(frame_session: bool) -> Vec<(&'static str, String)> {
     let mut calls = vec![
@@ -410,6 +463,10 @@ pub(super) fn world_calls(frame_session: bool) -> Vec<(&'static str, String)> {
         (
             "Page.addScriptToEvaluateOnNewDocument",
             serde_json::json!({ "source": SCRIPT, "worldName": WORLD }).to_string(),
+        ),
+        (
+            "Page.addScriptToEvaluateOnNewDocument",
+            serde_json::json!({ "source": CAPTURE_SCRIPT }).to_string(),
         ),
         (
             "Target.setAutoAttach",
@@ -894,4 +951,44 @@ pub fn post_document(document: Handle, json: &str) -> Result<bool, String> {
     unsafe { core.ExecuteScript(&HSTRING::from(script), &handler) }
         .map_err(|e| error("document post", e))?;
     Ok(true)
+}
+
+/// The reply of the query of the memory saver: whether the web view plays audible sound, whether a frame captures, and whether a frame
+/// holds a form flag.
+pub(super) fn query_reply(media: bool, channel: &Channel) -> String {
+    format!(
+        r#"{{"media":{media},"capture":{},"form":{}}}"#,
+        channel.captured(),
+        channel.edited()
+    )
+}
+
+/// Whether core plays audible sound and is not muted (`ICoreWebView2_8`).
+fn playing(core: &ICoreWebView2) -> Result<bool, String> {
+    let core = core
+        .cast::<ICoreWebView2_8>()
+        .map_err(|e| error("document audio", e))?;
+    let mut audio = BOOL::default();
+    let mut muted = BOOL::default();
+    unsafe { core.IsDocumentPlayingAudio(&mut audio) }.map_err(|e| error("document audio", e))?;
+    unsafe { core.IsMuted(&mut muted) }.map_err(|e| error("document audio", e))?;
+    Ok(audio.as_bool() && !muted.as_bool())
+}
+
+/// Answers the query of the memory saver of document with `{media, capture, form}`, or `{error}` for a closed region or a web view that
+/// does not answer.
+pub fn query_document(
+    document: Handle,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let Ok(region) = region_of(document, "document query") else {
+        reply(r#"{"error":"the document region is closed"}"#.into());
+        return Ok(());
+    };
+    let media = core_of(&region).and_then(|core| core.map_or(Ok(false), |core| playing(&core)));
+    match media {
+        Ok(media) => reply(query_reply(media, &region.channel.borrow())),
+        Err(failure) => reply(serde_json::json!({ "error": failure }).to_string()),
+    }
+    Ok(())
 }
