@@ -3,8 +3,8 @@
 // (ui-room.js, ui-room-style.js). This test runs only the page, mygo and gpuikit writers of scripts/generate-components.mjs and reads the
 // files of the repository; it starts no process and does not reach the writer of the plugin binding.
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { blocksOf, FAMILIES, readSpec, TARGETS } from "../generate-components.mjs";
@@ -169,22 +169,12 @@ test("the core room spec holds no part that only the room draws (F1987-6.94)", (
   assert.equal(DECLARATION.scale.breakpoint["room-head"], 360);
 });
 
-// The checkout of the clubhouse plugin beside this repository (soksak/plugins/agents-clubhouse beside soksak/core and its worktrees),
-// or CLUBHOUSE_ROOT. Its src/room/room-spec.ts names each composition of the room in COMPOSITIONS.
-function clubhouseRoot() {
-  if (process.env.CLUBHOUSE_ROOT) return process.env.CLUBHOUSE_ROOT;
-  const dotGit = join(REPOSITORY, ".git");
-  // A worktree has a .git file `gitdir: <main>/.git/worktrees/<name>`; the main checkout has a .git folder.
-  const main = statSync(dotGit).isFile() ? dirname(dirname(dirname(readFileSync(dotGit, "utf8").replace(/^gitdir:\s*/, "").trim()))) : REPOSITORY;
-  return join(dirname(main), "plugins", "agents-clubhouse");
-}
-
-/** The names of the compositions of the clubhouse room spec: the members of its COMPOSITIONS. */
+// The names of the compositions of the clubhouse room spec, pinned in docs/spec/clubhouse-compositions.json: a copy of ui/compositions.json
+// that the clubhouse build writes from COMPOSITIONS of its src/room/room-spec.ts, at the commit that the pin names (F1987-6.94).
 function clubhouseCompositions() {
-  const source = readFileSync(join(clubhouseRoot(), "src/room/room-spec.ts"), "utf8");
-  const block = /export const COMPOSITIONS\b[^=]*=\s*Object\.freeze\(\{([^}]*)\}\)/.exec(source);
-  assert.ok(block, "the clubhouse room spec exports COMPOSITIONS");
-  return new Set(block[1].split(",").map((name) => name.trim()).filter((name) => name !== ""));
+  const pin = JSON.parse(read("docs/spec/clubhouse-compositions.json"));
+  assert.match(pin.commit, /^[0-9a-f]{40}$/, "the pin names the clubhouse commit of its names");
+  return new Set(pin.compositions);
 }
 
 test("every room part of the inventory names its composition in the clubhouse spec and no place of core (F1987-6.94)", () => {
