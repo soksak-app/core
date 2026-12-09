@@ -2308,9 +2308,11 @@ pub struct Shell {
     /// theme is the theme `{scheme, tokens}` that the host holds from the last answered `setTheme`, None before the first answer
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     theme: Option<Value>,
-    /// theme_refused is the theme that the host refused, or the error of the theme that the window could not compute, which the
-    /// window shows once and does not send again until the theme changes.
-    theme_refused: Option<Result<Value, String>>,
+    /// theme_failed is the theme whose `setTheme` the host refused last, which is not held: a change of the theme sends at once, and
+    /// the refused theme goes again before the next placement.
+    theme_failed: Option<Value>,
+    /// theme_error is the error of the theme that the window could not compute, which the window shows once.
+    theme_error: Option<String>,
     /// run is the end of the drag of a group header, the run of the window, which waits for the presentation of its settled placement
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     run: Run,
@@ -2433,7 +2435,8 @@ impl Shell {
             held: Held::default(),
             placing: false,
             theme: None,
-            theme_refused: None,
+            theme_failed: None,
+            theme_error: None,
             run: Run::Idle,
             services_failed: false,
             last_placement: Ok(()),
@@ -3512,33 +3515,36 @@ impl Shell {
         }
     }
 
-    /// tell_theme sends the theme of the window to the host with `setTheme` when the host does not hold it, and returns whether the
-    /// placement waits: while that call runs, and while the window has no theme yet because the mode `system` waits for the
-    /// appearance of the system. A placement goes after the answer, so a view starts with the theme of the window and each theme change
-    /// reaches the views ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A theme that the host refused or
-    /// that the window cannot compute shows as an error of the window once, and the placement goes on with the theme that the host
-    /// holds.
-    fn tell_theme(&mut self, cx: &mut Context<Self>) -> bool {
+    /// window_theme returns the theme of the window, `{scheme, tokens}`, and Err(waits) while it has none: waits is whether a
+    /// placement waits for it, while the mode `system` waits for the appearance of the system and the host holds no theme yet. A
+    /// theme that the window cannot compute shows as an error of the window once.
+    fn window_theme(&mut self, cx: &mut Context<Self>) -> Result<Value, bool> {
         let theme = match self.model.look() {
             Ok(Some(applied)) => applied.page_theme(),
-            Ok(None) => return self.theme.is_none(),
+            Ok(None) => return Err(self.theme.is_none()),
             // default: an applied setting of another form shows where the window draws its look, and the host keeps its theme.
-            Err(_) => return false,
+            Err(_) => return Err(false),
         };
-        let theme = match theme {
-            Ok(theme) => theme,
-            Err(error) => {
-                if self.theme_refused.as_ref() != Some(&Err(error.clone())) {
-                    self.model.fail("theme", error.clone());
-                    self.theme_refused = Some(Err(error));
-                    cx.notify();
-                }
-                return false;
+        theme.map_err(|error| {
+            if self.theme_error.as_ref() != Some(&error) {
+                self.model.fail("theme", error.clone());
+                self.theme_error = Some(error);
+                cx.notify();
             }
+            false
+        })
+    }
+
+    /// tell_theme sends a changed theme of the window to the host with `setTheme`, and returns whether the placement waits: while
+    /// that call runs, and while the window has no theme yet. A placement goes after the answer, so a view starts with the theme of
+    /// the window and each theme change reaches the views ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A
+    /// refused theme shows as an error of the window and is not held, so the next placement sends it again before its views.
+    fn tell_theme(&mut self, cx: &mut Context<Self>) -> bool {
+        let theme = match self.window_theme(cx) {
+            Ok(theme) => theme,
+            Err(waits) => return waits,
         };
-        if self.theme.as_ref() == Some(&theme)
-            || self.theme_refused.as_ref() == Some(&Ok(theme.clone()))
-        {
+        if self.theme.as_ref() == Some(&theme) || self.theme_failed.as_ref() == Some(&theme) {
             return false;
         }
         self.placing = true;
@@ -3552,16 +3558,7 @@ impl Shell {
             shell
                 .update(cx, |shell, cx| {
                     shell.placing = false;
-                    match answered {
-                        Ok(()) => {
-                            shell.theme = Some(theme);
-                            shell.theme_refused = None;
-                        }
-                        Err(error) => {
-                            shell.model.fail("theme", format!("setTheme: {error}"));
-                            shell.theme_refused = Some(Ok(theme));
-                        }
-                    }
+                    shell.theme_answered(theme, answered, true);
                     shell.place(cx);
                     if !shell.placing {
                         for id in std::mem::take(&mut shell.placement_waits) {
@@ -3576,6 +3573,23 @@ impl Shell {
         })
         .detach();
         true
+    }
+
+    /// theme_answered takes the answer of `setTheme` with theme: the host holds an answered theme, and a refused one shows as an error
+    /// of the window when shown, the name of the call with the error of the host, and goes again before the next placement.
+    fn theme_answered(&mut self, theme: Value, answered: Result<(), String>, shown: bool) {
+        match answered {
+            Ok(()) => {
+                self.theme = Some(theme);
+                self.theme_failed = None;
+            }
+            Err(error) => {
+                if shown {
+                    self.model.fail("theme", format!("setTheme: {error}"));
+                }
+                self.theme_failed = Some(theme);
+            }
+        }
     }
 
     /// follow_keyboard gives the keyboard of the window to the surface that holds it (`Model::keyboard_surface`) when it moved since
@@ -3733,6 +3747,13 @@ impl Shell {
                 None
             }
         };
+        // A theme that the host does not hold, refused before, goes before the preparation; a refusal refuses a placement that
+        // holds a view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+        let theme = self
+            .window_theme(cx)
+            .ok()
+            .filter(|theme| self.theme.as_ref() != Some(theme));
+        let sent = theme.clone();
         let mut reloads = Vec::new();
         let (work, held): (PlacementWork, Option<Held>) = match built {
             Some(built) => {
@@ -3743,15 +3764,32 @@ impl Shell {
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
+                let views = request["surfaces"].as_array().is_some_and(|surfaces| {
+                    surfaces
+                        .iter()
+                        .any(|surface| surface["composition"]["kind"] == "view")
+                });
                 (
-                    Box::new(move |calls| send_placement(calls, &declares, request, opened)),
+                    Box::new(move |calls| {
+                        let answered = theme.map(|theme| calls("setTheme", theme).map(drop));
+                        let placed = match &answered {
+                            Some(Err(error)) if views => {
+                                refuse_placement(calls, format!("setTheme: {error}"), opened)
+                            }
+                            _ => send_placement(calls, &declares, request, opened),
+                        };
+                        (answered, placed)
+                    }),
                     Some(built.held),
                 )
             }
             None => match lines.opened {
                 Some(ticket) => (
                     Box::new(move |calls| {
-                        calls("cancelSurfaces", json!({ "ticket": ticket })).map(drop)
+                        (
+                            None,
+                            calls("cancelSurfaces", json!({ "ticket": ticket })).map(drop),
+                        )
                     }),
                     None,
                 ),
@@ -3765,13 +3803,17 @@ impl Shell {
         self.placing = true;
         let calls = self.calls.clone();
         cx.spawn(async move |shell, cx| {
-            let placed = cx
+            let (answered, placed) = cx
                 .background_executor()
                 .spawn(async move { work(&calls) })
                 .await;
             shell
                 .update(cx, |shell, cx| {
                     shell.placing = false;
+                    if let (Some(theme), Some(answered)) = (sent, answered) {
+                        // A refusal that refused the placement shows as the error of the placement.
+                        shell.theme_answered(theme, answered, placed.is_ok());
+                    }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone();
                     match placed {
@@ -7684,8 +7726,22 @@ enum Asker {
     View(Call),
 }
 
-/// PlacementWork is the host calls of a placement, which a thread of the background executor runs.
-type PlacementWork = Box<dyn FnOnce(&Calls) -> Result<(), String> + Send>;
+/// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the answer of the `setTheme`
+/// call that goes before it, None without one, and the result of the placement.
+type PlacementWork =
+    Box<dyn FnOnce(&Calls) -> (Option<Result<(), String>>, Result<(), String>) + Send>;
+
+/// refuse_placement refuses a placement with error before its preparation and cancels the transaction opened, which no preparation
+/// took over.
+fn refuse_placement(calls: &Calls, error: String, opened: Option<u64>) -> Result<(), String> {
+    match opened {
+        Some(ticket) => match calls("cancelSurfaces", json!({ "ticket": ticket })) {
+            Ok(_) => Err(error),
+            Err(cancel) => Err(format!("{error}; cancelling the opened layout: {cancel}")),
+        },
+        None => Err(error),
+    }
+}
 
 /// send_placement declares each composition of declares, sends the preparation request and presents the preparation that the host
 /// answered. A declaration that fails cancels the transaction opened, which no preparation took over.
