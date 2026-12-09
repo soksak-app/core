@@ -21,9 +21,9 @@ use crate::{
     components::FrameLook,
     components_binder::Bound,
     components_chrome::{PickerGroup, PickerHead, PickerItem, PickerLayer},
+    components_top::TopShape,
     declarations::declarations,
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
 };
 
 /// PICKER_STEPS names the step of the scale of each length of the layer by its name in the case `docs/spec/cases/picker-lengths.json`,
