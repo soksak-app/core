@@ -50,7 +50,7 @@ test("each family of the inventory names the target files of the page, mygo and 
   const families = [...new Set(inventory.parts.map((part) => part.family))];
   for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
   assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
-    ["card", "controls", "debug", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
+    ["card", "controls", "debug", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
     for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
