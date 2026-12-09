@@ -8,6 +8,9 @@ import (
 	"image/color"
 	"image/png"
 	"testing"
+	"unsafe"
+
+	sys "golang.org/x/sys/windows"
 )
 
 // The blur of a region has the width of the blur of Linux: the box of W3C Filter Effects for 3 CSS pixels times the zoom times the
@@ -208,5 +211,105 @@ func TestAStillHidesTheWebViewOfItsRegion(t *testing.T) {
 	}
 	if err := closeDocument(document); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// markerWindows returns the marker windows of the document window of document.
+func markerWindows(t *testing.T, document unsafe.Pointer) []uintptr {
+	t.Helper()
+	class, err := sys.UTF16PtrFromString("soksak-document-marker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []uintptr
+	for after := uintptr(0); ; {
+		marker, _, _ := procFindWindowExW.Call(pointerWindow(document), after, uintptr(unsafe.Pointer(class)), 0)
+		if marker == 0 {
+			return found
+		}
+		found = append(found, marker)
+		after = marker
+	}
+}
+
+// The marker of a region is one layered, click-through child above its web view over its client area, which follows its size, and a
+// stop destroys it.
+// contract: platform.windows.document.viewport-marker-is-a-click-through-border
+func TestTheViewportMarkerIsAClickThroughBorderAboveTheWebView(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	if err := placeSurface(windowPointer(host), 0, 0, 200, 100); err != nil {
+		t.Fatal(err)
+	}
+	document, _ := testRegion(t, host, "marker")
+	view := pointerWindow(document)
+	if err := placeDocument(document, 0, 0, 0, 0, true); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		color, width, err := (implementation{}).SetDocumentViewportMarker(document, true)
+		if err != nil || color != [3]uint8{0, 255, 255} || width != 2 {
+			t.Fatalf("the start answered %v %v %v", color, width, err)
+		}
+	}
+	markers := markerWindows(t, document)
+	if len(markers) != 1 {
+		t.Fatalf("the region has %d markers", len(markers))
+	}
+	marker := markers[0]
+	style, _, _ := procGetWindowLongPtrW.Call(marker, gwlExStyle)
+	if want := uintptr(wsExLayered | wsExTransparent | wsExNoActivate); style&want != want {
+		t.Fatalf("the marker has the extended style %#x", style)
+	}
+	if top := relatedWindow(view, gwChild); top != marker {
+		t.Fatalf("the top child of the region is %#x, not its marker %#x", top, marker)
+	}
+	client := frameIn(t, view, view)
+	if got := frameIn(t, marker, view); got != client {
+		t.Fatalf("the marker lies at %+v, want %+v", got, client)
+	}
+	if err := placeDocument(document, 10, 10, 20, 20, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := frameIn(t, marker, view), frameIn(t, view, view); got != want {
+		t.Fatalf("the marker lies at %+v after a placement, want %+v", got, want)
+	}
+	for range 2 {
+		if _, _, err := (implementation{}).SetDocumentViewportMarker(document, false); err != nil {
+			t.Fatalf("the stop: %v", err)
+		}
+		if markers := markerWindows(t, document); len(markers) != 0 {
+			t.Fatalf("a stop kept %d markers", len(markers))
+		}
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A stop without a region is answered, and a start without a region and a closed region are refused with the texts of Linux.
+// contract: platform.windows.document.viewport-marker-is-a-click-through-border
+func TestTheViewportMarkerRefusesAStartWithoutARegionAndAClosedRegion(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	document, _ := testRegion(t, host, "marker-closed")
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := (implementation{}).SetDocumentViewportMarker(nil, false); err != nil {
+		t.Fatalf("a stop without a region: %v", err)
+	}
+	for _, each := range []struct {
+		document unsafe.Pointer
+		want     string
+	}{
+		{nil, "document viewport marker failed: the document view is required to enable the viewport marker"},
+		{document, "document viewport marker failed: the document view is closed"},
+	} {
+		if _, _, err := (implementation{}).SetDocumentViewportMarker(each.document, true); err == nil || err.Error() != each.want {
+			t.Errorf("the start of %v: %v, want %s", each.document, err, each.want)
+		}
 	}
 }
