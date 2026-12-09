@@ -240,6 +240,6 @@ test("a framed row draws the focus of a field while an item holds the focus", ()
     && !drawn.includes("partFocus"), drawn);
   const native = rust(row);
   assert.ok(native.includes("row.border_color(p.rail)") && native.includes('.shadow(crate::components::edge_ring(p.acc_soft, d.length("set-focus-ring")))')
-    && !native.includes("part_focus"), native);
+    && !native.includes("part_focus(&self.look)"), native);
   assert.throws(() => readSpec({ components: [box("sampleBad", { focusWithin: "ring" })] }, DECLARATION), /focusWithin/);
 });

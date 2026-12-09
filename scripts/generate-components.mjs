@@ -815,8 +815,10 @@ export function readSpec(spec, declaration) {
       }
       if (value.text !== undefined) look("the look text", value.text);
       // The focus of a row is that of its element, so a row of no element name takes none.
-      if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
-      if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
+      // A framed row may draw the focus of a field on its own border, as the Stepper of the design does (F1987-7.80).
+      if (value.focusWithin !== undefined && value.focusWithin !== true && value.focusWithin !== "field") refuse(name, "the look focusWithin is not true or field");
+      if (value.focusWithin === "field" && value.border === undefined) refuse(name, "a row of the focusWithin field has no border");
+      if (value.focusWithin !== undefined && bare) refuse(name, "a row of no element name takes no focus");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -2330,7 +2332,8 @@ function pageRulesOf(component) {
     }
     // A row of the frame zooms by the frame text factor while the root holds it, unless its container zooms.
     const frame = zooms(component) ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
-    const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)] : [];
+    const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)]
+      : look.focusWithin === "field" ? [`${selector}:focus-within{outline:none;border-color:var(--${FOCUS.edge});box-shadow:0 0 0 var(--${FOCUS.width}) var(--${FOCUS.ring})}`] : [];
     // A state of a flag frames the row while the flag marks it: its background and a line of bw on every side.
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
@@ -3027,11 +3030,16 @@ function goRow(component) {
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-  const focused = look.focusWithin === true;
+  const focused = look.focusWithin !== undefined;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
   if (focused || framed.length > 0) chain = `row := ${chain}`;
-  if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
+  const rowRadius = look.radius === undefined ? "0" : length(look.radius);
+  // The focus of a field draws the edge of the focus as the border of the row and its ring outside it (F1987-7.80).
+  if (look.focusWithin === "field") {
+    chain += `\n\tif row.FocusWithin() {\n\t\trow.BorderColor(${goColor(component, FOCUS.edge)})\n\t}`
+      + `\n\ts.edgeFocus(row, row.FocusWithin(), ${rowRadius}, ${goColor(component, FOCUS.ring)})`;
+  } else if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${rowRadius})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
       ...(state.look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, state.look.border)})`])];
@@ -4727,7 +4735,7 @@ function rustRow(component) {
     rustLookValue(look),
     "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
-  const focused = look.focusWithin === true;
+  const focused = look.focusWithin !== undefined;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
@@ -4749,7 +4757,8 @@ function rustRow(component) {
     calls.push(`.border_color(${rustColor(component, look.border.color, "p")})`);
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
-  if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  // A radius is a step of the scale or a chrome metric.
+  if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
   // A state of a flag draws its background and its line of bw on the row while its flag is set; the formatter keeps the arguments of when
   // on its line while they fit in 60 columns, and else gives the closure a block.
   for (const state of flagStates(component).filter((each) => Object.keys(each.look).length > 0)) {
@@ -4763,7 +4772,10 @@ function rustRow(component) {
   // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
-  if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
+  if (look.focusWithin === "field") {
+    calls.push(".when(within, |row| {", `    row.border_color(${rustColor(component, FOCUS.edge, "p")})`,
+      `        .shadow(crate::components::edge_ring(${rustColor(component, FOCUS.ring, "p")}, d.length(${JSON.stringify(FOCUS.width)})))`, "})");
+  } else if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
