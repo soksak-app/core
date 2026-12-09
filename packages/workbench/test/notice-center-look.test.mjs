@@ -68,7 +68,7 @@ test("an item has a side column with its time and a close control", (t) => {
   const side = center().querySelector(".notice-center__entry .notice-center__side");
   assert.ok(side, "the entry has a side column");
   assert.ok(side.querySelector("time"), "the side column holds the time");
-  assert.ok(side.querySelector("button.notice-center__remove"), "the side column holds the close control of the entry");
+  assert.ok(side.querySelector("button.toast__close[data-expose=\"core.notices.close\"]"), "the side column holds the close control of the entry");
 });
 
 test("with no entry the center shows the empty state, and the foot has the lifetime rule without a trailing period", (t) => {

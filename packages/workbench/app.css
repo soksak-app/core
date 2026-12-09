@@ -851,9 +851,6 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 /* generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__time{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeTime */
-.notice-center__remove { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; opacity: 0; }
-.notice-center__entry:hover .notice-center__remove, .notice-center__remove:focus-visible { opacity: var(--notice-remove-shown-opacity); }
-.notice-center__remove svg { width: var(--notice-glyph); height: var(--notice-glyph); }
 /* generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__progress{display:flex;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
 .notice-center__progress-fill{border-radius:inherit;background:var(--rail)}

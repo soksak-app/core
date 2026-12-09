@@ -26,7 +26,6 @@ use crate::{
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
         ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText, ToastTitle,
-        toast_close,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEmpty,
@@ -499,13 +498,15 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
         side.push(
-            toast_close(
+            ToastClose::new(
                 draw.binder,
-                &draw.look,
+                "core.notices.close",
+                format!("{} 지우기", entry.title),
+                "settings-close",
                 entry.id.clone(),
-                "닫기",
-                draw.press("core.notices.close", json!({"id": entry.id})),
+                draw.frame,
             )
+            .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
         );
     }

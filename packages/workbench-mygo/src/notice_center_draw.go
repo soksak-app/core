@@ -214,8 +214,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 			s.noticeSide(c, func() {
 				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
-					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-					noticeRemove(c, s, remove, displayTitle(toast)+" 지우기")
+					s.toastClose(c, "core.notices.close", "core.notices.close", displayTitle(toast)+" 지우기", "settings-close", toast.id, map[string]any{"id": toast.id})
 				}
 			})
 		})

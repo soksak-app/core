@@ -4054,7 +4054,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-18",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "s.toastClose(c, \"core.notices.close\", \"core.notices.close\", displayTitle(toast)+\" 지우기\"" },
       { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))" },
     ],
     tests: [

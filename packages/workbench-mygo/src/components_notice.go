@@ -504,14 +504,6 @@ func noticeHeadButton(c *ui.Context, s *Shell, button ui.Element, label string, 
 	button.Children(icon)
 }
 
-// noticeRemove draws the close control of an entry, labeled with the label the caller names.
-func noticeRemove(c *ui.Context, s *Shell, button ui.Element, label string) {
-	m := s.metrics
-	button.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label(label).Cursor(ui.CursorPointer).Children(func() {
-		noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))
-	})
-}
-
 // noticeEntry draws the press target of an entry as a row with the padding of an entry, and marks the shown entry with the background.
 func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children func()) {
 	m := s.metrics

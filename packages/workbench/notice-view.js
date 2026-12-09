@@ -345,9 +345,9 @@ export function mountNoticeView(document, store) {
     const side = noticeSideElement(document.createElement("div"));
     side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
     if (entry.kind !== "progress") {
-      const remove = noticeButton(document, "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
-      remove.setAttribute("aria-label", `${entry.title} 지우기`);
-      setIcon(remove, "close");
+      // The close control of an entry is the close control of a toast, toastClose of the spec (F1987-33.10).
+      const remove = toastCloseElement(document, { name: "core.notices.close", text: `${entry.title} 지우기`, item: entry.id });
+      bind(remove, "core.notices.close", { id: entry.id });
       side.append(remove);
     }
     node.append(mark, body, side);
