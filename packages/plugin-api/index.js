@@ -937,6 +937,67 @@ export function settingDeclarations(manifest) {
 const isViewPage = (page) => isText(page) && page.endsWith(".html") &&
   page.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && segment !== ".binary");
 
+// UI_VOCABULARY and UI_CAPS of the plugin UI protocol (docs/spec/plugin-ui.json).
+const UI_VOCABULARY_MAJOR = 1;
+const UI_VOCABULARY_MINOR = 0;
+const UI_STATE_BYTES = 4194304;
+const UI_SURFACE_NAME = /^[a-z][a-z0-9-]{0,63}$/;
+const isSpecFile = (path) => isText(path) && path.endsWith(".json") &&
+  path.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && segment !== ".binary");
+
+// checkUi checks the ui of plugin.json: {vocabulary, surfaces, components?} (docs/spec/plugin-ui.md#declaration).
+function checkUi(where, ui) {
+  if (!isObject(ui) || !Object.hasOwn(ui, "vocabulary") || !Object.hasOwn(ui, "surfaces") ||
+      Object.keys(ui).some((key) => key !== "vocabulary" && key !== "surfaces" && key !== "components")) {
+    throw new Error(`${where}: ui must be {vocabulary, surfaces, components?}`);
+  }
+  const version = typeof ui.vocabulary === "string" ? /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.exec(ui.vocabulary) : null;
+  if (version === null) throw new Error(`${where}: ui vocabulary must be <major>.<minor>`);
+  if (Number(version[1]) !== UI_VOCABULARY_MAJOR || Number(version[2]) > UI_VOCABULARY_MINOR) {
+    throw new Error(`${where}: ui vocabulary ${ui.vocabulary} is not supported by core ${UI_VOCABULARY_MAJOR}.${UI_VOCABULARY_MINOR}`);
+  }
+  if (ui.components !== undefined && !isSpecFile(ui.components)) {
+    throw new Error(`${where}: ui components must be a path inside the plugin release that ends in .json`);
+  }
+  if (!isObject(ui.surfaces) || Object.keys(ui.surfaces).length === 0) throw new Error(`${where}: ui surfaces must be a non-empty object`);
+  // The names are read in sorted order, as the Go and Rust readers read them, so each reader names the same entry.
+  for (const name of Object.keys(ui.surfaces).sort()) {
+    if (!UI_SURFACE_NAME.test(name)) throw new Error(`${where}: ui surface name ${name} must match ^[a-z][a-z0-9-]{0,63}$`);
+    const surface = ui.surfaces[name];
+    if (!isObject(surface) || !Object.hasOwn(surface, "spec") || Object.keys(surface).some((key) => key !== "spec" && key !== "state")) {
+      throw new Error(`${where}: ui surface ${name} must be {spec, state?}`);
+    }
+    if (!isSpecFile(surface.spec)) throw new Error(`${where}: ui surface ${name} spec must be a path inside the plugin release that ends in .json`);
+    if (surface.state === undefined) continue;
+    if (!isObject(surface.state) || Object.keys(surface.state).some((key) => key !== "maxBytes")) {
+      throw new Error(`${where}: ui surface ${name} state must be {maxBytes?}`);
+    }
+    const { maxBytes } = surface.state;
+    if (maxBytes !== undefined && (!Number.isInteger(maxBytes) || maxBytes < 1 || maxBytes > UI_STATE_BYTES)) {
+      throw new Error(`${where}: ui surface ${name} state maxBytes must be a positive integer up to ${UI_STATE_BYTES}`);
+    }
+  }
+}
+
+// The compositions of the plugin that name a spec surface: the surface, the sections and the tab overlays.
+function specCompositions(manifest) {
+  const compositions = [manifest.surface?.composition, ...(Array.isArray(manifest.sections) ? manifest.sections.map((section) => section?.composition) : []),
+    ...(Array.isArray(manifest.tabOverlays) ? manifest.tabOverlays.map((overlay) => overlay?.composition) : [])];
+  return compositions.filter((composition) => isObject(composition) && composition.kind === "spec");
+}
+
+// checkUiNames runs the cross checks of ui: a spec composition requires ui and a service, and every spec surface is named.
+function checkUiNames(where, manifest) {
+  const specs = specCompositions(manifest);
+  if (specs.length > 0 && manifest.ui === undefined) throw new Error(`${where}: a spec composition requires ui`);
+  if (specs.length > 0 && manifest.service === undefined) throw new Error(`${where}: a spec composition requires a service`);
+  if (manifest.ui === undefined) return;
+  const named = new Set(specs.map((composition) => composition.ui));
+  for (const name of Object.keys(manifest.ui.surfaces).sort()) {
+    if (!named.has(name)) throw new Error(`${where}: ui surface ${name} is named by no composition`);
+  }
+}
+
 // checkService checks the service of plugin.json: {page}, whose page is a path inside the plugin release that ends in .html
 // (docs/spec/plugins.md#services).
 function checkService(where, service) {
@@ -982,8 +1043,18 @@ function checkStateDeclaration(where, label, member, declaration) {
 const checkUnload = (where, label, unload) => checkStateDeclaration(where, label, "unload", unload);
 
 /** Validates the surface composition declaration. This declaration is the host's list of region permissions. */
-function checkComposition(where, composition, sidecars) {
+function checkComposition(where, composition, sidecars, uiSurfaces) {
   if (!isObject(composition)) throw new Error(`${where}: composition must be an object`);
+  if (composition.kind === "spec") {
+    if (!Object.hasOwn(composition, "ui") || Object.keys(composition).length !== 2) {
+      throw new Error(`${where} composition: spec composition must be {kind, ui}`);
+    }
+    // Without ui the cross check of validateManifest refuses the plugin with "a spec composition requires ui".
+    if (uiSurfaces !== undefined && (typeof composition.ui !== "string" || !Object.hasOwn(uiSurfaces, composition.ui))) {
+      throw new Error(`${where} composition: ui ${composition.ui} is not a surface of ui.surfaces`);
+    }
+    return;
+  }
   if (composition.kind === "dom") {
     throw new Error(`${where} composition: kind dom is removed; the composition takes kind view`);
   }
@@ -1004,7 +1075,7 @@ function checkComposition(where, composition, sidecars) {
     return;
   }
   if (composition.kind === "hybrid") throw new Error(`${where} composition: kind hybrid is removed; the composition takes kind view`);
-  throw new Error(`${where} composition: composition kind must be view`);
+  throw new Error(`${where} composition: composition kind must be view or spec`);
 }
 
 /** Validates the regions and overlays of a view composition; the names of both are unique. */
@@ -1303,7 +1374,7 @@ const TAB_OVERLAY_APP_MAX = 64;
  * state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state), and a view composition of the form of
  * surface.composition (docs/spec/plugins.md#tab-overlays).
  */
-function checkTabOverlays(where, overlays, sidecars) {
+function checkTabOverlays(where, overlays, sidecars, uiSurfaces) {
   if (!Array.isArray(overlays) || overlays.length === 0 || overlays.length > TAB_OVERLAYS_MAX) {
     throw new Error(`${where}: tabOverlays must be a list of 1 to ${TAB_OVERLAYS_MAX} overlays`);
   }
@@ -1339,7 +1410,7 @@ function checkTabOverlays(where, overlays, sidecars) {
     // default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
     if (overlay.state !== undefined) checkStateDeclaration(where, `tab overlay ${overlay.id}`, "state", overlay.state);
     if (overlay.composition === undefined) throw new Error(`${at} requires a composition`);
-    checkComposition(`${where} tab overlay ${overlay.id}`, overlay.composition, sidecars);
+    checkComposition(`${where} tab overlay ${overlay.id}`, overlay.composition, sidecars, uiSurfaces);
   }
 }
 
@@ -1358,13 +1429,16 @@ export function validateManifest(manifest, options = {}) {
   // The tab actions are removed: a plugin draws its view of a tab as a tab overlay over that tab (docs/spec/plugins.md#tab-overlays).
   if (manifest.tabActions !== undefined) throw new Error(`plugin ${manifest.id}: tabActions is removed; a plugin declares tabOverlays`);
   only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies", "background", "programs",
-    "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabOverlays"]);
+    "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabOverlays", "ui"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
   if (typeof id !== "string" || !ID.test(id)) throw new Error(`plugin.json: invalid id ${id}`);
   // The core root is the reserved host `core` (docs/spec/plugin-processes.md rule 4), so no plugin may take that id.
   if (id === "core") throw new Error("plugin.json: plugin id core is reserved for the core root");
   const where = `plugin ${id}`;
+  // The spec surfaces of the plugin (docs/spec/plugin-ui.md#declaration), read before the compositions that name them.
+  if (manifest.ui !== undefined) checkUi(where, manifest.ui);
+  const uiSurfaces = isObject(manifest.ui) ? manifest.ui.surfaces : undefined;
   if (!isText(manifest.name)) throw new Error(`${where}: name is required`);
   // The plugin list of the settings tab shows the description and searches it.
   if (typeof manifest.description !== "string" || manifest.description.length < 1 ||
@@ -1513,7 +1587,7 @@ export function validateManifest(manifest, options = {}) {
     // The surface module is removed: a surface is a view, and its page is declared in the composition (docs/spec/plugins.md#view-surfaces).
     if (surface.module !== undefined) throw new Error(`${where}: surface module is removed; a surface is a view (docs/spec/plugins.md#view-surfaces)`);
     if (surface.composition === undefined) throw new Error(`${where}: surface requires a composition`);
-    checkComposition(`${where} surface`, surface.composition, manifestSidecars(manifest));
+    checkComposition(`${where} surface`, surface.composition, manifestSidecars(manifest), uiSurfaces);
     // surface.unload is absent (the tabs are never unloaded, undeclared) or {format, maxBytes} (docs/spec/plugins.md#memory-saver).
     if (manifest.background !== undefined) {
       if (surface.unload !== undefined) throw new Error(`${where}: surface unload is forbidden beside background`);
@@ -1540,7 +1614,7 @@ export function validateManifest(manifest, options = {}) {
       seen.add(section.id);
       if (!isText(section.name)) throw new Error(`${where}: section ${section.id} requires a name`);
       if (section.composition === undefined) throw new Error(`${where}: section ${section.id} requires composition`);
-      checkComposition(`${where} section ${section.id}`, section.composition, manifestSidecars(manifest));
+      checkComposition(`${where} section ${section.id}`, section.composition, manifestSidecars(manifest), uiSurfaces);
       if (section.height === undefined) throw new Error(`${where}: section ${section.id} requires height`);
       if (section.height !== "fill" && !(Number.isInteger(section.height) && section.height > 0)) {
         throw new Error(`${where}: section ${section.id} height must be "fill" or a positive integer`);
@@ -1554,6 +1628,7 @@ export function validateManifest(manifest, options = {}) {
     }
   }
   if (manifest.service !== undefined) checkService(where, manifest.service);
+  checkUiNames(where, manifest);
   if (manifest.preview !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: preview requires a surface`);
     if (!isObject(manifest.preview)) throw new Error(`${where}: preview must be an object`);
@@ -1562,7 +1637,7 @@ export function validateManifest(manifest, options = {}) {
       throw new Error(`${where}: preview.ink must be a theme token name`);
     }
   }
-  if (manifest.tabOverlays !== undefined) checkTabOverlays(where, manifest.tabOverlays, manifestSidecars(manifest));
+  if (manifest.tabOverlays !== undefined) checkTabOverlays(where, manifest.tabOverlays, manifestSidecars(manifest), uiSurfaces);
   if (manifest.exposes !== undefined) {
     // The exposes of a plugin declare its statuses, commands and elements (docs/spec/exposure.md).
     if (!hasView) throw new Error(`${where}: exposes require a surface, sections, a service or tab overlays`);
