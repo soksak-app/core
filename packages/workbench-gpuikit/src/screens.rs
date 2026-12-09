@@ -17,7 +17,7 @@ use crate::{
     binder::Text,
     components::FrameLook,
     components_cards::CardButton,
-    components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
+    components_controls::{ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
         DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
         DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
@@ -365,15 +365,9 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 .into_any_element(),
             notice_spacer().into_any_element(),
             NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
-            Toggle::new(
-                draw.binder,
-                "core.notices.quiet",
-                "조용히",
-                quiet,
-                draw.look,
-            )
-            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
-            .into_any_element(),
+            ControlsToggle::new(draw.binder, "core.notices.quiet", "조용히", quiet)
+                .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
+                .into_any_element(),
         ],
     );
     let now = model.now();

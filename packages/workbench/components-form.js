@@ -177,16 +177,6 @@ export function formOverlayToggle(doc, { label, pressed = false }) {
 // generated:end controlsOverlayToggle
 
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
-export function formToggle(doc, { now, label, disabled = false }) {
-  const el = part(doc, "button", "set-toggle");
-  el.type = "button";
-  el.setAttribute("role", "switch");
-  el.setAttribute("aria-checked", String(now));
-  el.setAttribute("aria-label", label);
-  el.disabled = disabled;
-  return el;
-}
-
 // generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the segments of a choice in one box of the field height in the document doc: a radio per choice {value, text, icon?, disabled?} of options, now checked. */
 export function formSegmented(doc, { label, options, now, disabled = false, report }) {
@@ -852,3 +842,20 @@ export function controlsButtonElement(doc, { name, label, item = "", icon = null
   return el;
 }
 // generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked in the document doc. */
+export function controlsToggleElement(doc, { name, label, now = false, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.type = "button";
+  el.className = "set-toggle";
+  el.dataset.expose = name;
+  el.setAttribute("role", "switch");
+  el.setAttribute("aria-checked", String(now));
+  el.setAttribute("aria-label", label);
+  el.disabled = disabled;
+  const knob = doc.createElement("span");
+  knob.className = "set-toggle__knob";
+  el.append(knob);
+  return el;
+}
+// generated:end controlsToggle

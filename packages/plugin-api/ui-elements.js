@@ -694,3 +694,21 @@ ELEMENTS.set("sok-controls-button", (Base) => class extends Base {
   }
 });
 // generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-toggle>: the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked. */
+ELEMENTS.set("sok-controls-toggle", (Base) => class extends Base {
+  static observedAttributes = ["name", "label", "now", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get now() { return this.getAttribute("now"); }
+  set now(value) { if (value === null) this.removeAttribute("now"); else this.setAttribute("now", value); }
+  get disabled() { return this.getAttribute("disabled"); }
+  set disabled(value) { if (value === null) this.removeAttribute("disabled"); else this.setAttribute("disabled", value); }
+  draw(doc) {
+    return shapes.controlsToggleElement(doc, { name: this.name, label: this.label });
+  }
+});
+// generated:end controlsToggle

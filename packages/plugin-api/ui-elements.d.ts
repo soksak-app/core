@@ -465,3 +465,17 @@ declare global {
   }
 }
 // generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-toggle>: the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked. */
+export interface SokControlsToggleElement extends HTMLElement {
+  name: string | null;
+  label: string;
+  now: string | null;
+  disabled: string | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-toggle": SokControlsToggleElement;
+  }
+}
+// generated:end controlsToggle

@@ -738,3 +738,27 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, icon s
 }
 
 // generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsToggle draws the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track
+// and at the end while checked, bound to the element name and labelled by label; the press belongs to the caller.
+func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled bool) ui.Element {
+	width := float32(s.options.Declared.ChromeNumber("set-toggle-w", ""))
+	height := float32(s.options.Declared.ChromeNumber("set-toggle-h", ""))
+	knobSize := float32(s.options.Declared.ChromeNumber("set-knob", ""))
+	inset := float32(s.options.Declared.ChromeNumber("set-knob-inset", ""))
+	track, ink, left := s.palette.Edge, s.palette.Fg, inset
+	if on {
+		track, ink, left = s.palette.Rail, s.palette.AccFg, width-knobSize-inset
+	}
+	body := s.binder.Bound(ui.SwitchBase(c, &on), name).Label(label)
+	body.Size(width, height).Radius(height / 2).Background(track).Children(func() {
+		ui.Box(c).Absolute().Left(left).Top(inset).Size(knobSize, knobSize).Radius(knobSize / 2).Background(ink)
+	})
+	if disabled {
+		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
+	}
+	return body
+}
+
+// generated:end controlsToggle

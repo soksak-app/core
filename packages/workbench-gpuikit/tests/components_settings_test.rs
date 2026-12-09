@@ -2092,7 +2092,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, ControlsSelect, Toggle,
+    Button, Chip, Choice, ControlsSegmented, ControlsSelect, ControlsToggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2148,12 +2148,11 @@ fn sheet_drawn() -> SheetDrawn {
                     .icon("settings-plus")
                     .icon_only(),
             )
-            .child(Toggle::new(
+            .child(ControlsToggle::new(
                 binder,
                 "core.settings-tab.set",
                 "토글",
                 true,
-                look,
             ))
             .child(
                 ControlsSegmented::new(

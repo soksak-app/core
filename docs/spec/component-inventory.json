@@ -5437,7 +5437,7 @@
       "name": "controlsToggle",
       "family": "controls",
       "summary": "On/off switch: pill track with a round knob that moves to the end when on",
-      "spec": null,
+      "spec": "controlsToggle",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5462,32 +5462,20 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-toggle"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formToggle"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "toggle"
+          "symbol": "controlsToggleElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSwitch"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "toggleLook"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsToggle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Toggle"
+          "symbol": "ControlsToggle"
         }
       ]
     },

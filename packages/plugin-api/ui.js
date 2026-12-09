@@ -10,7 +10,7 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, controlsToggleElement, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
@@ -207,7 +207,7 @@ export function createUi({ root, binder, report }) {
     requireText("Toggle", "label", label);
     requireBoolean("Toggle", "disabled", disabled);
     requireParams("Toggle", params);
-    return bind("Toggle", formToggle(doc, { now, label, disabled }), command, { ...params, [valueName]: !now }, expose);
+    return bind("Toggle", controlsToggleElement(doc, { name: expose, label, now, disabled }), command, { ...params, [valueName]: !now }, expose);
   }
 
   /** Segmented: two or more segments [value, text] in one box; a segment runs command with params and its value as valueName. */
