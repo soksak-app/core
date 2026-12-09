@@ -1934,6 +1934,8 @@ function rustRange(component) {
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", `${label}: ${label}.into()`,
     ...(flag === undefined ? [] : [flag.name]), "look"];
   const color = (value) => rustColor(component, value);
+  // A length is a step of the frame look or a chrome metric by length of the frame look, at the frame factor as a step (F1987-6.13).
+  const length = (value) => rustLength(value, (metric) => `self.look.length(${JSON.stringify(metric)})`);
   // The calls of a chain at indent, each as the formatter writes it.
   const at = (indent, calls) => calls.flatMap((call) => rustCallLines(call, indent));
   // The last line of an argument takes its comma.
@@ -1968,15 +1970,15 @@ function rustRange(component) {
     "        let ringed = focus.is_focused(window) && window.last_input_was_keyboard();",
     "        let ring = crate::components::part_focus(&self.look);",
     "        let share = self.state.read(cx).percentage().end;",
-    `        let height = self.look.step(${JSON.stringify(height)});`,
-    `        let radius = self.look.step(${JSON.stringify(radius)});`,
-    `        let thumb = self.look.step(${JSON.stringify(thumb.diameter)});`,
+    `        let height = ${length(height)};`,
+    `        let radius = ${length(radius)};`,
+    `        let thumb = ${length(thumb.diameter)};`,
     "        // The thumb moves inside the track: its center runs from half its diameter after the start to half its diameter before the end.",
     `        let range = ${slider}::Slider::new(&self.state)`,
     ...(off === null ? ["            .track_focus(&focus)"] : [`            .disabled(${off})`, ...rustWhen(`!${off}`, "range", [".track_focus(&focus)"])]),
     `            .accessibility_label(self.${label}.clone())`,
     "            .flex_1()",
-    ...(minWidth === undefined ? [] : [`            .min_w(self.look.step(${JSON.stringify(minWidth)}))`]),
+    ...(minWidth === undefined ? [] : [`            .min_w(${length(minWidth)})`]),
     "            .h(height)",
     "            .rounded(radius)",
     ...(cursor === "pointer" ? ["            .cursor_pointer()"] : []),
@@ -1999,7 +2001,7 @@ function rustRange(component) {
     `                                ${slider}::SliderThumb::new(&self.state)`,
     ...(off === null ? [] : [`                                    .disabled(${off})`]),
     ...argument([...at("                                    ", [".absolute()", ".left(gpui_kit::relative(share))", ".ml(-thumb / 2.)", ".top((height - thumb) / 2.)",
-      ".size(thumb)", ".rounded_full()", `.border(self.look.step(${JSON.stringify(thumb.ring)}))`, `.border_color(${color(thumb.ringColor)})`, `.bg(${color(thumb.color)})`]), ...edge]),
+      ".size(thumb)", ".rounded_full()", `.border(${length(thumb.ring)})`, `.border_color(${color(thumb.ringColor)})`, `.bg(${color(thumb.color)})`]), ...edge]),
     "                            ),",
     "                    ),",
     "            );",
