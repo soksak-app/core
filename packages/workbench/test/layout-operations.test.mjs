@@ -1146,6 +1146,75 @@ test("the owner puts a badge on a member card, core.grid reports it, and only th
   assert.equal(await badgeOf(member), null);
 });
 
+/** The texts of the segments of the header of the group card id and the text of the pressed one, or null when the header draws none. */
+function headerChoices(id) {
+  const head = document.querySelector(`.group[data-group-card="${id}"] > .group__head`);
+  const box = head.querySelector(':scope > [data-expose="core.group.choices"]');
+  if (box === null) return null;
+  assert.ok(box.compareDocumentPosition(head.querySelector(":scope > .chrome__acts")) & 4, "the choices stand before the head buttons");
+  const segments = [...box.querySelectorAll('[data-expose="core.group.choice"]')];
+  return { texts: segments.map((el) => el.textContent), pressed: segments.find((el) => el.getAttribute("aria-pressed") === "true")?.textContent ?? null };
+}
+
+// contract: layout.group-choice.owner
+test("the owner offers the choices of its group in the header, a press asks the owner, and only the owner stores them", { timeout: 5000 }, async () => {
+  const { applied } = await ownedRoom();
+  const room = applied.group;
+  const leader = boxData(room).leader;
+  const choices = ["탭으로", "펼치기", "레이어로"];
+  await assert.doesNotReject(asTab("tab-aaaaa1", "core.group.choices", { group: room, choices, choice: "탭으로" }));
+  const stored = { name: "Room", leader, owner: "tab-aaaaa1", choices, choice: "탭으로" };
+  assert.deepEqual(boxData(room), stored);
+  assert.deepEqual(headerChoices(room), { texts: choices, pressed: "탭으로" });
+  // The refusals of owned groups, in their order (docs/spec/groups.md#owned-groups); none changes the stored choices.
+  const choicesRefusal = "choices must be two or more different names of 1 to 40 characters";
+  for (const [caller, params, error] of [
+    ["tab-aaaaa1", { group: "a", choices, choice: "탭으로" }, "card a is not a group"],
+    ["tab-aaaaa2", { group: room, choices, choice: "탭으로" }, `group ${room} belongs to tab-aaaaa1; only its owner changes it`],
+    ["tab-aaaaa1", { group: room, choices: ["a"], choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices: ["a", "a"], choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices: ["a", " b"], choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices: "a", choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices, choice: "x" }, 'choice "x" is not one of the choices'],
+    ["tab-aaaaa1", { group: room, choices: null, choice: "x" }, 'choice "x" is not one of the choices'],
+  ]) {
+    await refuses(asTab(caller, "core.group.choices", params), error);
+    assert.deepEqual(boxData(room), stored, error);
+  }
+  // A press asks the owner and stores nothing: the owner view that subscribed to group-choice receives it.
+  const asked = [];
+  await run("core.group.choice", { group: room, choice: "펼치기" });
+  assert.deepEqual(asked, [], "a view that does not subscribe receives nothing");
+  const off = plane.onGroupChoice("tab-aaaaa1", (data) => asked.push(data));
+  const segment = (text) => [...document.querySelectorAll(`.group[data-group-card="${room}"] [data-expose="core.group.choice"]`)].find((el) => el.textContent === text);
+  segment("펼치기").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
+  assert.deepEqual(boxData(room), stored);
+  // A press on the pressed segment sends nothing, and the owner stores the arrangement that it made.
+  await run("core.group.choice", { group: room, choice: "탭으로" });
+  assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices, choice: "펼치기" });
+  assert.deepEqual(headerChoices(room), { texts: choices, pressed: "펼치기" });
+  for (const [params, error] of [
+    [{ group: "a", choice: "탭으로" }, "card a is not a group"],
+    [{ group: room, choice: "x" }, 'choice "x" is not one of the choices'],
+  ]) await refuses(run("core.group.choice", params), error);
+  // null removes the choices, and the header draws none.
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: null });
+  assert.deepEqual(boxData(room), { name: "Room", leader, owner: "tab-aaaaa1" });
+  assert.equal(headerChoices(room), null);
+  await refuses(run("core.group.choice", { group: room, choice: "탭으로" }), `group ${room} offers no choices`);
+  // The release of the group removes the owner with the choices.
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices, choice: "탭으로" });
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(headerChoices(room), null);
+  await refuses(asTab("tab-aaaaa2", "core.group.choices", { group: room, choices, choice: "탭으로" }), `group ${room} has no owner`);
+  await refuses(run("core.group.choice", { group: room, choice: "탭으로" }), `group ${room} has no owner`);
+  off();
+  assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
+});
+
 /** The group card that holds the content card that shows the tab id, as core.grid reports it, or null in the root level. */
 async function parentOfTab(id) {
   const grid = (await registry.handle({ id: 1, method: "status.get", params: { name: "core.grid" } })).result;
