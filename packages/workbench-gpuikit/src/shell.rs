@@ -1695,6 +1695,58 @@ impl Model {
         self.show_failure(place, text);
     }
 
+    /// app_update_failed shows the failure of a step of `core.app.update` as the error of the core update row of Installed, `<version>
+    /// 업데이트하지 못했습니다: <error>` at the place `settings core app`, which the status `core.settings-tab` lists in `errors`, as
+    /// mygo shows it ([plugins](../../../docs/spec/settings.md#plugins)).
+    pub(crate) fn app_update_failed(&mut self, stepped: Result<(), String>) {
+        if let Err(error) = stepped {
+            // default: a failed step names the version of its operation, which the update set before its first step.
+            let version = self
+                .app
+                .operation
+                .as_ref()
+                .map_or_else(String::new, |operation| operation.version.clone());
+            self.fail(
+                APP_UPDATE_PLACE,
+                format!("{version} 업데이트하지 못했습니다: {error}"),
+            );
+        }
+    }
+
+    /// show_held_errors shows the error of each operation that the host holds at the place `settings plugin <id>`, which the status
+    /// `core.settings-tab` lists in `errors`, keeps an error that shows already, and withdraws the error of a plugin whose operation the
+    /// host no longer holds ([plugins](../../../docs/spec/settings.md#plugins)).
+    pub(crate) fn show_held_errors(&mut self) {
+        let held: Vec<(String, String)> = match &self.plugin_state {
+            Some(Ok(read)) => read
+                .held
+                .iter()
+                .filter_map(|entry| {
+                    Some((
+                        format!("{HELD_PLACE}{}", entry["plugin"].as_str()?),
+                        entry["error"].as_str()?.to_string(),
+                    ))
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        self.withdraw(|failure| {
+            failure.place.starts_with(HELD_PLACE)
+                && !held
+                    .iter()
+                    .any(|(place, text)| *place == failure.place && *text == failure.text)
+        });
+        for (place, text) in held {
+            if !self
+                .failures
+                .iter()
+                .any(|failure| failure.place == place && failure.text == text)
+            {
+                self.fail(&place, text);
+            }
+        }
+    }
+
     /// show_failure adds the error text of place to the errors that the window shows without a record: a failure of the event writer
     /// cannot leave through the writer.
     pub(crate) fn show_failure(&mut self, place: &str, text: String) {
@@ -2336,6 +2388,12 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// HELD is the order of the operations that hold the answers of the requests that run while they wait for the questions of
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
+
+/// APP_UPDATE_PLACE is the place of the error of a failed `core.app.update`.
+pub const APP_UPDATE_PLACE: &str = "settings core app";
+
+/// HELD_PLACE starts the place of the error of an operation that the host holds, `settings plugin <id>`.
+pub const HELD_PLACE: &str = "settings plugin ";
 
 /// ViewDone is what takes the answer of a request of a command of a view ([view commands](crate::view_commands)).
 type ViewDone = Box<dyn FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>)>;
@@ -3034,6 +3092,8 @@ impl Shell {
             |model, read| {
                 let read = Some(read);
                 if model.plugin_state == read {
+                    // A state that the window holds already shows its held errors; the first read of it shows them.
+                    model.show_held_errors();
                     return Ok(false);
                 }
                 let shown = |state: &Option<Result<StateRead, String>>| match state {
@@ -3065,6 +3125,7 @@ impl Shell {
                         model.fail(&place, text);
                     }
                 }
+                model.show_held_errors();
                 // A plugin page of a plugin that is no longer installed returns to Installed, as the removal of the plugin from its page
                 // does ([plugin page](../../../docs/spec/settings.md#plugin-page)).
                 if let Some(plugin) = model.settings.plugin.clone()
@@ -3492,6 +3553,9 @@ impl Shell {
     /// also shows ([application update](../../../docs/spec/installation.md#application-update)).
     fn update_app(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         let (version, _) = self.model.app.available()?;
+        // A new update withdraws the failure of the last one.
+        self.model
+            .withdraw(|failure| failure.place == APP_UPDATE_PLACE);
         self.model.app.operation = Some(Operation {
             state: "staging",
             version: version.clone(),
@@ -3515,11 +3579,13 @@ impl Shell {
                             format!("appUpdateStage answered {answer}, which names no bundle")
                         })
                 });
-                model.app.step(read.map(|path| {
+                let stepped = model.app.step(read.map(|path| {
                     // default: a lock that a panicking thread poisoned still holds the path; the panic hook records the panic.
                     *bundle.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
                     "applying"
-                }))
+                }));
+                model.app_update_failed(stepped);
+                Ok(())
             },
             cx,
         );
@@ -3531,10 +3597,13 @@ impl Shell {
                 let bundle = staged.lock().unwrap_or_else(PoisonError::into_inner).take();
                 bundle.map(|bundle| calls("appUpdateApply", json!({ "bundle": bundle })))
             },
-            |model, applied| match applied {
-                Some(applied) => model.app.step(applied.map(|_| "applying")),
+            |model, applied| {
                 // A failed stage applies nothing, and its error shows once.
-                None => Ok(()),
+                if let Some(applied) = applied {
+                    let stepped = model.app.step(applied.map(|_| "applying"));
+                    model.app_update_failed(stepped);
+                }
+                Ok(())
             },
             cx,
         );
