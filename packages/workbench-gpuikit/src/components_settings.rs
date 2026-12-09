@@ -1166,11 +1166,12 @@ pub fn toast(
                     .text_size(pane.text_help)
                     .text_color(pane.fg)
                     .child(text.clone())
-                    .test_text(text),
+                    .test_text(text.clone()),
             )
             .child(undo),
     )
     .role("status")
+    .text(text)
 }
 
 /// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by u-8 at each
