@@ -4,7 +4,7 @@ package windows
 
 // The background of the document regions (docs/spec/native-surfaces.md#document-regions-on-windows): WebView2 with windowed hosting
 // has no filter of its content, so while a dialog is open a region shows a blurred still of its content in an opaque child window of
-// its document window, above its web view. The still is a PNG of CapturePreview, blurred with three box blurs of the width that W3C
+// its document window, above its web view, which is hidden while the still shows (webViewShown says why). The still is a PNG of CapturePreview, blurred with three box blurs of the width that W3C
 // Filter Effects gives for a Gaussian blur of 3 CSS pixels times the zoom times the DPI scale, as Linux blurs its regions
 // (packages/native/src/platform/linux/document_blur.c). Call these functions on the UI thread.
 
@@ -207,7 +207,7 @@ func documentBlurWindow(document uintptr) uintptr {
 }
 
 // showDocumentStill shows still in the blur window of document, which it creates above every other child of document and over its
-// client area; a region whose background is not enabled shows nothing.
+// client area, and hides its web view; a region whose background is not enabled shows nothing.
 func showDocumentStill(document uintptr, still documentStill) error {
 	region, err := regionOf(document, "document background")
 	if err != nil {
@@ -241,7 +241,14 @@ func showDocumentStill(document uintptr, still documentStill) error {
 	documentBlurs.Lock()
 	documentBlurs.of[blur] = still
 	documentBlurs.Unlock()
-	return fitDocumentBlur(document, blur)
+	if err := fitDocumentBlur(document, blur); err != nil {
+		return err
+	}
+	documentRegions.Lock()
+	region.stilled = true
+	controller := region.controller
+	documentRegions.Unlock()
+	return showWebView(document, region, controller)
 }
 
 // fitDocumentBlur places blur above every other child of document over its client area, shown, and paints it again.
@@ -289,11 +296,12 @@ func streamBytes(stream uintptr) ([]byte, error) {
 	return encoded, nil
 }
 
-// captureDocument takes a new still of document when its background is enabled and its controller arrived; a still that arrives after
-// a later capture, or after the disabling, is dropped.
+// captureDocument takes a new still of document when its background is enabled, its controller arrived and no still covers it yet: the
+// web view under a still is hidden and renders nothing to capture, so a still stays until the disabling and is stretched to a new size.
+// A still that arrives after a later capture, or after the disabling, is dropped.
 func captureDocument(document uintptr, region *documentRegion) error {
 	documentRegions.Lock()
-	if !region.blurred || region.controller == 0 {
+	if !region.blurred || region.stilled || region.controller == 0 {
 		documentRegions.Unlock()
 		return nil
 	}
@@ -345,8 +353,8 @@ func captureDocument(document uintptr, region *documentRegion) error {
 	return nil
 }
 
-// setDocumentBackground enables or disables the background of document: enabling takes a still, disabling destroys the blur window and
-// drops a still that is still on its way.
+// setDocumentBackground enables or disables the background of document: enabling takes a still, disabling shows the web view again,
+// destroys the blur window and drops a still that is still on its way.
 func setDocumentBackground(document unsafe.Pointer, enabled bool) error {
 	window := pointerWindow(document)
 	region, err := regionOf(window, "document background")
@@ -356,9 +364,19 @@ func setDocumentBackground(document unsafe.Pointer, enabled bool) error {
 	documentRegions.Lock()
 	region.blurred = enabled
 	region.capture++
+	stilled := region.stilled
+	if !enabled {
+		region.stilled = false
+	}
+	controller := region.controller
 	documentRegions.Unlock()
 	if enabled {
 		return captureDocument(window, region)
+	}
+	if stilled {
+		if err := showWebView(window, region, controller); err != nil {
+			return err
+		}
 	}
 	if blur := documentBlurWindow(window); blur != 0 {
 		if destroyed, _, err := procDestroyWindow.Call(blur); destroyed == 0 {
@@ -375,7 +393,8 @@ func (implementation) SetDocumentBackground(document unsafe.Pointer, enabled boo
 	}
 }
 
-// refreshDocumentStill fits the blur window of document to its new size and takes a new still of that size.
+// refreshDocumentStill fits the blur window of document to its new size, which stretches its still, and takes a still of the new size
+// when none arrived yet.
 func refreshDocumentStill(document uintptr, region *documentRegion) error {
 	if blur := documentBlurWindow(document); blur != 0 {
 		if err := fitDocumentBlur(document, blur); err != nil {

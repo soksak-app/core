@@ -58,7 +58,7 @@ var procGetParent = user32.NewProc("GetParent")
 
 // documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address, the zoom factor (0 for
 // none) and the appearance that it applies when the controller arrives, whether its background is enabled with the count of its
-// stills, which drops a still that a later one replaced, its state and the receiver of its state.
+// stills, which drops a still that a later one replaced, whether a still covers it, its state and the receiver of its state.
 type documentRegion struct {
 	controller    uintptr
 	pending       string
@@ -66,6 +66,7 @@ type documentRegion struct {
 	dark          bool
 	hasAppearance bool
 	blurred       bool
+	stilled       bool
 	capture       uint64
 	state         *documentState
 	changed       func(string)
@@ -300,10 +301,8 @@ func createController(environment, document uintptr) error {
 // adoptController keeps the arrived controller of region: it covers the window, is visible while the window is, reports the state of
 // its navigations, and loads the address that waits.
 func adoptController(document uintptr, region *documentRegion, controller uintptr) error {
-	// default: IsWindowVisible answers only the flag and sets no error.
-	shown, _, _ := procIsWindowVisible.Call(document)
-	if result := comCall(controller, controllerPutIsVisible, shown); failedResult(result) {
-		return resultError("document visibility", result)
+	if err := showWebView(document, region, controller); err != nil {
+		return err
 	}
 	var core uintptr
 	if result := comCall(controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&core))); failedResult(result) || core == 0 {
@@ -437,18 +436,41 @@ func placeDocument(document unsafe.Pointer, left, top, right, bottom float64, vi
 		swpNoZOrder|swpNoActivate); placed == 0 {
 		return fmt.Errorf("document placement: %w", err)
 	}
-	command, flag := uintptr(swHide), uintptr(0)
+	command := uintptr(swHide)
 	if shown {
-		command, flag = swShowNA, 1
+		command = swShowNA
 	}
 	procShowWindow.Call(window, command)
 	documentRegions.Lock()
 	controller := region.controller
 	documentRegions.Unlock()
-	if controller != 0 {
-		if result := comCall(controller, controllerPutIsVisible, flag); failedResult(result) {
-			return resultError("document visibility", result)
-		}
+	return showWebView(window, region, controller)
+}
+
+// webViewShown is whether the web view of the region of window shows: while its window is shown and no still covers it. The browser
+// window of a windowed WebView2 is a child that this host does not create, and a sibling above it covers it only when that child clips
+// its siblings (WS_CLIPSIBLINGS), which WebView2 does not promise; a web view with IsVisible FALSE is not rendered, so hiding it leaves
+// the still the only painter of the region.
+func webViewShown(window uintptr, region *documentRegion) bool {
+	// default: IsWindowVisible answers only the flag and sets no error.
+	visible, _, _ := procIsWindowVisible.Call(window)
+	documentRegions.Lock()
+	stilled := region.stilled
+	documentRegions.Unlock()
+	return visible != 0 && !stilled
+}
+
+// showWebView sets the visibility of controller, the controller of the region of window or 0 before it arrived, to webViewShown.
+func showWebView(window uintptr, region *documentRegion, controller uintptr) error {
+	if controller == 0 {
+		return nil
+	}
+	flag := uintptr(0)
+	if webViewShown(window, region) {
+		flag = 1
+	}
+	if result := comCall(controller, controllerPutIsVisible, flag); failedResult(result) {
+		return resultError("document visibility", result)
 	}
 	return nil
 }
