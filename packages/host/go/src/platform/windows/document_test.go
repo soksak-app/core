@@ -13,8 +13,6 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-var procMapWindowPoints = user32.NewProc("MapWindowPoints")
-
 // contract: platform.windows.core-root.stored-once
 func TestTheCoreRootResolverIsStoredOnceAndTheImportMapIsKept(t *testing.T) {
 	resolve := func(string, string) ([]byte, string, bool) { return nil, "", false }

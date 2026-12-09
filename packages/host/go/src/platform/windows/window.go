@@ -751,6 +751,10 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 			responder["webview"], responder["main"] = main, true
 		}
 	}
+	surfaces, err := surfaceFacts(window, scale)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
 		"activationObservation": map[string]any{"registered": false, "count": "0"},
 		"responder":             responder,
@@ -773,7 +777,7 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"pagelessProcesses":     nil,
 		"controls":              controls,
 		"webviews":              webviews,
-		"nativeSurfaces":        []any{},
+		"nativeSurfaces":        surfaces,
 		"appDomWebviews":        len(webviews),
 		"documentWebviews":      0,
 	}, nil

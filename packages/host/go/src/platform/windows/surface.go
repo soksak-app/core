@@ -812,3 +812,43 @@ func setSurfaceAlpha(surface unsafe.Pointer, alpha float64) error {
 	}
 	return nil
 }
+
+var procMapWindowPoints = user32.NewProc("MapWindowPoints")
+
+// surfaceFacts lists the surface hosts of the top-level window window for its facts, from the bottom to the top of the child windows of
+// their parent: {view, x, y, width, height, hidden}, with the window of the host as view and its window rectangle in device-independent
+// pixels of the client area of window, which scale gives.
+func surfaceFacts(window uintptr, scale float64) ([]any, error) {
+	surfaceHosts.Lock()
+	parent := uintptr(0)
+	ofWindow := map[uintptr]bool{}
+	for handle, host := range surfaceHosts.of {
+		if host.top == window {
+			// Every host of a window has the same parent: its top-level window or its native view.
+			parent = host.parent
+			ofWindow[handle] = true
+		}
+	}
+	surfaceHosts.Unlock()
+	found := []uintptr{}
+	for child := relatedWindow(parent, gwChild); parent != 0 && child != 0; child = relatedWindow(child, gwHwndNext) {
+		if ofWindow[child] {
+			found = append([]uintptr{child}, found...)
+		}
+	}
+	listed := make([]any, 0, len(found))
+	for _, host := range found {
+		frame, err := windowRect(host)
+		if err != nil {
+			return nil, err
+		}
+		// default: MapWindowPoints answers the offset of the mapping; a failure leaves screen coordinates, as of a window at the origin.
+		procMapWindowPoints.Call(0, window, uintptr(unsafe.Pointer(&frame)), 2)
+		listed = append(listed, map[string]any{
+			"view": uint64(host), "x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
+			"width": float64(frame.right-frame.left) / scale, "height": float64(frame.bottom-frame.top) / scale,
+			"hidden": windowStyle(host)&wsVisibleStyle == 0,
+		})
+	}
+	return listed, nil
+}
