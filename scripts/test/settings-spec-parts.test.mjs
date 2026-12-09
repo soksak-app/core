@@ -151,3 +151,11 @@ test("the head of Browse is settingsBrowseHead with its lines and cells in mygo 
   }
   assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /browseHead: true/);
 });
+
+test("the chips of Browse are the radios settingsBrowseCategory in mygo and gpuikit", () => {
+  hosts("settingsBrowseCategory");
+  assert.match(handOf(GO), /s\.settingsBrowseCategory\(c, /);
+  assert.ok(!/func \(s \*Shell\) (drawChips|chipButton)\(/.test(handOf(GO)), "mygo keeps a hand chip row");
+  assert.match(handOf(RUST), /SettingsBrowseCategory::new\(/);
+  assert.ok(!/fn browse_category\(/.test(handOf(RUST)), "gpuikit keeps a hand chip row");
+});

@@ -125,3 +125,17 @@ test("the head of Browse is settingsBrowseHead with its lines and cells on the p
   for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) assert.match(plugins, new RegExp(`settingsBrowse${name}Element\\(document\\.createElement\\("div"\\)\\)`));
   assert.ok(!plugins.includes("controlLine(") && !plugins.includes("plugBrowseHead("), "the page keeps a hand line of Browse");
 });
+
+test("the chips of Browse are the radios settingsBrowseCategory on the page, each with its count and disabled on its own", () => {
+  generated("settingsBrowseCategory", ".set-cats");
+  const components = read("packages/workbench/settings-components.js");
+  assert.ok(!/^\.set-cat(__n)?\b/m.test(handOf(CSS)), "a hand rule draws a category chip");
+  assert.ok(!handOf(components).includes("function categoryChips("), "the page keeps a hand chip row");
+  const { box, segments } = parts.settingsBrowseCategoryElement(document, { name: "core.settings-tab.browse-categories", choice: "core.settings-tab.browse-category",
+    label: "분류", options: [{ value: "all", text: "전체", count: 3 }, { value: "git", text: "Git", count: 0, disabled: true }], now: "all", report: () => {} });
+  assert.equal(box.getAttribute("role"), "radiogroup");
+  assert.equal(segments[0].el.getAttribute("aria-checked"), "true");
+  assert.equal(segments[0].el.querySelector(".set-cats__n").textContent, "3");
+  assert.equal(segments[1].el.disabled, true);
+  assert.match(read("packages/workbench/settings-plugins.js"), /settingsBrowseCategoryElement\(document, \{/);
+});
