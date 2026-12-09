@@ -1038,8 +1038,9 @@ export function readSpec(spec, declaration) {
       if (namedChildren(component) && (component.modifiers ?? []).some((modifier) => Object.keys(modifier.look).some((key) => key !== "slot") || modifier.hover !== undefined)) {
         refuse(name, "a modifier of a button of named children draws only slot");
       }
-      // gpuikit gives an icon its color when it renders the part, before the hover of the style, so a hover color would miss the icon.
-      if (childrenOf(component).some((child) => child.kind === "icon" || child.kind === "svg")
+      // gpuikit gives an icon its color when it renders the part, before the hover of the style, so a hover color would miss the icon; a
+      // pressed part reads the hover of its icon as a hovered flag of its own (F1987-7.92), a part that is not pressed takes no such flag.
+      if (!component.behaviors.includes("press") && childrenOf(component).some((child) => child.kind === "icon" || child.kind === "svg")
         && [component.states.find((state) => state.state === "hover")?.look, ...(component.modifiers ?? []).map((modifier) => modifier.hover)].some((over) => over?.color !== undefined)) {
         refuse(name, "an icon child takes no hover color");
       }
@@ -5275,10 +5276,14 @@ function rustTextComponent(component) {
   // caller chooses, in the order of the spec.
   if ((childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) {
     const colored = overLooks(component).filter((each) => each.look.color !== undefined);
-    if (colored.length === 0) lines.push(`        let color = ${rustColor(component, look.color ?? "fg")};`);
+    // A pressed part with a hover color reads its pointer with hovered, the hover of the part (F1987-7.92), so its icon takes the hover color.
+    const iconHover = press && hoverColor !== undefined;
+    if (iconHover) lines.push("        let (hovered, on_hover) = crate::components::hovered(", `            ElementId::Name(format!("{}/hover", self.${element.name}).into()),`, "            window,", "            cx,", "        );");
+    if (colored.length === 0 && !iconHover) lines.push(`        let color = ${rustColor(component, look.color ?? "fg")};`);
     else {
       lines.push(`        let mut color = ${rustColor(component, look.color ?? "fg")};`);
       for (const each of colored) lines.push(`        if ${each.rust} {`, `            color = ${rustColor(component, each.look.color)};`, "        }");
+      if (iconHover) lines.push("        if hovered {", `            color = ${rustColor(component, hoverColor)};`, "        }");
     }
   }
   // A part of a role is accessible of its id, as GPUI gives a role only to an element of an id: a press part of its press id, whether it
@@ -5305,6 +5310,7 @@ function rustTextComponent(component) {
     // The formatter puts the arguments of a call one a line when they are wider than the 60 columns of the arguments of a call.
     lines.push(...(one.length <= 100 && `${tip}, self.look.look()`.length <= 60 ? [one] : ["            .tipped(", `                ${tip},`, "                self.look.look(),", "            )"]));
   }
+  if (press && hoverColor !== undefined && (childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) lines.push("            .on_hover(on_hover)");
   // A button of children lays them in a row at its center, its gap apart.
   if (childrenOf(component) !== undefined) {
     lines.push("            .flex()", "            .items_center()", ...(look.gap === undefined ? [] : [`            .gap(self.look.step(${JSON.stringify(look.gap)}))`]));

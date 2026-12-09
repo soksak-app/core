@@ -1112,7 +1112,7 @@ test("the color none is transparent on every host", () => {
 test("an icon child takes the hover color on every host", () => {
   const menu = JSON.parse(read("docs/spec/components/menu.json"));
   const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
-  chip.states = [{ state: "hover", look: { color: "fg" } }];
+  chip.states = [...chip.states.filter((state) => state.state !== "hover"), { state: "hover", look: { color: "fg" } }];
   const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
   const { files } = componentOutputs([component]);
   const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
