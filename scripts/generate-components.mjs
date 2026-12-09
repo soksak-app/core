@@ -1312,9 +1312,12 @@ function goTextMethod(component) {
     const children = childrenOf(component);
     const row = children === undefined ? ""
       : `.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(look, framed, depths[0])}`;
-    lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}`);
-    // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
-    lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), 0)`);
+    // The corner of the look rounds the pressed element and its focus.
+    const corner = look.radius === undefined ? "0" : length(look.radius);
+    const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
+    lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}`);
+    // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
+    lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
     // The box of each modifier: its height, its width and a square box, which takes its height as its width.
     for (const each of overs.filter((item) => item.state === undefined)) {
       const calls = [];
