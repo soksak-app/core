@@ -375,7 +375,7 @@ func (s *Shell) homeHintColor() ui.Color {
 // homeSearchBox draws the box of the project home search: the search icon, the field and the key hint in one frame of the launcher as the
 // element name, labelled by label: a row of the size width by height whose top line has the width bw, and children draws its items.
 func (s *Shell) homeSearchBox(c *ui.Context, name string, children func(), label string) {
-	row := ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.homeSearchH).Padding(0, s.step("u-6"), 0, s.step("u-6")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-6")).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.homeSearchR).Role(ui.RoleGroup).Label(label)
+	row := ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.homeSearchH).Padding(0, s.metrics.homeSearchPadEnd, 0, s.metrics.homeSearchPadStart).FillWidth().AlignItems(ui.Center).Gap(s.metrics.homeSearchGap).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.homeSearchR).Role(ui.RoleGroup).Label(label)
 	if row.FocusWithin() {
 		row.BorderColor(s.palette.Rail)
 	}

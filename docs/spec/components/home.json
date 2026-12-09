@@ -33,11 +33,11 @@
         "width": "fill",
         "padding": [
           "u-0",
-          "u-6",
+          "home-search-pad-end",
           "u-0",
-          "u-6"
+          "home-search-pad-start"
         ],
-        "gap": "u-6",
+        "gap": "home-search-gap",
         "border": {
           "sides": [
             "top",

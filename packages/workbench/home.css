@@ -15,7 +15,7 @@ body[data-screen=home] #projectBar{display:none}
 :root[data-mode=light] .home__logo{color:var(--brand-text-light)}
 .home__question{color:var(--muted);font-size:var(--set-text)}
 /* generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home__search{display:flex;align-items:center;gap:var(--u-6);height:var(--home-search-h);padding:0 var(--u-6) 0 var(--u-6);width:var(--fill);border:var(--bw) solid var(--edge);border-radius:var(--home-search-r);background:var(--bg)}
+.home__search{display:flex;align-items:center;gap:var(--home-search-gap);height:var(--home-search-h);padding:0 var(--home-search-pad-end) 0 var(--home-search-pad-start);width:var(--fill);border:var(--bw) solid var(--edge);border-radius:var(--home-search-r);background:var(--bg)}
 .home__search:focus-within{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
 /* generated:end homeSearchBox */
 /* generated:begin homeSearchIcon by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
