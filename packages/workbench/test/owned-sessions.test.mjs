@@ -53,6 +53,13 @@ test("core.session.open refuses a plugin that declares no sessions", async () =>
     /plugin fixture-plain declares no sessions/);
 });
 
+// A plugin that is not installed declares no sessions either, so the page answers it with the one text of the contract, as mygo and
+// gpuikit do (docs/spec/cases/runtime/sessions.json, session.open.refuses-a-plugin-that-is-not-installed).
+test("core.session.open refuses a plugin that is not installed as one that declares no sessions", async () => {
+  await assert.rejects(registry.run("core.session.open", { plugin: "fixture-absent", params: {}, size: { width: 80, height: 24, scale: 2 } }),
+    { message: "plugin fixture-absent declares no sessions" });
+});
+
 test("core.session.input, send, sendnow and read refuse a session that is not open", async () => {
   await assert.rejects(registry.run("core.session.input", { session: "fixture-missing", text: "ls" }), /session fixture-missing is not open/);
   await assert.rejects(registry.run("core.session.send", { session: "fixture-missing", text: "ls" }), /session fixture-missing is not open/);

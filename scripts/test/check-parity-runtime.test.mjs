@@ -75,6 +75,12 @@ test("a step fails when its answer is not the refusal, the success or the value 
   assert.equal(stepFailure(refused, { error: { code: -32602, message: "no" } }), null);
   assert.equal(stepFailure(refused, { error: { code: -32000, message: "no" } }), "states error -32602 no, answered error -32000 no");
   assert.equal(stepFailure({ ...run, expect: { a: 1 } }, { result: { a: 2 } }), "states result {\"a\":1}, answered result {\"a\":2}");
+  // A refusal stated as "$text:<part>" is a refusal whose text holds the part, for a text that names an identifier of the run.
+  const held = { ...run, error: "$text:declares no sendNow input" };
+  assert.equal(stepFailure(held, { error: { code: null, message: "session s-1 declares no sendNow input" } }), null);
+  assert.equal(stepFailure(held, { error: { code: null, message: "session s-1 is not open" } }),
+    "states error $text:declares no sendNow input, answered error session s-1 is not open");
+  assert.equal(stepFailure(held, { result: null }), "states error $text:declares no sendNow input, answered result null");
   const view = { kind: "view", name: "tab.footer", error: "too long", code: null, expect: undefined };
   assert.equal(stepFailure(view, { result: { answer: null, refused: "too long" } }), null);
   assert.equal(stepFailure(view, { result: { answer: null, refused: null } }), "states error too long, answered result null");

@@ -1,0 +1,677 @@
+{
+  "description": "The owned sessions of docs/spec/plugins.md#owned-sessions as their owner sees them: each case starts a fresh project, and its view steps run core.session.* and runtime.session.* as view calls of the view of the fixture plugin viewprobe, the owner of every session that the case opens. The cases up to session.watch.refuses-a-session-that-is-not-open need viewprobe only. The cases after them open sessions of the fixture plugin secretsession (e2e/fixtures/secret-session/secretsession), which declares sessions of its fixture sidecar secretprobe (e2e/fixtures/sidecars/secretprobe), so the instance installs both; a session child of secretprobe writes one line, the digest of the variable that params.variable names or that it is not set. The runner closes the tab of the probe at the end of each case, which ends a session that the case left open (owner-closed).",
+  "cases": [
+    {
+      "name": "session.open.refuses-a-plugin-without-sessions",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "viewprobe",
+            "params": {},
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "error": "plugin viewprobe declares no sessions"
+        }
+      ]
+    },
+    {
+      "name": "session.open.refuses-a-plugin-that-is-not-installed",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "notinstalled",
+            "params": {},
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "error": "plugin notinstalled declares no sessions"
+        }
+      ]
+    },
+    {
+      "name": "session.start.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.start",
+          "params": {
+            "session": "session-not-open"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.resize.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.resize",
+          "params": {
+            "session": "session-not-open",
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.end.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "session-not-open"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.input.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.input",
+          "params": {
+            "session": "session-not-open",
+            "text": "a"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.send.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.send",
+          "params": {
+            "session": "session-not-open",
+            "text": "a"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.sendnow.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.sendnow",
+          "params": {
+            "session": "session-not-open",
+            "text": "a"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.read.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.read",
+          "params": {
+            "session": "session-not-open"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.secrets.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.secrets",
+          "params": {
+            "session": "session-not-open",
+            "secrets": [
+              {
+                "name": "TOKEN",
+                "plugin": "viewprobe",
+                "key": "token"
+              }
+            ]
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.watch.refuses-an-empty-session",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "runtime.session.watch",
+          "params": {
+            "session": ""
+          },
+          "error": "view call runtime.session.watch requires a non-empty session"
+        }
+      ]
+    },
+    {
+      "name": "session.unwatch.refuses-an-empty-session",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "runtime.session.unwatch",
+          "params": {
+            "session": ""
+          },
+          "error": "view call runtime.session.unwatch requires a non-empty session"
+        }
+      ]
+    },
+    {
+      "name": "session.watch.refuses-a-session-that-is-not-open",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "runtime.session.watch",
+          "params": {
+            "session": "session-not-open"
+          },
+          "error": "session session-not-open is not open"
+        }
+      ]
+    },
+    {
+      "name": "session.open.refuses-an-env-name-with-equals",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            },
+            "env": [
+              {
+                "name": "A=B",
+                "value": "x"
+              }
+            ]
+          },
+          "error": "core.session.open env[0] name must be a non-empty text without = or NUL"
+        }
+      ]
+    },
+    {
+      "name": "session.open.refuses-an-env-name-given-twice",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            },
+            "env": [
+              {
+                "name": "A",
+                "value": "x"
+              },
+              {
+                "name": "A",
+                "value": "y"
+              }
+            ]
+          },
+          "error": "core.session.open env A is given twice"
+        }
+      ]
+    },
+    {
+      "name": "session.open.refuses-an-input-without-steer",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            },
+            "input": {
+              "sendNow": "\r"
+            }
+          },
+          "error": "core.session.open input must be {steer, sendNow?} with non-empty texts"
+        }
+      ]
+    },
+    {
+      "name": "session.open.refuses-a-size-of-zero",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 0,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "error": "size width, height and scale must be positive numbers"
+        }
+      ]
+    },
+    {
+      "name": "session.deferred.starts-once-and-reads-its-environment",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            },
+            "deferred": true,
+            "env": [
+              {
+                "name": "SOKSAK_PROBE",
+                "value": "probe"
+              }
+            ]
+          },
+          "as": "opened",
+          "result": {
+            "session": "$any"
+          }
+        },
+        {
+          "get": "core.sessions",
+          "value": [
+            {
+              "session": "$opened.session",
+              "plugin": "secretsession",
+              "owner": "$any",
+              "shownBy": null,
+              "program": null,
+              "params": {
+                "variable": "SOKSAK_PROBE"
+              },
+              "input": {
+                "steer": "\r"
+              }
+            }
+          ]
+        },
+        {
+          "view": "core.session.start",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": {
+            "session": "$opened.session"
+          }
+        },
+        {
+          "view": "core.session.start",
+          "params": {
+            "session": "$opened.session"
+          },
+          "error": "session already started"
+        },
+        {
+          "view": "core.session.read",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": {
+            "from": "$any",
+            "rows": [
+              "$some",
+              "$text:SOKSAK_PROBE fnv1a64 "
+            ],
+            "cells": "$any",
+            "cursor": "$any"
+          }
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        },
+        {
+          "get": "core.sessions",
+          "value": []
+        }
+      ]
+    },
+    {
+      "name": "session.start.refuses-a-session-that-was-not-deferred",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "as": "opened"
+        },
+        {
+          "view": "core.session.start",
+          "params": {
+            "session": "$opened.session"
+          },
+          "error": "session is not deferred"
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "session.resize.answers-the-size",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "as": "opened"
+        },
+        {
+          "view": "core.session.resize",
+          "params": {
+            "session": "$opened.session",
+            "size": {
+              "width": 320,
+              "height": 200,
+              "scale": 1
+            }
+          },
+          "result": {
+            "session": "$opened.session",
+            "size": {
+              "width": 320,
+              "height": 200,
+              "scale": 1
+            }
+          }
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "session.send.refuses-a-line-end-and-a-missing-sendnow",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "as": "opened"
+        },
+        {
+          "view": "core.session.send",
+          "params": {
+            "session": "$opened.session",
+            "text": "a\nb"
+          },
+          "error": "core.session.send text must not contain CR or LF"
+        },
+        {
+          "view": "core.session.sendnow",
+          "params": {
+            "session": "$opened.session",
+            "text": "a"
+          },
+          "error": "$text:declares no sendNow input"
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "session.read.refuses-a-range-out-of-form",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "as": "opened"
+        },
+        {
+          "view": "core.session.read",
+          "params": {
+            "session": "$opened.session",
+            "from": 0
+          },
+          "error": "core.session.read from and count are required together"
+        },
+        {
+          "view": "core.session.read",
+          "params": {
+            "session": "$opened.session",
+            "from": -1,
+            "count": 1
+          },
+          "error": "core.session.read from must be an integer of 0 or more"
+        },
+        {
+          "view": "core.session.read",
+          "params": {
+            "session": "$opened.session",
+            "from": 0,
+            "count": 201
+          },
+          "error": "core.session.read count must be an integer from 1 to 200"
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "session.watch.starts-and-ends-a-watch-of-the-owner",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "core.session.open",
+          "params": {
+            "plugin": "secretsession",
+            "params": {
+              "variable": "SOKSAK_PROBE"
+            },
+            "size": {
+              "width": 640,
+              "height": 400,
+              "scale": 2
+            }
+          },
+          "as": "opened"
+        },
+        {
+          "view": "runtime.session.watch",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        },
+        {
+          "view": "runtime.session.watch",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        },
+        {
+          "view": "runtime.session.unwatch",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        },
+        {
+          "view": "runtime.session.unwatch",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        },
+        {
+          "view": "core.session.end",
+          "params": {
+            "session": "$opened.session"
+          },
+          "result": null
+        }
+      ]
+    }
+  ]
+}
