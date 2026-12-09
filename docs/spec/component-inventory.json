@@ -2295,8 +2295,8 @@
     {
       "name": "cardHeadBadge",
       "family": "card",
-      "summary": "the badge that the owner of the group of a card puts on its head, at the end of the head after the tabs and the toggles and before the tools",
-      "spec": null,
+      "summary": "the badge that the owner of the group of a card puts on its head, at the end of the head after the tabs and the toggles and before the tools: a placement of controlsBadge, the Badge of the view kit (docs/spec/groups.md), which F2012 places",
+      "spec": "controlsBadge",
       "design": [
         {
           "file": "canvas/Terminals.dc.html",
