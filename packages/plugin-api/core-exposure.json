@@ -144,6 +144,8 @@
     "core.card.split",
     "core.group.create",
     "core.group.dissolve",
+    "core.group.choices",
+    "core.group.choice",
     "core.group.rename",
     "core.group.leader",
     "core.group.menu",

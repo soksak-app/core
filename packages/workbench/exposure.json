@@ -4497,6 +4497,41 @@
         }
       },
       {
+        "name": "core.group.choices",
+        "description": "Stores the choices, the arrangements that the owner offers in the header of its group, and the choice that the group shows, or removes both with choices null; only the owner tab of the group may.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "choices": {},
+            "choice": {}
+          },
+          "required": ["group", "choices"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.group.choice",
+        "description": "Asks the owner of a group for one of the choices of its header, as a press of its segment does; stores nothing and sends the event group-choice to the view of the owner tab.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "choice": {}
+          },
+          "required": ["group", "choice"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.group.rename",
         "description": "Renames a group card.",
         "params": {
@@ -6682,6 +6717,16 @@
       {
         "name": "core.group.fullscreen",
         "description": "The fullscreen buttons of the group headers in workbench order.",
+        "many": true
+      },
+      {
+        "name": "core.group.choices",
+        "description": "The boxes of the choices of the headers of the owned groups that offer choices, in workbench order.",
+        "many": true
+      },
+      {
+        "name": "core.group.choice",
+        "description": "The segments of the choices of the headers of owned groups in workbench order; the segment of the stored choice is pressed, and a press runs core.group.choice.",
         "many": true
       },
       {

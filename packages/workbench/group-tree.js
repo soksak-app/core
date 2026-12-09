@@ -988,6 +988,16 @@ export class GroupTree {
     return trimmed;
   }
 
+  /**
+   * Sets the members of the owner of the group card id, {owner?, tools?, choices?, choice?}, which keep its name and its leader
+   * (docs/spec/groups.md#storage).
+   */
+  setOwned(id, owned) {
+    const node = this.requireGroup(id);
+    node.owned = owned;
+    this.grid.setData(id, { name: node.name, leader: node.leader, ...owned });
+  }
+
   /** Makes the card id the leader of its level and returns the group card of that level, or null for the root level. */
   setLeader(id) {
     if (isPlace(id)) throw new Error(`card ${id} is a window sidebar and cannot lead a level`);
@@ -1457,7 +1467,7 @@ const BOX_DATA_MEMBERS = ["name", "leader", "owner", "tools", "choices", "choice
 const CARD_TOOLS = ["add", "x", "y", "gx", "gy", "leader", "fullscreen", "close"];
 
 /** Whether value is a group name as stored: 1 to 40 Unicode scalar values without white space at either end. */
-const groupName = (value) => typeof value === "string" && [...value].length >= 1 && [...value].length <= 40 && value.trim() === value;
+export const groupName = (value) => typeof value === "string" && [...value].length >= 1 && [...value].length <= 40 && value.trim() === value;
 
 /** Whether value is a list of different items of which each passes item. */
 const differentList = (value, item) => Array.isArray(value) && value.every(item) && new Set(value).size === value.length;

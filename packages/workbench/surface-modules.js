@@ -22,6 +22,7 @@ import { icon } from "./icons.js";
 import { active, tabStateStore, tabStatesReady, waitForInitialProjectContext } from "./projects.js";
 import { forgetView, presentationAbandoned, viewResponsiveness } from "./plugin-processes.js";
 import { createProgramRuns } from "./program-runs.js";
+import { onGroupChoice } from "./group-choices.js";
 import { pluginRecords } from "./plugin-records.js";
 import { logGate } from "./log-gate.js";
 import { emitEvent } from "./page-log.js";
@@ -507,9 +508,13 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   const subscriptions = createViewSubscriptions({
     // The exposure requests belong to the actual view document, including its core entries, except the runs of the commands that
     // the page answers for the view.
-    native: (name, listener) => gate.on(name, name === "exposure-request"
-      ? (request) => { if (!pageAnswers(request)) listener(request); }
-      : listener),
+    // The page sends group-choice itself, a press of the header of a group that the tab owns (docs/spec/groups.md#owned-groups), so
+    // that subscription listens to the page and not to the host.
+    native: (name, listener) => (name === "group-choice"
+      ? Promise.resolve(onGroupChoice(surface.surfaceId, listener))
+      : gate.on(name, name === "exposure-request"
+        ? (request) => { if (!pageAnswers(request)) listener(request); }
+        : listener)),
     sidecar: {
       // The host posts each message of the session to the view (docs/spec/native-surfaces.md#view-surfaces). The route names the
       // source generation of the subscribing view document, so the host delivers nothing to a later document through it.

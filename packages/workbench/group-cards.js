@@ -2,7 +2,7 @@
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair } from "./card-tools.js";
-import { drawGroupFocus, drawGroupHead, groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
+import { drawGroupFocus, drawGroupHead, groupCardElement, groupChoices, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
@@ -83,6 +83,22 @@ function drawTools(acts, tools) {
   });
 }
 
+/**
+ * Draws the choices of the header of the group card id from the members of its owner owned before the head buttons, replacing them only
+ * when the choices or the choice changed, or removes them from a header whose group offers none (docs/spec/groups.md#owned-groups).
+ */
+function drawChoices(header, id, owned) {
+  const box = header.querySelector(":scope > .group__choices");
+  // default: a group of the person and an owned group without choices offer none.
+  const offered = owned?.choices === undefined ? null : JSON.stringify([owned.choices, owned.choice]);
+  if (box?.dataset.offered === offered) return;
+  box?.remove();
+  if (offered === null) return;
+  const drawn = groupChoices(id, owned.choices, owned.choice);
+  drawn.dataset.offered = offered;
+  header.querySelector(":scope > .chrome__acts").before(drawn);
+}
+
 /** Shows the rename field in the place of the name of a group header while editing, and the name again after it. */
 function drawRename(header, name, editing, renameField) {
   const field = header.querySelector(":scope > [data-expose=\"core.rename.input\"]");
@@ -156,6 +172,7 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     }
     drawRename(header, name, renaming?.kind === "group" && renaming.id === id, renameField);
     drawTools(header.querySelector(".chrome__acts"), groupHeadTools(tree, id, { fullscreen }));
+    drawChoices(header, id, node.owned);
   }
   for (const el of planeEl.querySelectorAll(":scope > .group")) if (!live.has(el.dataset.groupCard)) el.remove();
 }

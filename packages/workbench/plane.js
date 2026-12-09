@@ -22,7 +22,8 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { cardNumber, groupName, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { onGroupChoice, sendGroupChoice } from "./group-choices.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
@@ -2192,8 +2193,12 @@ function build(kept) {
     // The render of the plane consists of what the view draws and what this document draws. onChange fires right after the
     // view draws, so the rest is drawn here and the receiver is called afterward.
     onChange: (reason) => {
-      // A group whose owner went is released before the draw; its write draws the plane again (docs/spec/groups.md#owned-groups).
-      if (releaseGroups()) return;
+      // A group whose owner went is released before the draw (docs/spec/groups.md#owned-groups). The write of its box data draws nothing,
+      // so the plane settles again after this draw and draws the released headers.
+      if (releaseGroups()) {
+        queueMicrotask(settle);
+        return;
+      }
       // The first size of a plane that was adopted while hidden places the window sidebars that waited for it; the settle runs after
       // this draw, which it draws again.
       if (reason === "resize" && unsized && grid.width > 0 && grid.height > 0) {
@@ -3530,23 +3535,58 @@ export function groupOwner(id) {
   return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
 }
 
-/* The listeners of the host event group-choice by surface: the view of an owner tab subscribes to it through runtime.native.on
-   (docs/spec/groups.md#owned-groups). */
-const groupChoiceListeners = new Map();
+// The view of an owner tab subscribes to the presses of the choices of its group (docs/spec/groups.md#owned-groups).
+export { onGroupChoice };
+
+/** The JSON text of value, the form of a value in a refusal of the choices of a group. */
+// default: a value that JSON does not write, such as an absent one, is written as undefined.
+const jsonText = (value) => JSON.stringify(value) ?? "undefined";
 
 /**
- * Subscribes listener to the event group-choice {group, choice} of the view of the tab surface, which a press of a segment of the header of
- * a group that the tab owns sends; returns the function that ends the subscription.
+ * The group card id of the shown space with the members of its owner, {card, owned}: an identifier that names no group card is refused
+ * with the texts of the group commands, and a group of the person with `group <id> has no owner` (docs/spec/groups.md#owned-groups).
  */
-export function onGroupChoice(surface, listener) {
-  // default: a surface without a listener holds none yet.
-  const listeners = groupChoiceListeners.get(surface) ?? new Set();
-  listeners.add(listener);
-  groupChoiceListeners.set(surface, listeners);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0 && groupChoiceListeners.get(surface) === listeners) groupChoiceListeners.delete(surface);
-  };
+function ownedGroup(id) {
+  const card = treeCard(id);
+  tree.requireGroup(card);
+  const owned = ownedOf(boxDataIn(grid.toJSON().root, card));
+  if (owned.owner === undefined) throw new Error(`group ${card} has no owner`);
+  return { card, owned };
+}
+
+/**
+ * core.group.choices: stores choices, the arrangements that the owner offers in the header of the group, and choice, the one that the group
+ * shows, in the box of the group card group, or removes both with choices null. Only the owner tab, as the caller, may
+ * (docs/spec/groups.md#owned-groups). Values equal to the stored ones write nothing.
+ */
+export function setGroupChoices({ group, choices, choice }, caller) {
+  const { card, owned } = ownedGroup(group);
+  // default: a caller that is no surface is no owner.
+  const surface = caller?.kind === "surface" ? caller.surface : null;
+  if (surface !== owned.owner) throw new Error(`group ${card} belongs to ${owned.owner}; only its owner changes it`);
+  const named = choices === null
+    || (Array.isArray(choices) && choices.length >= 2 && choices.every(groupName) && new Set(choices).size === choices.length);
+  if (!named) throw new Error("choices must be two or more different names of 1 to 40 characters");
+  const held = choices === null ? choice === undefined || choice === null : choices.includes(choice);
+  if (!held) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
+  const { choices: _choices, choice: _choice, ...kept } = owned;
+  const next = choices === null ? kept : { ...kept, choices, choice };
+  if (sameJson(next, owned)) return;
+  tree.setOwned(card, next);
+  settle();
+}
+
+/**
+ * core.group.choice: asks the owner of the group card group for the arrangement choice, one of the choices of its header. It stores
+ * nothing: it sends the event group-choice {group, choice} to the view of the owner tab when it subscribed to it, and a choice equal to
+ * the stored one sends nothing (docs/spec/groups.md#owned-groups).
+ */
+export function chooseGroupChoice({ group, choice }) {
+  const { card, owned } = ownedGroup(group);
+  if (owned.choices === undefined) throw new Error(`group ${card} offers no choices`);
+  if (!owned.choices.includes(choice)) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
+  if (choice === owned.choice) return;
+  sendGroupChoice(owned.owner, { group: card, choice });
 }
 
 /* The badges of the card heads by card: {text, tone, group, owner}. The window holds them and stores none (docs/spec/groups.md#owned-groups). */
@@ -3639,6 +3679,9 @@ function releaseGroups() {
     const owner = data?.owner;
     if (owner === undefined || (holders.has(owner) && hasPlugin(holders.get(owner)))) continue;
     grid.setData(box, { name: data.name, leader: data.leader });
+    // The node of the group card keeps the members of its owner for the drawing of its header, so they go with the box data.
+    const node = tree.node(box);
+    if (node) node.owned = {};
     released = true;
   }
   // A released group of one member is no group of the person, so its member takes its place (docs/spec/groups.md#owned-groups).
