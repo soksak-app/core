@@ -14,7 +14,7 @@ use gpui_kit::{AnyElement, App, Pixels, Rgba, SharedString, Window, px};
 
 use crate::binder::Press;
 use crate::components::FrameLook;
-use crate::components_controls::Choice;
+use crate::components_controls::{Choice, SelectOption};
 use crate::events::Event;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -1263,8 +1263,59 @@ pub fn spec_fraction(n: &SpecDrawn, prop: &str) -> Option<f32> {
 }
 
 /// spec_length is the length prop of n in pixels.
-pub fn spec_length(n: &SpecDrawn, prop: &str) -> Pixels {
-    px(n.props.get(prop).and_then(Value::as_f64).unwrap_or(0.) as f32)
+/// A missing length reads fallback, the default of the spec param (bw for the top line of a status bar), never 0 in its place.
+pub fn spec_length(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
+    match n.props.get(prop).and_then(Value::as_f64) {
+        Some(length) => px(length as f32),
+        None => fallback,
+    }
+}
+
+/// spec_text_or is the text prop of n, or fallback, the default of its spec param, when the prop is missing or null.
+pub fn spec_text_or(n: &SpecDrawn, prop: &str, fallback: &str) -> String {
+    spec_now(n, prop).unwrap_or_else(|| fallback.to_string())
+}
+
+/// spec_optional_text is the text prop of n, none when the prop is missing or null.
+pub fn spec_optional_text(n: &SpecDrawn, prop: &str) -> Option<SharedString> {
+    spec_now(n, prop).map(SharedString::from)
+}
+
+/// spec_depth is the depth prop of n, a count of levels; a missing or negative one is 0.
+pub fn spec_depth(n: &SpecDrawn, prop: &str) -> u32 {
+    n.props
+        .get(prop)
+        .and_then(Value::as_f64)
+        .map_or(0, |depth| depth.max(0.) as u32)
+}
+
+/// spec_select_options is the options prop of n as the options of a select: each a value, its text and its hint.
+pub fn spec_select_options(n: &SpecDrawn, prop: &str) -> Vec<SelectOption> {
+    let Some(options) = n.props.get(prop).and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    options
+        .iter()
+        .map(|option| match option.as_object() {
+            Some(object) => SelectOption {
+                value: object
+                    .get("value")
+                    .and_then(word)
+                    .unwrap_or_default()
+                    .into(),
+                text: object.get("text").and_then(word).unwrap_or_default().into(),
+                hint: object.get("hint").and_then(word).map(SharedString::from),
+            },
+            None => {
+                let word: SharedString = word(option).unwrap_or_default().into();
+                SelectOption {
+                    value: word.clone(),
+                    text: word,
+                    hint: None,
+                }
+            }
+        })
+        .collect()
 }
 
 /// spec_size is the size prop of n, an array [width, height].
@@ -1280,9 +1331,10 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
 }
 
 /// spec_color is the color of the theme token that the prop of n names; another name reads as the text color fg.
-pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
+/// A missing color prop names fallback, the default token of its spec param.
+pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
     let p = &look.palette;
-    match spec_text(n, prop).as_str() {
+    match spec_text_or(n, prop, fallback).as_str() {
         "bg" => p.bg,
         "bg0" => p.bg0,
         "bg1" => p.bg1,

@@ -27,7 +27,7 @@ test("every generated component of mygo and gpuikit has one drawer of its name",
 test("a drawer of mygo calls the draw method with the element, the props and the event of the node", () => {
   assert.match(go, /\ts\.chromeAct\(c, n\.Expose, specCommand\(n, "press"\), specText\(n, "label"\), specText\(n, "icon"\), specParams\(n, "press"\)\)\n/);
   assert.match(go, /\ts\.statusBar\(c, n\.Expose, specAxis\(n, "size", 0\), specAxis\(n, "size", 1\), specLength\(n, "topLine", s\.palette\.BorderWidth\), children\)\n/);
-  assert.match(go, /\ts\.statusText\(c, n\.Expose, specText\(n, "text"\), specColor\(s, n, "color"\)\)\n/);
+  assert.match(go, /\ts\.statusText\(c, n\.Expose, specText\(n, "text"\), specColor\(s, n, "color", "fg"\)\)\n/);
   assert.match(go, /\ts\.noticeProgressBar\(c, specFraction\(n, "fraction"\)\)\n/);
   assert.match(go, /\tstatusSpacer\(c\)\n/);
   assert.match(go, /specChoices\(n, "options"\), specNow\(n, "now"\), specFlag\(n, "disabled"\), specCommand\(n, "select"\), specSelect\(n\)\)/);

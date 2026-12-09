@@ -23,7 +23,7 @@ node는 그려지기 전에 state에 대해 해석된다.
 
 ## Dispatcher
 
-dispatcher는 해석된 각 node를 그 kind의 generated component, 곧 workbench가 그리는 code로 그린다. kind는 두 출처 중 하나가 dispatcher에 등록한다. 앱의 generated code(core kind와 번들 plugin의 kind), 또는 실행 중 설치된 plugin이면 plan interpreter다. 두 출처는 dispatcher에 같은 해석된 node를 주므로, kind는 어느 출처에서든 같게 그려진다. 어느 출처도 등록하지 않은 kind는 아무것도 그리지 않는다. dispatcher는 그것을 surface의 gap으로 기록하고 error `ui <surface>: kind <kind> has no component in <host>`를 kind마다 한 번 보고하며, surface는 다른 node를 계속 그린다. 어떤 workbench도 kind를 손으로 그리지 않는다.
+dispatcher는 해석된 각 node를 그 kind의 generated component, 곧 workbench가 그리는 code로 그린다. kind는 두 출처 중 하나가 dispatcher에 등록한다. 앱의 generated code(core kind와 번들 plugin의 kind), 또는 실행 중 설치된 plugin이면 plan interpreter다. 두 출처는 dispatcher에 같은 해석된 node를 주므로, kind는 어느 출처에서든 같게 그려진다. 어느 출처도 등록하지 않은 kind는 아무것도 그리지 않는다. dispatcher는 그것을 surface의 gap으로 기록하고 error `ui <surface>: kind <kind> has no component in <host>`를 kind마다 한 번 보고하며, surface는 다른 node를 계속 그린다. 어떤 workbench도 kind를 손으로 그리지 않는다. node가 빠뜨린 prop은 spec에 있는 component param의 default를 읽는다. 예를 들어 status bar의 윗선은 theme 길이 `bw`를, status button의 색은 token `fg2`를 읽는다. default가 없는 param만 빈 글자, `fg`, 길이 0을 읽는다.
 
 ## Spec surface의 element
 

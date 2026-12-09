@@ -1062,10 +1062,34 @@ func specFraction(n SpecDrawn, prop string) *float64 {
 	return &fraction
 }
 
-// specLength is the length prop of n in pixels.
-func specLength(n SpecDrawn, prop string) float32 {
-	length, _ := specNumber(n.Props[prop])
+// specLength is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top line of a
+// status bar), never 0 in its place.
+func specLength(n SpecDrawn, prop string, fallback float32) float32 {
+	length, ok := specNumber(n.Props[prop])
+	if !ok {
+		return fallback
+	}
 	return float32(length)
+}
+
+// specTextOr is the text prop of n, or fallback, the default of its spec param, when the prop is missing or null.
+func specTextOr(n SpecDrawn, prop, fallback string) string {
+	if now := specNow(n, prop); now != nil {
+		return *now
+	}
+	return fallback
+}
+
+// specDepth is the depth prop of n, a count of levels; a missing or negative one is 0.
+func specDepth(n SpecDrawn, prop string) int {
+	depth, _ := specNumber(n.Props[prop])
+	return max(int(depth), 0)
+}
+
+// specHighlight is the focus reading of a part for n: the flag prop of n, since a spec surface moves no keyboard highlight of its own.
+func specHighlight(n SpecDrawn, prop string) func(ui.Element) bool {
+	highlighted := specFlag(n, prop)
+	return func(ui.Element) bool { return highlighted }
 }
 
 // specAxis is the axis 0 (width) or 1 (height) of the size prop of n, an array [width, height].
@@ -1079,12 +1103,13 @@ func specAxis(n SpecDrawn, prop string, axis int) float32 {
 }
 
 // specColor is the color of the theme token that the prop of n names; another name reads as the text color fg.
-func specColor(s *Shell, n SpecDrawn, prop string) ui.Color {
+// A missing color prop names fallback, the default token of its spec param.
+func specColor(s *Shell, n SpecDrawn, prop, fallback string) ui.Color {
 	p := s.palette
 	colors := map[string]ui.Color{"bg": p.Bg, "bg0": p.Bg0, "bg1": p.Bg1, "bg2": p.Bg2, "bg4": p.Bg4, "card": p.Card, "fg": p.Fg, "fg2": p.Fg2,
 		"fg3": p.Fg3, "muted": p.Muted, "edge": p.Edge, "rule": p.Rule, "line": p.Line, "line2": p.Line2, "rail": p.Rail, "acc-soft": p.AccSoft,
 		"acc-fg": p.AccFg, "focus": p.Focus, "no": p.No, "fail": p.Fail, "ok": p.Ok, "warn": p.Warn}
-	if color, ok := colors[specText(n, prop)]; ok {
+	if color, ok := colors[specTextOr(n, prop, fallback)]; ok {
 		return color
 	}
 	return p.Fg

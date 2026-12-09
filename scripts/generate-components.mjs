@@ -5936,6 +5936,27 @@ const ownElement = (component) => component.params.find((param) => param.kind ==
 const specEvent = (component) => (component.parts.kind === "radios" ? "select" : "press");
 
 /** The Go argument of the draw method of component for its parameter name of type type, read from the drawn node n. */
+/** The param of component of name, or undefined. */
+const specParam = (component, name) => component.params.find((param) => param.name === name);
+
+/** The value of host of the length default of the param name of component: a theme length or a step; 0 for a param without one. */
+function specLengthDefault(component, name, host) {
+  const value = specParam(component, name)?.default;
+  if (value === undefined) return host === "mygo" ? "0" : "px(0.)";
+  if (value === "bw") return host === "mygo" ? "s.palette.BorderWidth" : "look.palette.bw";
+  if (isStep(value)) return host === "mygo" ? `s.step(${JSON.stringify(value)})` : `look.step(${JSON.stringify(value)})`;
+  throw new Error(`${component.name}: the length default ${value} of ${name} has no value in ${host}`);
+}
+
+/** The theme token that a missing color prop of the param name of component reads: its default, else the text color fg. */
+const specColorDefault = (component, name) => JSON.stringify(specParam(component, name)?.default ?? "fg");
+
+/** The text default of the param name of component, or undefined when it has none or an empty one. */
+const specTextDefault = (component, name) => {
+  const value = specParam(component, name)?.default;
+  return typeof value === "string" && value !== "" ? JSON.stringify(value) : undefined;
+};
+
 export function goSpecArg(component, name, type) {
   const prop = JSON.stringify(name);
   const event = JSON.stringify(specEvent(component));
@@ -5945,7 +5966,8 @@ export function goSpecArg(component, name, type) {
     if (name === "item") return "n.Item";
     if (name === ownElement(component)) return "n.Expose";
     if (component.params.some((param) => param.name === name && param.kind === "element")) return `specName(n, ${prop})`;
-    return `specText(n, ${prop})`;
+    const fallback = specTextDefault(component, name);
+    return fallback === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${fallback})`;
   }
   if (name === "params" && type === "any") return `specParams(n, ${event})`;
   if (type === "bool") return `specFlag(n, ${prop})`;
@@ -5954,9 +5976,12 @@ export function goSpecArg(component, name, type) {
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
   if (type === "float32" && (name === "width" || name === "height")) return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
-  if (type === "float32") return `specLength(n, ${prop})`;
-  if (type === "ui.Color") return `specColor(s, n, ${prop})`;
+  if (type === "float32") return `specLength(n, ${prop}, ${specLengthDefault(component, name, "mygo")})`;
+  if (type === "ui.Color") return `specColor(s, n, ${prop}, ${specColorDefault(component, name)})`;
   if (type === "func(value string) map[string]any") return "specSelect(n)";
+  if (type === "int" && specParam(component, name)?.kind === "depth") return `specDepth(n, ${prop})`;
+  // The highlight of a spec node is its flag highlighted; a spec surface moves no keyboard highlight of its own.
+  if (type === "func(ui.Element) bool" && specParam(component, "highlighted")?.kind === "flag") return 'specHighlight(n, "highlighted")';
   throw new Error(`${component.name}: the mygo parameter ${name} of type ${type} has no reading from a spec node`);
 }
 
@@ -5991,14 +6016,18 @@ export function rustSpecArg(component, name, type) {
     if (name === "item") return "n.item.clone()";
     if (rustCamel(name) === ownElement(component)) return "n.expose.clone()";
     if (component.params.some((param) => param.name === rustCamel(name) && param.kind === "element")) return `spec_name(n, ${prop})`;
-    return `spec_text(n, ${prop})`;
+    const fallback = specTextDefault(component, rustCamel(name));
+    return fallback === undefined ? `spec_text(n, ${prop})` : `spec_text_or(n, ${prop}, ${fallback})`;
   }
   if (type === "bool") return `spec_flag(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;
+  if (type === "Vec<SelectOption>") return `spec_select_options(n, ${prop})`;
+  if (type === "Option<SharedString>") return `spec_optional_text(n, ${prop})`;
+  if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
-  if (type === "Pixels") return `spec_length(n, ${prop})`;
-  if (type === "Rgba") return `spec_color(&look, n, ${prop})`;
+  if (type === "Pixels") return `spec_length(n, ${prop}, ${specLengthDefault(component, rustCamel(name), "gpuikit")})`;
+  if (type === "Rgba") return `spec_color(&look, n, ${prop}, ${specColorDefault(component, rustCamel(name))})`;
   throw new Error(`${component.name}: the gpuikit parameter ${name} of type ${type} has no reading from a spec node`);
 }
 
@@ -6008,6 +6037,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "named") return { call: ".named(&binder, n.expose.clone())" };
   if (method === "on_press") return { call: `.on_press(spec_press(&press, n, ${JSON.stringify(specEvent(component))}))` };
   if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
+  // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
+  if (method === "focus" && type === "FocusHandle") return null;
   const param = component.params.find((each) => each.name === rustCamel(name));
   if (param?.kind === "value") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
   if (type === "impl Into<SharedString>" || type === "bool") return { call: `.${method}(${rustSpecArg(component, name, type)})` };
@@ -6100,7 +6131,7 @@ export function specDrawerFindings(root = ROOT, planted = {}) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { files, findings } = componentOutputs(repositorySpec());
-  const unplaced = findings.filter((finding) => !finding.includes("differs from"));
+  const unplaced = findings.filter((finding) => !/ differs? from /.test(finding));
   if (unplaced.length > 0) {
     for (const finding of unplaced) console.error(`generate-components: ${finding}`);
     process.exit(1);
