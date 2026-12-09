@@ -275,7 +275,7 @@ mod regions {
 mod state {
     use serde_json::json;
 
-    use super::super::{DocumentState, failed_state};
+    use super::super::{DocumentState, HistoryStep, failed_state, zoom_factor};
 
     /// The state of a region follows the navigation events of its WebView2, counted by navigation id.
     // contract: platform.windows.document.state-follows-the-navigation-events
@@ -382,5 +382,48 @@ mod state {
         assert_eq!(state["history"], json!({"entries": [], "index": -1}));
         assert_eq!(state["error"], json!("no runtime"));
         assert_eq!(state["navigations"], json!(0));
+    }
+    /// A state with the history a, b, c at index 1, which can go back and forward, at the address b.
+    fn in_the_middle() -> DocumentState {
+        let mut state = DocumentState::new();
+        state.history("https://a/", "A", false, false);
+        state.history("https://b/", "B", true, false);
+        state.history("https://c/", "C", true, false);
+        state.history("https://b/", "B", true, true);
+        state.source("https://b/");
+        state
+    }
+
+    /// `go` runs what the state of the region allows and nothing else.
+    // contract: platform.windows.document.go-runs-what-the-history-allows
+    #[test]
+    fn go_runs_what_the_history_allows() {
+        let fresh = DocumentState::new();
+        assert_eq!(fresh.step(0, 0), None, "back ran without a history");
+        assert_eq!(fresh.step(1, 0), None, "forward ran without a history");
+        assert_eq!(fresh.step(2, 0), None, "reload ran without an address");
+        assert_eq!(fresh.step(3, 0), Some(HistoryStep::Stop));
+        assert_eq!(fresh.step(4, -1), None, "an entry ran without a history");
+        let state = in_the_middle();
+        assert_eq!(state.step(0, 0), Some(HistoryStep::Back));
+        assert_eq!(state.step(1, 0), Some(HistoryStep::Forward));
+        assert_eq!(state.step(2, 0), Some(HistoryStep::Reload));
+        assert_eq!(state.step(4, -1), Some(HistoryStep::Entry(-1)));
+        assert_eq!(state.step(4, 1), Some(HistoryStep::Entry(1)));
+        assert_eq!(state.step(4, 2), None, "an entry after the history ran");
+        assert_eq!(state.step(4, -2), None, "an entry before the history ran");
+        assert_eq!(state.step(4, 0), None, "the current entry ran");
+        assert_eq!(state.step(5, 0), None, "an unknown action ran");
+        assert_eq!(HistoryStep::Entry(-2).script(), "history.go(-2)");
+    }
+
+    /// `zoom` takes a finite positive factor only.
+    // contract: platform.windows.document.zoom-is-a-finite-positive-factor
+    #[test]
+    fn zoom_is_a_finite_positive_factor() {
+        assert_eq!(zoom_factor(1.5), Some(1.5));
+        for refused in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(zoom_factor(refused), None, "the factor {refused} was taken");
+        }
     }
 }

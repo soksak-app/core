@@ -4,6 +4,7 @@ package windows
 
 import (
 	"encoding/json"
+	"math"
 	"reflect"
 	"testing"
 )
@@ -114,5 +115,66 @@ func TestTheStateOfAFailedCreationHasAnEmptyHistoryAndItsError(t *testing.T) {
 	if !reflect.DeepEqual(state["history"], map[string]any{"entries": []any{}, "index": -1.0}) || state["error"] != "no runtime" ||
 		state["navigations"] != 0.0 {
 		t.Fatalf("the failed state %v", state)
+	}
+}
+
+// inTheMiddle is a state with the history a, b, c at index 1, which can go back and forward, at the address b.
+func inTheMiddle() *documentState {
+	state := newDocumentState()
+	state.history("https://a/", "A", false, false)
+	state.history("https://b/", "B", true, false)
+	state.history("https://c/", "C", true, false)
+	state.history("https://b/", "B", true, true)
+	state.source("https://b/")
+	return state
+}
+
+// contract: platform.windows.document.go-runs-what-the-history-allows
+func TestGoRunsWhatTheHistoryAllows(t *testing.T) {
+	type want struct {
+		step historyStep
+		ok   bool
+	}
+	cases := []struct {
+		name           string
+		state          *documentState
+		action, offset int
+		want           want
+	}{
+		{"back without a history", newDocumentState(), 0, 0, want{}},
+		{"forward without a history", newDocumentState(), 1, 0, want{}},
+		{"reload without an address", newDocumentState(), 2, 0, want{}},
+		{"stop", newDocumentState(), 3, 0, want{historyStep{kind: stepStop}, true}},
+		{"entry without a history", newDocumentState(), 4, -1, want{}},
+		{"back", inTheMiddle(), 0, 0, want{historyStep{kind: stepBack}, true}},
+		{"forward", inTheMiddle(), 1, 0, want{historyStep{kind: stepForward}, true}},
+		{"reload", inTheMiddle(), 2, 0, want{historyStep{kind: stepReload}, true}},
+		{"entry before", inTheMiddle(), 4, -1, want{historyStep{kind: stepEntry, offset: -1}, true}},
+		{"entry after", inTheMiddle(), 4, 1, want{historyStep{kind: stepEntry, offset: 1}, true}},
+		{"entry past the end", inTheMiddle(), 4, 2, want{}},
+		{"entry before the start", inTheMiddle(), 4, -2, want{}},
+		{"the current entry", inTheMiddle(), 4, 0, want{}},
+		{"an unknown action", inTheMiddle(), 5, 0, want{}},
+	}
+	for _, c := range cases {
+		step, ok := c.state.step(c.action, c.offset)
+		if (want{step, ok}) != c.want {
+			t.Errorf("%s: step %+v %v, want %+v", c.name, step, ok, c.want)
+		}
+	}
+	if script := (historyStep{kind: stepEntry, offset: -2}).script(); script != "history.go(-2)" {
+		t.Errorf("the script of an entry is %q", script)
+	}
+}
+
+// contract: platform.windows.document.zoom-is-a-finite-positive-factor
+func TestZoomIsAFinitePositiveFactor(t *testing.T) {
+	if factor, ok := zoomFactor(1.5); !ok || factor != 1.5 {
+		t.Fatalf("the factor 1.5 gave %v %v", factor, ok)
+	}
+	for _, refused := range []float64{0, -1, math.NaN(), math.Inf(1)} {
+		if _, ok := zoomFactor(refused); ok {
+			t.Errorf("the factor %v was taken", refused)
+		}
 	}
 }
