@@ -18,18 +18,18 @@ import (
 func (s *Shell) drawBell(c *ui.Context) {
 	scale := float32(s.text.Frame())
 	unread, problems := s.errors.UnreadNotices()
+	// The count is the badge chromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; its place
+	// over the corner of the bell stays here.
 	badge := func() {
 		if unread == 0 {
 			return
 		}
-		m := s.metrics
-		tone := s.palette.Focus
+		tone := ""
 		if problems {
-			tone = s.palette.No
+			tone = "problem"
 		}
-		h := scale * m.noticeGlyph
-		ui.Box(c).Absolute().Top(0).Right(0).MinWidth(h).Height(h).PaddingX(scale * m.toastMorePadX).Radius(h / 2).Background(tone).Center().Children(func() {
-			ui.Text(c, strconv.Itoa(unread)).SingleLine().TextColor(s.palette.Card)
+		ui.Box(c).Absolute().Top(0).Right(0).Children(func() {
+			s.chromeBellCount(c, tone, strconv.Itoa(unread))
 		})
 	}
 	s.drawAct(c, s.binder.Press(c, "core.chrome.notices", "core.notices.toggle", "", nil), s.bellTitle(), "bell", s.errors.noticeOpen, scale, badge)
@@ -282,3 +282,22 @@ func (s *Shell) chromeTools(c *ui.Context, children func()) {
 }
 
 // generated:end chromeTools
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBellCount draws the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an
+// error is unread, showing text in the color bg, in the tone of tone. It is no element.
+func (s *Shell) chromeBellCount(c *ui.Context, tone, text string) {
+	fill := s.palette.Focus
+	switch tone {
+	case "problem":
+		fill = s.palette.No
+	}
+	height := s.frameLength(s.metrics.noticeBadgeMin)
+	pad := [4]float32{0, s.frameLength(s.metrics.toastMorePadX), 0, s.frameLength(s.metrics.toastMorePadX)}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.frameLength(s.metrics.noticeBadgeRadius)).Background(fill).Height(height).MinWidth(s.frameLength(s.metrics.noticeBadgeMin)).Center().Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.frameFont(s.textCaption())).FixedLineHeight(height).TextColor(s.palette.Bg)
+	})
+}
+
+// generated:end chromeBellCount

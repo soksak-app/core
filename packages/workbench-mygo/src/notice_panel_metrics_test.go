@@ -2,8 +2,8 @@ package workbench
 
 import "testing"
 
-// The notice panel reads its shadows and its progress bar from the declared chrome metrics (docs/spec/notifications.md); its unread dot is
-// noticeUnreadDot of the components spec, of the step u-3, so no chrome metric declares its size.
+// The notice panel reads its shadows from the declared chrome metrics (docs/spec/notifications.md); its unread dot is noticeUnreadDot and
+// the bar of a progress entry noticeProgressBar of the components spec, of the steps u-3 and u-2, so no chrome metric declares their size.
 func TestTheNoticePanelReadsItsDeclaredMetrics(t *testing.T) {
 	declared, err := ReadDeclarations()
 	if err != nil {
@@ -12,7 +12,7 @@ func TestTheNoticePanelReadsItsDeclaredMetrics(t *testing.T) {
 	want := map[string]float64{
 		"notice-shadow-y": 14, "notice-shadow-blur": 36, "notice-shadow-alpha": 0.32,
 		"notice-drawer-shadow-x": -12, "notice-drawer-shadow-y": 0, "notice-drawer-shadow-blur": 32, "notice-drawer-shadow-alpha": 0.25,
-		"notice-prog-h": 4, "notice-prog-radius": 2, "button-disabled-opacity": 0.45,
+		"button-disabled-opacity": 0.45,
 	}
 	if _, ok := declared.Metric("notice-entry-dot-size"); ok {
 		t.Error("a chrome metric notice-entry-dot-size is declared beside the step of the spec")

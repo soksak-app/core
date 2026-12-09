@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -504,7 +504,7 @@ const FEATURE_LINKS = [
   {
     id: "F2011-1",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "function pageBox(look) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageBox(component, look) {" },
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, { name = null, text } = {}) {" },
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) fontStack(id string) string {" },
@@ -680,6 +680,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/icons.js", symbol: "export function declaredIcon(name) {" },
       { file: "packages/workbench-mygo/src/declarations.go", symbol: "type DeclaredIcon struct {" },
       { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn accessible(" },
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
     tests: [
@@ -699,8 +700,41 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-icon.test.mjs", id: "every press part of mygo takes the params of its command" },
       { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon in gpuikit draws the declared icon at its stroke in a div of its chrome lengths" },
       { file: "scripts/test/generate-icon.test.mjs", id: "the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec" },
+      { file: "scripts/test/generate-access.test.mjs", id: "a gpuikit button of an icon gives its div the role button, its label and its pressed state" },
+      { file: "scripts/test/generate-access.test.mjs", id: "every generated gpuikit part of an element and a role gives its div the role that Bound records" },
+      { file: "scripts/test/generate-access.test.mjs", id: "components.rs maps each role of Bound to the role of the accessibility tree and a flag to its toggled state" },
     ],
     expected: "Each icon of workbench.json holds its SVG elements, the box of their coordinates and its shape, stroke, fill or image, and the page, mygo and gpuikit read them.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.10",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-progress.test.mjs", id: "the reader takes a progress bar of a height step, a track and a fill token, and refuses the rest" },
+      { file: "scripts/test/generate-progress.test.mjs", id: "a progress bar of the page is a div of the role progressbar around the span of its fill" },
+      { file: "scripts/test/generate-progress.test.mjs", id: "a progress bar of mygo is a row of RoleProgress whose fill grows by the share" },
+      { file: "scripts/test/generate-progress.test.mjs", id: "a progress bar of gpuikit is a div of ProgressIndicator around the div of its fill" },
+      { file: "scripts/test/generate-progress.test.mjs", id: "the bar of a progress entry is noticeProgressBar of the spec, which every host draws" },
+    ],
+    expected: "A progress bar of the spec is a bar of the role progressbar as wide as its holder whose fill covers the share of its fraction from its start, and the empty track while the fraction is null, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.11",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-badge.test.mjs", id: "the reader takes the height, the alignment, the frame and a tone fill of a box of a text, and refuses them elsewhere" },
+      { file: "scripts/test/generate-badge.test.mjs", id: "a badge of the page is a span with its tone as a data attribute and a rule per value of the tone" },
+      { file: "scripts/test/generate-badge.test.mjs", id: "a badge of mygo is a box of the fill of its tone that centers its text at the frame factor" },
+      { file: "scripts/test/generate-badge.test.mjs", id: "a badge of gpuikit is a div of the fill of its tone that centers its text with the lengths of the frame look" },
+      { file: "scripts/test/generate-badge.test.mjs", id: "the count of the bell is the badge chromeBellCount of the spec, which every host draws" },
+    ],
+    expected: "A box of a text takes a height that is the line of its text, a minimum width of a chrome metric, its text in the middle, the frame text factor and the fill of a tone, and the count of the bell is that box in every host.",
     levels: ["unit"],
   },
   {

@@ -844,26 +844,63 @@ pub fn notice_entry(
         .on_press(press)
 }
 
-/// notice_progress draws the bar of a progress entry, `notice-prog-h` high with the radius `notice-prog-radius`: the track in the
-/// edge color with the done part of fraction, between 0 and 1, in the focus color.
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeProgressBar is the progress bar of a progress entry, filled by the share fraction of 0 to 1, or empty while fraction is None.
+#[derive(IntoElement)]
+pub struct NoticeProgressBar {
+    fraction: Option<f32>,
+    look: FrameLook,
+}
+
+impl NoticeProgressBar {
+    pub fn new(fraction: Option<f32>, look: FrameLook) -> Self {
+        Self { fraction, look }
+    }
+}
+
+impl RenderOnce for NoticeProgressBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));
+        let share = self.fraction.map(|share| share.clamp(0., 1.));
+        let id = ElementId::Name("noticeProgressBar".into());
+        crate::components::progressbar(div().id(id), share)
+            .w_full()
+            .h(height)
+            .flex()
+            .flex_row()
+            .rounded(radius)
+            .bg(self.look.palette.line2)
+            .child(
+                div()
+                    .w(relative(share.unwrap_or(0.)))
+                    .h_full()
+                    .rounded(radius)
+                    .bg(self.look.palette.rail),
+            )
+    }
+}
+
+// generated:end noticeProgressBar
+
+/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
+/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
+/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
 pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
     let declared = declarations();
-    let (height, radius) = (
-        declared.length("notice-prog-h"),
-        declared.length("notice-prog-radius"),
-    );
+    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
     div()
         .w_full()
         .h(height)
         .flex()
         .flex_row()
-        .bg(look.palette.edge)
+        .bg(look.palette.line2)
         .rounded(radius)
         .child(
             div()
                 .w(relative(fraction.clamp(0., 1.)))
                 .h_full()
-                .bg(look.palette.focus)
+                .bg(look.palette.rail)
                 .rounded(radius),
         )
 }

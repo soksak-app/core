@@ -1250,7 +1250,7 @@ component는 element tree에서 표의 role을 보고한다(element rectangle의
 | card의 menu, picker | `menu`, `dialog` | `gpui_base::Popover`, `Positioner` | trigger에 대한 anchoring과 dismissal |
 | Tooltip | `tooltip` | popup `gpui_base::Tooltip`을 쓰는 GPUI element의 tooltip(`StatefulInteractiveElement::tooltip`) | platform tooltip의 delay, pointer 위치, dismissal; popup이 role을 준다 |
 | debug view와 다른 dialog | `dialog` | `gpui_base::Dialog` | focus trap과 Escape |
-| logs folder 저장의 progress bar (`core.debug.progress`) | `progressbar` | `gpui_base::Progress` | page workbench의 HTML `progress` element가 알리는 것처럼 0부터 100 사이의 bar 값과 그 accessible range; primitive는 look을 그리지 않으므로 bar는 `workbench.json`이 선언한 유일한 progress bar인 notice entry의 progress bar look(`notice-prog-h`, `notice-prog-radius`)을 쓴다 |
+| logs folder 저장의 progress bar (`core.debug.progress`) | `progressbar` | `gpui_base::Progress` | page workbench의 HTML `progress` element가 알리는 것처럼 0부터 100 사이의 bar 값과 그 accessible range; primitive는 look을 그리지 않으므로 bar는 notice entry의 progress bar인 components spec의 part `noticeProgressBar`의 look(높이 `u-2`, 끝은 `u-1`로 둥글고 track `line2`, fill `rail`)을 쓴다 |
 | pane과 긴 list | 없음 | `gpui_base`의 scrollbar와 `VirtualList` | scroll과 보이는 row. design이 scrollbar를 선언하지 않으므로 그 geometry는 primitive의 것이다: 폭 16 point, thumb 6 point(active일 때 8), inset 4, thumb 최소 48(`scrollbar.rs`) |
 | boundary의 grab area(`core.divider`) | `separator` | GPUI element | workbench의 layout model이 plane의 geometry를 정하는데, `gpui_base`의 resizable panel은 panel 크기를 스스로 정한다 |
 | toast | `alert` | GPUI element | toast가 스스로 닫히는 지연은 notice model에 속하고 redraw가 그것을 다시 시작하지 않는다([exposure](exposure.ko.md)). `gpui_base`의 `ToastManager`는 자기 lifecycle timer를 가지므로 그 지연의 두 번째 출처가 된다 |

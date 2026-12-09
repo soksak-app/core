@@ -263,3 +263,14 @@ export function chromeToolsElement(root) {
   return root;
 }
 // generated:end chromeTools
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */
+export function chromeBellCountElement(doc, { tone = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-bell__count";
+  if (tone !== null) el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBellCount
