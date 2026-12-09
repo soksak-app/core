@@ -73,32 +73,30 @@ pub struct Deadlines {
 }
 
 impl Model {
-    /// toast_delay returns the delay in milliseconds after which a toast of a warning or an error closes by itself, or None while the
-    /// setting `autoDismissProblemToasts` is off ([places](../../../docs/spec/notifications.md#places)).
-    fn toast_delay(&self) -> Option<u64> {
-        if self.applied("autoDismissProblemToasts").0.as_bool() != Some(true) {
-            return None;
-        }
-        // default: a delay that is not a number of seconds closes no toast by itself; the settings check refuses such a value.
-        let seconds = self.applied("problemToastDismissSeconds").0.as_f64()?;
-        Some((seconds.max(0.) * 1000.) as u64)
-    }
-
-    /// sync_toast_deadlines gives each shown toast without a deadline the delay of the settings from now, held when the pointer is on it,
-    /// drops the deadline of each toast that no longer shows, and starts every deadline again when the delay of the settings changed,
-    /// as a change of the settings gives the open toasts the new delay.
+    /// sync_toast_deadlines gives each shown toast whose kind closes by itself the span of its kind from now
+    /// ([places](../../../docs/spec/notifications.md#places)), held when the pointer is on it. A `success` or `info` toast always has
+    /// its 4 seconds; a warning or an error has one only while the setting `autoDismissProblemToasts` is on. It drops the deadline of
+    /// each toast that no longer shows, and starts a deadline again when its span changed.
     pub fn sync_toast_deadlines(&mut self, now: Instant) {
-        let Some(delay) = self.toast_delay() else {
-            self.toast_deadlines.timers.clear();
-            return;
-        };
-        let shown: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
+        // default: a toast whose kind has no span waits for the person and holds no deadline.
+        let spans: Vec<(String, u64)> = self
+            .toasts()
+            .into_iter()
+            .filter_map(|toast| {
+                let span = self.toast_span(&toast.kind)?;
+                Some((toast.id, span.max(0) as u64))
+            })
+            .collect();
         let deadlines = &mut self.toast_deadlines;
+        deadlines.timers.retain(|id, deadline| {
+            spans
+                .iter()
+                .any(|(shown, span)| shown == id && deadline.full == *span)
+        });
         deadlines
-            .timers
-            .retain(|id, deadline| shown.contains(id) && deadline.full == delay);
-        deadlines.held.retain(|id| shown.contains(id));
-        for id in shown {
+            .held
+            .retain(|id| spans.iter().any(|(shown, _)| shown == id));
+        for (id, delay) in spans {
             let held = deadlines.held.contains(&id);
             deadlines.timers.entry(id).or_insert(Deadline {
                 full: delay,
