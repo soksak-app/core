@@ -506,6 +506,12 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		return s.answerTabProgress(c)
 	case "tab.done":
 		return s.answerTabDone(c)
+	case "page.notify":
+		return s.answerPageNotify(c)
+	case "page.progress":
+		return s.answerPageProgress(c)
+	case "page.done":
+		return s.answerPageDone(c)
 	case "tab.keep":
 		return s.answerTabKeep(c)
 	case "runtime.error":
@@ -562,8 +568,6 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		return s.answerImageText(c)
 	case "image.detach":
 		return s.answerImageDetach(c)
-	case "page.notify", "page.progress", "page.done":
-		return fmt.Errorf("view call %s is not routed", call.Command)
 	case "runtime.theme", "runtime.log.levels":
 		return fmt.Errorf("view call %s is not served", call.Command)
 	}
@@ -939,6 +943,28 @@ func (s *Shell) answerTabDone(c *viewCallContext) error {
 	}
 	done()
 	return nil
+}
+
+// answerPageNotify answers the view call page.notify (docs/spec/native-surfaces.md#view-call-names).
+func (s *Shell) answerPageNotify(c *viewCallContext) error {
+	id, err := s.pageNotify(c.call.Plugin, c.call.Params)
+	if err != nil {
+		return err
+	}
+	c.answer(id, nil)
+	return nil
+}
+
+// answerPageProgress answers the view call page.progress (docs/spec/native-surfaces.md#view-call-names): it takes the fields of
+// tab.progress, so it shares its body.
+func (s *Shell) answerPageProgress(c *viewCallContext) error {
+	return s.answerTabProgress(c)
+}
+
+// answerPageDone answers the view call page.done (docs/spec/native-surfaces.md#view-call-names): it takes the fields of tab.done, so
+// it shares its body.
+func (s *Shell) answerPageDone(c *viewCallContext) error {
+	return s.answerTabDone(c)
 }
 
 // answerRuntimeLinksOpen answers the view call runtime.links.open (docs/spec/native-surfaces.md#view-call-names).

@@ -68,6 +68,35 @@ func (s *Shell) tabNotify(tab, plugin string, raw json.RawMessage) (any, error) 
 	return id, nil
 }
 
+// pageNotify gives the plugin plugin a notice that belongs to no card, with the fields of page.notify, and returns its id, as
+// core.notices.add {plugin} gives it. A system notice is kept under the plugin id, so it stays a system notification of the plugin
+// while none of its surfaces is visible, and a later notice of the page replaces it (docs/spec/notifications.md#plugin-notices).
+func (s *Shell) pageNotify(plugin string, raw json.RawMessage) (any, error) {
+	object, err := plainObject(raw, noticeFieldNames, "a notice")
+	if err != nil {
+		return nil, err
+	}
+	fields, err := checkNoticeFields(object)
+	if err != nil {
+		return nil, err
+	}
+	id, err := s.addNotice(fields, NoticeSource{Kind: "plugin", Plugin: plugin})
+	if err != nil {
+		return nil, err
+	}
+	if fields.System != nil && *fields.System {
+		body := fields.Title
+		if fields.Text != "" {
+			body += "\n" + fields.Text
+		}
+		s.notices.kept[plugin] = body
+	} else {
+		delete(s.notices.kept, plugin)
+	}
+	s.syncNotices()
+	return id, nil
+}
+
 // tabVisible tells whether the tab is the active tab of the focused card, which is where the eyes of a person are.
 func (s *Shell) tabVisible(tab string) bool {
 	if s.plane == nil || s.focused == "" {
