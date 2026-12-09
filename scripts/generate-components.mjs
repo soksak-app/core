@@ -103,8 +103,8 @@ export const paddingSides = (padding) => {
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
 // A choice is a value of a few names that a modifier reads (F1987 S4). An icon is the name of a declared icon of workbench.json, which a
-// button part draws in place of its text (F1987-6.9).
-// The options are the choices {value, text, icon?} of a radio group, and a value is the chosen one of them (docs/spec/host-parity.md).
+// button part draws in place of its text (F1987-6.9). The options are the choices {value, text, icon?} of a radio group, and a value
+// is the chosen one of them (docs/spec/host-parity.md).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "icon", "options", "value"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group.
