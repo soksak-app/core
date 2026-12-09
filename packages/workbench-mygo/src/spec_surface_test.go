@@ -645,3 +645,23 @@ func TestSpecSurfaceSetsTheDraftOfADrawnTextFieldOnly(t *testing.T) {
 		}
 	}
 }
+
+// The suggestion list of a text area stands at the caret of the field, as wide as the field from the caret and as high as the caret,
+// and at the field while the field draws no caret, as gpuikit places it (spec_suggest_field) and the page (specSuggest).
+func TestSpecSuggestAnchor(t *testing.T) {
+	field := ui.Rect{X: 10, Y: 20, W: 200, H: 60}
+	for _, tc := range []struct {
+		name  string
+		caret ui.Rect
+		ok    bool
+		want  ui.Rect
+	}{
+		{"caret", ui.Rect{X: 50, Y: 40, W: 1, H: 18}, true, ui.Rect{X: 50, Y: 40, W: 160, H: 18}},
+		{"caret past the right edge", ui.Rect{X: 230, Y: 40, W: 1, H: 18}, true, ui.Rect{X: 230, Y: 40, W: 0, H: 18}},
+		{"no caret", ui.Rect{X: 50, Y: 40, W: 1, H: 18}, false, field},
+	} {
+		if got := specSuggestAnchor(field, tc.caret, tc.ok); got != tc.want {
+			t.Errorf("%s: anchor %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

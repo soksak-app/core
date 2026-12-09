@@ -200,3 +200,12 @@ test("the suggestion list stands at the caret of its field on the page and in gp
   // gpuikit reads the caret bounds of the last prepaint of the input of the field.
   assert.match(body(rust, "pub fn spec_suggest_field("), /prepaint_caret_geometry\(\)/);
 });
+
+test("the suggestion list stands at the caret of its field in mygo", () => {
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_host.go"), "utf8");
+  const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
+  // mygo reads the caret bounds of the field input of the last frame and falls back to the field while it draws no caret.
+  assert.match(body(go, "func specSuggestAnchor("), /caret\.X/);
+  assert.match(body(go, "func (s *Shell) specField("), /field\.CaretBounds\(\)/);
+  assert.match(body(go, "func (s *Shell) specField("), /specSuggestAnchor\(field\.Bounds\(\), caret, drawn\)/);
+});
