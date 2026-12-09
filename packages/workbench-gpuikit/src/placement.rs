@@ -493,6 +493,18 @@ fn has_view(loaded: &LoadedPlugin) -> bool {
             .is_none_or(|composition| crate::spec_host::spec_ui_of(composition).is_none())
 }
 
+/// spec_starts returns the start values of each spec surface of a tab, `{params, origin, project, section, dialog}`, as of a view of
+/// that surface, from the spec mounts of the window ([Model::spec_mounts]), the one place that builds them: each tab of a spec
+/// composition of every open project, with the project whose space holds it, and the spec tab overlay that such a tab shows
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn spec_starts(model: &Model) -> Vec<(String, Value)> {
+    model
+        .spec_mounts(&[])
+        .into_iter()
+        .map(|mount| (mount.surface, mount.start))
+        .collect()
+}
+
 /// seated_layers returns each layer of a project of the window whose tab is not unloaded, whose plugin the window loaded with a
 /// surface and whose stored params match that plugin, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
@@ -922,6 +934,12 @@ pub fn build(
         }
         next.declared.insert(id);
         surfaces.push(entry);
+    }
+    // Each spec surface of a tab holds its start values with the views, so a call of its service for it takes its project; the host
+    // starts no view for it, and a changed start places again.
+    for (id, start) in spec_starts(model) {
+        sent |= held.starts.get(&id) != Some(&start);
+        next.starts.insert(id, start);
     }
     let mut layout = json!({
         "settled": true,

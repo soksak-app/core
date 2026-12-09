@@ -99,6 +99,46 @@ fn every_tab_of_a_spec_plugin_mounts_hidden_and_layer_tabs_included() {
     assert_eq!(mounted, ["tab-layer", "tab-one", "tab-two"]);
 }
 
+/// The start of a spec tab carries the project whose space holds the tab, so a tab of an open project that the window does not show
+/// mounts with that project, not the shown one, as its service calls run in the project of the surface
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+#[test]
+fn a_spec_tab_of_a_hidden_project_mounts_with_its_own_project() {
+    let mut model = model(None);
+    let mut hidden = model.projects[0].clone();
+    hidden.id = "q".into();
+    hidden.title = "q".into();
+    hidden.root = "/projects/q".into();
+    hidden.record = json!({
+        "activeSpaceId": "s1",
+        "spaces": [{"id": "s1", "title": "s1", "layout": {
+            "state": {"root": {"card": "a", "data": {"activeId": "tab-q", "tabs": [
+                {"id": "tab-q", "plugin": "boxprobe", "title": "tab-q", "origin": {"directory": null}},
+            ]}}},
+            "leader": "a", "lastCard": 1, "focusedId": "a",
+        }}],
+    });
+    model.projects.push(hidden);
+    model.open.push("q".into());
+    let mounts = model.spec_mounts(&[]);
+    let project = |surface: &str| {
+        mounts
+            .iter()
+            .find(|mount| mount.surface == surface)
+            .map(|mount| mount.start["project"].clone())
+    };
+    assert_eq!(
+        project("tab-one"),
+        Some(json!({"id": "p", "root": "/projects/p"})),
+        "a tab of the shown project"
+    );
+    assert_eq!(
+        project("tab-q"),
+        Some(json!({"id": "q", "root": "/projects/q"})),
+        "a tab of a project that the window does not show takes its own project"
+    );
+}
+
 #[test]
 fn a_spec_tab_is_ready_once_its_surface_mounts_and_the_service_is_told() {
     let model = model(None);

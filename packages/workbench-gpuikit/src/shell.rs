@@ -7219,15 +7219,11 @@ impl Shell {
             .ok_or_else(|| format!("view call {command} requires a project"))
     }
 
-    /// call_project returns the start project of the surface of call, and for a call of a service for its spec surface, which has no
-    /// view and no start values of its own, the start project of that service: the window places a spec surface only in the shown
-    /// project, which is the project that its service starts with
+    /// call_project returns the start project of the surface of call: for a call of a service for its spec surface, the start project
+    /// of that spec surface, which the placement records with the start values of the views (placement::spec_starts)
     /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
     fn call_project(&self, call: &Call) -> Result<String, String> {
-        match (&call.caller, self.held.starts.contains_key(&call.surface)) {
-            (Some(service), false) => self.start_project(&call.command, service),
-            _ => self.start_project(&call.command, &call.surface),
-        }
+        self.start_project(&call.command, &call.surface)
     }
 
     /// spec_data_on answers `runtime.data.on {surface, plugin?}` of a service, call being retargeted to the spec surface: the service
@@ -7389,11 +7385,7 @@ impl Shell {
             .spec_data_watches
             .iter()
             .filter_map(|(service, generation, spec, followed)| {
-                let start = self
-                    .held
-                    .starts
-                    .get(spec)
-                    .or_else(|| self.held.starts.get(service))?;
+                let start = self.held.starts.get(spec)?;
                 if start["project"]["id"].as_str() != Some(project) {
                     return None;
                 }
@@ -7434,11 +7426,13 @@ impl Shell {
     /// forget_left_surfaces ends the entries and the follows of the views that the last placement left out, whose surfaces the host
     /// closed.
     fn forget_left_surfaces(&mut self, cx: &mut Context<Self>) {
+        // A spec surface has no seat in the request; the placement holds its start values, so it is held too.
         let placed: HashSet<&str> = self
             .held
             .surfaces
             .iter()
             .filter_map(|placed| placed["id"].as_str())
+            .chain(self.held.starts.keys().map(String::as_str))
             .collect();
         self.model
             .registrations
