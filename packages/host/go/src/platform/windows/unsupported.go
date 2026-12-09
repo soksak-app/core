@@ -197,16 +197,6 @@ func (implementation) PostDocument(unsafe.Pointer, string) bool {
 	return false
 }
 
-func (implementation) ZoomDocument(unsafe.Pointer, float64) bool {
-	unreachable("document zoom")
-	return false
-}
-
-func (implementation) GoDocument(unsafe.Pointer, int, int) bool {
-	unreachable("document history")
-	return false
-}
-
 func (implementation) QueryDocument(unsafe.Pointer, func(string)) {
 	unreachable("document query")
 }
@@ -230,10 +220,6 @@ func (implementation) RestoreDocument(unsafe.Pointer, string) error {
 
 func (implementation) SetDocumentBackground(unsafe.Pointer, bool) {
 	unreachable("document background")
-}
-
-func (implementation) SetDocumentAppearance(unsafe.Pointer, bool) {
-	unreachable("document appearance")
 }
 
 func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {

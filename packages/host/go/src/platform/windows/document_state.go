@@ -9,6 +9,7 @@ package windows
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -247,4 +248,54 @@ func watchDocument(document, core uintptr) error {
 		}
 	}
 	return nil
+}
+
+// The kinds of a step of go (docs/spec/native-surfaces.md#document-regions-on-windows).
+const (
+	stepBack = iota + 1
+	stepForward
+	stepReload
+	stepStop
+	stepEntry
+)
+
+// historyStep is a step of go: its kind, and for an entry the offset from the current entry.
+type historyStep struct {
+	kind   int
+	offset int
+}
+
+// script is the script that loads an entry: WebView2 has no call that loads an entry of its list.
+func (s historyStep) script() string {
+	if s.kind != stepEntry {
+		return ""
+	}
+	return fmt.Sprintf("history.go(%d)", s.offset)
+}
+
+// step is the step that go runs for action (back 0, forward 1, reload 2, stop 3, entry 4) and offset, and false when the state does
+// not allow it: back and forward as the web view can go, reload with an address, stop always, and an entry other than the current one
+// inside the kept history.
+func (s *documentState) step(action, offset int) (historyStep, bool) {
+	allowed := map[int]bool{0: s.canGoBack, 1: s.canGoForward, 2: s.url != "", 3: true}
+	kinds := map[int]int{0: stepBack, 1: stepForward, 2: stepReload, 3: stepStop}
+	if action == 4 {
+		target := s.index + offset
+		if offset != 0 && s.index >= 0 && target >= 0 && target < len(s.entries) {
+			return historyStep{kind: stepEntry, offset: offset}, true
+		}
+		return historyStep{}, false
+	}
+	if !allowed[action] {
+		return historyStep{}, false
+	}
+	return historyStep{kind: kinds[action]}, true
+}
+
+// zoomFactor is the zoom factor of a value: a finite positive number, and false for another value.
+func zoomFactor(zoom float64) (float64, bool) {
+	if math.IsNaN(zoom) || math.IsInf(zoom, 0) || zoom <= 0 {
+		return 0, false
+	}
+	return zoom, true
 }

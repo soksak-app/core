@@ -6,7 +6,7 @@
 //! platform stores both for the resource request handler of the WebView2 of a view. Call the region functions on the UI thread, which
 //! owns the windows and the COM objects of WebView2.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -19,16 +19,20 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, WINDOW_EX_STYLE,
     WM_NCDESTROY, WM_SIZE, WNDCLASSEXW, WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS,
 };
+use ::windows::core::Interface;
 use ::windows::core::{BOOL, HSTRING, PCWSTR, PWSTR, w};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
+    COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
     COREWEBVIEW2_WEB_ERROR_STATUS, CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2,
-    ICoreWebView2Controller, ICoreWebView2Environment, ICoreWebView2EnvironmentOptions,
+    ICoreWebView2_13, ICoreWebView2Controller, ICoreWebView2Environment,
+    ICoreWebView2EnvironmentOptions,
 };
 use webview2_com::{
     ContentLoadingEventHandler, CoreWebView2EnvironmentOptions,
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
-    DocumentTitleChangedEventHandler, HistoryChangedEventHandler, NavigationCompletedEventHandler,
-    NavigationStartingEventHandler, SourceChangedEventHandler, take_pwstr,
+    DocumentTitleChangedEventHandler, ExecuteScriptCompletedHandler, HistoryChangedEventHandler,
+    NavigationCompletedEventHandler, NavigationStartingEventHandler, SourceChangedEventHandler,
+    take_pwstr,
 };
 
 use super::super::{CoreRootResolver, DocumentOptions, Handle, Insets};
@@ -60,11 +64,13 @@ pub fn set_view_import_map(map: &str) -> Result<(), String> {
 /// The class of the document windows.
 const CLASS: PCWSTR = w!("soksak-document");
 
-/// One document region: its controller once it arrived, the address that it loads when the controller arrives, its state and the
-/// receiver of its state.
+/// One document region: its controller once it arrived, the address, the zoom factor and the color scheme that it applies when the
+/// controller arrives, its state and the receiver of its state.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
     pending: RefCell<Option<String>>,
+    zoom: Cell<Option<f64>>,
+    dark: Cell<Option<bool>>,
     state: RefCell<DocumentState>,
     changed: Rc<dyn Fn(String)>,
 }
@@ -181,6 +187,27 @@ impl DocumentState {
         }
     }
 
+    /// The step that `go` runs for action (back 0, forward 1, reload 2, stop 3, entry 4) and offset, or none when the state does not
+    /// allow it: back and forward as the web view can go, reload with an address, stop always, and an entry other than the current one
+    /// inside the kept history.
+    pub(super) fn step(&self, action: i32, offset: i32) -> Option<HistoryStep> {
+        match action {
+            0 => self.can_go_back.then_some(HistoryStep::Back),
+            1 => self.can_go_forward.then_some(HistoryStep::Forward),
+            2 => (!self.url.is_empty()).then_some(HistoryStep::Reload),
+            3 => Some(HistoryStep::Stop),
+            4 => {
+                let target = self.index + i64::from(offset);
+                (offset != 0
+                    && self.index >= 0
+                    && target >= 0
+                    && target < self.entries.len() as i64)
+                    .then_some(HistoryStep::Entry(offset))
+            }
+            _ => None,
+        }
+    }
+
     /// The state as the JSON of the other systems; scroll and link come from the script of the region with its channel.
     pub(super) fn json(&self) -> serde_json::Value {
         let entries: Vec<_> = self
@@ -195,6 +222,32 @@ impl DocumentState {
             "navigations": self.navigations,
         })
     }
+}
+
+/// A step of `go` (docs/spec/native-surfaces.md#document-regions-on-windows).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum HistoryStep {
+    Back,
+    Forward,
+    Reload,
+    Stop,
+    /// The entry at the offset from the current one, which the script of [HistoryStep::script] loads.
+    Entry(i32),
+}
+
+impl HistoryStep {
+    /// The script that loads an entry: WebView2 has no call that loads an entry of its list.
+    pub(super) fn script(self) -> String {
+        match self {
+            Self::Entry(offset) => format!("history.go({offset})"),
+            _ => String::new(),
+        }
+    }
+}
+
+/// The zoom factor of a value: a finite positive number, none for another value.
+pub(super) fn zoom_factor(zoom: f64) -> Option<f64> {
+    (zoom.is_finite() && zoom > 0.0).then_some(zoom)
 }
 
 /// The WebView2 environment of one data store directory: the environment once it arrived, or the regions that wait for it.
@@ -345,6 +398,8 @@ pub fn create_document(
             Rc::new(Region {
                 controller: RefCell::default(),
                 pending: RefCell::default(),
+                zoom: Cell::default(),
+                dark: Cell::default(),
                 state: RefCell::new(DocumentState::new()),
                 changed: changed.into(),
             }),
@@ -474,6 +529,12 @@ fn adopt(
         unsafe { ::windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(window) }.as_bool();
     unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
     let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("document web view", e))?;
+    if let Some(zoom) = region.zoom.get() {
+        unsafe { controller.SetZoomFactor(zoom) }.map_err(|e| error("document zoom", e))?;
+    }
+    if let Some(dark) = region.dark.get() {
+        apply_scheme(&core, dark)?;
+    }
     *region.controller.borrow_mut() = Some(controller);
     watch(document, &core)?;
     fit(window, region)?;
@@ -666,6 +727,85 @@ pub fn place_document(document: Handle, insets: Insets, visible: bool) -> Result
         unsafe { controller.SetIsVisible(shown) }.map_err(|e| error("document visibility", e))?;
     }
     Ok(())
+}
+
+/// The web view of the controller of region, none before the controller arrives.
+fn core_of(region: &Region) -> Result<Option<ICoreWebView2>, String> {
+    let Some(controller) = region.controller.borrow().clone() else {
+        return Ok(None);
+    };
+    unsafe { controller.CoreWebView2() }
+        .map(Some)
+        .map_err(|e| error("document web view", e))
+}
+
+/// Runs the step of `go` that the state of document allows for action and offset, and returns whether it ran; a region whose
+/// controller has not arrived has loaded nothing, so its state allows only stop, which then has nothing to stop.
+pub fn go_document(document: Handle, action: i32, offset: i32) -> Result<bool, String> {
+    let region = region_of(document, "document history")?;
+    let Some(step) = region.state.borrow().step(action, offset) else {
+        return Ok(false);
+    };
+    let Some(core) = core_of(&region)? else {
+        return Ok(step == HistoryStep::Stop);
+    };
+    let ran = match step {
+        HistoryStep::Back => unsafe { core.GoBack() },
+        HistoryStep::Forward => unsafe { core.GoForward() },
+        HistoryStep::Reload => unsafe { core.Reload() },
+        HistoryStep::Stop => unsafe { core.Stop() },
+        HistoryStep::Entry(_) => {
+            let handler = ExecuteScriptCompletedHandler::create(Box::new(|result, _| {
+                if let Err(failure) = result {
+                    log_error("document region", error("document history entry", failure));
+                }
+                Ok(())
+            }));
+            unsafe { core.ExecuteScript(&HSTRING::from(step.script()), &handler) }
+        }
+    };
+    ran.map(|()| true).map_err(|e| error("document history", e))
+}
+
+/// Sets the zoom factor of document and returns true, or returns false for a factor that is not finite and positive; a region whose
+/// controller has not arrived applies it when the controller arrives.
+pub fn zoom_document(document: Handle, zoom: f64) -> Result<bool, String> {
+    let region = region_of(document, "document zoom")?;
+    let Some(zoom) = zoom_factor(zoom) else {
+        return Ok(false);
+    };
+    region.zoom.set(Some(zoom));
+    if let Some(controller) = region.controller.borrow().clone() {
+        unsafe { controller.SetZoomFactor(zoom) }.map_err(|e| error("document zoom", e))?;
+    }
+    Ok(true)
+}
+
+/// Sets the preferred color scheme of the profile of core to dark or light.
+fn apply_scheme(core: &ICoreWebView2, dark: bool) -> Result<(), String> {
+    let profile = unsafe {
+        core.cast::<ICoreWebView2_13>()
+            .and_then(|core| core.Profile())
+    }
+    .map_err(|e| error("document profile", e))?;
+    let scheme = if dark {
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK
+    } else {
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT
+    };
+    unsafe { profile.SetPreferredColorScheme(scheme) }
+        .map_err(|e| error("document color scheme", e))
+}
+
+/// Sets the dark or light appearance of document through the color scheme of its profile; a region whose controller has not arrived
+/// applies it when the controller arrives.
+pub fn set_document_appearance(document: Handle, dark: bool) -> Result<(), String> {
+    let region = region_of(document, "document appearance")?;
+    region.dark.set(Some(dark));
+    match core_of(&region)? {
+        Some(core) => apply_scheme(&core, dark),
+        None => Ok(()),
+    }
 }
 
 /// Closes document: the destruction of its window closes its controller and forgets it.

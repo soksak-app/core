@@ -56,13 +56,16 @@ const documentClass = "soksak-document"
 
 var procGetParent = user32.NewProc("GetParent")
 
-// documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address that it loads when the
-// controller arrives, its state and the receiver of its state.
+// documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address, the zoom factor (0 for
+// none) and the appearance that it applies when the controller arrives, its state and the receiver of its state.
 type documentRegion struct {
-	controller uintptr
-	pending    string
-	state      *documentState
-	changed    func(string)
+	controller    uintptr
+	pending       string
+	zoom          float64
+	dark          bool
+	hasAppearance bool
+	state         *documentState
+	changed       func(string)
 }
 
 // documentEnvironment is the WebView2 environment of one data store directory: the environment once it arrived, or the regions that
@@ -300,7 +303,16 @@ func adoptController(document uintptr, region *documentRegion, controller uintpt
 	if result := comCall(controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&core))); failedResult(result) || core == 0 {
 		return resultError("document web view", result)
 	}
+	documentRegions.Lock()
+	zoom, dark, hasAppearance := region.zoom, region.dark, region.hasAppearance
+	documentRegions.Unlock()
 	watched := watchDocument(document, core)
+	if watched == nil && zoom != 0 {
+		watched = putZoom(controller, zoom)
+	}
+	if watched == nil && hasAppearance {
+		watched = applyDocumentScheme(core, dark)
+	}
 	comCall(core, slotRelease)
 	if watched != nil {
 		return watched

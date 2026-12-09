@@ -156,14 +156,6 @@ pub fn set_document_event(
     missing("document events")
 }
 
-pub fn zoom_document(_document: Handle, _zoom: f64) -> Result<bool, String> {
-    missing("document zoom")
-}
-
-pub fn go_document(_document: Handle, _action: i32, _offset: i32) -> Result<bool, String> {
-    missing("document history")
-}
-
 pub fn query_document(
     _document: Handle,
     _reply: Box<dyn FnOnce(String) + Send>,
@@ -199,10 +191,6 @@ pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {
 
 pub fn set_document_background(_document: Handle, _enabled: bool) -> Result<(), String> {
     missing("document background")
-}
-
-pub fn set_document_appearance(_document: Handle, _dark: bool) -> Result<(), String> {
-    missing("document appearance")
 }
 
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {

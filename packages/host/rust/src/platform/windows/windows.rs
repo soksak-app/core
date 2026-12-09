@@ -564,10 +564,10 @@ impl Platform for Windows {
         document::load_document(document, url)
     }
     fn zoom_document(&self, document: Handle, zoom: f64) -> Result<bool, String> {
-        unsupported::zoom_document(document, zoom)
+        document::zoom_document(document, zoom)
     }
     fn go_document(&self, document: Handle, action: i32, offset: i32) -> Result<bool, String> {
-        unsupported::go_document(document, action, offset)
+        document::go_document(document, action, offset)
     }
     fn query_document(
         &self,
@@ -624,7 +624,7 @@ impl Platform for Windows {
         unsupported::set_document_background(document, enabled)
     }
     fn set_document_appearance(&self, document: Handle, dark: bool) -> Result<(), String> {
-        unsupported::set_document_appearance(document, dark)
+        document::set_document_appearance(document, dark)
     }
     fn close_document(&self, document: Handle) -> Result<(), String> {
         document::close_document(document)
