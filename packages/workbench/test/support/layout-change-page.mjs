@@ -13,6 +13,9 @@ export const PLAIN = "fixture-plain";
  * the case is selected before the modules that read the host are imported. Returns the wire, the registry, the plane and flushEvents.
  */
 export async function openLayoutChangePage(caseName) {
+  // The calls of the event writer are answered by the page-wire case of this test (docs/spec/cases/page-wire/README.md). The case is
+  // selected before the modules that read the host are imported.
+  const wire = selectPageWire(caseName);
   const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document, location: dom.window.location,
@@ -28,9 +31,6 @@ export async function openLayoutChangePage(caseName) {
   style.textContent = ".card { --bw: 1px; --divider: 1px; }";
   document.head.appendChild(style);
 
-  // The calls of the event writer are answered by the page-wire case of this test (docs/spec/cases/page-wire/README.md). The case is
-  // selected before the modules that read the host are imported.
-  const wire = selectPageWire(caseName);
   const { installEnvironment } = await import("../../environment.js");
   assert.deepEqual(installEnvironment({
     runtime: "runtime",

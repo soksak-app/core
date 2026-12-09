@@ -7818,6 +7818,11 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.order-row",
+        "description": "The rows of an Order, in its order: the number, the label and the buttons up and down, keyed <key>:<item>.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.status-row",
         "description": "The rows of a Status: of a plugin page in the order of its status value, the label, the path, the state badge and, while the state is not ok, the action 고치기, keyed <source>:<id>; of the 에이전트 group in the order of the setup parts, the name of the part, its file, its state and the optional action for the user PATH registration, keyed setup:<part>:<file>.",
         "many": true

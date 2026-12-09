@@ -162,7 +162,7 @@ function draw() {
     const row = debugRow();
     const path = debugPathElement(document, { text: file.path });
     const facts = debugNoteElement(document, { text: `${sizeText(file.size)} · ${timeText(file.modified)}` });
-    const acts = debugFileActionsElement(document.createElement("span"));
+    const acts = debugFileActionsElement(document);
     const isState = stateFiles([file]).length === 1;
     const fill = { fill: true };
     acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }, fill) : debugFileSpaceElement(document));
@@ -216,7 +216,7 @@ function drawTimeline() {
   omittedLabel.textContent = `앞쪽 ${timeline.omitted}행은 보관하지 않음`;
   timeline.rows.forEach((row, index) => {
     const selected = timeline.selected.has(rowId(row));
-    const pick = debugTimelineRowElement(document.createElement("div"));
+    const pick = debugTimelineRowElement(document);
     pick.dataset.selected = String(selected);
     const choose = debugButton(`select:${index}`, "core.debug.timeline.select", selected ? "●" : "○", "core.debug.timeline.select", { row: index, selected: !selected });
     choose.setAttribute("aria-label", selected ? "행 선택 해제" : "행 선택");

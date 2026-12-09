@@ -1,8 +1,9 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
-import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
+import { planeDropPreviewElement, planeFocusMarkElement, planeRailElement, planeStageElement, spaceRowElement } from "./components-card.js";
+import { projectRowElement } from "./components-home.js";
+import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -12,7 +13,6 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
 
 /** Creates an element with its id, its class and its attributes. */
 function part(tag, id, className, attributes = {}, doc = document) {
@@ -52,12 +52,10 @@ export function chromeBar(doc = document) {
 /** The plane: the rail of the card outline, the drop preview, the picker and the focus mark, over which plane.js places the cards. */
 export function plane(doc = document) {
   const el = part("div", "plane", "plane", {}, doc);
-  const rail = doc.createElementNS(SVG, "svg");
-  rail.setAttribute("class", "rail");
+  // The rail outline is planeRail of the spec, whose path plane.js sets; it draws no fill, which the native surface would hide.
+  const rail = planeRailElement(doc);
   rail.id = "rail";
-  const path = doc.createElementNS(SVG, "path");
-  path.id = "railPath";
-  rail.append(path);
+  rail.firstChild.id = "railPath";
   // The drop preview is planeDropPreview of the spec; the host repeats it over the surface hosts as the shape drop
   // (docs/spec/hosts.md#platform-interface).
   const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
@@ -85,9 +83,9 @@ export function workArea(doc = document) {
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
-  const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
-  bottom.hidden = true;
-  work.append(hint, part("div", "spaceBar", "tabs tabs--space", {}, doc), stage, bottom);
+  // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
+  const bottom = projectRowElement(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
+  work.append(hint, spaceRowElement(part("div", "spaceBar", null, {}, doc)), stage, bottom);
   area.append(settingsTab, work);
   return area;
 }
@@ -107,13 +105,6 @@ export function shell(doc = document) {
   const fragment = doc.createDocumentFragment();
   fragment.append(appBackground(doc), projectHome(doc), chromeBar(doc), workArea(doc), ...statusBars(doc));
   return fragment;
-}
-
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
-export function drawBrandLogo(logo) {
-  const { svg, box } = declaredIcon("brand-logo");
-  logo.setAttribute("viewBox", box);
-  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
@@ -157,8 +148,9 @@ export function pickerLayerElement(root, { name, label = "", grouped = false } =
 // generated:end pickerLayer
 
 // generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur and returns root. */
-export function dialogBackdropElement(root) {
+/** Creates the div of the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur in the document doc, sets its class and returns it. */
+export function dialogBackdropElement(doc) {
+  const root = doc.createElement("div");
   root.className = "dialog-backdrop";
   return root;
 }

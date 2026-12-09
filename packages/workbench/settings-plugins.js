@@ -65,14 +65,14 @@ function badgesOf(row) {
 /** The sidecars of a plugin as their names and ranges, or none without a sidecar (docs/spec/settings.md#plugin-page). */
 /** The actions of a plugin row, the line settingsPluginActions of the spec in the action column of the row (docs/spec/settings.md#installed). */
 function pluginActionsOf(actions) {
-  const line = settingsPluginActionsElement(document.createElement("div"));
+  const line = settingsPluginActionsElement(document);
   line.append(...actions);
   return line;
 }
 
 /** The list of plugin rows rows, the column settingsPluginList of the spec (docs/spec/settings.md#installed). */
 function pluginListOf(rows) {
-  const list = settingsPluginListElement(document.createElement("div"));
+  const list = settingsPluginListElement(document);
   list.append(...rows);
   return list;
 }
@@ -435,15 +435,15 @@ function browseHead(all, matched, counts, command) {
   const count = caption(browseCountLine(matched.length, all.length, filtered));
   // The lines of Browse: the search, which grows, with the select Sort; the category chips; and the segment of the maker with the switch
   // and the count at the end of the line (docs/spec/settings.md#browse).
-  const top = settingsBrowseTopElement(document.createElement("div"));
-  top.append(settingsBrowseSearchElement(document.createElement("div")), settingsBrowseSortElement(document.createElement("div")));
+  const top = settingsBrowseTopElement(document);
+  top.append(settingsBrowseSearchElement(document), settingsBrowseSortElement(document));
   top.children[0].append(search);
   top.children[1].append(order);
-  const end = settingsBrowseCountElement(document.createElement("div"));
+  const end = settingsBrowseCountElement(document);
   end.append(count);
-  const sub = settingsBrowseSubElement(document.createElement("div"));
+  const sub = settingsBrowseSubElement(document);
   sub.append(makers, switchEl, end);
-  const head = settingsBrowseHeadElement(document.createElement("div"));
+  const head = settingsBrowseHeadElement(document);
   head.append(row({ label: "", control: top, key: "browse-top" }), row({ label: "", control: chips, key: "browse-category" }), row({ label: "", control: sub, key: "browse-sub" }));
   return head;
 }
@@ -541,9 +541,9 @@ function previewSection(item, lines) {
   const meta = [item.package ?? item.id, item.latest === null ? null : `v${item.latest}`].filter(Boolean).join(" · ");
   // The row Requires is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge, and a
   // plugin without dependencies shows the name None (docs/spec/settings.md#plugin-page).
-  const required = settingsPluginNeedsElement(document.createElement("div"));
+  const required = settingsPluginNeedsElement(document);
   required.append(...(needs.length === 0 ? [settingsPluginNeedNameElement(document, { text: "없음" })] : needs.map((need) => {
-    const line = settingsPluginNeedElement(document.createElement("div"));
+    const line = settingsPluginNeedElement(document);
     line.append(settingsPluginNeedNameElement(document, { text: need.name }), need.installed ? badge({ text: "있음", tone: "ok" }) : badge({ text: "함께 설치됨", tone: "warn" }));
     return line;
   })));
@@ -595,7 +595,7 @@ function removal(item) {
   const asked = state.confirm !== null && state.confirm.kind === "plugin" && state.confirm.id === item.id;
   const params = (answer) => ({ kind: "plugin", id: item.id, answer });
   // The removal control is the line settingsPluginRemoval of the spec (docs/spec/settings.md#plugin-page).
-  const line = settingsPluginRemovalElement(document.createElement("div"));
+  const line = settingsPluginRemovalElement(document);
   if (!asked) {
     line.append(componentButton({ label: "제거…", variant: "danger", size: "sm", expose: "core.settings-tab.delete", command: "core.settings-tab.confirm", params: params("ask") }));
     return line;
@@ -610,14 +610,14 @@ function removal(item) {
 /** The sections of a plugin as read-only chips. */
 function sectionChips(unit) {
   // The chips stand in settingsPluginSections of the spec (docs/spec/settings.md#plugin-page).
-  const chips = settingsPluginSectionsElement(document.createElement("span"));
+  const chips = settingsPluginSectionsElement(document);
   chips.append(...sectionNames(unit.sections).map((name) => plugChip(name)));
   return chips;
 }
 
 /** The warning of the row Requires of an installed plugin, settingsPluginWarn of the spec: the warn mark and its text (docs/spec/settings.md#plugin-page). */
 function needWarn(text) {
-  const warn = settingsPluginWarnElement(document.createElement("div"));
+  const warn = settingsPluginWarnElement(document);
   warn.append(settingsPluginWarnMarkElement(document, { icon: "badge-warn" }), settingsPluginWarnTextElement(document, { text }));
   return warn;
 }
@@ -625,8 +625,8 @@ function needWarn(text) {
 /** The toolbar of Installed, settingsPluginTool of the spec: the search in its place settingsToolSearch, the filter, the free room
  * settingsToolFill and the trailing buttons, in one wrapping line (docs/spec/settings.md#plugins). */
 function pluginTool(search, filter, trailing) {
-  const tool = settingsPluginToolElement(document.createElement("div"));
-  const place = settingsToolSearchElement(document.createElement("div"));
+  const tool = settingsPluginToolElement(document);
+  const place = settingsToolSearchElement(document);
   place.append(search);
   tool.append(place, filter, settingsToolFillElement(document), ...trailing);
   return tool;
@@ -634,16 +634,16 @@ function pluginTool(search, filter, trailing) {
 
 /** The text of the card that opens Browse, settingsBrowseText of the spec: the title settingsBrowseTitle over the caption. */
 function browseText(title, caption) {
-  const text = settingsBrowseTextElement(document.createElement("div"));
+  const text = settingsBrowseTextElement(document);
   text.append(settingsBrowseTitleElement(document, { text: title }), caption);
   return text;
 }
 
 /** The card of Installed that opens Browse, settingsBrowseCard of the spec around its dashed box settingsBrowseBox (docs/spec/settings.md#plugins). */
 function browseCard(items) {
-  const box = settingsBrowseBoxElement(document.createElement("div"));
+  const box = settingsBrowseBoxElement(document);
   box.append(...items);
-  const card = settingsBrowseCardElement(document.createElement("div"));
+  const card = settingsBrowseCardElement(document);
   card.append(box);
   return card;
 }
@@ -681,7 +681,7 @@ function accountRows(plugin, listed, commands) {
 
 /** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
 export function accountPluginRow(plugin, listed, commands) {
-  const list = settingsAccountListElement(document.createElement("div"));
+  const list = settingsAccountListElement(document);
   list.append(...accountRows(plugin, listed, commands));
   // default: a plugin that is not loaded in this window is named by its id (docs/spec/settings.md#agents).
   const name = pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin;

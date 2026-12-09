@@ -191,12 +191,8 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 		s.debugImage(c, "core.debug.image", file.Path, file.Image)
 		return
 	}
-	text := s.debugFileText(c, "core.debug.text", file.Text)
-	if textTail {
-		// The framework resolves the semantic end against this frame's actual
-		// layout. No estimated height or synthetic scroll offset is published.
-		text.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
-	}
+	// The text shows its end while textTail is set, which the component resolves against this frame's layout.
+	s.debugFileText(c, "core.debug.text", file.Text, textTail)
 }
 
 func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateView) {

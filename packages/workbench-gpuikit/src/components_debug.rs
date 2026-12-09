@@ -5,9 +5,9 @@
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, ElementId, Hsla, Image, ImageFormat, ImageSource, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Window, base::Dialog, div, img, prelude::FluentBuilder, px, relative,
+    base::Dialog, div, img, prelude::FluentBuilder, px, relative, App, ElementId, Hsla, Image,
+    ImageFormat, ImageSource, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -15,10 +15,10 @@ use crate::{
     components::{FontStack, FrameLook, Look, Palette},
     components_binder::Bound,
     components_cards::CardButton,
-    components_controls::{ControlsTextInput, FieldState, field_events},
+    components_controls::{field_events, ControlsTextInput, FieldState},
+    components_top::TopShape,
     declarations::declarations,
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
 };
 
 /// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
@@ -984,13 +984,14 @@ impl RenderOnce for DebugImage {
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-/// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
-/// color fg. It is the element of its name.
+/// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while
+/// tail is set, showing text in the color fg. It is the element of its name.
 #[derive(IntoElement)]
 pub struct DebugFileText {
     binder: Rc<Binder>,
     name: SharedString,
     text: SharedString,
+    tail: bool,
     look: FrameLook,
 }
 
@@ -999,12 +1000,14 @@ impl DebugFileText {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         text: impl Into<SharedString>,
+        tail: bool,
         look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             text: text.into(),
+            tail,
             look: look.unframed(),
         }
     }
@@ -1013,6 +1016,11 @@ impl DebugFileText {
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
         vec![control]
+    }
+
+    /// follows reports whether the text shows its end in this frame, which the scroller that holds it reveals.
+    pub fn follows(&self) -> bool {
+        self.tail
     }
 }
 
@@ -1170,6 +1178,7 @@ impl RenderOnce for DebugProgressBar {
             .bg(self.look.palette.line2)
             .child(
                 div()
+                    // default: a bar without a known share is empty, its fill at no width.
                     .w(relative(share.unwrap_or(0.)))
                     .h_full()
                     .rounded(radius)

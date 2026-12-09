@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -13,11 +13,11 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview,
-        PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, TAB_LIST, card_body, card_frame,
-        card_place, card_status, card_status_row, dragged, group_card, group_focus_color,
-        head_dot_look, sided, stage,
+        CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneRail, PlaneRule, PlaneStage,
+        SideColumn, SpaceRow, TAB_LIST, card_body, card_frame, card_place, card_status, dragged,
+        group_card, group_focus_color, head_dot_look, sided, space_row_height, stage,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -29,14 +29,13 @@ use crate::{
         SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
         sidebar_notice_line, sidebar_set,
     },
-    components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
         card_data,
         groups::{DrawnDivider, GroupOptions, GroupTree, clear_of_heads},
-        outline::Rect,
+        outline::{OutlineOptions, Rect, outline},
         state::{Axis, read_state},
         tree::is_place,
     },
@@ -72,7 +71,7 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
         ProjectTabs::default(),
         WorkParts {
             work: work_column(
-                spaces(draw, project, width),
+                spaces(draw, project),
                 plane(draw, project, width, (height - row).max(px(0.))),
             )
             .into_any_element(),
@@ -83,9 +82,9 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
     )
 }
 
-/// spaces draws the space row of project, width wide: a tab for each space, with its close control while the project has more than
+/// spaces draws the space row of project, as wide as the work column: a tab for each space, with its close control while the project has more than
 /// one space, and the button that adds a space.
-fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
+fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
     let list = project.record["spaces"]
         .as_array()
         .cloned()
@@ -95,7 +94,7 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
         .active_space()
         .and_then(|space| space["id"].as_str());
     let closable = list.len() > 1;
-    let mut row = SpaceRow::new(width, draw.frame);
+    let mut row = SpaceRow::new(draw.frame);
     for space in &list {
         // default: a space without a text id shows the empty id.
         let id = space["id"].as_str().unwrap_or_default().to_string();
@@ -279,6 +278,23 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 let rect = at(rect.x, rect.y, rect.w, rect.h);
                 parts.push(window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element());
             }
+            // The rail outline joins the focused card with the window sidebars that its plugin overrides, over the cards
+            // ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
+            if let Some(path) = rail_outline(&tree, focused, fullscreen, &sidebars, gap, &p, seam) {
+                parts.push(
+                    gpui_kit::div()
+                        .absolute()
+                        .left(px(inset))
+                        .top(px(inset))
+                        .w(plane.width)
+                        .h(plane.height)
+                        .child(PlaneRail::new(
+                            move |builder, origin| rail_steps(&path, builder, origin),
+                            head_dot_look(draw.look),
+                        ))
+                        .into_any_element(),
+                );
+            }
             parts.extend(rule_layer(true));
             // The grip length of the drawn stretches is the length of the grip that the divider draws.
             let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
@@ -449,7 +465,7 @@ fn section_set(
     sidebar: &DrawnSidebar,
     area: (f32, f32),
 ) -> Option<impl IntoElement> {
-    let seat = |surface: &str| draw.seat(surface);
+    let seat = |surface: &str| draw.seat(surface).into_any_element();
     let select = |section: &str| {
         draw.press(
             "core.sidebar.section.select",
@@ -623,13 +639,113 @@ pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<Grou
     )
 }
 
+/// rail_outline returns the path text of the rail outline in plane points: the outline of the focused card and the window sidebars
+/// whose set the plugin of its active tab overrides, each grown by half the gap and drawn half the line width inside, with the radius of
+/// a card grown by the same, or None while no card is focused, a card is fullscreen or no sidebar is overridden, as railGroups of mygo.
+fn rail_outline(
+    tree: &GroupTree,
+    focused: Option<&str>,
+    fullscreen: Option<&str>,
+    sidebars: &[DrawnSidebar],
+    gap: f32,
+    p: &crate::components::Palette,
+    seam: bool,
+) -> Option<String> {
+    let focused = focused.filter(|_| fullscreen.is_none())?;
+    let sides: Vec<&str> = sidebars
+        .iter()
+        .filter(|sidebar| sidebar.window && sidebar.plugin.is_some())
+        .map(|sidebar| sidebar.sidebar.as_str())
+        .filter(|side| tree.holds(side))
+        .collect();
+    if sides.is_empty() {
+        return None;
+    }
+    let rects: Vec<Rect> = std::iter::once(focused)
+        .chain(sides.iter().copied())
+        .filter_map(|id| tree.rect(id))
+        .filter(|rect| rect.w > 0. && rect.h > 0.)
+        .collect();
+    if rects.len() != sides.len() + 1 {
+        return None;
+    }
+    let pad = f64::from(gap) / 2.;
+    let inset = f64::from(f32::from(p.bw)) / 2.;
+    let radius = f64::from(f32::from(Frame::content(p, seam, false).radius));
+    let radius = if radius == 0. {
+        0.
+    } else {
+        radius + pad - inset
+    };
+    let shape = outline(
+        &rects,
+        OutlineOptions {
+            pad,
+            radius: Some(radius),
+            inset,
+        },
+    );
+    Some(shape.path)
+}
+
+/// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
+fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
+    let at = |x: f64, y: f64| Point {
+        x: origin.x + px(x as f32),
+        y: origin.y + px(y as f32),
+    };
+    let mut command = ' ';
+    let mut numbers: Vec<f64> = Vec::new();
+    let flush = |command: char, numbers: &mut Vec<f64>, builder: &mut gpui_kit::PathBuilder| {
+        match (command, numbers.as_slice()) {
+            ('M', [x, y]) => builder.move_to(at(*x, *y)),
+            ('L', [x, y]) => builder.line_to(at(*x, *y)),
+            ('A', [rx, ry, rotation, large, sweep, x, y]) => builder.arc_to(
+                Point {
+                    x: px(*rx as f32),
+                    y: px(*ry as f32),
+                },
+                px(*rotation as f32),
+                *large != 0.,
+                *sweep != 0.,
+                at(*x, *y),
+            ),
+            ('Z', []) => builder.close(),
+            // silent: the outline writes only these steps, so no other step reaches here.
+            _ => {}
+        }
+        numbers.clear();
+    };
+    let mut word = String::new();
+    for ch in path.chars().chain(std::iter::once(' ')) {
+        if matches!(ch, 'M' | 'L' | 'A' | 'Z') || ch.is_whitespace() {
+            if !word.is_empty() {
+                // silent: the outline writes numbers of two places, which parse.
+                numbers.push(word.parse().unwrap_or(0.));
+                word.clear();
+            }
+            if !ch.is_whitespace() {
+                if command != ' ' {
+                    flush(command, &mut numbers, builder);
+                }
+                command = ch;
+            }
+        } else {
+            word.push(ch);
+        }
+    }
+    if command != ' ' {
+        flush(command, &mut numbers, builder);
+    }
+}
+
 /// rail returns the value of the status `core.rail` of the window that shows model and whose elements record into binder, with the
 /// plane of the size plane that the window drew last: null while `core.grid` is null, and otherwise the rail outline `path` and its
 /// `groups`, which join a content card with the fixed window sidebars that its plugin overrides
 /// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)), and `focusMark`,
 /// the rectangle of the focus mark of the focused content card in plane points that the last frame drew, or null without one
-/// ([focus](../../../docs/spec/groups.md#focus)). The gpuikit workbench applies no plugin override of a window sidebar, so no card
-/// joins one: the path is empty and the list of the groups is empty.
+/// ([focus](../../../docs/spec/groups.md#focus)). The plane draws the rail outline of [rail_outline], which this status does not
+/// report yet: the path is empty and the list of the groups is empty.
 pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
     let grid = grid(model, binder, plane)?;
     let Some(cards) = grid["cards"].as_array() else {
@@ -876,6 +992,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             NoticeCardAction::new(
                 draw.binder,
                 "core.notices.action",
+                // default: a notice action without a label shows an empty button text, as on the other hosts.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 entry.id.clone(),
                 draw.frame,
@@ -908,10 +1025,9 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         tail,
     );
     // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
-    draw.line_holder(&entry.id)
-        .w_full()
-        .flex_shrink_0()
-        .child(line)
+    CardLineHold::new(draw.frame)
+        .hold(draw.line_hold(&entry.id))
+        .part(line)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
@@ -1418,14 +1534,11 @@ fn group(
             _ => colors.frame,
         },
     };
-    let head = GroupHead::new(
+    let head = GroupHeader::new(
         draw.binder,
         id.to_string(),
         (draw.look, colors),
-        (
-            (rect.size.width, d.length("head-h")),
-            d.length("card-head-pad") + border,
-        ),
+        ((rect.size.width, d.length("head-h")), seam),
         // default: a group without a name has the empty name.
         tree.name(id).unwrap_or_default(),
         GroupPresses {
@@ -1717,6 +1830,7 @@ fn card(
                             // default: check_action_form requires a text label of each action.
                             action["label"]
                                 .as_str()
+                                // default: a notice action without a label shows an empty button text, as on the other hosts.
                                 .unwrap_or_default()
                                 .to_string()
                                 .into(),
@@ -1733,11 +1847,9 @@ fn card(
                 // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
-                    draw.line_holder(&entry.id)
-                        .flex()
-                        .flex_grow_1()
-                        .min_w_0()
-                        .child(sidebar_notice_line(
+                    crate::components_sidebar::SidebarLineHold::new(draw.frame)
+                        .hold(draw.line_hold(&entry.id))
+                        .part(sidebar_notice_line(
                             draw.binder,
                             &notice,
                             key.clone(),
@@ -1779,7 +1891,7 @@ fn card(
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
                 && draw.model.stored_params_problem(tab).is_none()
         })
-        .map(|tab| draw.seat(&draw.model.seat_of(tab)));
+        .map(|tab| draw.seat(&draw.model.seat_of(tab)).into_any_element());
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
     // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label (FAILED_PLACEHOLDER) without
     // an action, and the error display shows their line ([Model::show_placeholder_errors],
@@ -1875,14 +1987,16 @@ fn card(
                     sided(
                         columns,
                         card_body(empty.or(missing).or(shown)),
-                        card_status_row(
+                        // The status line is cardStatus of the spec, named by its card.
+                        CardStatus::new(
                             draw.binder,
-                            &draw.look,
+                            "core.card.status",
                             id.to_string(),
-                            p.line,
                             d.length("foot-h"),
-                            status,
-                        ),
+                            seam,
+                            draw.look.unframed(),
+                        )
+                        .child(status),
                     )
                     .into_any_element(),
                 ],

@@ -338,24 +338,6 @@ func styleFoldHover(fold ui.Element, theme *ui.Theme, metrics SidebarMetrics) ui
 	return theme.Text
 }
 
-// paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.
-func paintButton(button ui.Element, look ButtonLook) ui.Color {
-	fill, ink := look.Fill, look.Ink
-	if button.Hovered() {
-		if look.Hover.A > 0 {
-			fill = over(fill, look.Hover)
-		}
-		if look.HoverInk.A > 0 {
-			ink = look.HoverInk
-		}
-	}
-	button.Padding(look.PadY, look.PadX).Border(look.Border, look.Edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
-	if look.Height > 0 {
-		button.Height(look.Height)
-	}
-	return ink
-}
-
 // drawSidebarEdges draws the button of each hidden side that has a choice at the edge of that side, while the pointer is in the content
 // area of the stage (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window
 // coordinates.
@@ -467,9 +449,9 @@ type SidebarMetrics struct {
 	// the pointer.
 	SectionHeadMix      float32
 	SectionHeadHoverMix float32
-	// StatusGap and StatusPad are the gap and the side padding of a status line. BorderWidth and StatusText follow the settings of the
-	// window: the width of a line and the size of a caption.
-	StatusGap, StatusPad, BorderWidth, StatusText float32
+	// StatusPad is the side padding of a status line; its gap is the step u-3 of the generated sidebarStatus. BorderWidth and
+	// StatusText follow the settings of the window: the width of a line and the size of a caption.
+	StatusPad, BorderWidth, StatusText float32
 	// CardHeadGap and CardHeadPad are the gap and the side padding of a card header, which the head of a window sidebar takes.
 	CardHeadGap, CardHeadPad float32
 	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix
@@ -512,15 +494,6 @@ func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, w
 	return rows*tabChipHeight(metrics) + (rows-1)*metrics.TabGap
 }
 
-// ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the
-// layer that the pointer over it lays on the fill and the label color under the pointer (a zero color changes nothing), and its lengths.
-// A zero Height leaves the height to the padding.
-type ButtonLook struct {
-	Edge, Fill, Ink, Hover, HoverInk              ui.Color
-	Border, Radius, PadY, PadX, Height, Gap, Text float32
-	Weight                                        float32
-}
-
 // sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
@@ -550,3 +523,13 @@ func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children fu
 }
 
 // generated:end sidebarHead
+
+// generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarLineHold draws the holder of the notice line of a sidebar, which grows across the free width and which the pointer or the keyboard
+// focus holds: a row of no element name, and children draws its items.
+func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end sidebarLineHold

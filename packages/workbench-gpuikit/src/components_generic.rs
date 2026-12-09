@@ -843,6 +843,7 @@ impl RenderOnce for GenericSelect {
         let shown: SharedString = if failed {
             SharedString::default()
         } else {
+            // default: an absent value shows the text of the first choice, as the comment above states.
             self.options[checked.unwrap_or_default()].text.clone()
         };
         let id = format!("{}/{}", self.name, self.item);
@@ -868,6 +869,7 @@ impl RenderOnce for GenericSelect {
             move |open, _, cx| {
                 state.update(cx, |state, cx| {
                     state.open = open;
+                    // default: the list opens on the first option when no option is checked.
                     state.at = checked.unwrap_or_default();
                     cx.notify();
                 })
@@ -1511,6 +1513,7 @@ impl RenderOnce for GenericProgress {
             .bg(self.look.palette.line2)
             .child(
                 div()
+                    // default: a bar without a known share is empty, its fill at no width.
                     .w(relative(share.unwrap_or(0.)))
                     .h_full()
                     .rounded(radius)
@@ -1660,10 +1663,11 @@ pub fn generic_rich_text_blocks(value: Option<&serde_json::Value>) -> Vec<Generi
     let list = value
         .and_then(|value| value.as_array())
         .cloned()
-        .unwrap_or_default();
+        .unwrap_or_default(); // default: a value that is no list holds no blocks.
     list.iter()
         .filter_map(|each| each.as_object())
         .map(|fields| GenericRichTextBlock {
+            // default: a block without its kind is a paragraph, the empty kind.
             block: text(fields.get("block")).unwrap_or_default().into(),
             runs: fields
                 .get("runs")
@@ -1672,6 +1676,7 @@ pub fn generic_rich_text_blocks(value: Option<&serde_json::Value>) -> Vec<Generi
                     runs.iter()
                         .filter_map(|run| run.as_object())
                         .map(|field| GenericRichTextRun {
+                            // default: a run without its text shows the empty text.
                             text: text(field.get("text")).unwrap_or_default().into(),
                             bold: flag(field.get("bold")),
                             italic: flag(field.get("italic")),
@@ -1681,6 +1686,7 @@ pub fn generic_rich_text_blocks(value: Option<&serde_json::Value>) -> Vec<Generi
                         })
                         .collect()
                 })
+                // default: a block without a list of runs shows no text.
                 .unwrap_or_default(),
         })
         .collect()

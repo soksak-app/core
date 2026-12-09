@@ -37,6 +37,21 @@
     },
     {
       "listen": {
+        "event": "top-layer-ready"
+      }
+    },
+    {
+      "listen": {
+        "event": "top-layer-drawn"
+      }
+    },
+    {
+      "listen": {
+        "event": "top-layer-pick"
+      }
+    },
+    {
+      "listen": {
         "event": "overlay-pick"
       }
     },

@@ -6,6 +6,7 @@ import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
+import { controlsButtonElement } from "./components-form.js";
 import { letterMark, shortcutText } from "./settings-components.js";
 import { dayLabel } from "./day-label.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
@@ -73,10 +74,10 @@ function ordered(list) {
  */
 function homeFoot() {
   const pairs = [["↑↓", "이동"], ["Enter", "열기"], [shortcutText("core.home.confirm"), "목록에서 빼기"], [shortcutText("core.settings.open"), "설정 · 플러그인"]];
-  const foot = parts.homeFootElement(document.createElement("div"));
+  const foot = parts.homeFootElement(document);
   for (const [key, label] of pairs) {
     if (key === null) continue;
-    foot.append(parts.homeFootKeyElement(document.createElement("span")));
+    foot.append(parts.homeFootKeyElement(document));
     foot.lastChild.append(parts.homeFootCapElement(document, { text: key }), parts.homeFootLabelElement(document, { text: label }));
   }
   return foot;
@@ -86,11 +87,15 @@ function homeFoot() {
  * Creates the project home. The home draws into root; render redraws it from the registry, and state reads the screen.
  */
 export function createHome(root) {
-  const list = parts.homeListElement(document.createElement('div'), { name: 'core.home.list', label: '프로젝트' });
-  const actionsRow = parts.homeRegion("home__actions");
-  root.replaceChildren(parts.homeScreen({
-    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
-  }));
+  const list = parts.homeListElement(document, { name: 'core.home.list', label: '프로젝트' });
+  const actionsRow = parts.homeActionsElement(document.createElement('div'));
+  const brand = parts.homeBrandElement(document.createElement('div'));
+  brand.append(parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' }), parts.homeQuestionElement(document, { text: '어디서 시작할까?' }));
+  const panel = parts.homePanelElement(document.createElement('div'));
+  panel.append(brand, parts.homeSearch(), actionsRow, list, homeFoot());
+  const pad = parts.homePadElement(document.createElement('main'));
+  pad.append(panel);
+  parts.homeScreenElement(root).replaceChildren(pad);
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
   // of the selected row, as the design's launcher input does; the field keeps its text (docs/spec/projects.md#project-home). The event
@@ -211,11 +216,11 @@ export function createHome(root) {
     const remove = parts.homeRowRemoveElement(document, { name: 'core.home.remove-ask', label: `${project.title} 목록에서 빼기`, icon: 'row-close' });
     mark(remove, 'core.home.confirm', { project: project.id, answer: 'ask' });
     // The meta holds the space count and, for a project that was opened, the day of its last opening.
-    const meta = parts.homeRowMetaElement(document.createElement('div'));
+    const meta = parts.homeRowMetaElement(document);
     meta.append(parts.homeRowMetaLineElement(document, { text: `스페이스 ${project.spaces.length}` }));
     if (day !== '') meta.append(parts.homeRowMetaLineElement(document, { text: day }));
     // The buttons keep their place and show while the row is selected or pinned or under the pointer (homeRowActions).
-    const actions = parts.homeRowActionsElement(document.createElement('div'), { selected: selected === project.id, pinned: Boolean(project.pinned) });
+    const actions = parts.homeRowActionsElement(document, { selected: selected === project.id, pinned: Boolean(project.pinned) });
     actions.append(pin, remove);
     row.append(letterMark({ name: project.title, id: project.id }), main, meta, actions);
     return row;
@@ -246,13 +251,15 @@ export function createHome(root) {
     const query = search.value.trim();
     if (!shown.length && query) {
       if (/^[/~]/.test(query)) {
-        const open = parts.homeButton('열기', { tone: 'primary', expose: 'core.home.path', command: 'core.home.open-path', params: { path: query } });
-        const row = parts.homeEntryElement(document.createElement('div'));
+        const open = controlsButtonElement(document, { name: 'core.home.path', label: '열기', variant: 'primary' });
+        mark(open, 'core.home.open-path', { path: query });
+        const row = parts.homeEntryElement(document);
         row.append(parts.homeEntryHintElement(document, { text: '이 경로를 프로젝트로 연다:' }), parts.homeEntryValueElement(document, { text: query }), open);
         wanted.push(row);
       } else if (isGitAddress(query)) {
-        const clone = parts.homeButton('git 저장소 가져오기', { tone: 'primary sm', expose: 'core.home.clone', command: 'core.home.clone', params: { address: query } });
-        const row = parts.homeEntryElement(document.createElement('div'));
+        const clone = controlsButtonElement(document, { name: 'core.home.clone', label: 'git 저장소 가져오기', variant: 'primary' });
+        mark(clone, 'core.home.clone', { address: query });
+        const row = parts.homeEntryElement(document);
         row.append(parts.homeEntryValueElement(document, { text: query }), clone);
         wanted.push(row);
       } else {
@@ -275,10 +282,12 @@ export function createHome(root) {
   /** The actions row: the new project button and the open folder button. */
   function renderActions() {
     if (actionsRow.children.length) return;
-    const add = parts.homeButton('새 프로젝트', { tone: 'primary', icon: 'plus', expose: 'core.home.add', command: 'core.home.add' });
-    const open = parts.homeButton('폴더 열기', { icon: 'folder', expose: 'core.home.open-folder', command: 'core.home.open-folder' });
-    const clone = parts.homeButton('git 저장소 가져오기', { icon: 'refresh', expose: 'core.home.import', command: 'core.home.import' });
-    actionsRow.append(add, open, clone);
+    for (const [name, label, icon, primary] of [['core.home.add', '새 프로젝트', 'plus', true], ['core.home.open-folder', '폴더 열기', 'folder', false],
+      ['core.home.import', 'git 저장소 가져오기', 'refresh', false]]) {
+      const button = parts.homeActionButtonElement(document, { name, label, icon, primary });
+      mark(button, name);
+      actionsRow.append(button);
+    }
   }
 
   /** Whether the search text is a git address: a URL with a scheme, an scp-like address, or a path that ends with .git. */

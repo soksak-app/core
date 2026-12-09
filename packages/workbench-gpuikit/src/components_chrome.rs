@@ -1737,6 +1737,7 @@ impl PickerItem {
         let focus = self
             .focus
             .clone()
+            // default: a button that its caller gives no focus handle tracks a handle of its own.
             .unwrap_or_else(|| crate::components::part_focus_handle(id.clone(), true, window, cx));
         let hover_background = self.look.palette.bg4;
         let highlighted_hover_background = self.look.palette.bg4;

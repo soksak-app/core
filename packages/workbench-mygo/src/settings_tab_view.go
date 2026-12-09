@@ -298,6 +298,9 @@ type settingsGroup struct {
 	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, u-4 apart, as
 	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
 	bare bool
+	// browse says that the rows of the group are the head, the rows and the row of more of Browse, which stand in the column
+	// settingsBrowseColumn of the spec without the card of a group, as on the page and in gpuikit (docs/spec/settings.md#browse).
+	browse bool
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
 	order bool
 }

@@ -737,7 +737,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "dialog-backdrop"
+          "class": "dialog-backdrop",
+          "tag": "div"
         }
       }
     },

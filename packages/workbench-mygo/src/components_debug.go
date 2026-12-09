@@ -186,10 +186,14 @@ func (s *Shell) debugImage(c *ui.Context, name, label string, source ui.ImageSou
 
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
-// debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
-// color fg. It is the element name.
-func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
-	return ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
+// debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while
+// tail is set, showing text in the color fg. It is the element name.
+func (s *Shell) debugFileText(c *ui.Context, name, text string, tail bool) ui.Element {
+	line := ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
+	if tail {
+		line.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
+	}
+	return line
 }
 
 // generated:end debugFileText

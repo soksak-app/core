@@ -420,7 +420,10 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 	}
 	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
 		if frame.Notice != nil {
-			sidebarNoticeLine(c, binder, frame.Sidebar, frame.Notice, metrics, s.step("u-3"))
+			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
+			s.sidebarLineHold(c, func() {
+				sidebarNoticeLine(c, binder, frame.Sidebar, frame.Notice, metrics, s.step("u-3"))
+			})
 			return
 		}
 		s.cardStatusText(c, frame.Status, s.palette.Muted)

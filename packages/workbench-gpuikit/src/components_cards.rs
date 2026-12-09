@@ -10,8 +10,7 @@ use gpui_kit::{
     AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
     GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
     ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
-    Style, Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px,
-    relative,
+    Style, Styled, Window, div, prelude::FluentBuilder, px, relative,
 };
 use serde_json::{Map, Value, json};
 
@@ -130,158 +129,73 @@ impl HeadTool {
     }
 }
 
-/// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
-/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-2 that draws its icon at `card-icon` with the
-/// named stroke `icon` and the half of a split icon filled at `card-act-half-opacity`, or filled by its shape, as the tool menu
-/// `card-more`, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
-/// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
-/// name and its Tooltip, which a disabled button shows too. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
-#[derive(IntoElement)]
-pub struct HeadButton {
-    binder: Rc<Binder>,
-    name: &'static str,
-    command: &'static str,
+/// head_button composes the button of the element name name of the card key, cardHeadButton of the spec, which runs command with press
+/// and draws the declared icon icon under the title title, the tooltip tip in place of the title when it has one. A head that does not
+/// show the button keeps it out of the layout with its press, so a request still presses it; a press on a shown button starts no drag
+/// of the head that holds it.
+#[allow(clippy::too_many_arguments)]
+fn head_button(
+    binder: &Rc<Binder>,
+    (name, command): (&'static str, &'static str),
     key: SharedString,
-    icon: &'static str,
-    title: SharedString,
+    (icon, title): (&'static str, SharedString),
     tip: Option<SharedString>,
-    enabled: bool,
-    pressed: Option<bool>,
-    shown: bool,
+    (enabled, pressed, shown): (bool, Option<bool>, bool),
     look: Look,
     press: Press,
-}
-
-impl HeadButton {
-    /// new returns the button of the element name name of the card key, which runs the command command with press and draws the
-    /// declared icon icon under the title title.
-    pub fn new(
-        binder: &Rc<Binder>,
-        (name, command): (&'static str, &'static str),
-        key: impl Into<SharedString>,
-        (icon, title): (&'static str, impl Into<SharedString>),
-        look: Look,
-        press: Press,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name,
-            command,
-            key: key.into(),
-            icon,
-            title: title.into(),
-            tip: None,
-            enabled: true,
-            pressed: None,
-            shown: true,
-            look,
-            press,
-        }
-    }
-
-    /// tool returns the button of the tool tool of the card key.
-    pub fn tool(
-        binder: &Rc<Binder>,
-        key: impl Into<SharedString>,
-        tool: HeadTool,
-        look: Look,
-    ) -> Self {
-        Self {
-            enabled: tool.enabled,
-            pressed: tool.pressed,
-            ..Self::new(
-                binder,
-                (tool.name, tool.command),
-                key,
-                (tool.icon, tool.title),
-                look,
-                tool.press,
-            )
-        }
-    }
-
-    /// tip gives the button the tooltip tip in place of its title, which stays its accessible name.
-    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
-        self.tip = Some(tip.into());
-        self
-    }
-
-    /// shown keeps the button in the layout when shown is true and out of it otherwise.
-    pub fn shown(mut self, shown: bool) -> Self {
-        self.shown = shown;
-        self
-    }
-}
-
-impl RenderOnce for HeadButton {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let press = self.enabled.then_some(self.press);
-        if !self.shown {
-            let absent = Bound::absent(self.binder, self.name)
-                .role("button")
-                .text("")
-                .disabled(!self.enabled)
-                .command(self.command);
-            return match press {
-                Some(press) => absent.on_press(press),
-                None => absent,
-            };
-        }
-        let p = self.look.palette;
-        let id = format!("{}/{}", self.name, self.key);
-        let (hover, on_hover) = hovered(ElementId::Name(format!("{id}/hover").into()), window, cx);
-        let hover = hover && self.enabled;
-        let color = match (self.pressed, hover) {
-            (Some(true), _) => p.focus,
-            (_, true) => p.fg,
-            _ => p.muted,
-        };
-        let button = ButtonBase::new(ElementId::Name(id.into()))
-            .accessibility_label(self.title.clone())
-            .disabled(!self.enabled)
-            .when_some(self.pressed, |button, pressed| {
-                button.aria_toggled(if pressed {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
-            })
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(d.length("card-button"))
-            .rounded(radius_xs(&self.look))
-            .when(hover, |button| {
-                button.bg(mix(p.fg, d.share("inset-mix"), transparent()))
-            })
-            .when(!self.enabled, |button| {
-                button.opacity(d.number("disabled-opacity"))
-            })
-            .on_hover(on_hover)
-            // A press on a head button is the press of that button and starts no drag of the header that holds it.
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            // default: a button without its own tooltip shows its title.
-            .tipped(
-                // default: a button without its own tooltip shows its title.
-                self.tip.clone().unwrap_or_else(|| self.title.clone()),
-                self.look,
-            )
-            .when_some(press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
-            })
-            .child(Icon::new(self.icon, d.length("card-icon"), color).head("icon"));
-        let bound = Bound::new(self.binder, self.name, button)
+) -> AnyElement {
+    if !shown {
+        let absent = Bound::absent(binder.clone(), name)
             .role("button")
             .text("")
-            .disabled(!self.enabled)
-            .command(self.command);
-        match press {
-            Some(press) => bound.on_press(press),
-            None => bound,
+            .disabled(!enabled)
+            .command(command);
+        return match enabled {
+            true => absent.on_press(press),
+            false => absent,
         }
+        .into_any_element();
     }
+    div()
+        .flex_none()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(
+            CardHeadButton::new(
+                binder,
+                name,
+                title,
+                // default: a button without its own tooltip shows its title.
+                tip.unwrap_or_default(),
+                icon,
+                key,
+                // default: a button that names no pressed state is not pressed.
+                pressed.unwrap_or(false),
+                !enabled,
+                head_dot_look(look),
+            )
+            .on_press(press),
+        )
+        .into_any_element()
+}
+
+/// head_tool composes the button of the head tool tool of the card key, in the layout while shown.
+fn head_tool(
+    binder: &Rc<Binder>,
+    key: SharedString,
+    tool: HeadTool,
+    look: Look,
+    shown: bool,
+) -> AnyElement {
+    head_button(
+        binder,
+        (tool.name, tool.command),
+        key,
+        (tool.icon, tool.title),
+        None,
+        (tool.enabled, tool.pressed, shown),
+        look,
+        tool.press,
+    )
 }
 
 /// HeadPresses are the presses of the buttons that every card head has: ≡, the space apps button and ⋯.
@@ -429,8 +343,17 @@ impl CardHead {
 }
 
 impl RenderOnce for CardHead {
-    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let d = declarations();
+        // The strip keeps its scroll position across frames in the window, under the key of the card.
+        let strip = window
+            .use_keyed_state(
+                SharedString::from(format!("core.card.strip:{}", self.key)),
+                cx,
+                |_, _| gpui_kit::ScrollHandle::new(),
+            )
+            .read(cx)
+            .clone();
         let (fit, tools_fit, overlays) = fold(&self.widths(window));
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
@@ -453,13 +376,22 @@ impl RenderOnce for CardHead {
         });
         let binder = self.binder.clone();
         let key = self.key.clone();
-        let button = |names, icon, title: &'static str, press: Press| {
-            HeadButton::new(&binder, names, key.clone(), (icon, title), look, press)
+        let button = |names, icon, title: &'static str, tip, shown, press: Press| {
+            head_button(
+                &binder,
+                names,
+                key.clone(),
+                (icon, title.into()),
+                tip,
+                (true, None, shown),
+                look,
+                press,
+            )
         };
-        let sides: Vec<HeadButton> = self
+        let sides: Vec<AnyElement> = self
             .sides
             .into_iter()
-            .map(|(side_key, tool)| HeadButton::tool(&binder, side_key, tool, look))
+            .map(|(side_key, tool)| head_tool(&binder, side_key, tool, look, true))
             .collect();
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
         let row = div()
@@ -475,26 +407,23 @@ impl RenderOnce for CardHead {
             .border_b(look.palette.bw)
             .border_color(self.line)
             .child(CardHeadDot::new(head_dot_look(look)))
-            .child(
-                button(
-                    ("core.card.space-apps", "core.space.apps"),
-                    "card-tabs",
-                    SPACE_APPS,
-                    self.presses.space_apps,
-                )
-                .shown(self.fullscreen),
-            )
-            .child(
-                button(
-                    ("core.card.tab-list", "core.card.tab-list"),
-                    "card-tabs",
-                    TAB_LIST,
-                    self.presses.tab_list,
-                )
-                .tip(self.tab_list_tip.clone())
-                .shown(!self.fullscreen),
-            )
-            .child(card_tabs(tabs))
+            .child(button(
+                ("core.card.space-apps", "core.space.apps"),
+                "card-tabs",
+                SPACE_APPS,
+                None,
+                self.fullscreen,
+                self.presses.space_apps,
+            ))
+            .child(button(
+                ("core.card.tab-list", "core.card.tab-list"),
+                "card-tabs",
+                TAB_LIST,
+                Some(self.tab_list_tip.clone()),
+                !self.fullscreen,
+                self.presses.tab_list,
+            ))
+            .child(CardTabStrip::new(&strip, head_dot_look(look)).children(tabs))
             .map(|row| match overlays {
                 OverlaysFit::Bar if !toggles.is_empty() => {
                     // The row of the toggles is cardOverlayRow of the spec.
@@ -507,15 +436,14 @@ impl RenderOnce for CardHead {
             })
             .children(sides)
             .children(tools)
-            .child(
-                button(
-                    ("core.card.tools", "core.card.tools"),
-                    "card-more",
-                    CARD_TOOLS,
-                    self.presses.tools,
-                )
-                .shown(tools_fit != ToolsFit::Bar),
-            );
+            .child(button(
+                ("core.card.tools", "core.card.tools"),
+                "card-more",
+                CARD_TOOLS,
+                None,
+                tools_fit != ToolsFit::Bar,
+                self.presses.tools,
+            ));
         Bound::new(binder, "core.card.header", row)
             .item(key.clone())
             .role("group")
@@ -599,9 +527,8 @@ fn tool_parts(
     tools_fit: ToolsFit,
 ) -> Vec<AnyElement> {
     let pair = paired(&tools);
-    let tool_button = |tool: HeadTool, shown: bool| {
-        HeadButton::tool(binder, key.clone(), tool, look).shown(shown)
-    };
+    let tool_button =
+        |tool: HeadTool, shown: bool| head_tool(binder, key.clone(), tool, look, shown);
     match tools_fit {
         ToolsFit::Bar => {
             let mut row = Vec::new();
@@ -743,37 +670,79 @@ impl RenderOnce for OverlayToggle {
     }
 }
 
-/// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
-/// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
-/// active tab. The row is keyed by card, the id of its card, as mygo keys it and the page sets data-key.
-pub fn card_status_row(
-    binder: &Rc<Binder>,
-    look: &Look,
-    card: impl Into<SharedString>,
-    line: Rgba,
+// generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardStatus is the status line of a content card under its top line in edge, rule at the seam: a row, recorded as the element of its name
+/// keyed by its item with the role status. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardStatus {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
     height: Pixels,
-    content: impl IntoElement,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.card.status",
-        div()
-            .w_full()
-            .h(height)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(declarations().length("u-4"))
-            .overflow_hidden()
-            .border_t(look.palette.bw)
-            .border_color(line)
-            .child(content),
-    )
-    .item(card)
-    .role("status")
+    seam: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
 
+impl CardStatus {
+    /// new returns the status line of a content card under its top line in edge, rule at the seam of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        height: Pixels,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            height,
+            seam,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardStatus {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardStatus {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "status", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .h(self.height)
+            .px(self.look.step("u-4"))
+            .w_full()
+            .border_t(p.bw)
+            .border_color(if self.seam { p.rule } else { p.edge })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("status")
+    }
+}
+
+// generated:end cardStatus
 // generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// CardStatusText is the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
@@ -1021,9 +990,9 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
     look.palette.bw * 2. + pad * 2. + pad * (count - 1.) + segments
 }
 
-/// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
-/// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
-/// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
+/// GroupHeader composes the header of a group card ([headers](../../../docs/spec/groups.md#headers)): the generated [GroupHead] of
+/// width and height in the head color of its colors with the line color under it, which starts its content inside the line of the
+/// frame, none at the seam, holds its parts and is named `core.group.header`. In the
 /// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
@@ -1037,13 +1006,13 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// and a drag carries its drag command as a [HeaderDrag], which runs its hold handler
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 #[derive(IntoElement)]
-pub struct GroupHead {
+pub struct GroupHeader {
     binder: Rc<Binder>,
     key: SharedString,
     look: Look,
     colors: GroupColors,
     size: (Pixels, Pixels),
-    pad: Pixels,
+    seam: bool,
     name: SharedString,
     presses: GroupPresses,
     tools: Vec<HeadTool>,
@@ -1054,14 +1023,14 @@ pub struct GroupHead {
     choices: Option<GroupChoices>,
 }
 
-impl GroupHead {
-    /// new returns the header of the group card key named name, width by height (size), in colors, with its content the padding
-    /// pad inside its sides, whose ⋯ runs presses.
+impl GroupHeader {
+    /// new returns the header of the group card key named name, width by height (size), in colors, at the seam or not (seam),
+    /// whose ⋯ runs presses.
     pub fn new(
         binder: &Rc<Binder>,
         key: impl Into<SharedString>,
         (look, colors): (Look, GroupColors),
-        (size, pad): ((Pixels, Pixels), Pixels),
+        (size, seam): ((Pixels, Pixels), bool),
         name: impl Into<SharedString>,
         presses: GroupPresses,
     ) -> Self {
@@ -1071,7 +1040,7 @@ impl GroupHead {
             look,
             colors,
             size,
-            pad,
+            seam,
             name: name.into(),
             presses,
             tools: Vec::new(),
@@ -1134,7 +1103,13 @@ impl GroupHead {
             let (icon, gap) = activity_mark(size);
             name += f64::from(f32::from(icon + gap)) - points("tab-pad-x");
         }
-        let pad = f64::from(f32::from(self.pad));
+        // The content starts card-head-pad inside the line of the frame, which a card at the seam does not draw.
+        let border = if self.seam {
+            px(0.)
+        } else {
+            self.look.palette.bw
+        };
+        let pad = f64::from(f32::from(declarations().length("card-head-pad") + border));
         // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
         // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
         let lead = match &self.choices {
@@ -1163,7 +1138,7 @@ impl GroupHead {
     }
 }
 
-impl RenderOnce for GroupHead {
+impl RenderOnce for GroupHeader {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
@@ -1206,15 +1181,16 @@ impl RenderOnce for GroupHead {
             Some(field) => field.into_any_element(),
             None => name.into_any_element(),
         };
-        let more = HeadButton::new(
+        let more = head_button(
             &self.binder,
             ("core.card.tools", "core.card.tools"),
             self.key.clone(),
-            ("card-more", CARD_TOOLS),
+            ("card-more", CARD_TOOLS.into()),
+            None,
+            (true, None, tools_fit != ToolsFit::Bar),
             look,
             self.presses.tools,
-        )
-        .shown(tools_fit != ToolsFit::Bar);
+        );
         let choices = self.choices.map(|offered| {
             let choices = offered
                 .choices
@@ -1240,31 +1216,28 @@ impl RenderOnce for GroupHead {
             .on_choose(choosing(offered.choose))
         });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
-        let row = div()
-            .id(ElementId::Name(
-                format!("core.group.header/{}", self.key).into(),
-            ))
-            .w(self.size.0)
-            .h(self.size.1)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(self.pad)
-            .gap(d.length("card-head-gap"))
-            .overflow_hidden()
-            .bg(self.colors.head)
-            .border_b(look.palette.bw)
-            .border_color(self.colors.line)
-            .children(activity)
-            .child(name)
-            .children(choices)
-            .children(tools)
-            .child(more);
-        Bound::new(self.binder, "core.group.header", row)
-            .item(self.key.clone())
-            .role("group")
-            .report(self.key, Value::Object(acts))
+        // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
+        self.binder.report(
+            "core.group.header".into(),
+            self.key.clone(),
+            Value::Object(acts),
+        );
+        let row = GroupHead::new(
+            &self.binder,
+            "core.group.header",
+            self.key,
+            self.size.1,
+            self.colors.head,
+            self.colors.line,
+            self.seam,
+            look.unframed(),
+        )
+        .children(activity)
+        .child(name)
+        .children(choices)
+        .children(tools)
+        .child(more);
+        div().w(self.size.0).flex_none().child(row)
     }
 }
 
@@ -1511,20 +1484,6 @@ impl Element for NativeView {
     }
 }
 
-/// card_tabs draws the row of the tabs of a card head, `card-tabs-gap` apart, which takes the room that the head leaves and clips the
-/// tabs that do not fit.
-fn card_tabs(tabs: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .flex_grow(1.)
-        .min_w(px(0.))
-        .overflow_hidden()
-        .gap(declarations().length("card-tabs-gap"))
-        .children(tabs)
-}
-
 /// The mark of the close control of a card tab.
 const TAB_CLOSE_MARK: &str = "✕";
 
@@ -1545,7 +1504,16 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// as the page draws `.card[data-focused=true] .tab[data-active=true]`; the tab reports for its key whether it draws that border in
 /// `ring` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 /// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+/// It is a type of the component set, so the component file exports no alias of a GPUI type.
+#[derive(Clone)]
+pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
+
+impl TabMenu {
+    /// new returns the handler that runs menu with the point of the click in the window.
+    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        Self(Rc::new(menu))
+    }
+}
 
 #[derive(IntoElement)]
 pub struct CardTab {
@@ -1741,7 +1709,7 @@ impl RenderOnce for CardTab {
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
-                    menu(event.position, window, cx)
+                    (menu.0)(event.position, window, cx)
                 })
             })
             .when_some(self.activity, |tab, activity| {
@@ -2357,6 +2325,7 @@ impl ParentElement for CardToolPair {
 impl RenderOnce for CardToolPair {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
@@ -2426,6 +2395,54 @@ impl RenderOnce for CardOverlayRow {
 
 // generated:end cardOverlayRow
 
+// generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneRail is the rail outline that joins the focused card with its window sidebars: a canvas over its parent that strokes the path of
+/// its caller in a line of the theme border width in the color rail.
+#[derive(IntoElement)]
+pub struct PlaneRail {
+    build: Box<dyn Fn(&mut gpui_kit::PathBuilder, Point<Pixels>)>,
+    look: FrameLook,
+}
+
+impl PlaneRail {
+    /// new returns the rail outline that joins the focused card with its window sidebars, whose path build adds its steps to from the
+    /// origin of its canvas in the window.
+    pub fn new(
+        build: impl Fn(&mut gpui_kit::PathBuilder, Point<Pixels>) + 'static,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            build: Box::new(build),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for PlaneRail {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let width = self.look.palette.bw;
+        let color = self.look.palette.rail;
+        let build = self.build;
+        gpui_kit::canvas(
+            |_, _, _| {},
+            move |bounds: Bounds<Pixels>, (), window, _| {
+                let mut path = gpui_kit::PathBuilder::stroke(width);
+                build(&mut path, bounds.origin);
+                // A path of no step builds none, and the outline draws nothing.
+                if let Ok(path) = path.build() {
+                    window.paint_path(path, color);
+                }
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+}
+
+// generated:end planeRail
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneFocusMark is the focus mark at the four corners of the focused card body: at each corner of its rectangle an arm along the top or
@@ -2827,6 +2844,87 @@ impl RenderOnce for PlaneStage {
 
 // generated:end planeStage
 
+// generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// GroupHead is the header band of a group card in the head color of its group with the line under it: a row in head, recorded as the
+/// element of its name keyed by its item with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct GroupHead {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    height: Pixels,
+    head: Rgba,
+    line: Rgba,
+    seam: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GroupHead {
+    /// new returns the header band of a group card in the head color of its group with the line under it of the element name name.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        height: Pixels,
+        head: Rgba,
+        line: Rgba,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            height,
+            head,
+            line,
+            seam,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GroupHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GroupHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .h(self.height)
+            .px(self.look.length("card-head-pad") + if self.seam { px(0.) } else { p.bw })
+            .gap(self.look.length("card-head-gap"))
+            .bg(self.head)
+            .border_b(p.bw)
+            .border_color(self.line)
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+    }
+}
+
+// generated:end groupHead
 // generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// GroupName is the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus,
@@ -3015,6 +3113,283 @@ impl RenderOnce for CardToolRow {
 
 // generated:end cardToolRow
 
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardTabStrip is the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line with
+/// no bar: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardTabStrip {
+    strip: gpui_kit::ScrollHandle,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardTabStrip {
+    /// new returns the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line with no bar.
+    pub fn new(strip: &gpui_kit::ScrollHandle, look: FrameLook) -> Self {
+        Self {
+            strip: strip.clone(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardTabStrip {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardTabStrip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .id("cardTabStrip")
+            .flex()
+            .items_center()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .overflow_x_scroll()
+            .track_scroll(&self.strip)
+            .gap(self.look.length("card-tabs-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardTabStrip
+
+// generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// SpaceRow is the row of the space tabs above the plane, a band of bg1 with the line under it: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct SpaceRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SpaceRow {
+    /// new returns the row of the space tabs above the plane, a band of bg1 with the line under it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SpaceRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SpaceRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("space-tabs-gap"))
+            .pt(self.look.length("space-tabs-pad-y"))
+            .pr(self.look.length("space-tabs-pad-x"))
+            .pb(self.look.length("space-tabs-pad-y"))
+            .pl(self.look.length("space-tabs-pad-x"))
+            .h(space_row_height(&self.look))
+            .bg(p.bg1)
+            .border_b(p.bw)
+            .border_color(p.line)
+            .children(self.children)
+    }
+}
+
+/// space_row_height is the height of the row of the space tabs above the plane, a band of bg1 with the line under it: the chrome height
+/// space-tab-h and the line bw between the top and the bottom side of its padding, which a layout reads.
+pub fn space_row_height(look: &FrameLook) -> Pixels {
+    look.length("space-tab-h")
+        + look.length("space-tabs-pad-y")
+        + look.length("space-tabs-pad-y")
+        + look.palette.bw
+}
+
+// generated:end spaceRow
+
+// generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardHeadButton is a button of a card or group head, the declared icon in the box of card-button: the declared icon icon at the named
+/// stroke icon in the color muted, which the hover draws in fg and the background in inset. It is the element of its name with the role
+/// button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct CardHeadButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    tip: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    pressed: bool,
+    disabled: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl CardHeadButton {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        pressed: bool,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            tip: tip.into(),
+            icon: icon.into(),
+            item: item.into(),
+            pressed,
+            disabled,
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled =
+            self.disabled || (self.press.is_none() && self.commands.press().is_none());
+        vec![control]
+    }
+}
+
+impl RenderOnce for CardHeadButton {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let hover = hovered && !self.disabled;
+        let color = if self.pressed {
+            self.look.palette.focus
+        } else if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.muted
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("card-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).head("icon");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .aria_disabled(self.disabled)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("card-button"))
+            .h(self.look.length("card-button"))
+            .rounded(self.look.step("r-2"))
+            .tipped(
+                if self.tip.is_empty() {
+                    self.label.clone()
+                } else {
+                    self.tip.clone()
+                },
+                self.look.look(),
+            )
+            .when(self.disabled, |button| {
+                button
+                    .opacity(declarations().number("disabled-opacity"))
+                    .cursor_not_allowed()
+            })
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
+            )
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end cardHeadButton
+
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// CardTabClose is the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the
@@ -3160,3 +3535,60 @@ impl RenderOnce for CardTabClose {
 }
 
 // generated:end cardTabClose
+
+// generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardLineHold is the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds: a
+/// row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardLineHold {
+    children: Vec<gpui_kit::AnyElement>,
+    hold: Option<crate::components::Hold>,
+}
+
+impl CardLineHold {
+    /// new returns the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+            hold: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardLineHold {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl CardLineHold {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
+        div().flex().flex_none().w_full().children(self.children)
+    }
+}
+
+impl CardLineHold {
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
+}
+
+impl RenderOnce for CardLineHold {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let hold = self.hold.take();
+        let object = self.object(window, cx);
+        crate::components::Hold::on(hold, object)
+    }
+}
+
+// generated:end cardLineHold

@@ -61,23 +61,83 @@ export function formBox(doc, children, label = "") {
   return box;
 }
 
+// generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title, a group named label, and returns root. */
+export function settingsSectionElement(root, { label = "" } = {}) {
+  root.className = "set-group";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsSection
+
+// generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold) and returns root. */
+export function settingsFoldTitleElement(root) {
+  root.className = "set-fold-title";
+  return root;
+}
+// generated:end settingsFoldTitle
+
+// generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the holder of the box of a folding section, which shows while the section is open and takes no place while it is folded (.set-group[data-folded="true"] > .set-box) and returns root. */
+export function settingsFoldBoxElement(root, { open = false } = {}) {
+  root.className = "set-fold-box";
+  root.dataset.open = String(open);
+  return root;
+}
+// generated:end settingsFoldBox
+
+// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
+export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-fold";
+  el.type = "button";
+  el.setAttribute("aria-expanded", String(expanded));
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", chevron);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-fold__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  const endEl = doc.createElement("span");
+  endEl.className = "set-fold__end";
+  const summaryEl = doc.createElement("span");
+  summaryEl.className = "set-fold__summary";
+  summaryEl.textContent = summary;
+  endEl.append(summaryEl, ...end);
+  el.append(endEl);
+  return el;
+}
+// generated:end settingsFold
+
 /**
  * Section: the group of the settings design (.set-group): the title and the description outside the box, then the parts before the box,
  * the box of the rows (or no box when box is null), and the parts after it. fold makes the whole head row the toggle of the box:
- * {folded, chevron, end, summary, id}; the head is a button in the title heading with the chevron, the title and the end slot, and
+ * {folded, chevron, end, summary, id, name}; the head is a button in the title heading with the chevron, the title and the end slot, and
  * folded hides the box only and shows the summary in the end slot. titleName names the title, controlsSectionTitle of the spec, as the
  * element of that name. Returns {el, head}: head is the fold button, or null.
  */
 export function formSection(doc, { label = null, titleName = null, description = null, before = [], box = null, after = [], fold = null }) {
-  const el = part(doc, "section", "set-group");
+  // The section is settingsSection of the spec, a group named after its title (docs/spec/settings.md#controls).
+  // default: a section without a title is a group of no name.
+  const el = settingsSectionElement(doc.createElement("section"), { label: label ?? "" });
   let head = null;
   if (fold !== null) {
     if (label === null || label === "") throw new Error("a folded Section has a title");
     if (box === null) throw new Error(`the folded Section ${label} has no box to fold`);
     if (typeof fold.folded !== "boolean") throw new Error(`the folded Section ${label} shows ${String(fold.folded)}, which is not a boolean`);
-    const title = part(doc, "h3", "set-group__name set-group__name--fold");
-    // The head is the generated settingsFold element that the caller passes (F1987-8.100); a caller without one draws it here.
-    head = fold.head ?? foldHead(doc, label, fold);
+    // The title heading is settingsFoldTitle and the head settingsFold of the spec, of the element name fold.name when the caller
+    // gives one; a summary node stands in the summary of the head.
+    const title = settingsFoldTitleElement(doc.createElement("h3"));
+    const text = typeof fold.summary === "string" ? fold.summary : "";
+    // default: a fold that brings no end parts has an empty end slot.
+    head = settingsFoldElement(doc, { name: fold.name, label, chevron: fold.chevron, expanded: !fold.folded, summary: text, end: fold.end ?? [] });
+    if (fold.name === undefined) delete head.dataset.expose;
+    if (fold.summary !== null && fold.summary !== undefined && typeof fold.summary !== "string") head.querySelector(".set-fold__summary").append(fold.summary);
     head.setAttribute("aria-controls", fold.id);
     title.append(head);
     el.append(title);
@@ -86,39 +146,35 @@ export function formSection(doc, { label = null, titleName = null, description =
   if (description !== null && description !== "") el.append(controlsSectionDescriptionElement(doc, { text: description }));
   el.append(...before);
   if (box !== null) {
-    // The box is a group named after its section, as each workbench names it.
+    // The box is a group named after its section, as each workbench names it; the box of a folded section stands in settingsFoldBox,
+    // which shows it while the section is open.
     const holder = formBox(doc, box, label === null || label === "" ? "" : `${label} 카드`);
-    if (fold !== null) holder.id = fold.id;
-    el.append(holder);
+    if (fold === null) el.append(holder);
+    else {
+      const shown = settingsFoldBoxElement(doc.createElement("div"), { open: !fold.folded });
+      shown.id = fold.id;
+      shown.append(holder);
+      el.append(shown);
+    }
   }
   el.append(...after);
-  if (fold !== null) setFormFolded(el, fold.folded);
+  if (fold !== null) el.dataset.folded = String(fold.folded);
   return { el, head };
 }
 
-/** The head of a folded Section drawn here, for a caller that passes no head: the button with its chevron, label and end. */
-function foldHead(doc, label, fold) {
-  const head = part(doc, "button", "set-fold");
-  head.type = "button";
-  head.insertAdjacentHTML("afterbegin", fold.chevron);
-  const end = part(doc, "span", "set-fold__end");
-  if (fold.summary !== null) {
-    const summary = part(doc, "span", "set-fold__summary");
-    summary.append(fold.summary);
-    end.append(summary);
-  }
-  end.append(...fold.end);
-  head.append(part(doc, "span", "set-fold__label", label), end);
-  return head;
+/** The text of the summary of a fold: a text, the text of a node, or empty for none. */
+export function foldSummaryText(summary) {
+  return summary === null ? "" : typeof summary === "string" ? summary : summary.textContent;
 }
 
-/** Sets the fold of a folded Section: its state, the expanded state of its head and the hidden box (docs/spec/settings.md#controls). */
+/** Sets the fold of a folded Section: its state, the expanded state of its head and the shown box (docs/spec/settings.md#controls). */
 export function setFormFolded(section, folded) {
-  const title = [...section.children].find((child) => child.classList.contains("set-group__name--fold"));
-  if (title === undefined) throw new Error("the Section has no fold");
-  const head = title.firstElementChild;
+  const title = [...section.children].find((child) => child.classList.contains("set-fold-title"));
+  const shown = [...section.children].find((child) => child.classList.contains("set-fold-box"));
+  if (title === undefined || shown === undefined) throw new Error("the Section has no fold");
   section.dataset.folded = String(folded);
-  head.setAttribute("aria-expanded", String(!folded));
+  title.firstElementChild.setAttribute("aria-expanded", String(!folded));
+  shown.dataset.open = String(!folded);
 }
 
 /** Button: a variant, a size (md 28 or sm 24), an optional icon markup before the label, and the icon-only form that keeps its label as its
@@ -127,9 +183,9 @@ export function formButton(doc, { label, variant = "secondary", size = "md", ico
   if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
   if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   if (iconOnly && icon === null) throw new Error(`the icon-only button ${label} names no icon`);
-  const el = controlsButtonElement(doc, { name: "", label, icon, variant, size, iconOnly, disabled });
+  // The tip of an icon-only button is its label, which the part gives it; another button shows its title as its tip.
+  const el = controlsButtonElement(doc, { name: "", label, tip: iconOnly ? null : title, icon, variant, size, iconOnly, disabled });
   delete el.dataset.expose;
-  if (!iconOnly && title !== null) el.title = title;
   return el;
 }
 
@@ -216,11 +272,8 @@ export function formSegmented(doc, { label, options, now, disabled = false, repo
 /** Badge: a tone (ok, warn, err, acc or neutral) and an optional icon markup before the text. */
 export function formBadge(doc, { text, tone = "neutral", icon = null, title = null }) {
   if (!TONES.includes(tone)) throw new Error(`badge tone ${tone} is not one of ${TONES.join(", ")}`);
-  const el = part(doc, "span", "set-badge", text);
-  el.dataset.tone = tone;
-  if (icon !== null) el.insertAdjacentHTML("afterbegin", icon);
-  if (title !== null) el.title = title;
-  return el;
+  // The badge is controlsBadge of the spec (docs/spec/components/controls.json); the caller gives it its element name.
+  return controlsBadgeElement(doc, { text, icon, tone, tip: title });
 }
 
 /**
@@ -230,6 +283,7 @@ export function formBadge(doc, { text, tone = "neutral", icon = null, title = nu
 export function formChip(doc, { text, missing = null, remove = null }) {
   // The chip and its remove button are controlsChip and controlsChipRemove of the spec (docs/spec/components/controls.json); the caller
   // gives the button its element name and its command.
+  // default: a chip that misses nothing shows no tip, the empty text.
   const el = controlsChipElement(doc.createElement("span"), { label: text, tip: missing ?? "", missing: missing !== null, removable: remove !== null });
   el.append(controlsChipTextElement(doc, { text }));
   let x = null;
@@ -260,7 +314,6 @@ export function formCaption(doc, { text, help = false, regular = false }) {
 export function formRow(doc, { label = "", description = null, meta = null, lead = null, control = null, wide = false, indent = false, extras = [], badges = [] }) {
   const el = part(doc, "div", "set-row");
   if (wide) el.classList.add("set-row--wide");
-  if (indent) el.classList.add("set-row--indent");
   const head = part(doc, "div", "set-row__label");
   // The name line is the text controlsRowName of the spec.
   head.append(controlsRowNameElement(doc, { text: label }), ...badges);
@@ -279,7 +332,11 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
     column.append(...extras);
     el.append(column);
   }
-  return el;
+  // A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start (.c-row.sub).
+  if (!indent) return el;
+  const line = settingsRowBranchElement(doc.createElement("div"));
+  line.append(el);
+  return line;
 }
 
 // generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -310,12 +367,13 @@ export function formToast(doc, { text, actions = [] }) {
   return el;
 }
 
-/** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls. */
+/** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls: the parts
+ * controlsKeyLine, controlsKeyItem, controlsKeyBox and controlsKeyText of the spec compose it. */
 export function formKeyLine(doc, pairs, controls = []) {
-  const line = part(doc, "div", "set-keys");
+  const line = controlsKeyLineElement(doc.createElement("div"));
   for (const [key, label] of pairs) {
-    const item = part(doc, "span", "");
-    item.append(part(doc, "kbd", "", key), doc.createTextNode(` ${label}`));
+    const item = controlsKeyItemElement(doc.createElement("span"));
+    item.append(controlsKeyBoxElement(doc, { text: key }), controlsKeyTextElement(doc, { text: ` ${label}` }));
     line.append(item);
   }
   line.append(...controls);
@@ -325,13 +383,14 @@ export function formKeyLine(doc, pairs, controls = []) {
 /**
  * Choice: one choice of a list in a box of rows, the text in the weight of a row label, which wraps between words and inside a long word
  * and is never cut, an optional description under it as a help caption, and the small Button label at the end of the row, primary for
- * the current choice and secondary for another. Returns {el, button}: button is the Button that chooses it.
+ * the current choice and secondary for another. Returns {el, button}: button is the Button that chooses it. The parts controlsChoiceRow,
+ * controlsChoiceBody and controlsChoiceText of the spec compose the row.
  */
 export function formChoice(doc, { text, current, label, description = null }) {
-  const el = part(doc, "div", "set-choice");
+  const el = controlsChoiceRowElement(doc.createElement("div"));
   el.dataset.current = String(current);
-  const body = part(doc, "div", "set-choice__body");
-  body.append(part(doc, "span", "set-choice__text", text));
+  const body = controlsChoiceBodyElement(doc.createElement("div"));
+  body.append(controlsChoiceTextElement(doc, { text }));
   if (description !== null) body.append(formCaption(doc, { text: description, help: true }));
   const button = formButton(doc, { label, variant: current ? "primary" : "secondary", size: "sm" });
   el.append(body, button);
@@ -428,6 +487,106 @@ export function controlsChipRemoveElement(doc, { name, item = "", label, icon, i
   return el;
 }
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the label after the key of a shortcut line, in the help size in muted in the document doc, showing text. */
+export function controlsKeyTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-keys__label";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to one key of a shortcut line: the key box and its label, in a row and returns root. */
+export function controlsKeyItemElement(root) {
+  root.className = "set-keys__item";
+  return root;
+}
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to a wrapping line of key items, each key box followed by its label, then the controls and returns root. */
+export function controlsKeyLineElement(root) {
+  root.className = "set-keys";
+  return root;
+}
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of a choice, in the row label weight, which wraps between words and inside a long word in the document doc, showing text. */
+export function controlsChoiceTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-choice__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the body of a choice: its text and the help caption under it, in a column that takes the rest of the row and returns root. */
+export function controlsChoiceBodyElement(root) {
+  root.className = "set-choice__body";
+  return root;
+}
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice and returns root. */
+export function controlsChoiceRowElement(root) {
+  root.className = "set-choice";
+  return root;
+}
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the folder control: the folder path, which wraps, and the small Browse button after it, a group named label, and returns root. */
+export function controlsFolderElement(root, { label = "" } = {}) {
+  root.className = "set-folder-box";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end controlsFolder
+
+// generated:begin controlsBadge by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates Status pill: text with an optional icon before it, in a tone color on that tone at its mix; tones ok, acc, warn, err, neutral; smaller inside a chip in the document doc, showing text, in the tone of tone, exposed when name is a string. */
+export function controlsBadgeElement(doc, { name = null, text, icon = null, tone = null, tip = null, chip = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-badge";
+  el.classList.toggle("set-badge--chip", chip);
+  if (tone !== null) el.dataset.tone = tone;
+  if (name !== null) el.dataset.expose = name;
+  if (tip !== null) el.title = tip;
+  if (icon) el.insertAdjacentHTML("beforeend", icon);
+  const textEl = doc.createElement("span");
+  textEl.className = "set-badge__text";
+  textEl.textContent = text;
+  el.append(textEl);
+  return el;
+}
+// generated:end controlsBadge
+
+// generated:begin controlsAppliedMark by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the applied mark of a project override in the common scope, the warn badge '<project>: <value>' whose press opens the project scope in the document doc, showing label, exposed as the element name. */
+export function controlsAppliedMarkElement(doc, { name, item = "", label } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-applied";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-applied__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end controlsAppliedMark
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the key of a shortcut line: its text in the mono font in a small edged box, in fg2 in the document doc, showing text. */
+export function controlsKeyBoxElement(doc, { text } = {}) {
+  const el = doc.createElement("kbd");
+  el.className = "set-keys__key";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */
@@ -645,26 +804,27 @@ export function fitLines(doc, input) {
   }).observe(input);
 }
 
-/** Text: the field and its error line under it, in the box of the field. */
+/** Text: the field and its error line under it, in the box of the field (controlsTextBox). */
 export function formText(doc, field, line) {
-  const wrap = part(doc, "div", "set-text-w");
+  const wrap = controlsTextBoxElement(doc.createElement("div"));
   wrap.append(field, line);
   return wrap;
 }
 
-/** The error line of a field, under the field: empty until formHelpText gives it a message. */
+/** The error line of a field, under the field: hidden until formHelpText shows a message (controlsHelpLine). */
 export function formHelp(doc) {
-  const line = part(doc, "div", "set-help set-help--err");
-  line.setAttribute("role", "alert");
-  return line;
+  return controlsHelpLineElement(doc.createElement("div"), { shown: false });
 }
 
-/** Shows message on the error line of a field with the warn icon markup before it, or empties the line for null. */
-export function formHelpText(line, icon, message) {
+/** Shows message on the error line of a field, with the icon markup icon before it, in the warn color when warn, or hides the line for null
+ * (controlsHelpLine). */
+export function formHelpText(line, icon, message, warn = false) {
   line.replaceChildren();
+  controlsHelpLineElement(line, { shown: message !== null });
   if (message === null) return;
-  line.insertAdjacentHTML("afterbegin", icon);
-  line.append(message);
+  const doc = line.ownerDocument;
+  const tone = warn ? "warn" : "no";
+  line.append(controlsHelpIconElement(doc, { icon: "badge-warn", iconMarkup: icon, tone }), controlsHelpTextElement(doc, { text: message, warn }));
 }
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -844,7 +1004,7 @@ export function controlsBoxElement(root, { label = "" } = {}) {
 
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
-export function controlsButtonElement(doc, { name, label, item = "", icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+export function controlsButtonElement(doc, { name, label, item = "", tip = null, icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
   const el = doc.createElement("button");
   el.className = "set-btn";
   el.type = "button";
@@ -855,6 +1015,7 @@ export function controlsButtonElement(doc, { name, label, item = "", icon = null
   el.classList.toggle("set-btn--selected", selected);
   el.dataset.expose = name;
   if (item !== "") el.dataset.key = item;
+  if (tip !== null) el.title = tip;
   if (icon) el.insertAdjacentHTML("beforeend", icon);
   const labelEl = doc.createElement("span");
   labelEl.className = "set-btn__label";
@@ -884,3 +1045,89 @@ export function controlsToggleElement(doc, { name, label, now = false, disabled 
   return el;
 }
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to Text: the field and its error line under it, in one column of the width of the field, a group labelled by label and returns root. */
+export function controlsTextBoxElement(root, { name, label = "" } = {}) {
+  root.className = "set-text-w";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown and returns root. */
+export function controlsHelpLineElement(root, { shown = false } = {}) {
+  root.className = "set-help";
+  root.setAttribute("role", "status");
+  root.dataset.shown = String(shown);
+  return root;
+}
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+// iconMarkup is the markup of icon, "design", which the caller passes, as this file imports nothing.
+/** Creates the warn icon at the start of a help line in the document doc, drawing the declared icon icon in the tone of tone. */
+export function controlsHelpIconElement(doc, { icon, tone = null, iconMarkup } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-help__icon";
+  if (tone !== null) el.dataset.tone = tone;
+  el.innerHTML = iconMarkup;
+  return el;
+}
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the message of a help line, in the error or the warn color in the document doc, showing text. */
+export function controlsHelpTextElement(doc, { text, warn = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-help__text";
+  el.classList.toggle("set-help__text--warn", warn);
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to Slider: the range filled in rail up to the value with a round thumb, followed by the value box, a group named label, and returns root. */
+export function controlsSliderElement(root, { label = "" } = {}) {
+  root.className = "set-slider";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the range of a Slider: a track in edge filled in rail up to the value, with a round thumb in the document doc, showing value from min to max, exposed as the element name; change runs with the value and whether it is done at each input and at the change. */
+export function controlsSliderRangeElement(doc, { name, value, min, max, step = 1, label, disabled = false, change = null } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-range";
+  el.type = "range";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.setAttribute("aria-label", label);
+  Object.assign(el, { min: String(min), max: String(max), step: String(step), value: String(value) });
+  // The fill runs to the share of the value in the range, at each input too.
+  const fill = () => el.style.setProperty("--fill-to", `${((Number(el.value) - min) / (max - min)) * 100}%`);
+  fill();
+  el.addEventListener("input", fill);
+  if (change !== null) {
+    el.addEventListener("input", () => change(Number(el.value), false));
+    el.addEventListener("change", () => change(Number(el.value), true));
+  }
+  return el;
+}
+// generated:end controlsSliderRange
+
+// generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row and returns root. */
+export function settingsRowBranchElement(root) {
+  root.className = "set-row-branch";
+  return root;
+}
+// generated:end settingsRowBranch

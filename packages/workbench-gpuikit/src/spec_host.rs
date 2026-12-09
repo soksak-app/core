@@ -10,12 +10,13 @@ use std::{
     rc::Rc,
 };
 
-use gpui_kit::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::IntoElement;
 
 use serde_json::{Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 
 use crate::{
+    components_top::spec_layer_frame,
     events::Event,
     layers::Frame,
     layout::spaces::space_tabs,
@@ -28,7 +29,6 @@ use crate::{
         spec_load_of, spec_monotonic,
     },
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
     view_commands,
 };
 
@@ -84,7 +84,7 @@ pub fn spec_uis(id: &str, manifest: &Value) -> Result<BTreeMap<String, SpecUi>, 
                 Some(bytes) => Some(
                     bytes
                         .as_u64()
-                        .and_then(|bytes| usize::try_from(bytes).ok())
+                        .and_then(|bytes| usize::try_from(bytes).ok()) // silent: a maxBytes beyond usize is refused below by ok_or_else
                         .filter(|bytes| *bytes > 0)
                         .ok_or_else(|| {
                             format!("plugin {id}: maxBytes {bytes} of ui surface {name} is no positive integer")
@@ -266,19 +266,10 @@ impl Model {
 /// from what lies under it ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
 pub fn spec_layer_part(
     layer: &SpecLayer,
-    tree: AnyElement,
+    tree: impl IntoElement,
     top: Option<&Rc<SurfaceSlots>>,
-) -> AnyElement {
-    let frame = div()
-        .absolute()
-        .left(px(layer.frame.x as f32))
-        .top(px(layer.frame.y as f32))
-        .w(px(layer.frame.width as f32))
-        .h(px(layer.frame.height as f32))
-        .overflow_hidden()
-        .occlude()
-        .child(tree);
-    TopShape::new(top, format!("spec {}", layer.surface), px(0.), frame).into_any_element()
+) -> impl IntoElement {
+    spec_layer_frame(&layer.frame, &layer.surface, tree, top)
 }
 
 /// spec_request returns the run of call, the event of an element of the spec surface surface, on the view of the service of its
@@ -503,7 +494,7 @@ impl SpecHost {
             "ArrowDown" | "ArrowUp" | "Escape" | "Tab" => return Some(SpecInput::Kept),
             _ => return None,
         };
-        Some(call.unwrap_or(SpecInput::Kept))
+        Some(call.unwrap_or(SpecInput::Kept)) // default: an input that commits nothing keeps the draft as it is
     }
 
     /// suggested applies the answer of the suggest command of the text widget expose in the row item of the surface id: its text
@@ -530,7 +521,7 @@ impl SpecHost {
     /// another surface or a name that is no drawn text field with -32602
     /// ([local input](../../../docs/spec/spec-renderer.md#local-input)).
     pub fn field_set(&mut self, params: &Value) -> Result<(), Refusal> {
-        let text = |key: &str| params[key].as_str().unwrap_or_default();
+        let text = |key: &str| params[key].as_str().unwrap_or_default(); // default: a missing name or surface is the empty text, which the lookup below refuses
         let (id, name) = (text("surface"), text("name"));
         let invalid = |message: String| Refusal {
             code: registry::INVALID_PARAMS,
@@ -545,7 +536,7 @@ impl SpecHost {
                 .mounts
                 .get(id)
                 .map(|mount| mount.plugin.as_str())
-                .unwrap_or_default();
+                .unwrap_or_default(); // default: a mounted surface always has its mount, so the empty plugin is never shown
             return Err(Refusal {
                 code: registry::INERT,
                 message: format!(
@@ -580,7 +571,7 @@ impl SpecHost {
                 .mounts
                 .get(surface.surface())
                 .map(|mount| mount.plugin.as_str())
-                .unwrap_or_default();
+                .unwrap_or_default(); // default: a mounted surface always has its mount, so the empty plugin is never read
             process_of(plugin)
         };
         spec_load_of(&surfaces, process, spec_monotonic())

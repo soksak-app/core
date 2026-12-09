@@ -8,9 +8,10 @@ import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
+  controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
-import { setupStatusElement } from "./components-home.js";
+import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -26,18 +27,12 @@ function element(tag, className, text = null) {
 }
 
 /**
- * letterMark draws the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the capital first letter of
- * the name on the hue of the id, which the stylesheet draws as hsl(hue mark-saturation mark-lightness).
+ * letterMark composes the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the generated projectMark of
+ * the capital first letter of the name on the hue of the id.
  */
 export function letterMark({ name, id }) {
   // default: a name without characters shows an empty mark.
-  const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
-  el.setAttribute("aria-hidden", "true");
-  let hue = 0;
-  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  el.style.setProperty("--mark-hue", String(hue));
-  return el;
+  return projectMarkElement(document, { text: ([...name][0] ?? "").toUpperCase(), id });
 }
 
 /**
@@ -55,7 +50,7 @@ export function section({ id = null, label = null, description = null, rows = nu
   const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
   // default: a fold without end or summary shows none in its head.
   const { end = [], summary = null } = fold === null ? {} : fold;
-  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary, end }) };
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, name: fold.expose };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
   const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
@@ -69,30 +64,6 @@ export function section({ id = null, label = null, description = null, rows = nu
   }
   return el;
 }
-
-// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
-export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
-  const el = doc.createElement("button");
-  el.className = "set-fold";
-  el.type = "button";
-  el.setAttribute("aria-expanded", String(expanded));
-  el.dataset.expose = name;
-  el.insertAdjacentHTML("beforeend", chevron);
-  const labelEl = doc.createElement("span");
-  labelEl.className = "set-fold__label";
-  labelEl.textContent = label;
-  el.append(labelEl);
-  const endEl = doc.createElement("span");
-  endEl.className = "set-fold__end";
-  const summaryEl = doc.createElement("span");
-  summaryEl.className = "set-fold__summary";
-  summaryEl.textContent = summary;
-  endEl.append(summaryEl, ...end);
-  el.append(endEl);
-  return el;
-}
-// generated:end settingsFold
 
 /** The count of the folded sections of the page, which names the box that the head of each one controls. */
 let foldCount = 0;
@@ -161,12 +132,12 @@ export function setupList(children) {
  */
 export function browseCard({ count, names, query }) {
   // The card is settingsBrowseCard of the spec, which holds its dashed box settingsBrowseBox.
-  const box = settingsBrowseBoxElement(document.createElement("div"));
-  const text = settingsBrowseTextElement(document.createElement("div"));
+  const box = settingsBrowseBoxElement(document);
+  const text = settingsBrowseTextElement(document);
   text.append(caption(`찾아보기에 ${count}개 더 있다`), caption(names));
   box.append(text);
   box.append(button({ label: "찾아보기에서 보기", variant: "secondary", size: "sm", command: "core.settings-tab.browse", params: { query }, expose: "core.settings-tab.browse-find" }));
-  const card = settingsBrowseCardElement(document.createElement("div"));
+  const card = settingsBrowseCardElement(document);
   card.append(box);
   return card;
 }
@@ -256,10 +227,8 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.applied";
-  el.dataset.key = key;
+  // The mark is controlsAppliedMark of the spec (docs/spec/components/controls.json), the warn badge that opens the project scope.
+  const el = controlsAppliedMarkElement(document, { name: "core.settings-tab.applied", item: key, label: text });
   mark(el, "core.settings-tab.scope", { scope: "project" });
   return el;
 }
@@ -513,24 +482,24 @@ export function number({ key, now, min, max, step = 1, unit = "", label = "", di
  */
 export function slider({ key, now, min, max, step, unit, label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
   if (!(min < max)) throw new Error(`the slider ${key} has min ${min}, which is not below max ${max}`);
-  const wrap = element("div", "set-slider");
-  const range = element("input", "set-range");
-  range.type = "range";
-  Object.assign(range, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  range.setAttribute("aria-label", label);
-  range.dataset.expose = "core.settings-tab.set";
-  range.dataset.set = key;
-  mark(range, command, { key, scope });
-  // The value box is the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
-  // docs/spec/components/controls.json; this function only composes them and marks their commands.
+  // The wrap, the range and the value box are the components controlsSlider, controlsSliderRange, controlsSliderValueBox and their parts
+  // of docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const wrap = controlsSliderElement(document.createElement("div"), { label });
   const box = controlsSliderValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label: `${label} 값`.trim(), disabled });
   Object.assign(box, { min: String(min), max: String(max), step: String(step) });
   box.dataset.set = key;
   mark(box, command, { key, scope });
-  const fill = () => range.style.setProperty("--fill-to", `${((Number(range.value) - min) / (max - min)) * 100}%`);
-  fill();
-  range.addEventListener("input", () => { box.value = range.value; fill(); });
-  box.addEventListener("change", () => { if (inRange(box.value, min, max)) { range.value = box.value; fill(); } });
+  // The box follows the drag through the change of the generated range, which runs with the value at each move.
+  const range = controlsSliderRangeElement(document, { name: "core.settings-tab.set", value: String(now), min: String(min), max: String(max),
+    step: String(step), label, disabled, change: (value) => { box.value = String(value); } });
+  range.dataset.set = key;
+  mark(range, command, { key, scope });
+  box.addEventListener("change", () => {
+    if (inRange(box.value, min, max)) {
+      range.value = box.value;
+      range.dispatchEvent(new Event("input"));
+    }
+  });
   const boxWrap = controlsSliderValueBoxElement(document.createElement("div"), { disabled, label });
   boxWrap.dataset.expose = "core.settings-tab.number-box";
   boxWrap.dataset.key = key;
@@ -556,6 +525,7 @@ export function keyLine(pairs, controls = []) {
 export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
   const wrap = controlsSearchBoxElement(document.createElement("div"), { label: placeholder });
   wrap.dataset.expose = "core.settings-tab.search-box";
+  // default: a search box without its own key is keyed by its element name, unique on the settings tab.
   wrap.dataset.key = key ?? expose;
   // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
   const input = controlsSearchFieldElement(document, { name: expose, now, placeholder, label: placeholder });
@@ -600,21 +570,17 @@ function orderLabel(key, labels, item) {
  * label and the buttons ↑ and ↓. labels maps an item to its name.
  */
 export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common" }) {
-  const card = element("div", "set-order");
-  const list = element("ol", "set-order__list");
-  list.setAttribute("aria-label", "순서");
+  // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
+  const list = settingsOrderListElement(document.createElement("ol"), { label: "순서" });
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
-    const row = element("li", "set-order-row");
+    const row = settingsOrderRowElement(document.createElement("li"), { name: "core.settings-tab.order-row", number: String(index + 1), label,
+      moves: moveButtons({ key, now, index, label, disabled, command, scope }) });
     row.dataset.key = `${key}:${item}`;
-    const buttons = element("span", "set-order__buttons");
-    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
-    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", label), buttons);
     list.append(row);
   });
-  card.append(list);
-  return card;
+  return list;
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
@@ -656,7 +622,7 @@ export function sideList({ key, label, now, labels, disabled = false, command = 
 
 /** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */
 export function orderRow(key, card) {
-  const block = element("div", "set-order-block");
+  const block = settingsOrderBlockElement(document.createElement("div"));
   block.dataset.row = key;
   block.append(card);
   return block;
@@ -714,6 +680,76 @@ export function settingsStatusListElement(root, { label = "" } = {}) {
   return root;
 }
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row, a group labelled by title and returns root. */
+export function settingsStatusRowElement(root, { badge = [], children = [], name, title = "", path = "" } = {}) {
+  root.className = "set-status__row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (title !== "") root.setAttribute("aria-label", title);
+  if (path !== "") root.title = path;
+  const doc = root.ownerDocument;
+  const badgeEl = doc.createElement("div");
+  badgeEl.className = "set-status__row__badge";
+  badgeEl.append(...badge);
+  const bodyEl = doc.createElement("div");
+  bodyEl.className = "set-status__row__body";
+  const titleEl = doc.createElement("span");
+  titleEl.className = "set-status__row__title";
+  titleEl.textContent = title;
+  const pathEl = doc.createElement("span");
+  pathEl.className = "set-status__row__path";
+  pathEl.textContent = path;
+  bodyEl.append(titleEl, pathEl);
+  root.append(badgeEl, bodyEl, ...children);
+  return root;
+}
+// generated:end settingsStatusRow
+// generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart, a group labelled by label and returns root. */
+export function settingsOrderRowElement(root, { number, marks = [], moves = [], children = [], name, label = "" } = {}) {
+  root.className = "set-order-row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (label !== "") root.setAttribute("aria-label", label);
+  const doc = root.ownerDocument;
+  const nEl = doc.createElement("div");
+  nEl.className = "set-order-row__n";
+  const numberEl = doc.createElement("span");
+  numberEl.className = "set-order-row__number";
+  numberEl.textContent = number;
+  nEl.append(numberEl);
+  const nameEl = doc.createElement("div");
+  nameEl.className = "set-order-row__name";
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-order-row__label";
+  labelEl.textContent = label;
+  nameEl.append(labelEl, ...marks);
+  const movesEl = doc.createElement("div");
+  movesEl.className = "set-order-row__moves";
+  movesEl.append(...moves);
+  root.append(nEl, nameEl, movesEl, ...children);
+  return root;
+}
+// generated:end settingsOrderRow
+// generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two, a list named label, and returns root. */
+export function settingsOrderListElement(root, { label = "" } = {}) {
+  root.className = "set-order";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsOrderList
+// generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart and returns root. */
+export function settingsOrderBlockElement(root) {
+  root.className = "set-order-block";
+  return root;
+}
+// generated:end settingsOrderBlock
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list
@@ -724,19 +760,15 @@ export function status({ rows, label = "" }) {
   // the element core.settings-tab.status-row (F1987-8.83).
   const list = settingsStatusListElement(document.createElement("div"), { label });
   for (const part of rows) {
-    const row = element("div", "set-status__row");
-    row.setAttribute("role", "listitem");
-    row.dataset.expose = "core.settings-tab.status-row";
-    row.dataset.key = part.key;
-    const body = element("div", "");
-    const path = element("div", "set-status__p", part.path);
-    path.title = part.path;
-    body.append(element("div", "set-status__l", part.title), path);
-    row.append(badge(part.badge), body);
+    // The row is settingsStatusRow of the spec: the badge column, the title over the path, which is its tooltip, and the action (F1987-31.01).
+    const action = [];
     if (part.action) {
       const { label, command, params = {}, expose: actionExpose, variant = "secondary" } = part.action;
-      row.append(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
+      action.push(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
     }
+    const row = settingsStatusRowElement(document.createElement("div"), { name: "core.settings-tab.status-row", title: part.title, path: part.path,
+      badge: [badge(part.badge)], children: action });
+    row.dataset.key = part.key;
     list.append(row);
   }
   return list;
@@ -889,48 +921,54 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 // generated:end settingsSectionNote
 
 // generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the cell of the count line of Browse at the end of its line and returns root. */
-export function settingsBrowseCountElement(root) {
+/** Creates the div of the cell of the count line of Browse at the end of its line in the document doc, sets its class and returns it. */
+export function settingsBrowseCountElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-count";
   return root;
 }
 // generated:end settingsBrowseCount
 
 // generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps and returns root. */
-export function settingsBrowseSubElement(root) {
+/** Creates the div of the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps in the document doc, sets its class and returns it. */
+export function settingsBrowseSubElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-sub";
   return root;
 }
 // generated:end settingsBrowseSub
 
 // generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the cell of the select Sort of Browse, set-browse-sort-w wide and returns root. */
-export function settingsBrowseSortElement(root) {
+/** Creates the div of the cell of the select Sort of Browse, set-browse-sort-w wide in the document doc, sets its class and returns it. */
+export function settingsBrowseSortElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-sort";
   return root;
 }
 // generated:end settingsBrowseSort
 
 // generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the cell of the search of Browse, which grows from set-browse-search-min and returns root. */
-export function settingsBrowseSearchElement(root) {
+/** Creates the div of the cell of the search of Browse, which grows from set-browse-search-min in the document doc, sets its class and returns it. */
+export function settingsBrowseSearchElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-search";
   return root;
 }
 // generated:end settingsBrowseSearch
 
 // generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps and returns root. */
-export function settingsBrowseTopElement(root) {
+/** Creates the div of the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps in the document doc, sets its class and returns it. */
+export function settingsBrowseTopElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-top";
   return root;
 }
 // generated:end settingsBrowseTop
 
 // generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart and returns root. */
-export function settingsBrowseHeadElement(root) {
+/** Creates the div of the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart in the document doc, sets its class and returns it. */
+export function settingsBrowseHeadElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-head";
   return root;
 }
@@ -984,8 +1022,9 @@ export function settingsBrowseTitleElement(doc, { text } = {}) {
 // generated:end settingsBrowseTitle
 
 // generated:begin settingsBrowseText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves and returns root. */
-export function settingsBrowseTextElement(root) {
+/** Creates the div of the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves in the document doc, sets its class and returns it. */
+export function settingsBrowseTextElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-card__text";
   return root;
 }
@@ -1012,32 +1051,36 @@ export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
 // generated:end settingsPluginWarnMark
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line and returns root. */
-export function settingsPluginWarnElement(root) {
+/** Creates the div of the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line in the document doc, sets its class and returns it. */
+export function settingsPluginWarnElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-plugin-warn";
   return root;
 }
 // generated:end settingsPluginWarn
 
 // generated:begin settingsPluginSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps and returns root. */
-export function settingsPluginSectionsElement(root) {
+/** Creates the span of the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps in the document doc, sets its class and returns it. */
+export function settingsPluginSectionsElement(doc) {
+  const root = doc.createElement("span");
   root.className = "set-plugin-sections";
   return root;
 }
 // generated:end settingsPluginSections
 
 // generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r and returns root. */
-export function settingsBrowseBoxElement(root) {
+/** Creates the div of the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r in the document doc, sets its class and returns it. */
+export function settingsBrowseBoxElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-card__box";
   return root;
 }
 // generated:end settingsBrowseBox
 
 // generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box and returns root. */
-export function settingsBrowseCardElement(root) {
+/** Creates the div of the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box in the document doc, sets its class and returns it. */
+export function settingsBrowseCardElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-card";
   return root;
 }
@@ -1053,16 +1096,18 @@ export function settingsToolFillElement(doc) {
 // generated:end settingsToolFill
 
 // generated:begin settingsToolSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the place of the search in the toolbar of Installed, set-tool-search-w wide and returns root. */
-export function settingsToolSearchElement(root) {
+/** Creates the div of the place of the search in the toolbar of Installed, set-tool-search-w wide in the document doc, sets its class and returns it. */
+export function settingsToolSearchElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-tool__search";
   return root;
 }
 // generated:end settingsToolSearch
 
 // generated:begin settingsPluginTool by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it and returns root. */
-export function settingsPluginToolElement(root) {
+/** Creates the div of the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it in the document doc, sets its class and returns it. */
+export function settingsPluginToolElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-tool";
   return root;
 }
@@ -1113,8 +1158,9 @@ export function settingsThemeGridElement(root) {
 // generated:end settingsThemeGrid
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line and returns root. */
-export function settingsPluginRemovalElement(root) {
+/** Creates the div of the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line in the document doc, sets its class and returns it. */
+export function settingsPluginRemovalElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-removal";
   return root;
 }
@@ -1131,16 +1177,18 @@ export function settingsPluginNeedNameElement(doc, { text } = {}) {
 // generated:end settingsPluginNeedName
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to one required plugin of the row Requires, its name and after it its badge u-2 apart on one line and returns root. */
-export function settingsPluginNeedElement(root) {
+/** Creates the div of one required plugin of the row Requires, its name and after it its badge u-2 apart on one line in the document doc, sets its class and returns it. */
+export function settingsPluginNeedElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-need";
   return root;
 }
 // generated:end settingsPluginNeed
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies and returns root. */
-export function settingsPluginNeedsElement(root) {
+/** Creates the div of the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies in the document doc, sets its class and returns it. */
+export function settingsPluginNeedsElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-needs";
   return root;
 }
@@ -1163,24 +1211,27 @@ export function settingsSetListElement(root) {
 // generated:end settingsSetList
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide and returns root. */
-export function settingsPluginActionsElement(root) {
+/** Creates the div of the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide in the document doc, sets its class and returns it. */
+export function settingsPluginActionsElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-plugin-row__actions";
   return root;
 }
 // generated:end settingsPluginActions
 
 // generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section and returns root. */
-export function settingsAccountListElement(root) {
+/** Creates the div of the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section in the document doc, sets its class and returns it. */
+export function settingsAccountListElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-accounts-list";
   return root;
 }
 // generated:end settingsAccountList
 
 // generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box and returns root. */
-export function settingsPluginListElement(root) {
+/** Creates the div of the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box in the document doc, sets its class and returns it. */
+export function settingsPluginListElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-plugin-list";
   return root;
 }
@@ -1373,3 +1424,12 @@ export function settingsPageHeadElement(root) {
   return root;
 }
 // generated:end settingsPageHead
+
+// generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane in the document doc, sets its class and returns it. */
+export function settingsBrowseColumnElement(doc) {
+  const root = doc.createElement("div");
+  root.className = "set-browse-column";
+  return root;
+}
+// generated:end settingsBrowseColumn

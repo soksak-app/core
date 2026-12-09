@@ -128,17 +128,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "024712c2-d933-4f02-80fe-cdbabdc55990",
+      "example": "806f3332-bdac-413a-81d0-b93ed1e191f5",
       "source": "page"
     },
     "ts-us-1": {
       "type": "integer",
-      "example": 1796020166485000,
+      "example": 1796830954089000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 432608667,
+      "example": 431712041,
       "source": "page"
     }
   }

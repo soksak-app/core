@@ -103,8 +103,10 @@ test("Badge has the height and the tone of the design", () => {
   assert.equal(warn.dataset.tone, "warn");
   assert.ok(warn.querySelector("svg"), "the badge has no icon");
   const s = style(warn);
-  assert.deepEqual([s.height, s.borderRadius, s.fontSize, s.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "600"]);
-  assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-badge-pad)", "0px", "var(--set-badge-pad)"]);
+  // The text of the badge is its own part of controlsBadge, which holds the size and the weight of the text.
+  const t = style(warn.querySelector(".set-badge__text"));
+  assert.deepEqual([s.height, s.borderRadius, t.fontSize, t.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "var(--weight-strong)"]);
+  assert.equal(declared(".set-badge", "padding"), "0 var(--set-badge-pad)");
   assert.throws(() => sc.badge({ text: "x", tone: "loud" }), /badge tone loud is not one of/);
 });
 
@@ -332,7 +334,7 @@ test("Order draws one row per item with ↑ and ↓ that write the whole order",
   // The order is one card, and its rows are the list of the card; the caller places the card (docs/spec/settings.md#order-rows).
   assert.equal(list.classList.contains("set-order"), true);
   const rows = [...list.querySelectorAll(".set-order-row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-order-row__label").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
   assert.equal(style(rows[0]).height, "var(--set-order-row-h)");
   const [up, down] = rows[1].querySelectorAll("button");
   assert.deepEqual([up.getAttribute("aria-label"), down.getAttribute("aria-label")], ["오른쪽 위로", "오른쪽 아래로"]);

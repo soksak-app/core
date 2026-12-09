@@ -182,7 +182,8 @@ function topLayerOfPlacement() {
     drawings: partDrawings(topLayerParts(document)),
     layer: pageTopLayer,
     css: topLayerCss,
-    viewport: { w: innerWidth, h: innerHeight },
+    // The viewport is the window of the document whose parts the request draws.
+    viewport: { w: document.defaultView.innerWidth, h: document.defaultView.innerHeight },
   });
 }
 
@@ -1314,6 +1315,7 @@ if (native) {
     const part = picked && topLayerParts(document).find(({ id }) => id === picked.part);
     const target = part && elementAt(part.element, picked.path);
     if (!target) {
+      // default: a drop notice without revision or part records revision 0 and no part.
       emitEvent("info", "workbench.top-layer.dropped", { revision: event?.revision ?? 0, part: String(event?.part ?? "") });
       return;
     }
