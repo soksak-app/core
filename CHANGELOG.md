@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-1-5: The gpuikit workbench runs `core.grid.size`, which stores the width or the height of a card, as page and mygo do.
 - F1798-1-5: The gpuikit workbench runs `core.focus.set`, which gives the keyboard focus to a named element of the workbench, as page and mygo do, and refuses an element that takes no keyboard focus.
 - F1798-1-5: The gpuikit workbench draws the placeholder of a tab whose plugin the window did not load, with the line of its reason and the button that enables or installs the plugin, as page and mygo do.
 - F1798-1-5: The gpuikit workbench answers `core.card.get` with the state of a content card or a group card, the summary statuses of the tabs included, and refuses a window sidebar and an id that is no card, as page and mygo do.

@@ -1043,6 +1043,12 @@ impl GroupTree {
         })
     }
 
+    /// `core.grid.size`: sets the size in points of the card `id` on `axis`, or removes it with `None`, as [Grid::set_size] does,
+    /// and returns false for a card that the grid does not hold, no axis and a size that is no finite number from zero.
+    pub fn set_size(&mut self, id: &str, axis: Option<Axis>, px: Option<f64>) -> bool {
+        self.grid.set_size(id, axis, px)
+    }
+
     /// `core.group.rename`: sets the name of the group card `id` to `name` with the white space at both ends removed,
     /// and returns the name.
     pub fn rename(&mut self, id: &str, name: &str) -> Result<String, String> {
