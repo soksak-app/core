@@ -470,6 +470,12 @@ function holderOf(rule, base, kind, components) {
     : [{ kind: "conditional", where: rule.where, what: decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" }]);
   if (/\(@media/.test(rule.where)) return { todo: conditional(rule.decls) };
   const selector = rule.where.slice(rule.where.indexOf(": ") + 2).replace(/ ?> ?/g, " > ");
+  // A rule whose subject, its last compound, is another class or a tag draws an inner part that the part holds: a look of that inner
+  // part, which needs a component of its own with a holder entry, not a rule of this part.
+  const subject = selector.replace(/\[[^\]]*\]|\([^)]*\)/g, "").split(/[\s>+~]+/).filter(Boolean).at(-1) ?? "";
+  if (!new RegExp(`^\\.${escape(base)}(?![\\w-])`).test(subject)) {
+    return { todo: [{ kind: "source", where: rule.where, what: "inner part", why: "a rule the part holds over an inner class or a tag; it is a look of that inner part, which needs a component of its own" }] };
+  }
   const match = new RegExp(`^\\.([\\w-]+)((?:\\[[^\\]]+\\]|:[\\w-]+|\\.[\\w-]+)*)( > | )\\.${escape(base)}$`).exec(selector);
   if (match === null) return { todo: conditional(rule.decls) };
   const [, holderClass, mark, combinator] = match;
