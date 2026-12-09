@@ -663,7 +663,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card{width:var(--dbg-card-w)}
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
-.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
 /* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
 /* generated:end debugCaption */
@@ -685,7 +684,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pick .ui-button{flex:none}
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
-.dbg-card__save{display:flex;gap:var(--u-4);align-items:center}
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */
@@ -695,6 +693,12 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-title{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end debugTitle */
+/* generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin) 0}
+/* generated:end debugActions */
+/* generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__save{display:flex;align-items:center;gap:var(--u-4);width:var(--fill)}
+/* generated:end debugSaveRow */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);

@@ -101,11 +101,24 @@ func (s *Shell) debugTitle(c *ui.Context, text string) {
 }
 
 // generated:end debugTitle
+// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
-// drawDebugActionRow draws the row of the actions of the list.
-func (s *Shell) drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).Gap(st.ActionsGap).Wrap().Margin(0, 0, st.ActionsMargin, 0).Children(children)
+// debugActions draws the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
+// of no element name, and buttons draws its items.
+func (s *Shell) debugActions(c *ui.Context, buttons func()) {
+	ui.Row(c).Margin(0, 0, s.metrics.setActionsMargin, 0).Gap(s.metrics.setActionsGap).Wrap().Children(buttons)
 }
+
+// generated:end debugActions
+// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugSaveRow draws the row of the save button of the selected timeline rows and its warning: a row of no element name, and items draws
+// its items.
+func (s *Shell) debugSaveRow(c *ui.Context, items func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end debugSaveRow
 
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
@@ -173,14 +186,6 @@ func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {
 	ui.Column(c).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
 }
 
-// drawDebugSaveRow draws the save action of the selected timeline rows with its warning.
-func (s *Shell) drawDebugSaveRow(c *ui.Context, st DebugStyle) {
-	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Children(func() {
-		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", "", nil, false, 0)
-		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
-	})
-}
-
 // drawDebugTimelineRow draws a row of the timeline: its selection and context controls and its text.
 func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, row DebugRow) {
 	ui.Row(c).FillWidth().Gap(st.Space2).Children(func() {
@@ -238,15 +243,15 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 // DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
 // packages/workbench/app.css name, the drawing of the close switch and of a workbench button (the cardButton of the shell).
 type DebugStyle struct {
-	Card, Background, Edge, Rail, Fg, Muted, Scrim               ui.Color
-	Border, Radius, ButtonRadius, Top                            float32
-	HeadH, HeadGap, HeadPadStart, HeadPadEnd                     float32
-	ShadowY, ShadowBlur, ShadowAlpha                             float32
-	PanePadX, PaneTop, PaneBottom                                float32
-	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
-	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
-	LineHeight, TextControl, TextSmall                           float32
-	Plain                                                        PlainControls
-	Close                                                        func(c *ui.Context, button ui.Element, title string)
-	Button                                                       func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element
+	Card, Background, Edge, Rail, Fg, Muted, Scrim ui.Color
+	Border, Radius, ButtonRadius, Top              float32
+	HeadH, HeadGap, HeadPadStart, HeadPadEnd       float32
+	ShadowY, ShadowBlur, ShadowAlpha               float32
+	PanePadX, PaneTop, PaneBottom                  float32
+	RowGap, RowH, ActW, BarGap, CaptionGap         float32
+	FieldPadY, Space1, Space2, Space3              float32
+	LineHeight, TextControl, TextSmall             float32
+	Plain                                          PlainControls
+	Close                                          func(c *ui.Context, button ui.Element, title string)
+	Button                                         func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element
 }

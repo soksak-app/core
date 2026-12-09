@@ -126,6 +126,64 @@
           "class": "dbg-title"
         }
       }
+    },
+    {
+      "name": "debugActions",
+      "family": "debug",
+      "summary": "the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "gap": "set-actions-gap",
+        "wrap": true,
+        "margin": ["u-0", "u-0", "set-actions-margin", "u-0"]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__actions"
+        }
+      }
+    },
+    {
+      "name": "debugSaveRow",
+      "family": "debug",
+      "summary": "the row of the save button of the selected timeline rows and its warning",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "gap": "u-4",
+        "align": "center",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__save"
+        }
+      }
     }
   ]
 }

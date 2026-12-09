@@ -69,11 +69,8 @@ pub struct DebugStyle {
     pub row_h: Pixels,
     pub act_w: Pixels,
     pub bar_gap: Pixels,
-    /// The space under the caption, and the gap and the space under the actions (set-caption-gap, set-actions-gap,
-    /// set-actions-margin).
+    /// The space under the caption (set-caption-gap).
     pub caption_gap: Pixels,
-    pub actions_gap: Pixels,
-    pub actions_margin: Pixels,
     /// The spaces u-2, u-4 and u-6.
     pub space1: Pixels,
     pub space2: Pixels,
@@ -127,8 +124,6 @@ impl DebugStyle {
             act_w: declared.length("dbg-act-w"),
             bar_gap: declared.length("dbg-bar-gap"),
             caption_gap: declared.length("set-caption-gap"),
-            actions_gap: declared.length("set-actions-gap"),
-            actions_margin: declared.length("set-actions-margin"),
             space1: declared.length("u-2"),
             space2: declared.length("u-4"),
             space3: declared.length("u-6"),
@@ -371,7 +366,7 @@ impl DebugButton {
 /// debug_button draws a button of the view, the workbench button CardButton, which runs the press of button unless it is disabled,
 /// in a cell that keeps its size in its row. A width sets the width of the cell, the width of an action of a file row, which the
 /// button fills.
-fn debug_button(
+pub fn debug_button(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     button: DebugButton,
@@ -394,26 +389,6 @@ fn debug_button(
         .flex_none()
         .when_some(width, |cell, width| cell.w(width))
         .child(drawn)
-}
-
-/// debug_actions draws the row of the actions of the list: its buttons set-actions-gap apart, wrapping, set-actions-margin above the
-/// rest of the pane.
-pub fn debug_actions(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    buttons: Vec<DebugButton>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .gap(style.actions_gap)
-        .mb(style.actions_margin)
-        .children(
-            buttons
-                .into_iter()
-                .map(|button| debug_button(binder, style, button, None)),
-        )
 }
 
 // generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
@@ -552,6 +527,97 @@ impl RenderOnce for DebugTitle {
 }
 
 // generated:end debugTitle
+// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugActions is the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugActions {
+    /// new returns the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(d.length("set-actions-gap"))
+            .mb(declarations().length("set-actions-margin"))
+            .children(self.children)
+    }
+}
+
+// generated:end debugActions
+// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugSaveRow is the row of the save button of the selected timeline rows and its warning: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct DebugSaveRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugSaveRow {
+    /// new returns the row of the save button of the selected timeline rows and its warning.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugSaveRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugSaveRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end debugSaveRow
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
@@ -748,27 +814,6 @@ pub fn debug_filter_field(
         .w(style.act_w * 2.)
         .flex_shrink_0()
         .child(Field::new(binder, name, field.state(), style.look).on_submit(submit))
-}
-
-/// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with
-/// the role note, u-4 apart.
-pub fn debug_save_row(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    save: DebugButton,
-    warning: impl Into<SharedString>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .gap(style.space2)
-        .child(debug_button(binder, style, save, None))
-        .child(
-            DebugNote::new(warning, style.look.unframed())
-                .named(binder, "core.debug.timeline.warning"),
-        )
 }
 
 /// DebugRow is a row of the timeline: its text, whether it is a context row around a chosen row, and whether it is selected.

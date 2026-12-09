@@ -18,10 +18,10 @@ use crate::{
     components::FrameLook,
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
-        debug_choice_row, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
-        debug_group, debug_head, debug_image, debug_line, debug_pane, debug_progress, debug_rows,
-        debug_save_row, debug_timeline_row, debug_view,
+        DebugActions, DebugButton, DebugCaption, DebugNote, DebugRow, DebugSaveRow, DebugStyle,
+        debug_bar, debug_button, debug_choice_row, debug_file_row, debug_file_text,
+        debug_filter_field, debug_filter_row, debug_group, debug_head, debug_image, debug_line,
+        debug_pane, debug_progress, debug_rows, debug_timeline_row, debug_view,
     },
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -549,11 +549,12 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let head = debug_head(
         &style,
         "디버그",
-        debug_actions(
+        DebugActions::new(style.look.unframed()).child(debug_button(
             binder,
             &style,
-            vec![DebugButton::new("core.debug.close", "닫기", close.clone())],
-        ),
+            DebugButton::new("core.debug.close", "닫기", close.clone()),
+            None,
+        )),
     );
     let state_files = draw.model.debug_state_files();
     let (bar, body) = match (&shown.viewing, &shown.state) {
@@ -710,7 +711,13 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     style.look.unframed(),
                 )
                 .into_any_element(),
-                debug_actions(binder, &style, vec![save_all, timeline]).into_any_element(),
+                DebugActions::new(style.look.unframed())
+                    .children(
+                        [save_all, timeline]
+                            .into_iter()
+                            .map(|button| debug_button(binder, &style, button, None)),
+                    )
+                    .into_any_element(),
             ];
             let progress = writing.map(|(written, total)| {
                 let done = written as f32 / total.max(1) as f32;
@@ -814,16 +821,21 @@ fn timeline_pane(
             debug_filter_field(binder, style, name, field, submit).into_any_element()
         });
     let filter = debug_filter_row(style, selects.chain(fields));
-    let save = debug_save_row(
-        binder,
-        style,
-        DebugButton::new(
-            "core.debug.timeline.save",
-            "선택한 행 저장",
-            draw.press("core.debug.timeline.save", json!({})),
-        ),
-        WARNING,
-    );
+    let save = DebugSaveRow::new(style.look.unframed())
+        .child(debug_button(
+            binder,
+            style,
+            DebugButton::new(
+                "core.debug.timeline.save",
+                "선택한 행 저장",
+                draw.press("core.debug.timeline.save", json!({})),
+            ),
+            None,
+        ))
+        .child(
+            DebugNote::new(WARNING, style.look.unframed())
+                .named(binder, "core.debug.timeline.warning"),
+        );
     let rows = timeline.rows.iter().enumerate().map(|(index, row)| {
         let selected = timeline.is_selected(row);
         let (mark, label) = match selected {

@@ -135,8 +135,10 @@ type metrics struct {
 	homeSearchKeyTop, homeSearchKeyEnd                                                                                 float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
 	setTextKbd                                                                                                         float32
-	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                float32
-	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH                                                 float32
+	// The gap of the actions of the debug list and the space below them (.dbg-card__actions).
+	setActionsGap, setActionsMargin                                     float32
+	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight float32
+	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH  float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
@@ -330,6 +332,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
 	read("set-text-kbd", &m.setTextKbd)
+	read("set-actions-gap", &m.setActionsGap)
+	read("set-actions-margin", &m.setActionsMargin)
 	read("home-group-pad-top", &m.homeGroupPadTop)
 	read("home-group-pad-x", &m.homeGroupPadX)
 	read("home-group-pad-bottom", &m.homeGroupPadBottom)

@@ -101,6 +101,8 @@ export function debugCard(name) {
       '</div>' +
     '</div>';
   el.querySelector(".set-card__head").prepend(debugTitleElement(document, { text: name }));
+  debugActionsElement(el.querySelector(".dbg-card__actions"));
+  debugSaveRowElement(el.querySelector(".dbg-card__save"));
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
   // The bar of a shown file and of a state file starts with the path of the file.
   for (const bar of el.querySelectorAll(".dbg-card__view .dbg-card__bar, .dbg-card__state .dbg-card__bar")) {
@@ -156,3 +158,17 @@ export function debugTitleElement(doc, { text } = {}) {
   return el;
 }
 // generated:end debugTitle
+// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit and returns root. */
+export function debugActionsElement(root) {
+  root.className = "dbg-card__actions";
+  return root;
+}
+// generated:end debugActions
+// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the row of the save button of the selected timeline rows and its warning and returns root. */
+export function debugSaveRowElement(root) {
+  root.className = "dbg-card__save";
+  return root;
+}
+// generated:end debugSaveRow

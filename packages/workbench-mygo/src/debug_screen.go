@@ -168,7 +168,7 @@ func (s *Shell) drawDebugPane(c *ui.Context, st DebugStyle, view DebugView, show
 func (s *Shell) drawDebugActions(c *ui.Context, st DebugStyle, view DebugView) {
 	operation := view.Operation
 	saving := operation != nil && operation.Action == "save-all" && operation.State == "running"
-	s.drawDebugActionRow(c, st, func() {
+	s.debugActions(c, func() {
 		s.drawDebugButton(c, st, "core.debug.save-all", "core.debug.save-all", "", "모두 저장", "", nil, saving, 0)
 		s.drawDebugButton(c, st, "core.debug.timeline", "core.debug.timeline", "", "타임라인", "", nil, false, 0)
 	})
@@ -255,7 +255,10 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 		}
 	})
 	s.drawTimelineFilters(c, st, timeline)
-	s.drawDebugSaveRow(c, st)
+	s.debugSaveRow(c, func() {
+		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", "", nil, false, 0)
+		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
+	})
 	s.drawDebugGroup(s.binder.Name(c, "core.debug.timeline.rows", ""), "타임라인", func() {
 		for index, row := range timeline.Rows {
 			s.drawDebugTimelineRow(c, st, index, row)
