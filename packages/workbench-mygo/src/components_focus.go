@@ -53,3 +53,20 @@ func (s *Shell) selectFocus(part ui.Element, open, focused bool, radius float32,
 		p.Stroke(ui.Rect{X: r.X - width, Y: r.Y - width, W: r.W + 2*width, H: r.H + 2*width}, color, corner, width)
 	})
 }
+
+// edgeFocus gives a field of a border the ring of its focus (F1987-6.38): while shown, the ring of color, as wide as the ring of the focus
+// of a part, outside the box, as the page draws box-shadow:0 0 0 <set-focus-ring> <color> at :focus. The line of the focus is the border
+// of the field, which the caller colors rail while it is focused.
+func (s *Shell) edgeFocus(part ui.Element, shown bool, radius float32, color ui.Color) ui.Element {
+	width := PartFocus(s.palette, s.options.Declared).Width
+	return part.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !shown {
+			return
+		}
+		corner := float32(0)
+		if radius != 0 {
+			corner = radius + width
+		}
+		p.Stroke(ui.Rect{X: r.X - width, Y: r.Y - width, W: r.W + 2*width, H: r.H + 2*width}, color, corner, width)
+	})
+}

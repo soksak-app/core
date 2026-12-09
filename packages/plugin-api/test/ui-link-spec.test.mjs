@@ -9,6 +9,7 @@ import { JSDOM } from "jsdom";
 import { createBinder } from "../binder.js";
 import { createUi } from "../ui.js";
 import { ELEMENTS } from "../ui-elements.js";
+import { repositoryCoverage } from "../../../scripts/component-coverage.mjs";
 import { TARGETS, repositorySpec } from "../../../scripts/generate-components.mjs";
 
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;
@@ -67,4 +68,12 @@ test("the plugin binding has the element of the link of the spec", () => {
   const link = linkOf();
   assert.ok(link !== undefined, "no component of the spec has the kit factory formLink");
   assert.ok(ELEMENTS.has("sok-controls-link"), "ui-elements.js defines no sok-controls-link");
+});
+
+test("the inventory names controlsLink as the spec of the part, and every workbench and the kit draw it only inside its generated block", () => {
+  const state = repositoryCoverage().find((each) => each.name === "controlsLink");
+  assert.ok(state !== undefined, "the inventory has no part controlsLink");
+  assert.deepEqual(state.hosts, { page: "spec", mygo: "spec", gpuikit: "spec", plugin: "spec" });
+  assert.deepEqual(state.hand, []);
+  assert.equal(state.fromSpec, true);
 });

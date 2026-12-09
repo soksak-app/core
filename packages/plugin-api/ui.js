@@ -263,7 +263,7 @@ export function createUi({ root, binder, report }) {
     if (maxLength !== null && (!Number.isInteger(maxLength) || maxLength < 1)) throw new TypeError("Text requires maxLength as a positive integer or null");
     requireParams("Text", params);
     if (validate !== null && typeof validate !== "function") throw new TypeError("Text validate is a function of the text");
-    const input = formField(doc, { now, multiline, rows: multiline ? rows : null, placeholder, maxLength, mono, label, disabled });
+    const input = formField(doc, { now, rows: multiline ? rows : null, placeholder, maxLength, mono, label, disabled });
     const line = formHelp(doc);
     const show = (message) => {
       input.classList.toggle("set-input--invalid", message !== null);

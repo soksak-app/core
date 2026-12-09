@@ -5067,8 +5067,8 @@
     {
       "name": "pickerItem",
       "family": "menu",
-      "summary": "One pressable row of a picker (also the items of the tab context menu): icon cell, name, and a right-aligned note or mark.",
-      "spec": null,
+      "summary": "One pressable row of a picker (also the items of the tab context menu): icon cell, name, and a right-aligned note or mark; the active row keeps acc-soft under the hover.",
+      "spec": "pickerItem",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5093,63 +5093,23 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item svg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__name"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item small"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item[data-active=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".picker__item:hover"
-        },
-        {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "pickerItem"
+          "symbol": "pickerItemElement"
         },
         {
-          "file": "packages/workbench/tab-menu.js",
-          "symbol": "tabMenuItems"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.picker__item"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "drawPickerItem"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "pickerIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "tabMenuItems"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerItem"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "picker_item"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
-          "symbol": "item_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_picker.rs",
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "PickerItem"
         }
       ]
@@ -5798,8 +5758,8 @@
     {
       "name": "controlsTextInput",
       "family": "controls",
-      "summary": "Text field (one line, address/mono, secret, multi-line) in its wrapper with the error line under it; invalid shows the no edge",
-      "spec": null,
+      "summary": "Text field (one line, address/mono, secret, multi-line) of the set-input look that fills its row; invalid shows the no edge",
+      "spec": "controlsTextInput",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5822,19 +5782,9 @@
           "selector": ".set-input--multi"
         },
         {
-          "file": "canvas/Components.dc.html",
-          "line": 788,
-          "selector": ".set-text-w"
-        },
-        {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 192,
           "selector": ".c-input"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 201,
-          "selector": ".c-text-w"
         }
       ],
       "page": [
@@ -5843,42 +5793,14 @@
           "symbol": ".set-input"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--invalid"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--mono"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--multi"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-text-w"
-        },
-        {
           "file": "packages/workbench/components-form.js",
           "symbol": "formField"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "textInput"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "text"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawTextControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
         },
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5892,11 +5814,55 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Text"
+          "symbol": "ControlsTextInput"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "field_frame"
+        }
+      ]
+    },
+    {
+      "name": "controlsTextBox",
+      "family": "controls",
+      "summary": "Text: the field and its error line under it in the box of the field, which shows the message of a refused value",
+      "spec": null,
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 788,
+          "selector": ".set-text-w"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 201,
+          "selector": ".c-text-w"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-text-w"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formText"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "text"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "drawTextControl"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "Text"
         }
       ]
     },
@@ -6410,7 +6376,7 @@
       "name": "controlsLink",
       "family": "controls",
       "summary": "Web address link in the accent color, underlined; opens through core.url.open",
-      "spec": null,
+      "spec": "controlsLink",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6426,14 +6392,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formLink"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "link"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsLink"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsLink"
+        }
+      ]
     },
     {
       "name": "controlsKeyLine",
@@ -6571,7 +6543,7 @@
       "name": "controlsValue",
       "family": "controls",
       "summary": "Read-only value of a row on one line in the text color, mono form at set-text-sm; ellipsis at the end",
-      "spec": null,
+      "spec": "controlsValue",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6596,14 +6568,20 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formValue"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "value"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsValue"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsValue"
+        }
+      ]
     },
     {
       "name": "controlsChoiceRow",
