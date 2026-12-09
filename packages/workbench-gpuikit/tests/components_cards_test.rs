@@ -547,9 +547,9 @@ fn a_card_head_draws_the_tab_list_its_tabs_and_its_tools_while_they_fit(app: &mu
     assert_eq!(
         span(tab_list),
         (
-            length("card-head-pad") + length("card-head-dot") + length("card-head-gap"),
+            length("card-head-pad") + length("u-3") + length("card-head-gap"),
             length("card-head-pad")
-                + length("card-head-dot")
+                + length("u-3")
                 + length("card-head-gap")
                 + length("card-button")
         ),
@@ -616,7 +616,7 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
         width,
         padding_left: length("card-head-pad"),
         padding_right: length("card-head-pad"),
-        lead: length("card-head-dot") + length("card-head-gap") + length("card-button"),
+        lead: length("u-3") + length("card-head-gap") + length("card-button"),
         overlays_width: 0.,
         gap: length("card-head-gap"),
         tools_width,
@@ -691,7 +691,7 @@ fn the_head_of_a_card_at_its_minimum_width_keeps_the_grab_width_of_its_active_ta
     app: &mut TestAppContext,
 ) {
     // The minimum width of a card less its two borders ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
-    let minimum = 127. - 2. * f32::from(look().palette.bw);
+    let minimum = 126. - 2. * f32::from(look().palette.bw);
     let (binder, _) = head(app, Rc::new(Cell::new(minimum)), Rc::new(Cell::new(0)));
     let reported = acts(&binder);
     assert_eq!(
@@ -916,7 +916,7 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
         width,
         padding_left: length("card-head-pad"),
         padding_right: length("card-head-pad"),
-        lead: length("card-head-dot") + length("card-head-gap") + length("card-button"),
+        lead: length("u-3") + length("card-head-gap") + length("card-button"),
         overlays_width,
         gap: length("card-head-gap"),
         tools_width,
@@ -958,7 +958,7 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
         }
         // Down to the minimum width of a card less its two borders the active tab keeps its grab width beside the toggles
         // ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
-        if f64::from(head_width) >= 127. - 2. * f64::from(f32::from(look().palette.bw)) {
+        if f64::from(head_width) >= 126. - 2. * f64::from(f32::from(look().palette.bw)) {
             let tab = span(&named(&binder, "core.card.tab")[0]);
             assert!(
                 tab.1 - tab.0 >= length("tab-grab-w") - 0.5,

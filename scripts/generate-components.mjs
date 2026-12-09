@@ -189,8 +189,8 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
-// href.
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link"]);
+// href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8).
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link", "image"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
@@ -199,6 +199,8 @@ const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
 const SIZE_KEYS = Object.freeze(["size", "height", "padding", "width", "square"]);
+/** The fields of the box of a modifier, which only a button part draws. */
+const BOX_SIZE_KEYS = Object.freeze(["height", "padding", "width", "square"]);
 /** The fields that a modifier draws over the hover of the part while the caller chooses it. */
 const HOVER_KEYS = Object.freeze(["color", "background", "border"]);
 
@@ -300,12 +302,11 @@ export function readSpec(spec, declaration) {
       const into = component.params.filter((param) => param.into?.includes(place));
       if (into.length > 1) refuse(name, `the parameters ${into.map((param) => param.name).join(" and ")} go into ${place}`);
     }
-    // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
-    // button is the element of a parameter of the kind element, as every other named part.
-    const bare = component.element === null && (kind === "row" || kind === "text");
-    const mark = kind === "space" || kind === "dot";
-    if (mark ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, mark ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
+    // A space is no element; a row, a text and a dot may be no element, as a group of the title bar, the head of a menu that has no name
+    // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot");
+    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label; the text of the button names it, and a child shows it.
@@ -314,7 +315,24 @@ export function readSpec(spec, declaration) {
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+    } else if (kind === "dot") {
+      // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
+      // dots of the same name; a dot of no element has none of them (F1987-6.8).
+      onlyKeys(name, "the part", component.parts, ["kind", "label", "item"]);
+      const { label, item } = component.parts;
+      if (bare) {
+        if (component.role !== null) refuse(name, "a dot of no element has no role");
+        if (label !== undefined) refuse(name, "a dot of no element has no label");
+        if (item !== undefined) refuse(name, "a dot of no element has no item");
+      } else {
+        if (params.get(component.element).optional === true) refuse(name, "the element of a dot is not optional");
+        if (component.role !== "image") refuse(name, "a dot of an element needs the role image");
+        if (label === undefined) refuse(name, "a dot of an element needs a label");
+        if (params.get(label)?.kind !== "text") refuse(name, `its label ${label} is no text parameter`);
+        if (item !== undefined && params.get(item)?.kind !== "text") refuse(name, `its item ${item} is no text parameter`);
+      }
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
+    if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     // A link is a named text whose parameter into href holds its address, the anchor a of the page; a title is the tooltip of an element,
     // which gpuikit gives the id of its element name.
@@ -459,12 +477,11 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
     } else if (kind === "dot") {
-      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no role and no state.
+      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
       const { diameter, fill } = component.look;
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
-      if (component.role !== null) refuse(name, "a dot has no role");
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else if (childrenOf(component) !== undefined) {
       // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths and
@@ -535,7 +552,9 @@ export function readSpec(spec, declaration) {
       if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
       if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
       for (const key of Object.keys(modifier.look)) {
-        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key)) refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
+        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && key !== "mono") {
+          refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, "mono"].join(", ").replace(/, (\w+)$/, " and $1")}`);
+        }
       }
       // The width fill is the width of the container, which a modifier takes beside the width steps.
       const { background, border, size, height, square, ...rest } = modifier.look;
@@ -546,7 +565,12 @@ export function readSpec(spec, declaration) {
       if ((background !== undefined || border !== undefined) && kind !== "button") refuse(name, `${where} draws a background or a border only on a button part`);
       // The sizes of a modifier are steps of the scale only: a text size step, a height of a text step and a space step, the space steps
       // of the padding and a width step.
-      if (SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a size only on a button part`);
+      // A modifier of a text part draws its mono font and its text size; the box of a modifier stays on a button part.
+      if (BOX_SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a box only on a button part`);
+      if ((modifier.look.mono !== undefined || size !== undefined) && kind !== "text" && kind !== "button") refuse(name, `${where} draws a font only on a text or a button part`);
+      if (modifier.look.mono !== undefined && component.look.font === undefined && component.look.mono === undefined) {
+        refuse(name, `${where} draws mono over a look that names no font and no mono`);
+      }
       if (size !== undefined) {
         if (!(typeof size === "string" && steps.has(size) && size.startsWith("size-"))) refuse(name, `${where} size ${size} is no step size- of the scale`);
         // The line of the part follows the size of the modifier, so it is a multiple of the size and no step of its own.
@@ -674,16 +698,29 @@ const toneOf = (component) => paramsOf(component, "tone").find((param) => param.
 /** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
 const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
 
-/** The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). */
+/** The words of the element of a dot in a comment: its element parameter, its item and its label, or nothing for a dot of no element. */
+const dotElementWords = (component) => {
+  if (component.element === null) return "";
+  const { item } = component.parts;
+  return ` as the element ${component.element}${item === undefined ? "" : ` of the item ${item}`}`;
+};
+
+/**
+ * The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). A dot of an
+ * element is an image: the span has the role img, its element name, its item as the key and its label as its accessible name and title.
+ */
 function pageDotFactory(component) {
   const tone = toneOf(component);
   const colors = paramsOf(component, "color").map((param) => param.name);
-  const args = ["doc", ...(tone === undefined ? [] : [tone.name]), ...colors];
+  const { label, item } = component.parts;
+  const exposed = component.element === null ? "" : `, exposed${dotElementWords(component)} and labelled by ${label}`;
   return [
-    `/** Creates ${component.summary} in the document doc${toneWords(component)}. */`,
-    `export function ${component.name}Element(${args.join(", ")}) {`,
+    `/** Creates ${component.summary} in the document doc${toneWords(component)}${exposed}. */`,
+    `export function ${component.name}Element(${["doc", ...component.params.map((param) => param.name)].join(", ")}) {`,
     `  const el = doc.createElement("span");`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(component.element === null ? [] : [`  el.setAttribute("role", "img");`, `  el.dataset.expose = ${component.element};`,
+      ...(item === undefined ? [] : [`  el.dataset.key = ${item};`]), `  el.setAttribute("aria-label", ${label});`, `  el.title = ${label};`]),
     ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
     ...colors.map((name) => `  el.style.background = ${name};`),
     "  return el;",
@@ -942,6 +979,7 @@ function pageTextRules(component) {
   const sizes = (look) => {
     const out = [];
     if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
+    if (look.mono === true) out.push("font-family:var(--font-mono)");
     // A height of a chrome metric is the height that the design gives a placement; the width fill is the chrome metric fill.
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
@@ -1011,7 +1049,7 @@ const goLength = (value, frame = false) => {
 };
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
-function goText(component, look, weight = undefined, size = undefined, frame = false) {
+function goText(component, look, weight = undefined, size = undefined, font = undefined, frame = false) {
   let chain = "";
   // A text of the frame reads each length and text size at the frame factor.
   const length = (value) => goLength(value, frame);
@@ -1023,8 +1061,10 @@ function goText(component, look, weight = undefined, size = undefined, frame = f
   if (look.underline === true) chain += ".Underline()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
-  if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
-  if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
+  // A modifier of the mono font gives the font in the variable font.
+  if (font !== undefined) chain += `.Font(${font})`;
+  else if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
+  else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
   if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
   if (look.scale !== undefined) chain += `.FontSize(${scaled(`s.text${goName(look.scale, true)}()`)})`;
@@ -1128,10 +1168,12 @@ function goRow(component) {
  */
 function goDot(component) {
   const tone = toneOf(component);
-  const colors = paramsOf(component, "color").map((param) => param.name);
-  const params = goParams([["c", "*ui.Context"], ...(tone === undefined ? [] : [[tone.name, "string"]]), ...colors.map((name) => [name, "ui.Color"])]);
+  // The parameters in the order of the spec: an element name, a label, an item and a tone are strings.
+  const params = goParams([["c", "*ui.Context"], ...component.params.map((param) => [param.name, param.kind === "color" ? "ui.Color" : "string"])]);
+  const { label, item } = component.parts;
+  const exposed = component.element === null ? "" : `${dotElementWords(component)} with the role image and the label ${label}`;
   const lines = [
-    `// ${component.name} draws ${component.summary}${toneWords(component)}, and returns it.`,
+    ...commentLines("//", `${component.name} draws ${component.summary}${toneWords(component)}${exposed}, and returns it.`),
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
   if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
@@ -1140,7 +1182,11 @@ function goDot(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
     lines.push("\t}");
   }
-  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)", "}");
+  // A dot of an element takes its element name and its item through the binder, as every named part of mygo.
+  const at = component.element === null ? "c" : `s.binder.Name(c, ${component.element}, ${item ?? '""'})`;
+  // The label of a dot of an element is also its tooltip, as the title of the page.
+  const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
 }
 
@@ -1214,6 +1260,9 @@ function goTextMethod(component) {
   const pads = (padding) => `[4]float32{${paddingSides(padding).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")}}`;
   const sized = modifies(component, "size");
   const padded = modifies(component, "padding");
+  // The font of a modifier of mono replaces that of the look, so the label reads it from the variable font.
+  const fonted = modifies(component, "mono");
+  if (fonted) declared.push("font"), bases.push(look.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(look.font)})`);
   if (sized) declared.push("size"), bases.push(length(look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
@@ -1225,6 +1274,7 @@ function goTextMethod(component) {
     if (each.look.weight !== undefined) names.push("weight"), values.push(goWeight(each.look.weight));
     if (each.look.background !== undefined) names.push("background"), values.push(goColor(component, each.look.background));
     if (each.look.border !== undefined) names.push("edge"), values.push(goColor(component, each.look.border));
+    if (each.look.mono === true) names.push("font"), values.push('s.fontStack("mono-system")');
     if (each.look.size !== undefined) names.push("size"), values.push(length(each.look.size));
     if (each.look.padding !== undefined) names.push("pad"), values.push(pads(each.look.padding));
     if (names.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
@@ -1234,9 +1284,9 @@ function goTextMethod(component) {
   // The body of a press part: its label, or a ui.Text of each child of a button of children in its own look and the color of the button
   // when it names none; a child at the end takes the free space before it.
   const bodyLines = () => (childrenOf(component) === undefined ? [`\t\t${textLine("c")}`] : childrenOf(component).map((child) => `\t\tui.Text(c, ${child.text})`
-    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, framed)}`
+    + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, undefined, undefined, framed)}`
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`));
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}`;
     const local = href === undefined ? "button" : "link";
@@ -1376,6 +1426,8 @@ function rustCallLines(call, indent) {
 function rustChainLines(receiver, calls, indent) {
   const one = `${indent}${receiver}${calls.join("")}`;
   if (one.length <= 100 && (calls.length <= 1 || `${receiver}${calls.join("")}`.length <= 60)) return [one];
+  // A receiver no wider than the indent of a chain keeps the first call on its line.
+  if (receiver.length <= 4) return [`${indent}${receiver}${calls[0]}`, ...calls.slice(1).flatMap((call) => rustCallLines(call, `${indent}    `))];
   return [`${indent}${receiver}`, ...calls.flatMap((call) => rustCallLines(call, `${indent}    `))];
 }
 
@@ -1562,15 +1614,20 @@ function rustRow(component) {
 function rustDot(component) {
   const type = rustType(component.name);
   const tone = toneOf(component);
-  const colors = paramsOf(component, "color").map((param) => param.name);
-  const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
-    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
+  const { label, item } = component.parts;
+  // A dot of an element keeps the binder, its element name and its label, in the order of the spec; Bound tells the elements of one name
+  // apart by their order and takes no item, so the struct keeps none.
+  const text = (name) => [name, "SharedString", "impl Into<SharedString>", `${name}: ${name}.into()`];
+  const fields = [...(component.element === null ? [] : [["binder", "Rc<Binder>", "&Rc<Binder>", "binder: binder.clone()"]]),
+    ...component.params.filter((param) => param.name !== item).map((param) => (param.kind === "color" ? [param.name, "Rgba", "Rgba", param.name] : text(param.name))),
+    ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
   const values = fields.map(([, , , value]) => value);
   // rustfmt keeps a struct literal of at most 18 columns on one line.
   const literal = `Self { ${values.join(", ")} }`;
   const body = literal.length <= 18 ? [`        ${literal}`] : ["        Self {", ...values.map((value) => `            ${value},`), "        }"];
+  const exposed = component.element === null ? "" : ", recorded as the element of its name with the role img and its label";
   const lines = [
-    `/// ${type} is ${component.summary}${toneWords(component)}.`,
+    ...rustDoc("", `${type} is ${component.summary}${toneWords(component)}${exposed}.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
@@ -1591,8 +1648,15 @@ function rustDot(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
     lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
   }
-  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`,
-    "        div().flex_none().size(diameter).rounded_full().bg(fill)", "    }", "}");
+  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`);
+  if (component.element === null) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
+  else {
+    // The label is also the tooltip of the dot, as the title of the page; a tooltip needs an element id.
+    lines.push("        let dot = div()", `            .id(ElementId::Name(self.${component.element}.clone()))`, "            .flex_none()",
+      "            .size(diameter)", "            .rounded_full()", "            .bg(fill)", `            .tipped(self.${label}.clone(), self.look.look());`,
+      `        Bound::new(self.binder, self.${component.element}, dot)`, '            .role("img")', `            .text(self.${label})`);
+  }
+  lines.push("    }", "}");
   return lines.join("\n");
 }
 
@@ -1727,6 +1791,8 @@ function rustTextComponent(component) {
   lines.push(...lets);
   const local = href !== undefined ? "link" : press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
+  // The stack of the mono font of a modifier, which its when draws, as a value that fits a call of the chain.
+  if (modifies(component, "mono")) lines.push('        let mono = FontStack::declared(declarations().font_stack("mono-system"));');
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
@@ -1773,6 +1839,7 @@ function rustTextComponent(component) {
     // The sizes of a modifier, each a step of the frame look: the text size and the line that follows it, the height, every side of the
     // padding, u-0 as no length, the width and a square box.
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
+    if (each.look.mono === true) calls.push(".stack_font(&mono)");
     if (each.look.size !== undefined) {
       calls.push(`.text_size(${step(each.look.size)})`);
       if (look.line !== undefined) calls.push(`.line_height(self.look.line(${step(each.look.size)}))`);
@@ -1827,10 +1894,10 @@ function rustTextComponent(component) {
     const calls = [...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
       ...(component.role === "heading" ? [`.level(${component.level})`] : []), ...(component.role === "radio" ? [`.checked(self.${flagName("checked")})`] : []),
       ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(self.${text.name})`];
-    // The formatter keeps a chain of a text on the line of the let while it fits in 60 columns.
-    const one = `        let bound = ${bound}${calls.join("")};`;
-    if (!press && `${bound}${calls.join("")}`.length <= 60 && one.length <= 100) lines.push(one);
-    else lines.push(`        let bound = ${bound}`, ...calls.map((call, at) => `            ${call}${!press && at === calls.length - 1 ? ";" : ""}`));
+    // A text returns its Bound, whose chain the formatter keeps on one line while it fits in 60 columns; a press part keeps it to give it
+    // the press.
+    if (!press) lines.push(...rustChainLines(bound, calls, "        "));
+    else lines.push(`        let bound = ${bound}`, ...calls.map((call) => `            ${call}`));
     if (press) {
       if (disabled) {
         lines.push(`            .disabled(self.${flagName("disabled")} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${flagName("disabled")} => bound.on_press(press),`,
@@ -1838,8 +1905,6 @@ function rustTextComponent(component) {
       } else {
         lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
       }
-    } else {
-      lines.push("        bound");
     }
   }
   lines.push("    }", "}");
@@ -1937,10 +2002,9 @@ function pluginProperty(param) {
 function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
-  if (component.parts.kind === "dot") {
-    const tone = toneOf(component);
-    return [`    return ${factory}(doc${tone === undefined ? "" : `, this.${tone.name}`});`];
-  }
+  // A dot passes every parameter in the order of the spec, as its page factory takes them: a tone, or an element name, a label and an
+  // item.
+  if (component.parts.kind === "dot") return [`    return ${factory}(${["doc", ...component.params.map((param) => `this.${param.name}`)].join(", ")});`];
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];

@@ -124,16 +124,17 @@ export function formButton(doc, { label, variant = "secondary", size = "md", ico
   return el;
 }
 
-/**
- * Link: the text of a web address in the accent color, an anchor whose href and title are the address. Its press opens the address in the
- * window through core.url.open, which the document binds (docs/spec/cli.md#opening-an-address).
- */
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the link of a web address in the document doc, showing text; the kit binds its element name and its command. */
 export function formLink(doc, { text, url }) {
-  const el = part(doc, "a", "set-link", text);
+  const el = doc.createElement("a");
+  el.className = "set-link";
   el.href = url;
   el.title = url;
+  el.textContent = text;
   return el;
 }
+// generated:end controlsLink
 
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
 export function formToggle(doc, { now, label, disabled = false }) {

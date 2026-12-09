@@ -800,19 +800,18 @@ pub fn notice_empty(
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
 /// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while
-/// the entry is shown. While the entry is unread, dot is the color of its unread dot of `notice-entry-dot-size` at
-/// `notice-dot-left` and `notice-dot-top`.
+/// the entry is shown. While the entry is unread, dot is its unread dot, NoticeUnreadDot, which stands at `notice-dot-left` and
+/// `notice-dot-top`.
 pub fn notice_entry(
     binder: &Rc<Binder>,
     look: &Look,
     id: impl Into<SharedString>,
     shown: bool,
-    dot: Option<Rgba>,
+    dot: Option<NoticeUnreadDot>,
     press: Press,
     content: impl IntoElement,
 ) -> impl IntoElement {
     let declared = declarations();
-    let size = declared.length("notice-entry-dot-size");
     let click = press.clone();
     let id: SharedString = id.into();
     let entry = padded(
@@ -830,15 +829,14 @@ pub fn notice_entry(
         entry.border_t(look.palette.bw).border_color(line)
     })
     .on_click(move |_, window, cx| click(window, cx))
-    .when_some(dot, |entry, color| {
+    .when_some(dot, |entry, dot| {
+        // The spec has no field of a place yet, so the entry places its unread dot by hand.
         entry.child(
             div()
                 .absolute()
                 .left(declared.length("notice-dot-left"))
                 .top(declared.length("notice-dot-top"))
-                .size(size)
-                .rounded(size / 2.)
-                .bg(color),
+                .child(dot),
         )
     })
     .child(content);

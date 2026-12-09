@@ -31,7 +31,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow, transparent},
+    components::{
+        FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow, transparent,
+    },
     components_binder::Bound,
     declarations::declarations,
 };
@@ -2569,3 +2571,82 @@ impl RenderOnce for Select {
             .children(list)
     }
 }
+
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsLink is the link of a web address, showing text in the color rail. It is the element of its name with the role link.
+#[derive(IntoElement)]
+pub struct ControlsLink {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    url: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ControlsLink {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        url: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            url: url.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ControlsLink {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if let Some(press) = &self.press {
+            let opens = self.binder.pressed_command(press);
+            assert!(
+                opens.is_some_and(|(command, params)| {
+                    command.as_ref() == "core.url.open" && params["url"] == *self.url
+                }),
+                "the press of the link {} opens no address {} with core.url.open",
+                self.name,
+                self.url
+            );
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let link = div()
+            .id(id)
+            .track_focus(&focus)
+            .tipped(self.url.clone(), self.look.look())
+            .min_w_0()
+            .underline()
+            .text_color(self.look.palette.rail)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, link)
+            .focus(&focus)
+            .role("link")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end controlsLink

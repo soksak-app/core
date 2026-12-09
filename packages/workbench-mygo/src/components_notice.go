@@ -277,12 +277,6 @@ func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color u
 	return ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
 }
 
-// noticeDot draws the unread dot of an entry.
-func noticeDot(c *ui.Context, s *Shell, color ui.Color) {
-	m := s.metrics
-	ui.Box(c).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop).Size(m.noticeEntryDot, m.noticeEntryDot).Radius(m.noticeEntryDot / 2).Background(color)
-}
-
 // noticeProgressBar draws the track of the bar of a progress entry.
 func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
 	m := s.metrics

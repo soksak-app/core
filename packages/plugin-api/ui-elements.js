@@ -85,6 +85,25 @@ function baseElement(view) {
 
 // The generated blocks of the components follow, one for each component of controls and room.
 
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-link>: the link of a web address. */
+ELEMENTS.set("sok-controls-link", (Base) => class extends Base {
+  static observedAttributes = ["name", "text", "url"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get url() { return this.getAttribute("url") ?? ""; }
+  set url(value) { this.setAttribute("url", value); }
+  draw(doc) {
+    const el = shapes.formLink(doc, { text: this.text, url: this.url });
+    if (this.name !== null) el.dataset.expose = this.name;
+    return this.pressOn(el);
+  }
+});
+// generated:end controlsLink
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

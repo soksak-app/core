@@ -23,10 +23,11 @@ use crate::{
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
-        NoticeGroupName, NoticeHeading, NoticeQuietLabel, NoticeSource, NoticeTime, Section,
-        notice_action, notice_bar, notice_column, notice_empty, notice_entry, notice_entry_parts,
-        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
-        notice_progress, notice_ring, notice_scroll, notice_spacer, notice_text_button,
+        NoticeGroupName, NoticeHeading, NoticeQuietLabel, NoticeSource, NoticeTime,
+        NoticeUnreadDot, Section, notice_action, notice_bar, notice_column, notice_empty,
+        notice_entry, notice_entry_parts, notice_filters, notice_head_button, notice_icon,
+        notice_meta_row, notice_panel, notice_progress, notice_ring, notice_scroll, notice_spacer,
+        notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -427,7 +428,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         Some(card) => draw.press("core.card.focus", json!({"card": card})),
         None => draw.press("core.notices.read", json!({"id": entry.id})),
     };
-    let dot = (!entry.read).then_some(if entry.kind == "error" { p.no } else { p.focus });
+    let dot = (!entry.read).then(|| NoticeUnreadDot::new(entry.kind.clone(), draw.frame));
     notice_entry(
         draw.binder,
         &draw.look,

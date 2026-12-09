@@ -1,0 +1,50 @@
+{
+  "family": "controls",
+  "components": [
+    {
+      "name": "controlsLink",
+      "family": "controls",
+      "summary": "the link of a web address",
+      "element": "name",
+      "role": "link",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "url",
+          "kind": "text",
+          "into": [
+            "href",
+            "title"
+          ]
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "color": "rail",
+        "underline": true,
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-link",
+          "tag": "a",
+          "kit": "formLink"
+        }
+      }
+    }
+  ]
+}

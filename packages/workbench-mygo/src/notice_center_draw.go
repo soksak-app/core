@@ -235,7 +235,8 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
 	})
 	if !toast.read {
-		noticeDot(c, s, color)
+		// The spec has no field of a place yet, so the entry places its unread dot by hand.
+		s.noticeUnreadDot(c, toast.kind).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop)
 	}
 }
 

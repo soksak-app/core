@@ -103,6 +103,9 @@ const RULES = [
   { css: '.set-button--nav[data-on="true"]', design: ".c-nav-i.on" },
   { css: ".set-head", design: ".c-head" },
   { css: ".set-link", design: ".vs-link" },
+  // The link is a generated part, whose focus is the one focus of a part (docs/spec/cases/part-focus.json): the line of the link of the
+  // design and the ring of a field of the design (.c-input:focus), so the line is compared with the link.
+  { css: ".set-link:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
   { css: ".set-back", design: ".vs-link" },
   { css: ".set-back:focus-visible", design: ".vs-link:focus-visible" },
   { css: ".set-head__desc", design: ".c-head p" },
@@ -133,7 +136,6 @@ const RULES = [
   { css: ".set-preview", design: ".c-pv" },
   { css: ".set-preview__card", design: ".card" },
   { css: ".set-preview__head", design: ".card-h" },
-  { css: ".set-preview__head::before", design: ".card-h i" },
   { css: ".set-preview__body b", design: ".card-b b" },
   { css: ".set-preview__body em", design: ".card-b em" },
   { css: ".set-preview__body", design: ".card-b" },
