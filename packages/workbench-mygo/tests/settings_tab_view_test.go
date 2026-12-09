@@ -817,12 +817,13 @@ func TestKoreanTextBreaksAtTheSpaces(t *testing.T) {
 	}
 }
 
-// The browser rings a focused slider around its track and its thumb, in the focus color of the system.
-func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
+// A focused slider takes the focus of a part, as input.set-range:focus-visible of the page draws it: the edge of rail around its track
+// and the ring outside it, in place of the ring of the system (controlsSliderRange, docs/spec/components/controls.json).
+func TestAFocusedSliderTakesThePartFocus(t *testing.T) {
 	f := opened(t)
-	ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-	want := color.RGBA{ring.R, ring.G, ring.B, 255}
-	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
+	// A ring of the system that the slider must not draw.
+	system := ui.Color{R: 200, G: 30, B: 90, A: 255}
+	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: system})
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set", "index": sliderIndex(t, f)})
@@ -832,28 +833,20 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
-	// The element is the track, and the ring goes around the thumb that stands out of it by reach above and below.
-	track, width := slider.Bounds, plainLength(t, "ring-w")
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	thumb, _ := declared.Metric("set-range-thumb")
-	trackH, _ := declared.Metric("set-range-h")
-	reach := float32(thumb-trackH) / 2
-	box := ui.Rect{X: track.X, Y: track.Y - reach, W: track.W, H: track.H + 2*reach}
-	x := box.X + box.W/2
-	if got := f.pixelOf(x, box.Y-width/2); got != want {
-		t.Fatalf("the ring is %v, not %v, around %+v", got, want, box)
+	focus := workbench.PartFocus(f.palette(), declared)
+	edge := color.RGBA{focus.Edge.R, focus.Edge.G, focus.Edge.B, 255}
+	track := slider.Bounds
+	// The edge is the line of bw just outside the track, at the middle of its top side; the round ends of a track of set-range-r blend it.
+	if got := f.pixelOf(track.X+track.W/2, track.Y-focus.EdgeWidth/2); got != edge {
+		t.Fatalf("the edge above the track is %v, not the rail %v, around %+v", got, edge, track)
 	}
-	if got := f.pixelOf(box.X-width/2, box.Y+box.H/2); got != want {
-		t.Fatalf("the ring beside the track is %v, not %v, around %+v", got, want, box)
-	}
-	if got := f.pixelOf(x, box.Y-width-.5); got == want {
-		t.Fatalf("the ring goes past its width, around %+v", box)
-	}
-	if got := f.pixelOf(box.X+box.W/4, box.Y+.5); got == want {
-		t.Fatalf("the ring goes inside the box %+v", box)
+	ring := color.RGBA{system.R, system.G, system.B, 255}
+	if got := f.pixelOf(track.X+track.W/2, track.Y-focus.EdgeWidth-focus.Width/2); got == ring {
+		t.Fatalf("the slider draws the ring of the system around %+v", track)
 	}
 }
 
