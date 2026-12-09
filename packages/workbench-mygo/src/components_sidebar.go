@@ -471,9 +471,9 @@ type SidebarMetrics struct {
 	// the pointer.
 	SectionHeadMix      float32
 	SectionHeadHoverMix float32
-	// StatusGap and StatusPad are the gap and the side padding of a status line. BorderWidth and StatusText follow the settings of the
-	// window: the width of a line and the size of a caption.
-	StatusGap, StatusPad, BorderWidth, StatusText float32
+	// StatusPad is the side padding of a status line; its gap is the step u-3 of the generated sidebarStatus. BorderWidth and
+	// StatusText follow the settings of the window: the width of a line and the size of a caption.
+	StatusPad, BorderWidth, StatusText float32
 	// CardHeadGap and CardHeadPad are the gap and the side padding of a card header, which the head of a window sidebar takes.
 	CardHeadGap, CardHeadPad float32
 	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix

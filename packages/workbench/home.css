@@ -72,7 +72,7 @@ input.home__search-input:focus{outline:none}
 /* generated:end homeRowMetaLine */
 /* generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__actions{display:flex;gap:var(--home-ra-gap);flex:0 0 auto;opacity:0}
-.home-row__actions[data-selected="true"],.home-row__actions[data-pinned="true"],.home-row:hover .home-row__actions{opacity:1}
+.home-row__actions[data-selected="true"],.home-row__actions[data-pinned="true"],.home-row:hover .home-row__actions{opacity:var(--opaque)}
 /* generated:end homeRowActions */
 /* generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 button.home-row__pin{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--button-sm-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}

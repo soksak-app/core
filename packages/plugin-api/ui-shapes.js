@@ -97,18 +97,21 @@ export function formSection(doc, { label = null, titleName = null, description =
   return { el, head };
 }
 
+/** The text of the summary of a fold: a text, the text of a node, or empty for none. */
+export function foldSummaryText(summary) {
+  return summary === null ? "" : typeof summary === "string" ? summary : summary.textContent;
+}
+
 /** The head of a folded Section drawn here, for a caller that passes no head: the button with its chevron, label and end. */
 function foldHead(doc, label, fold) {
   const head = part(doc, "button", "set-fold");
   head.type = "button";
   head.insertAdjacentHTML("afterbegin", fold.chevron);
   const end = part(doc, "span", "set-fold__end");
-  if (fold.summary !== null) {
-    const summary = part(doc, "span", "set-fold__summary");
-    summary.append(fold.summary);
-    end.append(summary);
-  }
-  end.append(...fold.end);
+  // The summary is the text of the head while the box is folded, as the generated settingsFold draws it: an empty summary shows none.
+  const summary = part(doc, "span", "set-fold__summary");
+  summary.textContent = foldSummaryText(fold.summary);
+  end.append(summary, ...fold.end);
   head.append(part(doc, "span", "set-fold__label", label), end);
   return head;
 }

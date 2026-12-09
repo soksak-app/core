@@ -1359,7 +1359,7 @@ export function readSpec(spec, declaration) {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
       onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame", "grow", "alignSelf"] : []),
-        ...(part && kind === "button" ? ["align"] : [])]);
+        ...(part && kind === "button" ? ["align", "height"] : [])]);
       // A text that grows takes the rest of its row from no width, as CSS flex 1, and gives it back first (F1987-7.08).
       if (value.grow !== undefined && value.grow !== 1) refuse(name, `${where} grow ${value.grow} is not 1`);
       if (value.grow === 1 && value.wrap === "none") refuse(name, `${where}: a text that grows is no line that does not shrink`);
@@ -1405,7 +1405,8 @@ export function readSpec(spec, declaration) {
       }
       // The height, the alignment and the frame of a box (F1987-6.23).
       // A button part of no box centers its label in its width and its height, as a step of the Stepper (.c-step, F1987-7.81).
-      const centered = (key) => key === "align" && kind === "button" && where === "the look";
+      // A button part of no box may also take a height, a chrome metric or a step, with its label centered across (F1987-27.54).
+      const centered = (key) => ["align", "height"].includes(key) && kind === "button" && where === "the look";
       for (const key of ["height", "align"]) if (value[key] !== undefined && !isBox(value) && !centered(key)) refuse(name, `${where} ${key} needs a box`);
       if (value.height !== undefined && !(steps.has(value.height) && value.height.startsWith("u-")) && !Object.hasOwn(chrome, value.height)) {
         refuse(name, `${where} height ${value.height} is no step u- of the scale and no chrome metric`);
@@ -5756,7 +5757,7 @@ function pageStackRules(component) {
   const v = (key) => `var(--${component.look[key]})`;
   const bleed = v("bleed");
   return [
-    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + 2 * ${bleed});max-width:calc(var(--fill) - 2 * ${v("side")} + 2 * ${bleed});max-height:calc(100vh * ${v("share")} + 2 * ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
+    `${selector}{position:fixed;bottom:calc(var(--statusbar-h) + ${v("bottom")} - ${bleed});right:calc(${v("side")} - ${bleed});z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:${v("gap")};width:calc(${v("width")} + ${bleed} + ${bleed});max-width:calc(var(--fill) - ${v("side")} - ${v("side")} + ${bleed} + ${bleed});max-height:calc(var(--viewport-h) * ${v("share")} + ${bleed} + ${bleed});padding:${bleed};overflow-y:auto;pointer-events:none}`,
     `${selector}[data-form="${center}"]{bottom:calc(var(--statusbar-h) + ${v("centerBottom")} - ${bleed});right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}`,
     `${selector} > *{flex:none;pointer-events:auto}`,
     ...(component.targets.page.stretch === undefined ? [] : [`${selector} > .${component.targets.page.stretch}{align-self:stretch}`]),
@@ -6175,6 +6176,10 @@ function pageChildNodes(component, list, holder, row, kit = false) {
   return lines;
 }
 
+/** Whether look is the look of a text button of no box and no children that names its own height (F1987-27.54). */
+const textButtonHeight = (component, look) => look.height === component.look?.height && component.parts?.kind === "button" && childrenOf(component) === undefined
+  && !isBox(look) && typeof look.height === "string";
+
 /**
  * The CSS declarations of a look on the page. A color parameter draws its default token, or the color of the bar when it has none. The
  * font mono is --font-mono, the stack of mono-system; a scale is the text size --text-<scale>; a text that wraps needs no declaration.
@@ -6199,6 +6204,8 @@ function pageDeclarations(component, look) {
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
   if (look.align === "center" && look.fill === undefined) out.push("text-align:center");
+  // The height of a text button of no box: a button centers its label across its height (F1987-27.54).
+  if (textButtonHeight(component, look)) out.push(`height:${pageLength(look.height)}`);
   out.push(...pageStructure(look));
   return out;
 }
@@ -6495,7 +6502,7 @@ function pageFieldRules(component) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
       + "line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}");
     if (several.maxRows !== undefined) {
-      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--${several.padding}) * 2 + var(--bw) * 2)}`);
+      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * var(--line-box) + var(--${several.padding}) + var(--${several.padding}) + var(--bw) + var(--bw))}`);
     }
   }
   const overs = overLooks(component);
@@ -6526,8 +6533,8 @@ function pageIconRules(component) {
   // A mode color is the chrome value of the dark mode, and a rule of the light mode gives the other one (F1987-6.24).
   const mode = color?.mode;
   // A square icon box is the size of its text step and the space step taken twice on the whole pixel, a half up (iconBoxOf of scale.js).
-  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), 1px)`
-    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), 1px)`;
+  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), var(--pixel))`
+    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), var(--pixel))`;
   const box = side !== undefined ? [`width:${side}`, `height:${side}`] : icon.width === undefined ? [] : [`width:${pageLength(icon.width)}`, `height:${pageLength(icon.height)}`];
   const base = ["display:inline-flex", "align-items:center", "justify-content:center", "flex:none", ...box, "padding:0", "border:0",
     ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none",
@@ -6770,9 +6777,9 @@ function pagePartRules(component) {
     // A row of reveal that leaves takes no place until it shows (F1987-25.12).
     if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:1"}}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
-    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), 1px)`)).join(" + ")})}`];
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
       scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
@@ -7033,6 +7040,8 @@ function goColor(component, value) {
  * The fields of the metrics struct of the mygo shell (packages/workbench-mygo/src/shell.go), which the shell fills by hand: a chrome
  * metric that it lacks is read by its declared number in pixels (F1987-27).
  */
+// The metrics of the shell of four sides ([4]float32), a padding of one chrome metric of several values (notice-filter-pad 0 9px).
+const GO_METRIC_SIDES = new Set();
 const GO_METRIC_FIELDS = (() => {
   let text;
   try {
@@ -7042,10 +7051,17 @@ const GO_METRIC_FIELDS = (() => {
   }
   const body = /\ntype metrics struct \{\n([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
   const fields = new Set();
+  // A field is a length only when its group is of the type float32: the names of a group run over lines up to the line of its type.
+  let group = [];
   for (const line of body.split("\n")) {
     const code = line.replace(/\/\/.*$/, "").trim();
     if (code === "") continue;
-    for (const name of code.replace(/\s+(float32|string|int|bool|[*\w.\[\]]+)$/, "").split(",")) if (/^\w+$/.test(name.trim())) fields.add(name.trim());
+    const typed = /^(.*?)\s+(float32|string|int|bool|[*\w.\[\]]+)$/.exec(code);
+    group.push(...(typed === null ? code : typed[1]).split(",").map((name) => name.trim()).filter((name) => /^\w+$/.test(name)));
+    if (typed === null) continue;
+    if (typed[2] === "float32") for (const name of group) fields.add(name);
+    if (typed[2] === "[4]float32") for (const name of group) GO_METRIC_SIDES.add(name);
+    group = [];
   }
   return fields;
 })();
@@ -7132,7 +7148,10 @@ const goWidth = (look, key, frame) => {
 function goStructure(look, frame = false, depth = "depth", box = false) {
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
-  const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
+  const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
+  const sides = look.padding === undefined ? [] : whole !== null
+    ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
+    : paddingSides(look.padding).map(length);
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
@@ -8370,8 +8389,9 @@ function goTextMethod(component) {
     // A button of the behavior focus draws the highlighted state in place of it and hands its pressed element to focus.
     lines.push(...(focus ? [`\t${local}.FocusRing(false)`, `\thighlighted := focus(${local})`] : [`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`]));
     // The height of a button of children, the line of a text step and twice a space step or a chrome metric, on the pressed element.
-    const height = children === undefined ? undefined : look.height;
-    if (typeof height === "string") lines.push(`\t${local}.Height(${length(height)})`);
+    // A text button of no box takes the height of its look with its label centered across (F1987-27.54).
+    const height = children === undefined ? (isBox(look) ? undefined : look.height) : look.height;
+    if (typeof height === "string") lines.push(`\t${local}.Height(${length(height)})${children === undefined ? ".AlignItems(ui.Center)" : ""}`);
     else if (height !== undefined) lines.push(`\t${local}.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
     // A state of a flag draws its opacity and its cursor on the pressed element while its flag is set.
     for (const each of overs.filter((item) => item.state !== undefined)) {
@@ -8778,6 +8798,8 @@ function rustLook(component, look, indent) {
     if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
     if (look.align === "center") calls.push(".flex()", ".justify_center()");
   } else if (look.align === "center") calls.push(".flex()", ".items_center()", ".justify_center()");
+  // The height of a text button of no box, with its label centered across (F1987-27.54).
+  if (textButtonHeight(component, look)) calls.push(`.h(${length(look.height)})`, ...(look.align === "center" ? [] : [".flex()", ".items_center()"]));
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
   if (look.fill !== undefined) calls.push(`.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
   // A border draws the line of the theme width on every side (F1987-6.66).
@@ -12779,7 +12801,11 @@ export function pageSpecArg(component, name) {
   if (name === "report") return "ctx.report";
   if (name === "choose") return "(value) => ctx.select(n, value)";
   const markup = /^iconMarkup(\d*)$/.exec(name);
-  if (markup !== null && component.files?.page !== undefined) return iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
+  if (markup !== null && component.files?.page !== undefined) {
+    // The call names the icon by a parameter of the factory, which the drawn node reads as that parameter.
+    const call = iconCalls(pageFactoryOfKind(component))[markup[1] === "" ? 0 : Number(markup[1]) - 1];
+    return call.replace(/^designIcon\(([A-Za-z_$][\w$]*),/, (whole, icon) => (specParam(component, icon) === undefined ? whole : `designIcon(${pageSpecArg(component, icon)},`));
+  }
   const { parts } = component;
   if (parts.kind === "select") {
     if (name === "chevron") return `designIcon(${JSON.stringify(parts.chevron.icon)}, ${JSON.stringify(parts.chevron.stroke)})`;
