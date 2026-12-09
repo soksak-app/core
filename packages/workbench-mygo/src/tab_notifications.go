@@ -64,6 +64,22 @@ func (s *Shell) tabNotify(tab, plugin string, raw json.RawMessage) (any, error) 
 	return id, nil
 }
 
+// deniedLine is the last line of the tooltip of a tab whose system notice the window keeps, and of the tab list button of its card,
+// while the permission of the notification center is denied (docs/spec/plugins.md#tab-reports).
+const deniedLine = "System notifications are turned off for this application."
+
+// tabTip returns the tooltip of the tab with the name: the name, and the denied line after it while the permission is denied and the
+// window keeps a system notice of the tab.
+func (s *Shell) tabTip(tab, name string) string {
+	return name
+}
+
+// tabListTip returns the tooltip of the tab list button with the label of a card with the tabs: the label, and the denied line after it
+// while the permission is denied and the window keeps a system notice of one of the tabs.
+func (s *Shell) tabListTip(tabs []string, label string) string {
+	return label
+}
+
 // noticeBody is the body of the system notification of a notice: its text, or its title when it has no text. The host refuses a line
 // break in a body, so the title and the text are not joined (docs/spec/plugins.md#tab-reports).
 func noticeBody(fields noticeFields) string {

@@ -60,6 +60,10 @@ export function createSystemNotifications({ post, remove, notices, tabName, plug
     // No tab holds the notification of a plugin, so its activation selects none (docs/spec/notifications.md#plugin-notices).
     activated: ({ surface }) => (tabName(surface) === null ? Promise.resolve() : select(surface)),
     tooltip: (text) => (current.authorization === "denied" ? `${text}\n${DENIED_LINE}` : text),
+    /** The tooltip of the tab key with the text text: the denied line ends it while the permission is denied and the tab keeps a notice. */
+    tipOf: (key, text) => text,
+    /** The tooltip of the tab list button with the text text of a card with the tabs keys: tipOf of the button for any of the tabs. */
+    listTip: (keys, text) => text,
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
