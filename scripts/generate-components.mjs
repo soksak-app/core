@@ -1077,7 +1077,7 @@ function pageRules(component) {
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
-      out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
+      out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
     }
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
     out.push(...pageStructure(look));
@@ -1159,7 +1159,7 @@ function pageTextRules(component) {
     // A height of a chrome metric is the height that the design gives a placement; the width fill is the chrome metric fill.
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
-      out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
+      out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
     }
     out.push(...pageStructure(look));
     if (look.square === true) out.push("aspect-ratio:1");
