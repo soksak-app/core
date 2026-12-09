@@ -186,3 +186,16 @@ declare global {
   }
 }
 // generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-path>: a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line. */
+export interface SokControlsPathElement extends HTMLElement {
+  text: string;
+  elide: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-path": SokControlsPathElement;
+  }
+}
+// generated:end controlsPath

@@ -829,25 +829,13 @@
 .set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
 /* generated:end controlsValue */
 
-/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
-   .set-caption, so the folder caption takes its size. */
-.set-path {
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-}
-
-/* A Path of one line elides its front, so the end of the path, its file, stays in view; its run keeps the order of the path
-   (docs/spec/settings.md#text-layout). */
-.set-path--elide {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  direction: rtl;
-  text-align: left;
-}
+/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color, which wraps anywhere; its elide
+   form keeps the end of the path, its file, in view (docs/spec/settings.md#text-layout). The rule stands after .set-caption, so the folder
+   caption takes its size. */
+/* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;color:var(--muted)}
+.set-path--elide{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+/* generated:end controlsPath */
 
 /* The surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings
    tab, which the tab takes from .settings-tab and from the body of the page (docs/spec/plugins.md#view-component-kit). */

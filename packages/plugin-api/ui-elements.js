@@ -354,6 +354,22 @@ ELEMENTS.set("sok-controls-caption", (Base) => class extends Base {
 });
 // generated:end controlsCaption
 
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-path>: a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line. */
+ELEMENTS.set("sok-controls-path", (Base) => class extends Base {
+  static observedAttributes = ["text", "elide"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get elide() { return this.hasAttribute("elide"); }
+  set elide(value) { this.toggleAttribute("elide", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formPath(doc, { text: this.text, elide: this.elide });
+    return el;
+  }
+});
+// generated:end controlsPath
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

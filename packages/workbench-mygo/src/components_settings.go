@@ -282,7 +282,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlFolder:
 		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
 		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
+			s.controlsPath(c, control.Label, false)
 			s.drawControl(c, control.browse, pane)
 		})
 	case controlSetup:

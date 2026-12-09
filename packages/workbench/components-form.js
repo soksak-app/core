@@ -361,15 +361,20 @@ export function formValue(doc, { text, mono = false }) {
 }
 // generated:end controlsValue
 
-/** Path: a path in one line that elides its front, so the end of the path stays; the whole path is its title. */
-export function formPath(doc, text) {
-  const el = part(doc, "span", "set-path set-path--elide");
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line in the document doc, showing text; the kit binds its element name and its command. */
+export function formPath(doc, { text, elide = false }) {
+  const el = doc.createElement("span");
+  el.className = "set-path";
+  el.classList.toggle("set-path--elide", elide);
   el.title = text;
-  const run = part(doc, "bdi", "", text);
+  const run = doc.createElement("bdi");
   run.dir = "ltr";
+  run.textContent = text;
   el.append(run);
   return el;
 }
+// generated:end controlsPath
 
 /**
  * The field of Text: one line (an input) or several lines (a textarea of rows lines), with no command. A secret is one masked line.

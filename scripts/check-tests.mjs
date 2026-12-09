@@ -23939,7 +23939,7 @@ const FEATURE_LINKS = [
     id: "F1865-4",
     implementation: [
       { file: "packages/workbench/components-form.js", symbol: "export function setFormFolded(section, folded) {" },
-      { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, text) {" },
+      { file: "packages/workbench/components-form.js", symbol: "export function formPath(doc, { text, elide = false }) {" },
       { file: "packages/workbench/settings.css", symbol: ".set-group[data-folded=\"true\"] > .set-box {" },
     ],
     tests: [

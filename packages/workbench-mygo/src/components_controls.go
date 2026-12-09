@@ -374,3 +374,18 @@ func (s *Shell) controlsCaption(c *ui.Context, text string, help, regular bool) 
 }
 
 // generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsPath draws a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
+// color muted. It is no element.
+func (s *Shell) controlsPath(c *ui.Context, text string, elide bool) {
+	line := ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+	if elide {
+		line.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)
+	} else {
+		line.Wrap().MinWidth(0).Shrink(1)
+	}
+}
+
+// generated:end controlsPath

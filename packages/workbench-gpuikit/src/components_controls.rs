@@ -692,16 +692,8 @@ impl RenderOnce for Folder {
             .items_center()
             .min_w(px(0.))
             .gap(d.length("u-4"))
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .truncate()
-                    .stack_font(&mono_font())
-                    .text_size(d.length("set-text-xs"))
-                    .text_color(self.look.palette.muted)
-                    .child(self.path.clone())
-                    .test_text(self.path),
-            )
+            // ControlsPath of the spec, which wraps anywhere as the folder path of the page does (F1987-9.26).
+            .child(ControlsPath::new(self.path, false, self.look.unframed()))
             .child(match self.press {
                 Some(press) => button.on_press(press),
                 None => button,
@@ -3126,3 +3118,50 @@ impl RenderOnce for ControlsCaption {
 }
 
 // generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsPath is a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
+/// color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsPath {
+    text: SharedString,
+    elide: bool,
+    look: FrameLook,
+}
+
+impl ControlsPath {
+    pub fn new(text: impl Into<SharedString>, elide: bool, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            elide,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsPath {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .when(self.elide, |text| {
+                text.min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis_start()
+            })
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsPath {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsPath

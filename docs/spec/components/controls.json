@@ -671,6 +671,49 @@
           "kit": "formCaption"
         }
       }
+    },
+    {
+      "name": "controlsPath",
+      "family": "controls",
+      "summary": "a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "elide",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "elide",
+          "look": {
+            "wrap": "elide-start"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-path",
+          "kit": "formPath"
+        }
+      }
     }
   ]
 }
