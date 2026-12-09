@@ -159,6 +159,9 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 	case "settings.page.title":
 		// The manifest reader of the SDK checks the head title of a core page with its core option; the workbench reads the checked pages.
 		return nil
+	case "skill.description", "registry.description":
+		// sok checks the description of its agent skill and the descriptions of a registry index.
+		return nil
 	}
 	t.Fatalf("the limit %s has no check in the mygo workbench", name)
 	return nil

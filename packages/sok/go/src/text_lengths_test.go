@@ -1,8 +1,9 @@
 package sok
 
-// The length in characters of the address that sok open takes counts Unicode scalar values
-// (docs/spec/cli.md#opening-an-address): the limit url.open of
-// docs/spec/cases/text-lengths.json on the check of sok open, and the cases describeValues on the cut of a status value of the
+// The length in characters of the address that sok open takes, of the description of the agent skill and of a description of
+// a registry index counts Unicode scalar values (docs/spec/cli.md#opening-an-address, docs/spec/cli.md#agent-skill,
+// docs/spec/installation.md): the limits url.open, skill.description and registry.description of
+// docs/spec/cases/text-lengths.json on the checks of sok, and the cases describeValues on the cut of a status value of the
 // window description (docs/spec/cli.md#window-description).
 
 import (
@@ -15,9 +16,9 @@ import (
 	"unicode/utf8"
 )
 
-// TestTheAddressLimitOfOpenCountsUnicodeScalarValues checks the address limit of sok open with the letter a and with a character
-// outside the basic plane, after the prefix of the limit.
-func TestTheAddressLimitOfOpenCountsUnicodeScalarValues(t *testing.T) {
+// TestTheTextLimitsOfSokCountUnicodeScalarValues checks each text limit of sok with the letter a and with a character outside
+// the basic plane, after the prefix of the limit.
+func TestTheTextLimitsOfSokCountUnicodeScalarValues(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -26,6 +27,7 @@ func TestTheAddressLimitOfOpenCountsUnicodeScalarValues(t *testing.T) {
 		Character string `json:"character"`
 		Limits    []struct {
 			Name   string `json:"name"`
+			Min    int    `json:"min"`
 			Max    int    `json:"max"`
 			Prefix string `json:"prefix"`
 		} `json:"limits"`
@@ -40,6 +42,11 @@ func TestTheAddressLimitOfOpenCountsUnicodeScalarValues(t *testing.T) {
 			}
 			return nil
 		},
+		"skill.description": func(text string) error {
+			skill := "---\nname: soksak\ndescription: " + text + "\n---\n"
+			return CheckAgentSources(skill, []byte(`{"instructions": ""}`))
+		},
+		"registry.description": func(text string) error { return checkDescription("index", text) },
 	}
 	held := 0
 	for _, limit := range cases.Limits {
@@ -60,9 +67,12 @@ func TestTheAddressLimitOfOpenCountsUnicodeScalarValues(t *testing.T) {
 				t.Errorf("%s accepts %d of %s", limit.Name, limit.Max+1, character)
 			}
 		}
+		if limit.Min > 0 && check(strings.Repeat("a", limit.Min-1)) == nil {
+			t.Errorf("%s accepts %d characters", limit.Name, limit.Min-1)
+		}
 	}
 	if held != len(checks) {
-		t.Fatalf("text-lengths.json holds %d of the %d address limits of sok open", held, len(checks))
+		t.Fatalf("text-lengths.json holds %d of the %d text limits of sok", held, len(checks))
 	}
 }
 

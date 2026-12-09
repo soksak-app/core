@@ -86,8 +86,9 @@ const checks = {
   "url.open": [(text) => { if (urlRefusal(text) !== null) throw new Error(urlRefusal(text)); }],
 };
 // The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link; and the head
-// title of a core page, which the manifest reader of the SDK checks with its core option (packages/plugin-api/test/core-declarations.test.mjs).
-const HOST_LIMITS = ["url.link", "url.deep-link", "settings.page.title"];
+// title of a core page, which the manifest reader of the SDK checks with its core option (packages/plugin-api/test/core-declarations.test.mjs);
+// and the description of the agent skill and a description of a registry index, which sok checks (packages/sok/go/src/text_lengths_test.go).
+const HOST_LIMITS = ["url.link", "url.deep-link", "settings.page.title", "skill.description", "registry.description"];
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {
   const limits = cases.limits.filter((limit) => !HOST_LIMITS.includes(limit.name));
