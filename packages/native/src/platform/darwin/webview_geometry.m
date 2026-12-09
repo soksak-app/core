@@ -243,6 +243,15 @@ static void configureWebViewTransparency(WKWebView *view) {
 }
 @end
 
+// The view at the bottom of a composition above the view of the framework that blurs the drawing of the framework behind it while a
+// dialog is open (sp_window_dialog_background). It takes no pointer.
+@interface SPBackdropBlurView : NSView
+@end
+
+@implementation SPBackdropBlurView
+- (NSView *)hitTest:(NSPoint)point { return nil; }
+@end
+
 // Selects the input ownership of one app DOM and the native plane below it. The native view of a window without a main web view
 // (sp_window_native_view) is a composition without a main web view: its overlays and cuts are in the coordinates of its container of
 // the surface hosts, which are the page coordinates of the window.
@@ -258,6 +267,9 @@ static void configureWebViewTransparency(WKWebView *view) {
 @property(nonatomic, retain) NSArray<NSValue *> *cuts;
 @property(nonatomic, assign) SPFileDropView *fileDrop;
 @property(nonatomic, assign) SPDropForwardView *dropForward;
+// The blur view at the bottom of a composition above the view of the framework while the dialog state of the window is open
+// (sp_window_dialog_background).
+@property(nonatomic, assign) NSView *dialogBlur;
 - (void)applyCuts;
 @end
 
@@ -709,9 +721,26 @@ bool sp_window_native_view_forward_drops(void *view, void *target) {
 
 bool sp_window_dialog_background(void *window, bool enabled) {
     NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
-    (void)window;
-    (void)enabled;
-    return false;
+    SPWindowComposition *composition = window ? objc_getAssociatedObject((NSWindow *)window, &nativeViewKey) : nil;
+    if (![composition isKindOfClass:SPWindowComposition.class] || !composition.aboveFramework || composition.mainWebview) return false;
+    if (!enabled) {
+        [composition.dialogBlur removeFromSuperview];
+        composition.dialogBlur = nil;
+        return true;
+    }
+    if (composition.dialogBlur) return true;
+    SPBackdropBlurView *blur = [[[SPBackdropBlurView alloc] initWithFrame:composition.bounds] autorelease];
+    blur.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    blur.wantsLayer = YES;
+    blur.layerUsesCoreImageFilters = YES;
+    // The radius of the blur of the documents (sp_document_background), scrim-blur of the design.
+    CIFilter *filter = [CIFilter filterWithName:@"CIGaussianBlur"];
+    [filter setValue:@3 forKey:kCIInputRadiusKey];
+    blur.layer.backgroundFilters = @[ filter ];
+    // Below the container of the surface hosts, so only the drawing of the framework behind the composition is blurred.
+    [composition addSubview:blur positioned:NSWindowBelow relativeTo:nil];
+    composition.dialogBlur = blur;
+    return true;
 }
 
 bool sp_window_file_drop(void *mainHandle, sp_file_drop_event event, sp_file_drop_release release, void *context) {
