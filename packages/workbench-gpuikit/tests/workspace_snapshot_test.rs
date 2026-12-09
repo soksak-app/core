@@ -152,7 +152,7 @@ fn a_snapshot_that_changes_nothing_notifies_no_view() {
     let _observed = cx.update(|_, cx| {
         let notified = notified.clone();
         cx.observe(&shell, move |_, _| {
-            eprintln!("DBG observed");
+            eprintln!("DBG observed {}", std::backtrace::Backtrace::force_capture());
             notified.set(notified.get() + 1)
         })
     });
