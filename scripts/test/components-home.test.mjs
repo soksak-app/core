@@ -544,3 +544,17 @@ test("the screen of the launcher is the column homeScreen of the column homePad 
   assert.equal(read(MYGO).includes("func (s *Shell) drawHomeFrame("), false, "mygo keeps drawHomeFrame");
   assert.equal(read(GPUIKIT).includes(".max_w(px(look.width))"), false, "gpuikit draws the launcher column by hand");
 });
+
+// The buttons of the launcher actions (F1987-34.11): homeActionButton is the button of the component set (.c-btn) at the height of the
+// launcher actions home-acts-h (.ln-acts .c-btn), its icon act-icon before its label, and the primary look while primary is set. The page
+// drew it as the workbench button with rules of .home__actions, mygo by uiIconButton and gpuikit as ControlsButton of field-h.
+test("the buttons of the launcher actions are the button homeActionButton of the family home, home-acts-h high", () => {
+  const button = repositorySpec().find((component) => component.name === "homeActionButton");
+  assert.equal(button?.look.height, "home-acts-h");
+  assert.deepEqual(button?.modifiers.map((each) => each.modifier), ["primary"]);
+  for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "homeActionButton"), "", `${path} has no generated block homeActionButton`);
+  assert.equal(read(PAGE).includes("export function homeButton("), false, "the page keeps homeButton");
+  assert.equal(read(CSS).includes(".home__actions .ui-button"), false, "home.css keeps the hand rules of the action buttons");
+  assert.equal(read(MYGO).includes("func (s *Shell) uiIconButton("), false, "mygo keeps uiIconButton");
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeActionButton::new(")), "gpuikit draws the button of the spec");
+});
