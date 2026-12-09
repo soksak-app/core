@@ -308,6 +308,8 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 				s.groupNameText(c, name, size)
 			})
 		}
+		// The choices of the owner stand after the name, before the buttons (docs/spec/groups.md#owned-groups).
+		s.drawGroupChoices(c, id)
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
 			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)

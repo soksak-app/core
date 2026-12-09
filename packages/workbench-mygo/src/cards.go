@@ -1232,6 +1232,7 @@ type layoutOpenParam struct {
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
 	s.registerCardBadge()
+	s.registerGroupChoices()
 	s.registerModals()
 	s.registerURLOpen()
 	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {

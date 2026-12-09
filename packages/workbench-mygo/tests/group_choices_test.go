@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -68,8 +69,8 @@ func (h *choicesHost) replyError(id float64) string {
 	return "no reply"
 }
 
-// headerChoices returns the items of the segments core.group.choice that the window draws, or nil when it draws no box
-// core.group.choices.
+// headerChoices returns the choices of the segments core.group.choice that the window draws, the part of their items after the group
+// card and its colon, or nil when it draws no box core.group.choices.
 func (f *tabShell) headerChoices() []string {
 	f.t.Helper()
 	tree := f.tester.ElementTree()
@@ -78,7 +79,8 @@ func (f *tabShell) headerChoices() []string {
 	}
 	items := []string{}
 	for _, node := range exposedNodesOf(tree, "core.group.choice") {
-		items = append(items, node.Key.(workbench.Exposed).Item)
+		_, choice, _ := strings.Cut(node.Key.(workbench.Exposed).Item, ":")
+		items = append(items, choice)
 	}
 	return items
 }
@@ -147,7 +149,7 @@ func TestTheOwnerOffersTheChoicesOfItsGroupAndAPressAsksTheOwner(t *testing.T) {
 	if got := host.replyError(7); got != "" {
 		t.Fatalf("runtime.native.on group-choice answered %q", got)
 	}
-	f.click("core.group.choice", "펼치기")
+	f.click("core.group.choice", room+":펼치기")
 	want := []any{map[string]any{"group": room, "choice": "펼치기"}}
 	if got := host.asked("tab-aaaaaa"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("the owner received %v", got)
