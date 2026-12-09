@@ -149,16 +149,29 @@ const flagStates = (component) => component.states.filter((state) => Object.hasO
  */
 function overLooks(component) {
   const page = component.targets.page.class;
-  const modifiers = (component.modifiers ?? []).map((modifier) => (modifier.value === undefined
-    ? { look: modifier.look, page: `.${page}--${modifier.modifier}`, go: modifier.modifier, rust: `self.${modifier.modifier}` }
-    : { look: modifier.look, page: `[data-${modifier.modifier}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
-      rust: `&*self.${modifier.modifier} == ${JSON.stringify(modifier.value)}` }));
+  const modifiers = (component.modifiers ?? []).map((modifier) => ({ look: modifier.look, hover: modifier.hover,
+    // The Rust name of a modifier, the prefix of the values of its hover.
+    id: rustSnake(modifier.modifier) + (modifier.value === undefined ? "" : `_${rustField(modifier.value)}`),
+    ...(modifier.value === undefined
+      ? { page: `.${page}--${modifier.modifier}`, go: modifier.modifier, rust: `self.${modifier.modifier}` }
+      : { page: `[data-${modifier.modifier}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
+        rust: `&*self.${modifier.modifier} == ${JSON.stringify(modifier.value)}` }) }));
   const states = flagStates(component).map((state) => ({ look: state.look, page: FLAG_STATES[state.state].selector, go: state.state, rust: `self.${state.state}`, state }));
   return [...modifiers, ...states];
 }
 
-/** Whether a state or a modifier of a part draws the field key of a look. */
-const drawsOver = (component, key) => [...component.states, ...(component.modifiers ?? [])].some((each) => each.look[key] !== undefined);
+/** Whether a state or a modifier of a part draws the field key of a look, or a modifier draws it over the hover. */
+const drawsOver = (component, key) => [...component.states, ...(component.modifiers ?? [])].some((each) => each.look[key] !== undefined)
+  || (component.modifiers ?? []).some((modifier) => modifier.hover?.[key] !== undefined);
+
+/** Whether a modifier of a part draws the field key of the size of the part. */
+const modifies = (component, key) => (component.modifiers ?? []).some((modifier) => modifier.look[key] !== undefined);
+
+/** Whether a modifier gives the part a height or a square box, which centers its label in the box. */
+const boxed = (component) => modifies(component, "height") || modifies(component, "square");
+
+/** The modifiers of a part that draw over its hover, with the condition of each. */
+const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4).
 const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph"]);
@@ -732,7 +745,9 @@ function pageTextRules(component) {
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border");
-  if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", "padding:0");
+  // A button part keeps the padding of its look; a part of a height of a modifier counts its border and its padding in the height.
+  if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", ...(component.look.padding === undefined ? ["padding:0"] : []));
+  if (boxed(component)) declarations.push("box-sizing:border-box");
   const color = pageColor(component, component.look.color);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
@@ -749,11 +764,29 @@ function pageTextRules(component) {
     return out.join(";");
   };
   // The modifiers draw before the states, so a state draws over a modifier.
-  for (const each of overLooks(component).filter((each) => each.state === undefined)) rules.push(`${selector}${each.page}{${over(each.look)}}`);
-  for (const state of component.states) {
+  // The sizes of a modifier: the text size, the height of a text step and a space step, the padding, the width and a square box.
+  const sizes = (look) => {
+    const out = [];
+    if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
+    if (look.height !== undefined) {
+      out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
+    }
+    out.push(...pageStructure(look));
+    if (look.square === true) out.push("aspect-ratio:1");
+    return out;
+  };
+  for (const each of overLooks(component).filter((each) => each.state === undefined)) {
+    rules.push(`${selector}${each.page}{${[over(each.look), ...sizes(each.look)].filter((part) => part !== "").join(";")}}`);
+  }
+  // The hover draws over every state of a flag, as the hover of gpuikit refines the style of the element over its other calls, and mygo
+  // sets the variables of the hover after the states.
+  const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
+  for (const state of ordered) {
     const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}` : `${selector}:${state.state}`;
     rules.push(`${stateSelector}{${over(state.look)}}`);
   }
+  // A modifier draws over the hover after the hover of the part.
+  for (const each of modifierHovers(component)) rules.push(`${selector}${each.page}:hover{${over(each.hover)}}`);
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
@@ -800,7 +833,7 @@ const goLength = (value, frame = false) => {
 };
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
-function goText(component, look, weight = undefined) {
+function goText(component, look, weight = undefined, size = undefined) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
@@ -808,10 +841,11 @@ function goText(component, look, weight = undefined) {
   if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
   if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
   if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
-  if (look.size !== undefined) chain += `.FontSize(${goLength(look.size)})`;
+  // A modifier of the size gives the text size in the variable size, and the line follows it.
+  if (look.size !== undefined) chain += `.FontSize(${size ?? goLength(look.size)})`;
   if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${goLength(look.line)})`;
-  else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
+  else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? `s.metrics.${goName(look.size)}`}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   return chain;
@@ -962,7 +996,7 @@ function goTextMethod(component) {
   const colorVariable = colorParam ? look.color : "color";
   const declared = [];
   const bases = [];
-  if (overs.some((each) => each.look.color !== undefined)) {
+  if (drawsOver(component, "color")) {
     if (!colorParam) declared.push(colorVariable), bases.push(colorValue);
     colorValue = colorVariable;
   }
@@ -976,6 +1010,12 @@ function goTextMethod(component) {
   const edged = drawsOver(component, "border");
   if (filled) declared.push("background"), bases.push("ui.Color{}");
   if (edged) declared.push("edge"), bases.push("ui.Color{}");
+  // The text size and the padding of a modifier replace those of the look, so the label reads them from the variables size and pad.
+  const pads = (padding) => `[4]float32{${paddingSides(padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`;
+  const sized = modifies(component, "size");
+  const padded = modifies(component, "padding");
+  if (sized) declared.push("size"), bases.push(goLength(look.size));
+  if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
   // Each modifier, then each state of a flag, sets the variables while the caller chooses it.
   for (const each of overs) {
@@ -985,36 +1025,58 @@ function goTextMethod(component) {
     if (each.look.weight !== undefined) names.push("weight"), values.push(goWeight(each.look.weight));
     if (each.look.background !== undefined) names.push("background"), values.push(goColor(component, each.look.background));
     if (each.look.border !== undefined) names.push("edge"), values.push(goColor(component, each.look.border));
-    lines.push(`\tif ${each.go} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+    if (each.look.size !== undefined) names.push("size"), values.push(goLength(each.look.size));
+    if (each.look.padding !== undefined) names.push("pad"), values.push(pads(each.look.padding));
+    if (names.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const labelLook = { ...look, ...(padded ? { padding: undefined } : {}) };
+  const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook)}${padding}${goText(component, look, weightValue, sized ? "size" : undefined)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
-    if (look.size !== undefined) font += `.FontSize(${goLength(look.size)})`;
+    if (look.size !== undefined) font += `.FontSize(${sized ? "size" : goLength(look.size)})`;
     if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
     const marked = flagged.map((state) => FLAG_STATES[state.state].mygo).join("");
-    lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
+    // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
+    const centered = boxed(component) ? ".AlignItems(ui.Center).Justify(ui.Center)" : "";
+    lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}${centered}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
     lines.push("\ts.partFocus(button, button.FocusVisible(), 0)");
+    // The box of each modifier: its height, its width and a square box, which takes its height as its width.
+    for (const each of overs.filter((item) => item.state === undefined)) {
+      const calls = [];
+      const height = each.look.height;
+      if (height !== undefined) calls.push(`.Height(s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`})`);
+      if (each.look.width !== undefined) calls.push(`.Width(${goLength(each.look.width)})`);
+      if (each.look.square === true) calls.push(".AspectRatio(1)");
+      if (calls.length > 0) lines.push(`\tif ${each.go} {`, `\t\tbutton${calls.join("")}`, "\t}");
+    }
     const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
     const boxLine = box.length > 0 ? [`\tbutton${box.join("")}`] : [];
-    if (hover === undefined) {
+    const hovers = modifierHovers(component);
+    if (hover === undefined && hovers.length === 0) {
       lines.push(...boxLine, `\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
     } else {
-      lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
+      if (hover !== undefined) lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
       lines.push("\thovered := button.Hovered()");
-      const names = [];
-      const values = [];
-      if (hover.look.color !== undefined) names.push(look.color), values.push(goColor(component, hover.look.color));
-      if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
-      if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
-      if (names.length > 0) lines.push("\tif hovered {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+      // The hover of the part sets the variables, and then the hover of each chosen modifier.
+      const assign = (over, indent) => {
+        const names = [];
+        const values = [];
+        if (over.color !== undefined) names.push(colorVariable), values.push(goColor(component, over.color));
+        if (over.background !== undefined) names.push("background"), values.push(goColor(component, over.background));
+        if (over.border !== undefined) names.push("edge"), values.push(goColor(component, over.border));
+        return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
+      };
+      const inside = [...(hover === undefined ? [] : assign(hover.look, "\t\t")),
+        ...hovers.flatMap((each) => [`\t\tif ${each.go} {`, ...assign(each.hover, "\t\t\t"), "\t\t}"])];
+      if (inside.length > 0) lines.push("\tif hovered {", ...inside, "\t}");
       lines.push(...boxLine, "\tbutton.Children(func() {");
-      if (hover.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
+      if (hover?.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
       else lines.push(`\t\t${textLine("c")}`);
       lines.push("\t})");
     }
@@ -1060,8 +1122,8 @@ function rustColor(component, value, palette = "self.look.palette") {
     return value.mix !== undefined ? `self.look.mix(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.mix)}, ${rustColor(component, value.with, palette)})`
       : `self.look.alpha(${rustColor(component, value.of, palette)}, ${JSON.stringify(value.alpha)})`;
   }
-  if (palette !== "self.look.palette") return `${palette}.${rustField(value)}`;
-  return component.params.some((param) => param.name === value && param.kind === "color") ? `self.${value}` : `self.look.palette.${rustField(value)}`;
+  if (component.params.some((param) => param.name === value && param.kind === "color")) return `self.${value}`;
+  return `${palette}.${rustField(value)}`;
 }
 
 /**
@@ -1091,6 +1153,16 @@ function rustCallLines(call, indent) {
   const mixed = /^\.(\w+)\(self\.look\.(mix|alpha)\((.*)\)\)$/.exec(call);
   if (line.length <= 100 || mixed === null) return [line];
   return [`${indent}.${mixed[1]}(self.look.${mixed[2]}(`, ...mixed[3].split(", ").map((arg) => `${indent}    ${arg},`), `${indent}))`];
+}
+
+/**
+ * The lines of the chain of receiver and calls at indent inside a closure, as the formatter writes them: one line while one call fits in
+ * 100 columns or the chain fits in the 60 columns of a chain, and else one call a line.
+ */
+function rustChainLines(receiver, calls, indent) {
+  const one = `${indent}${receiver}${calls.join("")}`;
+  if (one.length <= 100 && (calls.length <= 1 || `${receiver}${calls.join("")}`.length <= 60)) return [one];
+  return [`${indent}${receiver}`, ...calls.flatMap((call) => rustCallLines(call, `${indent}    `))];
 }
 
 /** The style chain of a look in gpuikit, one call per line at indent. */
@@ -1397,21 +1469,44 @@ function rustTextComponent(component) {
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
   // The hover takes its background and its border into its closure as values.
-  if (hover?.look.background !== undefined) lines.push(`        let hover_background = ${rustColor(component, hover.look.background)};`);
-  if (hover?.look.border !== undefined) lines.push(`        let hover_border = ${rustColor(component, hover.look.border)};`);
+  // The hover takes its colors into its closure as values, those of each modifier named by the modifier. A mix or an alpha reads the
+  // palette as p, so it stays within a chain of the formatter.
+  const hovers = modifierHovers(component);
+  const lets = [...(hover?.look.background !== undefined ? [["hover_background", hover.look.background]] : []),
+    ...(hover?.look.border !== undefined ? [["hover_border", hover.look.border]] : []),
+    ...hovers.flatMap((each) => HOVER_KEYS.filter((key) => each.hover[key] !== undefined).map((key) => [`${each.id}_hover_${key}`, each.hover[key]]))]
+    .map(([name, value]) => `        let ${name} = ${rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette")};`);
+  if (lets.some((line) => line.includes(" p.") || line.includes("(p."))) lines.push("        let p = self.look.palette;");
+  lines.push(...lets);
   const local = press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   lines.push(...rustLook(component, look, "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
+  if (boxed(component)) lines.push("            .flex()", "            .items_center()", "            .justify_center()");
   if (drawsOver(component, "border")) lines.push("            .border(self.look.palette.bw)", "            .border_color(crate::components::transparent())");
   if (hover !== undefined) {
     const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
       ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
     lines.push(`            .hover(move |style| style${style.join("")})`);
   }
-  // A state of a flag draws its color and its weight over the look while its flag is set.
+  // A chosen modifier gives the part the hover of the part with its own colors after it, as the hover of a part is one style.
+  const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
+    ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
+  for (const each of hovers) {
+    const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
+      .filter(([key]) => each.hover[key] !== undefined).map(([key, call]) => `.${call}(${each.id}_hover_${key})`)];
+    // The formatter keeps a style chain of 60 columns in the closure without a block, and else gives it a block.
+    const style = `style${calls.join("")}`;
+    const short = `                ${local}.hover(move |style| ${style})`;
+    const inner = style.length <= 60 && short.length <= 100 ? [short]
+      : [`                ${local}.hover(move |style| {`, ...rustChainLines("style", calls, "                    "), "                })"];
+    const args = `${each.rust}, |${local}| ${inner[0].trim()}`;
+    if (inner.length === 1 && args.length <= 60) lines.push(`            .when(${args})`);
+    else lines.push(`            .when(${each.rust}, |${local}| {`, ...inner, "            })");
+  }
   // Each modifier, then each state of a flag, draws over the look while the caller chooses it.
   for (const each of overLooks(component)) {
     const calls = [];
@@ -1421,14 +1516,26 @@ function rustTextComponent(component) {
     if (each.look.weight !== undefined) {
       calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
     }
+    // The sizes of a modifier, each a step of the frame look: the text size and the line that follows it, the height, every side of the
+    // padding, u-0 as no length, the width and a square box.
+    const step = (value) => `self.look.step(${JSON.stringify(value)})`;
+    if (each.look.size !== undefined) {
+      calls.push(`.text_size(${step(each.look.size)})`);
+      if (look.line !== undefined) calls.push(`.line_height(self.look.line(${step(each.look.size)}))`);
+    }
+    const height = each.look.height;
+    if (height !== undefined) calls.push(`.h(${step(`line-${height.text}`)}${height.space === "u-0" ? "" : ` + ${step(height.space)} * 2.`})`);
+    if (each.look.padding !== undefined) {
+      paddingSides(each.look.padding).forEach((side, at) => calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : step(side)})`));
+    }
+    if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
+    if (each.look.square === true) calls.push(".aspect_square()");
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
     const args = `${each.rust}, |${local}| ${local}${calls.join("")}`;
     if (args.length <= 60) lines.push(`            .when(${args})`);
     else {
-      const one = `                ${local}${calls.join("")}`;
-      const body = one.length <= 100 ? [one] : [`                ${local}`, ...calls.flatMap((call) => rustCallLines(call, "                    "))];
-      lines.push(`            .when(${each.rust}, |${local}| {`, ...body, "            })");
+      lines.push(`            .when(${each.rust}, |${local}| {`, ...rustChainLines(local, calls, "                "), "            })");
     }
   }
   if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
