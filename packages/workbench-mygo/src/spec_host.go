@@ -59,7 +59,8 @@ func specUIOf(held *heldSurface) (string, bool) {
 		Kind string `json:"kind"`
 		UI   string `json:"ui"`
 	}
-	if held.service || held.section != nil || held.dialog != nil || held.overlay != nil || json.Unmarshal(held.composition, &composition) != nil ||
+	// A tab, a section and a tab overlay draw a spec composition; a dialog stays a view, and the service draws nothing.
+	if held.service || held.dialog != nil || json.Unmarshal(held.composition, &composition) != nil ||
 		composition.Kind != "spec" {
 		return "", false
 	}
@@ -133,9 +134,18 @@ func (s *Shell) sendMounted(plugin, id string) {
 	if held == nil || surface == nil {
 		return
 	}
-	start := map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
-		"project": held.project, "section": nil, "dialog": nil}
-	s.pushService(plugin, "ui.mounted", map[string]any{"surface": id, "ui": s.spec.names[id], "start": start, "revision": surface.Revision()})
+	s.pushService(plugin, "ui.mounted", map[string]any{"surface": id, "ui": s.spec.names[id], "start": specStart(held), "revision": surface.Revision()})
+}
+
+// specStart is the start value of the spec surface held, as of a view of that surface: params, origin, project, section and dialog. A
+// section carries its section start value; a tab and a tab overlay carry none (docs/spec/plugin-ui.md#messages).
+func specStart(held *heldSurface) map[string]any {
+	var section any
+	if held.section != nil {
+		section = held.section
+	}
+	return map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
+		"project": held.project, "section": section, "dialog": nil}
 }
 
 // pushService pushes the view event name of the ui.on subscription to the service of plugin.
