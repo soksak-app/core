@@ -2318,7 +2318,10 @@ fn check_setting_section(
         section,
         &["id", "label", "description", "items", "rules"],
     )?;
-    if !setting_text(section.get("label"), 1, SETTING_LABEL_MAX) {
+    // default: the label of a section is optional; a section without one draws no group title (docs/spec/settings.md#sidebar-sets).
+    if let Some(label) = section.get("label")
+        && !setting_text(Some(label), 1, SETTING_LABEL_MAX)
+    {
         return Err(setting_error(
             where_,
             &place,
