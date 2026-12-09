@@ -140,3 +140,47 @@ test("the filters of the notice center are noticeFilters and noticeFilterGroup o
   const rust = read("packages/workbench-gpuikit/src/components_notice.rs");
   for (const hand of ["pub fn notice_bar(", "pub fn notice_filters(", "pub fn notice_filter_look("]) assert.ok(!rust.includes(hand), `gpuikit keeps ${hand}`);
 });
+
+// F1987-7.65: the icon buttons of the head of the notice center are noticeHeadButton (read all and close) and noticeSettingsButton (the
+// gear) of the spec in every host. The read-all button is disabled while no notice is unread, which a button of an icon draws at an alpha
+// step with the cursor not-allowed and without its hover.
+const sampleIcon = {
+  name: "sampleIcon",
+  family: "notice",
+  summary: "a sample icon button",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "icon", kind: "icon", default: "close" }, { name: "disabled", kind: "flag" }],
+  parts: { kind: "button", text: "text", icon: "icon" },
+  look: { icon: { size: "notice-glyph", stroke: "icon", width: "notice-icon-box", height: "notice-icon-box" }, radius: "notice-radius-sm", color: "fg2" },
+  states: [{ state: "disabled", look: { opacity: "alpha-4", cursor: "not-allowed" } }, { state: "hover", look: { color: "fg", background: "inset" } }],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-icon" } },
+};
+
+test("a disabled button of an icon draws an alpha step and the cursor not-allowed in every host", () => {
+  const component = readOne(sampleIcon);
+  assert.equal(typeof component, "object", component);
+  assert.match(written("page", component, 1), /button\.sample-icon:disabled\{opacity:var\(--alpha-4\);cursor:not-allowed\}/);
+  const go = written("mygo", component);
+  assert.match(go, /if disabled \{\n\t\tbutton\.Opacity\([^\n]*alpha-4[^\n]*\)\.Cursor\(ui\.CursorNotAllowed\)/);
+  const rust = written("gpuikit", component);
+  assert.match(rust, /\.when\(self\.disabled, \|button\| button\.opacity\(self\.look\.opacity\("alpha-4"\)\)\.cursor_not_allowed\(\)\)/);
+});
+
+test("the icon buttons of the head of the notice center are noticeHeadButton and noticeSettingsButton of the spec in every host", () => {
+  const names = JSON.parse(read("docs/spec/components/notice.json")).components.map((component) => component.name);
+  for (const name of ["noticeHeadButton", "noticeSettingsButton"]) assert.ok(names.includes(name), `notice.json has no ${name}`);
+  const css = read("packages/workbench/app.css");
+  for (const rule of [".notice-center__head button,", ".notice-center__read:disabled {", ".notice-center__settings svg {"]) assert.ok(!css.includes(rule), `app.css keeps ${rule}`);
+  const page = read("packages/workbench/notice-view.js");
+  assert.ok(page.includes("noticeHeadButtonElement(") && page.includes("noticeSettingsButtonElement("), "the page draws its own head buttons");
+  const go = read("packages/workbench-mygo/src/notice_center_draw.go");
+  assert.ok(go.includes("s.noticeHeadButton(c,") && go.includes("s.noticeSettingsButton(c,"), "mygo draws its own head buttons");
+  const goParts = read("packages/workbench-mygo/src/components_notice.go");
+  for (const hand of ["func noticeHeadButton(", "func noticeReadIcon("]) assert.ok(!goParts.includes(hand), `mygo keeps ${hand}`);
+  const rust = read("packages/workbench-gpuikit/src/screens.rs");
+  assert.ok(rust.includes("NoticeHeadButton::new(") && rust.includes("NoticeSettingsButton::new("), "gpuikit draws its own head buttons");
+  const rustParts = read("packages/workbench-gpuikit/src/components_notice.rs");
+  for (const hand of ["pub fn notice_head_button(", "pub struct HeadButton"]) assert.ok(!rustParts.includes(hand), `gpuikit keeps ${hand}`);
+});

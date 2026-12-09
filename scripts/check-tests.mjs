@@ -950,6 +950,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.65",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "a disabled button of an icon draws an alpha step and the cursor not-allowed in every host" },
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the icon buttons of the head of the notice center are noticeHeadButton and noticeSettingsButton of the spec in every host" },
+    ],
+    expected: "The icon buttons of the head of the notice center are components of the spec in every host, read all drawn disabled while no notice is unread.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.64",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
