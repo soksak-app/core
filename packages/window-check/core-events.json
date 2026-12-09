@@ -3865,6 +3865,72 @@
       },
       "description": "A pressure report found no candidate, or an unload attempt ended because a protection appeared or the tab was shown; seq is the number of the last pressure report, 0 before the first."
     },
+    "workbench.ui.applied": {
+      "layer": "workbench",
+      "class": "call",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "surface",
+          "revision"
+        ]
+      },
+      "description": "Core applied a ui.state, ui.patch or ui.rows.reply message of the service to the spec surface; revision is the current revision of the surface after it (docs/spec/plugin-ui.md#load)."
+    },
+    "workbench.ui.presented": {
+      "layer": "workbench",
+      "class": "frame",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "surface",
+          "revision"
+        ]
+      },
+      "description": "The frame that draws the revision of the spec surface was presented (docs/spec/plugin-ui.md#load). A workbench.ui.applied without a later workbench.ui.presented of the same surface and a revision at or above it was not drawn."
+    },
+    "workbench.ui.inert": {
+      "layer": "workbench",
+      "class": "input",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "surface",
+          "plugin"
+        ]
+      },
+      "description": "A press, a key or a commit reached a spec surface whose service is not running and ran no command (docs/spec/plugin-ui.md#service-end)."
+    },
     "workbench.view.call": {
       "layer": "workbench",
       "class": "call",

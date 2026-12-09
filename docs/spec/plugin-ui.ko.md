@@ -186,7 +186,7 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 `core.ui.load`는 코어의 상태이며 `{plugins: [{plugin, processes: [{surfaces: [<surface>], updatesPerSecond, appliedPerSecond}], surfaces, updatesPerSecond, appliedPerSecond, refused: {<reason>: <count>}, nodes, stateBytes, applyMs: {p50, p95, max}, layoutMs: {p50, p95}}]}`이고 플러그인 순서로 정렬한다. 그래서 과부하는 `sok status core.ui.load --watch`로 보인다. `processes`는 플러그인의 서비스 프로세스마다 로직 부하와 그것이 서비스하는 surface를 보고한다. 상한은 surface마다 적용한다. `surfaces`는 그 플러그인의 마운트된 스펙 surface 수, `updatesPerSecond`는 지난 1초에 받은 메시지 수, `appliedPerSecond`는 지난 1초에 적용한 메시지 수, `refused`는 시작 이후의 거부를 상한 이름이나 `shape`, `revision`, `op`별로 센 값, `nodes`와 `stateBytes`는 그 플러그인 surface들의 합이다. 시간은 최근 256번의 적용과 배치로 잰다. 상태는 호스트 프레임당 많아야 한 번 바뀐다.
 
-코어는 메시지를 적용하면 `ui.applied {surface, revision}`을, 그것을 그린 프레임이 표시되면 `ui.presented {surface, revision}`을 기록한다.
+코어는 메시지를 적용하면 `workbench.ui.applied {surface, revision}`을, 그것을 그린 프레임이 표시되면 `workbench.ui.presented {surface, revision}`을 기록한다.
 
 ## 메모리 절약
 
