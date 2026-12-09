@@ -28,11 +28,10 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2EnvironmentOptions,
 };
 use webview2_com::{
-    ContentLoadingEventHandler, CoreWebView2EnvironmentOptions,
-    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
-    DocumentTitleChangedEventHandler, ExecuteScriptCompletedHandler, HistoryChangedEventHandler,
-    NavigationCompletedEventHandler, NavigationStartingEventHandler, SourceChangedEventHandler,
-    take_pwstr,
+    ContentLoadingEventHandler, CreateCoreWebView2ControllerCompletedHandler,
+    CreateCoreWebView2EnvironmentCompletedHandler, DocumentTitleChangedEventHandler,
+    ExecuteScriptCompletedHandler, HistoryChangedEventHandler, NavigationCompletedEventHandler,
+    NavigationStartingEventHandler, SourceChangedEventHandler, take_pwstr,
 };
 
 use super::super::{CoreRootResolver, DocumentOptions, Handle, Insets};
@@ -66,8 +65,9 @@ const CLASS: PCWSTR = w!("soksak-document");
 
 /// One document region: its controller once it arrived, the address, the zoom factor and the color scheme that it applies when the
 /// controller arrives, whether its background is enabled with the count of its stills, which drops a still that a later one replaced,
-/// whether a still covers it, its state and the receiver of its state, the plugin of its surface, whether the world of its script exists
-/// (it loads nothing before), the channel of that script with the context of its world, and the receivers of the channel.
+/// whether a still covers it, its state and the receiver of its state, the plugin of its surface with its installed folder, which the
+/// soksak scheme serves, whether the world of its script exists (it loads nothing before), the channel of that script with the context of
+/// its world, and the receivers of the channel.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
     pending: RefCell<Option<String>>,
@@ -79,6 +79,7 @@ struct Region {
     state: RefCell<DocumentState>,
     changed: Rc<dyn Fn(String)>,
     plugin: String,
+    folder: String,
     opened: Cell<bool>,
     channel: RefCell<channel::Channel>,
     world: RefCell<channel::WorldContext>,
@@ -445,6 +446,7 @@ pub fn create_document(
                 state: RefCell::new(DocumentState::new()),
                 changed: changed.into(),
                 plugin: options.plugin.to_string(),
+                folder: options.folder.to_string(),
                 opened: Cell::default(),
                 channel: RefCell::default(),
                 world: RefCell::default(),
@@ -518,7 +520,7 @@ fn create_environment(directory: &str) -> Result<(), String> {
         },
     ));
     let folder = HSTRING::from(directory);
-    let options = ICoreWebView2EnvironmentOptions::from(CoreWebView2EnvironmentOptions::default());
+    let options = ICoreWebView2EnvironmentOptions::from(scheme::environment_options());
     let asked = unsafe {
         CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &folder, &options, &handler)
     };
@@ -581,6 +583,7 @@ fn adopt(
     }
     *region.controller.borrow_mut() = Some(controller);
     watch(document, &core)?;
+    scheme::serve(document, &core)?;
     fit(hwnd(document), region)?;
     background::capture(document, region)?;
     channel::open_world(document, &core, move || {
@@ -731,15 +734,11 @@ fn scheme_of(url: &str) -> Option<String> {
     .then(|| scheme.to_ascii_lowercase())
 }
 
-/// Loads an http, https or file address in document and returns true; another scheme returns false, and a soksak address is refused
-/// until the views of Windows serve the application addresses of Windows.
+/// Loads an http, https, file or soksak address in document and returns true; another scheme returns false.
 pub fn load_document(document: Handle, url: &str) -> Result<bool, String> {
     let region = region_of(document, "document navigation")?;
     match scheme_of(url).as_deref() {
-        Some("http" | "https" | "file") => navigate(&region, url).map(|()| true),
-        Some("soksak") => Err(format!(
-            "document navigation: the soksak address {url} is not implemented on windows"
-        )),
+        Some("http" | "https" | "file" | scheme::SCHEME) => navigate(&region, url).map(|()| true),
         _ => Ok(false),
     }
 }
@@ -902,6 +901,9 @@ pub use background::set_document_background;
 
 #[path = "document_channel.rs"]
 mod channel;
+
+#[path = "document_scheme.rs"]
+mod scheme;
 pub use channel::{
     ack_document_stream, post_document, set_document_event, set_document_message,
     set_document_stream, set_document_stream_on,
