@@ -679,3 +679,28 @@ test("gpuikit reads a chrome metric of a part of the frame through length of the
   assert.ok(drawn.includes('.line_height(self.look.line(self.look.length("statusbar-text")))'), drawn);
   assert.doesNotMatch(drawn, /declarations\(\)\.length\("statusbar-text"\)/);
 });
+
+// A part without the frame draws each step at no frame factor in every host, whatever look its caller passes: gpuikit keeps the frame
+// look of the caller at the factor 1, as the page and mygo draw the part. The case part-frame.json gives a step both ways.
+const PART_FRAME = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/part-frame.json"), "utf8"));
+
+test("each case of part-frame gives its step at the frame factor of a part of the frame and at none for another part", async () => {
+  const { scaleOf } = await import("../../packages/workbench/scale.js");
+  for (const each of PART_FRAME.cases) {
+    const step = scaleOf({ size: each.size, radius: each.radius })[each.step];
+    assert.equal(each.unframed, step, JSON.stringify(each));
+    assert.equal(each.framed, step * each.frame, JSON.stringify(each));
+  }
+});
+
+test("gpuikit keeps the look of a part without the frame at the factor 1 and the look of a part of the frame as it is", () => {
+  for (const part of [read(text({ padding: ["u-4"], color: "fg" })), read(row({ padding: ["u-4"] })), read(modified([], []))]) {
+    assert.ok(squeezed(rust(part)).includes("look:look.unframed(),"), rust(part));
+  }
+  for (const part of [framedText(), framedButton(), read(row({ padding: ["u-4"], frame: true }))]) {
+    assert.ok(!squeezed(rust(part)).includes("unframed"), rust(part));
+  }
+  // The page and mygo draw a part without the frame at no frame factor: no zoom, and each step without frameLength.
+  assert.ok(!css(read(text({ padding: ["u-4"], color: "fg" }))).includes("zoom"));
+  assert.ok(!go(read(text({ padding: ["u-4"], color: "fg" }))).includes("frameLength"));
+});

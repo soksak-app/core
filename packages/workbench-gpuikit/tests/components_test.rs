@@ -584,3 +584,27 @@ fn the_focus_of_a_part_is_the_shared_case() {
         "the ring outside the edge and the edge around the box"
     );
 }
+
+/// A part of the frame draws each step at the frame factor, and a part without the frame draws it with the frame look at the factor 1,
+/// whatever look its caller passes, as the case `docs/spec/cases/part-frame.json` gives a step of each at a frame factor that is not 1.
+#[test]
+fn a_part_without_the_frame_draws_each_step_at_no_frame_factor() {
+    let cases = case_file("part-frame.json");
+    for case in cases["cases"]
+        .as_array()
+        .expect("the cases of part-frame.json")
+    {
+        let number = |key: &str| case[key].as_f64().expect("a number of the case") as f32;
+        let mut palette = Palette::declared("midnight", "dark").unwrap();
+        palette.r = px(number("radius"));
+        let look = FrameLook {
+            palette,
+            size: number("size"),
+            frame: number("frame"),
+        };
+        let step = case["step"].as_str().expect("the step of the case");
+        assert_eq!(look.step(step), px(number("framed")), "{case}");
+        assert_eq!(look.unframed().step(step), px(number("unframed")), "{case}");
+        assert_eq!(look.unframed().frame, 1., "{case}");
+    }
+}
