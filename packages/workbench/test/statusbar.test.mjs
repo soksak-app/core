@@ -7,6 +7,9 @@ import { JSDOM } from "jsdom";
 import { createStatusBar } from "../statusbar.js";
 import { platformKey } from "./support/platform-keys.mjs";
 
+// The key hint of the settings, the key of core.settings.open in the key text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
+const HINT = `${platformKey("⌘,", "Ctrl+,")} 설정`;
+
 function build(values) {
   const { document } = new JSDOM('<div id="bar" hidden></div>').window;
   globalThis.document = document;
@@ -25,12 +28,17 @@ test("the status bar shows the project, the card count, the theme and the mode o
   const { root, bar, texts } = build({ project: { title: "project1" }, cards: 2, theme: "midnight", mode: "dark" });
   bar.draw(true);
   assert.equal(root.hidden, false);
-  assert.deepEqual(texts(), ["홈", "project1", "카드 2", "midnight · dark"]);
+  assert.deepEqual(texts(), ["홈", "project1", "카드 2", "midnight · dark", HINT]);
   assert.equal(root.querySelector('[data-expose="core.statusbar.project"]').textContent, "project1");
   assert.equal(root.querySelector('[data-expose="core.statusbar.cards"]').textContent, "카드 2");
   assert.equal(root.querySelector('[data-expose="core.statusbar.theme"]').textContent, "midnight · dark");
-  // The key hint is the key of core.settings.open in the key text of the platform (docs/spec/exposure.md#keyboard-shortcuts).
-  assert.equal(root.querySelector(".statusbar__key").textContent, `${platformKey("⌘,", "Ctrl+,")} 설정`, "the key hint of the settings is missing");
+  // The key hint is a text item of the bar (statusText of docs/spec/components/status.json), the last item after the spacer, and no
+  // element (F1987-7.00).
+  const hint = root.lastElementChild;
+  assert.equal(hint.className, "statusbar__item", "the key hint is no text item of the bar");
+  assert.equal(hint.textContent, HINT, "the key hint of the settings is missing");
+  assert.equal(hint.dataset.expose, undefined, "the key hint is an element");
+  assert.equal(hint.previousElementSibling.className, "statusbar__spacer", "the key hint does not follow the spacer");
 });
 
 test("the status bar follows each change of its statuses on the next draw", () => {
@@ -41,13 +49,13 @@ test("the status bar follows each change of its statuses on the next draw", () =
   values.theme = "slate";
   values.project = { title: "soksak" };
   bar.draw(true);
-  assert.deepEqual(texts(), ["홈", "soksak", "카드 3", "slate · dark"]);
+  assert.deepEqual(texts(), ["홈", "soksak", "카드 3", "slate · dark", HINT]);
 });
 
 test("the status bar holds no project name without a project and is hidden when it is not drawn", () => {
   const { root, bar, texts } = build({ project: null, cards: 0, theme: "midnight", mode: "dark" });
   bar.draw(true);
-  assert.deepEqual(texts(), ["홈", "카드 0", "midnight · dark"], "a window without a project shows a project name");
+  assert.deepEqual(texts(), ["홈", "카드 0", "midnight · dark", HINT], "a window without a project shows a project name");
   bar.draw(false);
   assert.equal(root.hidden, true, "the bar stays visible on the project home");
 });

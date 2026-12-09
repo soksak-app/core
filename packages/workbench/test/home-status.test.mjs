@@ -23,6 +23,18 @@ test("the home status line shows the projects, the open projects and the plugins
   assert.equal(text("core.home.status.plugins").textContent, "플러그인 2/3");
 });
 
+// The · between the projects and the open projects is a text item of the line (statusText of docs/spec/components/status.json), as
+// the other texts are, and no element (F1987-7.00).
+test("the separator of the home status line is a text item between the projects and the open projects", (t) => {
+  const { bar, text } = fixture(t);
+  bar.draw(true);
+  const separator = text("core.home.status.projects").nextElementSibling;
+  assert.equal(separator.className, "statusbar__item", "the separator is no text item of the line");
+  assert.equal(separator.textContent, "·");
+  assert.equal(separator.dataset.expose, undefined, "the separator is an element");
+  assert.equal(separator.nextElementSibling, text("core.home.status.open"));
+});
+
 test("the button back to the work screen is shown only while the window has a work screen to return to", (t) => {
   const { bar, text } = fixture(t, { canReturn: false });
   bar.draw(true);

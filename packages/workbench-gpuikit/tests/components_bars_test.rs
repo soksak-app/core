@@ -11,8 +11,10 @@ use std::{cell::RefCell, rc::Rc};
 use gpui_kit::{IntoElement, ParentElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    chrome::status_key_hint,
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
     declarations::declarations,
+    shortcuts::shortcut_hint,
 };
 use window::{draw, frame_look, named, press};
 
@@ -73,4 +75,17 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     );
     press(cx, &notices[0]);
     assert_eq!(*seen.borrow(), 1);
+}
+
+/// The status bar of the work screen ends in the key hint of the settings, the key of `core.settings.open` in the key text of the
+/// platform and ` 설정`, a text item of the bar after the spacer as the page and mygo draw it (F1987-7.00,
+/// [status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+#[test]
+fn the_work_status_bar_ends_in_the_key_hint_of_the_settings() {
+    let key = shortcut_hint("core.settings.open");
+    assert!(
+        !key.is_empty(),
+        "shortcuts.json gives core.settings.open a key"
+    );
+    assert_eq!(status_key_hint(), Some(format!("{key} 설정")));
 }

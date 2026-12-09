@@ -183,6 +183,13 @@ pub fn status_bar_height(_: &Draw) -> Pixels {
     declarations().length("statusbar-h")
 }
 
+/// status_key_hint is the key hint at the end of the status bar of the work screen: the key of `core.settings.open` in the key text of
+/// the platform and ` 설정`, or none while that key is empty
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+pub fn status_key_hint() -> Option<String> {
+    None
+}
+
 /// status_bar draws the status bar of the window, width by height: on the project home the counts of the projects and the button
 /// for a new window, on the work screen the entry back to the project home, the project, the count of its cards and the theme.
 pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
