@@ -628,6 +628,25 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.62",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeRowMetaElement(root) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowPath(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowPath {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeRowMeta {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the path and the meta of a project row are components of the family home, and core.home.row-path is a declared element" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the path of a row with its title and the meta as a column of lines at its end, from the spec" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws the path of a row with its tooltip and the meta from the spec, and the hand-drawn path and meta are gone" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws the path of a row with its tooltip and the meta from the spec, and home_meta is gone" },
+    ],
+    expected: "The path of a project row is the element core.home.row-path whose whole path is its tooltip, and the meta is a column of its lines at its end, written from docs/spec/components/home.json into the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7-1",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowMissingElement(doc, { name = null, text } = {}) {" },
@@ -7101,7 +7120,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-23-13",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(m.setTextXs).TextColor(s.palette.Fg3)" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Fg3)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_path_text_test.go", id: "TestTheHomeRowPathIsDrawnAtTheDesignSize" },

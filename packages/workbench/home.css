@@ -36,11 +36,18 @@ body[data-screen=home] #projectBar{display:none}
 .home-row:not([data-confirm]){cursor:pointer}
 .home-row__main{min-width:0}
 .home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
-.home-row__path{margin:0;overflow:hidden;color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);white-space:nowrap;text-overflow:ellipsis}
+/* generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+/* generated:end homeRowPath */
 /* generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-row__missing{font-size:var(--size-caption);line-height:var(--line-caption);color:var(--muted)}
 /* generated:end homeRowMissing */
-.home-row__meta{margin:0;color:var(--muted);font-size:var(--set-text-help);text-align:right;white-space:nowrap}
+/* generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__meta{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
+/* generated:end homeRowMeta */
+/* generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-row__meta-line{font-size:var(--set-text-help);line-height:var(--line-height);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end homeRowMetaLine */
 .home-row__actions{display:flex;gap:var(--home-ra-gap)}
 .home-row__pin,.home-row__remove{opacity:0}
 .home-row:hover .home-row__pin,.home-row:hover .home-row__remove,.home-row[data-selected=true] .home-row__pin,.home-row[data-selected=true] .home-row__remove{opacity:var(--opaque)}

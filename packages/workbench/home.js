@@ -165,7 +165,7 @@ export function createHome(root) {
     mark(row, 'core.home.open', { project: project.id });
     const main = parts.homeRowMain([
       parts.homeRowName({ title: project.title, projectId: project.id, open }),
-      parts.homeRowPath(project.root),
+      parts.homeRowPathElement(document, { name: 'core.home.row-path', text: project.root }),
     ]);
     if (folderError !== null) {
       main.append(parts.homeRowMissingElement(document, { text: "폴더를 열 수 없음" }));
@@ -186,7 +186,11 @@ export function createHome(root) {
       className: 'home-row__remove act', iconName: 'row-close', title: `${project.title} 목록에서 빼기`, label: `${project.title} 목록에서 빼기`,
       expose: 'core.home.remove-ask', command: 'core.home.confirm', params: { project: project.id, answer: 'ask' },
     });
-    row.append(letterMark({ name: project.title, id: project.id }), main, parts.homeRowMeta(project.spaces.length, day), parts.homeRowActions([pin, remove]));
+    // The meta holds the space count and, for a project that was opened, the day of its last opening.
+    const meta = parts.homeRowMetaElement(document.createElement('div'));
+    meta.append(parts.homeRowMetaLineElement(document, { text: `스페이스 ${project.spaces.length}` }));
+    if (day !== '') meta.append(parts.homeRowMetaLineElement(document, { text: day }));
+    row.append(letterMark({ name: project.title, id: project.id }), main, meta, parts.homeRowActions([pin, remove]));
     return row;
   }
 

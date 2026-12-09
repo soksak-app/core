@@ -10145,7 +10145,7 @@
       "name": "homeRowPath",
       "family": "home",
       "summary": "the folder path line of a row in mono, cut with an ellipsis, full path as tooltip",
-      "spec": null,
+      "spec": "homeRowPath",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10160,19 +10160,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowPath"
+          "symbol": "homeRowPathElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowPath"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_row"
+          "symbol": "HomeRowPath"
         }
       ]
     },
@@ -10209,7 +10209,7 @@
       "name": "homeRowMeta",
       "family": "home",
       "summary": "the right-aligned meta of a row: the space count and the day of the last opening on two lines",
-      "spec": null,
+      "spec": "homeRowMeta",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10224,19 +10224,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeRowMeta"
+          "symbol": "homeRowMetaElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeRow"
+          "symbol": "homeRowMeta"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_meta"
+          "symbol": "HomeRowMeta"
         }
       ]
     },

@@ -7432,6 +7432,11 @@
         "many": true
       },
       {
+        "name": "core.home.row-path",
+        "description": "The path lines of the project home rows, each the folder of its project on one line, whose whole path is its tooltip.",
+        "many": true
+      },
+      {
         "name": "core.home.pin",
         "description": "The pin buttons of the project home rows.",
         "many": true

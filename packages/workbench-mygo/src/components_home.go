@@ -205,9 +205,9 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 					s.drawBadge(c, ui.Box(c.Key("home-open-"+project.ID)), "열림", "acc", "", s.readSettingsPane())
 				}
 			})
-			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name: 11 points in fg3
-			// (.ln-path, set-text-xs). The element tree holds the text of a button as one text, so the path is outside it.
-			ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Fg3)
+			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name. The element tree holds
+			// the text of a button as one text, so the path is outside it.
+			s.homeRowPath(c, "core.home.row-path", project.Root)
 			// A folder that the host cannot read and a stored layout that fails mark the row under its path; their reasons go through
 			// the error display (.home-row__missing, docs/spec/projects.md#persistence).
 			if _, failed := s.home.folderErrors[project.Root]; failed {
@@ -217,11 +217,11 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 				s.homeRowMissing(c, "", "레이아웃을 열 수 없음")
 			}
 		})
-		// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
-		ui.Column(c).AlignItems(ui.End).Shrink(0).Children(func() {
-			ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+		// The meta holds the space count and, for a project that was opened, the day of its last opening.
+		s.homeRowMeta(c, func() {
+			s.homeRowMetaLine(c, fmt.Sprintf("스페이스 %d", len(project.Spaces)))
 			if project.LastOpened > 0 {
-				ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+				s.homeRowMetaLine(c, s.homeDay(time.UnixMilli(int64(project.LastOpened))))
 			}
 		})
 		// The buttons stand together, home-ra-gap apart (.home-row__actions). They keep their place while they are hidden, as the web
@@ -253,6 +253,36 @@ func (s *Shell) homeRowMissing(c *ui.Context, name, text string) {
 }
 
 // generated:end homeRowMissing
+
+// generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowPath draws the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its
+// tooltip, showing text in the color fg3. It is the element name.
+func (s *Shell) homeRowPath(c *ui.Context, name, text string) {
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).TextColor(s.palette.Fg3).Tooltip(text)
+}
+
+// generated:end homeRowPath
+
+// generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowMeta draws the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink: a row of no element
+// name, and lines draws its items.
+func (s *Shell) homeRowMeta(c *ui.Context, lines func()) {
+	ui.Column(c).Shrink(0).AlignItems(ui.End).Children(lines)
+}
+
+// generated:end homeRowMeta
+
+// generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeRowMetaLine draws a line of the meta of a project row, the space count or the day of the last opening, on one line, showing text in
+// the color fg3. It is no element.
+func (s *Shell) homeRowMetaLine(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).FixedLineHeight(lineBox(s.metrics.setTextHelp, s.metrics.lineHeight)).TextColor(s.palette.Fg3)
+}
+
+// generated:end homeRowMetaLine
 
 // drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
 // radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).

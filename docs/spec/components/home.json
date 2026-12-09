@@ -118,6 +118,45 @@
       }
     },
     {
+      "name": "homeRowPath",
+      "family": "home",
+      "summary": "the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its tooltip",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "line": "line-height",
+        "wrap": "ellipsis",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row__path",
+          "tag": "div"
+        }
+      }
+    },
+    {
       "name": "homeRowMissing",
       "family": "home",
       "summary": "the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps",
@@ -149,6 +188,66 @@
       "targets": {
         "page": {
           "class": "home-row__missing",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "homeRowMeta",
+      "family": "home",
+      "summary": "the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "lines",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "lines"
+      },
+      "look": {
+        "direction": "column",
+        "align": "end",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row__meta"
+        }
+      }
+    },
+    {
+      "name": "homeRowMetaLine",
+      "family": "home",
+      "summary": "a line of the meta of a project row, the space count or the day of the last opening, on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "line": "line-height",
+        "wrap": "none",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-row__meta-line",
           "tag": "div"
         }
       }

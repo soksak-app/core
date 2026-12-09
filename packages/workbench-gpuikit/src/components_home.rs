@@ -20,7 +20,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FontStack, FrameLook, Icon, Look, StackFont},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped},
     components_binder::Bound,
     components_controls::{editor_style, field_events, field_frame, set_text},
     components_sidebar::faded,
@@ -774,13 +774,15 @@ pub fn home_row(
     .text(project.title.clone())
     .disabled(false)
     .on_press(press.open.clone());
-    let meta = div()
-        .flex()
-        .flex_col()
-        .items_end()
-        .flex_shrink_0()
-        .child(home_meta(format!("스페이스 {}", project.spaces), look))
-        .children((!project.day.is_empty()).then(|| home_meta(project.day.to_string(), look)));
+    let meta = HomeRowMeta::new(look.frame)
+        .child(HomeRowMetaLine::new(
+            format!("스페이스 {}", project.spaces),
+            look.frame,
+        ))
+        .children(
+            (!project.day.is_empty())
+                .then(|| HomeRowMetaLine::new(project.day.to_string(), look.frame)),
+        );
     let (pin_title, pin_name) = if project.pinned {
         ("고정 풀기", "home-unpin")
     } else {
@@ -816,16 +818,12 @@ pub fn home_row(
                 .flex_grow_1()
                 .min_w_0()
                 .child(name)
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .stack_font(&look.mono)
-                        .text_size(px(look.text_xs))
-                        .line_height(px(look.text_xs * look.line_height))
-                        .text_color(look.fg3)
-                        .child(project.root.clone()),
-                )
+                .child(HomeRowPath::new(
+                    binder,
+                    "core.home.row-path",
+                    project.root.clone(),
+                    look.frame,
+                ))
                 .children(
                     project
                         .missing
@@ -895,15 +893,132 @@ impl RenderOnce for HomeRowMissing {
 
 // generated:end homeRowMissing
 
-/// home_meta draws a line of the meta of a row, right-aligned on one line (`.ln-meta`).
-fn home_meta(text: String, look: &HomeLook) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(px(look.text_help))
-        .line_height(px(look.text_help * look.line_height))
-        .text_color(look.muted)
-        .child(SharedString::from(text))
+// generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowPath is the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its
+/// tooltip, showing text in the color fg3. It is the element of its name.
+#[derive(IntoElement)]
+pub struct HomeRowPath {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl HomeRowPath {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeRowPath {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .id(ElementId::Name(self.name.clone()))
+            .tipped(self.text.clone(), self.look.look())
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-xs"))
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+// generated:end homeRowPath
+
+// generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMeta is the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowMeta {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowMeta {
+    /// new returns the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowMeta {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowMeta {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .flex_none()
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowMeta
+
+// generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMetaLine is a line of the meta of a project row, the space count or the day of the last opening, on one line, showing text in the
+/// color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct HomeRowMetaLine {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeRowMetaLine {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeRowMetaLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .text_color(self.look.palette.fg3)
+            .child(self.text)
+    }
+}
+
+// generated:end homeRowMetaLine
 
 /// home_row_button draws a pin or remove button of a row: a button of the action size with the small radius that centres its icon.
 /// It shows while shown holds or the pointer is on the row of group.

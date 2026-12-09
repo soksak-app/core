@@ -198,12 +198,17 @@ export function homeRowBadge() {
   return badge({ text: "열림", tone: "acc", expose: null });
 }
 
-/** The path line of a row, with the full path as its title. */
-export function homeRowPath(root) {
-  const path = element("p", "home-row__path", root);
-  path.title = root;
-  return path;
+// generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its tooltip in the document doc, showing text, exposed as the element name. */
+export function homeRowPathElement(doc, { name, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-row__path";
+  el.dataset.expose = name;
+  el.title = text;
+  el.textContent = text;
+  return el;
 }
+// generated:end homeRowPath
 
 // generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps in the document doc, showing text, exposed when name is a string. */
@@ -216,12 +221,23 @@ export function homeRowMissingElement(doc, { name = null, text } = {}) {
 }
 // generated:end homeRowMissing
 
-/** The meta line of a row: the space count and the day of the last opening. */
-export function homeRowMeta(spaces, day) {
-  const meta = element("p", "home-row__meta", `스페이스 ${spaces}`);
-  meta.append(document.createElement("br"), document.createTextNode(day));
-  return meta;
+// generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink and returns root. */
+export function homeRowMetaElement(root) {
+  root.className = "home-row__meta";
+  return root;
 }
+// generated:end homeRowMeta
+
+// generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates a line of the meta of a project row, the space count or the day of the last opening, on one line in the document doc, showing text. */
+export function homeRowMetaLineElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-row__meta-line";
+  el.textContent = text;
+  return el;
+}
+// generated:end homeRowMetaLine
 
 /** A row action button with an icon: the pin and the removal of a row. */
 export function homeRowAction({ className, iconName, pressed = null, title, label, expose, command = null, params = null }) {
