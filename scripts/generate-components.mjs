@@ -894,6 +894,8 @@ function pageTextRules(component) {
   for (const each of modifierHovers(component)) rules.push(`${selector}${each.page}:hover{${over(each.hover)}}`);
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
+  // A part of the frame zooms by the frame text factor while the root holds it, as a row of the frame does.
+  if (component.look.frame === true) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
   return rules.join("\n");
 }
 
