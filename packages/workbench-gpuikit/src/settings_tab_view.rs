@@ -22,9 +22,9 @@ use crate::{
         PluginRow, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor,
         SettingsPane, SettingsSectionNote, ThemeSwatch, account_list, account_new, browse_head,
         browse_more, contribution_line, field_error, foot, look_preview, main_column, menu,
-        page_column, page_head, pane, plugin_list, plugin_row, result_row, scope_mark,
-        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
-        theme_swatches, wide_row,
+        page_column, page_head, pane, plugin_list, plugin_need, plugin_needs, plugin_row,
+        result_row, scope_mark, secret_control, section, set_editor, set_list, settings_row,
+        settings_tab as tab, theme_swatches, wide_row,
     },
     contributions,
     declarations::declarations,
@@ -1875,28 +1875,38 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
                 .into_any_element(),
         ));
     }
+    // The row 필요 is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
     let needs: Vec<gpui_kit::AnyElement> = match &page.needs {
         Some(needs) => needs
             .iter()
-            .flat_map(|(name, badge)| {
+            .map(|(name, badge)| {
                 let named = match badge.as_str() {
                     "있음" => Tone::Ok,
                     _ => Tone::Warn,
                 };
-                [
-                    value(name.clone()).into_any_element(),
-                    Badge::new(badge.clone(), named, draw.look)
-                        .named(draw.binder, "core.settings-tab.badge")
-                        .into_any_element(),
-                ]
+                plugin_need(
+                    look,
+                    name.clone().into(),
+                    Some(
+                        Badge::new(badge.clone(), named, draw.look)
+                            .named(draw.binder, "core.settings-tab.badge")
+                            .into_any_element(),
+                    ),
+                )
             })
             .collect(),
-        None => vec![value("없음".to_string()).into_any_element()],
+        None => vec![plugin_need(look, "없음".into(), None)],
     };
     rows.push((
         false,
-        settings_row(look, "필요", "", page_column(needs), Vec::<Caption>::new())
-            .into_any_element(),
+        settings_row(
+            look,
+            "필요",
+            "",
+            plugin_needs(look, needs),
+            Vec::<Caption>::new(),
+        )
+        .into_any_element(),
     ));
     for (label, shown) in page.info.iter().skip(4) {
         rows.push((

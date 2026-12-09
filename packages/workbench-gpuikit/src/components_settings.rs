@@ -4078,6 +4078,38 @@ impl gpui_kit::Element for SwatchGrid {
     }
 }
 
+/// plugin_needs draws the value of the row 필요 of the page before installation, the .pl-v of the design (`pluginPreviewC`) and the
+/// .set-needs of the page: one line at set-text-sm in fg2 that wraps, with each required plugin u-4 apart, or the text 없음
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn plugin_needs(pane: &SettingsPane, needs: Vec<AnyElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap_x(pane.space2)
+        .text_size(pane.text_sm)
+        .text_color(pane.fg2)
+        .children(needs)
+}
+
+/// plugin_need draws one required plugin of the row 필요, the .set-need of the page: its name and after it its badge, u-2 apart on
+/// one line; a need without a badge is the text 없음 of a plugin without dependencies.
+pub fn plugin_need(
+    pane: &SettingsPane,
+    name: SharedString,
+    badge: Option<AnyElement>,
+) -> AnyElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_x(pane.space1)
+        .child(div().child(name.clone()).test_text(name))
+        .children(badge)
+        .into_any_element()
+}
+
 /// page_column draws the sections of a page in the pane, one under the other across its width.
 pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div().flex().flex_col().w_full().children(sections)
