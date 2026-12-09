@@ -1153,7 +1153,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
+      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -1556,14 +1556,17 @@ function pageKitFactory(component) {
  * it the class of the row and returns it; the items are appended to it.
  */
 function pageRowFactory(component) {
+  // A row of a page tag creates its element in the document doc, so the module that draws it creates no element (F1987-6.76).
+  const tag = component.targets.page.tag;
   // A row of a flag state takes its flags and marks root by each, as a part marks its element.
   const flags = paramsOf(component, "flag");
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61).
   const listbox = component.role === "listbox";
   const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`)];
   return [
-    `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
-    `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
+    `/** ${tag === undefined ? "Sets the class of root" : `Creates the ${tag} in the document doc and sets its class`} to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
+    `export function ${component.name}Element(${tag === undefined ? "root" : "doc"}${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
+    ...(tag === undefined ? [] : [`  const root = doc.createElement(${JSON.stringify(tag)});`]),
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
