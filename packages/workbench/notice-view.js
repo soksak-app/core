@@ -4,7 +4,7 @@
 import { bind, mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterFilters, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterFilters, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -66,7 +66,7 @@ export function createBell(document, store) {
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
   const line = noticeLine(document, notice);
-  line.append(noticeDot(document));
+  line.append(noticeCardMarkElement(document, { kind: notice.kind }));
   const parts = [];
   if (tabName !== null) parts.push(noticeCardTitleElement(document, { text: tabName }));
   parts.push(noticeCardTitleElement(document, { text: notice.base }));

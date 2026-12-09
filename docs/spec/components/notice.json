@@ -878,6 +878,39 @@
           "class": "notice-center__group"
         }
       }
+    },
+    {
+      "name": "noticeCardMark",
+      "family": "notice",
+      "summary": "the dot of the kind of a card status line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "success": "ok",
+            "warning": "warn",
+            "error": "no"
+          },
+          "default": "focus"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "notice-dot-size",
+        "fill": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__dot"
+        }
+      }
     }
   ]
 }

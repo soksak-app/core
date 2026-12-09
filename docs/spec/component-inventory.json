@@ -1420,7 +1420,7 @@
       "name": "noticeCardMark",
       "family": "notice",
       "summary": "kind mark at the start of a card notice line",
-      "spec": null,
+      "spec": "noticeCardMark",
       "design": [],
       "page": [
         {
@@ -1429,19 +1429,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeDot"
+          "symbol": "noticeCardMarkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeIcon"
+          "symbol": "noticeCardMark"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_icon"
+          "symbol": "NoticeCardMark"
         }
       ]
     },

@@ -363,6 +363,25 @@ func (s *Shell) noticeGroup(c *ui.Context, children func()) {
 
 // generated:end noticeGroup
 
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardMark draws the dot of the kind of a card status line, in the tone of kind, and returns it.
+func (s *Shell) noticeCardMark(c *ui.Context, kind string) ui.Element {
+	fill := s.palette.Focus
+	switch kind {
+	case "success":
+		fill = s.palette.Ok
+	case "warning":
+		fill = s.palette.Warn
+	case "error":
+		fill = s.palette.No
+	}
+	diameter := float32(s.options.Declared.ChromeNumber("notice-dot-size", "px"))
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end noticeCardMark
+
 // fontStack is the stack of the font id of the font catalog, which the build holds: the font mono-system of a spec look is the
 // --font-mono of the page, whatever font the settings choose.
 func (s *Shell) fontStack(id string) string {
@@ -383,11 +402,6 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
 	ui.Icon(c, s.declaredIcon("close", "icon")).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
-}
-
-// noticeGlyphIcon draws the glyph of a notice kind at size and returns it, so the caller can turn it.
-func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color ui.Color) ui.Element {
-	return ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
 }
 
 // generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
@@ -508,27 +522,6 @@ func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children
 	// An entry stands below a line of the border width in rule (.notice-center__entry).
 	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
 		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
-}
-
-// noticeGlyph is the declared icon of a kind at the named stroke icon. A kind without a declared icon is reported as an error and draws
-// no icon: the box of the info icon without its elements.
-func (s *Shell) noticeGlyph(kind string) *ui.SVG {
-	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
-	if err != nil {
-		s.fail(err)
-		return s.parsedIcon(s.iconDocument("notice-info", "icon", ""))
-	}
-	return s.declaredIcon(name, "icon")
-}
-
-// noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element
-// keeps coming while the ring is drawn, so a ring that is not drawn does not turn; the period is the time of one turn, not a frame time.
-func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
-	icon := noticeGlyphIcon(c, s, kind, size, color)
-	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
-		icon.Rotate(icon.Loop("notice-ring", s.noticeRingPeriod(), ui.Linear) * 360)
-	}
-	return icon
 }
 
 // noticeRingPeriod is the time of one turn of the notice ring, the chrome metric spinner-turn, as on the page and in gpuikit.

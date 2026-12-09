@@ -14,13 +14,6 @@ export function noticeLine(document, notice) {
   return line;
 }
 
-/** The dot of a card status line, which marks its kind. */
-export function noticeDot(document) {
-  const dot = document.createElement("span");
-  dot.className = "notice-line__dot";
-  return dot;
-}
-
 /** The middot between the parts of a card status line, which assistive technology skips. */
 export function noticeSeparator(document) {
   const separator = document.createElement("span");
@@ -392,6 +385,16 @@ export function noticeGroupElement(root) {
   return root;
 }
 // generated:end noticeGroup
+
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the dot of the kind of a card status line in the document doc, in the tone of kind. */
+export function noticeCardMarkElement(doc, { kind = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__dot";
+  if (kind !== null) el.dataset.kind = kind;
+  return el;
+}
+// generated:end noticeCardMark
 
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */

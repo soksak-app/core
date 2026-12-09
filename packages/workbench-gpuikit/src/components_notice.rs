@@ -1237,6 +1237,39 @@ impl RenderOnce for NoticeGroup {
 
 // generated:end noticeGroup
 
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardMark is the dot of the kind of a card status line, in the tone of kind.
+#[derive(IntoElement)]
+pub struct NoticeCardMark {
+    kind: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeCardMark {
+    pub fn new(kind: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            kind: kind.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardMark {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.kind.as_ref() {
+            "success" => self.look.palette.ok,
+            "warning" => self.look.palette.warn,
+            "error" => self.look.palette.no,
+            _ => self.look.palette.focus,
+        };
+        let diameter = self.look.length("notice-dot-size");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end noticeCardMark
+
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeClearAllButton is the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing

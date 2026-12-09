@@ -21,7 +21,7 @@ use crate::{
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
-        NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
+        NoticeCardAction, NoticeCardClose, NoticeCardMark, NoticeCardText, notice_card_line,
     },
     components_plane::plane_element,
     components_sidebar::{
@@ -850,12 +850,10 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
     let p = draw.palette();
-    let (icon, tone) = match entry.kind.as_str() {
-        "success" => (p.ok, None),
-        "warning" => (p.warn, Some(p.warn)),
-        "error" => (p.no, Some(p.no)),
-        "progress" => (p.muted, None),
-        _ => (p.rail, None),
+    let tone = match entry.kind.as_str() {
+        "warning" => Some(p.warn),
+        "error" => Some(p.no),
+        _ => None,
     };
     let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
@@ -900,11 +898,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         line.card.clone(),
         tone,
         title,
-        notice_icon(
-            &format!("notice-{}", entry.kind),
-            declarations().length("notice-glyph"),
-            icon,
-        ),
+        NoticeCardMark::new(entry.kind.clone(), draw.frame),
         tail,
     );
     // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
