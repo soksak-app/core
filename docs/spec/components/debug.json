@@ -344,6 +344,184 @@
           "class": "dbg-card__image"
         }
       }
+    },
+    {
+      "name": "debugHead",
+      "family": "debug",
+      "summary": "the head of the debug card: the title and the close control on one line over the edge line, a handle that drags the card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "height": "set-card-head-h",
+        "padding": [
+          "u-0",
+          "set-card-head-pad-end",
+          "u-0",
+          "set-card-head-pad-start"
+        ],
+        "gap": "set-card-head-gap",
+        "align": "center",
+        "fixed": true,
+        "width": "fill",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "edge"
+        },
+        "cursor": "grab"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-card__head"
+        }
+      }
+    },
+    {
+      "name": "debugActions",
+      "family": "debug",
+      "summary": "the actions of the list of the files, which break into lines at their own width",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "wrap": {},
+        "gap": "set-actions-gap",
+        "padding": [
+          "u-0",
+          "u-0",
+          "set-actions-margin",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__actions"
+        }
+      }
+    },
+    {
+      "name": "debugFileActions",
+      "family": "debug",
+      "summary": "the three action columns of a file row, each w-action wide, so the view and save actions stay in place on a row without a state file",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "columns": [
+          "w-action",
+          "w-action",
+          "w-action"
+        ],
+        "gap": "u-4",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-row__acts"
+        }
+      }
+    },
+    {
+      "name": "debugSaveRow",
+      "family": "debug",
+      "summary": "the save row of the timeline: the save action of the selected rows and its warning",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__save"
+        }
+      }
+    },
+    {
+      "name": "debugRows",
+      "family": "debug",
+      "summary": "a group of lines of the view: the differences or the tree of a state file, or the rows of the timeline, in the small mono text",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "text": {
+          "mono": true,
+          "scale": "text-small-at-base",
+          "line": "line-height",
+          "color": "fg"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__rows"
+        }
+      }
     }
   ]
 }

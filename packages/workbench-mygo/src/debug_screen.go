@@ -134,7 +134,7 @@ func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors)
 	st := s.debugStyle()
 	return s.drawDebugScrim(c, st, func() {
 		s.drawDebugCard(c, st, view, func() {
-			s.drawDebugHead(c, st, func() {
+			s.debugHead(c, func() {
 				s.debugTitle(c, debugName)
 				st.Close(c, s.binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")
 			})
@@ -168,7 +168,7 @@ func (s *Shell) drawDebugPane(c *ui.Context, st DebugStyle, view DebugView, show
 func (s *Shell) drawDebugActions(c *ui.Context, st DebugStyle, view DebugView) {
 	operation := view.Operation
 	saving := operation != nil && operation.Action == "save-all" && operation.State == "running"
-	s.drawDebugActionRow(c, st, func() {
+	s.debugActions(c, func() {
 		s.drawDebugButton(c, st, "core.debug.save-all", "core.debug.save-all", "", "모두 저장", nil).Disabled(saving)
 		s.drawDebugButton(c, st, "core.debug.timeline", "core.debug.timeline", "", "타임라인", nil)
 	})
@@ -219,13 +219,13 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 		s.controlsSelect(c, "core.debug.state.with", "core.debug.option", "core.settings-tab.select-value", "비교할 상태 파일", "", options, &with, false,
 			"core.debug.state.compare", func(value string) map[string]any { return map[string]any{"with": value} }).FillWidth()
 	})
-	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.differences", ""), "차이", func() {
+	s.debugRows(c, "core.debug.state.differences", func() {
 		for i, difference := range state.Differences {
 			s.binder.Name(c, "core.debug.state.difference", strconv.Itoa(i))
 			s.drawDebugLineText(c, st, differenceLine(difference))
 		}
 	})
-	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.tree", ""), "상태", func() {
+	s.debugRows(c, "core.debug.state.tree", func() {
 		for i, line := range state.Lines {
 			s.binder.Name(c, "core.debug.state.line", strconv.Itoa(i))
 			s.drawDebugLineText(c, st, line)
@@ -262,8 +262,11 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 		s.drawDebugFilterField(c, st, timeline, "text", "text", "찾을 글자", timeline.Filter.Text)
 	})
 	s.drawTimelineFilters(c, st, timeline)
-	s.drawDebugSaveRow(c, st)
-	s.drawDebugGroup(s.binder.Name(c, "core.debug.timeline.rows", ""), "타임라인", func() {
+	s.debugSaveRow(c, func() {
+		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", nil)
+		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
+	})
+	s.debugRows(c, "core.debug.timeline.rows", func() {
 		for index, row := range timeline.Rows {
 			s.drawDebugTimelineRow(c, st, index, row)
 		}

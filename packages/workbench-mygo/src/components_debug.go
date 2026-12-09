@@ -21,12 +21,6 @@ func (s *Shell) drawDebugCard(c *ui.Context, st DebugStyle, view DebugView, chil
 		Shadow(0, st.ShadowY, st.ShadowBlur, 0, ui.RGBA(0, 0, 0, st.ShadowAlpha)).Role(ui.RoleDialog).Label(debugName).Children(children)
 }
 
-// drawDebugHead draws the head row of the card, which holds its title and its close control.
-func (s *Shell) drawDebugHead(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Height(st.HeadH).Shrink(0).Padding(0, st.HeadPadEnd, 0, st.HeadPadStart).Gap(st.HeadGap).AlignItems(ui.Center).
-		BorderWidth(0, 0, st.Border, 0).BorderColor(st.Edge).Cursor(ui.CursorGrab).Children(children)
-}
-
 // drawDebugScroll draws the scroll area of the card, which tracks the scroll position when the view holds one.
 func (s *Shell) drawDebugScroll(c *ui.Context, view DebugView, children func()) {
 	pane := ui.Scroll(c).Grow(1).FillWidth()
@@ -107,11 +101,6 @@ func (s *Shell) debugTitle(c *ui.Context, text string) {
 
 // generated:end debugTitle
 
-// drawDebugActionRow draws the row of the actions of the list.
-func (s *Shell) drawDebugActionRow(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).Gap(st.ActionsGap).Wrap().Margin(0, 0, st.ActionsMargin, 0).Children(children)
-}
-
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
 	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Margin(0, 0, st.Space2, 0).Children(func() {
@@ -120,32 +109,23 @@ func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *Debug
 	})
 }
 
-// drawDebugFileRow draws a file of the list with its name, its size and modification time, and its actions.
+// drawDebugFileRow draws a file of the list with its name, its size and modification time, and its three action columns, which stay in
+// place on a row without the state of a file, whose first column is empty.
 func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, hasState bool) {
+	params := map[string]any{"path": file.Path}
 	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
 		s.debugPath(c, file.Path)
 		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
-		s.drawDebugFileActions(c, st, file.Path, hasState)
+		s.debugFileActions(c, func() {
+			if hasState {
+				s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", file.Path, "상태", params).Width(st.ActW)
+			} else {
+				ui.Box(c)
+			}
+			s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", file.Path, "보기", params).Width(st.ActW)
+			s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", file.Path, "저장", params).Width(st.ActW)
+		})
 	})
-}
-
-// drawDebugFileActions draws the three columns of actions of a file. The columns stay in place on a row without the state of a file.
-func (s *Shell) drawDebugFileActions(c *ui.Context, st DebugStyle, path string, hasState bool) {
-	params := map[string]any{"path": path}
-	ui.Row(c).Gap(st.Space2).Shrink(0).Children(func() {
-		if hasState {
-			s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", path, "상태", params).Width(st.ActW)
-		} else {
-			s.drawDebugSpacer(c, st)
-		}
-		s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", path, "보기", params).Width(st.ActW)
-		s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", path, "저장", params).Width(st.ActW)
-	})
-}
-
-// drawDebugSpacer draws the empty column that keeps the place of the state action.
-func (s *Shell) drawDebugSpacer(c *ui.Context, st DebugStyle) {
-	ui.Box(c).Width(st.ActW)
 }
 
 // generated:begin debugImage by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
@@ -178,6 +158,56 @@ func (s *Shell) debugTimelineRow(c *ui.Context, items func()) {
 
 // generated:end debugTimelineRow
 
+// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugHead draws the head of the debug card: the title and the close control on one line over the edge line, a handle that drags the card:
+// a row of no element name, and items draws its items.
+func (s *Shell) debugHead(c *ui.Context, items func()) {
+	ui.Row(c).Shrink(0).Padding(0, s.metrics.setCardHeadPadEnd, 0, s.metrics.setCardHeadPadStart).FillWidth().Height(s.metrics.setCardHeadH).AlignItems(ui.Center).Gap(s.metrics.setCardHeadGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Cursor(ui.CursorGrab).Children(items)
+}
+
+// generated:end debugHead
+
+// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugActions draws the actions of the list of the files, which break into lines at their own width: a row of no element name, and items
+// draws its items.
+func (s *Shell) debugActions(c *ui.Context, items func()) {
+	ui.Row(c).Padding(0, 0, s.metrics.setActionsMargin, 0).Wrap().Gap(s.metrics.setActionsGap).Children(items)
+}
+
+// generated:end debugActions
+
+// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileActions draws the three action columns of a file row, each w-action wide, so the view and save actions stay in place on a row
+// without a state file: a row of no element name, and items draws its items.
+func (s *Shell) debugFileActions(c *ui.Context, items func()) {
+	ui.Grid(c).ColumnTracks(ui.Fixed(s.step("w-action")), ui.Fixed(s.step("w-action")), ui.Fixed(s.step("w-action"))).Shrink(0).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end debugFileActions
+
+// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugSaveRow draws the save row of the timeline: the save action of the selected rows and its warning: a row of no element name, and
+// items draws its items.
+func (s *Shell) debugSaveRow(c *ui.Context, items func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end debugSaveRow
+
+// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugRows draws a group of lines of the view: the differences or the tree of a state file, or the rows of the timeline, in the small mono
+// text as the element name, which is also its label: a row, and items draws its items.
+func (s *Shell) debugRows(c *ui.Context, name string, items func()) {
+	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(name).Children(items)
+}
+
+// generated:end debugRows
+
 // drawDebugLineText draws one line of a state file or of a difference.
 func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
@@ -192,19 +222,6 @@ func (s *Shell) debugChoiceRow(c *ui.Context, items func()) {
 }
 
 // generated:end debugChoiceRow
-
-// drawDebugGroup draws a labelled group column of the view.
-func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {
-	ui.Column(c).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
-}
-
-// drawDebugSaveRow draws the save action of the selected timeline rows with its warning.
-func (s *Shell) drawDebugSaveRow(c *ui.Context, st DebugStyle) {
-	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Children(func() {
-		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", nil)
-		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
-	})
-}
 
 // drawDebugTimelineRow draws a row of the timeline: its selection and context controls and its text.
 func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, row DebugRow) {

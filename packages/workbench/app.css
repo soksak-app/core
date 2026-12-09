@@ -636,10 +636,10 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   width:var(--set-card-w);max-height:var(--set-card-max-h);display:flex;flex-direction:column;
   border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--card);
   box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-alpha))}
-.set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);height:var(--set-card-head-h);flex:0 0 var(--set-card-head-h);
-  padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);border-bottom:var(--bw) solid var(--edge);cursor:grab}
+/* generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);flex:0 0 auto;height:var(--set-card-head-h);padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);width:var(--fill);border-bottom:var(--bw) solid var(--edge);cursor:grab}
 .set-card__head:active{cursor:grabbing}
-.set-card__head .act{margin-left:auto}
+/* generated:end debugHead */
 .set-card__body{display:flex;min-height:0}
 
 .set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
@@ -658,7 +658,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card{width:var(--dbg-card-w)}
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
-.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
+/* generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);padding:0 0 var(--set-actions-margin) 0}
+/* generated:end debugActions */
 /* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
 /* generated:end debugCaption */
@@ -666,7 +668,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 .dbg-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h)}
-.dbg-row__acts{display:grid;grid-template-columns:repeat(3,var(--dbg-act-w));gap:var(--u-4)}
+/* generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-row__acts{display:grid;grid-template-columns:var(--w-action) var(--w-action) var(--w-action);gap:var(--u-4);flex:0 0 auto}
+/* generated:end debugFileActions */
 .dbg-row__acts .ui-button{width:var(--fill)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 /* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
@@ -686,7 +690,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
 .dbg-card__filters > *{flex:1 1 var(--w-sort);min-width:0}
 /* generated:end debugFilterRow */
-.dbg-card__rows{font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
+/* generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__rows{display:flex;flex-direction:column;width:var(--fill);font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
+/* generated:end debugRows */
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
 /* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
@@ -695,7 +701,9 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pick .ui-button{flex:none}
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
-.dbg-card__save{display:flex;gap:var(--u-4);align-items:center}
+/* generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__save{display:flex;align-items:center;gap:var(--u-4);width:var(--fill)}
+/* generated:end debugSaveRow */
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */

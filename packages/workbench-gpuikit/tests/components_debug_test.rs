@@ -13,9 +13,9 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_debug::{
-        DebugBar, DebugButton, DebugCaption, DebugFileText, DebugNote, DebugPath, DebugRow,
-        DebugStyle, debug_actions, debug_button, debug_file_row, debug_head, debug_pane,
-        debug_progress, debug_save_row, debug_timeline_row, debug_view,
+        DebugActions, DebugBar, DebugButton, DebugCaption, DebugFileText, DebugHead, DebugNote,
+        DebugPath, DebugRow, DebugSaveRow, DebugStyle, DebugTitle, debug_button, debug_file_row,
+        debug_pane, debug_progress, debug_timeline_row, debug_view,
     },
     declarations::declarations,
 };
@@ -213,16 +213,14 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
         move |binder, window, cx| {
             let style = style();
             let scroll = ScrollHandle::new();
-            let head = debug_head(
-                &style,
-                "debug",
-                Control {
+            let head = DebugHead::new(style.look.unframed())
+                .part(DebugTitle::new("debug", style.look.unframed()))
+                .part(Control {
                     binder: binder.clone(),
                     name: "close",
                     width: 24.,
                     height: 24.,
-                },
-            );
+                });
             let body = Control {
                 binder: binder.clone(),
                 name: "body",
@@ -359,15 +357,22 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
             div()
                 .w(px(600.))
                 .child(DebugCaption::new("the files", style.look.unframed()))
-                .child(debug_actions(
-                    binder,
-                    &style,
-                    vec![
-                        DebugButton::new("core.debug.save-all", "save all", none.clone())
-                            .disabled(true),
-                        DebugButton::new("core.debug.timeline", "timeline", none),
-                    ],
-                ))
+                .child(
+                    DebugActions::new()
+                        .part(debug_button(
+                            binder,
+                            &style,
+                            DebugButton::new("core.debug.save-all", "save all", none.clone())
+                                .disabled(true),
+                            None,
+                        ))
+                        .part(debug_button(
+                            binder,
+                            &style,
+                            DebugButton::new("core.debug.timeline", "timeline", none),
+                            None,
+                        )),
+                )
                 .into_any_element()
         },
         |_, drawn| {
@@ -486,12 +491,19 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
             });
             div()
                 .w(px(600.))
-                .child(debug_save_row(
-                    binder,
-                    &style,
-                    DebugButton::new("core.debug.timeline.save", "save", none.clone()),
-                    "the file can hold typed text",
-                ))
+                .child(
+                    DebugSaveRow::new(style.look.unframed())
+                        .part(debug_button(
+                            binder,
+                            &style,
+                            DebugButton::new("core.debug.timeline.save", "save", none.clone()),
+                            None,
+                        ))
+                        .part(
+                            DebugNote::new("the file can hold typed text", style.look.unframed())
+                                .named(binder, "core.debug.timeline.warning"),
+                        ),
+                )
                 .children(rows)
                 .into_any_element()
         },

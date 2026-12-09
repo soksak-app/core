@@ -15,24 +15,52 @@ export function debugButton(key, name, label, command, params) {
   return el;
 }
 
+// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the head of the debug card: the title and the close control on one line over the edge line, a handle that drags the card and returns root. */
+export function debugHeadElement(root) {
+  root.className = "set-card__head";
+  return root;
+}
+// generated:end debugHead
+
+// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the actions of the list of the files, which break into lines at their own width and returns root. */
+export function debugActionsElement(root) {
+  root.className = "dbg-card__actions";
+  return root;
+}
+// generated:end debugActions
+
+// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the three action columns of a file row, each w-action wide, so the view and save actions stay in place on a row without a state file and returns root. */
+export function debugFileActionsElement(root) {
+  root.className = "dbg-row__acts";
+  return root;
+}
+// generated:end debugFileActions
+
+// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the save row of the timeline: the save action of the selected rows and its warning and returns root. */
+export function debugSaveRowElement(root) {
+  root.className = "dbg-card__save";
+  return root;
+}
+// generated:end debugSaveRow
+
+// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to a group of lines of the view: the differences or the tree of a state file, or the rows of the timeline, in the small mono text and returns root. */
+export function debugRowsElement(root) {
+  root.className = "dbg-card__rows";
+  return root;
+}
+// generated:end debugRows
+
 /** The row of a file in the list. */
 export function debugRow() {
   const el = document.createElement("div");
   el.className = "dbg-row";
   el.dataset.expose = "core.debug.file";
   return el;
-}
-
-/** The column of the actions of a file row. */
-export function debugRowActions() {
-  const el = document.createElement("span");
-  el.className = "dbg-row__acts";
-  return el;
-}
-
-/** The empty place of the state action in a file row without a state file. */
-export function debugSpacer() {
-  return document.createElement("span");
 }
 
 /** A line of text of the view: a timeline row, a difference or a line of a state tree. */
@@ -104,6 +132,10 @@ export function debugCard(name) {
   omitted.hidden = true;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
   el.querySelector(".dbg-card__save").append(debugNoteElement(document, { name: "core.debug.timeline.warning", text: "" }));
+  debugHeadElement(el.querySelector(".set-card__head"));
+  debugActionsElement(el.querySelector(".dbg-card__actions"));
+  debugSaveRowElement(el.querySelector(".dbg-card__save"));
+  for (const rows of el.querySelectorAll(".dbg-card__rows")) debugRowsElement(rows);
   debugFilterRowElement(el.querySelector(".dbg-card__filters"));
   for (const bar of el.querySelectorAll(".dbg-card__bar")) debugBarElement(bar);
   debugChoiceRowElement(el.querySelector(".dbg-card__choice"));

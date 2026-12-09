@@ -172,6 +172,9 @@ type metrics struct {
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, noticeBadgeOffset float32
 	// The least height and the gap of the bar of the debug view, which the generated debugBar reads (dbg-row-h and dbg-bar-gap).
 	dbgRowH, dbgBarGap float32
+	// The head of the debug card and the actions of its list, which the generated debugHead and debugActions read (set-card-head-h,
+	// set-card-head-gap, set-card-head-pad-start, set-card-head-pad-end, set-actions-gap and set-actions-margin).
+	setCardHeadH, setCardHeadGap, setCardHeadPadStart, setCardHeadPadEnd, setActionsGap, setActionsMargin float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -434,6 +437,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-badge-offset", &m.noticeBadgeOffset)
 	read("dbg-row-h", &m.dbgRowH)
 	read("dbg-bar-gap", &m.dbgBarGap)
+	read("set-card-head-h", &m.setCardHeadH)
+	read("set-card-head-gap", &m.setCardHeadGap)
+	read("set-card-head-pad-start", &m.setCardHeadPadStart)
+	read("set-card-head-pad-end", &m.setCardHeadPadEnd)
+	read("set-actions-gap", &m.setActionsGap)
+	read("set-actions-margin", &m.setActionsMargin)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)

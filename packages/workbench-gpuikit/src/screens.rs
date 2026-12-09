@@ -14,10 +14,10 @@ use crate::{
     binder::Text,
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugBar, DebugButton, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
-        DebugImage, DebugNote, DebugPath, DebugRow, DebugStyle, debug_actions, debug_button,
-        debug_file_row, debug_filter_field, debug_group, debug_head, debug_line, debug_pane,
-        debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
+        DebugActions, DebugBar, DebugButton, DebugCaption, DebugChoiceRow, DebugFileText,
+        DebugFilterRow, DebugHead, DebugImage, DebugNote, DebugPath, DebugRow, DebugRows,
+        DebugSaveRow, DebugStyle, DebugTitle, debug_button, debug_file_row, debug_filter_field,
+        debug_line, debug_pane, debug_progress, debug_rows, debug_timeline_row, debug_view,
     },
     components_errors::{
         Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
@@ -453,15 +453,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let binder = draw.binder;
     let shown = &draw.model.debug;
     let close = draw.press("core.debug.close", json!({}));
-    let head = debug_head(
-        &style,
-        "디버그",
-        debug_actions(
+    let head = DebugHead::new(style.look.unframed())
+        .part(DebugTitle::new("디버그", style.look.unframed()))
+        .part(debug_button(
             binder,
             &style,
-            vec![DebugButton::new("core.debug.close", "닫기", close.clone())],
-        ),
-    );
+            DebugButton::new("core.debug.close", "닫기", close.clone()),
+            None,
+        ));
     let state_files = draw.model.debug_state_files();
     let (bar, body) = match (&shown.viewing, &shown.state) {
         (None, None) if shown.timeline.is_some() => {
@@ -511,9 +510,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
             let compare = DebugChoiceRow::new(style.look.unframed()).part(select);
-            let differences = debug_group(
-                binder,
-                "core.debug.state.differences",
+            let differences = DebugRows::new(binder, "core.debug.state.differences").children(
                 state.differences.iter().map(|difference| {
                     debug_line(
                         binder,
@@ -523,9 +520,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     )
                 }),
             );
-            let tree = debug_group(
-                binder,
-                "core.debug.state.tree",
+            let tree = DebugRows::new(binder, "core.debug.state.tree").children(
                 state
                     .lines
                     .iter()
@@ -627,7 +622,10 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     style.look.unframed(),
                 )
                 .into_any_element(),
-                debug_actions(binder, &style, vec![save_all, timeline]).into_any_element(),
+                DebugActions::new()
+                    .part(debug_button(binder, &style, save_all, None))
+                    .part(debug_button(binder, &style, timeline, None))
+                    .into_any_element(),
             ];
             let progress = writing.map(|(written, total)| {
                 let done = written as f32 / total.max(1) as f32;
@@ -748,16 +746,21 @@ fn timeline_pane(
         .fold(DebugFilterRow::new(style.look.unframed()), |row, item| {
             row.part(item)
         });
-    let save = debug_save_row(
-        binder,
-        style,
-        DebugButton::new(
-            "core.debug.timeline.save",
-            "선택한 행 저장",
-            draw.press("core.debug.timeline.save", json!({})),
-        ),
-        WARNING,
-    );
+    let save = DebugSaveRow::new(style.look.unframed())
+        .part(debug_button(
+            binder,
+            style,
+            DebugButton::new(
+                "core.debug.timeline.save",
+                "선택한 행 저장",
+                draw.press("core.debug.timeline.save", json!({})),
+            ),
+            None,
+        ))
+        .part(
+            DebugNote::new(WARNING, style.look.unframed())
+                .named(binder, "core.debug.timeline.warning"),
+        );
     let rows = timeline.rows.iter().enumerate().map(|(index, row)| {
         let selected = timeline.is_selected(row);
         let (mark, label) = match selected {
@@ -792,7 +795,9 @@ fn timeline_pane(
     let body = debug_rows([
         filter.into_any_element(),
         save.into_any_element(),
-        debug_group(binder, "core.debug.timeline.rows", rows).into_any_element(),
+        DebugRows::new(binder, "core.debug.timeline.rows")
+            .children(rows)
+            .into_any_element(),
     ]);
     (bar, body)
 }

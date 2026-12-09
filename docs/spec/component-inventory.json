@@ -10981,7 +10981,7 @@
       "name": "debugHead",
       "family": "debug",
       "summary": "head row of the card: the title and the close control, a drag handle",
-      "spec": null,
+      "spec": "debugHead",
       "design": [],
       "page": [
         {
@@ -10990,19 +10990,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugHead"
+          "symbol": "debugHead"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_head"
+          "symbol": "DebugHead"
         }
       ]
     },
@@ -11101,24 +11101,28 @@
       "name": "debugActions",
       "family": "debug",
       "summary": "wrapping row of the list actions (save all, timeline)",
-      "spec": null,
+      "spec": "debugActions",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__actions"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugActionRow"
+          "symbol": "debugActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_actions"
+          "symbol": "DebugActions"
         }
       ]
     },
@@ -11132,6 +11136,10 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".ui-button"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-row__acts .ui-button"
         },
         {
           "file": "packages/workbench/components-debug.js",
@@ -11217,7 +11225,7 @@
       "name": "debugFileActions",
       "family": "debug",
       "summary": "the three fixed action columns of a file row: state (or an empty spacer), view, save",
-      "spec": null,
+      "spec": "debugFileActions",
       "design": [],
       "page": [
         {
@@ -11226,27 +11234,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugRowActions"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSpacer"
+          "symbol": "debugFileActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileActions"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugSpacer"
+          "symbol": "debugFileActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_row"
+          "symbol": "DebugFileActions"
         }
       ]
     },
@@ -11453,24 +11453,28 @@
       "name": "debugRows",
       "family": "debug",
       "summary": "monospace group of lines: state differences, state tree, timeline rows",
-      "spec": null,
+      "spec": "debugRows",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__rows"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugRowsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugGroup"
+          "symbol": "debugRows"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_group"
+          "symbol": "DebugRows"
         }
       ]
     },
@@ -11627,24 +11631,28 @@
       "name": "debugSaveRow",
       "family": "debug",
       "summary": "save button of the selected timeline rows with its warning note",
-      "spec": null,
+      "spec": "debugSaveRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__save"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugSaveRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugSaveRow"
+          "symbol": "debugSaveRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_save_row"
+          "symbol": "DebugSaveRow"
         }
       ]
     },
