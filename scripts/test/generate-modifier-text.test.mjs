@@ -67,6 +67,7 @@ test("gpuikit draws the mono font and the size of a modifier of a text in when",
   const at = rust.indexOf(".when(self.mono, |");
   assert.ok(at >= 0, rust);
   const when = rust.slice(at, rust.indexOf("\n            })", at));
-  assert.ok(when.includes('declarations().font_stack("mono-system")'), when);
+  assert.ok(rust.includes('        let mono = FontStack::declared(declarations().font_stack("mono-system"));\n'), rust);
+  assert.ok(when.includes(".stack_font(&mono)"), when);
   assert.ok(when.includes('.text_size(self.look.step("size-control"))'), when);
 });

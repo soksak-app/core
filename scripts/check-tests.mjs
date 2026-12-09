@@ -613,7 +613,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [
@@ -644,7 +644,7 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageTextFactory(component, kit = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [

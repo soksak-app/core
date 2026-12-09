@@ -867,6 +867,7 @@ function pageTextRules(component) {
   const sizes = (look) => {
     const out = [];
     if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
+    if (look.mono === true) out.push("font-family:var(--font-mono)");
     if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + 2 * var(--${look.height.space}))`);
     }
@@ -932,7 +933,7 @@ const goLength = (value, frame = false) => {
 };
 
 /** The builder chain of a text of a look in mygo, after ui.Text. */
-function goText(component, look, weight = undefined, size = undefined) {
+function goText(component, look, weight = undefined, size = undefined, font = undefined) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
@@ -941,8 +942,10 @@ function goText(component, look, weight = undefined, size = undefined) {
   if (look.underline === true) chain += ".Underline()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
-  if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
-  if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
+  // A modifier of the mono font gives the font in the variable font.
+  if (font !== undefined) chain += `.Font(${font})`;
+  else if (look.font !== undefined) chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.font)}))`;
+  else if (look.mono === true) chain += '.Font(s.fontStack("mono-system"))';
   // A modifier of the size gives the text size in the variable size, and the line follows it.
   if (look.size !== undefined) chain += `.FontSize(${size ?? goLength(look.size)})`;
   if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
@@ -1122,6 +1125,9 @@ function goTextMethod(component) {
   const pads = (padding) => `[4]float32{${paddingSides(padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ")}}`;
   const sized = modifies(component, "size");
   const padded = modifies(component, "padding");
+  // The font of a modifier of mono replaces that of the look, so the label reads it from the variable font.
+  const fonted = modifies(component, "mono");
+  if (fonted) declared.push("font"), bases.push(look.mono === true ? 's.fontStack("mono-system")' : `s.options.Declared.ChromeValue(${JSON.stringify(look.font)})`);
   if (sized) declared.push("size"), bases.push(goLength(look.size));
   if (padded) declared.push("pad"), bases.push(pads(look.padding ?? ["u-0"]));
   if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
@@ -1133,13 +1139,14 @@ function goTextMethod(component) {
     if (each.look.weight !== undefined) names.push("weight"), values.push(goWeight(each.look.weight));
     if (each.look.background !== undefined) names.push("background"), values.push(goColor(component, each.look.background));
     if (each.look.border !== undefined) names.push("edge"), values.push(goColor(component, each.look.border));
+    if (each.look.mono === true) names.push("font"), values.push('s.fontStack("mono-system")');
     if (each.look.size !== undefined) names.push("size"), values.push(goLength(each.look.size));
     if (each.look.padding !== undefined) names.push("pad"), values.push(pads(each.look.padding));
     if (names.length > 0) lines.push(`\tif ${each.go} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
   const labelLook = { ...look, ...(padded ? { padding: undefined } : {}) };
   const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook)}${padding}${goText(component, look, weightValue, sized ? "size" : undefined)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook)}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}`;
     const local = href === undefined ? "button" : "link";
@@ -1272,6 +1279,8 @@ function rustCallLines(call, indent) {
 function rustChainLines(receiver, calls, indent) {
   const one = `${indent}${receiver}${calls.join("")}`;
   if (one.length <= 100 && (calls.length <= 1 || `${receiver}${calls.join("")}`.length <= 60)) return [one];
+  // A receiver no wider than the indent of a chain keeps the first call on its line.
+  if (receiver.length <= 4) return [`${indent}${receiver}${calls[0]}`, ...calls.slice(1).flatMap((call) => rustCallLines(call, `${indent}    `))];
   return [`${indent}${receiver}`, ...calls.flatMap((call) => rustCallLines(call, `${indent}    `))];
 }
 
@@ -1606,6 +1615,8 @@ function rustTextComponent(component) {
   lines.push(...lets);
   const local = href !== undefined ? "link" : press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
+  // The stack of the mono font of a modifier, which its when draws, as a value that fits a call of the chain.
+  if (modifies(component, "mono")) lines.push('        let mono = FontStack::declared(declarations().font_stack("mono-system"));');
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
   if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
@@ -1648,6 +1659,7 @@ function rustTextComponent(component) {
     // The sizes of a modifier, each a step of the frame look: the text size and the line that follows it, the height, every side of the
     // padding, u-0 as no length, the width and a square box.
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
+    if (each.look.mono === true) calls.push(".stack_font(&mono)");
     if (each.look.size !== undefined) {
       calls.push(`.text_size(${step(each.look.size)})`);
       if (look.line !== undefined) calls.push(`.line_height(self.look.line(${step(each.look.size)}))`);
@@ -1687,10 +1699,10 @@ function rustTextComponent(component) {
     const calls = [...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
       ...(component.role === "heading" ? [`.level(${component.level})`] : []), ...(component.role === "radio" ? [`.checked(self.${flagName("checked")})`] : []),
       ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(self.${text.name})`];
-    // The formatter keeps a chain of a text on the line of the let while it fits in 60 columns.
-    const one = `        let bound = ${bound}${calls.join("")};`;
-    if (!press && `${bound}${calls.join("")}`.length <= 60 && one.length <= 100) lines.push(one);
-    else lines.push(`        let bound = ${bound}`, ...calls.map((call, at) => `            ${call}${!press && at === calls.length - 1 ? ";" : ""}`));
+    // A text returns its Bound, whose chain the formatter keeps on one line while it fits in 60 columns; a press part keeps it to give it
+    // the press.
+    if (!press) lines.push(...rustChainLines(bound, calls, "        "));
+    else lines.push(`        let bound = ${bound}`, ...calls.map((call) => `            ${call}`));
     if (press) {
       if (disabled) {
         lines.push(`            .disabled(self.${flagName("disabled")} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${flagName("disabled")} => bound.on_press(press),`,
@@ -1698,8 +1710,6 @@ function rustTextComponent(component) {
       } else {
         lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
       }
-    } else {
-      lines.push("        bound");
     }
   }
   lines.push("    }", "}");
