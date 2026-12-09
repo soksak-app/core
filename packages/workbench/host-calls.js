@@ -153,6 +153,10 @@ export function drawingChannel(scope = globalThis) {
 export function postDrawingNotice(ticket, scope = globalThis) {
   const post = drawingChannel(scope);
   if (!post) throw new Error("the main page has no handler of the drawing notice");
+  // A ticket JSON cannot carry reaches the host as null or as another number, and its wait never ends (docs/spec/hosts.md#rules).
+  if (!Number.isSafeInteger(ticket) || ticket < 0) {
+    throw new TypeError(`the drawing notice ticket ${String(ticket)} is no whole number from 0 that JSON carries`);
+  }
   return new Promise((resolve, reject) => {
     scope.requestAnimationFrame(() => {
       try {
