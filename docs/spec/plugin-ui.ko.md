@@ -36,7 +36,7 @@
 - 스펙 composition을 가진 플러그인은 `service`를 선언한다. surface의 로직이 거기서 돌기 때문이다: `plugin <id>: a spec composition requires a service`. `ui`를 가진 플러그인은 각 surface를 composition 하나 이상에서 가리킨다: `plugin <id>: ui surface <name> is named by no composition`. 스펙 composition을 가진 플러그인은 `ui`를 선언한다: `plugin <id>: a spec composition requires ui`.
 - 설치기는 선언된 파일이 없는 릴리스를 페이지가 없을 때처럼 `plugin.json: ui spec <path> is not in the release`와 `plugin.json: ui components <path> is not in the release`로 거부한다.
 
-`@soksak/plugin-api`, Go `sok`, Rust `sok`의 리더는 위의 각 경우를 같은 문구로 거부한다. 그 행은 `docs/spec/cases/manifest-validation.json`에 있다. 리더가 검사하는 순서는 `ui` 멤버, `vocabulary`, `components`, 정렬 순서의 surface들, 기존 composition 검사 순서의 composition들, 마지막으로 두 교차 검사(`requires a service`, `named by no composition`)다.
+`@soksak/plugin-api`, Go `sok`, Rust `sok`의 리더는 위의 각 경우를 같은 문구로 거부한다. 그 행은 `docs/spec/cases/manifest-validation.json`에 있다. 리더가 검사하는 순서는 `ui` 멤버, `vocabulary`, `components`, 정렬 순서의 surface들, 기존 composition 검사 순서의 composition들(스펙 composition의 `ui`는 `ui`가 선언됐을 때만 `ui.surfaces`와 대조한다), 마지막으로 교차 검사 `requires ui`, `requires a service`, `named by no composition`(surface는 정렬 순서) 순서다.
 
 ## surface 상태
 

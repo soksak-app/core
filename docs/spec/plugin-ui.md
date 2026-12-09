@@ -36,7 +36,7 @@ Reasons of the model: a plugin cannot ship drawing code into a host (no code inj
 - A plugin with a spec composition declares a `service`, because the logic of the surface runs there: `plugin <id>: a spec composition requires a service`. A plugin with `ui` names each of its surfaces in at least one composition: `plugin <id>: ui surface <name> is named by no composition`, and a plugin with a spec composition declares `ui`: `plugin <id>: a spec composition requires ui`.
 - The installer refuses a release without a declared file with `plugin.json: ui spec <path> is not in the release` and `plugin.json: ui components <path> is not in the release`, as it refuses a missing page.
 
-The readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` refuse each case above with the same text; the rows are in `docs/spec/cases/manifest-validation.json`. The readers check the order: `ui` members, `vocabulary`, `components`, the surfaces in sorted order, then the compositions in the order of the existing composition checks, then the two cross checks (`requires a service`, `named by no composition`).
+The readers of `@soksak/plugin-api`, the Go `sok` and the Rust `sok` refuse each case above with the same text; the rows are in `docs/spec/cases/manifest-validation.json`. The readers check the order: `ui` members, `vocabulary`, `components`, the surfaces in sorted order, then the compositions in the order of the existing composition checks, which check the `ui` of a spec composition against `ui.surfaces` only when `ui` is declared, then the cross checks in this order: `requires ui`, `requires a service`, `named by no composition` (the surfaces in sorted order).
 
 ## Surface state
 
