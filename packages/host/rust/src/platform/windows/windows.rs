@@ -621,7 +621,7 @@ impl Platform for Windows {
         Err("not implemented on Windows".into())
     }
     fn set_document_background(&self, document: Handle, enabled: bool) -> Result<(), String> {
-        unsupported::set_document_background(document, enabled)
+        document::set_document_background(document, enabled)
     }
     fn set_document_appearance(&self, document: Handle, dark: bool) -> Result<(), String> {
         document::set_document_appearance(document, dark)

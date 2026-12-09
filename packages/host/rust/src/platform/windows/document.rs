@@ -65,12 +65,15 @@ pub fn set_view_import_map(map: &str) -> Result<(), String> {
 const CLASS: PCWSTR = w!("soksak-document");
 
 /// One document region: its controller once it arrived, the address, the zoom factor and the color scheme that it applies when the
-/// controller arrives, its state and the receiver of its state.
+/// controller arrives, whether its background is enabled with the count of its stills, which drops a still that a later one replaced,
+/// its state and the receiver of its state.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
     pending: RefCell<Option<String>>,
     zoom: Cell<Option<f64>>,
     dark: Cell<Option<bool>>,
+    blurred: Cell<bool>,
+    capture: Cell<u64>,
     state: RefCell<DocumentState>,
     changed: Rc<dyn Fn(String)>,
 }
@@ -311,6 +314,7 @@ unsafe extern "system" fn document_procedure(
         WM_SIZE => {
             if let Ok(region) = region_of(window.0 as Handle, "document bounds")
                 && let Err(failure) = fit(window, &region)
+                    .and_then(|()| background::refresh(window.0 as Handle, &region))
             {
                 log_error("document region", failure);
             }
@@ -400,6 +404,8 @@ pub fn create_document(
                 pending: RefCell::default(),
                 zoom: Cell::default(),
                 dark: Cell::default(),
+                blurred: Cell::default(),
+                capture: Cell::default(),
                 state: RefCell::new(DocumentState::new()),
                 changed: changed.into(),
             }),
@@ -538,6 +544,7 @@ fn adopt(
     *region.controller.borrow_mut() = Some(controller);
     watch(document, &core)?;
     fit(window, region)?;
+    background::capture(document, region)?;
     let pending = region.pending.borrow_mut().take();
     match pending {
         Some(url) => navigate(region, &url),
@@ -777,6 +784,7 @@ pub fn zoom_document(document: Handle, zoom: f64) -> Result<bool, String> {
     region.zoom.set(Some(zoom));
     if let Some(controller) = region.controller.borrow().clone() {
         unsafe { controller.SetZoomFactor(zoom) }.map_err(|e| error("document zoom", e))?;
+        background::capture(document, &region)?;
     }
     Ok(true)
 }
@@ -813,6 +821,10 @@ pub fn close_document(document: Handle) -> Result<(), String> {
     region_of(document, "document removal")?;
     unsafe { DestroyWindow(hwnd(document)) }.map_err(|e| error("document removal", e))
 }
+
+#[path = "document_background.rs"]
+mod background;
+pub use background::set_document_background;
 
 #[cfg(test)]
 #[path = "document_test.rs"]

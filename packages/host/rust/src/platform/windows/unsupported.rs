@@ -189,10 +189,6 @@ pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {
     missing("document restore")
 }
 
-pub fn set_document_background(_document: Handle, _enabled: bool) -> Result<(), String> {
-    missing("document background")
-}
-
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }

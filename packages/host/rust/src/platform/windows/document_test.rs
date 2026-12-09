@@ -434,8 +434,7 @@ mod background {
     };
 
     use super::super::background::{
-        Still, blur_box_width, blur_deviation, blur_pixels, blur_window, show_still,
-        still_of_png,
+        Still, blur_box_width, blur_deviation, blur_pixels, blur_window, show_still, still_of_png,
     };
     use super::super::{close_document, place_document, set_document_background};
     use super::regions::{class_of, frame_in, hwnd, region};
@@ -454,7 +453,11 @@ mod background {
             (Some(1.5), 144, 6.75, 13),
             (Some(0.25), 96, 0.75, 1),
         ] {
-            assert_eq!(blur_deviation(zoom, dpi), deviation, "zoom {zoom:?} at {dpi} DPI");
+            assert_eq!(
+                blur_deviation(zoom, dpi),
+                deviation,
+                "zoom {zoom:?} at {dpi} DPI"
+            );
             assert_eq!(blur_box_width(deviation), boxed, "deviation {deviation}");
         }
         assert_eq!(blur_box_width(0.2), 0);
@@ -466,7 +469,11 @@ mod background {
         const SIDE: usize = 9;
         let mut flat = [200u8, 100, 50, 255].repeat(SIDE * SIDE);
         blur_pixels(&mut flat, SIDE, SIDE, 1.5);
-        assert_eq!(flat, [200u8, 100, 50, 255].repeat(SIDE * SIDE), "a flat image changed");
+        assert_eq!(
+            flat,
+            [200u8, 100, 50, 255].repeat(SIDE * SIDE),
+            "a flat image changed"
+        );
         let mut point = [0u8, 0, 0, 255].repeat(SIDE * SIDE);
         let center = (4 * SIDE + 4) * 4;
         point[center..center + 3].copy_from_slice(&[255, 255, 255]);
@@ -478,7 +485,10 @@ mod background {
         assert_eq!([at(3, 4), at(5, 4), at(4, 5)], [at(4, 3); 3]);
         assert!(at(4, 1) > 0, "the point does not reach 3 pixels");
         assert_eq!((at(0, 0), at(4, 0)), (0, 0), "the point reaches 4 pixels");
-        assert!(point.chunks(4).all(|pixel| pixel[3] == 255), "an alpha changed");
+        assert!(
+            point.chunks(4).all(|pixel| pixel[3] == 255),
+            "an alpha changed"
+        );
     }
 
     /// A still decodes a PNG of WebView2 into premultiplied BGRA rows, top row first.
@@ -497,7 +507,10 @@ mod background {
         let still = still_of_png(&encoded).expect("the still");
         assert_eq!((still.width, still.height), (2, 1));
         assert_eq!(still.pixels, vec![30, 20, 10, 255, 0, 50, 100, 128]);
-        assert!(still_of_png(b"no png").is_err(), "a text decoded as a still");
+        assert!(
+            still_of_png(b"no png").is_err(),
+            "a text decoded as a still"
+        );
     }
 
     /// The background shows its still in an opaque child window of the class soksak-document-blur above every other child of the
@@ -523,7 +536,11 @@ mod background {
         };
         place_document(document, insets, true).expect("the region was not placed");
         set_document_background(document, true).expect("the background was not enabled");
-        assert_eq!(blur_window(view), None, "a region without a still shows a blur window");
+        assert_eq!(
+            blur_window(view),
+            None,
+            "a region without a still shows a blur window"
+        );
         let red = Still {
             width: 2,
             height: 2,
@@ -532,7 +549,10 @@ mod background {
         show_still(document, red).expect("the still was not shown");
         let blur = blur_window(view).expect("the still has no window");
         assert_eq!(class_of(blur), "soksak-document-blur");
-        assert!(unsafe { IsWindowVisible(blur) }.as_bool(), "the blur window is hidden");
+        assert!(
+            unsafe { IsWindowVisible(blur) }.as_bool(),
+            "the blur window is hidden"
+        );
         assert_eq!(
             unsafe { GetWindow(view, GW_CHILD) }.ok(),
             Some(blur),
@@ -540,14 +560,21 @@ mod background {
         );
         assert_eq!(frame_in(blur, view), frame_in(view, view));
         set_document_background(document, false).expect("the background was not disabled");
-        assert!(!unsafe { IsWindow(Some(blur)) }.as_bool(), "disabling kept the blur window");
+        assert!(
+            !unsafe { IsWindow(Some(blur)) }.as_bool(),
+            "disabling kept the blur window"
+        );
         let black = Still {
             width: 1,
             height: 1,
             pixels: vec![0, 0, 0, 255],
         };
         show_still(document, black).expect("the still was refused");
-        assert_eq!(blur_window(view), None, "a still after the disabling was shown");
+        assert_eq!(
+            blur_window(view),
+            None,
+            "a still after the disabling was shown"
+        );
         close_document(document).expect("the region was not closed");
     }
 }
