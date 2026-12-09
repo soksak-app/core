@@ -1,5 +1,5 @@
 {
- "description": "The questions about modified surfaces before an operation of the window that ends them: closing the window, quitting, removing a space or a project, applying a plugin change and closing a card (docs/spec/plugins.md#tab-reports). spaces are the spaces that the window holds in the order of its project tabs and of the spaces of each project, at most one shown, each with its content cards in their order and the tabs of each card in their order, and the sidebars of its layout, each with the section surfaces of its set in their order; saves maps each plugin that declares surface.save to its command; modified lists the surfaces that report tab.modified true; kept is the surface whose question the person answers with 닫지 않기, or null when each question is answered with 저장하고 닫기 or 저장하지 않고 닫기. returns lists the questions in the order that the window asks them, each with its surface, its kind (tab or section), its space, its card for a tab or its sidebar for a section, and whether 저장하고 닫기 is offered (save), up to and with the kept one, and whether the operation proceeds (settled).",
+ "description": "The questions about modified surfaces before an operation of the window that ends them: closing the window, quitting, removing a space or a project, applying a plugin change and closing a card (docs/spec/plugins.md#tab-reports). spaces are the spaces that the window holds in the order of its project tabs and of the spaces of each project, at most one shown, each with its content cards in their order and the tabs of each card in their order, and the sidebars of its layout, each with the section surfaces of its set in their order; saves maps each plugin that declares surface.save to its command; modified lists the surfaces that report tab.modified true; kept is the surface whose question the person answers with 닫지 않기, or null when each question is answered with 저장하고 닫기 or 저장하지 않고 닫기. returns lists the questions in the order that the window asks them, each with its surface, its kind (tab or section), its space, its card for a tab or its sidebar for a section, whether 저장하고 닫기 is offered (save) and the error that a save shows when it leaves the surface modified (unsaved, null without save), up to and with the kept one, and whether the operation proceeds (settled).",
  "cases": [
   {
    "name": "the tabs of the shown space go first, then its section surfaces, then the tabs of the other spaces in their order",
@@ -94,35 +94,40 @@
       "kind": "tab",
       "space": "spc-bbbbbb",
       "card": "main",
-      "save": true
+      "save": true,
+      "unsaved": null
      },
      {
       "surface": "tab-bbbbb3",
       "kind": "tab",
       "space": "spc-bbbbbb",
       "card": "card-b2",
-      "save": true
+      "save": true,
+      "unsaved": null
      },
      {
       "surface": "spc-bbbbbb/left/kanban.detail",
       "kind": "section",
       "space": "spc-bbbbbb",
       "sidebar": "left",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "tab-aaaaa1",
       "kind": "tab",
       "space": "spc-aaaaaa",
       "card": "main",
-      "save": true
+      "save": true,
+      "unsaved": null
      },
      {
       "surface": "tab-ccccc1",
       "kind": "tab",
       "space": "spc-cccccc",
       "card": "main",
-      "save": true
+      "save": true,
+      "unsaved": null
      }
     ],
     "settled": true
@@ -234,49 +239,56 @@
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "left",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/left/kanban.detail",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "left",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/right/kanban.tree",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "right",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/bottom/kanban.board",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "bottom",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/main:left/kanban.detail",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "main:left",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/main:top/kanban.board",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "main:top",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/card-a2:left/kanban.tree",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "card-a2:left",
-      "save": false
+      "save": false,
+      "unsaved": null
      }
     ],
     "settled": true
@@ -348,14 +360,16 @@
       "kind": "tab",
       "space": "spc-aaaaaa",
       "card": "main",
-      "save": true
+      "save": true,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/right/kanban.detail",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "right",
-      "save": false
+      "save": false,
+      "unsaved": null
      }
     ],
     "settled": false
@@ -411,21 +425,24 @@
       "kind": "tab",
       "space": "spc-aaaaaa",
       "card": "main",
-      "save": true
+      "save": true,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/left/notes.draft",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "left",
-      "save": true
+      "save": true,
+      "unsaved": null
      },
      {
       "surface": "spc-aaaaaa/left/kanban.detail",
       "kind": "section",
       "space": "spc-aaaaaa",
       "sidebar": "left",
-      "save": false
+      "save": false,
+      "unsaved": null
      }
     ],
     "settled": true
@@ -490,7 +507,8 @@
       "kind": "tab",
       "space": "spc-bbbbbb",
       "card": "main",
-      "save": false
+      "save": false,
+      "unsaved": null
      }
     ],
     "settled": true
@@ -545,14 +563,16 @@
       "kind": "tab",
       "space": "spc-aaaaaa",
       "card": "main",
-      "save": false
+      "save": false,
+      "unsaved": null
      },
      {
       "surface": "tab-bbbbb1",
       "kind": "tab",
       "space": "spc-bbbbbb",
       "card": "main",
-      "save": false
+      "save": false,
+      "unsaved": null
      }
     ],
     "settled": true

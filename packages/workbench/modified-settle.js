@@ -26,7 +26,7 @@ export function modifiedQuestions(spaces, saves, modified, kept) {
   const changed = new Set(modified);
   const tabs = (space) =>
     space.cards.flatMap((card) =>
-      card.tabs.filter((tab) => changed.has(tab.id)).map((tab) => ({ surface: tab.id, kind: "tab", space: space.id, card: card.id, save: Object.hasOwn(saves, tab.plugin) })),
+      card.tabs.filter((tab) => changed.has(tab.id)).map((tab) => ({ surface: tab.id, kind: "tab", space: space.id, card: card.id, save: Object.hasOwn(saves, tab.plugin), unsaved: null })),
     );
   const sections = (space) =>
     space.sidebars
@@ -35,7 +35,7 @@ export function modifiedQuestions(spaces, saves, modified, kept) {
       .flatMap(({ sidebar }) =>
         sidebar.sections
           .filter((section) => changed.has(section.surface))
-          .map((section) => ({ surface: section.surface, kind: "section", space: space.id, sidebar: sidebar.id, save: Object.hasOwn(saves, section.plugin) })),
+          .map((section) => ({ surface: section.surface, kind: "section", space: space.id, sidebar: sidebar.id, save: Object.hasOwn(saves, section.plugin), unsaved: null })),
       );
   const shown = spaces.find((space) => space.shown);
   const all = [...(shown ? [...tabs(shown), ...sections(shown)] : []), ...spaces.filter((space) => space !== shown).flatMap(tabs)];

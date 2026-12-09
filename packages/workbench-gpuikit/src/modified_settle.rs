@@ -52,7 +52,7 @@ pub struct SettleSection {
 }
 
 /// ModifiedQuestion is one question: the surface, the space, where it stands (the card of a tab or the sidebar of a section) and
-/// whether 저장하고 닫기 is offered.
+/// whether 저장하고 닫기 is offered, and the error of a save that leaves the surface modified (unsaved).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum ModifiedQuestion {
@@ -61,12 +61,14 @@ pub enum ModifiedQuestion {
         space: String,
         card: String,
         save: bool,
+        unsaved: Option<String>,
     },
     Section {
         surface: String,
         space: String,
         sidebar: String,
         save: bool,
+        unsaved: Option<String>,
     },
 }
 
@@ -131,6 +133,7 @@ pub fn modified_questions(
                     space: space.id.clone(),
                     card: card.id.clone(),
                     save: saves.contains_key(&tab.plugin),
+                    unsaved: None,
                 });
             }
         }
@@ -152,6 +155,7 @@ pub fn modified_questions(
                     space: space.id.clone(),
                     sidebar: sidebar.id.clone(),
                     save: saves.contains_key(&section.plugin),
+                    unsaved: None,
                 });
             }
         }

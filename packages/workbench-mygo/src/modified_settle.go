@@ -45,7 +45,7 @@ type SettleSection struct {
 }
 
 // ModifiedQuestion is one question: the surface, its kind (tab or section), its space, its card for a tab or its sidebar for a
-// section, and whether 저장하고 닫기 is offered.
+// section, whether 저장하고 닫기 is offered and the error of a save that leaves the surface modified.
 type ModifiedQuestion struct {
 	Surface string `json:"surface"`
 	Kind    string `json:"kind"`
@@ -53,6 +53,8 @@ type ModifiedQuestion struct {
 	Card    string `json:"card,omitempty"`
 	Sidebar string `json:"sidebar,omitempty"`
 	Save    bool   `json:"save"`
+	// Unsaved is the error that a save shows when it leaves the surface modified, or nil without a save.
+	Unsaved *string `json:"unsaved"`
 }
 
 // ModifiedSettled is the questions in the order that the window asks them and whether the operation proceeds.
