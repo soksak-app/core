@@ -234,7 +234,7 @@ function lookOf(decls, kind, where, consumed = {}) {
       case "border-left": {
         const color = borderOf(value);
         const side = property.slice("border-".length);
-        if (color && (look.border === undefined || look.border.color === color)) look.border = { sides: [...(look.border?.sides ?? []), side], color };
+        if (color && (look.border === undefined || look.border.color === color)) look.border = { sides: [...new Set([...(look.border?.sides ?? []), side])], color };
         else if (value !== "0" && value !== "none") unconverted(property, value);
         break;
       }
@@ -524,7 +524,9 @@ function creatorsOf(base, files) {
           if (/\bfor \(|\.forEach\(|\.map\(/.test(lines[at])) inLoop = true;
         }
         const helper = pattern === patterns[2] ? match[2] : null;
-        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop, helper });
+        // part(tag, id, class) of the shell names an id before the class; the generator gives a part no id.
+        const id = pattern === patterns[0] && new RegExp(`part\\("\\w+", "[\\w-]+", ${classText}`).test(line);
+        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop, helper, id });
       }
     });
   }
@@ -552,7 +554,7 @@ function pageFacts(base, part, files) {
   const named = new Set((part.page ?? []).map((place) => place.symbol));
   const all = creatorsOf(base, files);
   const creators = all.some((creator) => named.has(creator.fn)) ? all.filter((creator) => named.has(creator.fn)) : all;
-  const facts = { tag: null, role: null, element: false, label: null, text: false, children: false, events: [], sources: [] };
+  const facts = { tag: null, role: null, element: false, item: false, id: false, label: null, text: false, children: false, events: [], sources: [] };
   // The bodies to read: the creators and the JS places of the inventory, which may hold the caller that names the element.
   const bodies = creators.map((creator) => ({ ...creator }));
   for (const place of part.page ?? []) {
@@ -564,6 +566,7 @@ function pageFacts(base, part, files) {
   const creatorFns = new Set(creators.map((creator) => creator.fn).filter(Boolean));
   for (const creator of creators) {
     facts.tag ??= creator.tag;
+    if (creator.id || new RegExp(`${escape(creator.variable ?? "\\0")}\\.id = `).test(creator.body)) facts.id = true;
     // A helper that makes the element names it for the exposure and binds its command in its own body.
     const helper = creator.helper ? [...files.values()].map((text) => bodyOf(text, creator.helper)).find((body) => body !== null) : null;
     if (helper) {
@@ -585,6 +588,8 @@ function pageFacts(base, part, files) {
       const role = new RegExp(`${name}\\.setAttribute\\("role", "(\\w+)"\\)`).exec(each.body)?.[1];
       if (role) facts.role = role;
       if (new RegExp(`${name}\\.dataset\\.expose = `).test(each.body)) facts.element = true;
+      // A key of the element tells the parts of one name apart: an item parameter of the generator.
+      if (new RegExp(`${name}\\.dataset\\.key = `).test(each.body)) facts.item = true;
       const label = new RegExp(`${name}\\.setAttribute\\("aria-label", (\\w+)\\)`).exec(each.body)?.[1];
       if (label) facts.label = label;
       if (new RegExp(`${name}\\.(append|appendChild|replaceChildren)\\(`).test(each.body)) facts.children = true;
@@ -620,7 +625,10 @@ function pageSources(read) {
     }
   }
   const sheets = [...files].filter(([path]) => path.endsWith(".css")).map(([path, text]) => ({ path, rules: cssRules(text) }));
-  const code = new Map([...files].filter(([path]) => path.endsWith(".js")));
+  // The code of the page outside the generated blocks: a generated factory is no hand creator of a class (F1987-27). The lines of a
+  // block stay as empty lines, so the lines of the hand code keep their numbers.
+  const blank = (text) => text.replace(/^\/\/ generated:begin [\s\S]*?^\/\/ generated:end \w+$/gm, (block) => block.replace(/[^\n]/g, ""));
+  const code = new Map([...files].filter(([path]) => path.endsWith(".js")).map(([path, text]) => [path, blank(text)]));
   const result = { listing, sheets, code };
   if (read === readRepo) pageCache = result;
   return result;
@@ -879,9 +887,21 @@ function draftOf(part, read, given, seen) {
       todo.push(...item.todo.map((each) => ({ part: `.${plain}`, ...each })));
       continue;
     }
+    // An inner class that no creator of the part makes is drawn by other code: a part of its own, not a nested part of this one.
+    // The code of the part is each function that makes its class and each function that one calls.
+    // The code of the part is also every JS place that the inventory names for it.
+    const makers = new Set([...(part.page ?? []).filter((place) => place.file.endsWith(".js")).map((place) => place.symbol), ...creatorsOf(base, code).flatMap((creator) => [creator.fn, ...[...creator.body.matchAll(/\b([a-z]\w*)\(/g)].map((match) => match[1])])]);
+    if (!creatorsOf(plain, code).some((creator) => makers.has(creator.fn))) {
+      todo.push({ kind: "source", where: selector, what: "inner part", why: "an inner class that the code of the part does not make; it needs a component of its own" });
+      continue;
+    }
     const child = innerPart(plain, sheets, code);
     nested.push(child.part);
     todo.push(...child.todo);
+    // The generator names the class of a nested part <class>__<key or text> (childClass); a page class of another name would change
+    // the page, so the draft waits for a nested part of the page's own class (F1987-27).
+    const written = `${base}__${(child.part.key ?? child.part.text ?? "").replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+    if (written !== plain) todo.push({ kind: "generator", part: `.${plain}`, where: selector, what: "nested class", why: "the generator names a nested part <class>__<key>, not the class of the page" });
   }
 
   // The modifiers: a class base--name is a flag parameter of that name whose look draws over the look.
@@ -910,6 +930,8 @@ function draftOf(part, read, given, seen) {
   const parts = { kind };
   let behaviors = [];
   if (facts.element) params.push({ name: "name", kind: "element" });
+  if (facts.element && facts.item) params.push({ name: "key", kind: "item" });
+  if (facts.id) todo.push({ kind: "source", where: `.${base}`, what: "id", why: "the page gives the element an id, which no part kind writes" });
   if (kind === "handle") {
     // The handle contract: a button keyed by an item, of its text, that drops its start padding by its lead flag and carries the press,
     // the double press and the drag (F1987-8.36).
@@ -976,6 +998,11 @@ function draftOf(part, read, given, seen) {
     targets: { page },
   };
 
+  // A text or a button that names no color takes the color of its holder on the page, which mygo and gpuikit cannot inherit: the draft
+  // waits for the color that its holder gives it (F1987-27).
+  if ((kind === "text" || kind === "button") && look.color === undefined && holders.length === 0) {
+    todo.push({ kind: "source", where, what: "color", why: "a text that names no color inherits the color of its holder, which the draft does not know" });
+  }
   // The generator of this checkout reads the draft as it reads the spec; a refusal names the field it lacks.
   try {
     // The holders of the draft are components of the spec, read with it.
