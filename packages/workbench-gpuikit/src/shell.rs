@@ -4321,12 +4321,24 @@ impl Shell {
             self.surfaces.clone(),
             Rc::new(move |cx: &mut App| cx.notify(shell)),
         );
-        let model = &self.model;
-        let Some(applied) = model.look().expect("the applied look") else {
+        let Some(applied) = self.model.look().expect("the applied look") else {
             return root.into_any_element();
         };
         let frame = applied.frame().expect("the applied theme");
         let look = applied.content().expect("the applied theme");
+        let covered = self.model.keyboard_modal().is_some();
+        // The spec layers of the top layer draw into the binder of the layer, whose elements follow those of the window.
+        let layers = match Part::SpecLayers.lies_in_the_layer(covered) {
+            true => self.model.spec_layers(),
+            false => Vec::new(),
+        };
+        let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
+        // The top layer is a window of its own, whose clock counts the elapsed texts of its frame.
+        // The spec trees are drawn before `draw` borrows the window, so the mutable borrow of spec_draw is free.
+        crate::spec_surface::spec_clock_frame(window, cx);
+        let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
+        crate::spec_surface::spec_clock_framed(window, cx);
+        let model = &self.model;
         // The top layer seats no spec surface of a card: its spec layers draw apart below.
         let no_spec = RefCell::new(BTreeMap::new());
         let draw = Draw {
@@ -4344,17 +4356,6 @@ impl Shell {
         };
         let (_, viewport) = self.surfaces.drawn_size();
         let anchor = model.picker_anchor(&self.binder, self.plane);
-        let covered = model.keyboard_modal().is_some();
-        // The spec layers of the top layer draw into the binder of the layer, whose elements follow those of the window.
-        let layers = match Part::SpecLayers.lies_in_the_layer(covered) {
-            true => model.spec_layers(),
-            false => Vec::new(),
-        };
-        let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
-        // The top layer is a window of its own, whose clock counts the elapsed texts of its frame.
-        crate::spec_surface::spec_clock_frame(window, cx);
-        let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
-        crate::spec_surface::spec_clock_framed(window, cx);
         let spec = layers
             .into_iter()
             .filter_map(|layer| {

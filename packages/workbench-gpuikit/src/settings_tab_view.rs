@@ -8,6 +8,8 @@ use std::rc::Rc;
 use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder};
 use serde_json::{Value, json};
 
+use crate::shortcuts::shortcut_hint;
+
 use crate::{
     accounts::{ID_MAX, is_account_id},
     binder::Press,

@@ -5,6 +5,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::components_controls::MapPress as _;
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
