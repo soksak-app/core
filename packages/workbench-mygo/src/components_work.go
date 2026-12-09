@@ -68,7 +68,7 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 // drawPlaceholder draws the placeholder of a tab whose plugin is not loaded: the line of its reason, and under it the action button
 // when there is one (button is nil without an action).
 func (s *Shell) drawPlaceholder(c *ui.Context, line string, gap float32, button func()) {
-	ui.Column(c).Fill().Gap(gap + s.textBody()).Center().Children(func() {
+	ui.Column(c).Fill().Gap(gap).Center().Children(func() {
 		ui.Text(c, line).LineHeight(s.metrics.lineHeight).FontSize(s.textBody()).TextColor(s.palette.Muted)
 		if button != nil {
 			button()

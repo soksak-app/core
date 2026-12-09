@@ -247,7 +247,9 @@ export function placeholderFrame(reason, plugin) {
 
 /** The line of text of a placeholder. */
 export function placeholderLine() {
-  return element("p");
+  const el = element("p");
+  el.style.cssText = "margin:0";
+  return el;
 }
 
 /*
