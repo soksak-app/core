@@ -137,7 +137,7 @@ The radius and the spacing inside a part derive from the tokens that the person 
 | `--half-gap` | 모양 › 형태 › 통로 | the distance between cards and the seam between them; no padding of a part |
 | `--bw` | the shape of the theme | the width of every line |
 | `--font` | 모양 › 형태 › 폰트 | the text of every part whose look names the font token |
-| `--size` | 모양 › 형태 › 글자 크기 and the text size step | every text size metric `*-at-base`, scaled by the size over `text-base` |
+| `--size` | 모양 › 형태 › 글자 크기 and the text size step | every text size metric `*-at-base`, scaled by the size over `text-base`, and every step of the scale; no other chrome metric, such as `set-text` ([text size](text-size.md#rendering)) |
 | theme colors (`--bg` to `--acc-soft`) | 모양 › 테마 and the mode | every color of every part |
 
 A derived token is declared once in `derived` of `workbench.json`, as `{"<name>": {"op": <op>, "of": <token or tokens>, "by": <factor or token>}}`, and every target computes it at run time from the tokens it reads, so it follows them: `scale` is `of` times the factor `by` (`r-sm` is `r` × .75); `inset` is `of` less the token `by`, never below zero (the radius of a part inside a card); `sum` adds the tokens of `of`; `mix` is the color `color-mix` of the two colors of `of` at the percent token `by`; `foreground` is the readable text color on the color `of` (`no-fg` is the foreground of `no`, as `acc-fg` of `rail`). The factor of a rule is part of the rule, not a value of a part; a component names the derived token like any other token.
