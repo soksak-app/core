@@ -156,6 +156,7 @@
     "memory-placement.js",
     "text-size.js",
     "frame-text.js",
+    "settings-redraw.js",
     "chrome-metrics.js",
     "theme-tokens.js",
     "workbench.json",

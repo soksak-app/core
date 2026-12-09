@@ -69,9 +69,11 @@ const plane = await import("../plane.js");
 const projects = await import("../projects.js");
 const reports = await import("../tab-reports.js");
 const { sidebarsState } = await import("../sidebar-sections.js");
-const { onSettingsChange, value } = await import("../settings.js");
-// The page start redraws the plane on every setting change (index.html), so the switch of a side draws its sidebar.
-onSettingsChange(() => plane.settle());
+const { value } = await import("../settings.js");
+const { connectSettingsRedraw } = await import("../settings-redraw.js");
+// The page start connects the redraw of a setting change (index.html), so the switch of a side draws its sidebar. drawFrame of
+// page-layout.js settles the plane that the window holds; the chrome of the page is not part of this test.
+connectSettingsRedraw({ drawFrame: () => plane.settle(), redraw: () => {} });
 const { checkStoredLayout } = await import("../stored-layout.js");
 const { orderedCallsAnswered } = await import("../host.js");
 const { HostWorkspaceStore } = await import("../host-store.js");

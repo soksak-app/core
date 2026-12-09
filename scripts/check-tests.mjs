@@ -20683,7 +20683,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F421",
-    implementation: [{ file: "packages/workbench/index.html", symbol: "onSettingsChange(() => {" }],
+    implementation: [{ file: "packages/workbench/index.html", symbol: "connectSettingsRedraw({ drawFrame: () => pageLayout.drawFrame(), redraw: () => {" },
+      { file: "packages/workbench/settings-redraw.js", symbol: "export function connectSettingsRedraw({ drawFrame, redraw }) {" }],
     tests: [{ file: "packages/workbench/test/page-start-errors.test.mjs", id: "the settings listener is connected before a command can change a setting" }],
     expected: "A setting changed during the page start is drawn.",
     levels: ["unit"],

@@ -67,6 +67,6 @@ test("the first module of the start document installs the handler", () => {
 
 test("the settings listener is connected before a command can change a setting", () => {
   const html = pageMarkup();
-  assert.ok(html.indexOf("onSettingsChange(() => {") < html.indexOf("installCoreExposure({"),
+  assert.ok(html.indexOf("connectSettingsRedraw({") < html.indexOf("installCoreExposure({"),
     "a setting that core.settings.set changes before the listener is connected is not drawn");
 });
