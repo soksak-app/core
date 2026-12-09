@@ -8247,7 +8247,7 @@ fn send_placement(
 /// that the gpuikit workbench does not serve on a surface ([ON_SURFACE](registry::ON_SURFACE)).
 fn read_surface_status(model: &Model, name: &str, surface: &str) -> Option<Result<Value, String>> {
     match name {
-        roles::TAB_ROLE => Some(Ok(model.tab_role(surface))),
+        "core.tab.role" => Some(Ok(model.tab_role(surface))),
         _ => None,
     }
 }
