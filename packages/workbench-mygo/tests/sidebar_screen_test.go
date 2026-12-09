@@ -418,8 +418,8 @@ func near(a, b color.RGBA) bool {
 }
 
 // The caption of a section in a list set is the design text line .sb-sec (docs/design/settings-projects-plugins.html): no band and no rule, so the card shows
-// through it, and it is the generated sidebarSectionHeader: the padding u-3 above, one line line-caption and the padding u-1 below, 6 + 16 + 2 = 24
-// points at the base size 13.
+// through it, and it is the generated sidebarSectionHeader: the padding u-3 above, one loose line line-loose-caption and the padding u-1
+// below, 6 + 16 + 2 = 24 points at the base size 13.
 func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 	var calls []call
 	frame := listFrame()
@@ -431,8 +431,8 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 		})
 	}, 240, 400)
 	box := element(t, tt, "core.sidebar.section.header", "left/fieldprobe.tree").Bounds
-	if box.H != 24 {
-		t.Errorf("the caption is %v points high, want u-3 + line-caption + u-1 = 6 + 16 + 2 = 24", box.H)
+	if math.Abs(float64(box.H-24)) > 0.01 {
+		t.Errorf("the caption is %v points high, want u-3 + line-loose-caption + u-1 = 6 + 16 + 2 = 24", box.H)
 	}
 	scale := float32(tt.Image().Bounds().Dx()) / 240
 	body := color.RGBA{0xff, 0xff, 0xff, 255}
@@ -614,10 +614,10 @@ func TestTheSetOfAWindowSidebarReachesTheBottomEdge(t *testing.T) {
 	}
 }
 
-// The caption line of a section is the line step line-caption of the scale, the line of size-caption rounded up to the unit: at the base
-// size 13 the caption is u-3 + line-caption + u-1 = 6 + 16 + 2 = 24 high and its name, 16 high, stands 6 below its top. The layout of the
-// set reads the same generated height.
-func TestTheSectionCaptionIsALineOfWholePoints(t *testing.T) {
+// The caption line of a section is the loose line step line-loose-caption of the scale, size-caption times 1.5 on the whole pixel, a
+// half up: at the base size 13 the caption is u-3 + line-loose-caption + u-1 = 6 + 16 + 2 = 24 high and its
+// name, 16 high, stands 6 below its top. The layout of the set reads the same generated height.
+func TestTheSectionCaptionIsTheLooseLineOfItsText(t *testing.T) {
 	frame := listFrame()
 	tt := drawSidebar(t, &frame, recorder(t, new([]call), sidebarCommands...))
 	header := element(t, tt, "core.sidebar.section.header", "left/git.log")

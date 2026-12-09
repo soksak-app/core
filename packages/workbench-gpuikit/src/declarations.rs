@@ -691,9 +691,9 @@ impl Declarations {
     }
 
     /// steps_of_scale returns the steps of scale at the text size and the radius in points, by the names of scaleOf of
-    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and
-    /// bp-<role> ([the scale](../../../docs/spec/host-parity.md#the-scale)). A width or a breakpoint that is no multiple of the role
-    /// step is refused, by the first in the order of the names, with the message of scaleOf.
+    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, line-loose-<text>, mix-k, alpha-k, weight-<name>,
+    /// ratio-<name>, w-<role> and bp-<role> ([the scale](../../../docs/spec/host-parity.md#the-scale)). A width or a breakpoint
+    /// that is no multiple of the role step is refused, by the first in the order of the names, with the message of scaleOf.
     pub fn steps_of_scale(
         scale: &Map<String, Value>,
         size: f32,
@@ -725,6 +725,8 @@ impl Declarations {
         };
         let unit = number(&scale["unit"], "unit");
         let line = number(&scale["line"], "line");
+        // The loose line is not rounded, so it follows the text size exactly.
+        let loose = number(&scale["loose"], "loose");
         let text = &scale["text"];
         let (ratio, half) = (
             number(&text["ratio"], "text ratio"),
@@ -746,6 +748,10 @@ impl Declarations {
             steps.insert(
                 format!("line-{name}"),
                 round_to(text_size * line, unit, f64::ceil) as f32,
+            );
+            steps.insert(
+                format!("line-loose-{name}"),
+                (text_size * loose).round() as f32,
             );
         }
         for (at, value) in numbers("mix").into_iter().enumerate() {

@@ -72,6 +72,15 @@ export function sidebarSectionNameElement(doc, { name, text = "" } = {}) {
 }
 // generated:end sidebarSectionName
 
+// generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Sets the class of root to the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top line that holds the status text of the sidebar or, in place of it, the sidebar notice and returns root. */
+export function sidebarStatusElement(root) {
+  root.className = "card-sidebar__status";
+  root.setAttribute("role", "status");
+  return root;
+}
+// generated:end sidebarStatus
+
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
   const chip = element("span", "set-chip set-chip--missing", sectionId, doc);

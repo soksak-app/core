@@ -117,7 +117,7 @@ test("the head name and layout word draw the design text sizes, weight and color
 });
 
 // The caption of a section in a list sidebar is the design caption .sb-sec (docs/design/settings-projects-plugins.html): its name is the
-// generated sidebarSectionName, the caption step of the scale in the mono font at the strong weight in fg3, on the line step of caption.
+// generated sidebarSectionName, the caption step of the scale in the mono font at the strong weight in fg3, on the loose line of caption.
 // The caption is the name of the section in its row, not the tab of a tabbed set.
 test("the section caption draws the design caption size, weight, font and color", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
@@ -125,7 +125,7 @@ test("the section caption draws the design caption size, weight, font and color"
   assert.match(name, /font-family:var\(--font-mono\)/, "the caption reads the mono font of the design");
   assert.match(name, /font-size:var\(--size-caption\)/, "the caption is the caption step, 10.5 px at the base size");
   assert.match(name, /font-weight:var\(--weight-strong\)/, "the caption is the strong weight, 600");
-  assert.match(name, /line-height:var\(--line-caption\)/, "the caption line is the line step of caption");
+  assert.match(name, /line-height:var\(--line-loose-caption\)/, "the caption line is the loose line of caption");
   assert.match(name, /color:var\(--fg3\)/, "the caption is fg3");
   assert.match(name, /text-overflow:ellipsis/, "a long name ends in an ellipsis");
 });
@@ -160,7 +160,7 @@ test("the window head draws no border line, as the design .sb-h", () => {
 test("the section caption is the design text line without a band or a rule", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(css, /:root\{--sidebar-section-header-height:calc\(var\(--line-caption\) \+ var\(--u-3\) \+ var\(--u-1\)\)\}/,
+  assert.match(css, /:root\{--sidebar-section-header-height:calc\(var\(--line-loose-caption\) \+ var\(--u-3\) \+ var\(--u-1\)\)\}/,
     "the height of the caption is its line between its padding");
   assert.match(caption, /height:var\(--sidebar-section-header-height\);box-sizing:border-box/, "the caption is as high as its line and its padding");
   assert.match(caption, /padding:var\(--u-3\) var\(--u-4\) var\(--u-1\) var\(--u-4\)/, "the caption keeps the design margins 6 and 2");

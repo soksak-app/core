@@ -14,13 +14,13 @@ use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px,
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
+    components_cards::CardStatusText,
     components_sidebar::{
         SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarNotice, SidebarSectionHeader, SidebarSectionName, head_fold, head_fold_absent,
-        head_spacer, hidden_section_header, hidden_set, hidden_status, section_column, section_tab,
-        set_header, set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent,
-        sidebar_edge_button, sidebar_named_set, sidebar_notice_line, sidebar_status_row,
-        status_text,
+        SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, head_fold,
+        head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
+        section_column, section_tab, set_header, set_tab_label, set_tab_missing, set_tab_strip,
+        sidebar_edge_absent, sidebar_edge_button, sidebar_named_set, sidebar_notice_line,
     },
     declarations::declarations,
 };
@@ -168,8 +168,9 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
         (header.role, header.facts.text.as_deref()),
         (Some("listitem"), Some("파일"))
     );
-    // The caption row is the generated sidebarSectionHeader: the padding u-3 above, the line line-caption and the padding u-1 below,
-    // 6 + 16 + 2 at the base size, which the layout of the set reads as section_cap_h.
+    // The caption row is the generated sidebarSectionHeader: the padding u-3 above, the loose line line-loose-caption (size-caption
+    // times 1.5 on the whole pixel) and the padding u-1 below, 6 + 16 + 2 at the base size, which the layout of the set reads as
+    // section_cap_h.
     assert_eq!(crate::look().section_cap_h, 6. + 16. + 2.);
     cx.assert_size(rect(&header).size.height, crate::look().section_cap_h);
     let name = find(&binder, "core.sidebar.section.name", 0);
@@ -271,7 +272,10 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
 
 #[test]
 fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls() {
+    // The status line is the generated sidebarStatus: a status of the sidebar `<card>:<side>` labelled by its text, foot-h high under
+    // its top line, holding the generated cardStatusText or, in place of it, the sidebar notice.
     let look = look();
+    let frame = frame_look();
     let presses = Rc::new(Cell::new(0));
     let notice = SidebarNotice {
         id: "n1".into(),
@@ -283,20 +287,33 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
     let (binder, mut cx) = draw(move |binder| {
         div()
             .w(px(240.))
-            .child(sidebar_status_row(
-                binder,
-                &look,
-                [status_text("파일", &look, look.text_muted)],
-            ))
-            .child(sidebar_status_row(
-                binder,
-                &look,
-                [sidebar_notice_line(binder, &notice, &look)],
-            ))
+            .child(
+                SidebarStatus::new(
+                    binder,
+                    "core.card.sidebar.status",
+                    "파일",
+                    "c1:left",
+                    frame.palette.bw,
+                    frame,
+                )
+                .part(CardStatusText::new("파일", frame.palette.muted, frame)),
+            )
+            .child(
+                SidebarStatus::new(
+                    binder,
+                    "core.card.sidebar.status",
+                    "플러그인 없음",
+                    "c1:right",
+                    frame.palette.bw,
+                    frame,
+                )
+                .part(sidebar_notice_line(binder, &notice, &look)),
+            )
             .into_any_element()
     });
     let status = find(&binder, "core.card.sidebar.status", 0);
     assert_eq!(status.role, Some("status"));
+    assert_eq!(status.facts.text.as_deref(), Some("파일"));
     assert_eq!(
         rect(&status),
         Bounds::new(point(px(0.), px(0.)), size(px(240.), px(22.)))

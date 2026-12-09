@@ -6,7 +6,7 @@ import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
-import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement } from "./components-sidebar.js";
+import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -198,9 +198,9 @@ export function cardSidebarBody(side) {
   return body;
 }
 
-/** The status line of a card sidebar. */
+/** The status line of a card sidebar, the generated sidebarStatus. */
 function cardSidebarStatus() {
-  const status = element("footer", "card-sidebar__status");
+  const status = sidebarStatusElement(document.createElement("footer"));
   status.dataset.expose = "core.card.sidebar.status";
   return status;
 }

@@ -4,7 +4,6 @@ package workbench_test
 
 import (
 	"image/color"
-	"math"
 	"slices"
 	"strconv"
 	"testing"
@@ -256,18 +255,12 @@ func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 	}
 }
 
-// The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600, in fg3
-// (docs/design/settings-projects-plugins.html, .sb-sec).
-func TestTheSectionCaptionDeclaresItsSizeWeightAndFont(t *testing.T) {
+// The font of the caption of a section stays a chrome metric, which gives plugin views --sidebar-section-font-stack; its size, weight
+// and line come from the scale through the generated sidebarSectionName (F1987-6.49).
+func TestTheSectionCaptionDeclaresItsFont(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if size, ok := declared.Metric("sidebar-section-at-base"); !ok || size != 10.5 {
-		t.Fatalf("the chrome metric sidebar-section-at-base is %v (declared %v), want 10.5", size, ok)
-	}
-	if weight, ok := declared.Metric("sidebar-section-weight"); !ok || weight != 600 {
-		t.Fatalf("the chrome metric sidebar-section-weight is %v (declared %v), want 600", weight, ok)
 	}
 	if font := declared.ChromeValue("sidebar-section-font"); font != "mono-system" {
 		t.Fatalf("the section caption font is %q, want the font id mono-system", font)
@@ -369,22 +362,14 @@ func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
 	}
 }
 
-// sectionCaption is the height of the caption of a section of a list set at the base size: the design .sb-sec margins
-// sidebar-section-mt and sidebar-section-mb around one line of sidebar-section-at-base at sidebar-section-line, a line box of whole
-// points as WebKit lays it out.
+// sectionCaption is the height of the caption of a section of a list set at the base size, which the layout of the set reads from the
+// generated sidebarSectionHeader: the padding u-3 above, one loose line line-loose-caption and the padding u-1 below (F1987-6.48).
 func sectionCaption(t *testing.T) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	line, err := strconv.ParseFloat(declared.ChromeValue("sidebar-section-line"), 64)
-	if err != nil {
-		t.Fatalf("the chrome metric sidebar-section-line is no number: %v", err)
-	}
-	size, err := strconv.ParseFloat(declared.ChromeValue("sidebar-section-at-base"), 64)
-	if err != nil {
-		t.Fatalf("the chrome metric sidebar-section-at-base is no number: %v", err)
-	}
-	return float32(declared.ChromeNumber("sidebar-section-mt", "px") + math.Floor(size*line+1e-3) + declared.ChromeNumber("sidebar-section-mb", "px"))
+	steps := declared.Scale.Steps(13, 10)
+	return float32(steps["u-3"] + steps["line-loose-caption"] + steps["u-1"])
 }

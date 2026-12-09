@@ -34,12 +34,12 @@ test("the inactive settings chip is the design .tchip: the ink fg2, a transparen
   assertDeclarations(".settings-chip__open__label", ["font-family:var(--ui-mono-font)", "font-size:var(--size-control)"]);
 });
 
-// The close control of the chip is the design .tchip-x: a square of the icon box size-control + 2 × u-2 with the radius set-r-in in fg3, u-1
+// The close control of the chip is the design .tchip-x: a square of the icon box size-control + 2 × u-2 on the whole pixel with the radius set-r-in in fg3, u-1
 // before the end of the group, the icon settings-close, and the chip and the close control stand with no gap between them (.tgroup).
 test("the close control of the settings chip is the design square with the close icon, right after the chip", async () => {
   assertDeclarations("button.settings-chip__close", [
-    "width:calc(var(--size-control) + var(--u-2) + var(--u-2))",
-    "height:calc(var(--size-control) + var(--u-2) + var(--u-2))",
+    "width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px)",
+    "height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px)",
     "border-radius:var(--set-r-in)",
     "color:var(--fg3)",
     "padding:0",

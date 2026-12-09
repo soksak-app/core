@@ -4198,7 +4198,7 @@
       "name": "sidebarStatus",
       "family": "sidebar",
       "summary": "the status line at the bottom of a card sidebar: its status text (or, in place of it, the sidebar notice)",
-      "spec": null,
+      "spec": "sidebarStatus",
       "design": [],
       "page": [
         {
@@ -4206,36 +4206,20 @@
           "symbol": ".card-sidebar__status"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSidebarStatus"
-        },
-        {
-          "file": "packages/workbench/sidebar-sections.js",
-          "symbol": "paintStatus"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "statusText"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "drawSidebarStatus"
+          "symbol": "sidebarStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_status_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "status_text"
+          "symbol": "SidebarStatus"
         }
       ]
     },

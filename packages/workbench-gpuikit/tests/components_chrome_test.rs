@@ -150,7 +150,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let closing = named(&binder, "core.settings-tab.close")[0].bounds.unwrap();
     assert_eq!(
         closing.size.width,
-        look.step("size-control") + look.step("u-2") * 2.
+        (look.step("size-control") + look.step("u-2") * 2.).round()
     );
     assert!(
         named(&binder, "core.chrome.settings")[0].press.is_none(),

@@ -255,7 +255,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			}
 		})
 		if !window {
-			drawSidebarStatus(c, binder, frame, metrics)
+			s.drawSidebarStatus(c, binder, frame, metrics)
 		}
 	})
 	for _, place := range SidebarSeats(frame) {
@@ -402,20 +402,19 @@ func tabChipHeight(metrics SidebarMetrics) float32 {
 // (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 const cardStatusName = "core.card.sidebar.status"
 
-// drawSidebarStatus draws the status line at the bottom of a card sidebar. It shows the notice of the frame when it has one, and otherwise
-// the status text of the frame.
-func drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
-	theme := c.Theme()
+// drawSidebarStatus draws the status line at the bottom of a card sidebar, the generated sidebarStatus of the frame. It shows the notice of
+// the frame when it has one, and otherwise the status text of the frame as the generated cardStatusText.
+func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
 	label := frame.Status
 	if frame.Notice != nil {
 		label = frame.Notice.title
 	}
-	sidebarStatusRow(c, binder, frame, metrics, theme.Border, label, func() {
+	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
 		if frame.Notice != nil {
 			sidebarNoticeLine(c, binder, frame.Notice, metrics)
 			return
 		}
-		statusText(c, frame.Status, metrics, theme.TextMuted)
+		s.cardStatusText(c, frame.Status, s.palette.Muted)
 	})
 }
 
