@@ -2228,12 +2228,14 @@ const redrawTabReports = () => {
 };
 onTabReports(redrawTabReports);
 
-// The title of a system notification is the tab name, and a pressed notification selects that tab through a declared command.
+// The title of a system notification is the tab name, null for a key that no tab holds, and a pressed notification selects that tab
+// through a declared command.
 configureSystemNotifications({
   tabName: (id) => {
     const card = grid?.card(cardOfTab(id)?.id);
     const t = card ? tabsOf(card).find((item) => item.id === id) : null;
-    return t ? tabName(t) : id;
+    // default: a key that no tab holds is the key of a plugin notice, which the notifications name by the plugin.
+    return t ? tabName(t) : null;
   },
   select: (id) => run("core.tab.select", { tab: id }),
 });

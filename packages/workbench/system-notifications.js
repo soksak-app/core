@@ -1,6 +1,7 @@
 // Posts tab notices as operating system notifications (docs/spec/plugins.md#tab-reports). Whenever the notice list changes, a notice that is new
 // or changed is posted, and a notice that was removed is removed. Pressing a notice selects its tab.
 import { notificationCenter } from "./host.js";
+import { hasPlugin, plugin } from "./registry.js";
 import { onTabReports, tabNotices } from "./tab-reports.js";
 
 /** The last line of the notification help while the permission is denied. */
@@ -30,7 +31,9 @@ export function createSystemNotifications({ post, remove, notices, tabName, plug
       for (const [tab, text] of now) {
         if (posted.get(tab) === text) continue;
         posted.set(tab, text);
-        post({ surface: tab, title: tabName(tab), body: text }).catch(failed("post"));
+        // A notice kept under a plugin has the plugin name as its title (docs/spec/notifications.md#plugin-notices).
+        // default: a key that names neither a tab nor a plugin is its own title.
+        post({ surface: tab, title: tabName(tab) ?? pluginName?.(tab) ?? tab, body: text }).catch(failed("post"));
       }
       for (const tab of [...posted.keys()]) {
         if (now.has(tab)) continue;
@@ -54,7 +57,8 @@ export function createSystemNotifications({ post, remove, notices, tabName, plug
       accepted.push(surface);
       changed();
     },
-    activated: ({ surface }) => select(surface),
+    // No tab holds the notification of a plugin, so its activation selects none (docs/spec/notifications.md#plugin-notices).
+    activated: ({ surface }) => (tabName(surface) === null ? Promise.resolve() : select(surface)),
     tooltip: (text) => (current.authorization === "denied" ? `${text}\n${DENIED_LINE}` : text),
     onChange(listener) {
       listeners.add(listener);
@@ -64,7 +68,7 @@ export function createSystemNotifications({ post, remove, notices, tabName, plug
 }
 
 /* The plane decides the tab names and the tab selection. */
-let nameOf = (tab) => tab;
+let nameOf = () => null;
 let selectTab = () => Promise.reject(new Error("no tab selection is configured"));
 
 /** The system notifications of this window. Without the application, nothing is posted. */
@@ -75,6 +79,7 @@ export const systemNotifications = createSystemNotifications({
   remove: (request) => notificationCenter?.remove(request) ?? Promise.resolve(),
   notices: tabNotices,
   tabName: (tab) => nameOf(tab),
+  pluginName: (id) => (hasPlugin(id) ? plugin(id).name : null),
   select: (tab) => selectTab(tab),
 });
 

@@ -75,15 +75,24 @@ impl Model {
     /// tab_tip returns the tooltip of the tab tab with the name name: the name, and while the permission is denied and the window
     /// keeps a system notice of the tab, the line [DENIED_LINE] after it.
     pub fn tab_tip(&self, tab: &str, name: &str) -> String {
-        let _ = tab;
-        name.to_string()
+        self.denied_tip(name, self.system_notices.kept.contains_key(tab))
     }
 
     /// tab_list_tip returns the tooltip of the tab list button of a card with the tabs tabs whose label is label: the label, and while
     /// the permission is denied and the window keeps a system notice of one of the tabs, the line [DENIED_LINE] after it.
     pub fn tab_list_tip(&self, tabs: &[String], label: &str) -> String {
-        let _ = tabs;
-        label.to_string()
+        let kept = tabs
+            .iter()
+            .any(|tab| self.system_notices.kept.contains_key(tab));
+        self.denied_tip(label, kept)
+    }
+
+    /// denied_tip returns text, with the line [DENIED_LINE] after it while the permission is denied and kept is true.
+    fn denied_tip(&self, text: &str, kept: bool) -> String {
+        match kept && self.system_notices.authorization == "denied" {
+            true => format!("{text}\n{DENIED_LINE}"),
+            false => text.to_string(),
+        }
     }
 
     /// tab_notify runs the view call `tab.notify` of the view of tab of plugin: it gives the card of the tab a notice with the fields

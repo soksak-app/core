@@ -50,17 +50,13 @@ func (s *Shell) tabNotify(tab, plugin string, raw json.RawMessage) (any, error) 
 	if card == "" {
 		return nil, fmt.Errorf("no tab %s", tab)
 	}
-	id, err := s.addNotice(fields, NoticeSource{Kind: "card", Card: card, Tab: tab, Label: s.tabTitle(tab), Plugin: plugin})
+	id, err := s.addNotice(fields, NoticeSource{Kind: "card", Card: card, Tab: tab, Label: s.notificationTitle(tab), Plugin: plugin})
 	if err != nil {
 		return nil, err
 	}
 	switch {
-	case fields.System != nil && *fields.System && !s.tabVisible(tab):
-		body := fields.Title
-		if fields.Text != "" {
-			body += "\n" + fields.Text
-		}
-		s.notices.kept[tab] = body
+	case fields.System != nil && *fields.System && !s.noticeVisible(tab):
+		s.notices.kept[tab] = noticeBody(fields)
 	default:
 		delete(s.notices.kept, tab)
 	}
@@ -68,8 +64,29 @@ func (s *Shell) tabNotify(tab, plugin string, raw json.RawMessage) (any, error) 
 	return id, nil
 }
 
-// tabVisible tells whether the tab is the active tab of the focused card, which is where the eyes of a person are.
-func (s *Shell) tabVisible(tab string) bool {
+// noticeBody is the body of the system notification of a notice: its text, or its title when it has no text. The host refuses a line
+// break in a body, so the title and the text are not joined (docs/spec/plugins.md#tab-reports).
+func noticeBody(fields noticeFields) string {
+	if fields.Text != "" {
+		return fields.Text
+	}
+	return fields.Title
+}
+
+// keepPluginNotice keeps the system notice of a plugin under its id while no surface of the plugin is visible, and removes the kept
+// one for any other notice of the plugin (docs/spec/notifications.md#plugin-notices).
+func (s *Shell) keepPluginNotice(plugin string, fields noticeFields) {
+	if fields.System != nil && *fields.System && !s.noticeVisible(plugin) {
+		s.notices.kept[plugin] = noticeBody(fields)
+	} else {
+		delete(s.notices.kept, plugin)
+	}
+	s.syncNotices()
+}
+
+// noticeVisible tells whether the key of a kept notice is visible: a tab that is the active tab of the focused card, or a plugin whose
+// surface that tab is.
+func (s *Shell) noticeVisible(key string) bool {
 	if s.plane == nil || s.focused == "" {
 		return false
 	}
@@ -78,14 +95,14 @@ func (s *Shell) tabVisible(tab string) bool {
 		return false
 	}
 	active := data.ActiveTab()
-	return active != nil && active.ID == tab
+	return active != nil && (active.ID == key || active.Plugin == key)
 }
 
-// clearVisibleNotices removes the system notice of each tab that a frame showed.
+// clearVisibleNotices removes the system notice of each tab, or plugin, that a frame showed.
 func (s *Shell) clearVisibleNotices() {
 	removed := false
 	for _, tab := range slices.Sorted(maps.Keys(s.notices.kept)) {
-		if s.tabVisible(tab) {
+		if s.noticeVisible(tab) {
 			delete(s.notices.kept, tab)
 			removed = true
 		}
@@ -96,12 +113,16 @@ func (s *Shell) clearVisibleNotices() {
 	}
 }
 
-// tabTitle returns the name of the tab of a notification.
-func (s *Shell) tabTitle(tab string) string {
-	if held := s.surfaces.held[tab]; held != nil {
+// notificationTitle returns the title of the notification of a kept notice: the name of its tab, or the name of its plugin for a
+// notice kept under a plugin (docs/spec/notifications.md#plugin-notices).
+func (s *Shell) notificationTitle(key string) string {
+	if held := s.surfaces.held[key]; held != nil {
 		return s.tabName(held.tab)
 	}
-	return tab
+	if plugin := s.loadedPlugin(key); plugin != nil {
+		return plugin.Name
+	}
+	return key
 }
 
 // syncNotices posts each new or changed kept system notice and removes each one that left.
@@ -113,7 +134,7 @@ func (s *Shell) syncNotices() {
 			continue
 		}
 		notices.posted[tab] = body
-		request := map[string]string{"surface": tab, "title": s.tabTitle(tab), "body": body}
+		request := map[string]string{"surface": tab, "title": s.notificationTitle(tab), "body": body}
 		s.calls.Call("notify", request, s.noticeFailed("post"))
 	}
 	for _, tab := range slices.Sorted(maps.Keys(notices.posted)) {
@@ -170,6 +191,10 @@ func (s *Shell) noticeEvent(name string, data []any) bool {
 		return true
 	}
 	if name == "notification-activated" {
+		// No tab holds the notification of a plugin, so its activation selects none (docs/spec/notifications.md#plugin-notices).
+		if s.cardOfTab(event.Surface) == "" {
+			return true
+		}
 		params, err := json.Marshal(tabParam{event.Surface})
 		if err != nil {
 			s.noticeFailed("activate")(nil, err)

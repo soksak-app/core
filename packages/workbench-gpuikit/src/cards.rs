@@ -10,8 +10,8 @@ use crate::{
     binder::Binder,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status, card_status_row,
-        dragged, group_card, group_focus_color, stage, status_note,
+        NativeView, OverlayToggle, TAB_LIST, card_body, card_frame, card_place, card_status,
+        card_status_row, dragged, group_card, group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
@@ -1157,6 +1157,11 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
+    // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+    let tab_keys: Vec<String> = card_data::tabs_of(data)
+        .iter()
+        .map(|tab| tab["id"].as_str().unwrap_or_default().to_string())
+        .collect();
     let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
         // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
@@ -1164,21 +1169,21 @@ fn card(
             .get(&key)
             .and_then(Value::as_str)
             .map(str::to_string);
-        CardTab::new(
-            draw.binder,
-            key.clone(),
-            card_data::tab_name(
-                &tab,
-                draw.model.tab_label(&key),
-                draw.model.modified.contains(&key),
-            ),
-            draw.look,
-        )
-        .on(key == active_id)
-        .focused(focused == Some(id))
-        .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})))
-        .on_close(draw.press("core.tab.close", json!({"tab": key})))
+        let name = card_data::tab_name(
+            &tab,
+            draw.model.tab_label(&key),
+            draw.model.modified.contains(&key),
+        );
+        // While the permission is denied, the tooltip of a tab with a kept system notice ends with the denied line
+        // ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+        let tip = draw.model.tab_tip(&key, &name);
+        CardTab::new(draw.binder, key.clone(), name, draw.look)
+            .tip(tip)
+            .on(key == active_id)
+            .focused(focused == Some(id))
+            .activity(activity)
+            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .on_close(draw.press("core.tab.close", json!({"tab": key})))
     });
     // The head draws the toggles of the overlays of the shown tab of a loaded plugin
     // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
@@ -1282,6 +1287,7 @@ fn card(
                         },
                     )
                     .tabs(tabs)
+                    .tab_list_tip(draw.model.tab_list_tip(&tab_keys, TAB_LIST))
                     .overlays(overlays)
                     .tools(tools)
                     .fullscreen(fullscreen)
