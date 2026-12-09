@@ -514,6 +514,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginWarnText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginWarnText(c, specText(n, "text"))
 	}
+	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
+	}
 	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadOrder(c, specText(n, "text"))
 	}
@@ -687,6 +690,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsBrowseTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginWarnMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsPluginWarnText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["sidebarHead"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}

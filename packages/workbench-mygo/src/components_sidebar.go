@@ -565,3 +565,14 @@ func gripCursor(side layout.Side, collapsed bool) ui.Cursor {
 	}
 	return ui.CursorResizeEW
 }
+
+// generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHead draws the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
+// set and the fold control in one line that is cut at its end, named by its sidebar as the element name labelled by label of the item item:
+// a row, and children draws its items.
+func (s *Shell) sidebarHead(c *ui.Context, name, label, item string, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.headH).Shrink(0).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).FillWidth().AlignItems(ui.Center).Gap(s.metrics.sidebarHeadGap).Clip().Role(ui.RoleStatus).Label(label).Children(children)
+}
+
+// generated:end sidebarHead

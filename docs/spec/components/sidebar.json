@@ -2,6 +2,55 @@
   "family": "sidebar",
   "components": [
     {
+      "name": "sidebarHead",
+      "family": "sidebar",
+      "summary": "the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "height": "head-h",
+        "padX": "card-head-pad",
+        "gap": "sidebar-head-gap",
+        "align": "center",
+        "fixed": true,
+        "width": "fill",
+        "clip": true,
+        "text": {
+          "color": "fg2"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-head"
+        }
+      }
+    },
+    {
       "name": "sidebarHeadOrder",
       "family": "sidebar",
       "summary": "the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box filled with acc-soft",
