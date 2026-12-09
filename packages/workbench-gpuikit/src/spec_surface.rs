@@ -25,8 +25,8 @@ use gpui_kit::{
 use crate::binder::Press;
 use crate::components::FrameLook;
 use crate::components_controls::{Choice, SelectOption};
+use crate::components_spec_kinds::{SPEC_TOKENS, generated_spec_props, spec_token};
 use crate::events::Event;
-use crate::spec_kinds::{SPEC_TOKENS, generated_spec_props, spec_token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::{
@@ -1036,7 +1036,7 @@ impl SpecSurface {
         let mut nodes = 0;
         let spec = self.spec.clone();
         let mut tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
-        crate::spec_kinds::spec_provide(&mut tree, &[]);
+        crate::components_spec_kinds::spec_provide(&mut tree, &[]);
         let sample = (started, self.now() - started);
         spec_last_256(&mut self.layouts, sample);
         (tree, nodes)
@@ -2035,7 +2035,7 @@ impl SpecDispatcher {
     }
 }
 
-// The readings of a resolved node for the generated drawers (spec_kinds.rs): each reads one prop or one event of the node. A prop
+// The readings of a resolved node for the generated drawers (components_spec_kinds.rs): each reads one prop or one event of the node. A prop
 // that is missing or of another shape reads as the zero of its type, as a param that the caller leaves out.
 
 /// SpecPress runs the event of a drawn node by its element name, its row item and the event name, with the chosen value of a select. A
