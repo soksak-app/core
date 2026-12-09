@@ -189,6 +189,91 @@ func TestTheInteractionStateIsTheKeptHistory(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.document.restore-loads-the-host-history
+func TestARestoreTakesTheKeptHistoryAndMovesByHostVisits(t *testing.T) {
+	saved := inTheMiddle().interactionState()
+	state := newDocumentState()
+	if url, refusal := state.restore(saved); url != "https://b/" || refusal != "" {
+		t.Fatalf("the restore gave %q %q", url, refusal)
+	}
+	restored := stateOf(t, state)
+	if !reflect.DeepEqual(restored["history"], stateOf(t, inTheMiddle())["history"]) || restored["canGoBack"] != true ||
+		restored["canGoForward"] != true {
+		t.Fatalf("the restored state %v", restored)
+	}
+	if _, refusal := state.restore(saved); refusal != "the document region has already loaded a document" {
+		t.Fatalf("a second restore gave %q", refusal)
+	}
+	state.history("https://b/", "B", false, false)
+	if after := stateOf(t, state); after["history"].(map[string]any)["index"] != 1.0 || after["canGoBack"] != true ||
+		after["canGoForward"] != true {
+		t.Fatalf("the load of the restored entry gave %v", after)
+	}
+	state.source("https://b/")
+	for _, c := range []struct {
+		action, offset int
+		want           historyStep
+		ok             bool
+	}{
+		{0, 0, historyStep{kind: stepVisit, target: 0}, true},
+		{1, 0, historyStep{kind: stepVisit, target: 2}, true},
+		{4, 1, historyStep{kind: stepVisit, target: 2}, true},
+		{4, -1, historyStep{kind: stepVisit, target: 0}, true},
+		{4, 2, historyStep{}, false},
+		{2, 0, historyStep{kind: stepReload}, true},
+	} {
+		if step, ok := state.step(c.action, c.offset); step != c.want || ok != c.ok {
+			t.Errorf("action %d offset %d: step %+v %v, want %+v %v", c.action, c.offset, step, ok, c.want, c.ok)
+		}
+	}
+	if url, ok := state.visit(0); url != "https://a/" || !ok {
+		t.Fatalf("the visit of the first entry gave %q %v", url, ok)
+	}
+	if _, ok := state.visit(3); ok {
+		t.Fatal("a visit outside the history")
+	}
+	state.history("https://a/", "A", true, false)
+	visited := stateOf(t, state)
+	history := visited["history"].(map[string]any)
+	if history["index"] != 0.0 || len(history["entries"].([]any)) != 3 || visited["canGoBack"] != false ||
+		visited["canGoForward"] != true {
+		t.Fatalf("the visited state %v", visited)
+	}
+	state.history("https://d/", "D", true, false)
+	entry := func(url, title string) map[string]any { return map[string]any{"url": url, "title": title} }
+	want := map[string]any{"entries": []any{entry("https://a/", "A"), entry("https://d/", "D")}, "index": 1.0}
+	if got := stateOf(t, state); !reflect.DeepEqual(got["history"], want) || got["canGoForward"] != false {
+		t.Fatalf("a new address gave %v", got)
+	}
+}
+
+// contract: platform.windows.document.restore-loads-the-host-history
+func TestARestoreRefusesALoadedStateAndAHistoryItCannotLoad(t *testing.T) {
+	loaded := newDocumentState()
+	loaded.started(1)
+	if _, refusal := loaded.restore(inTheMiddle().interactionState()); refusal != "the document region has already loaded a document" {
+		t.Fatalf("a loaded state gave %q", refusal)
+	}
+	for _, text := range []string{"", "not base64!", "YQ", "YWJj\n", "YW Jj"} {
+		if _, refusal := newDocumentState().restore(text); refusal != "the interactionState is not base64" {
+			t.Errorf("%q gave %q", text, refusal)
+		}
+	}
+	for _, value := range []string{
+		`"not a history"`, `{"entries":[],"index":0}`, `{"entries":[{"url":"https://a/","title":"A"}],"index":1}`,
+		`{"entries":[{"url":"https://a/","title":"A"}],"index":-1}`, `{"entries":[{"url":"https://a/","title":"A"}]}`,
+		`{"entries":[{"url":"javascript:alert(1)","title":""}],"index":0}`, `{"entries":[{"title":"A"}],"index":0}`, `{`,
+	} {
+		state := newDocumentState()
+		if _, refusal := state.restore(base64.StdEncoding.EncodeToString([]byte(value))); refusal != "the web view refused the interactionState" {
+			t.Errorf("%s gave %q", value, refusal)
+		}
+		if history := stateOf(t, state)["history"]; !reflect.DeepEqual(history, map[string]any{"entries": []any{}, "index": -1.0}) {
+			t.Errorf("%s changed the history to %v", value, history)
+		}
+	}
+}
+
 // contract: platform.windows.document.zoom-is-a-finite-positive-factor
 func TestZoomIsAFinitePositiveFactor(t *testing.T) {
 	if factor, ok := zoomFactor(1.5); !ok || factor != 1.5 {

@@ -194,6 +194,37 @@ func TestTheInteractionStateOfARegionIsEmptyBeforeALoadAndNoneOnceClosed(t *test
 	}
 }
 
+// contract: platform.windows.document.restore-loads-the-host-history
+func TestARegionRestoresOnceAndOnlyBeforeItsFirstLoad(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	saved := inTheMiddle().interactionState()
+	restored, _ := testRegion(t, host, "restored")
+	if err := (implementation{}).RestoreDocument(restored, saved); err != nil {
+		t.Fatalf("the restore of a new region: %v", err)
+	}
+	const loadedRefusal = "the document region has already loaded a document"
+	if err := (implementation{}).RestoreDocument(restored, saved); err == nil || err.Error() != loadedRefusal {
+		t.Fatalf("a second restore: %v", err)
+	}
+	loaded, _ := testRegion(t, host, "loaded")
+	if ok, err := loadDocument(loaded, "https://example.com/"); !ok || err != nil {
+		t.Fatalf("the load: %v %v", ok, err)
+	}
+	if err := (implementation{}).RestoreDocument(loaded, saved); err == nil || err.Error() != loadedRefusal {
+		t.Fatalf("the restore of a loaded region: %v", err)
+	}
+	for _, document := range []unsafe.Pointer{restored, loaded} {
+		if err := closeDocument(document); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := (implementation{}).RestoreDocument(restored, saved); err == nil || err.Error() != "the document region is closed" {
+		t.Fatalf("the restore of a closed region: %v", err)
+	}
+}
+
 // contract: platform.windows.document.loads-web-and-file-addresses
 func TestADocumentRegionLoadsWebFileAndSoksakAddressesOnly(t *testing.T) {
 	holdDesktop(t)
