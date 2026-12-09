@@ -14,9 +14,9 @@ use std::{
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
-    binder::Binder,
+    binder::{Binder, Element},
     host_calls::Calls,
-    registry::Changed,
+    registry::{self, Changed},
     shell::{Confirm, Model, Shell},
 };
 
@@ -77,17 +77,54 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
 
 /// open opens a window whose host is host and returns its shell.
 fn open(app: &mut TestAppContext, host: Shared) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (shell, _, cx) = open_bound(app, host);
+    (shell, cx)
+}
+
+/// open_bound opens a window whose host is host and returns its shell and the binder of its elements.
+fn open_bound(
+    app: &mut TestAppContext,
+    host: Shared,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let environment =
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
     let model = Model::declared("main", &environment, &[]).expect("the declared model");
     let calls: Calls = Arc::new(move |name, argument| answer(&host, name, argument));
     let binder = Rc::new(Binder::default());
+    let bound = binder.clone();
     let (shell, cx) =
-        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+        app.add_window_view(move |window, cx| Shell::new(bound, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     cx.run_until_parked();
-    (shell, cx)
+    (shell, binder, cx)
+}
+
+/// redraw runs the window on and draws its next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// named returns the elements of name in the last frame.
+fn named(binder: &Binder, name: &str) -> Vec<Element> {
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name)
+        .collect()
+}
+
+/// click clicks the element of name at index in the last frame and draws the next frame.
+fn click(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usize) {
+    let fields = json!({"name": name, "index": index, "action": "click"});
+    cx.update(|window, cx| registry::answer(binder, "element.act", &fields, window, cx))
+        .unwrap_or_else(|refusal| panic!("{name} {index}: {refusal:?}"));
+    redraw(cx);
 }
 
 /// start runs command with params as a press does, without running the window on.
@@ -459,6 +496,53 @@ fn a_confirmed_removal_removes_the_plugin_and_returns_to_installed() {
         )
         .is_empty()
     );
+    assert_eq!(
+        made(&host, "pluginsRun"),
+        vec![json!({"action": "remove", "plugin": "alpha"})]
+    );
+    let shown = tab(cx);
+    assert_eq!(
+        (shown.confirm, shown.page.as_str(), shown.plugin),
+        (None, "installed", None)
+    );
+}
+
+/// The info card of an installed plugin page draws the row 사용 with the switch and the update to the release of the index, and the
+/// row 제거: its button 제거… asks, 취소 closes the question without a run, and 제거 runs `core.plugins.remove` and returns to
+/// Installed ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+#[test]
+fn the_plugin_page_draws_its_info_card_and_presses_the_removal_buttons() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let (shell, binder, cx) = open_bound(&mut app, host.clone());
+    run(&shell, cx, "core.settings.open", json!({}));
+    run(
+        &shell,
+        cx,
+        "core.settings-tab.plugin",
+        json!({"plugin": "alpha"}),
+    );
+    redraw(cx);
+    made(&host, "pluginsRun");
+    let tab =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| shell.read(cx).model().settings.clone());
+    assert_eq!(named(&binder, "core.settings-tab.plugins.switch").len(), 1);
+    assert_eq!(named(&binder, "core.settings-tab.plugins.action").len(), 1);
+
+    assert_eq!(named(&binder, "core.settings-tab.delete").len(), 1);
+    assert!(named(&binder, "core.settings-tab.confirm-no").is_empty());
+    click(&binder, cx, "core.settings-tab.delete", 0);
+    assert_eq!(tab(cx).confirm, Some(Confirm::Plugin("alpha".to_string())));
+    assert!(named(&binder, "core.settings-tab.delete").is_empty());
+    assert_eq!(named(&binder, "core.settings-tab.confirm-yes").len(), 1);
+
+    click(&binder, cx, "core.settings-tab.confirm-no", 0);
+    assert_eq!(tab(cx).confirm, None);
+    assert_eq!(named(&binder, "core.settings-tab.delete").len(), 1);
+    assert_eq!(made(&host, "pluginsRun"), Vec::<Value>::new());
+
+    click(&binder, cx, "core.settings-tab.delete", 0);
+    click(&binder, cx, "core.settings-tab.confirm-yes", 0);
     assert_eq!(
         made(&host, "pluginsRun"),
         vec![json!({"action": "remove", "plugin": "alpha"})]
