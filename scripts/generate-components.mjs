@@ -2701,6 +2701,7 @@ function rustIconComponent(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const length = (value) => rustLength(value, (name) => `self.look.length(${JSON.stringify(name)})`);
   const base = rustColor(component, color ?? "fg");
+  const off = flagStates(component).some((state) => state.state === "disabled") ? flagOf(component, "disabled") : undefined;
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}${hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ")}`}. It is the element of its ${element.name} with the role button, and ${text.name} is its name and its tooltip.`),
     "#[derive(IntoElement)]",
@@ -2731,13 +2732,13 @@ function rustIconComponent(component) {
     `impl RenderOnce for ${type} {`,
     "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
     `        let id = ElementId::Name(self.${element.name}.clone());`,
-    "        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);",
+    // A disabled button is no stop of the keys and takes no press, as every disabled press part (F1987-6.18).
+    `        let focus = crate::components::part_focus_handle(id.clone(), ${off === undefined ? "true" : `!self.${off.name}`}, window, cx);`,
     "        let ring = crate::components::part_focus(&self.look);",
   ];
   if (hover === undefined) lines.push(`        let color = ${base};`);
   else {
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
-    const off = flagOf(component, "disabled");
     lines.push(`        let (${off === undefined ? "hover" : "hovered"}, on_hover) = crate::components::hovered(`,
       `            ElementId::Name(format!("{}/hover", self.${element.name}).into()),`, "            window,", "            cx,", "        );");
     if (off !== undefined) lines.push(`        let hover = hovered && !self.${off.name};`);
@@ -2756,20 +2757,18 @@ function rustIconComponent(component) {
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",
-    "            .when_some(self.press.clone(), |button, press| {",
-    "                button.on_click(move |_, window, cx| press(window, cx))",
-    "            })",
+    ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })"]
+      : ["            .when_some(", `                self.press.clone().filter(|_| !self.${off.name}),`,
+        "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )"]),
     "            .child(icon);",
     `        let bound = Bound::new(self.binder, self.${element.name}, button)`,
     "            .focus(&focus)",
     '            .role("button")',
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
     `            .text(self.${text.name})`,
-    "            .disabled(self.press.is_none());",
-    "        match self.press {",
-    "            Some(press) => bound.on_press(press),",
-    "            None => bound,",
-    "        }",
+    ...(off === undefined ? ["            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"]
+      : [`            .disabled(self.${off.name} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${off.name} => bound.on_press(press),`,
+        "            _ => bound,", "        }"]),
     "    }",
     "}");
   return lines.join("\n");
