@@ -2,6 +2,8 @@ package workbench_test
 
 import (
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // The page title of a settings page is the title of .set-head__title in the design: 16 points at weight 650 (set-head-title).
@@ -61,5 +63,31 @@ func TestADeclaredTextShowsItsPlaceholderWhileEmpty(t *testing.T) {
 	}
 	if drawn == 0 {
 		t.Fatal("the empty Text draws no placeholder https:// inside its field")
+	}
+}
+
+// The title of a page head is settingsPageTitle of the spec: the heading core.settings-tab.title whose text is the title, on a core page
+// and on a plugin page, where it is the plugin name (docs/spec/settings.md#page-head, F1987-7.23).
+func TestTheTitleOfAPageHeadIsTheHeadingCoreSettingsTabTitle(t *testing.T) {
+	for _, kase := range []struct {
+		name, title string
+		tree        func(t *testing.T) []ui.ElementNode
+	}{
+		{"core page", "모양", func(t *testing.T) []ui.ElementNode { return settingsMetricsPage(t, "look").tester.ElementTree() }},
+		{"plugin page", "Acme", func(t *testing.T) []ui.ElementNode {
+			return declaredInstalledPluginPage(t, `{"component":"Toggle","label":"Wide","key":"wide","default":false}`).tester.ElementTree()
+		}},
+	} {
+		title, ok := exposedNode(kase.tree(t), "core.settings-tab.title", "")
+		if !ok {
+			t.Errorf("the head of the %s holds no element core.settings-tab.title", kase.name)
+			continue
+		}
+		if title.Role != ui.RoleHeading || title.Text != kase.title {
+			t.Errorf("the title of the %s is %v %q, want the heading %q", kase.name, title.Role, title.Text, kase.title)
+		}
+		if title.FontSize != 16 || title.FontWeight != 650 {
+			t.Errorf("the title of the %s is %v points at weight %d, the spec gives set-head-title 16 at set-head-title-weight 650", kase.name, title.FontSize, title.FontWeight)
+		}
 	}
 }

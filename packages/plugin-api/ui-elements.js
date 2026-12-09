@@ -9,8 +9,9 @@
 // component; the theme tokens, the CSS custom properties of the view, pass the shadow boundary and set its colors and metrics.
 import * as room from "./ui-room.js";
 import { ROOM_STYLE } from "./ui-room-style.js";
+import { DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
 import * as shapes from "./ui-shapes.js";
-import { UI_STYLE } from "./ui-style.js";
+import { SELECT_METRICS, UI_STYLE } from "./ui-style.js";
 
 /** The elements by element name: each generated block adds the function of the base class of a window to the class of its element. */
 export const ELEMENTS = new Map();
@@ -82,8 +83,49 @@ function baseElement(view) {
       /** Makes the press of each radio of segments the event choose of the element with the value of the radio as its detail. */
       chooseOn(segments) {
         for (const { value, el } of segments) {
-          el.addEventListener("click", () => this.dispatchEvent(new view.CustomEvent("choose", { bubbles: true, composed: true, detail: value })));
+          el.addEventListener("click", () => this.chooseValue(value));
         }
+      }
+
+      /** Sends the event choose of the element with value, the value of the choice that the person chose, as its detail. */
+      chooseValue(value) {
+        this.dispatchEvent(new view.CustomEvent("choose", { bubbles: true, composed: true, detail: value }));
+      }
+
+      /**
+       * The value of the choice of options whose value reads as now, the string of an attribute, so a choice of a number value is the
+       * chosen one; now itself when no choice holds it, which the part reports, and undefined for an absent now.
+       */
+      chosenValue(options, now) {
+        if (now === null) return undefined;
+        const choice = Array.isArray(options) ? options.find((each) => String(each.value) === now) : undefined;
+        return choice === undefined ? now : choice.value;
+      }
+
+      /**
+       * The markup of the declared design icon name at the named stroke stroke, as designIcon of the kit draws it; an undeclared icon or
+       * stroke is reported as the event part-error and draws no icon.
+       */
+      iconOf(name, stroke) {
+        if (!Object.hasOwn(DESIGN_ICONS, name)) {
+          this.reportError(`the design icon ${name} is not declared`);
+          return "";
+        }
+        if (!Object.hasOwn(ICON_STROKES, stroke)) {
+          this.reportError(`the icon stroke ${stroke} is not declared`);
+          return "";
+        }
+        const { svg, box, shape } = DESIGN_ICONS[name];
+        return shapes.designIconMarkup(svg, box, shape, ICON_STROKES[stroke]);
+      }
+
+      /** The number of the chrome metric name that a part reads; an undeclared metric is reported as the event part-error and is 0. */
+      metricOf(name) {
+        if (!Object.hasOwn(SELECT_METRICS, name)) {
+          this.reportError(`the chrome metric ${name} is not declared`);
+          return 0;
+        }
+        return SELECT_METRICS[name];
       }
 
       /**
@@ -175,7 +217,7 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   get disabled() { return this.hasAttribute("disabled"); }
   set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
   draw(doc) {
-    const { box, segments } = shapes.formSegmented(doc, { label: this.label, disabled: this.disabled, options: this.options, now: this.now ?? undefined, report: (text) => this.reportError(text) });
+    const { box, segments } = shapes.formSegmented(doc, { label: this.label, disabled: this.disabled, options: this.options, now: this.chosenValue(this.options, this.now), report: (text) => this.reportError(text) });
     if (this.name !== null) box.dataset.expose = this.name;
     for (const { el } of segments) if (this.choice !== null) el.dataset.expose = this.choice;
     this.chooseOn(segments);
@@ -183,6 +225,46 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   }
 });
 // generated:end controlsSegmented
+
+// generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-select>: the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices under it. */
+ELEMENTS.set("sok-controls-select", (Base) => class extends Base {
+  static observedAttributes = ["name", "option", "current", "label", "options", "now", "disabled"];
+  static required = ["name", "option", "current"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get option() { return this.getAttribute("option"); }
+  set option(value) { if (value === null) this.removeAttribute("option"); else this.setAttribute("option", value); }
+  get current() { return this.getAttribute("current"); }
+  set current(value) { if (value === null) this.removeAttribute("current"); else this.setAttribute("current", value); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
+  set options(value) { this.setAttribute("options", JSON.stringify(value)); }
+  get now() { return this.getAttribute("now"); }
+  set now(value) { if (value === null) this.removeAttribute("now"); else this.setAttribute("now", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    const { wrap, box, shown } = shapes.formSelect(doc, {
+      label: this.label,
+      disabled: this.disabled,
+      options: this.options,
+      now: this.chosenValue(this.options, this.now),
+      report: (text) => this.reportError(text),
+      chevron: this.iconOf("settings-down", "design"),
+      check: this.iconOf("settings-check", "design"),
+      gap: this.metricOf("set-pop-gap"),
+      edge: this.metricOf("set-pop-edge"),
+      choose: (value) => this.chooseValue(value),
+      option: (each) => { if (this.option !== null) each.dataset.expose = this.option; },
+    });
+    if (this.name !== null) box.dataset.expose = this.name;
+    if (this.current !== null) shown.dataset.expose = this.current;
+    return wrap;
+  }
+});
+// generated:end controlsSelect
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

@@ -19,9 +19,9 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette, mono_font, read_font_families},
     components_binder::Root,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented, Number,
-        Search, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton,
-        button_look, choosing,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
+        ControlsSelect, Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant,
+        WorkbenchButton, button_look, choosing,
     },
     declarations::declarations,
 };
@@ -1056,16 +1056,18 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
             })
             .collect();
         vec![
-            Select::new(
+            ControlsSelect::new(
                 binder,
                 "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
                 options,
-                "always",
-                look(),
+                look().unframed(),
             )
-            .key("update")
+            .item("update")
+            .now("always")
             .label("업데이트")
-            .on_choose(choose.clone())
+            .on_choose(choosing(choose.clone()))
             .into_any_element(),
         ]
     });
@@ -1081,7 +1083,8 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(open.len(), 4);
     let options = &open[1..];
     assert!(options.iter().all(|option| option.role == Some("option")));
-    assert_eq!(facts(&options[0]), (Some("AUTO".into()), Some(false)));
+    // An option states no disabled fact, as the option of the page has no disabled state.
+    assert_eq!(facts(&options[0]), (Some("AUTO".into()), None));
     let trigger = open[0].bounds.unwrap();
     let first = options[0].bounds.unwrap();
     assert_eq!(first.size.height, declarations().length("field-h"));
@@ -1151,14 +1154,16 @@ fn the_values_of_code_take_the_ui_mono_font() {
             )
             .key("width")
             .into_any_element(),
-            Select::new(
+            ControlsSelect::new(
                 binder,
                 "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
                 vec![option("auto", Some("default")), option("never", None)],
-                "never",
-                look(),
+                look().unframed(),
             )
-            .key("update")
+            .item("update")
+            .now("never")
             .into_any_element(),
         ]
     });
