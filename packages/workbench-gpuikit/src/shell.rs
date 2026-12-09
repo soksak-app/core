@@ -2680,26 +2680,22 @@ impl Draw<'_> {
         }
     }
 
-    /// line_holder returns the element that holds the status line of the shown notice id: it reports the pointer on it to the shell
-    /// and tracks the focus handle of the line, so the timer of the notice stands while the pointer is on the line or the keyboard
-    /// focus is in it, as a toast holds ([places](../../../docs/spec/notifications.md#places)).
-    pub fn line_holder(&self, id: &str) -> Stateful<Div> {
+    /// line_hold returns the hold of the status line of the shown notice id, which a line holder part takes: it reports the pointer on
+    /// the line to the shell and keeps the focus handle of the line, so the timer of the notice stands while the pointer is on the line
+    /// or the keyboard focus is in it, as a toast holds ([places](../../../docs/spec/notifications.md#places)). A press on the line
+    /// outside its controls moves no keyboard focus into it (Hold::on), as on the page, where the line takes no focus.
+    pub fn line_hold(&self, id: &str) -> crate::components::Hold {
         let (shell, owned) = (self.shell.clone(), id.to_string());
-        let held = div()
-            .id(ElementId::Name(format!("line/{id}").into()))
-            // A press on the line outside its controls does not move the keyboard focus into it, as on the page, where the line
-            // takes no focus.
-            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_hover(move |hovered: &bool, _: &mut Window, cx: &mut App| {
+        crate::components::Hold::new(
+            SharedString::from(format!("line/{id}")),
+            move |hovered: &bool, _: &mut Window, cx: &mut App| {
                 shell
                     .update(cx, |shell, cx| shell.point_line(&owned, *hovered, cx))
                     // default: an update fails only for a shell that ended, whose window closed with its lines.
                     .unwrap_or_default();
-            });
-        match self.line_focus.get(id) {
-            Some(handle) => held.track_focus(handle),
-            None => held,
-        }
+            },
+            self.line_focus.get(id),
+        )
     }
 
     /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
