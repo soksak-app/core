@@ -50,7 +50,7 @@ const select = (change = {}, look = {}) => ({
     { state: "disabled", look: { opacity: "set-input-disabled-opacity", cursor: "not-allowed" } },
   ],
   behaviors: ["press"],
-  targets: { page: { class: "sample-select" } },
+  targets: { page: { class: "sample-select", list: "sample-pop", item: "sample-opt" } },
   ...change,
 });
 
@@ -132,6 +132,7 @@ test("the reader refuses a select whose parts, looks or states are not those of 
     [select({ states: [...select().states, { state: "checked", look: {} }] }), /a select has the state checked/],
     [select({ params: params.slice(0, 5) }), /the state disabled needs the flag parameter disabled/],
     [select({ modifiers: [{ modifier: "disabled", look: { color: "fg" } }] }), /a select has no modifier/],
+    [select({ targets: { page: { class: "sample-select", list: "sample-pop" } } }), /a select names the classes of its list and its option on the page, list and item/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
