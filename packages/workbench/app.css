@@ -111,10 +111,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar .tabs{pointer-events:none}
 .chrome-bar .tabs > *{pointer-events:auto}
 /* This text does not receive presses. A press reaches the drag area below. */
-/* The letters of the soksak logo are light in dark mode and dark in light mode. The color of the icon tile is fixed to the logo. */
-.brand{flex:0 0 auto;color:var(--brand-text-dark);margin-right:var(--u-1);display:flex;align-items:center}
-:root[data-mode=light] .brand{color:var(--brand-text-light)}
-.brand__logo{display:block;height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}
+/* The logo, chromeBrand, keeps u-1 after it in the bar. */
+.chrome-bar > .brand{margin-right:var(--u-1)}
 
 
 /* generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -156,6 +154,14 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-xs);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
+
+/* The logo of the title bar: chromeBrand of docs/spec/components/menu.json, a button of the image brand-logo in the brand text of the mode. */
+/* generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.brand{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;border:0;background:none;color:var(--brand-text-dark);cursor:pointer}
+:root[data-mode=light] button.brand{color:var(--brand-text-light)}
+button.brand > svg{height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}
+button.brand:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeBrand */
 
 /* The icon buttons of the title bar: chromeAct, the settings button, and chromeSwitch, a side switch, of docs/spec/components/menu.json, the
    ghost button of the design (.c-btn.ghost.sm.icon), fg2 at rest and when pressed and fg over inset when hovered. */

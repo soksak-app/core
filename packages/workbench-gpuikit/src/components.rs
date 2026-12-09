@@ -139,6 +139,9 @@ pub struct Palette {
     pub bw: Pixels,
     /// r is the radius of a card of the theme (`--r`).
     pub r: Pixels,
+    /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
+    /// (F1987-6.12).
+    pub mode: &'static str,
 }
 
 impl Palette {
@@ -152,6 +155,11 @@ impl Palette {
                 .map(gpui_kit::rgba)
         };
         let rail = color("rail")?;
+        let mode = match mode {
+            "dark" => "dark",
+            "light" => "light",
+            other => return Err(format!("the palette has no mode {other}")),
+        };
         Ok(Palette {
             bg: color("bg")?,
             card: color("card")?,
@@ -177,6 +185,7 @@ impl Palette {
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
+            mode,
         })
     }
 
@@ -752,6 +761,43 @@ pub fn logo_svg(mode: &str) -> String {
     )
 }
 
+/// image_svg returns the SVG document of the declared icon name of the shape `image`, an image of its own colors in its box, with the
+/// chrome color color for the current color. An icon of another shape, or a name that the declaration does not hold, is refused.
+pub fn image_svg(name: &str, color: &str) -> Result<String, String> {
+    let declared = declarations();
+    image_shape(name)?;
+    if !declared.has_token(color) {
+        return Err(format!("workbench.json declares no chrome color {color}"));
+    }
+    Ok(document(
+        name,
+        "",
+        &declared
+            .icon(name)
+            .replace("currentColor", declared.token(color)),
+    ))
+}
+
+/// image_shape returns the width over the height of the box of the declared icon name of the shape `image`; an icon that the
+/// declaration does not hold, of another shape or of a box of no positive height is refused.
+pub fn image_shape(name: &str) -> Result<f32, String> {
+    let declared = declarations();
+    if !declared.has_icon(name) {
+        return Err(format!("workbench.json declares no icon {name}"));
+    }
+    let icon = declared.declared_icon(name);
+    if icon.shape != "image" {
+        return Err(format!("the icon {name} is no image but {}", icon.shape));
+    }
+    let (wide, high) = box_size(icon.view_box);
+    match (wide.parse::<f32>(), high.parse::<f32>()) {
+        (Ok(wide), Ok(high)) if high > 0. => Ok(wide / high),
+        _ => Err(format!(
+            "the box of the icon {name} is {wide} by {high}, not a width over a height"
+        )),
+    }
+}
+
 /// logo_shape returns the width over the height of the box of the declared icon brand-logo.
 pub fn logo_shape() -> f32 {
     let (wide, high) = box_size(declarations().declared_icon("brand-logo").view_box);
@@ -775,6 +821,9 @@ pub struct DeclaredIcons;
 /// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
 const LOGO_PATH: &str = "logo/";
 
+/// The asset path of an image icon in a chrome color, `image/<color>/<name>.svg`, which [image_svg] gives (F1987-6.12).
+const IMAGE_PATH: &str = "image/";
+
 /// The segment of the asset path of a card head icon after `icons/`.
 const HEAD_PATH: &str = "head";
 
@@ -793,6 +842,19 @@ impl AssetSource for DeclaredIcons {
                 );
             }
             return Ok(Some(Cow::Owned(logo_svg(mode).into_bytes())));
+        }
+        if let Some(file) = path
+            .strip_prefix(IMAGE_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            let Some((color, name)) = file.split_once('/') else {
+                return Err(std::io::Error::other(format!(
+                    "{path} is no image path image/<color>/<name>.svg"
+                ))
+                .into());
+            };
+            let svg = image_svg(name, color).map_err(std::io::Error::other)?;
+            return Ok(Some(Cow::Owned(svg.into_bytes())));
         }
         if let Some(map) = path
             .strip_prefix(MAP_PATH)
@@ -912,6 +974,51 @@ impl RenderOnce for Icon {
             .flex_none()
             .size(self.size)
             .text_color(self.color)
+    }
+}
+
+/// ImageIcon is a declared icon of the shape `image`, an image of its own colors, height high with the proportions of its declared
+/// box, with the chrome color color for its current color (F1987-6.12).
+#[derive(IntoElement)]
+pub struct ImageIcon {
+    name: SharedString,
+    color: SharedString,
+    height: Pixels,
+    shape: f32,
+}
+
+impl ImageIcon {
+    /// new returns the image icon name in the chrome color color, height high; an icon that [image_shape] refuses or a color that the
+    /// declaration does not hold is refused, so the caller reports it.
+    pub fn new(
+        name: impl Into<SharedString>,
+        color: impl Into<SharedString>,
+        height: Pixels,
+    ) -> Result<Self, String> {
+        let (name, color) = (name.into(), color.into());
+        let shape = image_shape(&name)?;
+        if !declarations().has_token(&color) {
+            return Err(format!("workbench.json declares no chrome color {color}"));
+        }
+        Ok(Self {
+            name,
+            color,
+            height,
+            shape,
+        })
+    }
+}
+
+impl RenderOnce for ImageIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // The icon has colors of its own, so it is an image: an svg element draws one color, its text color.
+        img(SharedString::from(format!(
+            "{IMAGE_PATH}{}/{}.svg",
+            self.color, self.name
+        )))
+        .flex_none()
+        .h(self.height)
+        .w(self.height * self.shape)
     }
 }
 

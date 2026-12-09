@@ -35,15 +35,12 @@ export function projectHome(doc = document) {
  * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
  * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
  * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
- * tile of the logo is fixed, and its letters follow the .brand colour of app.css by mode.
+ * tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
  */
 export function chromeBar(doc = document) {
   const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
-  const brand = part("div", null, "brand", { "data-expose": "core.chrome.projects", role: "img", "aria-label": "soksak" }, doc);
-  const logo = doc.createElementNS(SVG, "svg");
-  logo.setAttribute("class", "brand__logo");
-  logo.setAttribute("aria-hidden", "true");
-  brand.append(logo);
+  // The logo is the button chromeBrand of docs/spec/components/menu.json, which index.html binds to core.projects.browse.
+  const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
   bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
@@ -109,7 +106,7 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the chrome bar. */
+/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
 export function drawBrandLogo(logo) {
   const { svg, box } = declaredIcon("brand-logo");
   logo.setAttribute("viewBox", box);
@@ -226,6 +223,20 @@ export function retainedRoot() {
 export function retainedSlot() {
   return element("div");
 }
+
+// generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the logo of the workbench at the start of the title bar in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeBrandElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "brand";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = iconMarkup(icon);
+  return el;
+}
+// generated:end chromeBrand
 
 // generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates an icon button of the title bar, the settings button in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */

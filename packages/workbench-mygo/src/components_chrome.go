@@ -120,35 +120,32 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	})
 }
 
-// drawBrand draws the logo of the workbench as the element core.chrome.projects, the first element of the title bar. A press on it runs
-// core.projects.browse (docs/spec/external-sidebars.md#window-tools).
-func (s *Shell) drawBrand(c *ui.Context) {
-	s.binder.Press(c, "core.chrome.projects", "core.projects.browse", "", nil).Shrink(0).MarginEnd(s.frameLength(s.step("u-1"))).Role(ui.RoleButton).Label("soksak").Children(func() {
-		s.drawLogo(c)
-	})
-}
-
-// drawLogo draws the logo image of the workbench in its declared box, in the color of the mode. It is not a control: the title bar
-// presses it, and the project home shows it without a press, since its brand is not a control (docs/design/settings-projects-plugins.html, .ln-brand).
-func (s *Shell) drawLogo(c *ui.Context) {
-	s.drawLogoAt(c, s.frameLength(float32(s.settings.Value("size").(float64))*s.metrics.brandLogoAtBase/s.metrics.textBase))
-}
-
 // drawLogoAt draws the brand logo at height DIPs, keeping the proportions of the box of the declared icon brand-logo, in the brand text
-// colour of the mode; the title bar and the project home draw it alike (docs/spec/projects.md#project-home).
+// colour of the mode; the project home draws it so, and the title bar draws it as the button chromeBrand of the spec
+// (docs/spec/projects.md#project-home).
 func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
-	logo := s.options.Declared.Icons["brand-logo"]
-	var left, top, wide, high float32
-	if _, err := fmt.Sscanf(logo.Box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
-		s.fail(fmt.Errorf("the box %q of the icon brand-logo: %w", logo.Box, err))
+	s.drawImageIcon(c, "brand-logo", s.modeValue("brand-text"), height)
+}
+
+// drawImageIcon draws the declared icon name, an image of its own colors, at height DIPs, keeping the proportions of its declared box,
+// with the chrome color color for its current color (F1987-6.12). An icon of no box of two lengths is reported and not drawn.
+func (s *Shell) drawImageIcon(c *ui.Context, name, color string, height float32) {
+	icon, ok := s.options.Declared.Icons[name]
+	if !ok {
+		s.fail(fmt.Errorf("the image icon %s is not declared", name))
 		return
 	}
-	mode := "brand-text-dark"
-	if s.settings.Scheme() == "light" {
-		mode = "brand-text-light"
+	var left, top, wide, high float32
+	if _, err := fmt.Sscanf(icon.Box, "%g %g %g %g", &left, &top, &wide, &high); err != nil || high <= 0 {
+		s.fail(fmt.Errorf("the box %q of the icon %s is no box of a width and a positive height: %v", icon.Box, name, err))
+		return
 	}
-	text := s.options.Declared.ChromeValue(mode)
-	ui.Image(c, s.parsedIcon(s.iconDocument("brand-logo", "", strings.ReplaceAll(logo.SVG, "currentColor", text)))).Size(height*wide/high, height)
+	ui.Image(c, s.parsedIcon(s.iconDocument(name, "", strings.ReplaceAll(icon.SVG, "currentColor", color)))).Size(height*wide/high, height)
+}
+
+// modeValue is the chrome value of the mode color name in the palette mode: name-dark or name-light (F1987-6.12).
+func (s *Shell) modeValue(name string) string {
+	return s.options.Declared.ChromeValue(name + "-" + s.settings.Scheme())
 }
 
 // drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the
@@ -158,7 +155,10 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.step("u-4"), 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.step("u-6")).
 		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
 		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
-		s.drawBrand(c)
+		// The logo is chromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
+		ui.Row(c).Shrink(0).MarginEnd(s.frameLength(s.step("u-1"))).Children(func() {
+			s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
+		})
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
@@ -196,6 +196,22 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
 	s.drawBell(c)
 }
+
+// generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBrand draws the logo of the workbench at the start of the title bar: the declared icon icon, an image of its own colors, at the
+// text size brand-logo-at-base in the mode color brand-text, and label is its name and its tooltip. It presses the command command with
+// params under the element name name.
+func (s *Shell) chromeBrand(c *ui.Context, name, command, label, icon string, params any) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Shrink(0).Center()
+	button.Children(func() {
+		s.drawImageIcon(c, icon, s.modeValue("brand-text"), s.frameLength(s.textAt(s.metrics.brandLogoAtBase)))
+	})
+}
+
+// generated:end chromeBrand
 
 // generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

@@ -612,8 +612,10 @@ export function readSpec(spec, declaration) {
         if (icon.stroke !== undefined) refuse(name, "the look icon of a scale has no stroke");
         if (!(String(icon.scale).endsWith("-at-base") && Object.hasOwn(chrome, icon.scale))) refuse(name, `the look icon scale ${icon.scale} is no chrome metric -at-base`);
         if (!moded) refuse(name, "the look color of an icon of a scale is no mode color");
-        const hover = component.states.find((state) => state.state === "hover");
-        if (hover?.look.color !== undefined) refuse(name, "the state hover of an icon of a scale draws no color");
+        for (const state of component.states) {
+          if (Object.keys(state.look).length > 0) refuse(name, `the state ${state.state} of an icon of a scale draws no ${state.look.color !== undefined ? "color" : "look"}`);
+        }
+        if (paramsOf(component, "flag").length > 0) refuse(name, "a button of an icon of a scale has no flag");
       } else {
         if (icon.size === undefined) refuse(name, "the look icon needs a size");
         metric(name, "size", icon.size, "the look icon");
@@ -1270,7 +1272,9 @@ function pageIconFactory(component) {
     `  el.dataset.expose = ${element.name};`,
     `  el.title = ${text.name};`,
     `  el.setAttribute("aria-label", ${text.name});`,
-    `  el.innerHTML = designIcon(${component.parts.icon}, ${JSON.stringify(component.look.icon.stroke)});`,
+    // An icon of a scale is an image of its own colors in its declared box, which iconMarkup draws without a paint (F1987-6.12).
+    component.look.icon.scale === undefined ? `  el.innerHTML = designIcon(${component.parts.icon}, ${JSON.stringify(component.look.icon.stroke)});`
+      : `  el.innerHTML = iconMarkup(${component.parts.icon});`,
     "  return el;",
     "}",
   ].join("\n");
@@ -1284,11 +1288,18 @@ function pageIconFactory(component) {
 function pageIconRules(component) {
   const selector = `button.${component.targets.page.class}`;
   const { icon, radius, color } = component.look;
+  // A mode color is the chrome value of the dark mode, and a rule of the light mode gives the other one (F1987-6.12).
+  const mode = color?.mode;
   const base = ["display:inline-flex", "align-items:center", "justify-content:center", "flex:none",
     ...(icon.width === undefined ? [] : [`width:${pageLength(icon.width)}`, `height:${pageLength(icon.height)}`]), "padding:0", "border:0",
-    ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none", ...(color === undefined ? [] : [`color:${pageColor(component, color)}`]),
+    ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none",
+    ...(mode !== undefined ? [`color:var(--${mode}-dark)`] : color === undefined ? [] : [`color:${pageColor(component, color)}`]),
     ...(component.behaviors.includes("press") ? ["cursor:pointer"] : [])];
-  const rules = [`${selector}{${base.join(";")}}`, `${selector} > svg{width:${pageLength(icon.size)};height:${pageLength(icon.size)}}`];
+  // An icon of a scale is as high as the size setting times its metric over text-base, and its box gives its width.
+  const svg = icon.scale === undefined ? `width:${pageLength(icon.size)};height:${pageLength(icon.size)}`
+    : `height:calc(var(--size) * var(--${icon.scale}) / var(--text-base));width:auto`;
+  const rules = [`${selector}{${base.join(";")}}`, ...(mode === undefined ? [] : [`:root[data-mode=light] ${selector}{color:var(--${mode}-light)}`]),
+    `${selector} > svg{${svg}}`];
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
   for (const state of ordered) {
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
@@ -1853,7 +1864,7 @@ function goTextMethod(component) {
  * hover draws the icon color and the background over the look.
  */
 function goIconMethod(component) {
-  if (component.look.icon.scale !== undefined) return "";
+  if (component.look.icon.scale !== undefined) return goImageIconMethod(component);
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const { icon, radius, color, frame } = component.look;
@@ -1883,6 +1894,29 @@ function goIconMethod(component) {
   lines.push("\tbutton.Children(func() {", `\t\tsize := ${length(icon.size)}`,
     `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`, "\t})", "}");
   return lines.join("\n");
+}
+
+/**
+ * The mygo method of a button of an icon of a scale: the press of the button around drawImageIcon of the shell, which draws the declared
+ * icon in the proportions of its box at the text size of the metric, in the mode value of the color (F1987-6.12).
+ */
+function goImageIconMethod(component) {
+  const element = component.params.find((param) => param.name === component.element);
+  const text = component.params.find((param) => param.name === component.parts.text);
+  const { icon, color, frame } = component.look;
+  const strings = [element.name, "command", ...component.params.filter((param) => param.kind === "text" || param.kind === "icon").map((param) => param.name)];
+  const size = `s.textAt(${goLength(icon.scale)})`;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon}, an image of its own colors, at the text size ${icon.scale} in the mode color ${color.mode}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${strings.join(", ")} string, params any) {`,
+    `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name})`,
+    "\ts.partFocus(button, button.FocusVisible(), 0)",
+    "\tbutton.Shrink(0).Center()",
+    "\tbutton.Children(func() {",
+    `\t\ts.drawImageIcon(c, ${component.parts.icon}, s.modeValue(${JSON.stringify(color.mode)}), ${frame === true ? `s.frameLength(${size})` : size})`,
+    "\t})",
+    "}",
+  ].join("\n");
 }
 
 /** What the hover of a component draws, in words. */
@@ -2284,7 +2318,6 @@ function rustLetLines(name, value) {
  * takes its color as a value, and the element records its text as its name, its tooltip and a flag state as checked.
  */
 function rustIconComponent(component) {
-  if (component.look.icon.scale !== undefined) return "";
   const type = rustType(component.name);
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
@@ -2293,9 +2326,13 @@ function rustIconComponent(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const hover = component.states.find((state) => state.state === "hover");
   const length = (value) => rustLength(value, (name) => `self.look.length(${JSON.stringify(name)})`);
-  const base = rustColor(component, color ?? "fg");
+  // An icon of a scale is an image of its own colors in a mode color, which has no hover (F1987-6.12).
+  const scaled = icon.scale !== undefined;
+  const base = scaled ? null : rustColor(component, color ?? "fg");
+  const drawn = scaled ? `, an image of its own colors, at the text size ${icon.scale} in the mode color ${color.mode}`
+    : ` at the named stroke ${icon.stroke} in the color ${colorWords(color)}${hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ")}`}`;
   const lines = [
-    ...rustDoc("", `${type} is ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}${hover === undefined ? "" : `, which the hover draws ${hoverText(hover).replace("the label in the token ", "in ")}`}. It is the element of its ${element.name} with the role button, and ${text.name} is its name and its tooltip.`),
+    ...rustDoc("", `${type} is ${component.summary}: the declared icon ${component.parts.icon}${drawn}. It is the element of its ${element.name} with the role button, and ${text.name} is its name and its tooltip.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     "    binder: Rc<Binder>,",
@@ -2327,7 +2364,13 @@ function rustIconComponent(component) {
     "        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);",
     "        let ring = crate::components::part_focus(&self.look);",
   ];
-  if (hover === undefined) lines.push(`        let color = ${base};`);
+  if (scaled) {
+    // ImageIcon refuses an icon that it cannot draw by a result, which the binder reports, and the button stays without an icon.
+    lines.push(`        let icon = match crate::components::ImageIcon::new(`, `            self.${component.parts.icon},`,
+      `            format!("${color.mode}-{}", self.look.palette.mode),`, `            self.look.text(${JSON.stringify(icon.scale)}),`, "        ) {",
+      "            Ok(icon) => Some(icon),", "            Err(error) => {", '                self.binder.fail("workbench", error);', "                None",
+      "            }", "        };");
+  } else if (hover === undefined) lines.push(`        let color = ${base};`);
   else {
     lines.push("        let (hover, on_hover) = crate::components::hovered(",
       `            ElementId::Name(format!("{}/hover", self.${element.name}).into()),`, "            window,", "            cx,", "        );");
@@ -2335,8 +2378,9 @@ function rustIconComponent(component) {
       : ["        let color = if hover {", `            ${rustColor(component, hover.look.color)}`, "        } else {", `            ${base}`, "        };"]));
     if (hover.look.background !== undefined) lines.push(...rustLetLines("background", rustColor(component, hover.look.background)));
   }
-  lines.push(`        let size = ${length(icon.size)};`,
-    `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).drawn(${JSON.stringify(icon.stroke)});`,
+  if (!scaled) lines.push(`        let size = ${length(icon.size)};`,
+    `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).drawn(${JSON.stringify(icon.stroke)});`);
+  lines.push(
     ...rustAccessibleLines(component, "button", `self.${text.name}.clone()`, ["            .track_focus(&focus)", "            .flex()",
       "            .flex_none()", "            .items_center()", "            .justify_center()"]),
     ...(icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
@@ -2348,7 +2392,7 @@ function rustIconComponent(component) {
     "            .when_some(self.press.clone(), |button, press| {",
     "                button.on_click(move |_, window, cx| press(window, cx))",
     "            })",
-    "            .child(icon);",
+    scaled ? "            .children(icon);" : "            .child(icon);",
     `        let bound = Bound::new(self.binder, self.${element.name}, button)`,
     "            .focus(&focus)",
     '            .role("button")',
