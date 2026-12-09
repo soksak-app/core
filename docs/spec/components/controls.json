@@ -2075,6 +2075,293 @@
       "files": {
         "page": "components-form.js"
       }
+    },
+    {
+      "name": "controlsTextBox",
+      "family": "controls",
+      "summary": "Text: the field and its error line under it, in one column of the width of the field",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-text-w"
+        }
+      }
+    },
+    {
+      "name": "controlsHelpLine",
+      "family": "controls",
+      "summary": "the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "shown",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "padding": [
+          "u-2",
+          "u-0",
+          "u-0",
+          "u-0"
+        ],
+        "text": {
+          "font": "ui-font",
+          "size": "set-text-help",
+          "line": "set-help-line"
+        },
+        "reveal": {
+          "flags": [
+            "shown"
+          ],
+          "hover": "help-line",
+          "leave": true
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-help"
+        }
+      }
+    },
+    {
+      "name": "controlsHelpIcon",
+      "family": "controls",
+      "summary": "the warn icon at the start of a help line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "badge-warn"
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "tones": {
+            "warn": "warn"
+          },
+          "default": "no"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "tone"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-help__icon"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "controlsHelpText",
+      "family": "controls",
+      "summary": "the message of a help line, in the error or the warn color",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "warn",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "color": "no",
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-help__text"
+        }
+      },
+      "modifiers": [
+        {
+          "modifier": "warn",
+          "look": {
+            "color": "warn"
+          }
+        }
+      ]
+    },
+    {
+      "name": "controlsSlider",
+      "family": "controls",
+      "summary": "Slider: the range filled in rail up to the value with a round thumb, followed by the value box",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-slider-gap",
+        "width": "fill",
+        "shrink": "width"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-slider"
+        }
+      }
+    },
+    {
+      "name": "controlsSliderRange",
+      "family": "controls",
+      "summary": "the range of a Slider: a track in edge filled in rail up to the value, with a round thumb",
+      "element": "name",
+      "role": "slider",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "value",
+          "kind": "number"
+        },
+        {
+          "name": "min",
+          "kind": "number"
+        },
+        {
+          "name": "max",
+          "kind": "number"
+        },
+        {
+          "name": "step",
+          "kind": "number",
+          "default": 1
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "range",
+        "value": "value",
+        "min": "min",
+        "max": "max",
+        "step": "step",
+        "label": "label"
+      },
+      "look": {
+        "height": "set-range-h",
+        "radius": "set-range-r",
+        "minWidth": "set-range-min-w",
+        "cursor": "pointer",
+        "track": "edge",
+        "fill": "rail",
+        "thumb": {
+          "diameter": "set-range-thumb",
+          "ring": "set-range-thumb-ring",
+          "color": "rail",
+          "ringColor": "bg1",
+          "edge": "rail"
+        }
+      },
+      "states": [
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-range"
+        }
+      }
     }
   ]
 }

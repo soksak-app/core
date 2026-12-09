@@ -917,39 +917,6 @@ input.set-search-input:focus{outline:none}
   -webkit-appearance: none;
 }
 
-.set-text-w {
-  position: relative;
-  width: var(--fill);
-}
-
-.set-help {
-  display: flex;
-  align-items: center;
-  gap: var(--u-2);
-  margin-top: var(--u-2);
-  font-family: var(--ui-font);
-  font-size: var(--set-text-help);
-  line-height: var(--set-help-line);
-}
-
-.set-help:empty {
-  display: none;
-}
-
-.set-help--err {
-  color: var(--no);
-}
-
-.set-help--warn {
-  color: var(--warn);
-}
-
-.set-help svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
-
 /* generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-select-w{position:relative;width:var(--fill)}
 .set-select{font:inherit;letter-spacing:inherit;display:flex;align-items:center;gap:var(--u-4);box-sizing:border-box;width:var(--fill);height:var(--field-h);padding-top:0;padding-right:var(--u-4);padding-bottom:0;padding-left:var(--set-input-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg);color:var(--fg);font-family:var(--ui-font);font-size:var(--set-text);text-align:left;cursor:pointer}
@@ -966,52 +933,6 @@ input.set-search-input:focus{outline:none}
 .set-opt__check svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 .set-opt__hint{margin-left:auto;padding-left:var(--set-opt-hint-gap);color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs)}
 /* generated:end controlsSelect */
-
-/* .c-slider, .c-range, .c-num-w and .c-unit of the settings design. */
-.set-slider {
-  display: flex;
-  align-items: center;
-  gap: var(--set-slider-gap);
-  width: var(--fill);
-  /* The range input has an intrinsic width of 129 px, which the automatic minimum would keep in a narrower row. */
-  min-width: 0;
-}
-
-.set-range {
-  flex: 1 1 auto;
-  min-width: var(--set-range-min-w);
-  height: var(--set-range-h);
-  margin: 0;
-  border-radius: var(--set-range-r);
-  background-color: var(--edge);
-  background-image: linear-gradient(var(--rail), var(--rail));
-  background-repeat: no-repeat;
-  background-size: var(--fill-to) var(--fill);
-  cursor: pointer;
-  appearance: none;
-}
-
-.set-range::-webkit-slider-thumb {
-  width: var(--set-range-thumb);
-  height: var(--set-range-thumb);
-  border: var(--set-range-thumb-ring) solid var(--bg1);
-  border-radius: var(--circle);
-  background: var(--rail);
-  box-shadow: 0 0 0 var(--bw) var(--rail);
-  -webkit-appearance: none;
-}
-
-/* A focused slider takes the focus of the settings, the rail line around its track and the acc-soft ring outside it, not the ring of
-   the browser, so the three hosts draw one ring. */
-.set-range:focus-visible {
-  outline: var(--bw) solid var(--rail);
-  box-shadow: 0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft);
-}
-
-.set-range:disabled {
-  opacity: var(--set-disabled-opacity);
-  cursor: not-allowed;
-}
 
 
 
@@ -1387,3 +1308,34 @@ button.set-toggle[aria-checked="true"] .set-toggle__knob{left:calc(var(--set-tog
 button.set-toggle:disabled{opacity:var(--set-disabled-opacity);cursor:not-allowed}
 button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsToggle */
+
+/* generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-text-w{display:flex;flex-direction:column;width:var(--fill)}
+/* generated:end controlsTextBox */
+
+/* generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-help{display:flex;align-items:center;gap:var(--u-2);padding:var(--u-2) 0 0 0;font-family:var(--ui-font);font-size:var(--set-text-help);line-height:var(--set-help-line);display:none}
+.set-help[data-shown="true"],.help-line:hover .set-help{display:flex}
+/* generated:end controlsHelpLine */
+
+/* generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-help__icon{display:inline-grid;place-items:center;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--no)}
+.set-help__icon > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+.set-help__icon[data-tone="warn"]{color:var(--warn)}
+/* generated:end controlsHelpIcon */
+
+/* generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-help__text{overflow-wrap:anywhere;color:var(--no)}
+.set-help__text--warn{color:var(--warn)}
+/* generated:end controlsHelpText */
+
+/* generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-slider{display:flex;align-items:center;gap:var(--set-slider-gap);width:var(--fill);min-width:0}
+/* generated:end controlsSlider */
+
+/* generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+input.set-range{flex:1 1 auto;min-width:var(--set-range-min-w);height:var(--set-range-h);margin:0;border-radius:var(--set-range-r);background-color:var(--edge);background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) 100%;cursor:pointer;appearance:none}
+input.set-range::-webkit-slider-thumb{width:var(--set-range-thumb);height:var(--set-range-thumb);border:var(--set-range-thumb-ring) solid var(--bg1);border-radius:var(--circle);background:var(--rail);box-shadow:0 0 0 var(--bw) var(--rail);-webkit-appearance:none}
+input.set-range:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+input.set-range:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsSliderRange */

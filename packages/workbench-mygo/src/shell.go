@@ -167,6 +167,8 @@ type metrics struct {
 	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
 	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
 	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
+	// The gap between the range and the value box of a Slider (set-slider-gap), which the generated controlsSlider reads.
+	setSliderGap float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
 	// padding, the gap before the label and the icon of a segment. The close control of the settings chip (.tchip-x) reads the radius
@@ -445,6 +447,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-range-min-w", &m.setRangeMinW)
 	read("set-range-thumb", &m.setRangeThumb)
 	read("set-range-thumb-ring", &m.setRangeThumbRing)
+	read("set-slider-gap", &m.setSliderGap)
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)

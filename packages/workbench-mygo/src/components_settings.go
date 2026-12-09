@@ -191,10 +191,11 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 			// token, as the design's .c-help.err (docs/spec/settings.md#controls).
 			ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
 				drawControls()
-				ui.Row(s.binder.Name(c, "core.settings-tab.text-error", row.helpKey)).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleStatus).Label(row.help).Children(func() {
-					ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.fieldErrorColor())
-					ui.Text(c, row.help).FontSize(s.settingsText("set-text-help")).TextColor(s.fieldErrorColor())
-				})
+				// The line is the generated controlsHelpLine: its warn icon and its message in the error token.
+				s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
+					s.controlsHelpIcon(c, "badge-warn", "no")
+					s.controlsHelpText(c, row.help, false)
+				}, true, false)
 			})
 			return
 		}
@@ -1637,12 +1638,10 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 	if drag != nil {
 		value = drag.value
 	}
-	ui.Row(c).Grow(1).Gap(pane.sliderGap).AlignItems(ui.Center).Children(func() {
+	s.controlsSlider(c, control.item(), func() {
 		s.binder.Control(c, "core.settings-tab.set", control.Command.Name, control.item())
-		// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
-		reach := (pane.thumb - pane.rangeH) / 2
-		slider := s.binder.Bound(ui.SliderBase(c, &value, control.lo, control.hi), "core.settings-tab.set").Label(control.item()).Grow(1).
-			MinWidth(pane.rangeMinW).Height(pane.rangeH).HitOutset(reach).PaddingX(pane.thumb / 2)
+		// The range is the generated controlsSliderRange of the spec: its track, its thumb, its focus ring and its disabled look.
+		slider := s.controlsSliderRange(c, "core.settings-tab.set", &value, control.lo, control.hi, control.step, control.item(), control.Disabled)
 		switch {
 		case slider.Pressed():
 			if slider.Changed() || drag == nil {
@@ -1660,29 +1659,6 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {
 			shown = valueText(drag.value)
 		}
-		share := float32((value - control.lo) / (control.hi - control.lo))
-		edge, rail, bg1, bw := s.palette.Edge, s.palette.Rail, s.palette.Bg1, s.palette.BorderWidth
-		slider.Draw(func(p *ui.Painter, r ui.Rect) {
-			// The track in edge and its part up to the value in rail (background-size var(--fill-to) of .set-range).
-			p.Fill(r, edge, pane.rangeR)
-			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, rail, pane.rangeR)
-			// The thumb: rail inside a ring of bg1, the surface of the tab, and a line of rail around it (border and box-shadow of the thumb).
-			cx, cy := r.X+(r.W-pane.thumb)*share+pane.thumb/2, r.Y+r.H/2
-			circle := func(d float32, color ui.Color) {
-				p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
-			}
-			circle(pane.thumb+2*bw, rail)
-			circle(pane.thumb, bg1)
-			circle(pane.thumb-2*pane.thumbRing, rail)
-		})
-		// The browser rings the range around its track and the thumb that stands out of it.
-		plain, ringed := s.settingsPlain(), slider.FocusVisible()
-		ring := plain.ringColor(c)
-		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if ringed {
-				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
-			}
-		})
 		s.drawSliderBox(c, control, shown)
 	})
 }
@@ -2025,10 +2001,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		}
 		// An invalid value draws the field with the error border and its line in the error token, as .set-input--invalid and
 		// .set-help--err of the design do (docs/spec/settings.md#controls).
+		// The error line of the field is the generated controlsHelpLine, shown while the validate line gives a message.
 		if control.validate != nil {
-			if message := control.validate(value); message != "" {
-				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
-			}
+			message := control.validate(value)
+			s.controlsHelpLine(c, "core.settings-tab.text-error", key, func() {
+				s.controlsHelpIcon(c, "badge-warn", "no")
+				s.controlsHelpText(c, message, false)
+			}, message != "", false)
 		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs

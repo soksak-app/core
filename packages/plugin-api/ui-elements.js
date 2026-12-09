@@ -763,3 +763,105 @@ ELEMENTS.set("sok-controls-toggle", (Base) => class extends Base {
   }
 });
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-box>: Text: the field and its error line under it, in one column of the width of the field. */
+ELEMENTS.set("sok-controls-text-box", (Base) => class extends Base {
+  static observedAttributes = ["name", "label"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsTextBoxElement(doc.createElement("div"), { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-line>: the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown. */
+ELEMENTS.set("sok-controls-help-line", (Base) => class extends Base {
+  static observedAttributes = ["name", "shown"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get shown() { return this.hasAttribute("shown"); }
+  set shown(value) { this.toggleAttribute("shown", Boolean(value)); }
+  draw(doc) {
+    const root = shapes.controlsHelpLineElement(doc.createElement("div"), { shown: this.shown });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-icon>: the warn icon at the start of a help line. */
+ELEMENTS.set("sok-controls-help-icon", (Base) => class extends Base {
+  static observedAttributes = ["tone"];
+  static required = [];
+  get tone() { return this.getAttribute("tone"); }
+  set tone(value) { if (value === null) this.removeAttribute("tone"); else this.setAttribute("tone", value); }
+  draw(doc) {
+    return shapes.controlsHelpIconElement(doc, { icon: this.icon === null ? null : this.iconOf(this.icon, "design"), tone: this.tone });
+  }
+});
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-text>: the message of a help line, in the error or the warn color. */
+ELEMENTS.set("sok-controls-help-text", (Base) => class extends Base {
+  static observedAttributes = ["text", "warn"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get warn() { return this.hasAttribute("warn"); }
+  set warn(value) { this.toggleAttribute("warn", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsHelpTextElement(doc, { text: this.text, warn: this.warn });
+  }
+});
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider>: Slider: the range filled in rail up to the value with a round thumb, followed by the value box. */
+ELEMENTS.set("sok-controls-slider", (Base) => class extends Base {
+  static observedAttributes = ["label"];
+  static required = [];
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  draw(doc) {
+    const root = shapes.controlsSliderElement(doc.createElement("div"), { label: this.label });
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-range>: the range of a Slider: a track in edge filled in rail up to the value, with a round thumb. */
+ELEMENTS.set("sok-controls-slider-range", (Base) => class extends Base {
+  static observedAttributes = ["name", "value", "min", "max", "step", "label", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get value() { const value = this.getAttribute("value"); return value === null ? 0 : Number(value); }
+  set value(value) { this.setAttribute("value", String(value)); }
+  get min() { const value = this.getAttribute("min"); return value === null ? 0 : Number(value); }
+  set min(value) { this.setAttribute("min", String(value)); }
+  get max() { const value = this.getAttribute("max"); return value === null ? 0 : Number(value); }
+  set max(value) { this.setAttribute("max", String(value)); }
+  get step() { const value = this.getAttribute("step"); return value === null ? 1 : Number(value); }
+  set step(value) { this.setAttribute("step", String(value)); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    return shapes.controlsSliderRangeElement(doc, { name: this.name, value: this.value, min: this.min, max: this.max, step: this.step, label: this.label, disabled: this.disabled });
+  }
+});
+// generated:end controlsSliderRange

@@ -8832,13 +8832,15 @@ function rustFieldComponent(component) {
     ...(component.modifiers ?? []).flatMap((modifier) => Object.values(modifier.look))].some((value) => value !== null && typeof value === "object");
   // A spin button keeps the hook of its steps, which the keys Up and Down run (F1987-7.83).
   const spin = component.role === "spinbutton";
+  // The label of a field is its accessible name: the input takes it through accessibility_label of gpui-base (controlsTextInput).
+  const labelled = component.parts.label !== undefined;
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: ${input}`, ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: SharedString`), "look: FrameLook", "key: SharedString", "value: Option<crate::binder::Value>",
-    ...(spin ? ["step: Option<crate::components::Step>"] : [])];
+    ...(spin ? ["step: Option<crate::components::Step>"] : []), ...(labelled ? ["label: Option<SharedString>"] : [])];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &${input}`, ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: impl Into<SharedString>`), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", ...colors, ...flags,
-    ...choices.map((name) => `${name}: ${name}.into()`), "look", "key: SharedString::default()", "value: None", ...(spin ? ["step: None"] : [])];
+    ...choices.map((name) => `${name}: ${name}.into()`), "look", "key: SharedString::default()", "value: None", ...(spin ? ["step: None"] : []), ...(labelled ? ["label: None"] : [])];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a text input of the state that the caller keeps, which holds the typed text and the placeholder, in the color ${colorWords(look.color)}. It is the element of its ${element.name} with the role ${component.role}${spin ? ", whose steps the keys Up and Down run" : ""}.`),
     "#[derive(IntoElement)]",
@@ -8859,6 +8861,8 @@ function rustFieldComponent(component) {
     "",
     ...rustDoc("    ", "on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled."),
     "    pub fn on_value(mut self, value: crate::binder::Value) -> Self {", "        self.value = Some(value);", "        self", "    }",
+    ...(labelled ? ["", ...rustDoc("    ", "label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox)."),
+      "    pub fn label(mut self, label: impl Into<SharedString>) -> Self {", "        self.label = Some(label.into());", "        self", "    }"] : []),
     ...(spin ? ["", ...rustDoc("    ", "on_step sets the hook that the keys Up and Down run with the direction of the step, while the field is not disabled."),
       "    pub fn on_step(mut self, step: crate::components::Step) -> Self {", "        self.step = Some(step);", "        self", "    }"] : []),
     "}",
@@ -8959,7 +8963,15 @@ function rustFieldComponent(component) {
       "                    })",
       "                    .input(gpui_kit::base::input::Input::new(&self.state)),",
       "            );",
-    ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"]),
+    ] : (labelled ? [
+      // The accessible name of the input is its label when the caller gives one (gpui-base Input::accessibility_label).
+      "            .child(",
+      "                gpui_kit::base::input::Input::new(&self.state)",
+      "                    .when_some(self.label.clone(), |input, label| {",
+      "                        input.accessibility_label(label)",
+      "                    }),",
+      "            );",
+    ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"])),
     `        let bound = Bound::new(self.binder, self.${element.name}, field)`, `            .role(${JSON.stringify(component.role)})`, `            .focus(&focus)${disabled === undefined ? ";" : ""}`,
     ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name});`]),
     "        match self.value {", `            Some(value)${disabled === undefined ? "" : " if !disabled"} => bound.on_value(value),`, "            _ => bound,", "        }", "    }", "}");
@@ -12484,6 +12496,12 @@ export function rustSpecArg(component, name, type) {
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
     return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
+  }
+  // The slider state of a range of a spec node, which the window keeps under the drawn path of the node and which reports the release of
+  // a drag to the press of the node with the value (F1987-6.10).
+  if (type === "&gpui_kit::Entity<gpui_kit::base::slider::SliderState>" && component.parts.kind === "range") {
+    const keys = [component.parts.min, component.parts.max, component.parts.step ?? null, component.parts.value].map((key) => (key === null ? '""' : JSON.stringify(specPropName(component, key))));
+    return `&spec_slider(&press, n, ${keys.join(", ")}, window, cx)`;
   }
   if (type === "Option<u32>" && specParam(component, rustCamel(name))?.kind === "number") return `spec_count(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;

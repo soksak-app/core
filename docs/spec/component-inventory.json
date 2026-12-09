@@ -5820,7 +5820,7 @@
       "name": "controlsTextBox",
       "family": "controls",
       "summary": "Text: the field and its error line under it in the box of the field, which shows the message of a refused value",
-      "spec": null,
+      "spec": "controlsTextBox",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5840,17 +5840,13 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "text"
+          "symbol": "controlsTextBoxElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawTextControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextBox"
         }
       ],
       "gpuikit": [
@@ -5864,7 +5860,7 @@
       "name": "controlsHelpLine",
       "family": "controls",
       "summary": "Help line under a control: icon + message at set-text-help, error (no) or warning (warn) color; empty line hidden",
-      "spec": null,
+      "spec": "controlsHelpLine",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5894,35 +5890,19 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formHelp"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formHelpText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "fieldError"
+          "symbol": "controlsHelpLineElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawTextControl"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "fieldErrorColor"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsHelpLine"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "field_error"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsHelpLine"
         }
       ]
     },
@@ -6105,7 +6085,7 @@
       "name": "controlsSlider",
       "family": "controls",
       "summary": "Slider: range track filled in rail up to the value with a round thumb, followed by the value box",
-      "spec": null,
+      "spec": "controlsSlider",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6129,22 +6109,124 @@
           "symbol": ".set-slider"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-range"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-range::-webkit-slider-thumb"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "slider"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSlider"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSlider"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "Slider"
+        }
+      ]
+    },
+    {
+      "name": "controlsHelpIcon",
+      "family": "controls",
+      "summary": "the warn icon at the start of a help line, in the error or the warn color",
+      "spec": "controlsHelpIcon",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 794,
+          "selector": ".set-help"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-help__icon"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsHelpIconElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsHelpIcon"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsHelpIcon"
+        }
+      ]
+    },
+    {
+      "name": "controlsHelpText",
+      "family": "controls",
+      "summary": "the message of a help line, in the error or the warn color",
+      "spec": "controlsHelpText",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 794,
+          "selector": ".set-help"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-help__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsHelpTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsHelpText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsHelpText"
+        }
+      ]
+    },
+    {
+      "name": "controlsSliderRange",
+      "family": "controls",
+      "summary": "Slider range: track filled in rail up to the value with a round thumb",
+      "spec": "controlsSliderRange",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 218,
+          "selector": ".c-range"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 219,
+          "selector": ".c-range::-webkit-slider-thumb"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": "input.set-range"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsSliderRangeElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSliderRange"
         }
       ],
       "gpuikit": [

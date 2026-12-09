@@ -526,3 +526,84 @@ declare global {
   }
 }
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-box>: Text: the field and its error line under it, in one column of the width of the field. */
+export interface SokControlsTextBoxElement extends HTMLElement {
+  name: string | null;
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-text-box": SokControlsTextBoxElement;
+  }
+}
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-line>: the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown. */
+export interface SokControlsHelpLineElement extends HTMLElement {
+  name: string | null;
+  shown: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-help-line": SokControlsHelpLineElement;
+  }
+}
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-icon>: the warn icon at the start of a help line. */
+export interface SokControlsHelpIconElement extends HTMLElement {
+  tone: "warn" | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-help-icon": SokControlsHelpIconElement;
+  }
+}
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-help-text>: the message of a help line, in the error or the warn color. */
+export interface SokControlsHelpTextElement extends HTMLElement {
+  text: string;
+  warn: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-help-text": SokControlsHelpTextElement;
+  }
+}
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider>: Slider: the range filled in rail up to the value with a round thumb, followed by the value box. */
+export interface SokControlsSliderElement extends HTMLElement {
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider": SokControlsSliderElement;
+  }
+}
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-slider-range>: the range of a Slider: a track in edge filled in rail up to the value, with a round thumb. */
+export interface SokControlsSliderRangeElement extends HTMLElement {
+  name: string | null;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  label: string;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-slider-range": SokControlsSliderRangeElement;
+  }
+}
+// generated:end controlsSliderRange

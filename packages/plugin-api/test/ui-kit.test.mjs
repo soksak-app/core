@@ -184,7 +184,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.className, "set-text-w");
   assert.equal(input.className, "set-input");
   assert.equal(input.type, "text");
-  assert.equal(field.querySelector(".set-help").getAttribute("role"), "alert");
+  assert.equal(field.querySelector(".set-help").getAttribute("role"), "status");
   input.value = "";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
   input.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -448,10 +448,14 @@ test("every operable element that the kit draws is bound to a command and carrie
 });
 
 test("the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps", () => {
+  // A selector may own a rule of the hand reset and a generated rule of its part, so the text of every rule of the selector is read.
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    const blocks = [];
+    for (let at = UI_STYLE.indexOf(`\n${selector} {\n`); at >= 0; at = UI_STYLE.indexOf(`\n${selector} {\n`, at + 1)) {
+      blocks.push(UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at)));
+    }
+    assert.ok(blocks.length > 0, `the kit has no rule ${selector}`);
+    return blocks.join("\n");
   };
   for (const selector of [".set-btn", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of [".set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);

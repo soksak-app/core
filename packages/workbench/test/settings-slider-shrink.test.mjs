@@ -8,7 +8,7 @@ import test from "node:test";
 
 test("a slider has a minimum width of 0, so its track narrows to the room of the control column", () => {
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
-  const rule = css.match(/\n\.set-slider \{([^}]*)\}/)?.[1];
-  assert.ok(rule !== undefined, "settings.css declares .set-slider");
-  assert.match(rule, /min-width: 0;/, "the slider takes the minimum width 0");
+  const rule = css.match(/\n\.set-slider\{([^}]*)\}/)?.[1];
+  assert.ok(rule !== undefined, "settings.css declares the generated .set-slider");
+  assert.match(rule, /min-width:\s*0(;|$)/, "the slider takes the minimum width 0");
 });

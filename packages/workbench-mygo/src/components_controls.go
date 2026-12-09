@@ -810,3 +810,99 @@ func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled b
 }
 
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsTextBox draws Text: the field and its error line under it, in one column of the width of the field as the element name labelled
+// by label: a row, and children draws its items.
+func (s *Shell) controlsTextBox(c *ui.Context, name, label string, children func()) {
+	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsHelpLine draws the help line under a control: its warn icon and its message at the error or the warn color, hidden while no
+// message is shown as the element name, which is also its label of the item item: a row, and children draws its items.
+func (s *Shell) controlsHelpLine(c *ui.Context, name, item string, children func(), shown, hovered bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Padding(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleStatus).Label(name)
+	if !(shown || hovered) {
+		row.Hidden(true)
+	}
+	row.Children(children)
+}
+
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsHelpIcon draws the warn icon at the start of a help line, drawing the declared icon icon in the tone of tone, and returns it.
+func (s *Shell) controlsHelpIcon(c *ui.Context, icon, tone string) ui.Element {
+	color := s.palette.No
+	switch tone {
+	case "warn":
+		color = s.palette.Warn
+	}
+	size := s.metrics.setMenuIcon
+	mark := ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).Shrink(0).TextColor(color)
+	return mark
+}
+
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsHelpText draws the message of a help line, in the error or the warn color, showing text in the color no. It is no element.
+func (s *Shell) controlsHelpText(c *ui.Context, text string, warn bool) {
+	color := s.palette.No
+	if warn {
+		color = s.palette.Warn
+	}
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).TextColor(color)
+}
+
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSlider draws Slider: the range filled in rail up to the value with a round thumb, followed by the value box: a row of no element
+// name, and children draws its items.
+func (s *Shell) controlsSlider(c *ui.Context, label string, children func()) {
+	ui.Row(c).FillWidth().MinWidth(0).AlignItems(ui.Center).Gap(s.metrics.setSliderGap).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsSliderRange draws the range of a Slider: a track in edge filled in rail up to the value, with a round thumb, a range of value
+// from min to max on a track in edge filled in rail up to the value, with a thumb in rail. It is the element name; the caller keeps value
+// and reads the range that it returns.
+func (s *Shell) controlsSliderRange(c *ui.Context, name string, value *float64, min, max, step float64, label string, disabled bool) ui.Element {
+	height, radius, thumb, ring := s.metrics.setRangeH, s.metrics.setRangeR, s.metrics.setRangeThumb, s.metrics.setRangeThumbRing
+	// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
+	reach := (thumb - height) / 2
+	slider := s.binder.Bound(ui.SliderBase(c, value, min, max), name).Step(step).Label(label).Grow(1).MinWidth(s.metrics.setRangeMinW).Height(height).HitOutset(reach).PaddingX(thumb / 2).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false)
+	share := float32((*value - min) / (max - min))
+	slider.Draw(func(p *ui.Painter, r ui.Rect) {
+		// The track, and its part up to the value.
+		p.Fill(r, s.palette.Edge, radius)
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, s.palette.Rail, radius)
+		// The thumb moves inside the track: its center runs from half its diameter after the start to half its diameter before the end.
+		cx, cy := r.X+(r.W-thumb)*share+thumb/2, r.Y+r.H/2
+		circle := func(d float32, color ui.Color) {
+			p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
+		}
+		circle(thumb+2*s.palette.BorderWidth, s.palette.Rail)
+		circle(thumb, s.palette.Bg1)
+		circle(thumb-2*ring, s.palette.Rail)
+	})
+	if disabled {
+		slider.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	s.partFocus(slider, slider.FocusVisible(), radius)
+	return slider
+}
+
+// generated:end controlsSliderRange

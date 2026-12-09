@@ -657,26 +657,27 @@ export function fitLines(doc, input) {
   }).observe(input);
 }
 
-/** Text: the field and its error line under it, in the box of the field. */
+/** Text: the field and its error line under it, in the box of the field (controlsTextBox). */
 export function formText(doc, field, line) {
-  const wrap = part(doc, "div", "set-text-w");
+  const wrap = controlsTextBoxElement(doc.createElement("div"));
   wrap.append(field, line);
   return wrap;
 }
 
-/** The error line of a field, under the field: empty until formHelpText gives it a message. */
+/** The error line of a field, under the field: hidden until formHelpText shows a message (controlsHelpLine). */
 export function formHelp(doc) {
-  const line = part(doc, "div", "set-help set-help--err");
-  line.setAttribute("role", "alert");
-  return line;
+  return controlsHelpLineElement(doc.createElement("div"), { shown: false });
 }
 
-/** Shows message on the error line of a field with the warn icon markup before it, or empties the line for null. */
-export function formHelpText(line, icon, message) {
+/** Shows message on the error line of a field, with the icon markup icon before it, in the warn color when warn, or hides the line for null
+ * (controlsHelpLine). */
+export function formHelpText(line, icon, message, warn = false) {
   line.replaceChildren();
+  controlsHelpLineElement(line, { shown: message !== null });
   if (message === null) return;
-  line.insertAdjacentHTML("afterbegin", icon);
-  line.append(message);
+  const doc = line.ownerDocument;
+  const tone = warn ? "warn" : "no";
+  line.append(controlsHelpIconElement(doc, { icon: "badge-warn", iconMarkup: icon, tone }), controlsHelpTextElement(doc, { text: message, warn }));
 }
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -896,3 +897,77 @@ export function controlsToggleElement(doc, { name, label, now = false, disabled 
   return el;
 }
 // generated:end controlsToggle
+
+// generated:begin controlsTextBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to Text: the field and its error line under it, in one column of the width of the field, a group labelled by label and returns root. */
+export function controlsTextBoxElement(root, { name, label = "" } = {}) {
+  root.className = "set-text-w";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end controlsTextBox
+
+// generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the help line under a control: its warn icon and its message at the error or the warn color, hidden while no message is shown and returns root. */
+export function controlsHelpLineElement(root, { shown = false } = {}) {
+  root.className = "set-help";
+  root.setAttribute("role", "status");
+  root.dataset.shown = String(shown);
+  return root;
+}
+// generated:end controlsHelpLine
+
+// generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+// iconMarkup is the markup of icon, "design", which the caller passes, as this file imports nothing.
+/** Creates the warn icon at the start of a help line in the document doc, drawing the declared icon icon in the tone of tone. */
+export function controlsHelpIconElement(doc, { icon, tone = null, iconMarkup } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-help__icon";
+  if (tone !== null) el.dataset.tone = tone;
+  el.innerHTML = iconMarkup;
+  return el;
+}
+// generated:end controlsHelpIcon
+
+// generated:begin controlsHelpText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the message of a help line, in the error or the warn color in the document doc, showing text. */
+export function controlsHelpTextElement(doc, { text, warn = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-help__text";
+  el.classList.toggle("set-help__text--warn", warn);
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsHelpText
+
+// generated:begin controlsSlider by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to Slider: the range filled in rail up to the value with a round thumb, followed by the value box, a group named label, and returns root. */
+export function controlsSliderElement(root, { label = "" } = {}) {
+  root.className = "set-slider";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end controlsSlider
+
+// generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the range of a Slider: a track in edge filled in rail up to the value, with a round thumb in the document doc, showing value from min to max, exposed as the element name. */
+export function controlsSliderRangeElement(doc, { name, value, min, max, step = 1, label, disabled = false } = {}) {
+  const el = doc.createElement("input");
+  el.className = "set-range";
+  el.type = "range";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.setAttribute("aria-label", label);
+  Object.assign(el, { min: String(min), max: String(max), step: String(step), value: String(value) });
+  // The fill runs to the share of the value in the range, at each input too.
+  const fill = () => el.style.setProperty("--fill-to", `${((Number(el.value) - min) / (max - min)) * 100}%`);
+  fill();
+  el.addEventListener("input", fill);
+  return el;
+}
+// generated:end controlsSliderRange

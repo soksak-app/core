@@ -3653,24 +3653,21 @@ pub fn field_error(
     item: impl Into<SharedString>,
     message: impl Into<SharedString>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
-    let message: SharedString = message.into();
-    let line = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(d.length("u-2"))
-        .mt(d.length("u-2"))
-        .text_size(d.length("set-text-help"))
-        .line_height(relative(d.number("set-help-line")))
-        .text_color(p.no)
-        .child(Icon::new("badge-warn", d.length("set-menu-icon"), p.no))
-        .child(div().child(message.clone()).test_text(message.clone()));
-    Bound::new(binder.clone(), "core.settings-tab.text-error", line)
-        .item(item)
-        .role("alert")
-        .text(message)
+    // The error line is the generated controlsHelpLine with its warn icon and its message (docs/spec/components/controls.json).
+    let look = look.unframed();
+    crate::components_controls::ControlsHelpLine::new(
+        binder,
+        "core.settings-tab.text-error",
+        item,
+        true,
+        look,
+    )
+    .children(vec![
+        crate::components_controls::ControlsHelpIcon::new("badge-warn", "no", look)
+            .into_any_element(),
+        crate::components_controls::ControlsHelpText::new(message, false, look)
+            .into_any_element(),
+    ])
 }
 
 /// SetCard is the row of one sidebar set in SetList: its id, its name, the label of its layout, the list of what uses it, its section

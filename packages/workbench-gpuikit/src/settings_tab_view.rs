@@ -1475,6 +1475,10 @@ fn item_row(
             if let Some(placeholder) = item["placeholder"].as_str() {
                 text = text.placeholder(placeholder.to_string());
             }
+            // The label of the field is its accessible name (controlsTextBox).
+            if let Some(label) = item["label"].as_str() {
+                text = text.label(label.to_string());
+            }
             // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
             if let Some(most) = item["maxLength"].as_u64() {
                 // default: a maxLength too large for usize has no practical limit.
