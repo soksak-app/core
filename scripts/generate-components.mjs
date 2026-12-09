@@ -5634,18 +5634,38 @@ function rustRow(component) {
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
+  // The render of the row; a row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read,
+  // and its new takes the look of the callers by the name _look.
+  const render = [
+      `impl RenderOnce for ${type} {`,
+      focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+      // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
+      ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
+        "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
+      // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
+      ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
+      ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
+      // A row of no element name is its div, which the render returns as it is.
+      ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+        : [...(focused ? [] : [`        let id = ${rowId};`]),
+          ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
+          ...rustBoundRow(component, element, label)]),
+  ];
+  const keepsLook = render.some((line) => line.includes("self.look")) || padded !== undefined;
+  const kept = (list) => (keepsLook ? list : list.filter((entry) => !entry.startsWith("look:") && entry !== rustLookValue(look)));
+  const lookArgs = keepsLook ? args : args.map((arg) => (arg === "look: FrameLook" ? "_look: FrameLook" : arg));
   return [
     ...rustDoc("", doc),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
-    ...fields.map((field) => `    ${field},`),
+    ...kept(fields).map((field) => `    ${field},`),
     "}",
     "",
     `impl ${type} {`,
     bare ? `    /// new returns ${component.summary}.` : `    /// new returns ${component.summary} of the element name ${element}.`,
-    ...rustSignature(args),
+    ...rustSignature(lookArgs),
     "        Self {",
-    ...values.map((value) => `            ${value},`),
+    ...kept(values).map((value) => `            ${value},`),
     "        }",
     "    }",
     "",
@@ -5663,19 +5683,7 @@ function rustRow(component) {
     "    }",
     "}",
     "",
-    `impl RenderOnce for ${type} {`,
-    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
-    ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
-      "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
-    // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
-    ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
-    ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
-    // A row of no element name is its div, which the render returns as it is.
-    ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
-      : [...(focused ? [] : [`        let id = ${rowId};`]),
-        ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
-        ...rustBoundRow(component, element, label)]),
+    ...render,
     "    }",
     "}",
     // The height of a row of the height of its padding at the look of the row: the look of the frame, or that look at the frame factor 1.

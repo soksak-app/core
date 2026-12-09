@@ -893,18 +893,17 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 }`));
 });
 
+// A row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read; its new still takes the look.
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
 pub struct SampleTools {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SampleTools {
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
