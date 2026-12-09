@@ -1290,6 +1290,10 @@ export function readSpec(spec, declaration) {
           if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
             refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
           }
+          // A side is one length: a chrome metric of several lengths is a box of four sides, which the hosts cannot read as a side (F1987-33.05).
+          if (Object.hasOwn(chrome, side) && typeof chrome[side] === "string" && chrome[side].trim().split(/\s+/).length > 1) {
+            refuse(name, `the padding side ${side} is a box of several lengths`);
+          }
         }
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
       }
