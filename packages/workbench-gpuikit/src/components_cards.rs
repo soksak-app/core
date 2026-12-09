@@ -1911,6 +1911,7 @@ impl CardButton {
             self.accessible.clone()
         };
         let button = crate::components::accessible(div().id(id), "button", spoken)
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
             .when(!self.title.is_empty(), |button| {

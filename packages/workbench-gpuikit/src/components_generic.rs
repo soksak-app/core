@@ -440,6 +440,7 @@ impl GenericButton {
         let ring = crate::components::part_focus(&self.look);
         let hover_border = self.look.palette.rail;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
             .flex()

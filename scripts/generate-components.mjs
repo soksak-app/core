@@ -8259,6 +8259,8 @@ function rustAccessibleLines(component, local, label, calls) {
   const facts = [...flagStates(component).filter((state) => state.state === "pressed" || state.state === "checked")
     .map((state) => `.aria_toggled(crate::components::toggled(self.${flagOf(component, state.state).name}))`),
   ...flagStates(component).filter((state) => state.state === "expanded").map((state) => `.aria_expanded(self.${flagOf(component, state.state).name})`),
+  // A disabled part is disabled in the accessibility tree, as the page's disabled and mygo's Disabled tell it (F1987-25.19).
+  ...flagStates(component).filter((state) => state.state === "disabled").map((state) => `.aria_disabled(self.${flagOf(component, state.state).name})`),
   ...(component.role === "tab" ? flagStates(component).filter((state) => state.state === "selected").map((state) => `.aria_selected(self.${flagOf(component, state.state).name})`) : []),
   ...(component.role === "heading" ? [`.aria_level(${component.level})`] : [])];
   const role = JSON.stringify(boundRole(component.role));

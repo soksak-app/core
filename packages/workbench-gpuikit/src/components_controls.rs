@@ -3469,6 +3469,7 @@ impl RenderOnce for ControlsNumber {
         let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .flex()
             .flex_none()
@@ -3577,6 +3578,7 @@ impl ControlsStepButton {
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.bg4;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
             .stack_font(&FontStack::declared(declarations().token("ui-font")))
@@ -3924,6 +3926,7 @@ impl RenderOnce for ControlsSliderValueBox {
         let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .aria_disabled(self.disabled)
             .track_focus(&focus)
             .flex()
             .items_center()
