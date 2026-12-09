@@ -762,6 +762,36 @@ fn unresolved(stack: &str, generic: &str) -> String {
     )
 }
 
+/// Drawn is an element that a page drew through the components of the set and holds until it places it, such as the drawn tree of a
+/// spec surface that a seat takes: the page holds it as an item, without the methods that lay out or paint an element (F1987-37.41).
+pub struct Drawn(gpui_kit::AnyElement);
+
+impl Drawn {
+    /// of returns part as a drawn item.
+    pub fn of(part: impl IntoElement) -> Self {
+        Self(part.into_any_element())
+    }
+}
+
+impl IntoElement for Drawn {
+    type Element = gpui_kit::AnyElement;
+
+    fn into_element(self) -> gpui_kit::AnyElement {
+        self.0
+    }
+}
+
+/// fill returns the box that fills its parent with items, one over the other in their order, as the parts of the top layer and the
+/// nodes of a spec surface stand in the room of their holder.
+pub fn fill<E: IntoElement>(items: impl IntoIterator<Item = E>) -> impl IntoElement {
+    div().size_full().children(items)
+}
+
+/// nothing returns an element that draws nothing, as the top layer draws before the host opened it.
+pub fn nothing() -> impl IntoElement {
+    div()
+}
+
 /// Parts adds the items of a list to a component of the set as its next children, as part adds one item: a page composes a component
 /// of many items through it, because a page names no trait of GPUI that adds a child to an element (F1987-37.12).
 pub trait Parts: ParentElement + Sized {
@@ -843,6 +873,16 @@ pub fn mix(a: Rgba, share: f32, b: Rgba) -> Rgba {
 /// of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark ([controls](../../../docs/spec/settings.md#controls)).
 pub fn accent_foreground(accent: Rgba) -> Rgba {
     gpui_kit::rgba(declarations().rgba(accent_foreground_name(accent)))
+}
+
+/// accent_foreground_hex returns the chrome color of the text on the accent of the hexadecimal RGBA accent, as accent_foreground_text.
+pub fn accent_foreground_hex(accent: u32) -> &'static str {
+    accent_foreground_text(gpui_kit::rgba(accent))
+}
+
+/// apply_system_reduce_motion reads the platform value of the reduced motion into the app, which gpui-base follows.
+pub fn apply_system_reduce_motion(cx: &mut App) {
+    gpui_kit::base::apply_system_reduce_motion(cx);
 }
 
 /// accent_foreground_text returns the text of the chrome color of the text on the accent accent, as `workbench.json` writes it: the
