@@ -1163,3 +1163,9 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--head-h);padding:0 var(--card-head-pad);width:var(--fill);color:var(--fg2)}
 /* generated:end sidebarHead */
+/* generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.work-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--placeholder-gap);color:var(--muted)}
+/* generated:end workPlaceholder */
+/* generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.work-empty{display:flex;flex-direction:column-reverse;align-content:flex-start;justify-content:center;gap:var(--placeholder-gap);flex-wrap:wrap;position:relative;overflow:hidden;color:var(--muted)}
+/* generated:end workEmptyState */

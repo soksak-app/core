@@ -571,6 +571,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["statusDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusDot(c, specTextOr(n, "state", "edge"))
 	}
+	kinds["workPlaceholder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.workPlaceholder(c, children)
+	}
+	kinds["workEmptyState"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.workEmptyState(c, children)
+	}
 	kinds["toastBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.toastBox(c, children)
 	}

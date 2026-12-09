@@ -395,32 +395,24 @@
       "name": "workPlaceholder",
       "family": "status",
       "summary": "the placeholder of a tab whose plugin is not loaded (or whose params do not match): a muted reason line centered in the slot, with an install/enable button under it when there is one",
-      "spec": null,
+      "spec": "workPlaceholder",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "placeholderFrame"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "placeholderLine"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "placeholderAction"
+          "symbol": "workPlaceholderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_work.go",
-          "symbol": "drawPlaceholder"
+          "symbol": "workPlaceholder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_work.rs",
-          "symbol": "placeholder"
+          "symbol": "WorkPlaceholder"
         }
       ]
     },
@@ -428,24 +420,24 @@
       "name": "workEmptyState",
       "family": "status",
       "summary": "the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low",
-      "spec": null,
+      "spec": "workEmptyState",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "emptyCardFrame"
+          "symbol": "workEmptyStateElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_work.go",
-          "symbol": "drawEmptyState"
+          "symbol": "workEmptyState"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_work.rs",
-          "symbol": "empty_state"
+          "symbol": "WorkEmptyState"
         }
       ]
     },

@@ -145,8 +145,6 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 		return
 	}
 	line, action, label := placeholderOf(tab.Plugin, reason, s.requirers[tab.Plugin], reason == "missing" && s.registryListsPlugin(tab.Plugin))
-	// The line is a paragraph of the page, whose margin of one line stands under it as well as the gap of the placeholder.
-	gap := s.options.Declared.ChromeNumber("placeholder-gap", "px")
 	var button func()
 	if action != "" {
 		command := "core.plugins." + action
@@ -154,7 +152,7 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 			s.cardButton(c, "core.card.placeholder-action", command, label, tab.Plugin, "", "", pluginParam{Plugin: tab.Plugin}, false, false)
 		}
 	}
-	s.drawPlaceholder(c, line, float32(gap), button)
+	s.drawPlaceholder(c, line, button)
 }
 
 // drawErrorPlaceholder draws the placeholder of the reasons unread and params, whose line states a failure: the card shows the state
@@ -164,7 +162,7 @@ func (s *Shell) drawErrorPlaceholder(c *ui.Context, tab layout.Tab, line string)
 	where := "surface " + tab.ID + " placeholder"
 	s.errors.Show(where, line, "")
 	s.surfaces.placeholderErrors[where] = true
-	s.drawPlaceholder(c, "열 수 없음", float32(s.options.Declared.ChromeNumber("placeholder-gap", "px")), nil)
+	s.drawPlaceholder(c, "열 수 없음", nil)
 }
 
 // withdrawPlaceholderErrors withdraws the error of each placeholder that the error display shows and that a frame that drew the plane
