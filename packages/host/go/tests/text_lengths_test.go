@@ -1,8 +1,8 @@
 package host_test
 
-// The length in characters of the URL that the host opens, of the URL of a deep link and of the folder value of a grant counts
-// Unicode scalar values (docs/spec/plugins.md#opening-links, docs/spec/native-host.md, docs/spec/sidecars.md#requests): the
-// limits url.link, url.deep-link and settings.value.folder of docs/spec/cases/text-lengths.json on the checks of the host
+// The length in characters of the URL that the host opens, of the URL of a deep link, of the folder value of a grant and of the
+// label of a tab state entry counts Unicode scalar values (docs/spec/plugins.md#opening-links, docs/spec/native-host.md,
+// docs/spec/sidecars.md#requests): the limits url.link, url.deep-link, settings.value.folder and tab.state.label of docs/spec/cases/text-lengths.json on the checks of the host
 // library. The grant checks only the longest folder value; an empty value is a folder that is not set.
 
 import (
@@ -41,6 +41,9 @@ func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 			return err
 		},
 		"settings.value.folder": func(text string) error { return host.CheckGrantValueLength("probe", "folder", text) },
+		"tab.state.label": func(text string) error {
+			return host.CheckTabStateEntry("tab-1", host.Record{"kept": true, "label": text})
+		},
 	}
 	held := 0
 	for _, limit := range cases.Limits {

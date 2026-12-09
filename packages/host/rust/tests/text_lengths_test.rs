@@ -1,12 +1,13 @@
-//! The length in characters of the URL that the host opens, of the URL of a deep link and of the folder value of a grant counts
-//! Unicode scalar values ([opening links](../../../../docs/spec/plugins.md#opening-links),
+//! The length in characters of the URL that the host opens, of the URL of a deep link, of the folder value of a grant and of the
+//! label of a tab state entry counts Unicode scalar values ([opening links](../../../../docs/spec/plugins.md#opening-links),
 //! [deep links](../../../../docs/spec/native-host.md), [requests](../../../../docs/spec/sidecars.md#requests)): the limits
-//! `url.link`, `url.deep-link` and `settings.value.folder` of `docs/spec/cases/text-lengths.json` on the checks of the host
+//! `url.link`, `url.deep-link`, `settings.value.folder` and `tab.state.label` of `docs/spec/cases/text-lengths.json` on the checks of the host
 //! library. The grant checks only the longest folder value; an empty value is a folder that is not set.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use soksak_host::{
     deep_link::parse_deep_link, link::validate_link, sidecar_grant::check_grant_value_length,
+    workspace::check_tab_state_entry,
 };
 
 /// The check of a text limit of the host: whether it accepts the text.
@@ -23,11 +24,15 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
     let cases: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("read text-lengths.json"))
             .expect("text-lengths.json is JSON");
-    let checks: [(&str, Check); 3] = [
+    let checks: [(&str, Check); 4] = [
         ("url.link", |text| validate_link(text).is_ok()),
         ("url.deep-link", |text| parse_deep_link(text).is_ok()),
         ("settings.value.folder", |text| {
             check_grant_value_length("probe", "folder", text).is_ok()
+        }),
+        ("tab.state.label", |text| {
+            let entry = json!({"kept": true, "label": text});
+            check_tab_state_entry("tab-1", entry.as_object().expect("an object")).is_ok()
         }),
     ];
     // default: the case names its character.

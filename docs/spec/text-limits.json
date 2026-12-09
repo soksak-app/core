@@ -59,7 +59,7 @@
     {"spec": "installation.md", "where": "is 64 lowercase hexadecimal digits. A description has 1 to", "number": 200, "class": "text", "case": "registry.description", "hosts": ["sok-go", "sok-rust"]},
     {"spec": "messaging.md", "where": "loses its control characters and line breaks and is cut to", "number": 40, "class": "plugin", "repository": "soksak-app/plugin-terminal"},
     {"spec": "messaging.md", "where": "sending tab shows at the injection, on one line and cut to", "number": 40, "class": "plugin", "repository": "soksak-app/plugin-terminal"},
-    {"spec": "native-host.md", "where": "integer `format`, `kept: true` and a `label` of 1 to", "number": 256, "class": "text"},
+    {"spec": "native-host.md", "where": "integer `format`, `kept: true` and a `label` of 1 to", "number": 256, "class": "text", "case": "tab.state.label", "hosts": ["host-go", "host-rust"]},
     {"spec": "native-host.md", "where": "| The URL is longer than", "number": 8192, "class": "text", "case": "url.deep-link", "hosts": ["host-go", "host-rust"]},
     {"spec": "native-host.md", "where": "URL is longer than 8192 characters | `URL is longer than", "number": 8192, "class": "text", "case": "url.deep-link", "hosts": ["host-go", "host-rust"]},
     {"spec": "native-surfaces.md", "where": "and the detach request `image-detach-`, followed by", "number": 26, "class": "observed"},
