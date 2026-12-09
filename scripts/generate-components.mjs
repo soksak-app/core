@@ -242,6 +242,13 @@ const modifies = (component, key) => (component.modifiers ?? []).some((modifier)
 /** Whether a modifier gives the part a height or a square box, which centers its label in the box. */
 const boxed = (component) => modifies(component, "height") || modifies(component, "square");
 
+/**
+ * The modifiers and the states of a flag of a field under which its hover does not draw: each state of a flag, and each modifier that draws
+ * a key of the hover, which keeps it; a modifier of the font alone keeps the hover (F1987-7.73).
+ */
+const hoverHolds = (component, hover) => overLooks(component)
+  .filter((each) => each.state !== undefined || Object.keys(hover.look).some((key) => each.look[key] !== undefined));
+
 /** The modifiers of a part that draw over its hover, with the condition of each. */
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 // focus is a button whose keyboard focus its caller moves among the instances, as the keys move it through the items of the picker
@@ -616,7 +623,7 @@ export function readSpec(spec, declaration) {
         const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         // The width of a row may be the chrome metric fill, the width of its container, as the heading of a picker group (F1987-6.31).
         // A button of children fills it too, as an item of the picker (F1987-6.35).
-        const rowFill = key === "width" && value[key] === "fill" && (kind === "row" || childrenOf(component) !== undefined) && where === "the look";
+        const rowFill = key === "width" && value[key] === "fill" && (kind === "row" || kind === "field" || childrenOf(component) !== undefined) && where === "the look";
         if (value[key] !== undefined && !boxMetric && !rowFill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
         }
@@ -2165,6 +2172,8 @@ function pageFieldRules(component) {
   const look = lookOf(component, "page");
   const declarations = ["box-sizing:border-box", ...(look.height === undefined ? [] : [pageHeight(look.height)]), ...pageDeclarations(component, look)];
   if (look.align === "end") declarations.push("text-align:right");
+  // An input that fills a row keeps its own width unless its minimum width is 0 (F1987-7.73).
+  if (look.width === "fill") declarations.push("min-width:0");
   // A field of no border is bare in the row that holds it: it draws no border and no background of the input (F1987-6.12).
   const bare = look.border === undefined;
   if (bare) declarations.push("border:0", ...(look.background === undefined ? ["background:none"] : []));
@@ -2180,7 +2189,7 @@ function pageFieldRules(component) {
   }
   const overs = overLooks(component);
   const hover = component.states.find((state) => state.state === "hover");
-  if (hover !== undefined) rules.push(`${selector}:hover:not(:focus)${overs.map((each) => `:not(${each.page})`).join("")}{${pageOver(component, hover.look)}}`);
+  if (hover !== undefined) rules.push(`${selector}:hover:not(:focus)${hoverHolds(component, hover).map((each) => `:not(${each.page})`).join("")}{${pageOver(component, hover.look)}}`);
   // The row of a bare field draws its focus by focus-within, so the field draws none, not even the outline of the input. A field of a
   // border draws the line of the focus as its border and the ring outside it, before the modifiers, whose border holds (F1987-6.38).
   rules.push(bare ? `${selector}:focus{outline:none}`
@@ -2642,7 +2651,7 @@ function goField(component) {
     if (over.ring !== undefined) names.push("ring"), values.push(goColor(component, over.ring));
     return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
   };
-  const free = overs.map((each) => (each.go.includes(" == ") ? ` && ${each.go.replace(" == ", " != ")}` : ` && !${each.go}`)).join("");
+  const free = (hover === undefined ? [] : hoverHolds(component, hover)).map((each) => (each.go.includes(" == ") ? ` && ${each.go.replace(" == ", " != ")}` : ` && !${each.go}`)).join("");
   if (hover !== undefined) {
     lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`} while no focus, no modifier and no state of a flag holds.`),
       `\tif field.Hovered() && !field.Focused()${free} {`, ...assign(hover.look, "\t\t"), "\t}");
@@ -3670,7 +3679,7 @@ function rustFieldComponent(component) {
   if (hover !== undefined) {
     lines.push("        let (hovered, on_hover) = crate::components::hovered(", `            gpui_kit::ElementId::Name(format!("{}/hover", self.${element.name}).into()),`,
       "            window,", "            cx,", "        );");
-    const terms = ["hovered", "!focused", ...overs.map((each) => (each.rust.includes(" == ") ? each.rust.replace(" == ", " != ") : `!${each.rust}`))];
+    const terms = ["hovered", "!focused", ...hoverHolds(component, hover).map((each) => (each.rust.includes(" == ") ? each.rust.replace(" == ", " != ") : `!${each.rust}`))];
     const one = `        let hover = ${terms.join(" && ")};`;
     lines.push(...(one.length <= 100 ? [one] : ["        let hover = hovered", ...terms.slice(1).map((term, at) => `            && ${term}${at === terms.length - 2 ? ";" : ""}`)]));
   }
