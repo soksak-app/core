@@ -187,7 +187,7 @@ func (s *Shell) registerGroupChoices() {
 }
 
 // drawGroupChoices draws the choices of the header of the group card id when its owner offers them: the Segmented of the component kit,
-// the element core.group.choices of the accessible name of the group-layout label (components_settings.rs:2499), with one segment core.group.choice per choice in their order, the stored
+// the element core.group.choices of the accessible name of the group-layout label, with one segment core.group.choice per choice in their order, the stored
 // choice pressed, whose press runs core.group.choice (docs/spec/groups.md#owned-groups).
 func (s *Shell) drawGroupChoices(c *ui.Context, id string) {
 	choices, stored := storedChoices(s.planes.Owned()[id])

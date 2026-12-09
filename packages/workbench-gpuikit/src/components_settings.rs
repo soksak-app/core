@@ -4181,7 +4181,7 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
 }
 
 /// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
-/// the closed-hint text (the child at line 4233) in `fg2` at `set-text-sm` and the primary small Button (label of core.settings-tab.reopen) with the settings icon, the element
+/// the closed-hint text (the closed-hint child of the closed card) in `fg2` at `set-text-sm` and the primary small Button (label of core.settings-tab.reopen) with the settings icon, the element
 /// `core.settings-tab.reopen`, whose press is open, in a box `u-8` from the right and `u-8` above bottom, the top of the status
 /// bar, with the paddings `u-4` above and below, `u-8` before the text and `u-6` after the button, the border `line2`, the radius
 /// `r-1`, the surface `bg2` and the shadow `u-4` down, `u-12` blurred at `closed-hint-shadow-alpha` ([opening and

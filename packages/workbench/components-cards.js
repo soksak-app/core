@@ -45,7 +45,7 @@ export function groupCardElement(id) {
 
 /**
  * Creates the choices of the header of the group card id, which a plugin owns: the Segmented of the view component kit of the accessible
- * name of the group-layout label (components_settings.rs:2499), the element core.group.choices, with one segment core.group.choice per name of choices, the segment of choice pressed, whose
+ * name of the group-layout label, the element core.group.choices, with one segment core.group.choice per name of choices, the segment of choice pressed, whose
  * press runs core.group.choice (docs/spec/groups.md#owned-groups).
  */
 export function groupChoices(id, choices, choice) {

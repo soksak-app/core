@@ -315,7 +315,7 @@ fn a_refused_operation_answers_the_host_error_shows_it_and_keeps_the_parts(
     );
 }
 
-/// open_settings opens a window whose host is host and that shows the settings tab of the project p in front on the page whose title is at workbench.json:1877, and
+/// open_settings opens a window whose host is host and that shows the settings tab of the project p in front on the page with the behavior key of workbench.json, and
 /// draws a frame; it returns the binder of the window too.
 fn open_settings(
     app: &mut TestAppContext,

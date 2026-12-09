@@ -235,7 +235,7 @@ function drawTimeline() {
 function drawState() {
   stateBox.querySelector(".dbg-card__path").textContent = stateShown.path;
   const files = stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => ({ value: path, text: path }));
-  // default: a state view that compares with no other file chooses the no-compare choice (text at line 239), the empty value.
+  // default: a state view that compares with no other file chooses the no-compare choice (its no-compare text), the empty value.
   const compare = choice("state-with", "core.debug.state.with", "비교할 상태 파일", [{ value: "", text: "비교 안 함" }, ...files], stateShown.with ?? "",
     "core.debug.state.compare", "with");
   const place = stateBox.querySelector(".dbg-card__choice");
