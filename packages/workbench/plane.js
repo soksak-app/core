@@ -15,7 +15,7 @@ import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
 import { hasPlugin, isPlace, overlay as registeredOverlay, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, heldSections, restoreSidebarChoices, sectionAnchor, selectSection, setSidebarsHidden, sidebarChoices, whenSectionShown } from "./sidebar-sections.js";
-import { modifiedQuestions } from "./modified-settle.js";
+import { modifiedQuestions, unsavedText } from "./modified-settle.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
 import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, updateCardTools } from "./card-tools.js";
@@ -2754,7 +2754,7 @@ function askBeforeClose(cardId, t, then) {
         return;
       }
       if (tabModified(t.id)) {
-        reportError(t.id, `저장하지 못했습니다 · ${save} left the tab modified`);
+        reportError(t.id, unsavedText(save, "tab"));
         settle();
         return;
       }
@@ -2836,7 +2836,7 @@ function askCardSections(cards, settled, then) {
 function askModified(cardId, t, words) {
   // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
   const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
-  return askSurface(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, t.id, plugin(t.plugin).save, words);
+  return askSurface(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, t.id, plugin(t.plugin).save, "tab", words);
 }
 
 /** Shows the sidebar sidebar that holds the section surface surfaceId: a hidden window sidebar by its switch, a folded card sidebar by its fold. */
@@ -2863,14 +2863,15 @@ async function askSection(sidebar, surfaceId, words) {
   const entry = held.sections.find(({ surface }) => surface === surfaceId);
   if (held.layout === "tabs") selectSection(sidebar, entry.section);
   // default: a section that no plugin with a surface declares has no save command (null).
-  return askSurface(sectionAnchor(surfaceId), `${entry.name} 섹션에 저장하지 않은 변경이 있습니다`, surfaceId, saveCommands()[entry.plugin] ?? null, words);
+  return askSurface(sectionAnchor(surfaceId), `${entry.name} 섹션에 저장하지 않은 변경이 있습니다`, surfaceId, saveCommands()[entry.plugin] ?? null, "section",
+    words);
 }
 
 /**
- * Opens the question ask at anchor about the modified surface surfaceId, whose plugin saves with the command save or has none (null), and
- * resolves true when its changes were saved or discarded.
+ * Opens the question ask at anchor about the modified surface surfaceId of kind tab or section, whose plugin saves with the command save or
+ * has none (null), and resolves true when its changes were saved or discarded.
  */
-function askSurface(anchor, ask, surfaceId, save, words) {
+function askSurface(anchor, ask, surfaceId, save, kind, words) {
   const items = [
     ...(save ? [{ key: "save", name: words.save, mark: "", svg: "" }] : []),
     { key: "discard", name: words.discard, mark: "", svg: "" },
@@ -2888,7 +2889,7 @@ function askSurface(anchor, ask, surfaceId, save, words) {
           return resolve(false);
         }
         if (tabModified(surfaceId)) {
-          reportError(surfaceId, `저장하지 못했습니다 · ${save} left the tab modified`);
+          reportError(surfaceId, unsavedText(save, kind));
           settle();
           return resolve(false);
         }

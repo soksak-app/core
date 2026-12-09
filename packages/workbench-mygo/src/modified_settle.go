@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -65,6 +66,21 @@ type ModifiedSettled struct {
 
 var settleSides = []string{"left", "right", "top", "bottom"}
 
+// UnsavedText is the error that the save command save shows when it answers and leaves its surface of kind tab or section modified.
+func UnsavedText(save, kind string) string {
+	return fmt.Sprintf("저장하지 못했습니다 · %s left the %s modified", save, kind)
+}
+
+// settleOffer returns whether 저장하고 닫기 is offered for a surface of kind whose plugin is plugin, and the error of its save.
+func settleOffer(saves map[string]string, plugin, kind string) (bool, *string) {
+	save, ok := saves[plugin]
+	if !ok {
+		return false, nil
+	}
+	text := UnsavedText(save, kind)
+	return true, &text
+}
+
 // settleSidebarOrder returns the place of the sidebar id among the sidebars of a space whose cards are cards: the window sidebars left,
 // right, top and bottom first, then the sidebars of the cards in the order of the cards and of their sides. A sidebar of no known place
 // goes last.
@@ -94,16 +110,13 @@ func ModifiedQuestions(spaces []SettleSpace, saves map[string]string, modified [
 	for _, surface := range modified {
 		changed[surface] = true
 	}
-	saved := func(plugin string) bool {
-		_, ok := saves[plugin]
-		return ok
-	}
 	questions := []ModifiedQuestion{}
 	tabs := func(space SettleSpace) {
 		for _, card := range space.Cards {
 			for _, tab := range card.Tabs {
 				if changed[tab.ID] {
-					questions = append(questions, ModifiedQuestion{Surface: tab.ID, Kind: "tab", Space: space.ID, Card: card.ID, Save: saved(tab.Plugin)})
+					save, unsaved := settleOffer(saves, tab.Plugin, "tab")
+					questions = append(questions, ModifiedQuestion{Surface: tab.ID, Kind: "tab", Space: space.ID, Card: card.ID, Save: save, Unsaved: unsaved})
 				}
 			}
 		}
@@ -119,7 +132,8 @@ func ModifiedQuestions(spaces []SettleSpace, saves map[string]string, modified [
 		for _, sidebar := range sidebars {
 			for _, section := range sidebar.Sections {
 				if changed[section.Surface] {
-					questions = append(questions, ModifiedQuestion{Surface: section.Surface, Kind: "section", Space: space.ID, Sidebar: sidebar.ID, Save: saved(section.Plugin)})
+					save, unsaved := settleOffer(saves, section.Plugin, "section")
+					questions = append(questions, ModifiedQuestion{Surface: section.Surface, Kind: "section", Space: space.ID, Sidebar: sidebar.ID, Save: save, Unsaved: unsaved})
 				}
 			}
 		}

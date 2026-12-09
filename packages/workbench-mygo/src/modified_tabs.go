@@ -110,7 +110,7 @@ func (s *Shell) saveTab(tab, save string, answered func(settled bool)) {
 		case err != nil:
 			failure, detail = saveRefusal(save, err.Error())
 		case present && s.tabModified(tab):
-			failure = fmt.Sprintf("저장하지 못했습니다 · %s left the tab modified", save)
+			failure = UnsavedText(save, "tab")
 		}
 		switch {
 		case failure == "":

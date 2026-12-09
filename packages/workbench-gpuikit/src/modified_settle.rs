@@ -90,6 +90,20 @@ pub struct ModifiedSettled {
 
 const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
+/// unsaved_text returns the error that the save command save shows when it answers and leaves its surface of kind `tab` or
+/// `section` modified.
+pub fn unsaved_text(save: &str, kind: &str) -> String {
+    format!("저장하지 못했습니다 · {save} left the {kind} modified")
+}
+
+/// offer returns whether 저장하고 닫기 is offered for a surface of kind whose plugin is plugin, and the error of its save.
+fn offer(saves: &BTreeMap<String, String>, plugin: &str, kind: &str) -> (bool, Option<String>) {
+    match saves.get(plugin) {
+        Some(save) => (true, Some(unsaved_text(save, kind))),
+        None => (false, None),
+    }
+}
+
 /// sidebar_order returns the place of the sidebar id among the sidebars of a space whose cards are cards: the window sidebars left,
 /// right, top and bottom first, then the sidebars of the cards in the order of the cards and of their sides. A sidebar of no known
 /// place goes last.
@@ -128,12 +142,13 @@ pub fn modified_questions(
                 .iter()
                 .filter(|tab| changed.contains(tab.id.as_str()))
             {
+                let (save, unsaved) = offer(saves, &tab.plugin, "tab");
                 questions.push(ModifiedQuestion::Tab {
                     surface: tab.id.clone(),
                     space: space.id.clone(),
                     card: card.id.clone(),
-                    save: saves.contains_key(&tab.plugin),
-                    unsaved: None,
+                    save,
+                    unsaved,
                 });
             }
         }
@@ -150,12 +165,13 @@ pub fn modified_questions(
                 .iter()
                 .filter(|section| changed.contains(section.surface.as_str()))
             {
+                let (save, unsaved) = offer(saves, &section.plugin, "section");
                 questions.push(ModifiedQuestion::Section {
                     surface: section.surface.clone(),
                     space: space.id.clone(),
                     sidebar: sidebar.id.clone(),
-                    save: saves.contains_key(&section.plugin),
-                    unsaved: None,
+                    save,
+                    unsaved,
                 });
             }
         }
