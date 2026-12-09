@@ -123,7 +123,7 @@ pub fn debug_view(
     let card = DebugCard::new(binder, "core.debug.card", label.clone(), look)
         .part(head)
         .part(pane);
-    let card = TopShape::new(layer, "debug.card", style.radius, card);
+    let card = TopShape::new(layer, "debug.card", look.radius_ratio("r-sm-ratio"), card);
     let scrim = DebugScrim::new(binder, "core.debug.scrim", label.clone(), look).part(card);
     Dialog::new(cx)
         .focus_handle(focus)
