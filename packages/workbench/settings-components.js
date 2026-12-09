@@ -5,8 +5,8 @@
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
-import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, formToggle, formValue, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
+  formSelect, formText, formToast, formToggle, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
@@ -161,7 +161,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
+  // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
+  const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
+  if (title !== null) el.title = title;
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
