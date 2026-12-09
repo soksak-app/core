@@ -697,6 +697,35 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.11",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity and the cursor not-allowed of a state of a button, and mygo keeps the opacity of a disabled part" },
+    ],
+    expected: "A state of a button part draws an opacity at an alpha step and the cursor not-allowed in each host, and mygo marks a disabled part DimDisabled(false), so only the opacity of a state dims it, as on the page.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.12",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageFieldRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goField(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-assembly.test.mjs", id: "the kinds hold the pieces of a stepper and of the box of a slider" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "the page draws the number of a box at the end of its line, bare in its row, which draws the focus" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "mygo draws the number of a box at the end of its line with no focus of its own" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "gpuikit draws the number of a box at the end of its line with no focus of its own" },
+    ],
+    expected: "A stepper and the value box of a slider are assembled from a row of focusWithin, buttons, a field, a text and a range; a field keeps its text to the end of its line by align end, and a field of no border is bare in its row, which draws its focus, in the three hosts.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },

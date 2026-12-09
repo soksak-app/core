@@ -1026,6 +1026,10 @@ function pageFieldRules(component) {
   const selector = `input.${component.targets.page.class}`;
   const look = lookOf(component, "page");
   const declarations = ["box-sizing:border-box", ...(look.height === undefined ? [] : [pageHeight(look.height)]), ...pageDeclarations(component, look)];
+  if (look.align === "end") declarations.push("text-align:right");
+  // A field of no border is bare in the row that holds it: it draws no border and no background of the input (F1987-6.12).
+  const bare = look.border === undefined;
+  if (bare) declarations.push("border:0", ...(look.background === undefined ? ["background:none"] : []));
   for (const [key, value] of [["color", look.color], ["background", look.background]]) if (value !== undefined) declarations.push(`${key}:${pageColor(component, value)}`);
   if (look.border !== undefined) declarations.push(`border:var(--bw) solid ${pageColor(component, look.border)}`);
   if (look.radius !== undefined) declarations.push(`border-radius:var(--${look.radius})`);
@@ -1038,7 +1042,8 @@ function pageFieldRules(component) {
   const fonts = (look) => [...(look.font === undefined ? [] : [`font-family:var(--${look.font})`]), ...(look.mono === true ? ["font-family:var(--font-mono)"] : []),
     ...(look.size === undefined ? [] : [`font-size:${pageLength(look.size)}`])];
   for (const each of overs) rules.push(`${selector}${each.page}{${[pageOver(component, each.look), ...fonts(each.look)].filter((part) => part !== "").join(";")}}`);
-  rules.push(pageFocus(`${selector}:focus`));
+  // The row of a bare field draws its focus by focus-within, so the field draws none, not even the outline of the input.
+  rules.push(bare ? `${selector}:focus{outline:none}` : pageFocus(`${selector}:focus`));
   return rules.join("\n");
 }
 
@@ -1339,13 +1344,18 @@ function goField(component) {
   if (radius !== undefined) chain += `.Radius(${goLength(radius)})`;
   if (variables.some(([key]) => key === "opacity")) chain += ".Opacity(opacity)";
   if (placeholder !== undefined) chain += `.Placeholder(${placeholder})`;
+  if (look.align === "end") chain += ".TextAlign(ui.End)";
+  // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12).
+  const bare = border === undefined;
+  if (bare) chain += ".FocusRing(false)";
   chain += flagStates(component).map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
   // An explicit cursor of the element takes the place of the text cursor of an editable element (mygo ui/runtime.go:1471).
   const cursors = [...(hover === undefined ? [] : [{ go: `field.Hovered() && !field.Focused()${free}`, look: hover.look }]), ...overs];
   for (const each of cursors.filter((item) => item.look.cursor !== undefined)) lines.push(`\tif ${each.go} {`, "\t\tfield.Cursor(ui.CursorNotAllowed)", "\t}");
   // The field draws the focus of a part while it holds the focus, by mouse or by key, as the page draws it at :focus.
-  lines.push(`\ts.partFocus(field, field.Focused(), ${radius === undefined ? "0" : goLength(radius)})`, "\treturn field", "}");
+  if (!bare) lines.push(`\ts.partFocus(field, field.Focused(), ${radius === undefined ? "0" : goLength(radius)})`);
+  lines.push("\treturn field", "}");
   return lines.join("\n");
 }
 
@@ -1803,6 +1813,7 @@ function rustFieldComponent(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const overs = overLooks(component);
   const disabled = flagStates(component).find((state) => state.state === "disabled");
+  const bare = look.border === undefined;
   const input = "gpui_kit::Entity<gpui_kit::base::input::InputState>";
   // A mix or an alpha reads the palette as p, so a chain of the formatter keeps it on one line.
   const paint = (value) => rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette");
@@ -1830,10 +1841,12 @@ function rustFieldComponent(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    // A bare field of no hover reads nothing of the window.
+    `    fn render(self, ${bare && hover === undefined ? "_window" : "window"}: &mut Window, cx: &mut App) -> impl IntoElement {`,
     "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
-    "        let focused = focus.is_focused(window);",
-    "        let ring = crate::components::part_focus(&self.look);",
+    // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12); its hover still reads the focus.
+    ...(bare && hover === undefined ? [] : ["        let focused = focus.is_focused(window);"]),
+    ...(bare ? [] : ["        let ring = crate::components::part_focus(&self.look);"]),
     ...(mixed ? ["        let p = self.look.palette;"] : []),
   ];
   // The color of the text: the look, and the color of each modifier and each state of a flag that the caller chooses.
@@ -1852,10 +1865,12 @@ function rustFieldComponent(component) {
   lines.push("        let editor = gpui_kit::base::input::InputEditorStyle {", "            foreground: color.into(),",
     ...(look.placeholder === undefined ? [] : [`            muted_foreground: ${paint(look.placeholder)}.into(),`]),
     "            caret: color.into(),", "            ..Default::default()", "        };");
+  // The state keeps the text of a field of the align end at the end of its line.
+  const aligned = look.align === "end" ? ["            state.set_text_align(gpui_kit::TextAlign::Right, cx);"] : [];
   if (disabled !== undefined) {
     lines.push(`        let disabled = self.${flagOf(component, "disabled").name};`, "        self.state.update(cx, |state, cx| {",
-      "            state.set_editor_style(editor);", "            state.set_disabled(disabled, cx);", "        });");
-  } else lines.push("        self.state.update(cx, |state, _| {", "            state.set_editor_style(editor);", "        });");
+      "            state.set_editor_style(editor);", "            state.set_disabled(disabled, cx);", ...aligned, "        });");
+  } else lines.push(`        self.state.update(cx, |state, ${aligned.length > 0 ? "cx" : "_"}| {`, "            state.set_editor_style(editor);", ...aligned, "        });");
   // The stack of the font of a modifier, which its when draws, as a value that fits a call of the chain.
   for (const each of overs.filter((item) => item.state === undefined)) {
     const stack = rustStack(each.look);
@@ -1888,7 +1903,7 @@ function rustFieldComponent(component) {
     if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
   }
-  lines.push(...rustWhen("focused", "field", [".shadow(ring)"]), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
+  lines.push(...(bare ? [] : rustWhen("focused", "field", [".shadow(ring)"])), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .child(gpui_kit::base::input::Input::new(&self.state));",
     `        Bound::new(self.binder, self.${element.name}, field)`, '            .role("textbox")', "            .focus(&focus)",
     ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name})`]), "    }", "}");

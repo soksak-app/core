@@ -76,4 +76,6 @@ test("gpuikit draws the number of a box at the end of its line with no focus of 
   const drawn = rust(read().sampleNumber);
   assert.ok(drawn.split("\n").includes("            state.set_text_align(gpui_kit::TextAlign::Right, cx);"), drawn);
   assert.ok(!drawn.includes("shadow(ring)") && !drawn.includes("part_focus(") && !drawn.includes("let focused"), drawn);
+  // A bare field of no hover reads nothing of the window, so the render names it unused.
+  assert.ok(drawn.includes("    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {"), drawn);
 });
