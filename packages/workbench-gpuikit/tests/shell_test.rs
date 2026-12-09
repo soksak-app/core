@@ -15,7 +15,7 @@ use std::{
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_host::{
-    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces,
+    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces, theme,
     windows, workspace,
 };
 use soksak_workbench_gpuikit::{
@@ -127,6 +127,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "compositionDeclare" => {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
         }
+        "setTheme" => decode::<theme::Theme>("theme", argument).map(drop),
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
         "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
@@ -4492,7 +4493,11 @@ fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
     press(&binder, cx, "core.home.remove-ask", 1);
     press(&binder, cx, "core.home.confirm", 1);
     assert_eq!(failures(&shell, cx), []);
-    assert_eq!(project_ids(&shell, cx), ["p", "q"], "a kept tab keeps the project");
+    assert_eq!(
+        project_ids(&shell, cx),
+        ["p", "q"],
+        "a kept tab keeps the project"
+    );
     assert_eq!(host.made(), [("projectRemoveAsk".to_string(), json!("q"))]);
     host.answer("projectRemoveAsk", json!(true));
     press(&binder, cx, "core.home.remove-ask", 1);

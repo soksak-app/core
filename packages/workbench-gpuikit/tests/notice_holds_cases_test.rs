@@ -93,7 +93,7 @@ fn open(
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "workspace" if argument["kind"] == "notices" => Ok(Value::Null),
                 "workspace" if argument["kind"] == "noticesPut" => Ok(json!(1)),
-                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" => {
+                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" | "setTheme" => {
                     Ok(Value::Null)
                 }
                 "pluginsState" | "sidecarsOutdated" => {
