@@ -613,7 +613,7 @@ test("an indent is a space step that a depth parameter reads, on a padded text o
 
 test("the page sets --depth on the element and grows the start side of the padding by the indent for each level", () => {
   const factory = page(read(indented()));
-  assert.ok(factory.includes("export function sampleItemElement(doc, label, name, depth = 0) {"), factory);
+  assert.ok(factory.includes("export function sampleItemElement(doc, { name, label, depth = 0 } = {}) {"), factory);
   assert.ok(factory.includes('  el.style.setProperty("--depth", String(depth));'), factory);
   assert.ok(css(read(indented())).includes("padding:var(--u-3) var(--u-4);padding-inline-start:calc(var(--u-4) + var(--depth) * var(--u-6))"),
     css(read(indented())));

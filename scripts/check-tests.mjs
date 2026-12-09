@@ -506,7 +506,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageBox(look) {" },
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
-      { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, text, name = null) {" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, { name = null, text } = {}) {" },
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) fontStack(id string) string {" },
       { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "impl RenderOnce for NoticeTime {" },
     ],

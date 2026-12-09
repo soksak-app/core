@@ -534,8 +534,8 @@ test("the page factories of the notice pieces draw the tags of the hand-written 
   for (const [name, tag, className] of NOTICE_PIECES) {
     const factory = factories[`${name}Element`];
     assert.equal(typeof factory, "function", `components-notice.js has no factory ${name}Element`);
-    assert.equal(String(factory(doc, "text")), `<${tag} class="${className}">text</${tag}>`);
-    assert.equal(String(factory(doc, "text", "core.sample")), `<${tag} class="${className}" data-expose="core.sample">text</${tag}>`);
+    assert.equal(String(factory(doc, { text: "text" })), `<${tag} class="${className}">text</${tag}>`);
+    assert.equal(String(factory(doc, { text: "text", name: "core.sample" })), `<${tag} class="${className}" data-expose="core.sample">text</${tag}>`);
   }
 });
 

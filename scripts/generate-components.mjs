@@ -671,17 +671,15 @@ function pageSpaceFactory(component) {
   ].join("\n");
 }
 
-/** The parameters of the page factory of a text or a button after doc: its text, its element name, its other texts, its flags and its choices. */
-function pageArgs(component) {
-  const element = component.params.find((param) => param.name === component.element);
-  const text = component.params.find((param) => param.name === component.parts.text);
-  return [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "text").filter((param) => param !== text), ...paramsOf(component, "flag"),
-    ...paramsOf(component, "choice"), ...paramsOf(component, "depth")];
-}
+/**
+ * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
+ * its depth in the order of the spec, so a new parameter moves no other one.
+ */
+const pageOptions = (component) => component.params.filter((param) => ["element", "text", "flag", "choice", "depth"].includes(param.kind));
 
 /**
- * The factory of a text or a button on the page and its parameters: doc, the text, then the element name, in the order of the spec; or,
- * for kit, the factory of the kit shape (pageKitFactory).
+ * The factory of a text or a button on the page: doc and one object of its options (pageOptions), all of which may be absent; or, for
+ * kit, the factory of the kit shape (pageKitFactory), whose options hold no element name.
  */
 function pageTextFactory(component, kit = false) {
   const element = component.params.find((param) => param.name === component.element);
@@ -690,7 +688,7 @@ function pageTextFactory(component, kit = false) {
     if (param.kind === "depth") return `${param.name} = 0`;
     if (param.default !== undefined) return `${param.name} = ${JSON.stringify(param.default)}`;
     if (param.optional) return `${param.name} = null`;
-    if (kit && param.kind === "flag") return `${param.name} = false`;
+    if (param.kind === "flag") return `${param.name} = false`;
     return param.name;
   };
   const tag = component.parts.kind === "button" ? "button" : component.role === "heading" ? `h${component.level}`
@@ -703,7 +701,7 @@ function pageTextFactory(component, kit = false) {
     `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
   ] : [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}${exposed}. */`,
-    `export function ${component.name}Element(doc, ${pageArgs(component).map(arg).join(", ")}) {`,
+    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
   ];
   lines.push(
     `  const el = doc.createElement(${JSON.stringify(tag)});`,
@@ -1865,8 +1863,7 @@ function pluginDraw(component) {
     lines.push(`    return ${pressed(component) ? "this.pressOn(el)" : "el"};`);
     return lines;
   }
-  const args = pageArgs(component).map((param) => `this.${param.name}`);
-  const call = `${factory}(doc, ${args.join(", ")})`;
+  const call = `${factory}(doc, { ${pageOptions(component).filter((param) => param.kind !== "depth").map((param) => `${param.name}: this.${param.name}`).join(", ")} })`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
 }
 
