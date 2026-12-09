@@ -5,8 +5,7 @@
 //! `runtime.session.watch` and `runtime.session.unwatch` register the screen notifications of an owned session at its sidecar and
 //! pass each `session.screen` to the view ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)), and `runtime.files.watch`
 //! and `runtime.files.unwatch` pass the file watches of the view to the host
-//! ([file watches](../../../docs/spec/native-surfaces.md#file-watches)), as the page and the mygo workbench answer them
-//! (packages/plugin-api/view-answer.js, packages/workbench-mygo/src/view_calls.go).
+//! ([file watches](../../../docs/spec/native-surfaces.md#file-watches)).
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
