@@ -63,6 +63,9 @@ pub struct Facts {
     pub params: Option<serde_json::Value>,
 }
 
+/// AUDIT_TEXT is the number of characters to which the text of a row of the audit is cut, as the page binder cuts it.
+const AUDIT_TEXT: usize = 40;
+
 /// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.
 const TEXT_LENGTH: usize = 120;
 
@@ -294,8 +297,30 @@ impl Binder {
     }
 
     /// audit returns the rows of `core.workbench.audit` for the last frame
-    /// ([user interface](../../../docs/spec/exposure.md#user-interface)).
+    /// ([user interface](../../../docs/spec/exposure.md#user-interface)): each element that a press handler, a value handler or a
+    /// focus handle makes interactive, that no open dialog makes inert and that runs no declared command, as
+    /// `{role, expose, command, text}` with its text trimmed and cut to its first [AUDIT_TEXT] characters. Every element of the tree
+    /// has its element name, so `command` is the only part that a row lacks. GPUI gives a host no list of the interactive elements
+    /// that no binder element wraps ([gpuikit workbench](../../../docs/spec/hosts.md#gpui-framework)), so the audit reads the tree.
     pub fn audit(&self) -> Vec<serde_json::Value> {
-        Vec::new()
+        self.last
+            .borrow()
+            .iter()
+            .filter(|element| {
+                let interactive =
+                    element.press.is_some() || element.value.is_some() || element.focus.is_some();
+                interactive && !element.inert && element.command.is_none()
+            })
+            .map(|element| {
+                // default: an element whose component states no text has empty text, as the page reads an element without one.
+                let text = element.facts.text.as_deref().unwrap_or_default().trim();
+                serde_json::json!({
+                    "role": element.role,
+                    "expose": element.name.to_string(),
+                    "command": serde_json::Value::Null,
+                    "text": text.chars().take(AUDIT_TEXT).collect::<String>(),
+                })
+            })
+            .collect()
     }
 }

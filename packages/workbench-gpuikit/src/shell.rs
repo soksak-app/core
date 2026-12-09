@@ -7831,6 +7831,7 @@ fn read_status(
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
         "core.focus" => Some(Ok(model.focus_status(binder))),
+        "core.workbench.audit" => Some(Ok(json!({"unbound": binder.audit()}))),
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
