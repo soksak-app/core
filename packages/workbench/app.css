@@ -611,9 +611,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
 .picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
   stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
-.picker__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker__item small{margin-left:auto;padding-left:calc(var(--u-4) * var(--frame-text));color:var(--muted);font-size:calc(var(--text-caption) * var(--frame-text));flex:0 0 auto}
-.picker__item[data-active=true]{color:var(--fg);background:var(--chip-sel)}
+/* The active item draws acc-soft of the quick pick of the design (.vs-qp-i.hi), and the hover draws over it (F1987-6.32). */
+.picker__item[data-active=true]{color:var(--fg);background:var(--acc-soft)}
 .picker__item:hover,.picker__item:focus-visible{outline:0;color:var(--fg);
   background:var(--chip-hover)}
 

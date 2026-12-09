@@ -114,7 +114,8 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		case button.Hovered() || button.FocusVisible() || keyed:
 			row.Background(faded(s.palette.Fg, s.metrics.chipHoverMix))
 		case item.Active:
-			row.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
+			// The active item draws acc-soft of the quick pick of the design (docs/spec/host-parity.md#structure-fields).
+			row.Background(s.palette.AccSoft)
 		}
 		row.Children(func() {
 			slot := ui.Box(s.binder.Name(c, "core.picker.item-icon", item.Key)).Size(s.pickerCell(metrics), metrics.iconH).Role(ui.RoleGroup).Label(item.Name).Center().AlignItems(ui.Center)

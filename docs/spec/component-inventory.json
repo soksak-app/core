@@ -5049,6 +5049,16 @@
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
+          "line": 399,
+          "selector": ".vs-qp-i"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 400,
+          "selector": ".vs-qp-i.hi"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
           "line": 213,
           "selector": ".c-opt"
         },
