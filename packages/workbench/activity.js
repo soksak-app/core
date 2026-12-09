@@ -334,6 +334,8 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
 
 /** The program states of a tab, from the first to the last (docs/spec/program-state.md#value). */
 export const PROGRAM_STATES = Object.freeze(["idle", "working", "blocked"]);
+// The longest app of a program state value in characters, Unicode scalar values (docs/spec/program-state.md#value).
+export const PROGRAM_APP_LIMIT = 64;
 
 /**
  * The program state of the tab tab from the value that its surface reports for the program status of plugin: an object whose only
@@ -356,14 +358,14 @@ export function programValue(value) {
   if (value === null) return { program: null, problem: null };
   const keys = typeof value === "object" && !Array.isArray(value) ? Object.keys(value).sort() : [];
   const pidValid = value?.pid === null || (Number.isInteger(value?.pid) && value.pid > 0);
-  const appValid = value?.app === null || (typeof value?.app === "string" && [...value.app].length >= 1 && [...value.app].length <= 64);
+  const appValid = value?.app === null || (typeof value?.app === "string" && [...value.app].length >= 1 && [...value.app].length <= PROGRAM_APP_LIMIT);
   if (keys.length === 3 && keys[0] === "app" && keys[1] === "pid" && keys[2] === "state" && PROGRAM_STATES.includes(value.state) && pidValid &&
     appValid) {
     return { program: { state: value.state, pid: value.pid, app: value.app }, problem: null };
   }
   return {
     program: null,
-    problem: `program value ${jsonText(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to 64 characters or null`,
+    problem: `program value ${jsonText(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to ${PROGRAM_APP_LIMIT} characters or null`,
   };
 }
 

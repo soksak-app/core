@@ -16,6 +16,9 @@ const STATES: [State; 3] = [State::Idle, State::Working, State::Blocked];
 /// value gives.
 const LARGEST_PID: f64 = 9_007_199_254_740_992.0;
 
+/// APP_MAX is the longest app of a value in characters, Unicode scalar values ([value](../../../docs/spec/program-state.md#value)).
+pub const APP_MAX: usize = 64;
+
 /// State is whether the program of a tab rests at its prompt, works or waits for the person
 /// ([value](../../../docs/spec/program-state.md#value)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,7 +149,7 @@ pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
         };
         let app = match object.get("app")? {
             Value::Null => None,
-            Value::String(app) if (1..=64).contains(&app.chars().count()) => Some(app.clone()),
+            Value::String(app) if (1..=APP_MAX).contains(&app.chars().count()) => Some(app.clone()),
             _ => return None,
         };
         Some(ProgramState { state, pid, app })
@@ -157,7 +160,7 @@ pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
     let states: Vec<&str> = STATES.iter().map(|state| state.name()).collect();
     let text = value_text(value)?;
     Err(format!(
-        "program value {text} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+        "program value {text} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to {APP_MAX} characters or null",
         states.join(", ")
     ))
 }

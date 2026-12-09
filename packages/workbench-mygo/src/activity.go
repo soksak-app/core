@@ -274,6 +274,9 @@ type ProgramState struct {
 // programStates are the program states from the first to the last (docs/spec/program-state.md#value).
 var programStates = []string{"idle", "working", "blocked"}
 
+// programAppMax is the longest app of a program state value in characters, Unicode scalar values (docs/spec/program-state.md#value).
+const programAppMax = 64
+
 // TabProgram is the program state of the tab tab from the value that its surface reports for the program status status of plugin: an
 // object whose only members are state, one of the program states, pid, a positive integer or null, and app, a text of 1 to 64
 // characters or null, gives that state, pid and app, and null gives none. Another value gives an error with the text of docs/spec/program-state.md#value, where the JSON text of the value has
@@ -311,8 +314,8 @@ func ProgramValue(value any) (*ProgramState, string) {
 	if err != nil {
 		return nil, fmt.Sprintf("program value: %s", err)
 	}
-	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
-		text, strings.Join(programStates, ", "))
+	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to %d characters or null",
+		text, strings.Join(programStates, ", "), programAppMax)
 }
 
 // ActivityFollow follows the statuses that declare activity on the surface of each tab of the projects of a window by a watch of each
@@ -722,7 +725,7 @@ func programApp(object map[string]any) (*string, bool) {
 		return nil, true
 	}
 	text, isText := value.(string)
-	if !isText || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > 64 {
+	if !isText || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > programAppMax {
 		return nil, false
 	}
 	return &text, true
