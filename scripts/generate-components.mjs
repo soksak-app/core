@@ -532,8 +532,11 @@ export function readSpec(spec, declaration) {
       // text) (F1987-6.39).
       if (secret !== undefined && params.get(secret)?.kind !== "flag") refuse(name, `its field secret ${secret} is no flag parameter`);
       if (lines !== undefined) {
-        onlyKeys(name, "the field lines", lines, ["rows", "padding"]);
-        if (params.get(lines.rows)?.kind !== "number" || params.get(lines.rows).optional !== true) refuse(name, `its field rows ${lines.rows} is no optional number parameter`);
+        // A field of several lines is at least one row high and grows with its content up to maxRows, an optional number.
+        onlyKeys(name, "the field lines", lines, ["rows", "maxRows", "padding"]);
+        for (const key of ["rows", ...(lines.maxRows === undefined ? [] : ["maxRows"])]) {
+          if (params.get(lines[key])?.kind !== "number" || params.get(lines[key]).optional !== true) refuse(name, `its field ${key} ${lines[key]} is no optional number parameter`);
+        }
         if (!(steps.has(lines.padding) && /^u-\d+$/.test(lines.padding))) refuse(name, `its field lines padding ${lines.padding} is no step u- of the scale`);
         if (type !== "text") refuse(name, "a field of several lines is of the type text");
       }
@@ -712,7 +715,7 @@ export function readSpec(spec, declaration) {
     for (const param of paramsOf(component, "number")) {
       // A countdown reads its time left by a number (F1987-6.34).
       const counted = kind === "countdown" && component.parts.time === param.name;
-      const field = kind === "field" && (component.parts.lines?.rows === param.name || component.parts.maxLength === param.name);
+      const field = kind === "field" && (component.parts.lines?.rows === param.name || component.parts.lines?.maxRows === param.name || component.parts.maxLength === param.name);
       if (!counted && !field && (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name))) {
         refuse(name, `the number parameter ${param.name} is read by no range and no field`);
       }
@@ -3192,6 +3195,7 @@ function pageFieldFactory(component) {
   const exposed = kit !== undefined ? "for the view component kit, which binds it" : element.optional ? `exposed when ${element.name} is a string` : `exposed as the element ${element.name}`;
   const { secret, lines: several, maxLength, label } = component.parts;
   const rows = several?.rows;
+  const most = several?.maxRows;
   const type = secret === undefined ? JSON.stringify(component.parts.type) : `${secret} ? "password" : ${JSON.stringify(component.parts.type)}`;
   // The kit factory takes no element name, which the kit binds with the command (S1).
   const options = pageOptions(component).filter((param) => kit === undefined || param.name !== element.name);
@@ -3203,10 +3207,12 @@ function pageFieldFactory(component) {
   ];
   if (rows === undefined) lines.push(`  el.type = ${type};`);
   else {
-    // A field of several lines shows at least two rows and is never secret; it stays as high as its content (fitLines) (F1987-6.39).
+    // A field of lines shows at least one row and is never secret; it stays as high as its content (fitLines) up to its maxRows, past
+    // which it scrolls (F1987-6.39).
     lines.push(`  if (${rows} !== null) {`, ...(secret === undefined ? [] : [`    if (${secret}) throw new Error(${JSON.stringify(`${component.name}: a secret field is one line`)});`]),
-      `    if (!Number.isInteger(${rows}) || ${rows} < 2) throw new Error(\`${component.name}: a field of several lines shows at least 2 rows, not \${String(${rows})}\`);`,
-      `    el.rows = ${rows};`, "    fitLines(doc, el);", `  } else el.type = ${type};`);
+      `    if (!Number.isInteger(${rows}) || ${rows} < 1) throw new Error(\`${component.name}: a field of lines shows at least 1 row, not \${String(${rows})}\`);`,
+      `    el.rows = ${rows};`, ...(most === undefined ? [] : [`    if (${most} !== null) el.style.setProperty("--rows-most", String(Math.max(${most}, ${rows})));`]),
+      "    fitLines(doc, el);", `  } else el.type = ${type};`);
   }
   lines.push(...pageMarks(component));
   if (kit === undefined) lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
@@ -3350,6 +3356,9 @@ function pageFieldRules(component) {
   if (several !== undefined) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
       + "line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}");
+    if (several.maxRows !== undefined) {
+      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--${several.padding}) * 2 + var(--bw) * 2)}`);
+    }
   }
   const overs = overLooks(component);
   const hover = component.states.find((state) => state.state === "hover");
@@ -3813,9 +3822,10 @@ function goField(component) {
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, a text input of ${value} in the color ${colorWords(look.color)}. It is the element ${element.name}; the caller keeps ${value} and reads the field that it returns.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${params.join(", ")}) ui.Element {`,
-    // A field of several lines is a text area of at least two rows.
+    // A field of lines is a text area of at least one row, as high as its text up to maxRows.
     ...(several === undefined ? [`\tfield := s.binder.Bound(ui.TextInputBase(c, ${value}), ${element.name})`]
-      : ["\tbase := ui.TextInputBase", `\tif ${several.rows} >= 2 {`, "\t\tbase = ui.TextAreaBase", "\t}", `\tfield := s.binder.Bound(base(c, ${value}), ${element.name})`]),
+      : ["\tbase := ui.TextInputBase", `\tif ${several.rows} >= 1 {`, "\t\tbase = ui.TextAreaBase", "\t}", `\tfield := s.binder.Bound(base(c, ${value}), ${element.name})`,
+        `\tif ${several.rows} >= 1 {`, `\t\tfield.Lines(${several.rows}, max(${several.rows}, ${several.maxRows ?? several.rows}))`, "\t}"]),
     ...(secret === undefined ? [] : [`\tif ${secret} {`, "\t\tfield.Password()", "\t}"]),
     ...(maxLength === undefined ? [] : [`\tif ${maxLength} > 0 {`, `\t\tfield.MaxLength(${maxLength})`, "\t}"]),
     ...(label === undefined ? [] : [`\tif ${label} != "" {`, `\t\tfield.Label(${label})`, "\t}"]),

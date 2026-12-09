@@ -353,7 +353,7 @@ export function formField(doc, { now = "", secret = false, multiline = false, ro
   if (multiline && secret) throw new Error("a secret Text is one line");
   const input = part(doc, multiline ? "textarea" : "input", `set-input${multiline ? " set-input--multi" : ""}${mono ? " set-input--mono" : ""}`);
   if (multiline) {
-    if (!Number.isInteger(rows) || rows < 2) throw new Error(`a Text of several lines shows at least 2 rows, not ${String(rows)}`);
+    if (!Number.isInteger(rows) || rows < 1) throw new Error(`a Text of lines shows at least 1 row, not ${String(rows)}`);
     input.rows = rows;
     fitLines(doc, input);
   } else input.type = secret ? "password" : "text";

@@ -68,7 +68,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericTextArea(c, n.Expose, &n.Draft, specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"))
+		s.genericTextArea(c, n.Expose, &n.Draft, specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows"))
 	}
 	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericAvatar(c, specText(n, "text"))
