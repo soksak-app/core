@@ -14,8 +14,8 @@ use soksak_workbench_gpuikit::{
         FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeEntryTitle,
         NoticeFilterLook, NoticeHeading, NoticeLine, NoticeSource, NoticeUnreadDot, Section,
         notice_bar, notice_card_line, notice_column, notice_entry, notice_filter_look,
-        notice_filters, notice_head_button, notice_icon, notice_meta_row, notice_panel,
-        notice_ring, notice_scroll, notice_text_button,
+        notice_filters, notice_head_button, notice_icon, notice_kind_color, notice_meta_row,
+        notice_panel, notice_ring, notice_scroll, notice_text_button,
     },
     declarations::declarations,
 };
@@ -383,4 +383,17 @@ fn the_notice_lines_and_text_buttons_draw_the_look_of_the_page() {
     ] {
         assert_eq!(notice_button_look(&look, button), want, "{button:?}");
     }
+}
+
+/// The mark of a kind draws its color token: success, warning and error in their tokens, and info and progress, the turning ring
+/// included, in the rail accent ([notices](../../../docs/spec/notifications.md#notices),
+/// [host contract](../../../docs/spec/host-contract.md)).
+#[test]
+fn the_mark_of_each_kind_draws_its_token_and_info_and_progress_the_rail() {
+    let p = look().palette;
+    assert_eq!(notice_kind_color(&p, "success"), p.ok);
+    assert_eq!(notice_kind_color(&p, "warning"), p.warn);
+    assert_eq!(notice_kind_color(&p, "error"), p.no);
+    assert_eq!(notice_kind_color(&p, "info"), p.rail);
+    assert_eq!(notice_kind_color(&p, "progress"), p.rail);
 }

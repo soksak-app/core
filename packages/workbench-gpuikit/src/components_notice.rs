@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, Palette, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -1171,8 +1171,20 @@ pub fn notice_text_button(
         .on_press(press)
 }
 
+/// notice_kind_color is the color of the mark of a kind ([notices](../../../docs/spec/notifications.md#notices)): the success,
+/// warning and error tokens for their kinds and the accent for info, progress and any other kind.
+pub fn notice_kind_color(palette: &Palette, kind: &str) -> Rgba {
+    match kind {
+        "success" => palette.ok,
+        "warning" => palette.warn,
+        "error" => palette.no,
+        "progress" => palette.focus,
+        _ => palette.rail,
+    }
+}
+
 /// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size
-/// `notice-glyph` in the focus color, which turns once in each `spinner-turn` while the entry runs. It runs no command.
+/// `notice-glyph` in the color of its kind, which turns once in each `spinner-turn` while the entry runs. It runs no command.
 /// A ring of reduced motion stands still.
 pub fn notice_ring(
     binder: &Rc<Binder>,
@@ -1183,12 +1195,9 @@ pub fn notice_ring(
     let declared = declarations();
     let size = declared.length("notice-glyph");
     let turn = Duration::from_secs_f32(declared.unit("spinner-turn", "s"));
-    let path = notice_icon("notice-progress", size, look.palette.focus).path();
-    let ring = svg()
-        .path(path)
-        .flex_none()
-        .size(size)
-        .text_color(look.palette.focus);
+    let color = notice_kind_color(&look.palette, "progress");
+    let path = notice_icon("notice-progress", size, color).path();
+    let ring = svg().path(path).flex_none().size(size).text_color(color);
     let ring = if reduce_motion {
         ring.into_any_element()
     } else {
