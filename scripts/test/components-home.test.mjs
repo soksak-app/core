@@ -592,3 +592,17 @@ test("the column of the project tabs is the row projectColumn, whose place right
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectColumn\(c, "core\.projects\.column", func\(\) \{/);
   assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");
 });
+
+// The row of the project tabs under the work area (F1987-34.18): projectRow is the row of the family home, the group of the project tabs
+// on the card fill with the line on its top edge, as high as its padding, a tab and the line, as .pos-bottom .ptabs of the design is. The
+// page drew it with the strip rules .tabs--bottom at the height of the title bar row, mygo and gpuikit by hand at the height of a tab of
+// the column.
+test("the row of the project tabs under the work area is the row projectRow with the line on its top edge", () => {
+  const row = repositorySpec().find((component) => component.name === "projectRow");
+  assert.deepEqual(row?.look.border, { sides: ["top"], color: "edge" });
+  assert.equal(row?.look.height, undefined, "the row takes the height of its content");
+  for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectRow"), "", `${path} has no generated block projectRow`);
+  assert.equal(read("packages/workbench/app.css").includes(".tabs--bottom{"), false, "app.css keeps the hand rule .tabs--bottom");
+  assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectRow\(c, func\(\) \{/);
+  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_row("), false, "gpuikit keeps project_row");
+});
