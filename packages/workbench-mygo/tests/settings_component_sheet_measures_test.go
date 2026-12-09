@@ -316,6 +316,7 @@ var sheetUnread = map[string]string{
 	"Status path-font-size":           unreadSource,
 }
 
+// contract: form-components-sheet.every-case
 func TestEveryMeasureOfTheDesignSheetThatTheElementTreeHoldsIsTheValueThatMygoDraws(t *testing.T) {
 	manifest, err := os.ReadFile("../../../docs/spec/cases/component-sheet/plugin.json")
 	if err != nil {

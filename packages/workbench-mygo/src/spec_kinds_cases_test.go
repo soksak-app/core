@@ -160,6 +160,7 @@ func holdsDrawn(t *testing.T, drawn SpecDrawn, want specKindDrawn, at string) {
 	}
 }
 
+// contract: spec-kinds.every-case
 func TestSpecKindCasesDrawn(t *testing.T) {
 	for _, each := range specKindCases(t) {
 		if each.Drawn == nil {

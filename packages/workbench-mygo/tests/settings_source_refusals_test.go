@@ -22,6 +22,7 @@ type sourceRefusalCases struct {
 // TestASourceRefusalWritesTheValueAsTheWebHostDoesForEachCase sends the JSON text of each case as the value of textprobe.state to a data
 // component of the settings page of textprobe and finds the error of the case, which writes the value as JSON.stringify writes it
 // (docs/spec/settings.md#declarations).
+// contract: source-refusals.every-case
 func TestASourceRefusalWritesTheValueAsTheWebHostDoesForEachCase(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "source-refusals.json"))
 	if err != nil {

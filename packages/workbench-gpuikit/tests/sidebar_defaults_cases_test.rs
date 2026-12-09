@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use soksak_workbench_gpuikit::shell::Model;
 
 #[test]
+// contract: sidebar-defaults.every-case
 fn each_shared_sidebar_defaults_case_gives_its_effective_lists() {
     let text = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),

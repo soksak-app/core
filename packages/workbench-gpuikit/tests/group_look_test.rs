@@ -16,6 +16,7 @@ use soksak_workbench_gpuikit::{
 };
 use support::cases::{Case, List, load};
 
+// contract: group-look.every-case
 fn main() {
     let arguments = Arguments::from_args();
     let path = "group-look.json";
