@@ -361,3 +361,16 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.groupHead\(c, "core\.group\.header", id, /);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /GroupHead::new\(\n?\s*&self\.binder,\n?\s*"core\.group\.header"/);
 });
+
+test("the status line of a card is the generated cardStatus in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardStatus");
+  // One line under its top line in edge, rule at the seam, as the line under the head of a card (docs/spec/groups.md#drawing).
+  assert.deepEqual(component.look.border, { sides: ["top"], color: "edge", seam: "rule" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /export function cardStatus\(\)/);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^:root\[data-seam=line\] \.status\{/m);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) cardStatusRow\(/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardStatus\(c, "core\.card\.status", id, height, /);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn card_status_row\(/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /CardStatus::new\(/);
+});

@@ -1996,6 +1996,22 @@ test("a row takes the colors of its caller and a padding of its metric and the b
     /the look padX border bw is not card, the border of a card/);
 });
 
+test("a border of a seam color takes that color while the cards share one line", () => {
+  const spec = { name: "sampleFoot", family: "card", summary: "a foot", element: "name", role: "status",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" }, look: { align: "center", border: { sides: ["top"], color: "edge", seam: "rule" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-foot" } } };
+  const [foot] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(foot);
+  assert.match(page, /\.sample-foot\{[^}]*border-top:var\(--bw\) solid var\(--edge\)/);
+  assert.match(page, /:root\[data-seam=line\] \.sample-foot\{border-color:var\(--rule\)\}/);
+  assert.match(writerOf("mygo")(foot), /\.BorderColor\(s\.palette\.SeamColor\(s\.palette\.Edge, s\.palette\.Rule\)\)/);
+  const rust = rustTokens(writerOf("gpuikit")(foot));
+  assert.match(rust, /seam:bool,look:FrameLook/);
+  assert.match(rust, /\.border_color\(ifself\.seam\{p\.rule\}else\{p\.edge\}\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, border: { ...spec.look.border, seam: "nothing" } } }] }, DECLARATION), /seam/);
+});
+
 test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
   const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
