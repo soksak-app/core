@@ -714,6 +714,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.74",
+    implementation: [
+      { file: "packages/workbench/home.js", symbol: "parts.homeRowPinElement(document, {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.homeRowPin(c, \"core.home.pin\", \"core.home.pin\", " },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "HomeRowPin::new(" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the buttons of a row are homeRowPin and homeRowRemove, ghost icon buttons of the stroke home, the pin warn while pressed" },
+      { file: "scripts/test/components-home.test.mjs", id: "every host draws the buttons of a row from the spec, and homeRowAction, drawHomePin, drawHomeRemove and home_row_button are gone" },
+    ],
+    expected: "The pin and remove buttons of a project row are homeRowPin and homeRowRemove of docs/spec/components/home.json, ghost icon buttons of the stroke home in fg2, the pressed pin in warn, named by the project and the action, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.73",
     implementation: [{ file: "scripts/generate-components.mjs", symbol: "function goIconMethod(" }],
     tests: [

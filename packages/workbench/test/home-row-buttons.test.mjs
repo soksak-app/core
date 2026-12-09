@@ -14,19 +14,19 @@ function ruleOf(selector) {
   return rule[2];
 }
 
-test("the pin button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon", () => {
-  assert.match(ruleOf(".home-row .home-row__pin"), /width:var\(--act-w\)/);
-  assert.match(ruleOf(".home-row .home-row__pin"), /height:var\(--button-sm-h\)/);
-});
-
-test("the remove button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon", () => {
-  assert.match(ruleOf(".home-row .home-row__remove"), /width:var\(--act-w\)/);
-  assert.match(ruleOf(".home-row .home-row__remove"), /height:var\(--button-sm-h\)/);
-});
+for (const [button, part] of [["pin", "home-row__pin"], ["remove", "home-row__remove"]]) {
+  test(`the ${button} button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon`, () => {
+    assert.match(ruleOf(`button.${part}`), /width:var\(--act-w\)/);
+    assert.match(ruleOf(`button.${part}`), /height:var\(--button-sm-h\)/);
+  });
+}
 
 test("the row button icons stroke with the named stroke home of the design (1.6), not the act stroke", () => {
-  assert.match(ruleOf(".home-row .home-row__pin svg"), /stroke-width:var\(--icon-stroke-home\)/);
-  assert.match(ruleOf(".home-row .home-row__remove svg"), /stroke-width:var\(--icon-stroke-home\)/);
+  const parts = readFileSync(new URL("../components-home.js", import.meta.url), "utf8");
+  for (const name of ["homeRowPinElement", "homeRowRemoveElement"]) {
+    const factory = parts.slice(parts.indexOf(`export function ${name}(`));
+    assert.match(factory.slice(0, factory.indexOf("\n}")), /designIcon\(icon, "home"\)/, name);
+  }
 });
 
 // The design draws the remove button with its close icon of the 16-point grid (docs/design/settings-projects-plugins.html, icon close
@@ -34,7 +34,7 @@ test("the row button icons stroke with the named stroke home of the design (1.6)
 // home icon box of 16 points cut it and moved it to the lower right.
 test("the remove button of a row draws the design's close icon of the 16-point grid", () => {
   const home = readFileSync(new URL("../home.js", import.meta.url), "utf8");
-  const remove = home.match(/className: 'home-row__remove act', iconName: '([^']+)'/);
+  const remove = home.match(/parts\.homeRowRemoveElement\(document, \{[^}]*icon: '([^']+)'/);
   assert.ok(remove, "home.js draws the remove button of a row with a declared icon");
   assert.equal(remove[1], "row-close");
 });

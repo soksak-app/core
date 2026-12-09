@@ -414,3 +414,36 @@ test("every host draws the buttons of a row from the spec, and no host hides a b
   assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens('.group("home-row")')), "the gpuikit row is no group home-row");
   assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowActions::new(")), "gpuikit draws no HomeRowActions");
 });
+
+// The pin and remove buttons of a project row (F1987-6.74): homeRowPin and homeRowRemove, the design's ghost small icon buttons (.c-btn.ghost.sm.icon,
+// .ln-ra) of the named stroke home, told apart by the project as their item, whose name and tooltip are the project and the action. The pin
+// draws warn while pressed (.ln-ra .pin[aria-pressed=true]). The page drew homeRowAction in muted with the focus color while pressed, mygo
+// drawHomePin and drawHomeRemove in muted with no pressed color, and gpuikit home_row_button in its button color.
+test("the buttons of a row are homeRowPin and homeRowRemove, ghost icon buttons of the stroke home, the pin warn while pressed", () => {
+  const spec = repositorySpec();
+  const pin = spec.find((component) => component.name === "homeRowPin");
+  const remove = spec.find((component) => component.name === "homeRowRemove");
+  assert.ok(pin && remove, "the spec has homeRowPin and homeRowRemove");
+  for (const button of [pin, remove]) {
+    assert.deepEqual(button.look, { icon: { size: "act-icon", stroke: "home", width: "act-w", height: "button-sm-h" }, radius: "r-2", color: "fg2" });
+    assert.ok(button.params.some((param) => param.kind === "item"), `${button.name} takes the project as its item`);
+    assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "inset" });
+  }
+  assert.deepEqual(pin.states.find((state) => state.state === "pressed").look, { color: "warn" });
+  assert.equal(remove.params.some((param) => param.kind === "flag"), false, "the remove button is no toggle");
+});
+
+test("every host draws the buttons of a row from the spec, and homeRowAction, drawHomePin, drawHomeRemove and home_row_button are gone", () => {
+  for (const name of ["homeRowPin", "homeRowRemove"]) for (const path of [PAGE, CSS, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  assert.equal(read(PAGE).includes("export function homeRowAction("), false, "the page keeps homeRowAction");
+  assert.equal(read(CSS).includes(".home-row__pin[aria-pressed=true]{"), false, "home.css colors the pressed pin by hand");
+  assert.equal(read(CSS).includes(".home-row .home-row__pin svg"), false, "home.css strokes the row icons by hand");
+  assert.match(read("packages/workbench/home.js"), /parts\.homeRowPinElement\(document, \{/);
+  assert.match(read("packages/workbench/home.js"), /parts\.homeRowRemoveElement\(document, \{/);
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomePin("), false, "mygo keeps drawHomePin");
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeRemove("), false, "mygo keeps drawHomeRemove");
+  assert.match(read(MYGO), /s\.homeRowPin\(c, "core\.home\.pin", "core\.home\.pin", /);
+  assert.equal(read(GPUIKIT).includes("fn home_row_button("), false, "gpuikit keeps home_row_button");
+  assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowPin::new(")), "gpuikit draws no HomeRowPin");
+  assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowRemove::new(")), "gpuikit draws no HomeRowRemove");
+});
