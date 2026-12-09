@@ -102,11 +102,18 @@ export const paddingSides = (padding) => {
 
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
-// A choice is a value of a few names that a modifier reads (F1987 S4).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice"]);
+// A choice is a value of a few names that a modifier reads (F1987 S4). A number is a value of a range, its bounds or its step (F1987-6.10).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "number"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
-// text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "field"]);
+// text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds). A range is a number between two
+// bounds that the person drags on a track, whose value the caller keeps (F1987-6.10).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "field", "range"]);
+// The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
+// fill up to the value, and the thumb.
+const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
+// The thumb of a range: its diameter, the width of the ring inside its edge, its color, the color of the ring and the color of a line of
+// the theme width around it.
+const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor", "edge"]);
 /** The types of a field: the type of the input of the page. */
 const FIELD_TYPES = Object.freeze(["text", "number"]);
 // The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
@@ -154,7 +161,7 @@ const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "activ
 const FLAG_STATES = Object.freeze({
   checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: (flag) => `.Checked(${flag})`, button: true },
   expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: (flag) => `.Expanded(${flag})`, button: true },
-  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true, field: true },
+  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true, field: true, range: true },
   active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: () => "", button: false },
   highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: () => "", button: false },
 });
@@ -198,7 +205,8 @@ const modifierHovers = (component) => overLooks(component).filter((each) => each
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). A textbox is a field (F1987 kinds).
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link", "image", "textbox"]);
+// A slider is a range (F1987-6.10).
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link", "image", "textbox", "slider"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
@@ -265,6 +273,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
+        : param.kind === "number" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
@@ -286,6 +295,10 @@ export function readSpec(spec, declaration) {
         if (!param.values.includes(param.default)) refuse(name, `the choice parameter ${param.name} defaults to ${param.default}, which is none of its values`);
       }
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
+      // A number is a finite number, and so is its default.
+      if (param.kind === "number" && param.default !== undefined && !Number.isFinite(param.default)) {
+        refuse(name, `the number parameter ${param.name} defaults to ${param.default}, which is no number`);
+      }
       if (param.kind === "tone") {
         // Each value of a tone names a theme token, and so does its default, which draws every other value.
         if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
@@ -326,6 +339,15 @@ export function readSpec(spec, declaration) {
       if (params.get(value)?.kind !== "text") refuse(name, `its field shows ${value}, which is no text parameter`);
       if (!FIELD_TYPES.includes(type)) refuse(name, `the field type ${type} is not ${FIELD_TYPES.join(" or ")}`);
       if (placeholder !== undefined && params.get(placeholder)?.kind !== "text") refuse(name, `its field placeholder ${placeholder} is no text parameter`);
+    } else if (kind === "range") {
+      // A range shows a number value between the number bounds min and max, at the number step when it names one, and has a text label.
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "min", "max", "step", "label"]);
+      for (const key of ["value", "min", "max", "step"]) {
+        const param = component.parts[key];
+        if ((key !== "step" || param !== undefined) && params.get(param)?.kind !== "number") refuse(name, `its range ${key} ${param} is no number parameter`);
+      }
+      if (params.get(component.parts.label)?.kind !== "text") refuse(name, `its range label ${component.parts.label} is no text parameter`);
+      if (params.get(component.element).optional === true) refuse(name, "the element of a range is not optional");
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -362,6 +384,12 @@ export function readSpec(spec, declaration) {
     if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
     if (kind === "field" && component.role !== "textbox") refuse(name, "a field part needs the role textbox");
     if (component.role === "textbox" && kind !== "field") refuse(name, "the role textbox needs a field part");
+    if (kind === "range" && component.role !== "slider") refuse(name, "a range part needs the role slider");
+    if (component.role === "slider" && kind !== "range") refuse(name, "the role slider needs a range part");
+    // A number is read by a range.
+    for (const param of paramsOf(component, "number")) {
+      if (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name)) refuse(name, `the number parameter ${param.name} is read by no range`);
+    }
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
     if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
     // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
@@ -507,6 +535,32 @@ export function readSpec(spec, declaration) {
       if (height !== undefined) textHeight(height);
       for (const [key, value] of [["border", border], ["background", background], ["placeholder", placeholder]]) if (value !== undefined) color(`the look ${key}`, value);
       if (radius !== undefined && !(steps.has(radius) && radius.startsWith("r-"))) refuse(name, `the look radius ${radius} is no step r- of the scale`);
+    } else if (kind === "range") {
+      // A range draws a track of a height step u-, a radius step r- and a least width step w-, in a color, filled in a color up to the
+      // value, and a thumb of a diameter step u- with a ring of a step u- inside its edge; the cursor over it is the pointer.
+      const value = component.look;
+      onlyKeys(name, "the look", value, RANGE_LOOK_KEYS);
+      const space = (where, step) => {
+        if (!(steps.has(step) && /^u-\d+$/.test(step))) refuse(name, `${where} ${step} is no step u- of the scale`);
+      };
+      space("the look height", value.height);
+      if (!(steps.has(value.radius) && String(value.radius).startsWith("r-"))) refuse(name, `the look radius ${value.radius} is no step r- of the scale`);
+      structure("the look", { minWidth: value.minWidth });
+      if (value.cursor !== undefined && value.cursor !== "pointer") refuse(name, `the look cursor ${value.cursor} is not pointer`);
+      color("the look track", value.track);
+      color("the look fill", value.fill);
+      if (value.thumb === null || typeof value.thumb !== "object") refuse(name, "the look has no thumb");
+      onlyKeys(name, "the look thumb", value.thumb, RANGE_THUMB_KEYS);
+      space("the look thumb diameter", value.thumb.diameter);
+      space("the look thumb ring", value.thumb.ring);
+      for (const key of ["color", "ringColor"]) color(`the look thumb ${key}`, value.thumb[key]);
+      if (value.thumb.edge !== undefined) color("the look thumb edge", value.thumb.edge);
+      // A range has no modifier; its one state is disabled, which draws an opacity and a cursor.
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a range has no modifier");
+      for (const state of component.states) {
+        if (state.state !== "disabled") refuse(name, `a range has no state ${state.state}`);
+        for (const key of Object.keys(state.look)) if (key !== "opacity" && key !== "cursor") refuse(name, "the state disabled of a range draws only opacity and cursor");
+      }
     } else look("the look", component.look, kind === "text");
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
@@ -521,12 +575,12 @@ export function readSpec(spec, declaration) {
       // A state of a field may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
         if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
-        if (kind !== "field") refuse(name, `the state ${state.state} draws an opacity only on a field`);
+        if (kind !== "field" && kind !== "range") refuse(name, `the state ${state.state} draws an opacity only on a field or a range`);
       }
       // A state of a field may show the cursor not-allowed, as a disabled field of the design does.
       if (cursor !== undefined) {
         if (cursor !== "not-allowed") refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed`);
-        if (kind !== "field") refuse(name, `the state ${state.state} draws a cursor only on a field`);
+        if (kind !== "field" && kind !== "range") refuse(name, `the state ${state.state} draws a cursor only on a field or a range`);
       }
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
@@ -547,7 +601,8 @@ export function readSpec(spec, declaration) {
       if (flagOf(component, state.state) === undefined) refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
       const setters = paramsOf(component, "flag").filter((param) => (param.state ?? param.name) === state.state);
       if (setters.length > 1) refuse(name, `the state ${state.state} has the two flag parameters ${setters.map((param) => param.name).join(" and ")}`);
-      if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "field" && FLAG_STATES[state.state].field)) refuse(name, `the state ${state.state} needs a button part`);
+      if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "field" && FLAG_STATES[state.state].field)
+        && !(kind === "range" && FLAG_STATES[state.state].range)) refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
         if (!OVER_KEYS.includes(key) && key !== "opacity" && key !== "cursor") refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
@@ -653,6 +708,8 @@ function pageFactory(component) {
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
+  // The writers draw no range yet (F1987-6.10).
+  if (component.parts.kind === "range") return "";
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
 }
@@ -941,6 +998,7 @@ function pageRules(component) {
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
+  if (component.parts.kind === "range") return "";
   if (component.parts.kind === "row") {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
@@ -1247,6 +1305,7 @@ function goMethod(component) {
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
   if (component.parts.kind === "field") return goField(component);
+  if (component.parts.kind === "range") return "";
   return goTextMethod(component);
 }
 
@@ -1740,6 +1799,7 @@ function rustComponent(component) {
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
+  if (component.parts.kind === "range") return "";
   return rustTextComponent(component);
 }
 
@@ -2255,6 +2315,7 @@ function pluginDraw(component) {
  * file defines under the element name. The element draws its part with the page factory, so the plugin draws the shape of the page.
  */
 function pluginElement(component) {
+  if (component.parts.kind === "range") return "";
   const params = pluginParams(component);
   const list = (names) => `[${names.map((name) => JSON.stringify(name)).join(", ")}]`;
   const required = params.filter((param) => param.kind === "element" && !param.optional);
@@ -2273,6 +2334,7 @@ function pluginElement(component) {
 
 /** The TypeScript declarations of the element of a component: its properties, its events and its entry of the tag names. */
 function pluginTypes(component) {
+  if (component.parts.kind === "range") return "";
   const type = elementType(component);
   const tag = elementTag(component);
   const typeOf = (param) => {
