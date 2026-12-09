@@ -905,8 +905,8 @@ mod channel;
 #[path = "document_scheme.rs"]
 mod scheme;
 pub use channel::{
-    ack_document_stream, post_document, query_document, set_document_event, set_document_message,
-    set_document_stream, set_document_stream_on,
+    ack_document_stream, box_document, post_document, query_document, set_document_event,
+    set_document_message, set_document_stream, set_document_stream_on,
 };
 
 #[cfg(test)]

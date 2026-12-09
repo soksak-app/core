@@ -172,6 +172,10 @@ const page = () => {
 if (document.readyState === 'loading') addEventListener('DOMContentLoaded', page, { once: true }); else page();
 })();"#;
 
+/// The box script of Linux (packages/native/src/platform/linux/document_page.c), the body of a function of `selector` and `properties`, which
+/// returns the JSON text of the reply of the box query.
+pub(super) const BOXES_SCRIPT: &str = r#"const measure = () => {let names; try { names = JSON.parse(properties); } catch (error) { return { error: 'properties must be a JSON array' }; }if (!Array.isArray(names)) return { error: 'properties must be an array' };for (const name of names) { if (typeof name !== 'string') return { error: 'property must be a string' }; if (!/^[a-z][a-z0-9-]*$/.test(name) || !CSS.supports(name, 'inherit')) return { error: 'unknown style property ' + name };}let found; try { found = document.querySelectorAll(selector); } catch (error) { return { error: 'invalid selector ' + selector + ': ' + error.message }; }const boxes = [];for (const element of Array.prototype.slice.call(found, 0, 500)) { const rect = element.getBoundingClientRect(); const computed = getComputedStyle(element); const style = {}; for (const name of names) style[name] = computed.getPropertyValue(name); boxes.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height, style });}return { total: found.length, truncated: found.length > 500, boxes };};return JSON.stringify(measure());"#;
+
 /// A call of the host into the script of the main frame, which runs with `Runtime.evaluate` in the context of the world of that frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Call {
@@ -211,7 +215,8 @@ pub(super) enum Effect {
 /// The state of the channel of a region, the fields of the page channel of Linux: whether the script of the document is ready, whether
 /// each stream is on, whether the element tree changed since the last snapshot, the last snapshot seq that was sent and the one that waits
 /// for its acknowledgement (0 for none), whether a snapshot is being taken and whether a new document replaced the one that it is taken
-/// of, the frames whose form is edited and the frames that capture the camera or the microphone.
+/// of, the frames whose form is edited, the frames that capture the camera or the microphone, and whether the main frame committed a
+/// document.
 #[derive(Debug, Default)]
 pub(super) struct Channel {
     ready: bool,
@@ -224,6 +229,7 @@ pub(super) struct Channel {
     unacknowledged: u64,
     forms: HashSet<String>,
     captures: HashSet<String>,
+    shown: bool,
 }
 
 /// A JSON object of the script.
@@ -244,6 +250,11 @@ impl Channel {
     /// Whether a frame of the document has an edited form.
     pub(super) fn edited(&self) -> bool {
         !self.forms.is_empty()
+    }
+
+    /// Whether the main frame committed a document, which the box query reads.
+    pub(super) fn shown(&self) -> bool {
+        self.shown
     }
 
     /// Whether a frame of the document captures the camera or the microphone.
@@ -373,6 +384,7 @@ impl Channel {
     pub(super) fn committed(&mut self) -> Vec<Effect> {
         self.forms.clear();
         self.captures.clear();
+        self.shown = true;
         self.replaced = self.taking;
         self.ready = false;
         self.dirty = false;
@@ -546,6 +558,9 @@ pub(super) fn evaluation(call: Call, context: i64) -> String {
 }
 
 /// The value of the result of `Runtime.evaluate` as a string, or the error of its exception.
+/// The failure of an evaluation whose value is not a text.
+const NOT_TEXT: &str = "the result is not a JSON text";
+
 pub(super) fn evaluated_text(result: &str) -> Result<String, String> {
     let value: serde_json::Value =
         serde_json::from_str(result).map_err(|e| format!("evaluation result: {e}"))?;
@@ -559,7 +574,7 @@ pub(super) fn evaluated_text(result: &str) -> Result<String, String> {
     value["result"]["value"]
         .as_str()
         .map(str::to_string)
-        .ok_or_else(|| "the result is not a JSON text".to_string())
+        .ok_or_else(|| NOT_TEXT.to_string())
 }
 
 /// The receivers of a region: the messages of a plugin document, the streams and the events.
@@ -989,6 +1004,82 @@ pub fn query_document(
     match media {
         Ok(media) => reply(query_reply(media, &region.channel.borrow())),
         Err(failure) => reply(serde_json::json!({ "error": failure }).to_string()),
+    }
+    Ok(())
+}
+
+/// The parameters of `Runtime.evaluate` of the box query in the context of the world of the main frame: the box script with selector and
+/// properties as JSON literals, so the plugin passes no code.
+pub(super) fn boxes_evaluation(selector: &str, properties: &str, context: i64) -> String {
+    let literal = |text: &str| serde_json::Value::from(text).to_string();
+    let expression = format!(
+        "(() => {{ const selector = {}; const properties = {}; {BOXES_SCRIPT} }})()",
+        literal(selector),
+        literal(properties)
+    );
+    serde_json::json!({ "expression": expression, "contextId": context, "returnByValue": true })
+        .to_string()
+}
+
+/// The reply of an error.
+fn error_reply(failure: &str) -> String {
+    serde_json::json!({ "error": failure }).to_string()
+}
+
+/// Measures the elements of the main frame of document that match selector with the named CSS properties; reply receives the JSON text
+/// of the box script, or `{error}`.
+pub fn box_document(
+    document: Handle,
+    selector: &str,
+    properties: &str,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let Ok(region) = region_of(document, "document boxes") else {
+        reply(error_reply("the document region is closed"));
+        return Ok(());
+    };
+    if selector.is_empty() {
+        reply(error_reply("selector must not be empty"));
+        return Ok(());
+    }
+    let context = region.world.borrow().context();
+    let shown = region.channel.borrow().shown();
+    let core = match core_of(&region) {
+        Ok(core) => core,
+        Err(failure) => {
+            reply(error_reply(&failure));
+            return Ok(());
+        }
+    };
+    let (Some(context), Some(core), true) = (context, core, shown) else {
+        reply(error_reply("the document region shows no page"));
+        return Ok(());
+    };
+    let reply = RefCell::new(Some(reply));
+    let answer = move |text: String| {
+        if let Some(reply) = reply.borrow_mut().take() {
+            reply(text);
+        }
+    };
+    let answer = std::rc::Rc::new(answer);
+    let done = answer.clone();
+    let called = call_protocol(
+        &core,
+        "",
+        "Runtime.evaluate",
+        &boxes_evaluation(selector, properties, context),
+        move |result| {
+            done(match result.and_then(|text| evaluated_text(&text)) {
+                Ok(text) => text,
+                Err(failure) if failure == NOT_TEXT => {
+                    error_reply("box query returned a value that is not JSON text")
+                }
+                Err(failure) => error_reply(&failure),
+            });
+        },
+    );
+    if let Err(failure) = called {
+        answer(error_reply(&failure));
     }
     Ok(())
 }
