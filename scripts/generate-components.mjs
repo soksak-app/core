@@ -92,7 +92,9 @@ const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "border", "rad
 // The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
 const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
 /** Whether track is a track of a grid of the scale steps steps. */
-const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
+// A track may also be a chrome metric, as the action columns of a debug file row are dbg-act-w wide (F1987-8.44).
+const isTrack = (steps, track, chrome = {}) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"))
+  || Object.hasOwn(chrome, track);
 
 /** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
 export const paddingSides = (padding) => {
@@ -939,7 +941,7 @@ export function readSpec(spec, declaration) {
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
         for (const track of value.columns) {
-          if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
+          if (!isTrack(steps, track, chrome)) refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or a chrome metric`);
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
       }
@@ -6041,7 +6043,8 @@ function rustRow(component) {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
     const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()"
-      : `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`);
+      : isStep(value) ? `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`
+        : `div().flex_none().w(declarations().length(${JSON.stringify(value)}))`);
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
       ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
       `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
