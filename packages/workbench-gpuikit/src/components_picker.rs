@@ -22,6 +22,8 @@ use crate::{
     components_binder::Bound,
     components_chrome::{PickerGroup, PickerItem},
     declarations::declarations,
+    surfaces::SurfaceSlots,
+    top_layer::TopShape,
 };
 
 /// PICKER_STEPS names the step of the scale of each length of the layer by its name in the case `docs/spec/cases/picker-lengths.json`,
@@ -139,6 +141,9 @@ pub fn picker_size(look: &FrameLook, grouped: bool, window_height: Pixels) -> Si
 /// `shadowY`, `shadowBlur` in black at `picker-shadow-alpha`. Below its anchor it stands `anchorGap` away.
 /// The panel takes the pointer over its bounds and runs close for a press outside it, and it holds the keyboard while it is open and
 /// runs the press of each key of keys, a keystroke of GPUI with its press ([LayerKeys]).
+/// The panel is the object `picker` of the top layer of the window of the slots layer, its box with its radius; inside the deferred
+/// draw, so the item is the panel and not the positioner ([top layer](crate::top_layer)).
+#[allow(clippy::too_many_arguments)]
 pub fn picker_layer(
     look: &FrameLook,
     radius: Pixels,
@@ -147,6 +152,7 @@ pub fn picker_layer(
     close: Press,
     keys: Vec<(String, Press)>,
     content: impl IntoElement,
+    layer: Option<&Rc<SurfaceSlots>>,
 ) -> impl IntoElement {
     let declared = declarations();
     let l = Lengths::of(look);
@@ -162,6 +168,7 @@ pub fn picker_layer(
         declared.number("picker-shadow-alpha"),
         transparent(),
     );
+    let corner = rounded(radius, "r-sm-ratio");
     let panel = div()
         .id("core.picker")
         .occlude()
@@ -175,7 +182,7 @@ pub fn picker_layer(
         .bg(look.palette.card)
         .border(look.palette.bw)
         .border_color(look.palette.edge)
-        .rounded(rounded(radius, "r-sm-ratio"))
+        .rounded(corner)
         .shadow(vec![BoxShadow {
             color: shadow.into(),
             offset: point(px(0.), l.get("shadowY")),
@@ -188,6 +195,7 @@ pub fn picker_layer(
             keys,
             content: content.into_any_element(),
         });
+    let panel = TopShape::new(layer, "picker", corner, panel);
     deferred(positioner.margin(px(0.)).occlude().child(panel)).with_priority(POPUP_PRIORITY)
 }
 
@@ -288,6 +296,7 @@ pub fn picker_menu(
     keys: Vec<(String, Press)>,
     title: impl Into<SharedString>,
     rows: Vec<PickerRow>,
+    layer: Option<&Rc<SurfaceSlots>>,
 ) -> impl IntoElement {
     let rows = rows.into_iter().map(|row| match row {
         PickerRow::Group { depth, map, name } => {
@@ -305,6 +314,7 @@ pub fn picker_menu(
         div()
             .child(picker_head(look, title))
             .child(picker_list(div().children(rows))),
+        layer,
     )
 }
 

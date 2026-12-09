@@ -99,6 +99,7 @@ fn draw(
                 Rc::new(|_, _| {}),
                 head,
                 pane,
+                None,
             )
             .into_any_element()
         }

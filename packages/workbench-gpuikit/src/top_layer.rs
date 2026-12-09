@@ -46,8 +46,7 @@ impl Part {
 /// radius that the look of the object gives its box, so the item has the shape of what it draws. Without top, as for a part that
 /// stays in the base layer, it records nothing. It takes the layout of its child.
 pub struct TopShape {
-    top: Option<Rc<SurfaceSlots>>,
-    id: SharedString,
+    top: Option<(Rc<SurfaceSlots>, SharedString)>,
     radius: Pixels,
     child: Option<AnyElement>,
 }
@@ -60,9 +59,19 @@ impl TopShape {
         radius: Pixels,
         child: impl IntoElement,
     ) -> Self {
+        let id = id.into();
+        Self::of(top.map(|slots| (slots.clone(), id)), radius, child)
+    }
+
+    /// of returns the object of radius that draws child and records its bounds into the slots of top as its item id, the slots
+    /// and the id that a generated component of the top layer keeps.
+    pub fn of(
+        top: Option<(Rc<SurfaceSlots>, SharedString)>,
+        radius: Pixels,
+        child: impl IntoElement,
+    ) -> Self {
         Self {
-            top: top.cloned(),
-            id: id.into(),
+            top,
             radius,
             child: Some(child.into_any_element()),
         }
@@ -105,98 +114,13 @@ impl Element for TopShape {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some(top) = &self.top {
+        if let Some((top, id)) = &self.top {
             top.record_top(TopItem {
-                id: self.id.clone(),
+                id: id.clone(),
                 bounds,
                 radius: self.radius,
             });
         }
-        if let Some(child) = child {
-            child.prepaint(window, cx);
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        if let Some(child) = child {
-            child.paint(window, cx);
-        }
-    }
-}
-
-/// TopPart is the element of a part of the top layer: it records in its prepaint the bounds that GPUI gave its child as the item
-/// id of the top layer of the frame, with the corner radius 0, and takes the layout of its child.
-pub struct TopPart {
-    surfaces: Rc<SurfaceSlots>,
-    id: SharedString,
-    child: Option<AnyElement>,
-}
-
-impl TopPart {
-    /// new returns the part id of the top layer that draws child and records its bounds into surfaces.
-    pub fn new(
-        surfaces: Rc<SurfaceSlots>,
-        id: impl Into<SharedString>,
-        child: impl IntoElement,
-    ) -> Self {
-        Self {
-            surfaces,
-            id: id.into(),
-            child: Some(child.into_any_element()),
-        }
-    }
-}
-
-impl Element for TopPart {
-    type RequestLayoutState = Option<AnyElement>;
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Option<AnyElement>) {
-        let mut child = self
-            .child
-            .take()
-            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
-            .unwrap_or_else(|| div().into_any_element());
-        (child.request_layout(window, cx), Some(child))
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.surfaces.record_top(TopItem {
-            id: self.id.clone(),
-            bounds,
-            radius: Pixels::ZERO,
-        });
         if let Some(child) = child {
             child.prepaint(window, cx);
         }

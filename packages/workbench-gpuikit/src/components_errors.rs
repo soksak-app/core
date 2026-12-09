@@ -29,6 +29,7 @@ use crate::{
 pub struct ToastBox {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
 impl ToastBox {
@@ -37,6 +38,7 @@ impl ToastBox {
         Self {
             look: look.unframed(),
             children: Vec::new(),
+            top: None,
         }
     }
 
@@ -54,8 +56,8 @@ impl ParentElement for ToastBox {
     }
 }
 
-impl RenderOnce for ToastBox {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ToastBox {
+    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
         div()
@@ -86,6 +88,27 @@ impl RenderOnce for ToastBox {
     }
 }
 
+impl ToastBox {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for ToastBox {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let radius = self.look.step("r-1");
+        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
+    }
+}
+
 // generated:end toastBox
 
 // generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
@@ -96,6 +119,7 @@ impl RenderOnce for ToastBox {
 pub struct ToastLine {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
 impl ToastLine {
@@ -104,6 +128,7 @@ impl ToastLine {
         Self {
             look: look.unframed(),
             children: Vec::new(),
+            top: None,
         }
     }
 
@@ -121,8 +146,8 @@ impl ParentElement for ToastLine {
     }
 }
 
-impl RenderOnce for ToastLine {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ToastLine {
+    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
         div()
@@ -149,6 +174,27 @@ impl RenderOnce for ToastLine {
                 inset: false,
             }])
             .children(self.children)
+    }
+}
+
+impl ToastLine {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for ToastLine {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let radius = declarations().length("toast-line-h");
+        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
     }
 }
 
@@ -798,6 +844,7 @@ pub struct ToastMore {
     tone: SharedString,
     look: FrameLook,
     press: Option<Press>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
 impl ToastMore {
@@ -815,6 +862,7 @@ impl ToastMore {
             tone: tone.into(),
             look: look.unframed(),
             press: None,
+            top: None,
         }
     }
 
@@ -861,10 +909,31 @@ impl ToastMore {
     }
 }
 
-impl RenderOnce for ToastMore {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ToastMore {
+    fn object(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let shown = self.text.clone();
         gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+impl ToastMore {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for ToastMore {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let radius = declarations().length("toast-line-h");
+        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
     }
 }
 

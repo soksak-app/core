@@ -363,6 +363,16 @@ export function readSpec(spec, declaration) {
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
+    // A component whose look marks it topItem is a drawn object of the top layer of a window (docs/spec/native-surfaces.md#top-layer):
+    // its box with the radius of its look is an item of the layer. Only a row and a button of a text take the mark; the reader keeps it
+    // as the field topItem of the component, out of the look that each part reads.
+    if (component.look?.topItem !== undefined) {
+      if (component.look.topItem !== true) refuse(name, "the look topItem is not true");
+      const text = component.parts?.kind === "button" && component.parts.icon === undefined && component.parts.children === undefined;
+      if (!(component.parts?.kind === "row" || text)) refuse(name, "the look topItem marks only a row or a button of a text");
+      const { topItem, ...look } = component.look;
+      component = { ...component, look, topItem };
+    }
     if (!Object.hasOwn(FAMILIES, component.family ?? "")) refuse(name, `has the family ${component.family}, which is no family of FAMILIES in scripts/generate-components.mjs`);
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
@@ -5364,6 +5374,62 @@ function rustSelect(component) {
 
 /** The component of gpuikit, by its part. */
 function rustComponent(component) {
+  return component.topItem === true ? rustTopItem(component, rustComponentOf(component)) : rustComponentOf(component);
+}
+
+/**
+ * The component of gpuikit of an object of the top layer (topItem) from block, its component of gpuikit: it keeps the slots of the window
+ * and its item id, which top sets, and its render draws the block of the component inside crate::top_layer::TopShape, which records
+ * the bounds of the box with the radius of its look as the item of the top layer while it has slots ([top layer]
+ * (docs/spec/native-surfaces.md#top-layer)). Without top it records nothing, as a part that stays in the base layer.
+ */
+function rustTopItem(component, block) {
+  const type = rustType(component.name);
+  const look = component.look;
+  const fail = (what) => refuse(component.name, `the gpuikit block of the top item has no ${what}`);
+  const struct = `pub struct ${type} {\n`;
+  const structAt = block.indexOf(struct);
+  if (structAt < 0) fail("struct");
+  const structEnd = block.indexOf("\n}\n", structAt);
+  let out = `${block.slice(0, structEnd)}\n    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,${block.slice(structEnd)}`;
+  const literalAt = out.indexOf("        Self {\n", out.indexOf(`impl ${type} {\n`));
+  if (literalAt < 0) fail("literal of new on its lines");
+  const literalEnd = out.indexOf("\n        }\n", literalAt);
+  out = `${out.slice(0, literalEnd)}\n            top: None,${out.slice(literalEnd)}`;
+  const render = `impl RenderOnce for ${type} {\n    fn render(self, `;
+  if (!out.includes(render)) fail("render");
+  // The radius of the box as the row and the button read it: a step of the frame look, a chrome metric of the declarations, or none.
+  const radius = look.radius === undefined ? "Pixels::ZERO"
+    : rustLength(look.radius, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
+  out = out.replace(render, `impl ${type} {\n    fn object(self, `);
+  return [
+    out,
+    "",
+    `impl ${type} {`,
+    "    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius",
+    "    /// of its look as the item id of the layer. Without slots it records nothing.",
+    "    pub fn top(",
+    "        mut self,",
+    "        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,",
+    "        id: impl Into<SharedString>,",
+    "    ) -> Self {",
+    "        self.top = top.map(|slots| (slots.clone(), id.into()));",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let top = self.top.take();",
+    `        let radius = ${radius};`,
+    "        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/** The component of gpuikit, by its part, of no mark of the top layer. */
+function rustComponentOf(component) {
   unwritten(component, "gpuikit");
   if (component.parts.kind === "select") return rustSelect(component);
   if (component.parts.kind === "radios") return rustRadios(component);

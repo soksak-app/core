@@ -78,6 +78,7 @@ impl Render for Picker {
                         .child(picker_item(binder, &look, item("a", 1), pick("a")))
                         .child(picker_item(binder, &look, item("b", 1), pick("b"))),
                 )),
+            None,
         ))
     }
 }

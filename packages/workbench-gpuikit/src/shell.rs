@@ -89,7 +89,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_sessions::{self, TabSessions},
     tab_state, text_size,
-    top_layer::{Part, TopPart},
+    top_layer::Part,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
     view_commands, view_exposure, view_host_calls,
     view_regions::{self, ViewRegions},
@@ -2532,50 +2532,42 @@ fn top_parts(
     let (width, height) = (viewport.width, viewport.height);
     let top = chrome_height(&draw.frame);
     let bar = chrome::status_bar_height(draw);
-    let part = |id: &'static str, element: gpui_kit::AnyElement| {
-        TopPart::new(surfaces.clone(), id, element).into_any_element()
-    };
     let mut parts = Vec::new();
     if Part::Picker.lies_in_the_layer(covered)
-        && let Some(layer) = picker_part(draw, anchor, height)
+        && let Some(layer) = picker_part(draw, anchor, height, Some(surfaces))
     {
-        parts.push(part("picker", layer));
+        parts.push(layer);
     }
     if !model.toasts().is_empty() {
-        parts.push(part(
-            "toasts",
+        parts.push(
             Above::new(
                 draw.binder.clone(),
                 screens::error_toasts(draw, toast_focus, width, top, height - bar),
             )
             .into_any_element(),
-        ));
+        );
     }
     if model.notices.open {
-        parts.push(part(
-            "notices",
-            screens::notice_center(draw, top, height - top).into_any_element(),
-        ));
+        parts.push(screens::notice_center(draw, top, height - top).into_any_element());
     }
     if model.debug.open {
-        parts.push(part(
-            "debug",
-            screens::debug(draw, window, cx).into_any_element(),
-        ));
+        parts.push(screens::debug(draw, window, cx).into_any_element());
     }
     parts
 }
 
-/// picker_part returns the open selection layer of the work screen of draw under anchor in a window of height, or None.
+/// picker_part returns the open selection layer of the work screen of draw under anchor in a window of height, or None; its panel
+/// is an object of the top layer of the slots top, or of none in the base layer.
 fn picker_part(
     draw: &Draw,
     anchor: Option<Bounds<Pixels>>,
     height: Pixels,
+    top: Option<&Rc<SurfaceSlots>>,
 ) -> Option<gpui_kit::AnyElement> {
     let model = draw.model;
     match (model.screen(), model.opened()) {
         (Screen::Work, Some(_)) => {
-            card_commands::layer(draw, anchor, height).map(IntoElement::into_any_element)
+            card_commands::layer(draw, anchor, height, top).map(IntoElement::into_any_element)
         }
         _ => None,
     }
@@ -10999,7 +10991,7 @@ impl Render for Shell {
             true => root,
             false => {
                 let anchor = model.picker_anchor(&self.binder, self.plane);
-                match picker_part(&draw, anchor, height) {
+                match picker_part(&draw, anchor, height, None) {
                     Some(picker) => root.part(picker),
                     None => root,
                 }
