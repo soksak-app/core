@@ -100,7 +100,7 @@ test("mygo returns the watched modal layer over the window and draws the focusab
     assert.ok(method.includes(call), `the method lacks ${call}:\n${method}`);
   }
   const drawn = writerOf("mygo")(readOne(card()));
-  for (const call of ['.MaxHeight(s.drawnSize[1] * float32(s.options.Declared.ChromeNumber("set-card-max-h", "vh")) / 100)', '.Radius(s.radiusRatio("r-sm-ratio"))',
+  for (const call of ['.MaxHeight(s.windowShare(c, "set-card-max-h"))', '.Radius(s.radiusRatio("r-sm-ratio"))',
     '.LineHeight(float32(s.options.Declared.ChromeNumber("line-height", "")))', ".Focusable().FocusRing(false)", ".Role(ui.RoleDialog).Label(label)",
     '.Shadow(0, s.metrics.setCardShadowY, s.metrics.setCardShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-card-shadow-opacity", ""))))']) {
     assert.ok(drawn.includes(call), `the method lacks ${call}:\n${drawn}`);
@@ -120,7 +120,9 @@ test("gpuikit fills the holder that the Dialog of gpui_base places, dims it and 
   const components = source("packages/workbench-gpuikit/src/components.rs");
   assert.ok(components.includes('"dialog" => Role::Dialog,'), "accessible names no role dialog");
   assert.ok(components.includes("pub fn radius_ratio(&self, name: &str) -> Pixels"), "FrameLook has no radius_ratio");
-  assert.ok(source("packages/workbench-mygo/src/cards.go").includes("func (s *Shell) radiusRatio(name string) float32"), "mygo has no radiusRatio");
+  const cards = source("packages/workbench-mygo/src/cards.go");
+  assert.ok(cards.includes("func (s *Shell) radiusRatio(name string) float32"), "mygo has no radiusRatio");
+  assert.ok(cards.includes("func (s *Shell) windowShare(c *ui.Context, name string) float32"), "mygo has no windowShare");
 });
 
 test("the debug view takes the layer and the dialog card from the spec in every host", () => {

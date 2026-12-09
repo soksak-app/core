@@ -144,12 +144,14 @@ function chromeNames(root = ROOT) {
  */
 export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 }))), chrome = chromeNames()) {
   const findings = [];
-  // A named ratio of a step or a chrome metric is on the scale when the scale declares the ratio.
+  // A named ratio of a step or a chrome metric is on the scale when the scale declares the ratio; a radius of a ratio alone is the theme
+  // radius at a chrome ratio, as the card of a dialog takes r-sm-ratio (F1987-8.64).
   const onScale = (field, value) => (value !== null && typeof value === "object"
-    ? steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of)
+    ? (value.of === undefined ? field === "radius" && chrome.has(value.ratio)
+      : steps.has(value.ratio) && value.ratio.startsWith("ratio-") && onScale(field, value.of))
     : typeof value === "string" && (chrome.has(value) || (steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`))));
   const width = (value) => chrome.has(value) || (steps.has(value) && String(value).startsWith("w-"));
-  const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of}` : value);
+  const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of ?? "the theme radius"}` : value);
   const check = (component, place, look) => {
     for (const field of Object.keys(STEP_FIELDS)) {
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);

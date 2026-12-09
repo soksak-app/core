@@ -129,9 +129,5 @@ func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMe
 		pickerMapWidth, pickerMapHeight, metrics.groupStroke, elements.String()))
 }
 
-func (s *Shell) dialogScrim() ui.Color {
-	return ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "px")))
-}
-
 // iconCache holds each parsed icon by the text that it was parsed from, so a frame parses an icon once.
 type iconCache map[string]*ui.SVG

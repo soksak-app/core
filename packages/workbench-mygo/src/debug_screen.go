@@ -87,11 +87,8 @@ type DebugOperation struct {
 // DebugView is what the debug view draws. At most one of Viewing, Timeline and State is set, and without one the view shows
 // the list.
 type DebugView struct {
-	// CardWidth is the chrome metric `dbg-card-w` of workbench.json, and CardMaxHeight is `set-card-max-h` of the window height.
-	CardWidth     float32
-	CardMaxHeight float32
-	Entries       []DebugEntry
-	Viewing       *DebugShown
+	Entries []DebugEntry
+	Viewing *DebugShown
 	// TextTail asks the actual text element to reveal its end in this frame only.
 	TextTail  bool
 	Timeline  *DebugTimeline
@@ -132,8 +129,8 @@ func megabytes(size int64) string { return fmt.Sprintf("%.1f", float64(size)/102
 // components of the shell, so a test draws the view of a shell as the window draws it.
 func (s *Shell) DrawDebugView(c *ui.Context, view DebugView, shown *ShownErrors) ui.Element {
 	st := s.debugStyle()
-	return s.drawDebugScrim(c, st, func() {
-		s.drawDebugCard(c, st, view, func() {
+	return s.debugScrim(c, "core.debug.scrim", debugName, func() {
+		s.debugCard(c, "core.debug.card", debugName, func() {
 			s.debugHead(c, func() {
 				s.debugTitle(c, debugName)
 				st.Close(c, s.binder.Press(c, "core.debug.close", "core.debug.close", "", nil), "닫는다")

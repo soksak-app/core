@@ -5246,8 +5246,8 @@
           "symbol": "View"
         },
         {
-          "file": "packages/workbench-mygo/src/components_picker.go",
-          "symbol": "dialogScrim"
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugScrim"
         }
       ],
       "gpuikit": []
@@ -11055,29 +11055,29 @@
     {
       "name": "debugScrim",
       "family": "debug",
-      "summary": "full-window scrim of the debug view that holds the card and owns the modal focus scope (core.debug.scrim)",
-      "spec": null,
+      "summary": "full-window layer of the debug view that dims what lies under it, holds the card and owns the modal focus scope (core.debug.scrim)",
+      "spec": "debugScrim",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".set-scrim"
+          "symbol": ".dbg-scrim"
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugScrim"
+          "symbol": "debugScrimElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugScrim"
+          "symbol": "debugScrim"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_view"
+          "symbol": "DebugScrim"
         }
       ]
     },
@@ -11085,36 +11085,28 @@
       "name": "debugCard",
       "family": "debug",
       "summary": "the dialog card of the debug view (core.debug.card): head over the scrolling pane",
-      "spec": null,
+      "spec": "debugCard",
       "design": [],
       "page": [
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set-card"
-        },
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card"
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugCardElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugCard"
+          "symbol": "debugCard"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_view"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugStyle"
+          "symbol": "DebugCard"
         }
       ]
     },

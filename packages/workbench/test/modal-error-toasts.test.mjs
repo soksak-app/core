@@ -27,7 +27,7 @@ test("the debug copy shares the foreground toast of the window and forwards its 
   });
   document.adoptedStyleSheets = [];
   const style = document.createElement("style");
-  style.textContent = ".set-card { border-top-color: rgb(1, 2, 3); background-color: rgb(4, 5, 6); }";
+  style.textContent = ".dbg-card { border-top-color: rgb(1, 2, 3); background-color: rgb(4, 5, 6); }";
   document.head.append(style);
   t.after(() => { dom.window.close(); copy.window.close(); });
   const { installExposure, registry } = await import("../exposure.js");

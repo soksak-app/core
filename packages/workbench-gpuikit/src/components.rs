@@ -268,6 +268,7 @@ pub fn accessible(
         "status" => Role::Status,
         "row" => Role::Row,
         "tablist" => Role::TabList,
+        "dialog" => Role::Dialog,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)
@@ -469,6 +470,12 @@ impl FrameLook {
     /// theme, as `--r-2` of the page.
     pub fn radius_small(&self) -> Pixels {
         px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
+    }
+    /// radius_ratio returns the radius of the theme at the chrome ratio name, rounded to whole points, as the page rounds
+    /// `calc(var(--r) * ratio)` to the pixel: the radius of a row of the look radius `{ratio}`, as `r-sm-ratio` gives the card of a
+    /// dialog its radius.
+    pub fn radius_ratio(&self, name: &str) -> Pixels {
+        px((f32::from(self.palette.r) * declarations().number(name)).round())
     }
 }
 

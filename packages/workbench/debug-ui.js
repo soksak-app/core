@@ -419,7 +419,7 @@ export const debugScroll = () => (native ? paneScroll : card ? card.querySelecto
 export async function openDebug() {
   if (!debug) throw new Error("the debug view needs the application host");
   if (card) return;
-  scrim = debugScrim();
+  scrim = debugScrim(NAME);
   selects = new Map();
   card = makeCard();
   scrim.appendChild(card);

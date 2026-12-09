@@ -28,24 +28,18 @@ export function debugLine(expose) {
   return el;
 }
 
-/** The scrim that holds the card of the view. */
-export function debugScrim() {
-  const el = document.createElement("div");
-  el.className = "set-scrim";
-  el.dataset.expose = "core.debug.scrim";
-  return el;
+/** The layer of the view over the window, which holds the card; name is the name of the view. The dialog document of the native modal
+ * dims the window, so the layer draws no dim on the page (docs/spec/native-modals.md). */
+export function debugScrim(name) {
+  return debugScrimElement(document.createElement("div"), { name: "core.debug.scrim", label: name });
 }
 
-/** The card of the view with its markup; name is its visible title and the name of its window. */
+/** The card of the view with its markup; name is its visible title and the name of its window. The native modal shows it as a dialog by
+ * its id. */
 export function debugCard(name) {
-  const el = document.createElement("div");
-  el.className = "set-card dbg-card";
+  const el = debugCardElement(document.createElement("div"), { name: "core.debug.card", label: name });
   el.id = "debug";
   el.dataset.nativeModal = "dialog";
-  el.dataset.expose = "core.debug.card";
-  el.setAttribute("role", "dialog");
-  el.setAttribute("aria-modal", "true");
-  el.setAttribute("aria-label", name);
   el.innerHTML =
     '<header class="set-card__head">' +
       `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
@@ -243,6 +237,27 @@ export function debugFileRowElement(root) {
   return root;
 }
 // generated:end debugFileRow
+// generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the layer of the debug view over the window, which dims what lies under it, keeps the modal focus and holds the card set-card-top below its top in its middle, the group of the element name and the label and returns root. */
+export function debugScrimElement(root, { name, label } = {}) {
+  root.className = "dbg-scrim";
+  root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end debugScrim
+// generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the dialog card of the debug view, its head over its scrolling pane, at most set-card-max-h of the window high, the dialog of the element name and the label and returns root. */
+export function debugCardElement(root, { name, label } = {}) {
+  root.className = "dbg-card";
+  root.dataset.expose = name;
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-label", label);
+  root.setAttribute("aria-modal", "true");
+  return root;
+}
+// generated:end debugCard
 // generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to the head row of the debug card: its title and its close control over the edge line and returns root. */
 export function debugHeadElement(root) {

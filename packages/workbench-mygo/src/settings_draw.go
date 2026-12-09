@@ -36,7 +36,6 @@ type settingsPane struct {
 	// btnGap is the gap between the icon and the label of a button, and optHintGap the gap before the hint of an option.
 	btnGap, optHintGap                            float32
 	headH, headGap, headPadStart, headPadEnd      float32
-	shadowY, shadowBlur, shadowAlpha              float32
 	controlW, rowH, setCardPadY, setCardPadX, gap float32
 	// setCardR and setCardGap are the radius of a set card and the gap between its columns (.set-set, docs/spec/settings.md#sidebar-sets).
 	setCardR, setCardGap float32
@@ -137,7 +136,6 @@ func (s *Shell) readSettingsPane() settingsPane {
 		btnGap: metric("set-btn-gap"), optHintGap: metric("set-opt-hint-gap"),
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
-		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
 		setCardNameGap: metric("set-card-name-gap"), setCardLineGap: metric("set-card-line-gap"),
 		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("u-6"),
 		browseGap: metric("set-browse-card-gap"), browseTop: metric("set-browse-card-mt"), browsePadY: metric("set-browse-card-pad-y"),

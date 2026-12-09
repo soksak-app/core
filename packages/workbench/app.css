@@ -632,17 +632,8 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:end pickerItem */
 
 /* Settings
-   An overlay that covers the whole plane and the card inside it. While a modal is open, the overlay blocks the divider
-   drag behind it. It does not paint a color. Native surfaces are composited above this document, so only part of the
-   screen would be darkened.
-
    Controls do not use the default browser appearance. The default select and checkbox do not follow the theme colors,
    so only they would stay unchanged when the theme changes.                                */
-.set-scrim{position:fixed;inset:0;z-index:200}
-.set-card{position:absolute;left:var(--center);top:var(--set-card-top);transform:translateX(calc(0% - var(--center)));
-  width:var(--set-card-w);max-height:var(--set-card-max-h);display:flex;flex-direction:column;
-  border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--card);
-  box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-alpha))}
 .set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
@@ -657,9 +648,15 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .set-setup > .set-caption{margin:0;overflow-wrap:anywhere}
 .set-setup__state{font-size:var(--text-control)}
 
-/* The debug view lists the files of the logs folder: the path takes the free width and the size, time and save button
-   follow it on the same line. */
-.dbg-card{width:var(--dbg-card-w)}
+/* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
+   behind it. It paints no dim: native surfaces are composited above this document, so only part of the screen would be darkened, and
+   the dialog document of the native modal dims the window (docs/spec/native-modals.md). */
+/* generated:begin debugScrim by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-scrim{display:flex;position:fixed;inset:0;z-index:var(--dialog-layer-z);flex-direction:column;align-items:center;padding:var(--set-card-top) 0 0 0}
+/* generated:end debugScrim */
+/* generated:begin debugCard by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card{display:flex;flex-direction:column;position:relative;overflow:hidden;max-height:var(--set-card-max-h);width:var(--w-debug-card);border:var(--bw) solid var(--edge);border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));background:var(--card);box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-opacity));line-height:var(--line-height)}
+/* generated:end debugCard */
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
 /* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */

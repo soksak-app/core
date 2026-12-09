@@ -3,7 +3,7 @@
 import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
 import { cardButtonElement, cardHeadDotElement, cardStatusTextElement } from "./components-card.js";
-import { debugActionsElement, debugBarElement, debugCaptionElement, debugChoiceRowElement, debugFileActionsElement, debugFileRowElement, debugFileSpaceElement, debugFileTextElement, debugFilterRowElement, debugHeadElement, debugNoteElement, debugPathElement, debugRowsElement, debugSaveRowElement, debugTimelineRowElement, debugTitleElement } from "./components-debug.js";
+import { debugActionsElement, debugBarElement, debugCaptionElement, debugCardElement, debugChoiceRowElement, debugFileActionsElement, debugFileRowElement, debugFileSpaceElement, debugFileTextElement, debugFilterRowElement, debugHeadElement, debugNoteElement, debugPathElement, debugRowsElement, debugSaveRowElement, debugScrimElement, debugTimelineRowElement, debugTitleElement } from "./components-debug.js";
 import { controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
 import { genericButtonElement, genericColumnElement, genericRowElement, genericTextElement } from "./components-generic.js";
 import { homeCloneProgressElement, homeEntryElement, homeEntryHintElement, homeEntryValueElement, homeFootCapElement, homeFootElement, homeFootKeyElement, homeFootLabelElement, homeGroupTitleElement, homeListElement, homeNoResultsElement, homeRowActionsElement, homeRowMetaElement, homeRowMetaLineElement, homeRowMissingElement, homeRowPathElement, homeRowPinElement, homeRowRemoveElement } from "./components-home.js";
@@ -46,6 +46,8 @@ export const generatedSpecKinds = () => ({
   "debugChoiceRow": (doc, n, children, ctx) => specParent(debugChoiceRowElement(specRoot(doc, n)), children),
   "debugFileText": (doc, n, children, ctx) => debugFileTextElement(doc, { name: n.expose, text: specText(n, "text") }),
   "debugTimelineRow": (doc, n, children, ctx) => specParent(debugTimelineRowElement(specRoot(doc, n)), children),
+  "debugScrim": (doc, n, children, ctx) => specParent(debugScrimElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
+  "debugCard": (doc, n, children, ctx) => specParent(debugCardElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
   "Text": (doc, n, children, ctx) => genericTextElement(doc, { name: specOwn(n), text: specText(n, "text"), textSize: specTextOr(n, "size", "default"), tone: specTextOr(n, "tone", "default"), textWeight: specTextOr(n, "weight", "default"), mono: specFlag(n, "mono") }),
   "Row": (doc, n, children, ctx) => specParent(genericRowElement(specRoot(doc, n)), children),
   "Column": (doc, n, children, ctx) => specParent(genericColumnElement(specRoot(doc, n)), children),

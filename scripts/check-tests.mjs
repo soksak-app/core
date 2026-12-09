@@ -1375,7 +1375,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.64",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
     ],
     tests: [
       { file: "scripts/test/generate-dialog-layer.test.mjs", id: "the reader takes a layer and refuses a layer that is no overlay of its own" },

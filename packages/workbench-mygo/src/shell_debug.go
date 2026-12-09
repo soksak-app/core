@@ -1215,9 +1215,7 @@ func (s *Shell) debugStyle() DebugStyle {
 		return float32(s.options.Declared.ChromeNumber(name, "px"))
 	}
 	pane := s.readSettingsPane()
-	return DebugStyle{Scrim: s.dialogScrim(), Card: s.palette.Card, Background: s.palette.Bg, Edge: s.palette.Edge, Rail: s.palette.Rail, Fg: s.palette.Fg, Muted: s.palette.Muted,
-		Border: s.palette.BorderWidth, Radius: s.radiusMiddle(), ButtonRadius: s.radiusSmall(), Top: metric("set-card-top"),
-		ShadowY: pane.shadowY, ShadowBlur: pane.shadowBlur, ShadowAlpha: pane.shadowAlpha,
+	return DebugStyle{Background: s.palette.Bg, Rail: s.palette.Rail, Fg: s.palette.Fg, Muted: s.palette.Muted, ButtonRadius: s.radiusSmall(),
 		PanePadX: metric("dbg-pane-pad-x"), PaneTop: metric("dbg-pane-pad-top"), PaneBottom: metric("dbg-pane-pad-bottom"),
 		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
 		FieldPadY: metric("field-pad-y"),
@@ -1229,11 +1227,7 @@ func (s *Shell) debugStyle() DebugStyle {
 // debugScreen is what DrawDebugView draws.
 func (s *Shell) debugScreen() DebugView {
 	d := &s.debugView
-	width := s.options.Declared.ChromeNumber("dbg-card-w", "px")
-	// The card is at most set-card-max-h of the window high, the viewport of the web page (max-height of .set-card), not of the content
-	// between the chrome and the status bar.
-	share := s.options.Declared.ChromeNumber("set-card-max-h", "vh") / 100
-	view := DebugView{CardWidth: float32(width), CardMaxHeight: s.drawnSize[1] * float32(share), Entries: d.entries,
+	view := DebugView{Entries: d.entries,
 		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll}
 	if operation := d.operation; operation != nil {
 		view.Operation = &DebugOperation{Action: operation.Action, State: operation.State, Writing: operation.Total != nil}

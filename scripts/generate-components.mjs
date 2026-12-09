@@ -225,8 +225,13 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // list keep set-actions-margin below them.
 // A row of minHeight is at least as high as its chrome metric, as a file row of the debug list is dbg-row-h high (F1987-8.46).
 // A row of sticky stays at the top of the scrolling pane that holds it, over the rows that scroll under it (F1987-7.16).
+// The layer and the dialog card are two forms of a row that any dialog takes (F1987-8.64): a row of layer, a chrome z-index, covers the
+// window over every other layer, keeps the modal focus and is placed by its caller, and dim fills it in black at a chrome alpha; a row
+// of the role dialog is the card, at most maxHeight, a chrome share vh of the window, high, whose texts inherit line, a chrome line
+// height, and whose radius may be the theme radius at a chrome ratio, {ratio}, as the r-sm of the design is the radius of a modal card.
+const DIALOG_ROW_KEYS = Object.freeze(["layer", "dim", "maxHeight", "line"]);
 const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "minHeight", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
-  "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
+  "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", ...DIALOG_ROW_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -325,11 +330,11 @@ const BEHAVIORS = Object.freeze(["press", "focus"]);
 // project list of the home, and a text parameter is its accessible name (F1987-6.61).
 // A combobox is the box of a select (F1987-6.19). A listitem and a status are named rows, as the caption of a section and the status
 // line of a card sidebar (F1987-6.45). A row is a named row of a list of cells, as a file of the debug list, and a tablist is the strip
-// of the tabs of a set (F1987-8.46).
+// of the tabs of a set (F1987-8.46). A dialog is the card of a dialog, a named row of a label (F1987-8.64).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox", "listbox", "listitem", "status", "row", "tablist"]);
+  "combobox", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 /** The roles of a row of an element name. */
-const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist"]);
+const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title", "bars", "kind"]);
@@ -621,6 +626,7 @@ export function readSpec(spec, declaration) {
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       const { label } = component.parts;
       if (component.role === "listbox" && label === undefined) refuse(name, "a row of the role listbox needs a label");
+      if (component.role === "dialog" && label === undefined) refuse(name, "a row of the role dialog needs a label");
       if (component.parts.label !== undefined && bare) refuse(name, "a row of no element name has no label");
       if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its row is labelled by ${label}, which is no text parameter`);
       if (component.role === "listbox" && label !== undefined && (params.get(label).optional || params.get(label).into !== undefined)) {
@@ -1006,9 +1012,28 @@ export function readSpec(spec, declaration) {
         color("the look border", value.border.color);
         if (value.border.style !== undefined && value.border.style !== "dashed") refuse(name, `the look border style ${value.border.style} is not dashed`);
       }
-      if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
+      // A chrome number of no unit, as a ratio, an alpha or a z-index.
+      const chromeRatio = (token) => typeof token === "string" && /^\d*\.?\d+$/.test(chrome[token] ?? "");
+      if (typeof value.radius === "object" && value.radius !== null && kind === "row") {
+        onlyKeys(name, "the look radius", value.radius, ["ratio"]);
+        if (!chromeRatio(value.radius.ratio)) refuse(name, `the look radius ratio ${value.radius.ratio} is no chrome ratio`);
+      } else if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
       }
+      if (value.layer !== undefined) {
+        if (!(chromeRatio(value.layer) && /^\d+$/.test(chrome[value.layer]))) refuse(name, `the look layer ${value.layer} is no chrome z-index`);
+        if (component.parts.placed !== true) refuse(name, "a layer is placed by its caller");
+        if (bare) refuse(name, "a layer needs an element name");
+      }
+      if (value.dim !== undefined) {
+        if (!(chromeRatio(value.dim) && Number(chrome[value.dim]) <= 1)) refuse(name, `the look dim ${value.dim} is no chrome alpha`);
+        if (value.layer === undefined) refuse(name, "the look dim needs a layer");
+        if (value.background !== undefined) refuse(name, "the look has both dim and background");
+      }
+      if (value.maxHeight !== undefined && !(typeof value.maxHeight === "string" && /^\d*\.?\d+vh$/.test(chrome[value.maxHeight] ?? ""))) {
+        refuse(name, `the look maxHeight ${value.maxHeight} is no chrome share vh of the window`);
+      }
+      if (value.line !== undefined && !chromeRatio(value.line)) refuse(name, `the look line ${value.line} is no chrome ratio`);
       for (const key of ["padX", "gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
@@ -1556,7 +1581,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []),
-        ...(kind === "stack" ? ["stretch"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -1566,6 +1591,11 @@ export function readSpec(spec, declaration) {
         kits.add(value.kit);
       }
       if (value.tag !== undefined && !PAGE_TAGS.includes(value.tag)) refuse(name, `the target ${target} has the tag ${value.tag}`);
+      // The page draws no dim of a layer where the dialog document of the native modal dims the window (docs/spec/native-modals.md).
+      if (value.dim !== undefined) {
+        if (value.dim !== "document") refuse(name, `the page dim ${value.dim} is not document`);
+        if (component.look.dim === undefined) refuse(name, "the page dim needs a look dim");
+      }
       // The page takes the frame factor of a container that it zooms already, so a part of the frame there writes no zoom of its own.
       for (const key of value.inherits ?? []) if (!(key === "font" || (key === "frame" && target === "page"))) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits?.includes("frame") && component.look.frame !== true) refuse(name, `the target ${target} inherits frame of a part that is not of the frame`);
@@ -2266,14 +2296,16 @@ function pageRowFactory(component) {
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61);
   // a group of a label does the same with the role group, as the lines of the debug view are named on mygo and gpuikit (F1987-8.46).
   const depths = paramsOf(component, "depth");
-  const listbox = ["listbox", "group"].includes(component.role) && component.parts.label !== undefined;
+  // A dialog card does the same with the role dialog, and is modal (F1987-8.64).
+  const listbox = ["listbox", "group", "dialog"].includes(component.role) && component.parts.label !== undefined;
   const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
   return [
-    `/** Sets the class of root to ${component.summary}${listbox ? `, the ${component.role === "group" ? "group" : "list box"} of the element name and the label` : ""} and returns root. */`,
+    `/** Sets the class of root to ${component.summary}${listbox ? `, the ${{ group: "group", dialog: "dialog" }[component.role] ?? "list box"} of the element name and the label` : ""} and returns root. */`,
     `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, `  root.setAttribute("role", ${JSON.stringify(component.role)});`, `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
+    ...(component.role === "dialog" ? ['  root.setAttribute("aria-modal", "true");'] : []),
     // A row of the role listitem, status, row or tablist states its role and takes its accessible name from the text that it holds
     // (F1987-6.45).
     ...(["listitem", "status", "row", "tablist"].includes(component.role) ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
@@ -3530,6 +3562,8 @@ function pageRulesOf(component) {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
+    // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
+    if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     if (look.align === "center") out.push("align-items:center");
@@ -3548,6 +3582,8 @@ function pageRulesOf(component) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
     }
     if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
+    // A dialog card is at most its chrome share vh of the window high.
+    if (look.maxHeight !== undefined) out.push(`max-height:var(--${look.maxHeight})`);
     if (look.padX !== undefined) out.push(`padding:0 var(--${look.padX})`);
     out.push(...pageStructure(look));
     if (look.borderTop !== undefined) {
@@ -3559,9 +3595,15 @@ function pageRulesOf(component) {
       if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
       else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
     }
-    if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
+    // The radius of a ratio is the theme radius at the chrome ratio, rounded to the pixel, as --r-sm of app.css.
+    if (typeof look.radius === "object") out.push(`border-radius:round(calc(var(--r) * var(--${look.radius.ratio})),var(--pixel))`);
+    else if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
+    // A layer dims what lies under it in black at its chrome alpha, unless the dialog document of the native modal dims the window.
+    if (look.dim !== undefined && component.targets.page.dim !== "document") out.push(`background:rgb(0 0 0 / var(--${look.dim}))`);
     if (look.shadow !== undefined) out.push(`box-shadow:0 var(--${look.shadow}-y) var(--${look.shadow}-blur) rgb(0 0 0 / var(--${look.shadow}-opacity))`);
+    // The texts of a dialog card inherit its line height.
+    if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -4269,12 +4311,16 @@ function goRow(component) {
   // A named row of an item binds its element with the item (F1987-6.45).
   const item = paramsOf(component, "item")[0];
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
+  if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
+  // A dialog card is at most its chrome share vh of the window high, the viewport of the web page.
+  if (look.maxHeight !== undefined) chain += `.MaxHeight(s.windowShare(c, ${JSON.stringify(look.maxHeight)}))`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
@@ -4292,28 +4338,38 @@ function goRow(component) {
   if (look.align === "end") chain += ".AlignItems(ui.End)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
+  // A layer dims what lies under it in black at its chrome alpha.
+  if (look.dim !== undefined) chain += `.Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.dim)}, ""))))`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
     const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
     chain += `.BorderWidth(${widths.join(", ")}).BorderColor(${goColor(component, look.border.color)})`;
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
-  if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
+  // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
+  const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined : length(look.radius);
+  if (radius !== undefined) chain += `.Radius(${radius})`;
   // The declared shadow, black at its opacity, as the list of a select casts it.
   if (look.shadow !== undefined) {
     chain += `.Shadow(0, ${length(`${look.shadow}-y`)}, ${length(`${look.shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${look.shadow}-opacity`)}, ""))))`;
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
+  // The texts of a dialog card inherit its line height.
+  if (look.line !== undefined) chain += `.LineHeight(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.line)}, "")))`;
+  // A layer keeps every word of its texts whole and is the modal focus scope of the window; mygo has no dialog of its own, so the card
+  // takes the focus of the dialog without a ring, and a key presses no control before Tab or a press reaches one.
+  if (look.layer !== undefined) chain += ".KeepAll().Modal()";
+  if (component.role === "dialog") chain += ".Focusable().FocusRing(false)";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
-  const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList" }[component.role];
+  const rowRole = { group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
   if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
   if (focused || framed.length > 0 || reveal !== undefined) chain = `row := ${chain}`;
-  if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
+  if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${radius ?? "0"})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
       ...(state.look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, state.look.border)})`])];
@@ -6170,6 +6226,9 @@ function rustRow(component) {
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
+  // A layer fills its holder, which the Dialog of gpui_base places over the window and in which it keeps the focus and Escape; gpui
+  // orders it by the priority of the Dialog, so it writes no z-index (F1987-8.64).
+  if (look.layer !== undefined) calls.push(".size_full()");
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.wrap !== undefined) calls.push(".flex_wrap()");
   if (look.align === "center") calls.push(".items_center()");
@@ -6183,6 +6242,8 @@ function rustRow(component) {
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
+  // A dialog card is at most its chrome share vh of the window high.
+  if (look.maxHeight !== undefined) calls.push(`.max_h(window.viewport_size().height * (d.unit(${JSON.stringify(look.maxHeight)}, "vh") / 100.))`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
@@ -6192,6 +6253,8 @@ function rustRow(component) {
   const heightFn = `${rustSnake(component.name)}_height`;
   if (padded !== undefined) calls.push(`.h(${heightFn}(&self.look))`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
+  // A layer dims what lies under it in black at its chrome alpha.
+  if (look.dim !== undefined) calls.push(`.bg(gpui_kit::black().opacity(d.number(${JSON.stringify(look.dim)})))`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.
@@ -6201,7 +6264,11 @@ function rustRow(component) {
     calls.push(`.border_color(${rustColor(component, look.border.color, "p")})`);
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
-  if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
+  // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
+  if (typeof look.radius === "object") calls.push(`.rounded(self.look.radius_ratio(${JSON.stringify(look.radius.ratio)}))`);
+  else if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
+  // The texts of a dialog card inherit its line height.
+  if (look.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.line)})))`);
   // The declared shadow: black at its opacity, its y below the row and blurred by its blur, as the list of a select casts it.
   if (look.shadow !== undefined) {
     calls.push(".shadow(vec![gpui_kit::BoxShadow {", `    color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${look.shadow}-opacity`)})),`,
@@ -6278,7 +6345,10 @@ function rustRow(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+      // A dialog card reads the height of the window.
+      : look.maxHeight !== undefined ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
+        : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
     ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
