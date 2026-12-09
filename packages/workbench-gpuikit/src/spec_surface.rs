@@ -2431,26 +2431,42 @@ pub fn spec_elapsed_label_at(
     )
 }
 
-/// SpecClock is the one timer of the app that draws the elapsed texts of its windows again
-/// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)): a drawn label wants the next change of its text, and the timer
-/// is armed at the earliest such change. After it fired, only a drawn label arms it again, so it stops when no window draws an elapsed
-/// text of a start.
+/// SpecClock is the one timer of a window that draws its elapsed texts again
+/// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)): a drawn label wants the next change of its text, the timer is
+/// armed at the earliest such change, and the end of a frame that drew no elapsed text of a start stops it, as the tickers of mygo and
+/// of the page do.
 #[derive(Default)]
 pub struct SpecClock {
     at: Option<u64>,
+    drawn: bool,
     task: Option<gpui_kit::Task<()>>,
 }
 
-impl gpui_kit::Global for SpecClock {}
-
 impl SpecClock {
+    /// frame starts a frame of the window: no label of it was drawn yet.
+    pub fn frame(&mut self) {
+        self.drawn = false;
+    }
+
     /// wants records that a drawn label changes at next and tells whether the timer is to be armed at next: none is armed, or it is
     /// armed later.
     pub fn wants(&mut self, next: u64) -> bool {
+        self.drawn = true;
         if self.at.is_some_and(|at| at <= next) {
             return false;
         }
         self.at = Some(next);
+        true
+    }
+
+    /// framed ends a frame of the window and tells whether it stopped the timer: one is armed and the frame drew no elapsed text of a
+    /// start. Dropping the task cancels the timer.
+    pub fn framed(&mut self) -> bool {
+        if self.drawn || self.at.is_none() {
+            return false;
+        }
+        self.at = None;
+        self.task = None;
         true
     }
 
@@ -2461,9 +2477,38 @@ impl SpecClock {
     }
 }
 
-/// spec_clock is the text of the ElapsedText node n at the clock of the system, and arms the one timer of the app at the next change
-/// of its label, which draws the windows again.
-pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {
+/// SpecClocks holds the clock of each window that draws spec trees; a window whose clock is idle at the end of a frame holds none.
+#[derive(Default)]
+struct SpecClocks(std::collections::HashMap<gpui_kit::WindowId, SpecClock>);
+
+impl gpui_kit::Global for SpecClocks {}
+
+/// spec_clock_frame starts a frame of the spec trees of window: call it before the window draws them.
+pub fn spec_clock_frame(window: &Window, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    cx.default_global::<SpecClocks>()
+        .0
+        .entry(id)
+        .or_default()
+        .frame();
+}
+
+/// spec_clock_framed ends a frame of the spec trees of window: call it after the window drew them. The timer of the window stops when
+/// the frame drew no elapsed text of a start.
+pub fn spec_clock_framed(window: &Window, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    let clocks = &mut cx.default_global::<SpecClocks>().0;
+    if let Some(clock) = clocks.get_mut(&id) {
+        clock.framed();
+        if clock.at.is_none() {
+            clocks.remove(&id);
+        }
+    }
+}
+
+/// spec_clock is the text of the ElapsedText node n at the clock of the system, and arms the one timer of its window at the next change
+/// of its label, which draws the window again.
+pub fn spec_clock(n: &SpecDrawn, window: &mut Window, cx: &mut App) -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |since| since.as_millis() as u64);
@@ -2471,7 +2516,15 @@ pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {
     let Some(next) = next else {
         return text;
     };
-    if !cx.default_global::<SpecClock>().wants(next) {
+    let handle = window.window_handle();
+    let id = handle.window_id();
+    if !cx
+        .default_global::<SpecClocks>()
+        .0
+        .entry(id)
+        .or_default()
+        .wants(next)
+    {
         return text;
     }
     // timer clock elapsed text label: the label of an ElapsedText changes with time alone, so the next change of a drawn label is the
@@ -2482,10 +2535,15 @@ pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {
     let task = cx.spawn(async move |cx| {
         timer.await;
         cx.update(|cx| {
-            cx.default_global::<SpecClock>().fired();
-            cx.refresh_windows();
+            if let Some(clock) = cx.default_global::<SpecClocks>().0.get_mut(&id) {
+                clock.fired();
+            }
+            // silent: a window that closed before its timer fired has nothing to draw.
+            let _ = handle.update(cx, |_, window, _| window.refresh());
         });
     });
-    cx.default_global::<SpecClock>().task = Some(task);
+    if let Some(clock) = cx.default_global::<SpecClocks>().0.get_mut(&id) {
+        clock.task = Some(task);
+    }
     text
 }

@@ -4302,7 +4302,10 @@ impl Shell {
             false => Vec::new(),
         };
         let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
+        // The top layer is a window of its own, whose clock counts the elapsed texts of its frame.
+        crate::spec_surface::spec_clock_frame(window, cx);
         let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
+        crate::spec_surface::spec_clock_framed(window, cx);
         let spec = layers
             .into_iter()
             .filter_map(|layer| {
@@ -11584,10 +11587,13 @@ impl Render for Shell {
             .look()
             .expect("the applied look")
             .map(|applied| applied.frame().expect("the applied theme"));
+        // The clock of the window counts the elapsed texts of this frame: none drawn stops its timer.
+        crate::spec_surface::spec_clock_frame(window, cx);
         let spec_drawn = RefCell::new(match spec_look {
             Some(look) => self.spec_frame(look, window, cx),
             None => BTreeMap::new(),
         });
+        crate::spec_surface::spec_clock_framed(window, cx);
         self.hold_toasts(window, cx);
         self.drive_toasts(cx);
         let model = &self.model;
