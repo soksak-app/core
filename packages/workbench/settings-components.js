@@ -657,7 +657,8 @@ export function orderRow(key, card) {
  * core.settings.theme with its name.
  */
 export function theme({ themes, now, mode, disabled = false, scope = "common" }) {
-  const grid = element("div", "set-themes");
+  // The swatches stand in the grid settingsThemeGrid of the spec (docs/spec/settings.md#theme).
+  const grid = settingsThemeGridElement(document.createElement("div"));
   grid.setAttribute("role", "radiogroup");
   grid.setAttribute("aria-label", "테마");
   for (const t of themes) {
@@ -863,6 +864,14 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
   return el;
 }
 // generated:end settingsSectionNote
+
+// generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it and returns root. */
+export function settingsThemeGridElement(root) {
+  root.className = "set-themes";
+  return root;
+}
+// generated:end settingsThemeGrid
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line and returns root. */

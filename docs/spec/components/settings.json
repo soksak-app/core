@@ -476,6 +476,43 @@
           "class": "set-removal"
         }
       }
+    },
+    {
+      "name": "settingsThemeGrid",
+      "family": "settings",
+      "summary": "the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "swatches",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "swatches"
+      },
+      "look": {
+        "columns": [
+          "fill:theme-swatch-min-w"
+        ],
+        "gap": "theme-grid-gap",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-0",
+          "theme-grid-margin",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-themes"
+        }
+      }
     }
   ]
 }

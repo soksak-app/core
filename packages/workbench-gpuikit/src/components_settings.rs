@@ -962,6 +962,56 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemeGrid is the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the
+/// rest of its width, theme-grid-gap apart, with theme-grid-margin under it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsThemeGrid {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemeGrid {
+    /// new returns the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsThemeGrid {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsThemeGrid {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .pb(declarations().length("theme-grid-margin"))
+            .w_full()
+            .child(crate::components::AutoFillGrid::new(
+                self.children,
+                d.length("theme-swatch-min-w"),
+                d.length("theme-grid-gap"),
+            ))
+    }
+}
+
+// generated:end settingsThemeGrid
+
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPluginRemoval is the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소
@@ -4340,23 +4390,18 @@ pub fn theme_swatches(
     look: &Look,
     swatches: Vec<ThemeSwatch>,
 ) -> impl IntoElement {
-    let d = chrome();
     let count = swatches.len();
-    let swatches = swatches
+    let swatches: Vec<AnyElement> = swatches
         .into_iter()
         .enumerate()
         .map(|(index, swatch)| theme_swatch(binder, look, swatch, index, count).into_any_element())
         .collect();
+    // The swatches stand in the grid SettingsThemeGrid of the spec ([theme](../../../docs/spec/settings.md#theme)).
     RadioGroup::new("settings-tab-themes")
         .axis(Axis::Horizontal)
         .aria_label("테마")
         .w_full()
-        .mb(d.length("theme-grid-margin"))
-        .child(SwatchGrid {
-            swatches,
-            min: d.length("theme-swatch-min-w"),
-            gap: d.length("theme-grid-gap"),
-        })
+        .child(SettingsThemeGrid::new(look.unframed()).children(swatches))
 }
 
 /// SwatchColors is the color of each part of a theme swatch ([theme](../../../docs/spec/settings.md#theme),
@@ -4502,128 +4547,6 @@ fn theme_swatch(
         .disabled(false)
         .command("core.settings.theme")
         .on_press(swatch.press)
-}
-
-/// SwatchGrid lays out the swatches of the Theme as the grid of the design's .c-themes, repeat(auto-fill, minmax(min, 1fr)) with the
-/// gap gap: as many columns of at least min as its width holds, which share the width that the gaps leave, also when fewer swatches
-/// fill them, each row as high as a swatch. GPUI lays out a grid only with a count of columns that the element gives before the layout
-/// (GridTemplate of gpui-pre 0.3.15 holds a count and no auto-fill), so this element takes the count of columns from its own width.
-/// It requests the layout of each swatch while the radio group around it lays out, so each radio registers with the group, takes the
-/// height of a swatch from the first one, and places each swatch at its cell in its prepaint, as the uniform list of GPUI places its
-/// items.
-struct SwatchGrid {
-    swatches: Vec<AnyElement>,
-    min: Pixels,
-    gap: Pixels,
-}
-
-/// columns returns the count of the columns of at least min, gap apart, that the width width holds, at least one.
-fn columns(width: Pixels, min: Pixels, gap: Pixels) -> usize {
-    ((f32::from(width) + f32::from(gap)) / (f32::from(min) + f32::from(gap)))
-        .floor()
-        .max(1.) as usize
-}
-
-impl gpui_kit::Element for SwatchGrid {
-    type RequestLayoutState = Pixels;
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&gpui_kit::GlobalElementId>,
-        _: Option<&gpui_kit::InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (gpui_kit::LayoutId, Pixels) {
-        for swatch in &mut self.swatches {
-            swatch.request_layout(window, cx);
-        }
-        // A swatch is as high as its preview and its name on one line at any width of a column.
-        let high = self.swatches.first_mut().map_or(px(0.), |swatch| {
-            swatch
-                .layout_as_root(
-                    gpui_kit::size(
-                        gpui_kit::AvailableSpace::Definite(self.min),
-                        gpui_kit::AvailableSpace::MinContent,
-                    ),
-                    window,
-                    cx,
-                )
-                .height
-        });
-        let (count, min, gap) = (self.swatches.len(), self.min, self.gap);
-        let mut style = gpui_kit::Style::default();
-        style.size.width = relative(1.).into();
-        let layout = window.request_measured_layout(style, move |known, available, _, _| {
-            // default: a width that the layout does not fix takes the available width.
-            let width = known.width.unwrap_or(match available.width {
-                gpui_kit::AvailableSpace::Definite(width) => width,
-                gpui_kit::AvailableSpace::MinContent => min,
-                gpui_kit::AvailableSpace::MaxContent => {
-                    min * count as f32 + gap * count.saturating_sub(1) as f32
-                }
-            });
-            let rows = count.div_ceil(columns(width, min, gap));
-            gpui_kit::size(
-                width,
-                high * rows as f32 + gap * rows.saturating_sub(1) as f32,
-            )
-        });
-        (layout, high)
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&gpui_kit::GlobalElementId>,
-        _: Option<&gpui_kit::InspectorElementId>,
-        bounds: gpui_kit::Bounds<Pixels>,
-        high: &mut Pixels,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let count = columns(bounds.size.width, self.min, self.gap);
-        let wide = (bounds.size.width - self.gap * (count - 1) as f32) / count as f32;
-        for (index, swatch) in self.swatches.iter_mut().enumerate() {
-            let (row, column) = (index / count, index % count);
-            swatch.layout_as_root(
-                gpui_kit::size(
-                    gpui_kit::AvailableSpace::Definite(wide),
-                    gpui_kit::AvailableSpace::Definite(*high),
-                ),
-                window,
-                cx,
-            );
-            let origin = bounds.origin
-                + Point::new(
-                    (wide + self.gap) * column as f32,
-                    (*high + self.gap) * row as f32,
-                );
-            swatch.prepaint_at(origin, window, cx);
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&gpui_kit::GlobalElementId>,
-        _: Option<&gpui_kit::InspectorElementId>,
-        _: gpui_kit::Bounds<Pixels>,
-        _: &mut Pixels,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        for swatch in &mut self.swatches {
-            swatch.paint(window, cx);
-        }
-    }
 }
 
 /// page_column draws the sections of a page in the pane, one under the other across its width.

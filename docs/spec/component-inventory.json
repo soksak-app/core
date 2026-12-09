@@ -9712,7 +9712,7 @@
       "name": "settingsThemeGrid",
       "family": "settings",
       "summary": "radio group of theme swatches in as many columns as fit",
-      "spec": null,
+      "spec": "settingsThemeGrid",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9727,31 +9727,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "theme"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "themeGridOf"
+          "symbol": "settingsThemeGridElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawWideRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_pages.go",
-          "symbol": "themeRow"
+          "symbol": "settingsThemeGrid"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "theme_swatches"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "SwatchGrid"
+          "symbol": "SettingsThemeGrid"
         }
       ]
     },

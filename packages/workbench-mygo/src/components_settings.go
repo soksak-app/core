@@ -188,8 +188,9 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 		case len(row.sides) > 0:
 			s.drawOrderList(c, row.name, row.sides, pane)
 		case len(row.controls) > 0 && row.controls[0].kind == controlSwatch:
-			// .set-themes: as many columns of the least width as the pane holds, which share the free width.
-			ui.Grid(c).ColumnTracks(ui.Fr(1).Min(pane.swatchMinW).AutoFill()).FillWidth().Gap(pane.gridGap).Margin(0, 0, pane.gridMargin, 0).Children(func() {
+			// The swatches stand in the grid settingsThemeGrid of the spec: as many columns of the least width as the pane holds, which
+			// share the free width (docs/spec/settings.md#theme).
+			s.settingsThemeGrid(c, func() {
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
 				}
@@ -681,6 +682,16 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeGrid draws the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the
+// rest of its width, theme-grid-gap apart, with theme-grid-margin under it: a row of no element name, and swatches draws its items.
+func (s *Shell) settingsThemeGrid(c *ui.Context, swatches func()) {
+	ui.Grid(c).ColumnTracks(ui.Fr(1).Min(s.metrics.themeSwatchMinW).AutoFill()).Padding(0, 0, s.metrics.themeGridMargin, 0).FillWidth().Gap(s.metrics.themeGridGap).Children(swatches)
+}
+
+// generated:end settingsThemeGrid
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

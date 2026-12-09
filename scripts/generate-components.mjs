@@ -946,8 +946,14 @@ export function readSpec(spec, declaration) {
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
+        // A track fill:<chrome metric> repeats as many columns of that least width as fit and shares the rest, as the theme swatches
+        // take as many columns as the pane holds (F1987-8.10).
         for (const track of value.columns) {
-          if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
+          const fill = typeof track === "string" && track.startsWith("fill:") ? track.slice("fill:".length) : undefined;
+          if (fill === undefined ? !isTrack(steps, track) : !Object.hasOwn(chrome, fill)) {
+            refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or fill:<chrome metric>`);
+          }
+          if (fill !== undefined && value.columns.length > 1) refuse(name, "an auto-fill track is the only track of its row");
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
       }
@@ -3468,7 +3474,8 @@ function pageRulesOf(component) {
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
-    const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
+    const track = (value) => (value.startsWith("fill:") ? `repeat(auto-fill,minmax(var(--${value.slice("fill:".length)}),1fr))`
+      : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.wrap === true) out.push("flex-wrap:wrap");
@@ -4198,7 +4205,8 @@ function goRow(component) {
   // A named row of an item binds its element with the item (F1987-6.45).
   const item = paramsOf(component, "item")[0];
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
-  const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
+  const track = (value) => (value.startsWith("fill:") ? `ui.Fr(1).Min(${length(value.slice("fill:".length))}).AutoFill()`
+    : value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
@@ -6061,7 +6069,8 @@ function rustRow(component) {
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
-  if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  // The gap of a row of an auto-fill track is the gap of its AutoFillGrid.
+  if (look.gap !== undefined && !look.columns?.[0]?.startsWith("fill:")) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look, undefined, depths[0]));
   // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
@@ -6105,7 +6114,13 @@ function rustRow(component) {
     const shown = `row.opacity(0.)${hover}`.length <= 60 ? [`    row.opacity(0.)${hover}`] : ["    row.opacity(0.)", `        ${hover}`];
     calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`, ...shown, "})");
   }
-  if (look.columns === undefined) calls.push(".children(self.children);");
+  // gpuikit lays a grid of one auto-fill track with AutoFillGrid, which takes its count of columns from its width.
+  const fill = look.columns?.[0]?.startsWith("fill:") ? look.columns[0].slice("fill:".length) : undefined;
+  if (fill !== undefined) {
+    const args = ["self.children", rowLength(fill), look.gap === undefined ? "px(0.)" : rowLength(look.gap)];
+    const one = `.child(crate::components::AutoFillGrid::new(${args.join(", ")}));`;
+    calls.push(...(`            ${one}`.length <= 100 ? [one] : [".child(crate::components::AutoFillGrid::new(", ...args.map((arg) => `    ${arg},`), "));"]));
+  } else if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.

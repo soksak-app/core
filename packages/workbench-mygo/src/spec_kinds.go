@@ -244,6 +244,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginRemoval"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginRemoval(c, children)
 	}
+	kinds["settingsThemeGrid"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemeGrid(c, children)
+	}
 	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadOrder(c, specText(n, "text"))
 	}

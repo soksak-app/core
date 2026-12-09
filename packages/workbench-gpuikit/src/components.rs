@@ -1152,3 +1152,130 @@ impl RenderOnce for Logo {
             .w(self.height * logo_shape())
     }
 }
+
+/// AutoFillGrid lays out its items as a grid of one auto-fill track of the spec, repeat(auto-fill, minmax(min, 1fr)) with the gap gap:
+/// as many columns of at least min as its width holds, which share the width that the gaps leave, also when fewer items fill them, each
+/// row as high as the first item, as the theme swatches of the settings tab are. GPUI lays out a grid only with a count of columns that the element gives before the layout
+/// (GridTemplate of gpui-pre 0.3.15 holds a count and no auto-fill), so this element takes the count of columns from its own width.
+/// It requests the layout of each item while its parent lays out, so each radio of a radio group registers with the group, takes the
+/// height of a row from the first item, and places each item at its cell in its prepaint, as the uniform list of GPUI places its items.
+pub struct AutoFillGrid {
+    items: Vec<gpui_kit::AnyElement>,
+    min: Pixels,
+    gap: Pixels,
+}
+
+/// columns returns the count of the columns of at least min, gap apart, that the width width holds, at least one.
+fn columns(width: Pixels, min: Pixels, gap: Pixels) -> usize {
+    ((f32::from(width) + f32::from(gap)) / (f32::from(min) + f32::from(gap)))
+        .floor()
+        .max(1.) as usize
+}
+
+impl AutoFillGrid {
+    /// new returns the grid of items in columns of at least min, gap apart.
+    pub fn new(items: Vec<gpui_kit::AnyElement>, min: Pixels, gap: Pixels) -> Self {
+        Self { items, min, gap }
+    }
+}
+
+impl gpui_kit::Element for AutoFillGrid {
+    type RequestLayoutState = Pixels;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (gpui_kit::LayoutId, Pixels) {
+        for item in &mut self.items {
+            item.request_layout(window, cx);
+        }
+        // A row is as high as the first item at the least width of a column.
+        let high = self.items.first_mut().map_or(px(0.), |item| {
+            item.layout_as_root(
+                gpui_kit::size(
+                    gpui_kit::AvailableSpace::Definite(self.min),
+                    gpui_kit::AvailableSpace::MinContent,
+                ),
+                window,
+                cx,
+            )
+            .height
+        });
+        let (count, min, gap) = (self.items.len(), self.min, self.gap);
+        let mut style = gpui_kit::Style::default();
+        style.size.width = gpui_kit::relative(1.).into();
+        let layout = window.request_measured_layout(style, move |known, available, _, _| {
+            // default: a width that the layout does not fix takes the available width.
+            let width = known.width.unwrap_or(match available.width {
+                gpui_kit::AvailableSpace::Definite(width) => width,
+                gpui_kit::AvailableSpace::MinContent => min,
+                gpui_kit::AvailableSpace::MaxContent => {
+                    min * count as f32 + gap * count.saturating_sub(1) as f32
+                }
+            });
+            let rows = count.div_ceil(columns(width, min, gap));
+            gpui_kit::size(
+                width,
+                high * rows as f32 + gap * rows.saturating_sub(1) as f32,
+            )
+        });
+        (layout, high)
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        bounds: gpui_kit::Bounds<Pixels>,
+        high: &mut Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let count = columns(bounds.size.width, self.min, self.gap);
+        let wide = (bounds.size.width - self.gap * (count - 1) as f32) / count as f32;
+        for (index, item) in self.items.iter_mut().enumerate() {
+            let (row, column) = (index / count, index % count);
+            item.layout_as_root(
+                gpui_kit::size(
+                    gpui_kit::AvailableSpace::Definite(wide),
+                    gpui_kit::AvailableSpace::Definite(*high),
+                ),
+                window,
+                cx,
+            );
+            let origin = bounds.origin
+                + gpui_kit::Point::new(
+                    (wide + self.gap) * column as f32,
+                    (*high + self.gap) * row as f32,
+                );
+            item.prepaint_at(origin, window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        _: gpui_kit::Bounds<Pixels>,
+        _: &mut Pixels,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for item in &mut self.items {
+            item.paint(window, cx);
+        }
+    }
+}

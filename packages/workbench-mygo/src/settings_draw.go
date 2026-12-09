@@ -60,9 +60,9 @@ type settingsPane struct {
 	// numPad is the padding at each side of the number of a stepper (.set-num).
 	numPad float32
 	// unitInPadL and unitInPadR are the padding before and after the unit inside a stepper (.set-unit-in).
-	unitInPadL, unitInPadR                                                 float32
-	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder float32
-	railW, pairLeft, pairInset, dotInset, dot                              float32
+	unitInPadL, unitInPadR                    float32
+	swatchGap, swatchPad, boxH, boxBorder     float32
+	railW, pairLeft, pairInset, dotInset, dot float32
 	// focusOutline is the width of the focus outline of a control, which the page draws inside the control (button:focus-visible of app.css).
 	focusOutline float32
 	// toggleW and toggleH are the size of a Toggle, and knob and knobInset its knob and the inset of the knob (.set-toggle).
@@ -145,7 +145,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		scopePadY: metric("u-4"), scopePadX: metric("u-2"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
 		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), unitInPadL: metric("set-unit-in-pad-start"), unitInPadR: metric("u-4"), numW: metric("set-num"), numPad: metric("set-num-pad"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
-		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
+		swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),

@@ -1613,13 +1613,9 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 }
 
 /* .c-themes and .c-theme of the settings design. */
-.set-themes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--theme-swatch-min-w), 1fr));
-  gap: var(--theme-grid-gap);
-  width: var(--fill);
-  margin: 0 0 var(--theme-grid-margin);
-}
+/* generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--theme-swatch-min-w),1fr));gap:var(--theme-grid-gap);padding:0 0 var(--theme-grid-margin) 0;width:var(--fill)}
+/* generated:end settingsThemeGrid */
 
 .set-theme {
   display: flex;

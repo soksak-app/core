@@ -1369,7 +1369,6 @@
     "packages/workbench/settings.css .set-theme__pv b:first-of-type::after css",
     "packages/workbench/settings.css .set-theme__pv css",
     "packages/workbench/settings.css .set-theme__pv i css",
-    "packages/workbench/settings.css .set-themes css",
     "packages/workbench/settings.css .set-toast css",
     "packages/workbench/settings.css .set-toast__text css",
     "packages/workbench/settings.css .set-toggle css",

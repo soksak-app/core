@@ -199,6 +199,9 @@ type metrics struct {
 	setDescAfterGap float32
 	// setPluginMetaGap is the space above the meta line of a plugin row (set-plugin-meta-gap).
 	setPluginMetaGap float32
+	// themeSwatchMinW is the least width of a column of the theme swatches, themeGridGap the gap of their grid and themeGridMargin the
+	// space under it (theme-swatch-min-w, theme-grid-gap, theme-grid-margin).
+	themeSwatchMinW, themeGridGap, themeGridMargin float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
 	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
@@ -479,6 +482,9 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-grp-indent", &m.setGrpIndent)
 	read("set-desc-after-gap", &m.setDescAfterGap)
 	read("set-plugin-meta-gap", &m.setPluginMetaGap)
+	read("theme-swatch-min-w", &m.themeSwatchMinW)
+	read("theme-grid-gap", &m.themeGridGap)
+	read("theme-grid-margin", &m.themeGridMargin)
 	read("set-control-w", &m.setControlW)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
