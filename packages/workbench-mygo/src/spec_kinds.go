@@ -310,6 +310,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsBrowseSort"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsBrowseSort(c, children)
 	}
+	kinds["settingsBrowseCategory"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseCategory(c, n.Expose, specName(n, "choice"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specCommand(n, "select"), specSelect(n))
+	}
 	kinds["settingsBrowseSub"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsBrowseSub(c, children)
 	}
@@ -493,6 +496,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsFootOk"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsBrowseCategory"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["settingsBrowseTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginWarnMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsPluginWarnText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

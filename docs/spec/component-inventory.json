@@ -8657,7 +8657,7 @@
       "name": "settingsBrowseCategory",
       "family": "settings",
       "summary": "radio group of category chips of Browse, each a pill with its label and count",
-      "spec": null,
+      "spec": "settingsBrowseCategory",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8687,35 +8687,27 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-cat"
+          "symbol": ".set-cats__b"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-cat__n"
+          "symbol": ".set-cats__n"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "categoryChips"
+          "symbol": "settingsBrowseCategoryElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawChips"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "chipButton"
+          "symbol": "settingsBrowseCategory"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "BrowseCategory"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "browse_category"
+          "symbol": "SettingsBrowseCategory"
         }
       ]
     },

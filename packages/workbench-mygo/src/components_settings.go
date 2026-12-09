@@ -310,7 +310,25 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlSegment:
 		s.drawSegment(c, control, pane)
 	case controlChips:
-		s.drawChips(c, control, pane)
+		// The chips are the radios settingsBrowseCategory of the spec: each shows its count, and a value with no plugin is disabled, except
+		// all (docs/spec/settings.md#browse).
+		options := make([]RadioChoice, 0, len(control.Options))
+		for _, value := range control.Options {
+			count := control.counts[value]
+			options = append(options, RadioChoice{Value: value, Text: control.labels[value], Count: count, Disabled: value != "all" && count == 0})
+		}
+		s.binder.Control(c, control.Name, control.Command.Name, control.item())
+		s.settingsBrowseCategory(c, "core.settings-tab.browse-categories", control.Name, "분류", control.item(), options, control.Value, control.Command.Name,
+			func(value string) map[string]any {
+				params := make(map[string]any, len(control.Command.Params)+1)
+				for key, param := range control.Command.Params {
+					params[key] = param
+				}
+				if control.param != "" {
+					params[control.param] = value
+				}
+				return params
+			})
 	case controlSlider:
 		s.drawSlider(c, control, pane)
 	case controlStepper:
@@ -1837,61 +1855,66 @@ func (s *Shell) pressedSegments(c *ui.Context, group, label string, run []*Setti
 		func(value string) map[string]any { return params[value] })
 }
 
-// drawChips draws the chips of a choice with their counts, the chip row of the web page (.set-cats): one button per value in the declared
-// order, the current value on. Each button runs the setting command with its value, and a value with no plugin is disabled, except all.
-func (s *Shell) drawChips(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	ui.Row(c).Gap(pane.chipGap).Wrap().Children(func() {
-		for _, value := range control.Options {
-			params := make(map[string]any, len(control.Command.Params)+1)
-			for key, param := range control.Command.Params {
-				params[key] = param
+// generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseCategory draws the category chips of Browse, each a pill with its label and count: the box of the role radiogroup under the
+// element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of one
+// group apart, and press gives the params of the command of a radio with its value. The arrows, Home and End move the focus and choose
+// (ui.RadioGroup). A now that is no value and an empty list are reported once, and the group is then disabled with no radio checked.
+func (s *Shell) settingsBrowseCategory(c *ui.Context, name, choice, label, item string, options []RadioChoice, now *string, command string, press func(value string) map[string]any) {
+	known := false
+	for _, option := range options {
+		known = known || now != nil && option.Value == *now
+	}
+	failed := len(options) == 0 || now != nil && !known
+	if len(options) == 0 {
+		s.partError("settingsBrowseCategory: the options are empty")
+	} else if failed {
+		s.partError("settingsBrowseCategory: now " + *now + " is no value of the options")
+	}
+	off := failed
+	group := ui.RadioGroup(s.binder.Name(c, name, item), func() {
+		for _, option := range options {
+			on := !failed && now != nil && option.Value == *now
+			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)
+			// A choice of its own field Disabled is drawn disabled as the group is (F1987-17.01).
+			dead := off || option.Disabled
+			if dead {
+				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-cat-disabled-opacity", "")))
 			}
-			if control.param != "" {
-				params[control.param] = value
+			color := s.palette.Fg2
+			border := s.palette.Edge
+			button.Background(s.palette.Bg)
+			countColor := s.palette.Muted
+			if on {
+				color = s.palette.Fg
+				border = faded(s.palette.Rail, s.chromePercent("set-cat-on-border-mix"))
+				countColor = s.palette.Fg2
+				button.Background(s.palette.AccSoft)
 			}
-			disabled := value != "all" && control.counts[value] == 0
-			button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params)
-			s.chipButton(c, button, control.labels[value], control.counts[value], value == *control.Value, disabled, pane)
+			if !on && !dead && button.Hovered() {
+				color = s.palette.Fg
+				border = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))
+			}
+			size := s.metrics.setTextSm
+			button.Row().Height(s.metrics.setCatH).Padding(0, s.metrics.setCatPadX, 0, s.metrics.setCatPadX).Gap(s.metrics.setCatGap).Radius(s.metrics.setCatR).Border(s.palette.BorderWidth, border).AlignItems(ui.Center).FontSize(size).Children(func() {
+				if option.Icon != "" {
+					ui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)
+				}
+				text := ui.Text(c, option.Text).NoWrap().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(size).TextColor(color)
+				if on {
+					text.FontWeight(s.weight("weight-strong"))
+				}
+				ui.Text(c, strconv.Itoa(option.Count)).NoWrap().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setCatCountSize).TextColor(countColor)
+			})
 		}
-	})
+	}).Row().Wrap().Gap(s.metrics.setBrowseCatsGap)
+	if label != "" {
+		group.Label(label)
+	}
 }
 
-// chipButton draws one chip on its pressed element (.set-cat, docs/design/settings-projects-plugins.html .bl-cat): the label in fg2 and the count in the mono font
-// of fg3 at set-text-sm in a pill of the chip height on the surface bg, with the line2 border; the chosen one has the accent-soft fill, the
-// accent border at its token share and the weight 600, and a disabled chip stands at its own opacity token.
-func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count int, on, disabled bool, pane settingsPane) {
-	color := s.palette.Fg2
-	border := s.palette.Line2
-	if on {
-		color = s.palette.Fg
-		border = faded(s.palette.Rail, pane.chipOnBorderMix)
-		button.Background(s.palette.AccSoft)
-	} else {
-		button.Background(s.palette.Bg)
-		if button.Hovered() && !disabled {
-			// The text and the line move toward fg, as the line of a field under the pointer (.bl-cat:hover of the design).
-			color = s.palette.Fg
-			border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)
-		}
-	}
-	if disabled {
-		button.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-cat-disabled-opacity", "")))
-	}
-	size := s.settingsText("set-text-sm")
-	button.Row().Height(pane.chipH).Padding(0, pane.fieldPadX).Gap(pane.chipGap).Radius(pane.chipH/2).AlignItems(ui.Center).
-		Border(s.palette.BorderWidth, border).Label(label).FontSize(size).Children(func() {
-		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(size).TextColor(color)
-		if on {
-			text.FontWeight(600)
-		}
-		countColor := s.palette.Fg3
-		if on {
-			countColor = s.palette.Fg2
-		}
-		ui.Text(c, strconv.Itoa(count)).NoWrap().Font(s.settingsMono()).FontSize(pane.chipCountSize).TextColor(countColor)
-	})
-}
+// generated:end settingsBrowseCategory
 
 // buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
 // with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color

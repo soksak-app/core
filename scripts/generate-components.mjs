@@ -6354,6 +6354,55 @@ function rustRange(component) {
   return lines.join("\n");
 }
 
+/** The arguments of a call text at its top level: f(a, g(b, c)) gives a and g(b, c). */
+function rustArgs(call) {
+  const inner = call.slice(call.indexOf("(") + 1, -1);
+  const args = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < inner.length; at += 1) {
+    if ("([{".includes(inner[at])) depth += 1;
+    else if (")]}".includes(inner[at])) depth -= 1;
+    else if (inner[at] === "," && depth === 0) {
+      args.push(inner.slice(start, at).trim());
+      start = at + 1;
+    }
+  }
+  args.push(inner.slice(start).trim());
+  return args;
+}
+
+/** The lines of an expression at indent in the form of rustfmt: one line when it fits in the 100 columns, else a call with an argument a line. */
+function rustExprLines(expr, indent) {
+  const pad = " ".repeat(indent);
+  if (indent + expr.length <= 100 || !/^[\w:.]+\(.*\)$/.test(expr)) return [`${pad}${expr}`];
+  return [`${pad}${expr.slice(0, expr.indexOf("(") + 1)}`, ...rustArgs(expr).flatMap((arg) => rustExprLines(arg, indent + 4).map((line, at, all) => (at === all.length - 1 ? `${line},` : line))), `${pad})`];
+}
+
+/** The lines of let name = if on { yes } else { no }; at indent in the form of rustfmt. */
+function rustChoiceLines(name, yes, no, indent) {
+  const pad = " ".repeat(indent);
+  const line = `${pad}let ${name} = if on { ${yes} } else { ${no} };`;
+  if (line.length <= 100) return [line];
+  return [`${pad}let ${name} = if on {`, ...rustExprLines(yes, indent + 4), `${pad}} else {`, ...rustExprLines(no, indent + 4), `${pad}};`];
+}
+
+/** The lines of radio.hover(move |style| style<calls>) at indent in the form of rustfmt (F1987-17.01). */
+function rustHoverLines(calls, indent) {
+  const pad = " ".repeat(indent);
+  const line = `${pad}radio.hover(move |style| style${calls.join("")})`;
+  if (line.length <= 100) return [line];
+  const inner = indent + 4;
+  const chain = `style${calls.join("")}`;
+  if (inner + chain.length <= 100) return [`${pad}radio.hover(move |style| {`, `${" ".repeat(inner)}${chain}`, `${pad}})`];
+  // The last call overflows: its argument, a call, takes an argument a line, as rustfmt breaks the last argument of a chain.
+  const last = calls[calls.length - 1];
+  const head = `style${calls.slice(0, -1).join("")}${last.slice(0, last.indexOf("(") + 1)}`;
+  const arg = last.slice(last.indexOf("(") + 1, -1);
+  return [`${pad}radio.hover(move |style| {`, `${" ".repeat(inner)}${head}${arg.slice(0, arg.indexOf("(") + 1)}`,
+    ...rustArgs(arg).map((each) => `${" ".repeat(inner + 4)}${each},`), `${" ".repeat(inner)}))`, `${pad}})`];
+}
+
 /**
  * The component of radios in gpuikit: the RadioGroup of gpui-base, whose arrows move the focus and choose (its on_change), and Home and
  * End, which the group takes here, as the box of the role radiogroup under the element name, and a Radio of the role radio per choice
@@ -6531,15 +6580,15 @@ function rustRadios(component) {
     "            let dead = off || option.disabled;",
     "            let press = presses[index].clone();",
     `            let ink = if on { ${color(checked.color ?? itemLook.color)} } else { ${color(itemLook.color)} };`,
-    ...(itemLook.border === undefined ? [] : [`            let line = if on { ${color(checked.border ?? itemLook.border)} } else { ${color(itemLook.border)} };`]),
-    ...(count === undefined ? [] : [`            let count_ink = if on { ${color(countChecked?.color ?? count.look?.color ?? itemLook.color)} } else { ${color(count.look?.color ?? itemLook.color)} };`]),
+    ...(itemLook.border === undefined ? [] : rustChoiceLines("line", color(checked.border ?? itemLook.border), color(itemLook.border), 12)),
+    ...(count === undefined ? [] : rustChoiceLines("count_ink", color(countChecked?.color ?? count.look?.color ?? itemLook.color), color(count.look?.color ?? itemLook.color), 12)),
     "            let radio = Radio::new(ElementId::Name(format!(\"{id}/{index}/radio\").into()))",
     ...radioCalls.map((call) => `                ${call}`),
   );
   if (dim.opacity !== undefined) lines.push("                .when(dead, |radio| {", `                    radio.opacity(d.number(${JSON.stringify(dim.opacity)}))`, "                })");
   const hoverCalls = [...(hover.color === undefined ? [] : [`.text_color(${color(hover.color)})`]),
     ...(hover.border === undefined || itemLook.border === undefined ? [] : [`.border_color(${color(hover.border)})`])];
-  if (hoverCalls.length > 0) lines.push("                .when(!dead, |radio| {", `                    radio.hover(move |style| style${hoverCalls.join("")})`, "                })");
+  if (hoverCalls.length > 0) lines.push("                .when(!dead, |radio| {", ...rustHoverLines(hoverCalls, 20), "                })");
   const checkedCalls = [
     ...(checked.background === undefined ? [] : [`.bg(${color(checked.background)})`]),
     ...(checked.weight === undefined ? [] : [`.font_weight(${rustWeight(checked.weight)})`]),

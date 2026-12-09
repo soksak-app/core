@@ -2008,7 +2008,7 @@ const FEATURE_LINKS = [
     id: "F1966",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "border = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent(\"set-hover-edge-mix\"))" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_head_test.go", id: "TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel" },
@@ -24642,7 +24642,7 @@ const FEATURE_LINKS = [
     id: "F1217-9-3-5",
     implementation: [
       { file: "packages/workbench-mygo/src/settings_store.go", symbol: "func categoryOrderOf(raw json.RawMessage) ([]string, error) {" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawChips(" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsBrowseCategory(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/settings_browse_categories_test.go", id: "TestBrowseSortsByInstallsThenName" },

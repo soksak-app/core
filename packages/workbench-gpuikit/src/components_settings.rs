@@ -2988,11 +2988,11 @@ pub fn look_preview(
 
 use crate::{
     components::{FontStack, Icon, Look, StackFont, mix, mono_font, transparent},
-    components_controls as controls,
+    components_controls::{self as controls, Choice},
     declarations::declarations as chrome,
 };
 use gpui_kit::{
-    App, Axis, Window,
+    App, Axis, FocusHandle, KeyDownEvent, Window,
     base::{Radio, RadioGroup},
 };
 
@@ -4727,21 +4727,14 @@ pub fn find_card(
     )
 }
 
-/// BrowseCategory is one chip of the categories of Browse: its value, `all` or a category name, its text and the count of the catalog
-/// plugins of its category that the other filters keep.
-pub struct BrowseCategory {
-    pub value: SharedString,
-    pub text: SharedString,
-    pub count: usize,
-}
-
 /// BrowseHead is the state of the catalog head of Browse and the handlers of its controls: the sort, the categories with the chosen
 /// one, the maker, the switch that hides the installed plugins, the catalog count and, while a filter applies, the count of the rows
 /// that the filter keeps.
 pub struct BrowseHead {
     pub sort: SharedString,
     pub on_sort: Change<SharedString>,
-    pub categories: Vec<BrowseCategory>,
+    /// The chips of the categories: each a choice with its count, disabled when no plugin of its category is kept, except All.
+    pub categories: Vec<Choice>,
     pub category: SharedString,
     pub on_category: Change<SharedString>,
     pub maker: SharedString,
@@ -4752,97 +4745,236 @@ pub struct BrowseHead {
     pub matched: Option<usize>,
 }
 
-/// browse_category draws the chips of the categories of Browse, the design's .set-cats: a radio group of chips set-browse-cats-gap
-/// apart, each the element core.settings-tab.browse-category with the role radio, set-cat-h high, padded by set-cat-pad-x, with the
-/// line width in line2 and the set-cat-r corner on bg, holding its text at set-text-sm in fg2 and its count set-cat-gap after it at
-/// set-cat-count-size in fg3. The chosen chip stands on acc-soft with the edge of rail mixed at set-cat-on-border-mix, its text in fg
-/// at weight 600 and its count in fg2; a chip without a plugin is disabled at set-cat-disabled-opacity, except All. The press of a
-/// chip runs choose with its value ([browse](../../../docs/spec/settings.md#browse)).
-fn browse_category(
-    binder: &Rc<Binder>,
-    look: &Look,
-    categories: Vec<BrowseCategory>,
-    now: &SharedString,
-    choose: Change<SharedString>,
-) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
-    let count = categories.len();
-    let mut group = RadioGroup::new("core.settings-tab.browse-category")
-        .axis(Axis::Horizontal)
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .gap(d.length("set-browse-cats-gap"))
-        .aria_label("분류");
-    for (index, category) in categories.into_iter().enumerate() {
-        let on = &category.value == now;
-        let disabled = category.value != "all" && category.count == 0;
-        let press: Option<Press> = (!disabled).then(|| {
-            let (choose, value) = (choose.clone(), category.value.clone());
-            Rc::new(move |window: &mut Window, cx: &mut App| choose(value.clone(), window, cx))
-                as Press
-        });
-        let chip = Radio::new(ElementId::Name(
-            format!("core.settings-tab.browse-category/{index}").into(),
-        ))
-        .checked(on)
-        .disabled(disabled)
-        .set_position(index + 1, count)
-        .accessibility_label(category.text.clone())
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(d.length("set-cat-gap"))
-        .h(d.length("set-cat-h"))
-        .px(d.length("set-cat-pad-x"))
-        .border(p.bw)
-        .border_color(if on {
-            mix(p.rail, d.share("set-cat-on-border-mix"), transparent())
-        } else {
-            p.line2
-        })
-        .rounded(d.length("set-cat-r"))
-        .bg(if on { p.acc_soft } else { p.bg })
-        .text_size(d.length("set-text-sm"))
-        .text_color(if on { p.fg } else { p.fg2 })
-        .whitespace_nowrap()
-        .when(on, |chip| chip.font_weight(FontWeight::SEMIBOLD))
-        .when(disabled, |chip| {
-            chip.opacity(d.number("set-cat-disabled-opacity"))
-        })
-        .when(!disabled, |chip| {
-            // Under the pointer the text and the line move toward fg, as the line of a field under the pointer (.bl-cat:hover).
-            let line = mix(p.fg, d.share("set-hover-edge-mix"), p.line2);
-            chip.cursor_pointer()
-                .hover(move |style| style.text_color(p.fg).border_color(line))
-        })
-        .child(
-            div()
-                .child(category.text.clone())
-                .test_text(category.text.clone()),
-        )
-        .child(
-            div()
-                .stack_font(&mono_font())
-                .text_size(d.length("set-cat-count-size"))
-                .text_color(if on { p.fg2 } else { p.fg3 })
-                .child(category.count.to_string()),
-        )
-        .when_some(press.clone(), |chip, press| {
-            chip.on_change(move |_, _, window, cx| press(window, cx))
-        });
-        let chip = Bound::new(binder.clone(), "core.settings-tab.browse-category", chip)
-            .role("radio")
-            .text(category.text)
-            .disabled(press.is_none());
-        group = group.child(match press {
-            Some(press) => chip.on_press(press),
-            None => chip,
-        });
-    }
-    group
+// generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseCategory draws the category chips of Browse, each a pill with its label and count: the box of the role radiogroup under
+/// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
+/// one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of
+/// gpui-base), and Home and End move it to the first and the last radio and choose. A now that is no value and an empty list are reported
+/// once through Binder::fail, and the group is then disabled with no radio checked.
+#[derive(IntoElement)]
+pub struct SettingsBrowseCategory {
+    binder: Rc<Binder>,
+    name: SharedString,
+    choice: SharedString,
+    label: Option<SharedString>,
+    item: SharedString,
+    options: Vec<Choice>,
+    now: Option<SharedString>,
+    look: FrameLook,
+    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,
 }
+
+impl SettingsBrowseCategory {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        choice: impl Into<SharedString>,
+        options: Vec<Choice>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            choice: choice.into(),
+            label: None,
+            item: SharedString::default(),
+            options,
+            now: None,
+            look,
+            choose: None,
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = item.into();
+        self
+    }
+
+    pub fn now(mut self, now: impl Into<SharedString>) -> Self {
+        self.now = Some(now.into());
+        self
+    }
+
+    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {
+        self.choose = Some(Rc::new(choose));
+        self
+    }
+}
+
+impl RenderOnce for SettingsBrowseCategory {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let known = self
+            .now
+            .as_ref()
+            .is_some_and(|now| self.options.iter().any(|option| option.value == *now));
+        let error = if self.options.is_empty() {
+            Some("settingsBrowseCategory: the options are empty".to_string())
+        } else {
+            self.now
+                .as_ref()
+                .filter(|_| !known)
+                .map(|now| format!("settingsBrowseCategory: now {now} is no value of the options"))
+        };
+        let failed = error.is_some();
+        if let Some(error) = error {
+            self.binder.fail("workbench", error);
+        }
+        let off = failed;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let count = self.options.len();
+        let handles: Vec<FocusHandle> = (0..count)
+            .map(|index| {
+                window
+                    .use_keyed_state(
+                        ElementId::Name(format!("{id}/{index}").into()),
+                        cx,
+                        |_, cx| cx.focus_handle(),
+                    )
+                    .read(cx)
+                    .clone()
+            })
+            .collect();
+        let checks: Vec<bool> = self
+            .options
+            .iter()
+            .map(|option| !failed && self.now.as_ref() == Some(&option.value))
+            .collect();
+        let presses: Vec<Option<Press>> = self
+            .options
+            .iter()
+            .map(|option| {
+                self.choose
+                    .as_ref()
+                    .filter(|_| !off && !option.disabled)
+                    .map(|choose| choose(&option.value))
+            })
+            .collect();
+        // A choice of its own field disabled takes no focus of Home and End (F1987-17.01).
+        let lives: Vec<usize> = self
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| !option.disabled)
+            .map(|(index, _)| index)
+            .collect();
+        // Home and End move the focus to the first and the last radio and choose it, as the arrows of the group do.
+        let (keys, chosen, pressed) = (handles.clone(), checks.clone(), presses.clone());
+        let mut group = RadioGroup::new(id.clone())
+            .axis(Axis::Horizontal)
+            .flex()
+            .flex_wrap()
+            .gap(d.length("set-browse-cats-gap"))
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.modifiers.modified() || keys.is_empty() {
+                    return;
+                }
+                let to = match event.keystroke.key.as_str() {
+                    "home" => lives.first(),
+                    "end" => lives.last(),
+                    _ => return,
+                };
+                let Some(&to) = to else {
+                    return;
+                };
+                cx.stop_propagation();
+                window.focus(&keys[to], cx);
+                if let Some(press) = pressed[to].as_ref().filter(|_| !chosen[to]) {
+                    press(window, cx);
+                }
+            })
+            .when_some(self.label.clone(), |group, label| group.aria_label(label));
+        for (index, option) in self.options.into_iter().enumerate() {
+            let on = checks[index];
+            let dead = off || option.disabled;
+            let press = presses[index].clone();
+            let ink = if on { p.fg } else { p.fg2 };
+            let line = if on {
+                crate::components::mix(
+                    p.rail,
+                    declarations().share("set-cat-on-border-mix"),
+                    crate::components::transparent(),
+                )
+            } else {
+                p.edge
+            };
+            let count_ink = if on { p.fg2 } else { p.muted };
+            let radio = Radio::new(ElementId::Name(format!("{id}/{index}/radio").into()))
+                .checked(on)
+                .disabled(dead)
+                .set_position(index + 1, count)
+                .accessibility_label(option.text.clone())
+                .track_focus(&handles[index])
+                .cursor_pointer()
+                .flex()
+                .items_center()
+                .gap(d.length("set-cat-gap"))
+                .px(d.length("set-cat-pad-x"))
+                .rounded(d.length("set-cat-r"))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .text_size(d.length("set-text-sm"))
+                .text_color(ink)
+                .whitespace_nowrap()
+                .h(d.length("set-cat-h"))
+                .border(p.bw)
+                .border_color(line)
+                .bg(p.bg)
+                .when(dead, |radio| {
+                    radio.opacity(d.number("set-cat-disabled-opacity"))
+                })
+                .when(!dead, |radio| {
+                    radio.hover(move |style| {
+                        style.text_color(p.fg).border_color(crate::components::mix(
+                            p.fg,
+                            declarations().share("set-hover-edge-mix"),
+                            p.edge,
+                        ))
+                    })
+                })
+                .when(on, |radio| {
+                    radio
+                        .bg(p.acc_soft)
+                        .font_weight(self.look.weight("weight-strong"))
+                })
+                .when_some(option.icon, |radio, icon| {
+                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))
+                })
+                .child(
+                    div()
+                        .child(option.text.clone())
+                        .test_text(option.text.clone()),
+                )
+                .when_some(option.count, |radio, count| {
+                    radio.child(
+                        div()
+                            .stack_font(&FontStack::declared(d.token("ui-mono-font")))
+                            .text_size(d.length("set-cat-count-size"))
+                            .text_color(count_ink)
+                            .child(count.to_string()),
+                    )
+                })
+                .when_some(press.clone(), |radio, press| {
+                    radio.on_change(move |_, _, window, cx| press(window, cx))
+                });
+            group = group.child(
+                Bound::new(self.binder.clone(), self.choice.clone(), radio)
+                    .role("radio")
+                    .text(option.text)
+                    .map_press(press),
+            );
+        }
+        Bound::new(self.binder, self.name, group).role("radiogroup")
+    }
+}
+
+// generated:end settingsBrowseCategory
 
 /// browse_head draws BrowseHead, the design's .set-browse-head: three lines u-4 apart. The first holds the search field, which the
 /// page owns with its input state, growing from set-browse-search-min, and the Select core.settings-tab.browse-sort Sort in
@@ -4897,13 +5029,19 @@ pub fn browse_head(
                     ),
                 ),
         )
-        .child(browse_category(
-            binder,
-            look,
-            head.categories,
-            &head.category,
-            head.on_category,
-        ))
+        .child(
+            SettingsBrowseCategory::new(
+                binder,
+                "core.settings-tab.browse-categories",
+                "core.settings-tab.browse-category",
+                head.categories,
+                look.unframed(),
+            )
+            .item("browse-category")
+            .now(head.category)
+            .label("분류")
+            .on_choose(controls::choosing(head.on_category)),
+        )
         .child(
             SettingsBrowseSub::new(look.unframed())
                 .child(

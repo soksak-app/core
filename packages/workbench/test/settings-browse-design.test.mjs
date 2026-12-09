@@ -38,27 +38,27 @@ test("the select 정렬 of Browse has the design's fixed width of 150px", () => 
 });
 
 test("a category chip has the design's surface, text color and border", () => {
-  assert.equal(valueOf(".set-cat", "background"), "var(--bg)", "the chip background is not the control surface of the design");
-  assert.equal(valueOf(".set-cat", "color"), "var(--fg2)", "the chip text is not fg2 as the design draws it");
+  assert.equal(valueOf(".set-cats__b", "background"), "var(--bg)", "the chip background is not the control surface of the design");
+  assert.equal(valueOf(".set-cats__b", "color"), "var(--fg2)", "the chip text is not fg2 as the design draws it");
 });
 
 test("an on chip has the design's accent background and border, without an inset ring", () => {
-  assert.equal(valueOf('.set-cat[data-on="true"]', "background"), "var(--acc-soft)", "the on chip background is not acc-soft");
-  assert.equal(valueOf('.set-cat[data-on="true"]', "border-color"), "color-mix(in srgb, var(--rail) var(--set-cat-on-border-mix), transparent)",
+  assert.equal(valueOf('.set-cats__b[aria-checked="true"]', "background"), "var(--acc-soft)", "the on chip background is not acc-soft");
+  assert.equal(valueOf('.set-cats__b[aria-checked="true"]', "border-color"), "color-mix(in srgb, var(--rail) var(--set-cat-on-border-mix), transparent)",
     "the on chip border is not the accent at its token ratio");
   assert.equal(findToken("set-cat-on-border-mix"), "55%", "the on chip border ratio is not 55%");
-  assert.doesNotMatch(declarationsOf('.set-cat[data-on="true"]'), /box-shadow/, "the on chip keeps an inset ring the design does not draw");
+  assert.doesNotMatch(declarationsOf('.set-cats__b[aria-checked="true"]'), /box-shadow/, "the on chip keeps an inset ring the design does not draw");
 });
 
 test("the count of a chip is the design's mono text in fg3, the muted token, and fg2 on an on chip", () => {
-  assert.equal(valueOf(".set-cat__n", "font-family"), "var(--ui-mono-font)", "the count is not the mono font");
-  assert.equal(valueOf(".set-cat__n", "font-size"), "var(--set-cat-count-size)", "the count size is not the chip count size token");
-  assert.equal(valueOf(".set-cat__n", "color"), "var(--muted)", "the count color is not muted, the design fg3");
-  assert.equal(valueOf('.set-cat[data-on="true"] .set-cat__n', "color"), "var(--fg2)", "the count of an on chip is not fg2");
+  assert.equal(valueOf(".set-cats__n", "font-family"), "var(--ui-mono-font)", "the count is not the mono font");
+  assert.equal(valueOf(".set-cats__n", "font-size"), "var(--set-cat-count-size)", "the count size is not the chip count size token");
+  assert.equal(valueOf(".set-cats__n", "color"), "var(--muted)", "the count color is not muted, the design fg3");
+  assert.equal(valueOf('.set-cats__b[aria-checked="true"] .set-cats__n', "color"), "var(--fg2)", "the count of an on chip is not fg2");
 });
 
 test("a disabled chip uses the design's opacity .4, from its own token", () => {
-  assert.equal(valueOf(".set-cat:disabled", "opacity"), "var(--set-cat-disabled-opacity)", "the disabled chip uses the input opacity");
+  assert.equal(valueOf(".set-cats__b:disabled", "opacity"), "var(--set-cat-disabled-opacity)", "the disabled chip uses the input opacity");
   assert.equal(findToken("set-cat-disabled-opacity"), ".4", "the token is not .4");
 });
 

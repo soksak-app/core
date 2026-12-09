@@ -7976,6 +7976,10 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.browse-categories",
+        "description": "The box of the category chips of the page 찾아보기, which holds the chips core.settings-tab.browse-category."
+      },
+      {
         "name": "core.settings-tab.browse-sort",
         "description": "The select 정렬 of the page 찾아보기 with the choices 설치 많은 순, 최근 업데이트 순 and 이름 순, bound to core.settings-tab.browse."
       },

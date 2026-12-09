@@ -238,11 +238,11 @@ const RULES = [
   { css: ".set-status__row", design: ".integ-row" },
   { css: ".set-status__row:first-child", design: ".integ-row:first-child" },
   { css: ".set-status__p", design: ".integ-p" },
-  { css: ".set-cat", design: ".bl-cat" },
-  { css: ".set-cat:hover:not(:disabled)", design: ".bl-cat:hover:not(:disabled)" },
-  { css: '.set-cat[data-on="true"]', design: ".bl-cat.on" },
-  { css: ".set-cat__n", design: ".bl-cat span" },
-  { css: '.set-cat[data-on="true"] .set-cat__n', design: ".bl-cat.on span" },
+  { css: ".set-cats__b", design: ".bl-cat" },
+  { css: ".set-cats__b:hover:not(:disabled)", design: ".bl-cat:hover:not(:disabled)" },
+  { css: '.set-cats__b[aria-checked="true"]', design: ".bl-cat.on" },
+  { css: ".set-cats__n", design: ".bl-cat span" },
+  { css: '.set-cats__b[aria-checked="true"] .set-cats__n', design: ".bl-cat.on span" },
 ];
 
 /** The colors of a design object by channel: its rules in order, with the text color of body when it inherits one. */
