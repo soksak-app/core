@@ -22,7 +22,7 @@ const sampleBox = (look = {}) => ({
   role: null,
   params: [{ name: "children", kind: "children" }],
   parts: { kind: "row", children: "children", placed: true },
-  look: { gap: "toast-gap", topItem: true, hold: true, ...look },
+  look: Object.fromEntries(Object.entries({ gap: "toast-gap", topItem: true, hold: true, ...look }).filter(([, value]) => value !== undefined)),
   states: [],
   behaviors: [],
   targets: { page: { class: "sample-box" } },

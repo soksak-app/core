@@ -1338,3 +1338,45 @@ impl gpui_kit::Element for AutoFillGrid {
         }
     }
 }
+
+/// The handler of a hold: whether the pointer is on the held object.
+type HoldHover = std::rc::Rc<dyn Fn(&bool, &mut Window, &mut App)>;
+
+/// Hold is the holding of a held object of the top layer (the look hold of docs/spec/components, F1987-25.28): the element id of the
+/// object, the handler that the pointer on it and off it reports to, and the focus handle that it keeps, which holds the focus of its
+/// items, as a toast that the pointer or the focus holds (docs/spec/notifications.md#toasts).
+pub struct Hold {
+    id: ElementId,
+    hover: HoldHover,
+    focus: Option<FocusHandle>,
+}
+
+impl Hold {
+    /// new returns the hold of the object of the id id that reports the pointer to hover and keeps focus.
+    pub fn new(
+        id: impl Into<ElementId>,
+        hover: impl Fn(&bool, &mut Window, &mut App) + 'static,
+        focus: Option<&FocusHandle>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            hover: std::rc::Rc::new(hover),
+            focus: focus.cloned(),
+        }
+    }
+
+    /// on gives the div of a held object its id, its pointer handler and its focus handle; an object of no hold is its div.
+    pub fn on(hold: Option<Hold>, object: Div) -> gpui_kit::AnyElement {
+        let Some(hold) = hold else {
+            return object.into_any_element();
+        };
+        let hover = hold.hover;
+        let held = object.id(hold.id).on_hover(
+            move |hovered: &bool, window: &mut Window, cx: &mut App| hover(hovered, window, cx),
+        );
+        match hold.focus {
+            Some(focus) => held.track_focus(&focus).into_any_element(),
+            None => held.into_any_element(),
+        }
+    }
+}
