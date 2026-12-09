@@ -853,17 +853,23 @@ fn space_layers(project: &str, space: &Value) -> Vec<Layer> {
 
 /// close_layers hides every layer tab under the stored node and takes the mark from a layer tab whose plugin is not one of layered.
 fn close_layers(node: &mut Value, layered: &[String]) {
-    if let Some(kids) = node["kids"].as_array_mut() {
+    // A member is reached with get_mut: an index of a mutable value would write the member null into a card or a box, which the
+    // layout then refuses as no node.
+    if let Some(kids) = node.get_mut("kids").and_then(Value::as_array_mut) {
         for kid in kids {
-            close_layers(&mut kid["node"], layered);
+            if let Some(kid) = kid.get_mut("node") {
+                close_layers(kid, layered);
+            }
         }
         return;
     }
-    if node.get("inner").is_some() {
-        close_layers(&mut node["inner"], layered);
+    if let Some(inner) = node.get_mut("inner") {
+        close_layers(inner, layered);
         return;
     }
-    let data = &mut node["data"];
+    let Some(data) = node.get_mut("data") else {
+        return;
+    };
     let Some(tabs) = data.get_mut("tabs").and_then(Value::as_array_mut) else {
         return;
     };
