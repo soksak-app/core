@@ -2620,3 +2620,7 @@ Each row is a case that `scripts/check-parity-runtime.mjs` runs as its ordered s
 | `projects.browse.shows-the-project-home` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: projects browse shows the project home ([runtime cases](#runtime-cases)). |
 | `projects.flush.answers-null` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: projects flush answers null ([runtime cases](#runtime-cases)). |
 | `sidebar.toggle.runs-for-each-side` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: sidebar toggle runs for each side ([runtime cases](#runtime-cases)). |
+| `a number inside the declared range runs` | `docs/spec/cases/command-params.json` | `command.run` of `host.window.move` with `{"x": 100}` runs ([command parameters](exposure.md#command-parameters)). |
+| `a number outside the declared range is refused` | `docs/spec/cases/command-params.json` | `command.run` of `host.window.move` with `{"x": 101}` is refused with `invalid params for host.window.move` ([command parameters](exposure.md#command-parameters)). |
+| `grid.size.sets-the-width-of-a-card` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: grid size sets the width of a card ([runtime cases](#runtime-cases)). |
+| `role.define-and-remove.round-trip` | `docs/spec/cases/runtime/misc.json` | the steps of this case run in order: role define and remove round trip ([runtime cases](#runtime-cases)). |

@@ -48,6 +48,52 @@
           "result": null
         }
       ]
+    },
+    {
+      "name": "grid.size.sets-the-width-of-a-card",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.grid.size",
+          "params": {
+            "card": "main",
+            "axis": "x",
+            "size": 300
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "role.define-and-remove.round-trip",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.role.define",
+          "params": {
+            "id": "batch1-role",
+            "text": "batch1 role",
+            "ko": "배치 역할",
+            "files": [
+              "/dev/null"
+            ]
+          },
+          "result": {
+            "id": "batch1-role"
+          }
+        },
+        {
+          "run": "core.role.remove",
+          "params": {
+            "id": "batch1-role"
+          },
+          "result": true
+        }
+      ]
     }
   ]
 }
