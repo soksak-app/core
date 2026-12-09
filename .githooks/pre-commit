@@ -20,4 +20,7 @@ node "$root/scripts/check-text-limits.mjs" "$root" || exit 1
 # The documents state literal actions: a figurative verb of a Markdown file fails the commit (F1036). check-docs.mjs runs the same
 # audit with the checks that need the whole repository; this one reads only the Markdown files.
 node "$root/scripts/check-doc-wording.mjs" "$root" || exit 1
+# Each test file has its lane and each feature link names files and symbols that exist, so the test inventory runs at each commit
+# and a commit that breaks it fails (#F2058).
+node "$root/scripts/check-tests.mjs" > /dev/null || exit 1
 exec pnpm --dir "$root" exec sok-check docs "$root"
