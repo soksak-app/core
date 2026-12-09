@@ -248,13 +248,10 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	// Tab closes the list as the focus leaves the box.
-	focused := ui.Local(trigger, "focused", func() bool { return false })
-	if open && *focused && !trigger.Focused() {
+	if open && trigger.Shortcut(0, ui.KeyTab) {
 		selector.SetOpen(false)
 		open = false
 	}
-	*focused = trigger.Focused()
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
