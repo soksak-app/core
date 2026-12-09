@@ -62,8 +62,9 @@ use crate::{
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
-        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
-        open_through, project_color, remove_through, repository_name, system_random,
+        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, PROJECT_OPEN_COLOR, Random,
+        add_through, issue_id, open_through, project_color, remove_through, repository_name,
+        system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
     rename::Committed,
@@ -1542,6 +1543,20 @@ impl Model {
             .project(id)
             .ok_or_else(|| format!("{COMMAND}: no project {id}"))?;
         Ok((project.id.clone(), !project.pinned))
+    }
+
+    /// take_move moves the project id by delta in the saved order of the model, as the host moved it; a project that the model does
+    /// not hold and a move past either end move nothing.
+    pub fn take_move(&mut self, id: &str, delta: i64) {
+        let Some(at) = self.projects.iter().position(|project| project.id == id) else {
+            return;
+        };
+        let to = at as i64 + delta;
+        if to < 0 || to >= self.projects.len() as i64 {
+            return;
+        }
+        let project = self.projects.remove(at);
+        self.projects.insert(to as usize, project);
     }
 
     /// take_pin puts the pin pinned, which the host stored for the project id, into the model.
@@ -6528,6 +6543,72 @@ impl Shell {
                     })
                 })
             }
+            // An endpoint client opens a folder as the project home form does for a person: the folder becomes a project of the color,
+            // `#ffb36b` when it names none, opens, and the request answers the stored project, as the page and mygo run it.
+            ShellCommand::ProjectOpen => {
+                // default: the declared schema requires a text root, and a color that it leaves out is the color of the page.
+                let root = params["root"].as_str().unwrap_or_default().to_string();
+                if root.trim().is_empty() {
+                    return Err("Project directory is empty".to_string());
+                }
+                let color = params["color"].as_str().unwrap_or(PROJECT_OPEN_COLOR);
+                let answered = command.to_string();
+                self.add_folder_then(
+                    command,
+                    Some(color.to_string()),
+                    cx,
+                    move |calls| calls("projectFolder", json!(root)).map(Some),
+                    move |model, added| {
+                        let record = match &added {
+                            Ok(Some(added)) => Some(added.project.record.clone()),
+                            _ => None,
+                        };
+                        model.take_added(added)?;
+                        if let Some(record) = record {
+                            model.answers.insert(answered, record);
+                        }
+                        Ok(())
+                    },
+                )
+            }
+            // The move and the pin store the project record through `workspace move` and `workspace patch`, as the page and mygo
+            // store them, and the model takes them when the host answers; a move past either end moves nothing.
+            ShellCommand::ProjectMove => {
+                // default: the declared schema requires a text id and an integer delta.
+                let id = params["id"].as_str().unwrap_or_default().to_string();
+                let delta = params["delta"].as_i64().unwrap_or_default();
+                let request = json!({"kind": "move", "id": id, "delta": delta});
+                self.call_in_order(
+                    "projects",
+                    command,
+                    move |calls| calls("workspace", request),
+                    move |model, answer| answer.map(|_| model.take_move(&id, delta)),
+                    cx,
+                );
+                Ok(())
+            }
+            ShellCommand::ProjectPin => {
+                // default: the declared schema requires a text id and a boolean pinned.
+                let id = params["id"].as_str().unwrap_or_default().to_string();
+                let pinned = params["pinned"].as_bool().unwrap_or_default();
+                let request = json!({"kind": "patch", "id": id, "patch": {"pinned": pinned}});
+                self.call_in_order(
+                    "projects",
+                    command,
+                    move |calls| calls("workspace", request),
+                    // The host refuses a project that it does not hold; a project that the window does not hold takes nothing.
+                    move |model, answer| {
+                        answer.map(|_| {
+                            if model.project(&id).is_some() {
+                                // default: take_pin fails only for a project that the window does not hold.
+                                model.take_pin(&id, pinned).unwrap_or_default();
+                            }
+                        })
+                    },
+                    cx,
+                );
+                Ok(())
+            }
             ShellCommand::HomeOpenFolder => self.add_folder(command, cx, |calls| {
                 match calls("folderChoose", Value::Null)? {
                     Value::Null => Ok(None),
@@ -6569,6 +6650,7 @@ impl Shell {
                     };
                     let cloning = self.add_folder_then(
                         command,
+                        None,
                         cx,
                         move |calls| {
                             let destination = match calls("folderChoose", Value::Null)? {
@@ -7435,18 +7517,23 @@ impl Shell {
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
     ) -> Result<(), String> {
-        self.add_folder_then(command, cx, choose, Model::take_added)
+        self.add_folder_then(command, None, cx, choose, Model::take_added)
     }
 
-    /// add_folder_then is add_folder whose answer answered puts into the model.
+    /// add_folder_then is add_folder whose answer answered puts into the model; a new project takes the color color, or the color
+    /// that the window issues when it is None.
     fn add_folder_then(
         &mut self,
         command: &str,
+        color: Option<String>,
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
         answered: impl FnOnce(&mut Model, Result<Option<Added>, String>) -> Result<(), String> + 'static,
     ) -> Result<(), String> {
-        let new = self.model.new_project()?;
+        let mut new = self.model.new_project()?;
+        if let Some(color) = color {
+            new.color = color;
+        }
         let separate = self.model.separate();
         let before = self.model.before();
         let command = command.to_string();

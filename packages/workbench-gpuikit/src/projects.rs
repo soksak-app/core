@@ -13,6 +13,9 @@ use crate::{host_calls::Calls, shell::Project};
 /// NEW_FOLDER_NAME is the folder name that the save panel of `core.home.add` suggests for a new project folder.
 pub const NEW_FOLDER_NAME: &str = "my-project";
 
+/// PROJECT_OPEN_COLOR is the color of a project that `core.project.open` opens without one, as the page and mygo give it.
+pub const PROJECT_OPEN_COLOR: &str = "#ffb36b";
+
 /// repository_name returns the git address without its surrounding spaces and the name of its repository: the part after its last
 /// `/` or `:` once the address has lost its trailing `/` and then its `.git` suffix. An empty address, an address that starts with
 /// `-`, which git would read as an option, and an address without a name are refused
