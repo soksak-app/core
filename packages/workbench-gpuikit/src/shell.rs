@@ -1923,7 +1923,7 @@ impl Model {
                             .iter()
                             .any(|installed| installed.id == *plugin)
                     {
-                        return Err(format!("{name}: plugin {plugin} is not listed"));
+                        return Err(format!("plugin {plugin} is not listed"));
                     }
                     if self.settings.page != "plugin" {
                         self.settings.back = match self.settings.page.as_str() {

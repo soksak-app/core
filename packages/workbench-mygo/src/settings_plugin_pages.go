@@ -719,8 +719,8 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool, install
 	return settingsRow{markID: row.ID, markName: row.Name, description: strings.TrimSpace(description + "\n" + s.browseMeta(row)), controls: controls}
 }
 
-// browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without
-// a value is left out (docs/spec/settings.md#browse).
+// browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker, its installs and its update date;
+// a part without a value is left out (docs/spec/settings.md#browse). A row of Browse is a registry entry, which always has its installs.
 func (s *Shell) browseMeta(row PluginRow) string {
 	var parts []string
 	for _, category := range row.Categories {
@@ -729,6 +729,7 @@ func (s *Shell) browseMeta(row PluginRow) string {
 	if row.Maker != nil && *row.Maker != "" {
 		parts = append(parts, *row.Maker)
 	}
+	parts = append(parts, "설치 "+installsLabel(row.installs))
 	if row.updatedDay != nil {
 		parts = append(parts, "업데이트 "+s.homeDay(*row.updatedDay))
 	}
