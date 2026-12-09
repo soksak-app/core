@@ -5,6 +5,8 @@
 
 use serde_json::{Value, json};
 
+use crate::components_setup::SetupPart;
+
 /// KINDS are the kinds of parts that the application installs on request.
 pub const KINDS: [&str; 2] = ["skill", "mcp"];
 
@@ -38,6 +40,33 @@ impl Setup {
     /// status returns the value of `core.setup`: the parts and the kinds of the operation that runs, null while none runs.
     pub fn status(&self) -> Value {
         json!({"parts": self.parts, "running": self.running})
+    }
+
+    /// shown_parts returns the parts of the last answer as the SetupStatus component reads them: each part an object with the texts
+    /// part, file and state, the text reason and error of a part that has one and the boolean enabled of the path part. A part of
+    /// another form is refused with an error that names it.
+    pub fn shown_parts(&self) -> Result<Vec<SetupPart>, String> {
+        self.parts
+            .iter()
+            .map(|part| {
+                let required = |name: &str| {
+                    part[name]
+                        .as_str()
+                        .map(str::to_string)
+                        .ok_or_else(|| format!("setupState: the part {part} has no text {name}"))
+                };
+                Ok(SetupPart {
+                    part: required("part")?,
+                    file: required("file")?,
+                    state: required("state")?,
+                    // default: a part that is not missing has no reason.
+                    reason: part["reason"].as_str().unwrap_or_default().to_string(),
+                    enabled: part["enabled"].as_bool(),
+                    // default: a part that did not fail has no error text.
+                    error: part["error"].as_str().unwrap_or_default().to_string(),
+                })
+            })
+            .collect()
     }
 
     /// read starts a read of the parts through `setupState`.

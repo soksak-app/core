@@ -19,12 +19,13 @@ use crate::{
     components_home::{HomeLook, mark},
     components_settings::{
         Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
-        PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch,
-        account_list, account_new, contribution_line, field_error, foot, look_preview, main_column,
-        menu, page_column, page_head, pane, plugin_list, result_row, scope_mark, secret_control,
-        section, set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, toast,
-        wide_row,
+        PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers,
+        ThemeSwatch, account_list, account_new, contribution_line, field_error, foot, look_preview,
+        main_column, menu, page_column, page_head, pane, plugin_list, result_row, scope_mark,
+        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
+        setup_status_rows, theme_swatches, toast, wide_row,
     },
+    components_setup::setup_status,
     contributions,
     declarations::declarations,
     plugin_state,
@@ -537,6 +538,12 @@ fn page_section(
                             .map(|(sub, row)| (sub, row.into_any_element()))
                             .collect::<Vec<_>>()
                     }
+                    // The SetupStatus of the agents page draws the setup parts that the window read last
+                    // ([agents](../../../docs/spec/settings.md#agents)).
+                    "SetupStatus" => setup_rows(draw, look, item)
+                        .into_iter()
+                        .map(|row| (false, row))
+                        .collect(),
                     _ => row(item)
                         .map(|row| (item.get("dependsOn").is_some(), row.into_any_element()))
                         .into_iter()
@@ -555,6 +562,66 @@ fn page_section(
         last,
     )
     .into_any_element()
+}
+
+/// setup_rows draws the SetupStatus item of the agents page: the summary row and the row of each setup part of the last read, whose
+/// buttons run the three `commands` of item by position, check, install and change; parts of a form that the component does not
+/// know show their error line in place of the rows ([agents](../../../docs/spec/settings.md#agents)).
+fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<gpui_kit::AnyElement> {
+    let command = |position: usize| match item["commands"][position].as_str() {
+        Some(command) => command,
+        None => panic!("the SetupStatus item has no command {}", position + 1),
+    };
+    let state = match draw
+        .model
+        .setup
+        .shown_parts()
+        .and_then(|parts| setup_status(&parts))
+    {
+        Ok(state) => state,
+        Err(error) => {
+            return vec![field_error(draw.binder, &draw.look, error).into_any_element()];
+        }
+    };
+    // The kinds that a button installs are the kinds of Install all and of the row of each part, so each has its press.
+    let mut lists: Vec<Vec<String>> = vec![state.install_kinds.clone()];
+    for row in &state.rows {
+        if let Some(crate::components_setup::SetupAction::Install { parts, .. }) = &row.action {
+            lists.push(parts.clone());
+        }
+    }
+    let installs: Vec<(Vec<String>, Press)> = lists
+        .into_iter()
+        .map(|parts| {
+            let press = draw.press(command(1), json!({"parts": parts}));
+            (parts, press)
+        })
+        .collect();
+    let changes: Vec<(bool, Press)> = [true, false]
+        .into_iter()
+        .map(|enabled| {
+            let press = draw.press(command(2), json!({"part": "path", "enabled": enabled}));
+            (enabled, press)
+        })
+        .collect();
+    let handlers = SetupHandlers {
+        check: draw.press(command(0), json!({})),
+        install: Rc::new(
+            move |parts: Vec<String>, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                if let Some((_, press)) = installs.iter().find(|(kinds, _)| *kinds == parts) {
+                    press(window, cx);
+                }
+            },
+        ),
+        change: Rc::new(
+            move |enabled: bool, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                if let Some((_, press)) = changes.iter().find(|(choice, _)| *choice == enabled) {
+                    press(window, cx);
+                }
+            },
+        ),
+    };
+    setup_status_rows(draw.binder, look, &draw.look, &state, handlers)
 }
 
 /// item_row draws the row of item, an item of a declared section whose stored key is prefix and its key: a row for an item of a

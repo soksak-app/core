@@ -231,6 +231,10 @@ impl App {
                 shell.window_active(cx);
                 Ok(())
             }
+            "setup-changed" => {
+                shell.setup_changed(cx);
+                Ok(())
+            }
             "project-activity" => {
                 shell.project_activity(payload, cx);
                 Ok(())

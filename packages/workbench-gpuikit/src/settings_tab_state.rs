@@ -176,6 +176,15 @@ fn value_text(item: Option<&Value>, value: &Value) -> String {
 }
 
 impl Model {
+    /// setup_shown returns whether the settings tab shows the SetupStatus group: the agents page in front without a search, in any
+    /// scope, since the page is global ([agents](../../../docs/spec/settings.md#agents)).
+    pub fn setup_shown(&self) -> bool {
+        self.screen() == Screen::Settings
+            && self.settings.plugin.is_none()
+            && self.settings.page == "agents"
+            && self.search_results().is_none()
+    }
+
     /// settings_search runs `core.settings-tab.search {query}`: it keeps the text of the installed-plugin search.
     pub(crate) fn settings_search(&mut self, params: &Value) -> Result<(), String> {
         self.settings.query = search_query(params)?;

@@ -2384,6 +2384,9 @@ pub struct Shell {
     /// accounts_shown holds the plugins whose accounts the last frame showed, on the agents page or a plugin page, whose appearance
     /// reads the state of their accounts.
     accounts_shown: Vec<String>,
+    /// setup_shown is whether the last frame showed the SetupStatus group of the agents page, whose appearance reads the setup parts
+    /// and while which `window-active` and `setup-changed` read them again ([agents](../../../docs/spec/settings.md#agents)).
+    setup_shown: bool,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
@@ -2493,6 +2496,7 @@ impl Shell {
             toast_timer: None,
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
+            setup_shown: false,
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
@@ -3151,6 +3155,47 @@ impl Shell {
         for plugin in self.accounts_shown.clone() {
             self.read_accounts(&plugin, cx);
         }
+        if self.setup_shown {
+            self.read_setup(cx);
+        }
+    }
+
+    /// setup_changed reads the setup parts again after the host changed them (`setup-changed`) while the agents page shows them, as
+    /// the page and mygo do ([agents](../../../docs/spec/settings.md#agents)).
+    pub fn setup_changed(&mut self, cx: &mut Context<Self>) {
+        if self.setup_shown {
+            self.read_setup(cx);
+        }
+    }
+
+    /// read_shown_setup reads the setup parts when the SetupStatus group of the agents page appears; a frame that keeps it shown or
+    /// hidden reads nothing, and no timer reads them ([agents](../../../docs/spec/settings.md#agents)).
+    fn read_shown_setup(&mut self, cx: &mut Context<Self>) {
+        let shown = self.model.setup_shown();
+        let appears = shown && !self.setup_shown;
+        self.setup_shown = shown;
+        if appears {
+            self.read_setup(cx);
+        }
+    }
+
+    /// read_setup reads the setup parts through `setupState` without a request to answer: the parts of the answer replace those of
+    /// the window unless a later read or operation started, and a failure shows as `setup: <error>`.
+    fn read_setup(&mut self, cx: &mut Context<Self>) {
+        let call = self.model.setup.read();
+        let (name, argument) = (call.name, call.argument.clone());
+        self.call_in_order(
+            "setup",
+            "core.setup.check",
+            move |calls| calls(name, argument),
+            move |model, answer| {
+                if let Err(error) = model.setup.answered(&call, answer) {
+                    model.fail(crate::setup::PLACE, error);
+                }
+                Ok(())
+            },
+            cx,
+        );
     }
 
     /// read_shown_accounts reads the state of the accounts of each plugin that the shown page shows when the agents page or the page
@@ -3547,6 +3592,7 @@ impl Shell {
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
+        self.read_shown_setup(cx);
         // The frame showed the end of a text that the debug view opened, and the scroll position of its pane is the distance that
         // the pane scrolled down; the subtraction from 0 keeps an unscrolled pane at 0 rather than -0.
         self.model.debug.tail = false;
