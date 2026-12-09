@@ -1178,7 +1178,6 @@ pub fn notice_kind_color(palette: &Palette, kind: &str) -> Rgba {
         "success" => palette.ok,
         "warning" => palette.warn,
         "error" => palette.no,
-        "progress" => palette.focus,
         _ => palette.rail,
     }
 }

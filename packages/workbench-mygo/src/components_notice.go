@@ -389,7 +389,8 @@ func (s *Shell) noticeRingPeriod() time.Duration {
 	return s.metrics.spinnerTurn
 }
 
-// noticeKindColor is the color of a kind's icon: the error token for an error, the accent for info and progress.
+// noticeKindColor is the color of a kind's icon: the error token for an error, the rail accent for info and progress
+// (docs/spec/notifications.md#notices).
 func (s *Shell) noticeKindColor(kind string) ui.Color {
 	switch kind {
 	case "error":
@@ -399,7 +400,7 @@ func (s *Shell) noticeKindColor(kind string) ui.Color {
 	case "warning":
 		return s.palette.Warn
 	case "info", "progress":
-		return s.palette.Focus
+		return s.palette.Rail
 	}
 	return s.palette.Muted
 }
