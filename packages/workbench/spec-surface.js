@@ -5,7 +5,7 @@
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
 import { provideSpecContexts } from "./spec-kinds.js";
-import { genericListScrollElement } from "./components-generic.js";
+import { genericCaretMirrorElement, genericCaretMirrorPlace, genericListScrollElement, genericListSpaceElement, genericListSpacePlace, genericSuggestPlace } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
 export const SPEC_EMPTY_ROW = "ListEmptyRow";
@@ -883,17 +883,10 @@ const specCaretUnits = (text, caret) => [...text].slice(0, caret).join("").lengt
 export function specCaretRect(el, caret) {
   const doc = el.ownerDocument;
   const field = el.getBoundingClientRect();
-  const style = doc.defaultView.getComputedStyle(el);
-  const mirror = doc.createElement("div");
-  for (const name of ["boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight", "textTransform",
-    "wordSpacing", "tabSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth",
-    "borderBottomWidth", "borderLeftWidth", "borderStyle"]) mirror.style[name] = style[name];
-  Object.assign(mirror.style, { position: "fixed", left: `${field.left}px`, top: `${field.top}px`, visibility: "hidden", whiteSpace: "pre-wrap",
-    overflowWrap: "break-word", overflow: "hidden", height: "auto" });
-  mirror.textContent = el.value.slice(0, specCaretUnits(el.value, caret));
-  const marker = doc.createElement("span");
-  marker.textContent = "\u200b";
-  mirror.append(marker);
+  // The mirror is the generated genericCaretMirror in the box and the font of the field, whose mark stands at the caret.
+  const mirror = genericCaretMirrorPlace(genericCaretMirrorElement(doc, { text: el.value.slice(0, specCaretUnits(el.value, caret)), mark: "\u200b" }),
+    { left: field.left, top: field.top, anchor: el });
+  const marker = mirror.querySelector(".spec-caret-mirror__mark");
   doc.body.append(mirror);
   const at = marker.getBoundingClientRect();
   mirror.remove();
@@ -940,9 +933,8 @@ export function specSuggest(ctx, n, el, list) {
     const gap = parseFloat(doc.defaultView.getComputedStyle(shown).getPropertyValue("--set-pop-gap")) || 0;
     const height = shown.getBoundingClientRect().height + gap;
     const side = specSuggestSide({ top: caret.top, bottom: caret.bottom }, height, doc.defaultView.innerHeight);
-    shown.style.left = `${caret.left}px`;
-    shown.style.minWidth = `${Math.max(0, field.right - caret.left)}px`;
-    shown.style.top = `${side === "above" ? Math.max(0, caret.top - height) : caret.bottom + gap}px`;
+    genericSuggestPlace(shown, { left: caret.left, top: side === "above" ? Math.max(0, caret.top - height) : caret.bottom + gap,
+      minWidth: Math.max(0, field.right - caret.left) });
   };
   el.addEventListener("input", () => {
     ctx.draft(n, el.value);
@@ -1215,16 +1207,19 @@ export function specList(ctx, n, box, children, row) {
   // The key of each drawn row that core holds; an empty row has none and is not measured.
   children.forEach((child, i) => { if (!child.empty && child.item !== "") kept.keys.set(from + i, child.item); });
   const heights = () => Array.from({ length }, (_, index) => kept.heights.get(kept.keys.get(index)) ?? 0);
+  // The space of the rows before and after the window is a generated space of their height on each side of box.
+  const before = genericListSpaceElement(doc);
+  const after = genericListSpaceElement(doc);
   const place = (top, viewport) => {
     const rows = specListRows({ heights: heights(), from, count, top, viewport });
-    box.style.marginTop = `${rows.before}px`;
-    box.style.marginBottom = `${rows.after}px`;
+    genericListSpacePlace(before, { height: rows.before });
+    genericListSpacePlace(after, { height: rows.after });
     return rows;
   };
   place(kept.top, 0);
   // The rows scroll in the generated scroll box of the list.
   const scroller = genericListScrollElement(doc);
-  scroller.append(box);
+  scroller.append(before, box, after);
   const report = () => {
     const rows = specListRows({ heights: heights(), from, count, top: scroller.scrollTop, viewport: scroller.clientHeight });
     ctx.listView(n, { row: rows.estimate, first: rows.first, visible: rows.visible, atEnd: rows.atEnd }, scroller.scrollTop);

@@ -652,6 +652,31 @@ func (s *Shell) genericListScroll(c *ui.Context, children func(), position *ui.S
 
 // generated:end genericListScroll
 
+// generated:begin genericListSpace by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericListSpace draws the space of the rows of a list of a spec surface before or after the rows of its window, as high as those rows: a
+// row of no element name, and children draws its items.
+func (s *Shell) genericListSpace(c *ui.Context, height float32, children func()) {
+	ui.Row(c).Shrink(0).Height(height).Children(children)
+}
+
+// generated:end genericListSpace
+
+// generated:begin genericCaretMirror by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericCaretMirror draws a box out of sight in the box and the font of a text field at its place, which holds the text before the caret
+// and the mark of the caret, so the place of the mark is the place of the caret: a row of no element name, and each nested part draws its
+// items.
+func (s *Shell) genericCaretMirror(c *ui.Context, left, top float32, text, mark string, children func()) {
+	ui.Row(c).Absolute().Left(left).Top(top).Children(func() {
+		ui.Text(c, text).TextColor(s.palette.Fg)
+		ui.Text(c, mark).TextColor(s.palette.Fg)
+		children()
+	})
+}
+
+// generated:end genericCaretMirror
+
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the

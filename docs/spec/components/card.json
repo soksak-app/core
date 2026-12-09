@@ -608,6 +608,33 @@
           "class": "tab__x"
         }
       }
+    },
+    {
+      "name": "cardSpecSurface",
+      "family": "card",
+      "summary": "the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-surface"
+        }
+      }
     }
   ]
 }

@@ -28,6 +28,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specTextOr(n, "accessible", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
 	}
+	kinds["cardSpecSurface"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardSpecSurface(c, children)
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -360,6 +363,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.closedHint(c, children)
+	}
+	kinds["topLayerCopy"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.topLayerCopy(c, specLength(n, "left"), specLength(n, "top"), specAxis(n, "size", 0), specAxis(n, "size", 1), specText(n, "markup"), specText(n, "classes"), children)
+	}
+	kinds["topLayerSheet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.topLayerSheet(c, children)
 	}
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
@@ -738,6 +747,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
+	props["topLayerCopy"] = []SpecProp{{Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}, {Name: "markup", Kind: "text", Required: true}, {Name: "classes", Kind: "text", Required: true}}
 	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeGroupName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeEntryTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

@@ -489,3 +489,16 @@ export function cardTabCloseElement(doc, { name, label = "✕", item = "", title
   return el;
 }
 // generated:end cardTabClose
+
+// generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws in the document doc and returns it. */
+export function cardSpecSurfaceElement(doc) {
+  return cardSpecSurfaceApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardSpecSurface on root, an element that the caller holds, and returns root. */
+export function cardSpecSurfaceApply(root) {
+  root.className = "spec-surface";
+  return root;
+}
+// generated:end cardSpecSurface

@@ -1192,7 +1192,20 @@
       "summary": "the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the marked row highlighted, above the field where it fits and else below",
       "element": null,
       "role": null,
-      "params": [],
+      "params": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "minWidth",
+          "kind": "length"
+        }
+      ],
       "parts": {
         "kind": "suggest",
         "list": {
@@ -1242,6 +1255,12 @@
           "class": "spec-suggest",
           "item": "spec-suggest__row"
         }
+      },
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "minWidth": "minWidth"
       }
     },
     {
@@ -1416,6 +1435,103 @@
         "page": {
           "class": "spec-badge"
         }
+      }
+    },
+    {
+      "name": "genericListSpace",
+      "family": "generic",
+      "summary": "the space of the rows of a list of a spec surface before or after the rows of its window, as high as those rows",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-list__space"
+        }
+      },
+      "place": {
+        "height": "height"
+      }
+    },
+    {
+      "name": "genericCaretMirror",
+      "family": "generic",
+      "summary": "a box out of sight in the box and the font of a text field at its place, which holds the text before the caret and the mark of the caret, so the place of the mark is the place of the caret",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "mark",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {}
+          },
+          {
+            "kind": "text",
+            "text": "mark",
+            "look": {}
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-caret-mirror"
+        }
+      },
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "anchor": true,
+        "measure": true
       }
     }
   ]

@@ -464,3 +464,38 @@ export function chromeBarAddElement(doc, { name, text, place = "project" } = {})
   return el;
 }
 // generated:end chromeBarAdd
+
+// generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup in the document doc and returns it. */
+export function topLayerCopyElement(doc, { markup = "", classes = "" } = {}) {
+  return topLayerCopyApply(doc.createElement("div"), { markup, classes });
+}
+
+/** Sets the class and the attributes of topLayerCopy on root, an element that the caller holds, and returns root. */
+export function topLayerCopyApply(root, { markup = "", classes = "" } = {}) {
+  root.className = classes === "" ? "top-layer__copy" : `top-layer__copy ${classes}`;
+  root.innerHTML = markup;
+  return root;
+}
+/** Places el, an element of topLayerCopy, at the lengths left, top, width, height in px, and returns el. */
+export function topLayerCopyPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.width = `${width}px`;
+  el.style.height = `${height}px`;
+  return el;
+}
+// generated:end topLayerCopy
+
+// generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the style of the style sheet of the layer document of the top layer, which holds the rules of the main page in the document doc and returns it. */
+export function topLayerSheetElement(doc) {
+  return topLayerSheetApply(doc.createElement("style"));
+}
+
+/** Sets the class and the attributes of topLayerSheet on root, an element that the caller holds, and returns root. */
+export function topLayerSheetApply(root) {
+  root.className = "top-layer__sheet";
+  return root;
+}
+// generated:end topLayerSheet

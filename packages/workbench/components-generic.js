@@ -442,6 +442,55 @@ export function genericListScrollApply(root) {
 }
 // generated:end genericListScroll
 
+// generated:begin genericListSpace by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the div of the space of the rows of a list of a spec surface before or after the rows of its window, as high as those rows in the document doc and returns it. */
+export function genericListSpaceElement(doc) {
+  return genericListSpaceApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of genericListSpace on root, an element that the caller holds, and returns root. */
+export function genericListSpaceApply(root) {
+  root.className = "spec-list__space";
+  return root;
+}
+/** Places el, an element of genericListSpace, at the lengths height in px, and returns el. */
+export function genericListSpacePlace(el, { height } = {}) {
+  el.style.height = `${height}px`;
+  return el;
+}
+// generated:end genericListSpace
+
+// generated:begin genericCaretMirror by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the div of a box out of sight in the box and the font of a text field at its place, which holds the text before the caret and the mark of the caret, so the place of the mark is the place of the caret in the document doc and returns it. */
+export function genericCaretMirrorElement(doc, { text, mark, children = [] } = {}) {
+  return genericCaretMirrorApply(doc.createElement("div"), { text, mark, children });
+}
+
+/** Sets the class and the attributes of genericCaretMirror on root, an element that the caller holds, and returns root. */
+export function genericCaretMirrorApply(root, { text, mark, children = [] } = {}) {
+  root.className = "spec-caret-mirror";
+  const doc = root.ownerDocument;
+  const textEl = doc.createElement("span");
+  textEl.className = "spec-caret-mirror__text";
+  textEl.textContent = text;
+  const markEl = doc.createElement("span");
+  markEl.className = "spec-caret-mirror__mark";
+  markEl.textContent = mark;
+  root.append(textEl, markEl, ...children);
+  return root;
+}
+/** Places el, an element of genericCaretMirror, at the lengths left, top in px, in the box and the font of anchor, and returns el. */
+export function genericCaretMirrorPlace(el, { left, top, anchor = null } = {}) {
+  if (anchor !== null) {
+    const style = anchor.ownerDocument.defaultView.getComputedStyle(anchor);
+    for (const name of ["boxSizing","width","fontFamily","fontSize","fontWeight","fontStyle","letterSpacing","lineHeight","textTransform","wordSpacing","tabSize","paddingTop","paddingRight","paddingBottom","paddingLeft","borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","borderStyle"]) el.style[name] = style[name];
+  }
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  return el;
+}
+// generated:end genericCaretMirror
+
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the marked row
  * highlighted, above the field where it fits and else below in the document doc: a row of the role option per row {key, children} of rows,
@@ -471,5 +520,12 @@ export function genericSuggestElement(doc, { name = "", rows = [], mark = null, 
     list.append(row);
   }
   return list;
+}
+/** Places el, an element of genericSuggest, at the lengths left, top, minWidth in px, and returns el. */
+export function genericSuggestPlace(el, { left, top, minWidth } = {}) {
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  el.style.minWidth = `${minWidth}px`;
+  return el;
 }
 // generated:end genericSuggest

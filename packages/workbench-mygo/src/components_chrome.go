@@ -472,3 +472,23 @@ func (s *Shell) closedHint(c *ui.Context, children func()) ui.Element {
 }
 
 // generated:end closedHint
+
+// generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// topLayerCopy draws a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and
+// with its markup: a row of no element name, and children draws its items.
+func (s *Shell) topLayerCopy(c *ui.Context, left, top, width, height float32, markup, classes string, children func()) {
+	ui.Row(c).Absolute().Left(left).Top(top).Width(width).Height(height).Children(children)
+}
+
+// generated:end topLayerCopy
+
+// generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// topLayerSheet draws the style sheet of the layer document of the top layer, which holds the rules of the main page: a row of no element
+// name, and children draws its items.
+func (s *Shell) topLayerSheet(c *ui.Context, children func()) {
+	ui.Row(c).Children(children)
+}
+
+// generated:end topLayerSheet
