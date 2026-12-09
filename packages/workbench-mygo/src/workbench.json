@@ -1359,6 +1359,7 @@
     "notice-dot-size": "7px",
     "notice-badge-min": "14px",
     "notice-badge-radius": "7px",
+    "notice-badge-offset": "-3px",
     "notice-glyph": "12px",
     "toast-deck-lift": "-10px",
     "toast-deck-scale": "0.96",

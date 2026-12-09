@@ -243,6 +243,7 @@ func (s *Shell) chromeToolSeparator(c *ui.Context) {
 func (s *Shell) chromeBell(c *ui.Context, name, command, label, icon string, params any, pressed bool, count func()) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
+	button.MarginStart(s.frameLength(s.step("u-1")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
 	// The hover draws the icon in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html,
@@ -255,7 +256,8 @@ func (s *Shell) chromeBell(c *ui.Context, name, command, label, icon string, par
 		size := s.frameLength(s.metrics.actIcon)
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 		if count != nil {
-			ui.Box(c).Absolute().Top(0).Right(0).Children(count)
+			offset := s.frameLength(s.metrics.noticeBadgeOffset)
+			ui.Box(c).Absolute().Top(offset).Right(offset).Children(count)
 		}
 	})
 }

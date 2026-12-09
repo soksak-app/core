@@ -744,6 +744,7 @@ impl RenderOnce for ChromeBell {
             .w(self.look.length("act-w"))
             .h(self.look.length("act-h"))
             .rounded(self.look.step("r-2"))
+            .ml(self.look.step("u-1"))
             .tipped(self.label.clone(), self.look.look())
             .when(hover, |button| button.bg(background))
             .on_hover(on_hover)
@@ -753,7 +754,8 @@ impl RenderOnce for ChromeBell {
             })
             .child(icon)
             .when_some(self.count, |button, count| {
-                button.child(div().absolute().top_0().right_0().child(count))
+                let offset = self.look.length("notice-badge-offset");
+                button.child(div().absolute().top(offset).right(offset).child(count))
             });
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)

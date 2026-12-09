@@ -251,6 +251,9 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 const hoverHolds = (component, hover) => overLooks(component)
   .filter((each) => each.state !== undefined || Object.keys(hover.look).some((key) => each.look[key] !== undefined));
 
+/** The place of a badge on the page: at the top end corner of its button, or past it by the chrome metric of its offset (F1987-7.14). */
+const badgeAt = (badge, pageLength) => (badge === undefined ? "top:0;right:0" : `top:${pageLength(badge.offset)};right:${pageLength(badge.offset)}`);
+
 /** The modifiers of a part that draw over its hover, with the condition of each. */
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 // focus is a button whose keyboard focus its caller moves among the instances, as the keys move it through the items of the picker
@@ -911,7 +914,15 @@ export function readSpec(spec, declaration) {
     } else if (component.parts.icon !== undefined) {
       // A button of an icon draws the icon in its box and the text of no look, so its look is the icon, the color of the icon, its radius
       // and the frame (F1987-6.9).
-      const { icon, radius, frame, ...rest } = component.look;
+      const { icon, radius, frame, start, badge: badgeLook, ...rest } = component.look;
+      // The look start is a space step before the button, and the look badge offset a chrome metric that places the badge from the top
+      // end corner of the button, as the margin and the count offset of the bell of the design (F1987-7.14).
+      if (start !== undefined && !(steps.has(start) && start.startsWith("u-"))) refuse(name, `the look start ${start} is no step u- of the scale`);
+      if (badgeLook !== undefined) {
+        if (component.parts.badge === undefined) refuse(name, "the look badge needs a badge part");
+        onlyKeys(name, "the look badge", badgeLook, ["offset"]);
+        if (!Object.hasOwn(chrome, badgeLook.offset ?? "")) refuse(name, `the look badge offset ${badgeLook.offset} is no chrome metric`);
+      }
       onlyKeys(name, "the look", rest, ["color"]);
       // An icon of a scale is an image of its own colors, whose current color is a mode color: the chrome value <mode>-dark or
       // <mode>-light of the palette mode (F1987-6.24).
@@ -2571,13 +2582,14 @@ function pageIconRules(component) {
     ...(mode !== undefined ? [`color:var(--${mode}-dark)`] : color === undefined ? [] : [`color:${pageColor(component, color)}`]),
     ...(component.behaviors.includes("press") ? ["cursor:pointer"] : []),
     // The badge is placed over the top end corner of the button, which holds it (F1987-7.12).
-    ...(component.parts.badge === undefined ? [] : ["position:relative"])];
+    ...(component.parts.badge === undefined ? [] : ["position:relative"]),
+    ...(component.look.start === undefined ? [] : [`margin-left:${pageLength(component.look.start)}`])];
   // An icon of a scale is as high as the size setting times its metric over text-base, and its box gives its width.
   const svg = icon.scale === undefined ? `width:${pageLength(icon.size)};height:${pageLength(icon.size)}`
     : `height:calc(var(--size) * var(--${icon.scale}) / var(--text-base));width:auto`;
   const rules = [`${selector}{${base.join(";")}}`, ...(mode === undefined ? [] : [`:root[data-mode=light] ${selector}{color:var(--${mode}-light)}`]),
     `${selector} > svg{${svg}}`,
-    ...(component.parts.badge === undefined ? [] : [`${selector} > .${component.targets.page.class}__badge{position:absolute;top:0;right:0;display:flex}`])];
+    ...(component.parts.badge === undefined ? [] : [`${selector} > .${component.targets.page.class}__badge{position:absolute;${badgeAt(component.look.badge, pageLength)};display:flex}`])];
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
   for (const state of ordered) {
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
@@ -3732,6 +3744,7 @@ function goIconMethod(component) {
     // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
     `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
     `\ts.partFocus(button, button.FocusVisible(), ${radiusValue})`,
+    ...(component.look.start === undefined ? [] : [`\tbutton.MarginStart(${length(component.look.start)})`]),
     `\tbutton${icon.square !== undefined ? `.Size(${goSquare(icon.square, frame === true)}, ${goSquare(icon.square, frame === true)})` : icon.width === undefined ? "" : `.Size(${length(icon.width)}, ${length(icon.height)})`}.Shrink(0).Center()${radius === undefined ? "" : `.Radius(${radiusValue})`}`,
     `\tcolor := ${goColor(component, color ?? "fg")}`,
   ];
@@ -3748,7 +3761,8 @@ function goIconMethod(component) {
     `\t\tui.Icon(c, s.declaredIcon(${component.parts.icon}, ${JSON.stringify(icon.stroke)})).Size(size, size).TextColor(color)`,
     // The badge draws inside a box at the top end corner of the button.
     ...(component.parts.badge === undefined ? [] : [`\t\tif ${component.parts.badge} != nil {`,
-      `\t\t\tui.Box(c).Absolute().Top(0).Right(0).Children(${component.parts.badge})`, "\t\t}"]),
+      ...(component.look.badge === undefined ? [`\t\t\tui.Box(c).Absolute().Top(0).Right(0).Children(${component.parts.badge})`]
+        : [`\t\t\toffset := ${length(component.look.badge.offset)}`, `\t\t\tui.Box(c).Absolute().Top(offset).Right(offset).Children(${component.parts.badge})`]), "\t\t}"]),
     "\t})", "}");
   return lines.join("\n");
 }
@@ -5026,6 +5040,7 @@ function rustIconComponent(component) {
     ...(icon.square !== undefined ? [`            .w(${rustSquare(icon.square)})`, `            .h(${rustSquare(icon.square)})`]
       : icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
     ...(radius === undefined ? [] : [`            .rounded(${length(radius)})`]),
+    ...(component.look.start === undefined ? [] : [`            .ml(${length(component.look.start)})`]),
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
@@ -5034,7 +5049,8 @@ function rustIconComponent(component) {
       : ["            .when_some(", `                self.press.clone().filter(|_| !self.${off.name}),`,
         "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )"]),
     ...(badge !== undefined ? ["            .child(icon)", `            .when_some(self.${badge}, |button, ${badge}| {`,
-      `                button.child(div().absolute().top_0().right_0().child(${badge}))`, "            });"]
+      ...(component.look.badge === undefined ? [`                button.child(div().absolute().top_0().right_0().child(${badge}))`]
+        : [`                let offset = ${length(component.look.badge.offset)};`, `                button.child(div().absolute().top(offset).right(offset).child(${badge}))`]), "            });"]
       : [scaled ? "            .children(icon);" : "            .child(icon);"]),
     `        let bound = Bound::new(self.binder, self.${element.name}, button)`,
     "            .focus(&focus)",
