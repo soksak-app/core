@@ -1,0 +1,125 @@
+{
+  "name": "status-value-cases",
+  "description": "The page answers the recorded status values: it shows one card, then opens the session s-1 of term from the tab tab-owner, whose open the host answers.",
+  "replay": true,
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/term-sidecar",
+          "surface": "tab-owner",
+          "body": {
+            "operation": "open",
+            "session": {
+              "creation": "$generated-2"
+            },
+            "plugin": "term",
+            "size": {
+              "width": 640,
+              "height": 384,
+              "scale": 2
+            },
+            "params": {}
+          },
+          "cids": [
+            "$generated-3"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "s-1",
+          "creation": "$generated-2"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/term-sidecar",
+          "id": "tab-owner",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "info",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "4bdec9e0-ec7f-40e9-98c7-8589c8c20a8d",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "72a7c6be-7a42-4459-9981-b37cdd9c309a",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "789498a9-d65b-44b4-8fc5-415b2959daa4",
+      "source": "page"
+    }
+  }
+}
