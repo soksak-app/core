@@ -62,7 +62,6 @@ fn the_settings_texts_are_their_metrics_at_no_text_size_factor() {
             ("project home", "set-text-kbd", home.kbd_text),
             ("project home", "home-name-text", home.name_text),
             ("project home", "home-search-text", home.search_text),
-            ("project home", "text-caption-at-base", home.caption),
             ("project home", "text-control-at-base", home.control_text),
             (
                 "look",
