@@ -435,16 +435,29 @@ const toneOf = (component) => paramsOf(component, "tone").find((param) => param.
 /** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
 const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
 
-/** The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). */
+/** The words of the element of a dot in a comment: its element parameter, its item and its label, or nothing for a dot of no element. */
+const dotElementWords = (component) => {
+  if (component.element === null) return "";
+  const { item } = component.parts;
+  return ` as the element ${component.element}${item === undefined ? "" : ` of the item ${item}`}`;
+};
+
+/**
+ * The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). A dot of an
+ * element is an image: the span has the role img, its element name, its item as the key and its label as its accessible name and title.
+ */
 function pageDotFactory(component) {
   const tone = toneOf(component);
   const colors = paramsOf(component, "color").map((param) => param.name);
-  const args = ["doc", ...(tone === undefined ? [] : [tone.name]), ...colors];
+  const { label, item } = component.parts;
+  const exposed = component.element === null ? "" : `, exposed${dotElementWords(component)} and labelled by ${label}`;
   return [
-    `/** Creates ${component.summary} in the document doc${toneWords(component)}. */`,
-    `export function ${component.name}Element(${args.join(", ")}) {`,
+    `/** Creates ${component.summary} in the document doc${toneWords(component)}${exposed}. */`,
+    `export function ${component.name}Element(${["doc", ...component.params.map((param) => param.name)].join(", ")}) {`,
     `  const el = doc.createElement("span");`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(component.element === null ? [] : [`  el.setAttribute("role", "img");`, `  el.dataset.expose = ${component.element};`,
+      ...(item === undefined ? [] : [`  el.dataset.key = ${item};`]), `  el.setAttribute("aria-label", ${label});`, `  el.title = ${label};`]),
     ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
     ...colors.map((name) => `  el.style.background = ${name};`),
     "  return el;",
@@ -781,10 +794,12 @@ function goRow(component) {
  */
 function goDot(component) {
   const tone = toneOf(component);
-  const colors = paramsOf(component, "color").map((param) => param.name);
-  const params = goParams([["c", "*ui.Context"], ...(tone === undefined ? [] : [[tone.name, "string"]]), ...colors.map((name) => [name, "ui.Color"])]);
+  // The parameters in the order of the spec: an element name, a label, an item and a tone are strings.
+  const params = goParams([["c", "*ui.Context"], ...component.params.map((param) => [param.name, param.kind === "color" ? "ui.Color" : "string"])]);
+  const { label, item } = component.parts;
+  const exposed = component.element === null ? "" : `${dotElementWords(component)} with the role image and the label ${label}`;
   const lines = [
-    `// ${component.name} draws ${component.summary}${toneWords(component)}, and returns it.`,
+    ...commentLines("//", `${component.name} draws ${component.summary}${toneWords(component)}${exposed}, and returns it.`),
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
   if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
@@ -793,7 +808,10 @@ function goDot(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
     lines.push("\t}");
   }
-  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)", "}");
+  // A dot of an element takes its element name and its item through the binder, as every named part of mygo.
+  const at = component.element === null ? "c" : `s.binder.Name(c, ${component.element}, ${item ?? '""'})`;
+  const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label})`;
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
 }
 
@@ -1095,15 +1113,20 @@ function rustRow(component) {
 function rustDot(component) {
   const type = rustType(component.name);
   const tone = toneOf(component);
-  const colors = paramsOf(component, "color").map((param) => param.name);
-  const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
-    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", "look"]];
+  const { label, item } = component.parts;
+  // A dot of an element keeps the binder, its element name and its label, in the order of the spec; Bound tells the elements of one name
+  // apart by their order and takes no item, so the struct keeps none.
+  const text = (name) => [name, "SharedString", "impl Into<SharedString>", `${name}: ${name}.into()`];
+  const fields = [...(component.element === null ? [] : [["binder", "Rc<Binder>", "&Rc<Binder>", "binder: binder.clone()"]]),
+    ...component.params.filter((param) => param.name !== item).map((param) => (param.kind === "color" ? [param.name, "Rgba", "Rgba", param.name] : text(param.name))),
+    ["look", "FrameLook", "FrameLook", "look"]];
   const values = fields.map(([, , , value]) => value);
   // rustfmt keeps a struct literal of at most 18 columns on one line.
   const literal = `Self { ${values.join(", ")} }`;
   const body = literal.length <= 18 ? [`        ${literal}`] : ["        Self {", ...values.map((value) => `            ${value},`), "        }"];
+  const exposed = component.element === null ? "" : ", recorded as the element of its name with the role img and its label";
   const lines = [
-    `/// ${type} is ${component.summary}${toneWords(component)}.`,
+    ...rustDoc("", `${type} is ${component.summary}${toneWords(component)}${exposed}.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
@@ -1124,8 +1147,13 @@ function rustDot(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
     lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
   }
-  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`,
-    "        div().flex_none().size(diameter).rounded_full().bg(fill)", "    }", "}");
+  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`);
+  if (component.element === null) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
+  else {
+    lines.push("        let dot = div().flex_none().size(diameter).rounded_full().bg(fill);",
+      `        Bound::new(self.binder, self.${component.element}, dot)`, '            .role("img")', `            .text(self.${label})`);
+  }
+  lines.push("    }", "}");
   return lines.join("\n");
 }
 

@@ -3899,15 +3899,29 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
 
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin.
+/// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin, recorded as the element of its name with the role img and
+/// its label.
 #[derive(IntoElement)]
 pub struct SettingsMenuDot {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
     look: FrameLook,
 }
 
 impl SettingsMenuDot {
-    pub fn new(look: FrameLook) -> Self {
-        Self { look }
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look,
+        }
     }
 }
 
@@ -3915,7 +3929,10 @@ impl RenderOnce for SettingsMenuDot {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let fill = self.look.palette.ok;
         let diameter = self.look.step("u-3");
-        div().flex_none().size(diameter).rounded_full().bg(fill)
+        let dot = div().flex_none().size(diameter).rounded_full().bg(fill);
+        Bound::new(self.binder, self.name, dot)
+            .role("img")
+            .text(self.label)
     }
 }
 
