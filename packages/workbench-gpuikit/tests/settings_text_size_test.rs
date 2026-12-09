@@ -42,7 +42,7 @@ fn the_settings_texts_are_their_metrics_at_no_text_size_factor() {
             SettingsPane::declared("midnight", "dark", look.size).expect("the settings pane");
         let home = HomeLook::declared(&look);
         let px = |value: Pixels| f32::from(value);
-        let drawn: [(&str, &str, f32); 18] = [
+        let drawn: [(&str, &str, f32); 17] = [
             ("settings tab", "set-text", px(pane.text)),
             ("settings tab", "set-text-sm", px(pane.text_sm)),
             ("settings tab", "set-text-help", px(pane.text_help)),
