@@ -177,7 +177,6 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 	if toast.source.Kind == "card" {
 		steps = append(steps, PressStep{Command: "core.card.focus", Params: map[string]any{"card": toast.source.Card}})
 	}
-	color := s.noticeKindColor(toast.kind)
 	shown := toast.id == s.errors.shownNotice
 	// The ring is a sibling of the press target, not a child of it: an element that holds an image hides the image from the element tree
 	// (a leaf role), so the ring of a progress notice is drawn over the entry as a pass-through element with its own name.
@@ -220,14 +219,14 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 			})
 		})
 		// The ring of a progress entry carries its element name, which the check of the turning ring samples (core.notices.ring).
-		iconContext := c
+		ringName := ""
 		if toast.kind == "progress" {
-			iconContext = s.binder.Name(c, "core.notices.ring", toast.id)
+			ringName = "core.notices.ring"
 		}
-		ring := s.noticeIcon(iconContext, toast.kind, m.noticeGlyph, color)
+		ring := s.noticeEntryMark(c, ringName, toast.id, s.toastMarkIcon(toast.kind), toast.kind, toast.kind == "progress")
 		// An icon is an image of the element tree only with a label, so the ring of a progress entry is labeled with its group.
 		if toast.kind == "progress" {
-			ring = ring.Role(ui.RoleImage).Label(groupLabel(toast.kind))
+			ring.Label(groupLabel(toast.kind))
 		}
 		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
 	})

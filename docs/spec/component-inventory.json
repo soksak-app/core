@@ -884,7 +884,7 @@
       "name": "noticeEntryMark",
       "family": "notice",
       "summary": "kind icon of an entry; turning ring for progress",
-      "spec": null,
+      "spec": "noticeEntryMark",
       "design": [],
       "page": [
         {
@@ -892,36 +892,20 @@
           "symbol": ".notice-center__mark"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__entry[data-kind=\"error\"] .notice-center__mark"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterMark"
+          "symbol": "noticeEntryMarkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeIcon"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeKindColor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeGlyph"
+          "symbol": "noticeEntryMark"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_icon"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_ring"
+          "symbol": "NoticeEntryMark"
         }
       ]
     },

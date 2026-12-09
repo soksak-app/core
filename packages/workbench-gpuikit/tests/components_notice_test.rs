@@ -11,11 +11,11 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
-        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource, NoticeUnreadDot,
-        Section, notice_bar, notice_button_look, notice_card_line, notice_column, notice_entry,
-        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_kind_color,
-        notice_line, notice_panel, notice_ring, notice_scroll,
+        FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryMark,
+        NoticeEntryTitle, NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource,
+        NoticeUnreadDot, Section, notice_bar, notice_button_look, notice_card_line, notice_column,
+        notice_entry, notice_filter_look, notice_filters, notice_head_button, notice_icon,
+        notice_line, notice_panel, notice_scroll,
     },
     declarations::declarations,
 };
@@ -220,7 +220,10 @@ impl Render for Bar {
                 },
                 press("settings"),
             ))
-            .child(notice_ring(binder, &look, "n1", false))
+            .child(
+                NoticeEntryMark::new("n1", "notice-progress", "progress", true, frame(&look))
+                    .named(binder, "core.notices.ring"),
+            )
             .child(NoticeMeta::new(frame(&look)).child(NoticeSource::new("build", frame(&look))))
     }
 }
@@ -352,17 +355,4 @@ fn the_notice_lines_draw_the_look_of_the_page() {
     ] {
         assert_eq!(notice_line(&look, line), Some(color), "{line:?}");
     }
-}
-
-/// The mark of a kind draws its color token: success, warning and error in their tokens, and info and progress, the turning ring
-/// included, in the rail accent ([notices](../../../docs/spec/notifications.md#notices),
-/// [host contract](../../../docs/spec/host-contract.md)).
-#[test]
-fn the_mark_of_each_kind_draws_its_token_and_info_and_progress_the_rail() {
-    let p = look().palette;
-    assert_eq!(notice_kind_color(&p, "success"), p.ok);
-    assert_eq!(notice_kind_color(&p, "warning"), p.warn);
-    assert_eq!(notice_kind_color(&p, "error"), p.no);
-    assert_eq!(notice_kind_color(&p, "info"), p.rail);
-    assert_eq!(notice_kind_color(&p, "progress"), p.rail);
 }

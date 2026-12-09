@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCenter, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterSpacer, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeTab, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardTextElement, noticeCenter, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeEntryMarkElement, noticeCenterSpacer, noticeClearAllButtonElement, noticeClearButtonElement, noticeDot, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeTab, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -325,10 +325,8 @@ export function mountNoticeView(document, store) {
     node.dataset.kind = entry.kind;
     node.dataset.id = entry.id;
     node.dataset.read = String(entry.read);
-    const mark = noticeCenterMark(document);
-    setIcon(mark, glyphOf(entry.kind));
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
-    if (entry.kind === "progress") mark.dataset.expose = "core.notices.ring";
+    const mark = noticeEntryMarkElement(document, { ...markOf(entry.kind), name: entry.kind === "progress" ? "core.notices.ring" : null, item: entry.id });
     const body = noticeCenterBody(document);
     body.append(noticeEntryTitleElement(document, { text: entry.title }));
     if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));

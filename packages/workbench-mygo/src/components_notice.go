@@ -274,6 +274,37 @@ func (s *Shell) noticeUnreadDot(c *ui.Context, kind string) ui.Element {
 
 // generated:end noticeUnreadDot
 
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryMark draws the mark of the kind of an entry of the notice center, whose ring turns while a progress entry runs, drawing the
+// declared icon icon in the tone of kind, which turns while turning is set and the motion is not reduced, and returns it.
+func (s *Shell) noticeEntryMark(c *ui.Context, name, item, icon, kind string, turning bool) ui.Element {
+	color := s.palette.Rail
+	switch kind {
+	case "success":
+		color = s.palette.Ok
+	case "warning":
+		color = s.palette.Warn
+	case "error":
+		color = s.palette.No
+	}
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, item)
+	}
+	size := s.metrics.noticeGlyph
+	mark := ui.Icon(at, s.declaredIcon(icon, "icon")).Size(size, size).Shrink(0).TextColor(color)
+	if name != "" {
+		mark.Role(ui.RoleImage)
+	}
+	if turning && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		mark.Rotate(mark.Loop("noticeEntryMark-turn", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return mark
+}
+
+// generated:end noticeEntryMark
+
 // fontStack is the stack of the font id of the font catalog, which the build holds: the font mono-system of a spec look is the
 // --font-mono of the page, whatever font the settings choose.
 func (s *Shell) fontStack(id string) string {

@@ -148,6 +148,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("noticeEntryActions".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeEntryActions::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("noticeSide".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeSide::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("noticeCardClose".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeCardClose::new(&binder, n.expose.clone(), spec_text(n, "text"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
+    kinds.insert("noticeEntryMark".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_notice::NoticeEntryMark::new(n.item.clone(), spec_text(n, "icon"), spec_text_or(n, "kind", "rail"), spec_flag(n, "turning"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("roomStateDot".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_room::RoomStateDot::new(spec_text(n, "state"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPageTitle".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPageTitle::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsPageDescription".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPageDescription::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
@@ -322,6 +323,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("noticeCardAction", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("noticeCardText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("noticeCardClose", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeEntryMark", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsPageTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPageDescription", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsMenuLabel", vec![SpecProp { name: "text", kind: "text", required: true }]);

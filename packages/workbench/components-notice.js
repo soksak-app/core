@@ -280,13 +280,6 @@ export function noticeCenterEntry(document) {
   return node;
 }
 
-/** The kind mark of an entry of the notice center, which carries the icon of its kind. */
-export function noticeCenterMark(document) {
-  const node = document.createElement("span");
-  node.className = "notice-center__mark";
-  return node;
-}
-
 /** The body of an entry of the notice center: its title, its text, its progress, its meta line and its actions. */
 export function noticeCenterBody(document) {
   const node = document.createElement("div");
@@ -368,6 +361,23 @@ export function noticeUnreadDotElement(doc, { kind = null } = {}) {
   return el;
 }
 // generated:end noticeUnreadDot
+
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the mark of the kind of an entry of the notice center, whose ring turns while a progress entry runs in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set, exposed while name is given. */
+export function noticeEntryMarkElement(doc, { name = null, item = "", icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  if (name !== null) {
+    el.dataset.expose = name;
+    el.setAttribute("role", "img");
+    if (item !== "") el.dataset.key = item;
+  }
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeEntryMark
 
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */

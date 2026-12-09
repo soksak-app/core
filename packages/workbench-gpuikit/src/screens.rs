@@ -30,11 +30,11 @@ use crate::{
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEntryActions,
-        NoticeEntryText, NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading,
-        NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource, NoticeTime,
-        NoticeUnreadDot, Section, notice_bar, notice_column, notice_empty, notice_entry,
-        notice_entry_parts, notice_filters, notice_head_button, notice_icon, notice_kind_color,
-        notice_panel, notice_ring, notice_scroll, notice_spacer,
+        NoticeEntryMark, NoticeEntryText, NoticeEntryTitle, NoticeFootText, NoticeGroupName,
+        NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource,
+        NoticeTime, NoticeUnreadDot, Section, notice_bar, notice_column, notice_empty,
+        notice_entry, notice_entry_parts, notice_filters, notice_head_button, notice_panel,
+        notice_scroll, notice_spacer,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -443,18 +443,20 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
 /// and the side column with its time and the close control while the window shows the notice. A press on the entry focuses the card
 /// of a card entry whose card exists and else marks the entry read; an unread entry has its dot, in the error color for an error.
 fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoElement {
-    let p = draw.palette();
-    let glyph = declarations().length("notice-glyph");
-    let mark = match entry.kind.as_str() {
-        "progress" => {
-            notice_ring(draw.binder, &draw.look, &entry.id, draw.reduce_motion).into_any_element()
-        }
-        kind => notice_icon(
-            &format!("notice-{kind}"),
-            glyph,
-            notice_kind_color(&p, kind),
-        )
-        .into_any_element(),
+    // The mark of a progress entry is the turning ring core.notices.ring, which the ring check samples.
+    let progress = entry.kind == "progress";
+    let mark = NoticeEntryMark::new(
+        entry.id.clone(),
+        format!("notice-{}", entry.kind),
+        entry.kind.clone(),
+        progress,
+        draw.frame,
+    );
+    let mark = if progress {
+        mark.named(draw.binder, "core.notices.ring")
+            .into_any_element()
+    } else {
+        mark.into_any_element()
     };
     let title = counted_title(&entry.title, entry.count);
     let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];

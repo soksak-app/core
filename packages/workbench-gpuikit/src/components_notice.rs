@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, Palette, StackFont, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
     surfaces::SurfaceSlots,
@@ -854,6 +854,85 @@ impl RenderOnce for NoticeUnreadDot {
 }
 
 // generated:end noticeUnreadDot
+
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryMark is the mark of the kind of an entry of the notice center, whose ring turns while a progress entry runs, drawing the
+/// declared icon icon in the tone of kind, which turns while turning is set, the element of the name that named gives.
+#[derive(IntoElement)]
+pub struct NoticeEntryMark {
+    named: Option<(Rc<Binder>, SharedString)>,
+    item: SharedString,
+    icon: SharedString,
+    kind: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl NoticeEntryMark {
+    pub fn new(
+        item: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        turning: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            named: None,
+            item: item.into(),
+            icon: icon.into(),
+            kind: kind.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the mark as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticeEntryMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let color = match self.kind.as_ref() {
+            "success" => self.look.palette.ok,
+            "warning" => self.look.palette.warn,
+            "error" => self.look.palette.no,
+            _ => self.look.palette.rail,
+        };
+        let size = declarations().length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        let mark = if !self.turning || crate::components::reduce_motion(window, cx) {
+            div().flex_none().child(icon).into_any_element()
+        } else {
+            let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+            svg()
+                .path(icon.path())
+                .flex_none()
+                .size(size)
+                .text_color(color)
+                .with_animation(
+                    ElementId::Name(format!("noticeEntryMark/{}", self.item).into()),
+                    Animation::new(turn).repeat(),
+                    |mark, delta| {
+                        mark.with_transformation(Transformation::rotate(percentage(delta)))
+                    },
+                )
+                .into_any_element()
+        };
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, mark)
+                .item(self.item.clone())
+                .role("img")
+                .into_any_element(),
+            None => mark,
+        }
+    }
+}
+
+// generated:end noticeEntryMark
 
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
@@ -1791,51 +1870,6 @@ pub fn notice_filters(
         );
     }
     group
-}
-
-/// notice_kind_color is the color of the mark of a kind ([notices](../../../docs/spec/notifications.md#notices)): the success,
-/// warning and error tokens for their kinds and the accent for info, progress and any other kind.
-pub fn notice_kind_color(palette: &Palette, kind: &str) -> Rgba {
-    match kind {
-        "success" => palette.ok,
-        "warning" => palette.warn,
-        "error" => palette.no,
-        _ => palette.rail,
-    }
-}
-
-/// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size
-/// `notice-glyph` in the color of its kind, which turns once in each `spinner-turn` while the entry runs. It runs no command.
-/// A ring of reduced motion stands still.
-pub fn notice_ring(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: &str,
-    reduce_motion: bool,
-) -> impl IntoElement {
-    let declared = declarations();
-    let size = declared.length("notice-glyph");
-    let turn = Duration::from_secs_f32(declared.unit("spinner-turn", "s"));
-    let color = notice_kind_color(&look.palette, "progress");
-    let path = notice_icon("notice-progress", size, color).path();
-    let ring = svg().path(path).flex_none().size(size).text_color(color);
-    let ring = if reduce_motion {
-        ring.into_any_element()
-    } else {
-        ring.with_animation(
-            ElementId::Name(format!("core.notices.ring:{id}").into()),
-            Animation::new(turn).repeat(),
-            |ring, delta| ring.with_transformation(Transformation::rotate(percentage(delta))),
-        )
-        .into_any_element()
-    };
-    Bound::new(
-        binder.clone(),
-        "core.notices.ring",
-        div().flex_none().child(ring),
-    )
-    .item(id.to_string())
-    .role("img")
 }
 
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the

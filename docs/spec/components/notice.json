@@ -580,6 +580,59 @@
           "class": "notice-line__close"
         }
       }
+    },
+    {
+      "name": "noticeEntryMark",
+      "family": "notice",
+      "summary": "the mark of the kind of an entry of the notice center, whose ring turns while a progress entry runs",
+      "element": "name",
+      "role": "image",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "success": "ok",
+            "warning": "warn",
+            "error": "no"
+          },
+          "default": "rail"
+        },
+        {
+          "name": "turning",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "turn": "turning"
+      },
+      "look": {
+        "size": "notice-glyph",
+        "stroke": "icon",
+        "color": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__mark"
+        }
+      }
     }
   ]
 }
