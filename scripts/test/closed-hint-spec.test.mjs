@@ -12,7 +12,7 @@ const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
 
 test("the generated page CSS draws the closed hint box with the declared shadow", () => {
   const css = read("packages/workbench/app.css");
-  const rule = css.match(/\.closed-hint\{[^}]*\}/)?.[0];
+  const rule = [...css.matchAll(/\.closed-hint\{[^}]*\}/g)].map((match) => match[0]).find((text) => text.includes("box-shadow"));
   assert.ok(rule, "app.css has no rule of .closed-hint");
   assert.match(rule, /box-shadow:0 var\(--closed-hint-shadow-y\) var\(--closed-hint-shadow-blur\) rgb\(0 0 0 \/ var\(--closed-hint-shadow-opacity\)\)/);
 });

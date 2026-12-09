@@ -5256,7 +5256,7 @@
       "name": "closedHint",
       "family": "menu",
       "summary": "The floating hint at the bottom right of the work screen after the settings tab was closed: text and a primary sm reopen button.",
-      "spec": null,
+      "spec": "closedHint",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5268,6 +5268,10 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".closed-hint"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "closedHintElement"
         },
         {
           "file": "packages/workbench/settings-components.js",
@@ -5282,9 +5286,18 @@
         {
           "file": "packages/workbench-mygo/src/closed_hint.go",
           "symbol": "drawClosedSettingsHint"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "closedHint"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "ClosedHint"
+        }
+      ]
     },
     {
       "name": "controlsButton",

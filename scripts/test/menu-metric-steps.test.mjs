@@ -20,9 +20,9 @@ const PICKER = ["picker-min-w", "picker-max-w", "picker-grouped-max-w", "picker-
   "picker-group-pad-top", "picker-group-pad-bottom", "picker-pad", "picker-indent", "picker-icon", "picker-icon-h", "picker-grouped-icon",
   "picker-item-pad-y", "picker-item-note-gap"];
 
-// The lengths of the hint of a closed settings tab: its paddings, its radius and its shadow.
-const CLOSED_HINT = ["closed-hint-pad-y", "closed-hint-pad-end", "closed-hint-pad-start", "closed-hint-radius", "closed-hint-shadow-y",
-  "closed-hint-shadow-blur"];
+// The lengths of the hint of a closed settings tab: its paddings and its radius. Its shadow is the declared shadow closed-hint-shadow of
+// the spec, whose lengths are chrome metrics of workbench.json (F1987-8.51).
+const CLOSED_HINT = ["closed-hint-pad-y", "closed-hint-pad-end", "closed-hint-pad-start", "closed-hint-radius"];
 
 // The shares of the chip colors: a theme color over transparent, which is an alpha of the scale, or over bg, a mix.
 const CHIP = ["chip-mix", "chip-hover-mix", "chip-on-mix", "chip-sel-mix"];

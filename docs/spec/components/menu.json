@@ -858,6 +858,57 @@
           "frame": "carried"
         }
       }
+    },
+    {
+      "name": "closedHint",
+      "family": "menu",
+      "summary": "the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {
+        "gap": "u-4",
+        "align": "center",
+        "padding": [
+          "u-4",
+          "u-6",
+          "u-4",
+          "u-8"
+        ],
+        "background": "bg2",
+        "text": {
+          "size": "set-text-sm",
+          "color": "fg2"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "line2"
+        },
+        "radius": "r-1",
+        "shadow": "closed-hint-shadow"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "closed-hint"
+        }
+      }
     }
   ]
 }

@@ -78,7 +78,7 @@ export function workArea(doc = document) {
   const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
-  const hint = part("div", "closedHint", "closed-hint", {}, doc);
+  const hint = closedHintElement(part("div", "closedHint", null, {}, doc));
   hint.hidden = true;
   const stage = part("main", null, "stage", {}, doc);
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
@@ -186,6 +186,13 @@ export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 1
   return el;
 }
 // generated:end pickerItem
+// generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button and returns root. */
+export function closedHintElement(root) {
+  root.className = "closed-hint";
+  return root;
+}
+// generated:end closedHint
 
 /** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
 export function pickerGroup(heading, doc) {

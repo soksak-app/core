@@ -4069,65 +4069,34 @@ impl gpui_kit::Element for SwatchGrid {
     }
 }
 
-/// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
-/// `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
-/// `core.settings-tab.reopen`, whose press is open, in a box `u-8` from the right and `u-8` above bottom, the top of the status
-/// bar, with the paddings `u-4` above and below, `u-8` before the text and `u-6` after the button, the border `line2`, the radius
-/// `r-1`, the surface `bg2` and the shadow `u-4` down, `u-12` blurred at `closed-hint-shadow-alpha` ([opening and
-/// closing](../../../docs/spec/settings.md#opening-and-closing)).
+/// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen: the generated ClosedHint of the spec
+/// with the text `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
+/// `core.settings-tab.reopen`, whose press is open. The box is placed `u-8` from the right and `u-8` above bottom, the top of the status
+/// bar ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
 pub fn closed_hint(
     binder: &Rc<Binder>,
     look: &Look,
     bottom: Pixels,
     open: Press,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = &look.palette;
-    let step = |name: &str| look.unframed().step(name);
-    let edge = step("u-8");
-    let pad_y = step("u-4");
-    div()
-        .absolute()
-        .right(edge)
-        .bottom(bottom + edge)
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(step("u-4"))
-        .pt(pad_y)
-        .pb(pad_y)
-        .pl(step("u-8"))
-        .pr(step("u-6"))
-        .border(p.bw)
-        .border_color(p.line2)
-        .rounded(step("r-1"))
-        .bg(p.bg2)
-        .shadow(vec![gpui_kit::BoxShadow {
-            color: mix(
-                gpui_kit::rgba(0x000000ff),
-                d.number("closed-hint-shadow-alpha"),
-                transparent(),
+    let edge = look.unframed().step("u-8");
+    div().absolute().right(edge).bottom(bottom + edge).child(
+        crate::components_chrome::ClosedHint::new(look.unframed())
+            .child(
+                div()
+                    .whitespace_nowrap()
+                    .text_size(chrome().length("set-text-sm"))
+                    .text_color(look.palette.fg2)
+                    .child("설정이 닫혀 있다"),
             )
-            .into(),
-            offset: gpui_kit::point(px(0.), step("u-4")),
-            blur_radius: step("u-12"),
-            spread_radius: px(0.),
-            inset: false,
-        }])
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(d.length("set-text-sm"))
-                .text_color(p.fg2)
-                .child("설정이 닫혀 있다"),
-        )
-        .child(
-            controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
-                .variant(controls::Variant::Primary)
-                .small()
-                .icon("settings")
-                .on_press(open),
-        )
+            .child(
+                controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
+                    .variant(controls::Variant::Primary)
+                    .small()
+                    .icon("settings")
+                    .on_press(open),
+            ),
+    )
 }
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
