@@ -181,7 +181,7 @@ export const generatedSpecKinds = () => ({
   "pickerLayer": (doc, n, children, ctx) => specParent(pickerLayerElement(doc, { name: n.expose, label: specText(n, "label"), grouped: specFlag(n, "grouped") }), children),
   "dialogBackdrop": (doc, n, children, ctx) => specParent(dialogBackdropElement(doc), children),
   "pickerHead": (doc, n, children, ctx) => pickerHeadElement(doc, { text: specText(n, "text") }),
-  "pickerGroup": (doc, n, children, ctx) => specParent(pickerGroupElement(doc, { depth: specDepth(n, "depth") }), children),
+  "pickerGroup": (doc, n, children, ctx) => pickerGroupElement(doc, { group: n.item, plane: specText(n, "plane"), bounds: specTextOr(n, "bounds", "0 0 16 10"), label: specText(n, "label"), children: children, depth: specDepth(n, "depth") }),
   "pickerItem": (doc, n, children, ctx) => pickerItemElement(doc, { name: n.expose, key: n.item, label: specText(n, "label"), icon: specText(n, "icon"), bounds: specTextOr(n, "bounds", "0 0 16 16"), mark: specText(n, "mark"), depth: specDepth(n, "depth"), active: specFlag(n, "active"), highlighted: specFlag(n, "highlighted"), grouped: specFlag(n, "grouped") }),
   "closedHint": (doc, n, children, ctx) => closedHintElement(doc, { text: specText(n, "text"), children: children }),
   "topLayerCopy": (doc, n, children, ctx) => specParent(topLayerCopyElement(doc, { markup: specText(n, "markup"), classes: specText(n, "classes") }), children),

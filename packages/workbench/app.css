@@ -539,19 +539,15 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dialog-backdrop{display:flex;position:fixed;inset:0;z-index:var(--dialog-cover-z)}
 /* generated:end dialogBackdrop */
 .picker[hidden]{display:none}
-/* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
-.picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__head{font-size:calc(var(--text-caption) * var(--frame-text));letter-spacing:var(--section-tracking);padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));color:var(--muted)}
 /* generated:end pickerHead */
 /* generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);font-size:calc(var(--size-small) * var(--frame-text));color:var(--muted)}
+.picker__group > svg{width:calc(var(--u-12) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-picker-group);stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.picker__group__label{font-size:calc(var(--size-small) * var(--frame-text));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 /* generated:end pickerGroup */
-.picker__group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picker__group svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto}
-.picker__group rect{fill:none;stroke:currentColor;stroke-width:var(--picker-group-stroke)}
-.picker__group rect[data-own=true]{fill:currentColor}
 /* generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);border:0;background:none;border-radius:calc(var(--r-2) * var(--frame-text));color:var(--fg);cursor:pointer}
 button.picker__item > svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
