@@ -3,6 +3,7 @@ package windows
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -505,5 +506,22 @@ func TestAnAnswerOfACallBecomesThePointerResult(t *testing.T) {
 		if got := pointerResult(test.err); got != test.want {
 			t.Fatalf("%v gives %v, want %v", test.err, got, test.want)
 		}
+	}
+}
+
+// A call whose parameters hold a number that JSON cannot carry, such as a pointer position of Infinity, writes no parameters and
+// does not panic, so the input fails with its refusal and the host goes on (docs/spec/hosts.md#rules, F2066).
+func TestCallRefusesParametersThatJSONCannotCarry(t *testing.T) {
+	var call devToolsCall
+	panicked := func() (value any) {
+		defer func() { value = recover() }()
+		call = newCall("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": math.Inf(1), "y": 2.0})
+		return nil
+	}()
+	if panicked != nil {
+		t.Fatalf("newCall panicked: %v", panicked)
+	}
+	if call.method != "Input.dispatchMouseEvent" || call.params != "" {
+		t.Fatalf("newCall gives %+v, want the method without parameters", call)
 	}
 }
