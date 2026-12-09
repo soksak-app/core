@@ -113,7 +113,7 @@ export function shell(doc = document) {
 /** Draws the brand logo, the one declaration of both workbenches, in the logo element of the chrome bar. */
 export function drawBrandLogo(logo) {
   logo.setAttribute("viewBox", CHROME["brand-logo-box"]);
-  logo.innerHTML = declaration.icons["brand-logo"];
+  logo.innerHTML = declaration.icons["brand-logo"].svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */

@@ -229,7 +229,7 @@ export const SELECT_METRICS = Object.freeze(${JSON.stringify(metrics)});
 export const CONTEXT_ICONS = Object.freeze(${JSON.stringify(contextIcons, null, 2)});
 
 /** The bodies of the design icons on the 16 viewBox by name, the icons of the components and of designIcon(name). */
-export const DESIGN_ICONS = Object.freeze(${JSON.stringify(declaration.icons, null, 2)});
+export const DESIGN_ICONS = Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(declaration.icons).map(([name, { svg }]) => [name, svg])), null, 2)});
 `;
   const { THEME_TOKENS, defaultTokens } = await import(pathToFileURL(join(root, "packages/workbench/theme-tokens.js")).href);
   const theme = `${HEADER("the theme tokens of workbench.json and theme-tokens.js")}

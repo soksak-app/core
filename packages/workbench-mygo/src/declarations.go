@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -306,11 +307,11 @@ func shapeNumber(theme CatalogTheme, name string) (float64, error) {
 // coordinates of the icon and not to a place that draws it (F1987-6.9).
 type DeclaredIcon struct {
 	// SVG holds the SVG elements of the icon.
-	SVG string
+	SVG string `json:"svg"`
 	// Box is the view box of the coordinates of the elements, four numbers.
-	Box string
+	Box string `json:"box"`
 	// Shape is how the elements are drawn: one of IconShapes.
-	Shape string
+	Shape string `json:"shape"`
 }
 
 // IconShapes are the shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image
@@ -334,22 +335,29 @@ func ReadDeclarations() (*Declarations, error) {
 		return nil, fmt.Errorf("shortcuts.json: %w", err)
 	}
 	var values struct {
-		Icons       map[string]string `json:"icons"`
-		CardTools   map[string]string `json:"cardTools"`
-		Activities  map[string]string `json:"activities"`
-		Chrome      map[string]string `json:"chrome"`
-		Plain       map[string]string `json:"plainControls"`
-		Themes      []CatalogTheme    `json:"themes"`
-		ThemeTokens []string          `json:"themeTokens"`
-		Scale       ScaleRules        `json:"scale"`
+		Icons       map[string]DeclaredIcon `json:"icons"`
+		CardTools   map[string]string       `json:"cardTools"`
+		Activities  map[string]string       `json:"activities"`
+		Chrome      map[string]string       `json:"chrome"`
+		Plain       map[string]string       `json:"plainControls"`
+		Themes      []CatalogTheme          `json:"themes"`
+		ThemeTokens []string                `json:"themeTokens"`
+		Scale       ScaleRules              `json:"scale"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
-	// The icons hold their SVG elements, and their box and shape are not read yet.
-	icons := make(map[string]DeclaredIcon, len(values.Icons))
-	for name, svg := range values.Icons {
-		icons[name] = DeclaredIcon{SVG: svg}
+	// Each declared icon holds its elements, a box of four numbers and one of the shapes; another declaration is refused.
+	icons := values.Icons
+	for name, icon := range icons {
+		if icon.SVG == "" || len(strings.Fields(icon.Box)) != 4 || !slices.Contains(IconShapes, icon.Shape) {
+			return nil, fmt.Errorf("workbench.json: the icon %s is no svg, box of four numbers and shape of %s", name, strings.Join(IconShapes, ", "))
+		}
+		for _, number := range strings.Fields(icon.Box) {
+			if _, err := strconv.ParseFloat(number, 64); err != nil {
+				return nil, fmt.Errorf("workbench.json: the box %q of the icon %s: %w", icon.Box, name, err)
+			}
+		}
 	}
 	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
 		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")

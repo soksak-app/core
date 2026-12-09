@@ -17,11 +17,18 @@ export const ICON_SHAPES = Object.freeze(["stroke", "fill", "image"]);
 export function declaredIcon(name) {
   const entry = declaration.icons[name];
   if (entry === undefined) throw new Error(`unknown declared icon: ${name}`);
-  return { svg: entry, box: undefined, shape: undefined };
+  return entry;
+}
+
+// Each declared icon holds its elements, a box of four numbers and one of the shapes; another declaration is refused when it is read.
+for (const [name, { svg, box, shape }] of Object.entries(declaration.icons)) {
+  if (typeof svg !== "string" || !/^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/.test(String(box)) || !ICON_SHAPES.includes(shape)) {
+    throw new Error(`workbench.json: the icon ${name} is no svg, box of four numbers and shape of ${ICON_SHAPES.join(", ")}`);
+  }
 }
 
 /** The SVG elements of the declared icons by name, declared in workbench.json for both workbenches. */
-export const declaredIcons = declaration.icons;
+export const declaredIcons = Object.freeze(Object.fromEntries(Object.entries(declaration.icons).map(([name, { svg }]) => [name, svg])));
 
 const PATHS = {
   "bell": declaredIcons["bell"],

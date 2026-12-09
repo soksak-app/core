@@ -298,6 +298,23 @@ impl Declarations {
         }
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
+        // Each declared icon holds its elements, a box of four numbers and one of the shapes; another declaration is refused.
+        for (name, icon) in &icons {
+            let text = |key: &str| icon.get(key).and_then(Value::as_str);
+            let boxed = text("box").is_some_and(|view_box| {
+                let numbers: Vec<&str> = view_box.split_whitespace().collect();
+                numbers.len() == 4 && numbers.iter().all(|number| number.parse::<f32>().is_ok())
+            });
+            if text("svg").is_none()
+                || !boxed
+                || !text("shape").is_some_and(|shape| ICON_SHAPES.contains(&shape))
+            {
+                return Err(format!(
+                    "workbench.json: the icon {name} is no svg, box of four numbers and shape of {}",
+                    ICON_SHAPES.join(", ")
+                ));
+            }
+        }
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
         let activities = object("workbench.json", &mut workbench, "activities")?;
         let mut settings = object("workbench.json", &mut workbench, "settings")?;
@@ -780,20 +797,23 @@ impl Declarations {
     /// declared_icon returns the declared icon name: its SVG elements, the box of their coordinates and its shape, which belong to
     /// the coordinates of the icon and not to a place that draws it (F1987-6.9).
     pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {
+        let Some(icon) = self.icons.get(name) else {
+            panic!("workbench.json declares no icon {name}")
+        };
+        let field = |key: &str| match icon.get(key) {
+            Some(Value::String(text)) => text.as_str(),
+            _ => panic!("workbench.json: icon {name} has no text {key}"),
+        };
         DeclaredIcon {
-            svg: self.icon(name),
-            view_box: "",
-            shape: "",
+            svg: field("svg"),
+            view_box: field("box"),
+            shape: field("shape"),
         }
     }
 
     /// icon returns the SVG elements of the declared icon name.
     pub fn icon(&self, name: &str) -> &str {
-        match self.icons.get(name) {
-            Some(Value::String(elements)) => elements,
-            Some(other) => panic!("workbench.json: icon {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no icon {name}"),
-        }
+        self.declared_icon(name).svg
     }
 
     /// card_tool returns the text name of `cardTools`: the name of a card tool or the reason of a refusal
