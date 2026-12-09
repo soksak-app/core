@@ -29,7 +29,7 @@ export function verificationRows({ drawn, rows, failure }) {
 /**
  * Returns the writer of the verification line (docs/spec/surface-composition.md#failure-behavior). write(rows) takes the rows of a
  * verification of the drawn plane and writes `verify: <n> pass` with log, or `verify: <n> fail — <name> (<note>) · …` with report,
- * only when the line differs from the last line that it wrote; forget() lets the next line be written again.
+ * only when the line differs from the last line that it wrote in the life of the workbench.
  */
 export function verificationRecorder({ log, report }) {
   let said = "";
@@ -45,9 +45,6 @@ export function verificationRecorder({ log, report }) {
       // A pass is an observation and a failure is an error.
       if (failed.length === 0) log(line);
       else report(line);
-    },
-    forget() {
-      said = "";
     },
   };
 }

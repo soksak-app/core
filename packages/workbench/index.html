@@ -56,7 +56,7 @@ import {
 
 /* Simulates and reports the surfaces. The plane only records values on the slot elements, and measuring and reporting
    are done here. */
-import { cancelPrepared, latest, onCommit, onRun, placeCompositorRecord, presentationRequested, publish, publishAhead } from "./compositor.js";
+import { cancelPrepared, latest, onCommit, placeCompositorRecord, presentationRequested, publish, publishAhead } from "./compositor.js";
 import { authorizeSurface, disposeSurfacesExcept, mountedSurface, onMountedChange, onSurfaceMounted, placeSurfaces, surfaceForTab, surfacePlacementsForHost, waitSurfaceCompositionAnswered } from "./surface-modules.js";
 import { prepareRetainedSurface, releaseRetainedSurfaceSlots } from "./retained-surface-mounts.js";
 import { memoryPlacement } from "./memory-placement.js";
@@ -172,15 +172,11 @@ install();
  *
  * The verification runs on every render. Recording every time would repeat the same line, and the time of a change could not be known.
  *
- * Equality is judged only within one run. One application drives the boundary several times,
- * and judging over its whole life would leave the result nowhere from the second run on.
+ * Equality is judged over the life of the workbench: a run, a resize or a change of the space keeps the last line, so a
+ * verification after it with the same line writes nothing (docs/spec/surface-composition.md#failure-behavior).
  */
 // The application writes to its own log. Without a host it goes to the console only.
 const verifyLine = verificationRecorder({ log, report: host.report });
-
-onRun((going) => {
-  if (going) verifyLine.forget();
-});
 
 function check() {
   // Without a plane nothing is verified. The rows still replace the earlier rows, so a failure that was ended is not kept.
