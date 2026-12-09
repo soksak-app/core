@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use soksak_workbench_gpuikit::cards::empty_card_body;
 use support::cases::{Case, List, load};
 
+// contract: empty-card.every-case
 fn main() {
     let arguments = Arguments::from_args();
     let path = "empty-card.json";

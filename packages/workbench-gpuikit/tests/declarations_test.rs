@@ -245,6 +245,7 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
 /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
 // contract: exposure.command-params.checked-before-the-run
 #[test]
+// contract: command-params.every-case
 fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
     let read = |path: &str| {
         std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))

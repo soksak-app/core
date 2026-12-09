@@ -1730,7 +1730,7 @@ fn applied_entry(node: &Value) -> Value {
     out
 }
 
-// contract: layout.apply.group-by-the-library
+// contract: layout.apply.group-by-the-library, group-apply.every-case
 #[test]
 fn an_apply_with_group_stores_the_tree_of_the_shared_cases() {
     let cases: Value =

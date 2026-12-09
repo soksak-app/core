@@ -103,6 +103,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `exposes.commands` | 아니오 | 선언한 command([exposure 선언](exposure.ko.md#선언)) |
 | `exposes.element` | 아니오 | 선언한 element([exposure 선언](exposure.ko.md#선언)) |
 | `settings` | 아니오 | `[ <page>, ... ]`: core가 그리는 선언의 page로 된 plugin의 설정([설정 선언](settings.ko.md#선언)) |
+| `ui` | 아니오 | `{ "vocabulary": "<major>.<minor>", "surfaces": { "<name>": { "spec": "<path>", "state"?: { "maxBytes" } } }, "components"?: "<path>" }`: plugin의 spec surface이며, composition `{kind: "spec", ui}`가 이름으로 가리킨다([플러그인 UI 선언](plugin-ui.ko.md#선언)) |
 | `grants` | 아니오 | `[ {"sidecar": "<패키지>", "setting": "<키>"} ]`: plugin의 [폴더 grant](sidecars.ko.md#폴더-grant). 각 항목은 `grant: true`를 선언한 `dependencies`의 sidecar 하나와 전역 폴더 설정 하나를 적는다. |
 
 이 표에 없는 manifest member는 알 수 없는 member이며 그 manifest는 거부된다. 제거된 member `host`와 `hostOperations`는 `plugin <id>: <member> is removed; a section is a view of the plugin`으로 거부된다. 0.0.x release version인 동안은 저장 데이터 마이그레이션을 싣지 않으므로 어떤 manifest도 migration member를 선언하지 않는다.

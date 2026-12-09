@@ -7,7 +7,7 @@ import { surfaceKindOf } from "./surface-listing.js";
 import { shownSectionSurfaces } from "./section-surfaces.js";
 import { onDataChange, viewDataOf } from "./plugin-data.js";
 import { answerViewCall, isServiceSurface, pluginNativeGate, viewStopState } from "@soksak/plugin-api/view-answer";
-import { SPEC_CALLS, createSpecHost } from "./spec-host.js";
+import { createSpecHost } from "./spec-host.js";
 import { showError } from "./shown-errors.js";
 import { createViewSubscriptions } from "@soksak/plugin-api/view-events";
 import { createViewCommands } from "@soksak/plugin-api/view-commands";
@@ -899,10 +899,11 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
           receivedSourceGeneration !== viewGeneration || receivedSourceGeneration !== currentSourceGeneration()) {
         return Promise.reject(new Error("cancelled"));
       }
-      // The calls of the plugin UI protocol go to the host of the spec surfaces (docs/spec/plugin-ui.md#messages).
+      // The calls of the plugin UI protocol go to the host of the spec surfaces (docs/spec/plugin-ui.md#messages), which the router
+      // reaches through specCall.
       const push = (name, data) => scoped.native.call("viewEvent", { generation: viewGeneration, event: name, data });
-      if (SPEC_CALLS.has(event.command)) return specHost().call(event.command, event.params, surface.pluginId, isServiceSurface(surface.surfaceId), push);
-      return answerViewCall(event, receivedOptions);
+      const specCall = (command, params) => specHost().call(command, params, surface.pluginId, isServiceSurface(surface.surfaceId), push);
+      return answerViewCall(event, { ...receivedOptions, specCall });
     };
     const answered = (readsStoredState(surface) ? tabStatesReady().then(runCall) : runCall()).then(
       // default: a handler that returns no value replies with null, which is the result of a call without a value.
