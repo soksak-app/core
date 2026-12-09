@@ -53,7 +53,7 @@ fn an_item_carries_the_facts_of_its_element() {
         Facts::default(),
     );
     binder.commit();
-    let items = drawn_items(&binder.tree(), "core.card.tab");
+    let items = drawn_items(&binder.tree(), "core.card.tab").expect("the items of finite boxes");
     let keys = |item: &Value| -> Vec<String> {
         item.as_object()
             .map(Map::keys)
@@ -93,4 +93,49 @@ fn an_item_carries_the_facts_of_its_element() {
         ["index", "role", "rect", "inert", "command"]
     );
     assert_eq!(items[1]["index"], json!(2));
+}
+
+/// An item whose box or fact JSON cannot carry is refused with its path, not written as null.
+#[test]
+fn an_item_refuses_a_number_json_cannot_carry_with_its_path() {
+    let drawn = |laid: Bounds<gpui_kit::Pixels>, facts: Facts| {
+        let binder = Binder::default();
+        binder.begin();
+        binder.record(
+            "core.card.tab".into(),
+            Some(laid),
+            Some("tab"),
+            None,
+            None,
+            None,
+            false,
+            facts,
+        );
+        binder.commit();
+        drawn_items(&binder.tree(), "core.card.tab")
+    };
+    assert_eq!(
+        drawn(
+            Bounds::new(point(px(f32::NAN), px(2.)), size(px(30.), px(10.))),
+            Facts::default()
+        ),
+        Err("items[0].rect.x is NaN, which JSON cannot carry".to_string())
+    );
+    assert_eq!(
+        drawn(
+            Bounds::new(point(px(1.), px(2.)), size(px(f32::INFINITY), px(10.))),
+            Facts::default()
+        ),
+        Err("items[0].rect.width is Infinity, which JSON cannot carry".to_string())
+    );
+    assert_eq!(
+        drawn(
+            Bounds::new(point(px(1.), px(2.)), size(px(30.), px(10.))),
+            Facts {
+                radius: Some([4., f32::NAN, 4., 4.]),
+                ..Facts::default()
+            }
+        ),
+        Err("items[0].radius[1] is NaN, which JSON cannot carry".to_string())
+    );
 }
