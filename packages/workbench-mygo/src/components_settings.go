@@ -551,11 +551,12 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	// The tab stands on bg1, the surface of the window of the design (.win), and its menu on the card color (.c-nav).
 	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Bg1).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
-		// The head takes the height of its content, the foot its own height, and the body the room between them.
-		ui.Column(c).FillWidth().Height(rect.H).Children(func() {
+		// The main column is settingsMain of the spec: the head takes the height of its content, the foot its own height, and the body
+		// the room between them.
+		s.settingsMain(c, func() {
 			width := rect.W - pane.menuW
 			s.drawSettingsHead(c, model, width, pane)
-			s.drawSettingsBody(c, model, width, pane)
+			s.drawSettingsBody(c, model, pane)
 			s.drawSettingsFoot(c, width, s.settingsFootHeight(pane), pane)
 		})
 	})
@@ -746,25 +747,21 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	})
 }
 
-func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
+func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane settingsPane) {
 	w := &s.settingsTab
 	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
 	if key != w.scrollKey {
 		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
 	}
 	w.keepReveal()
-	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
-	// The pane takes all the room above the foot, so the foot stands at the bottom of the tab however short the page is.
-	scroll.TrackScroll(&w.scroll).Width(width).Grow(1).Basis(0).MinHeight(0).Children(func() {
-		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
-		// packages/workbench/app.css does.
-		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
-			for index, group := range model.groups {
-				// Only a group that core.settings-tab.nav names is revealed; the card of a plugin has no name, which no request names.
-				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, w.revealGroup != "" && group.name == w.revealGroup)
-			}
-		})
-	})
+	// The pane is settingsBody of the spec, the element core.settings-tab.pane: it takes all the room above the foot, so the foot stands
+	// at the bottom of the tab however short the page is, and scrolls the groups inside its padding at the position of the tab.
+	s.settingsBody(c.Key(Exposed{Name: "core.settings-tab.pane"}), func() {
+		for index, group := range model.groups {
+			// Only a group that core.settings-tab.nav names is revealed; the card of a plugin has no name, which no request names.
+			s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, w.revealGroup != "" && group.name == w.revealGroup)
+		}
+	}, &w.scroll)
 }
 
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
@@ -1981,3 +1978,21 @@ func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon
 }
 
 // generated:end settingsMenuItem
+// generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMain draws the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the
+// other in the room beside the menu and the height of the tab: a row of no element name, and children draws its items.
+func (s *Shell) settingsMain(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).FillHeight().Children(children)
+}
+
+// generated:end settingsMain
+// generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBody draws the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the
+// room between the head and the foot and scrolls them: a row of no element name, and children draws its items.
+func (s *Shell) settingsBody(c *ui.Context, children func(), position *ui.ScrollState) {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(s.step("u-8"), s.metrics.setPadX, s.metrics.setPanePadB, s.metrics.setPadX).Children(children)
+}
+
+// generated:end settingsBody

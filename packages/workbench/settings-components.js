@@ -1002,7 +1002,7 @@ export function foot(saved, toast = null) {
 
 /** The pane: the page or the search result, which the tab scrolls back to the top when scrollKey changes. */
 export function pane(scrollKey, children) {
-  const el = element("div", "set-pane");
+  const el = settingsBodyElement(document.createElement("div"));
   el.dataset.expose = "core.settings-tab.pane";
   el.dataset.scrollKey = scrollKey;
   el.append(...children);
@@ -1011,11 +1011,26 @@ export function pane(scrollKey, children) {
 
 /** The main column: the page head when the search is not shown, the pane and the foot (docs/spec/settings.md#page-head). */
 export function mainColumn(head, pane, foot) {
-  const main = element("div", "set-main");
+  const main = settingsMainElement(document.createElement("div"));
   if (head !== null) main.append(head);
   main.append(pane, foot);
   return main;
 }
+
+// generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab and returns root. */
+export function settingsMainElement(root) {
+  root.className = "set-main";
+  return root;
+}
+// generated:end settingsMain
+// generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the room between the head and the foot and scrolls them and returns root. */
+export function settingsBodyElement(root) {
+  root.className = "set-pane";
+  return root;
+}
+// generated:end settingsBody
 
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the ok dot at the end of a menu item of an enabled plugin in the document doc, exposed as the element name of the item item and labelled by label. */

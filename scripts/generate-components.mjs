@@ -108,8 +108,10 @@ export const paddingSides = (padding) => {
 // choices {value, text, icon?} of a radio group, and a value is the chosen one of them (docs/spec/host-parity.md). A number is a value of
 // a range, its bounds or its step (F1987-6.10). A fraction is a share of 0 to 1, or null while the amount is not known, which a progress
 // bar fills (F1987-6.22).
+// A scroll is the position of a column of scroll that mygo and gpuikit keep across frames, as the pane of the settings tab keeps it
+// (F1987-8.81); the page keeps the position of its element.
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "depth", "icon", "options", "value",
-  "number", "fraction", "item"]);
+  "number", "fraction", "item", "scroll"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
 // text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds). A range is a number between two
 // bounds that the person drags on a track, whose value the caller keeps (F1987-6.10).
@@ -180,8 +182,9 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
 // page; mygo and gpuikit give the width of a box to the rows that read it.
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
+// A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
-  "fillHeight", "scroll", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+  "fillHeight", "scroll", "grow", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -334,7 +337,7 @@ export function readSpec(spec, declaration) {
       // A flag may name the state that it sets in state, when its name is not the name of the state, as the flag now of a toggle sets
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
-        : param.kind === "depth" || param.kind === "item" ? ["name", "kind"]
+        : param.kind === "depth" || param.kind === "item" || param.kind === "scroll" ? ["name", "kind"]
         : param.kind === "number" || param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
@@ -357,6 +360,7 @@ export function readSpec(spec, declaration) {
         if (!param.values.includes(param.default)) refuse(name, `the choice parameter ${param.name} defaults to ${param.default}, which is none of its values`);
       }
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
+      if (param.kind === "scroll" && component.parts?.kind !== "row") refuse(name, `the scroll parameter ${param.name} is the position of a row`);
       // A number is a finite number, and so is its default.
       if (param.kind === "number" && param.default !== undefined && !Number.isFinite(param.default)) {
         refuse(name, `the number parameter ${param.name} defaults to ${param.default}, which is no number`);
@@ -820,6 +824,13 @@ export function readSpec(spec, declaration) {
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
       if (value.scroll !== undefined && (value.scroll !== true || value.direction !== "column")) refuse(name, "the look scroll is true on a column only");
+      if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
+      if (value.grow === true && value.fixed === true) refuse(name, "a row of grow is not fixed");
+      // The position of a column of scroll is one scroll parameter, which a column that does not scroll does not take.
+      const scrolls = paramsOf(component, "scroll");
+      if (scrolls.length > 1) refuse(name, "a row takes one scroll parameter");
+      if (scrolls.length === 1 && value.scroll !== true) refuse(name, "a scroll parameter needs the look scroll");
+      if (scrolls.length === 1 && (!bare || component.parts.label !== undefined)) refuse(name, "a row of a scroll parameter has no element name and no label");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
@@ -2515,6 +2526,7 @@ function pageRules(component) {
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
+    if (look.grow === true) out.push("flex:1 1 0", "min-width:0", "min-height:0");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
@@ -2534,7 +2546,7 @@ function pageRules(component) {
     if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
-    if (look.scroll === true) out.push("min-height:0", "overflow:auto");
+    if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -3172,6 +3184,7 @@ function goRow(component) {
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
     else if (param.kind === "text") params.push([param.name, "string"]);
+    else if (param.kind === "scroll") params.push([param.name, "*ui.ScrollState"]);
   }
   // The flags of a row follow its children.
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
@@ -3183,9 +3196,13 @@ function goRow(component) {
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
+  // A column of scroll keeps its position in its scroll parameter across frames.
+  for (const param of paramsOf(component, "scroll")) chain += `.TrackScroll(${param.name})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
+  // A row of grow takes the room of its container from no least size (flex:1 1 0 of the page).
+  if (look.grow === true) chain += ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
   if (look.fillHeight === true) chain += ".FillHeight()";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true);
@@ -4789,6 +4806,8 @@ function rustRow(component) {
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
+  // A column of scroll keeps its position in the scroll handle of its scroll parameter, which its caller holds across frames.
+  const scrolls = paramsOf(component, "scroll").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
@@ -4797,24 +4816,32 @@ function rustRow(component) {
   const label = component.parts.label === undefined ? null : rustSnake(component.parts.label);
   const labelled = (items) => (label === null ? [] : items);
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...labelled([`${label}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>",
+    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`),
+    "look: FrameLook", "children: Vec<gpui_kit::AnyElement>",
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...labelled([`${label}: impl Into<SharedString>`]),
-    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`),
+    ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...labelled([`${label}: ${label}.into()`]), ...(hasSize ? ["size"] : []),
-    ...lengths, ...flags, rustLookValue(look), "children: Vec::new()", ...labelled(["key: None"])];
+    ...lengths, ...flags, ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look), "children: Vec::new()", ...labelled(["key: None"])];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
-  if (look.fixed === true) calls.push(".flex_none()");
-  if (look.fillHeight === true) calls.push(".h_full()");
+  // The box of a row: a row of grow takes the room of its container from no least size. A column of a scroll parameter draws its box
+  // around the div that scrolls, so the bar of gpui_base stands over its items.
+  const box = [...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
+    ...(look.fixed === true ? [".flex_none()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
+  if (scrolls.length === 0) calls.push(...box);
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
-  if (look.scroll === true) calls.unshift(...(bare && component.parts.label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
+  if (look.scroll === true && scrolls.length === 0) {
+    calls.unshift(...(bare && component.parts.label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
+  }
+  if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
@@ -4858,11 +4885,17 @@ function rustRow(component) {
   }
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && label === null) calls.push(calls.pop().replace(/;$/, ""));
+  // A row that reads nothing of the frame look keeps none, as rustc refuses a field that is never read.
+  if (!focused && !calls.some((call) => call.includes("self.look") || call.includes("p."))) {
+    for (const list of [fields, args]) list.splice(list.indexOf("look: FrameLook"), 1);
+    values.splice(values.indexOf(rustLookValue(look)), 1);
+  }
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
     : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
     ...rustDoc("", doc),
-    "#[derive(IntoElement)]",
+    // A row of no argument is its default too, as clippy asks of a new that takes nothing.
+    args.length === 0 ? "#[derive(Default, IntoElement)]" : "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map((field) => `    ${field},`),
     "}",
@@ -4903,6 +4936,9 @@ function rustRow(component) {
     ...(bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
       ...rustAccessibleLines(component, "row", `self.${label}.clone()`, calls.map((call) => `            ${call}`))
         .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
+      : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
+        ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
+        `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
       : bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
         ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),

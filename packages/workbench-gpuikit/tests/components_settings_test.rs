@@ -709,7 +709,7 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
         };
         let column = main_column(
             head,
-            settings_pane(binder, pane, &scroll, "look", page),
+            settings_pane(binder, pane, &scroll, "look", [page]),
             foot(
                 pane,
                 "icons/badge-ok.svg",
@@ -768,16 +768,16 @@ fn the_pane_returns_to_its_top_when_its_scroll_key_changes() {
         y: px(-120.),
     };
     // A page of the key look, scrolled down, keeps its offset when it draws again.
-    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", [div()]);
     scroll.handle().set_offset(down);
-    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", [div()]);
     assert_eq!(scroll.handle().offset(), down);
     let _ = settings_pane(
         &Rc::new(Binder::default()),
         &pane,
         &scroll,
         "workspace",
-        div(),
+        [div()],
     );
     assert_eq!(scroll.handle().offset(), Point::default());
 }

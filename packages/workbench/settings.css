@@ -25,12 +25,9 @@
 .set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
 
-.set-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
+/* generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
+/* generated:end settingsMain */
 
 .set-head {
   display: flex;
@@ -73,12 +70,9 @@
   font-weight: 400;
 }
 
-.set-pane {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);
-}
+/* generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-pane{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;padding:var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);overflow:auto}
+/* generated:end settingsBody */
 
 /* The Section of the component set is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line
    between two rows (.c-row), and no separator line (docs/spec/settings.md#controls). */

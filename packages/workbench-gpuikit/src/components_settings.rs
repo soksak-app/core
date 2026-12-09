@@ -992,35 +992,14 @@ pub fn pane(
     pane: &SettingsPane,
     scroll: &PaneScroll,
     key: impl Into<SharedString>,
-    page: impl IntoElement,
+    page: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     scroll.show(&key.into());
-    let content = div()
-        .id("core.settings-tab.pane")
-        .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&scroll.handle)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .pt(pane.pane_top)
-                .px(pane.pane_x)
-                .pb(pane.pane_bottom)
-                .child(page),
-        );
+    // The pane is SettingsBody of the spec, which scrolls the page at the handle of the tab and draws the bar of gpui_base over it.
     Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
-        div()
-            .relative()
-            .w_full()
-            .flex_grow(1.)
-            .flex_basis(px(0.))
-            .min_h(px(0.))
-            .child(content)
-            .child(Scrollbar::vertical(&scroll.handle)),
+        SettingsBody::new(&scroll.handle, pane.parts).children(page),
     )
 }
 
@@ -1123,15 +1102,8 @@ pub fn main_column(
     pane: impl IntoElement,
     foot: impl IntoElement,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .min_w(px(0.))
-        .h_full()
-        .child(head)
-        .child(pane)
-        .child(foot)
+    // The column is SettingsMain of the spec.
+    SettingsMain::new().child(head).child(pane).child(foot)
 }
 
 /// settings_tab draws the settings tab: the menu and the main column in a row on bg1, the surface of the window of the design (.win),
@@ -3978,11 +3950,6 @@ impl gpui_kit::Element for SwatchGrid {
     }
 }
 
-/// page_column draws the sections of a page in the pane, one under the other across its width.
-pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    div().flex().flex_col().w_full().children(sections)
-}
-
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin, recorded as the element of its name with the role img and
@@ -4352,3 +4319,111 @@ impl RenderOnce for SettingsMenuItem {
 }
 
 // generated:end settingsMenuItem
+// generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMain is the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other
+/// in the room beside the menu and the height of the tab: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsMain {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsMain {
+    /// new returns the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsMain {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsMain {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .h_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsMain
+// generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBody is the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the
+/// room between the head and the foot and scrolls them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBody {
+    position: gpui_kit::ScrollHandle,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBody {
+    /// new returns the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the room between the head and the foot and scrolls them.
+    pub fn new(position: &gpui_kit::ScrollHandle, look: FrameLook) -> Self {
+        Self {
+            position: position.clone(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .child(
+                div()
+                    .id("settingsBody")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.position)
+                    .flex()
+                    .flex_col()
+                    .pt(self.look.step("u-8"))
+                    .pr(declarations().length("set-pad-x"))
+                    .pb(declarations().length("set-pane-pad-b"))
+                    .pl(declarations().length("set-pad-x"))
+                    .children(self.children),
+            )
+            .child(gpui_kit::base::Scrollbar::vertical(&self.position))
+    }
+}
+
+// generated:end settingsBody

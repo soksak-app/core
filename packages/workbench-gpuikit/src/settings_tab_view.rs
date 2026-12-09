@@ -21,8 +21,8 @@ use crate::{
         Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
         PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch,
         account_list, account_new, contribution_line, field_error, foot, look_preview, main_column,
-        menu, page_column, page_head, pane, plugin_list, result_row, scope_mark, secret_control,
-        section, set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
+        menu, page_head, pane, plugin_list, result_row, scope_mark, secret_control, section,
+        set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     contributions,
     declarations::declarations,
@@ -175,7 +175,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 model.settings.plugin.as_deref().unwrap_or_default(),
                 model.settings_scope()
             ),
-            page_column(body),
+            body,
         ),
         foot(
             &look,
@@ -1018,7 +1018,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             look,
             &draw.fields.settings_scroll,
             format!("find/{}", results.query),
-            page_column(body),
+            body,
         ),
         foot(
             look,

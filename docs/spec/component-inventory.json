@@ -7030,7 +7030,7 @@
       "name": "settingsMain",
       "family": "settings",
       "summary": "the main column beside the menu: page head, scrolling pane, foot",
-      "spec": null,
+      "spec": "settingsMain",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7045,23 +7045,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "mainColumn"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "mainEl"
+          "symbol": "settingsMainElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTab"
+          "symbol": "settingsMain"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "main_column"
+          "symbol": "SettingsMain"
         }
       ]
     },
@@ -7307,7 +7303,7 @@
       "name": "settingsPane",
       "family": "settings",
       "summary": "the scrolling content pane under the head that holds the page sections or the search result",
-      "spec": null,
+      "spec": "settingsBody",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7322,27 +7318,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "pane"
+          "symbol": "settingsBodyElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsBody"
+          "symbol": "settingsBody"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "pane"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "PaneScroll"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_column"
+          "symbol": "SettingsBody"
         }
       ]
     },
