@@ -187,7 +187,7 @@ func (s *Shell) registerGroupChoices() {
 }
 
 // drawGroupChoices draws the choices of the header of the group card id when its owner offers them: the Segmented of the component kit,
-// the element core.group.choices of the accessible name 배치, with one segment core.group.choice per choice in their order, the stored
+// the element core.group.choices of the accessible name of the group-layout label, with one segment core.group.choice per choice in their order, the stored
 // choice pressed, whose press runs core.group.choice (docs/spec/groups.md#owned-groups).
 func (s *Shell) drawGroupChoices(c *ui.Context, id string) {
 	choices, stored := storedChoices(s.planes.Owned()[id])
@@ -201,26 +201,4 @@ func (s *Shell) drawGroupChoices(c *ui.Context, id string) {
 	// The choices are the generated Segmented of the spec, as gpuikit draws them with ControlsSegmented.
 	s.controlsSegmented(c, "core.group.choices", "core.group.choice", "배치", id, options, &stored, false, "core.group.choice",
 		func(value string) map[string]any { return map[string]any{"group": id, "choice": value} })
-}
-
-// groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
-// none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
-// padding, and the padding between the segments. The header fit counts it with the elements that lead the name
-// (docs/spec/groups.md#owned-groups).
-func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
-	choices, stored := storedChoices(s.planes.Owned()[id])
-	if choices == nil {
-		return 0
-	}
-	size, family := s.settingsText("set-text-sm"), s.settingsFont()
-	// The metrics are those that controlsSegmented draws the box and its segments with.
-	width := 2*s.palette.BorderWidth + 2*s.metrics.setSegPad + float32(len(choices)-1)*s.metrics.setSegPad
-	for _, choice := range choices {
-		span := ui.Span{Text: choice, Size: size, Font: family}
-		if choice == stored {
-			span.Weight = 600
-		}
-		width += spanWidth(c, span) + 2*s.metrics.setSegBPad
-	}
-	return width
 }

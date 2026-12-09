@@ -1051,8 +1051,8 @@ func (s *Shell) settingsPluginMeta(c *ui.Context, text string) {
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsMenuLabel draws the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
-// element.
+// settingsMenuLabel draws the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names), showing
+// text in the color muted. It is no element.
 func (s *Shell) settingsMenuLabel(c *ui.Context, text string) {
 	ui.Text(c, text).Padding(s.step("u-6"), s.metrics.setMenuItemPadStart, s.step("u-2"), s.metrics.setMenuItemPadStart).Wrap().FontSize(s.textSmall()).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
@@ -2443,3 +2443,25 @@ func (s *Shell) settingsFold(c *ui.Context, name, command, label, chevron, summa
 }
 
 // generated:end settingsFold
+
+// groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
+// none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
+// padding, and the padding between the segments. The header fit counts it with the elements that lead the name
+// (docs/spec/groups.md#owned-groups). The measure belongs to the Segmented that draws the choices, so it is a function of this file.
+func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
+	choices, stored := storedChoices(s.planes.Owned()[id])
+	if choices == nil {
+		return 0
+	}
+	size, family := s.settingsText("set-text-sm"), s.settingsFont()
+	// The metrics are those that controlsSegmented draws the box and its segments with.
+	width := 2*s.palette.BorderWidth + 2*s.metrics.setSegPad + float32(len(choices)-1)*s.metrics.setSegPad
+	for _, choice := range choices {
+		span := ui.Span{Text: choice, Size: size, Font: family}
+		if choice == stored {
+			span.Weight = 600
+		}
+		width += spanWidth(c, span) + 2*s.metrics.setSegBPad
+	}
+	return width
+}

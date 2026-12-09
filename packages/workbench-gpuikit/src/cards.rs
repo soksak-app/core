@@ -722,6 +722,8 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             ("overlays", Value::Array(overlays)),
             ("layer", json!(card_data::is_layer_tab(tab))),
             ("visible", json!(visible)),
+            // The card of a tab reports its notice on the tab; a card row sets it, and a layer without a home has none.
+            ("notice", Value::Null),
         ] {
             entry[key] = value;
         }
@@ -767,6 +769,13 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
         // The arrangement shows the card by the state of the window and not by what a frame drew.
         let arranged = shown.iter().any(|(card, _)| *card == id);
+        let (status, notice) = match model.card_line(&id) {
+            Some((_, entry)) => (
+                Value::Null,
+                json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
+            ),
+            None => (json!(status_text(model, &data)), Value::Null),
+        };
         let tabs = card_data::tabs_of(&data)
             .iter()
             .filter_map(|tab| {
@@ -778,20 +787,16 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                         Some(mark) => mark["shown"] == json!(true),
                         None => arranged && active.as_ref() == Some(&tab["id"]),
                     };
-                describe(&data, tab, visible)
+                describe(&data, tab, visible).map(|mut entry| {
+                    entry["notice"] = notice.clone();
+                    entry
+                })
             })
             .collect::<Vec<_>>();
         let shown = acts.as_ref().map(|_| {
             pane += 1;
             pane - 1
         });
-        let (status, notice) = match model.card_line(&id) {
-            Some((_, entry)) => (
-                Value::Null,
-                json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
-            ),
-            None => (json!(status_text(model, &data)), Value::Null),
-        };
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
             "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
@@ -1542,9 +1547,10 @@ fn card(
         // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
         // activity.
         .unwrap_or_default();
-    // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+    // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
     let tab_keys: Vec<String> = card_data::tabs_of(data)
         .iter()
+        // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
         .map(|tab| tab["id"].as_str().unwrap_or_default().to_string())
         .collect();
     // owned-held: a tab of a card of an owned group shows its close button only when it is closable
@@ -1558,7 +1564,7 @@ fn card(
         .unwrap_or(false);
     // The tab row draws the tabs of the card without the tabs of its layers ([layers](../../../docs/spec/plugins.md#layers)).
     let tabs = card_data::drawn_tabs(data).into_iter().map(|tab| {
-        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+        // default: checkStoredTab (stored.go:357) does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
         let closes = tab_close_shown(owned, tab["closable"] == true);
         let activity = activities
@@ -1626,6 +1632,7 @@ fn card(
             // ([example model](../../../docs/spec/example-model.md#example-model)).
             let text = [
                 status_text(draw.model, data),
+                // default: a card with no folded sides has no folded text.
                 sides.fold.clone().unwrap_or_default(),
             ]
             .into_iter()
@@ -1776,7 +1783,7 @@ fn card(
         })
         .map(|tab| draw.seat(&draw.model.seat_of(tab)));
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
-    // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label 열 수 없음 without
+    // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label (FAILED_PLACEHOLDER) without
     // an action, and the error display shows their line ([Model::show_placeholder_errors],
     // [plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
     let missing = active.as_ref().filter(|_| !is_place(id)).and_then(|tab| {
@@ -1817,6 +1824,7 @@ fn card(
                 "core.card.empty-add",
                 state.action,
                 id.to_string(),
+                // default: a card button without a title has an empty label.
                 state.title.unwrap_or_default(),
                 "",
                 !state.enabled,

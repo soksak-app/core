@@ -107,8 +107,15 @@ fn a_termination_signal_records_log_closed_before_quit() {
         .unwrap();
     let status = child.wait().unwrap();
     assert!(status.success(), "status {status}, output {output:?}");
-    assert!(
-        output.contains("log.closed: {\"cause\":\"signal\",\"signal\":15}"),
+    // The fields are compared as JSON: the order of their members is not part of the record. The test runner writes the name of
+    // the test on the same line before the record, so the record is the text after its label.
+    let closed = output
+        .lines()
+        .find_map(|line| line.split_once("log.closed: ").map(|(_, text)| text))
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok());
+    assert_eq!(
+        closed,
+        Some(serde_json::json!({"cause": "signal", "signal": 15})),
         "output {output:?}"
     );
 }
@@ -270,21 +277,23 @@ fn the_exit_request_names_the_source_of_its_quit() {
         "status {}, output {text:?}",
         output.status
     );
-    let requests: Vec<String> = records::read_events(&records::event_log_path(directory.path()))
-        .iter()
-        .filter(|event| {
-            event["event"] == "log.closed" && event["fields"]["cause"] == "exit-request"
-        })
-        .map(|event| event["fields"].to_string())
-        .collect();
+    let requests: Vec<serde_json::Value> =
+        records::read_events(&records::event_log_path(directory.path()))
+            .iter()
+            .filter(|event| {
+                event["event"] == "log.closed" && event["fields"]["cause"] == "exit-request"
+            })
+            .map(|event| event["fields"].clone())
+            .collect();
     assert_eq!(
         requests,
+        // The fields are compared as JSON: the order of their members is not part of the record.
         vec![
-            r#"{"cause":"exit-request","ready":1,"sender":"com.apple.dt.Xcode","sender_pid":77,"source":"apple-event","windows":2}"#.to_string(),
-            r#"{"cause":"exit-request","ready":1,"request":"update","source":"host","windows":2}"#.to_string(),
-            format!(r#"{{"cause":"exit-request","ready":1,"sender_pid":{pid},"signal":15,"source":"signal","windows":2}}"#),
-            r#"{"cause":"exit-request","event_type":10,"ready":1,"source":"framework","windows":2}"#.to_string(),
-            r#"{"cause":"exit-request","ready":0,"source":"framework","windows":0}"#.to_string(),
+            serde_json::json!({"cause": "exit-request", "ready": 1, "sender": "com.apple.dt.Xcode", "sender_pid": 77, "source": "apple-event", "windows": 2}),
+            serde_json::json!({"cause": "exit-request", "ready": 1, "request": "update", "source": "host", "windows": 2}),
+            serde_json::json!({"cause": "exit-request", "ready": 1, "sender_pid": pid, "signal": 15, "source": "signal", "windows": 2}),
+            serde_json::json!({"cause": "exit-request", "event_type": 10, "ready": 1, "source": "framework", "windows": 2}),
+            serde_json::json!({"cause": "exit-request", "ready": 0, "source": "framework", "windows": 0}),
         ],
         "output {text:?}"
     );

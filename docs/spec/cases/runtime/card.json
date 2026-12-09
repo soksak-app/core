@@ -1,0 +1,25 @@
+{
+  "description": "The answers and refusals of the card commands (docs/spec/example-model.md#card-tools and docs/spec/groups.md). Each card command refuses an identifier that names no card of the shown plane with `no card <id>` and changes nothing; the content card of the fixture is main.",
+  "cases": [
+    { "name": "card.focus.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.focus", "params": { "card": "nope" }, "error": "no card nope" } ] },
+    { "name": "card.focus.null-clears-the-focus", "steps": [ { "fixture": {} }, { "run": "core.card.focus", "params": { "card": null }, "result": null } ] },
+    { "name": "card.fullscreen.toggles-the-card", "steps": [ { "fixture": {} }, { "run": "core.card.fullscreen", "params": { "card": "main" }, "result": null } ] },
+    { "name": "card.fullscreen.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.fullscreen", "params": { "card": "nope" }, "error": "no card nope" } ] },
+    { "name": "card.close.closes-a-split-card", "steps": [ { "fixture": {} }, { "run": "core.card.split", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "s", "result": { "card": "$any", "tab": "$any" } }, { "run": "core.card.close", "params": { "card": "$s.card" }, "result": { "closed": true } } ] },
+    { "name": "card.close.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.close", "params": { "card": "nope" }, "error": "no card nope" } ] },
+    { "name": "card.tools.opens-the-tool-menu", "steps": [ { "fixture": {} }, { "run": "core.card.tools", "params": { "card": "main" }, "result": null } ] },
+    { "name": "card.tools.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.tools", "params": { "card": "nope" }, "error": "no card nope" } ] },
+    { "name": "card.tab-list.opens-the-tab-list", "steps": [ { "fixture": {} }, { "run": "core.card.tab-list", "params": { "card": "main" }, "result": null } ] },
+    { "name": "card.tab-list.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.tab-list", "params": { "card": "nope" }, "error": "no card nope" } ] },
+    { "name": "card.menu.opens-the-add-menu", "steps": [ { "fixture": {} }, { "run": "core.card.menu", "params": { "card": "main", "menu": "add" }, "result": null } ] },
+    { "name": "card.menu.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.menu", "params": { "card": "nope", "menu": "add" }, "error": "no card nope" } ] },
+    { "name": "card.menu.refuses-a-menu-outside-its-enum", "steps": [ { "fixture": {} }, { "run": "core.card.menu", "params": { "card": "main", "menu": "split-z" }, "code": -32602, "error": "invalid params for core.card.menu" } ] },
+    { "name": "card.add-tab.adds-a-tab", "steps": [ { "fixture": {} }, { "run": "core.card.add-tab", "params": { "card": "main", "plugin": "terminal" }, "result": { "tab": "$any" } } ] },
+    { "name": "card.add-tab.refuses-an-unknown-card", "steps": [ { "fixture": {} }, { "run": "core.card.add-tab", "params": { "card": "nope", "plugin": "terminal" }, "error": "no card nope" } ] },
+    { "name": "card.get.reads-the-content-card", "steps": [ { "fixture": {} }, { "run": "core.card.get", "params": { "card": "main" }, "result": { "card": "main" } } ] },
+    { "name": "card.move.moves-a-card-beside-another", "steps": [ { "fixture": {} }, { "run": "core.card.split", "params": { "card": "main", "side": "right", "plugin": "terminal" }, "as": "s", "result": { "card": "$any", "tab": "$any" } }, { "run": "core.card.move", "params": { "card": "$s.card", "target": "main", "side": "left" }, "result": { "card": "$s.card" } } ] },
+    { "name": "card.move.refuses-a-target-of-another-type", "steps": [ { "fixture": {} }, { "run": "core.card.move", "params": { "card": "main", "target": 7 }, "code": -32602, "error": "invalid params for core.card.move" } ] },
+    { "name": "card.sidebar.set.off-disables-the-side", "steps": [ { "fixture": {} }, { "run": "core.card.sidebar.set", "params": { "card": "main", "side": "left", "set": "off" }, "result": null } ] },
+    { "name": "card.sidebar.set.refuses-a-side-outside-its-enum", "steps": [ { "fixture": {} }, { "run": "core.card.sidebar.set", "params": { "card": "main", "side": "middle", "set": "off" }, "code": -32602, "error": "invalid params for core.card.sidebar.set" } ] }
+  ]
+}

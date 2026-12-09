@@ -244,12 +244,18 @@ impl Model {
                     .map(|id| (id.to_string(), held["plugin"].clone()))
             })
             .map(|(tab, plugin)| {
-                let reasons = self.memory_reasons(&tab)?;
+                let mut reasons = self.memory_reasons(&tab)?;
+                let state = self.tab_memory_state(&tab);
+                // An unloaded tab is protected by nothing: the reasons that kept it loaded before its unload, such as `recent`,
+                // do not protect it now ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+                if state == "unloaded" {
+                    reasons.clear();
+                }
                 Ok(json!({
                     "tab": tab,
                     "kind": "tab",
                     "plugin": plugin,
-                    "state": self.tab_memory_state(&tab),
+                    "state": state,
                     "reasons": reasons,
                     "hiddenAt": null,
                     "unloadAt": null,
@@ -260,6 +266,7 @@ impl Model {
         Ok(json!({
             "enabled": self.applied("memorySaver").0,
             "delay": self.applied("memorySaverDelay").0,
+            // default: no pressure report yet means normal, as the tab memory spec states.
             "pressure": {"level": self.memory.level.unwrap_or("normal"), "seq": self.memory.seq},
             "tabs": tabs,
         }))

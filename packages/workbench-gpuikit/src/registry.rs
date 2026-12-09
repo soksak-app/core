@@ -448,6 +448,7 @@ impl Statuses {
         for ((name, surface), watch) in &mut self.surface_watches {
             // default: a watch of a status that is not registered fails with that error.
             let now = read_on(name, surface)
+                // silent: an unregistered status is not substituted; it reports its error.
                 .unwrap_or_else(|| Err(format!("status {name} is not registered")));
             watch.take(name, now, &mut failures);
         }

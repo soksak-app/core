@@ -835,8 +835,9 @@ impl RenderOnce for SidebarHeadTitle {
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-/// SidebarHeadLayout is the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
-/// the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+/// SidebarHeadLayout is the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
+/// showing text in the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no
+/// element.
 #[derive(IntoElement)]
 pub struct SidebarHeadLayout {
     named: Option<(Rc<Binder>, SharedString)>,
@@ -1000,9 +1001,9 @@ impl RenderOnce for SidebarSectionHeader {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
-            .pt(self.look.step("u-3"))
+            .pt(declarations().length("sidebar-section-mt"))
             .pr(self.look.step("u-4"))
-            .pb(self.look.step("u-1"))
+            .pb(declarations().length("sidebar-section-mb"))
             .pl(self.look.step("u-4"))
             .w_full()
             .h(sidebar_section_header_height(&self.look))
@@ -1015,11 +1016,11 @@ impl RenderOnce for SidebarSectionHeader {
 }
 
 /// sidebar_section_header_height is the height of the caption of a section in a list set, a list item named by its section: one line of its
-/// name between the margins of the caption, with no band and no rule: the line line-loose-caption between the top and the bottom side of
+/// name between the margins of the caption, with no band and no rule: the line sidebar-section-line between the top and the bottom side of
 /// its padding, which a layout reads.
 pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
     let look = look.unframed();
-    look.step("line-loose-caption") + look.step("u-3") + look.step("u-1")
+    look.line_up(look.text("sidebar-section-at-base"), "sidebar-section-line") + look.length("sidebar-section-mt") + look.length("sidebar-section-mb")
 }
 
 // generated:end sidebarSectionHeader
@@ -1145,9 +1146,9 @@ impl SidebarSectionName {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis()
-            .text_size(self.look.step("size-caption"))
-            .line_height(self.look.step("line-loose-caption"))
-            .font_weight(self.look.weight("weight-strong"))
+            .text_size(self.look.text("sidebar-section-at-base"))
+            .line_height(self.look.line_up(self.look.text("sidebar-section-at-base"), "sidebar-section-line"))
+            .font_weight(FontWeight(declarations().number("sidebar-section-weight")))
             .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))

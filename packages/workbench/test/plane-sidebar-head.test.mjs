@@ -117,17 +117,30 @@ test("the head name and layout word draw the design text sizes, weight and color
 });
 
 // The caption of a section in a list sidebar is the design caption .sb-sec (docs/design/settings-projects-plugins.html): its name is the
-// generated sidebarSectionName, the caption step of the scale in the mono font at the strong weight in fg3, on the loose line of caption.
+// generated sidebarSectionName, the chrome metric sidebar-section-at-base in the mono font at the strong weight in fg3, on the line step of caption.
 // The caption is the name of the section in its row, not the tab of a tabbed set.
 test("the section caption draws the design caption size, weight, font and color", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const name = css.match(/\.set__name\{([^}]*)\}/)?.[1] ?? "";
   assert.match(name, /font-family:var\(--font-mono\)/, "the caption reads the mono font of the design");
-  assert.match(name, /font-size:var\(--size-caption\)/, "the caption is the caption step, 10.5 px at the base size");
-  assert.match(name, /font-weight:var\(--weight-strong\)/, "the caption is the strong weight, 600");
-  assert.match(name, /line-height:var\(--line-loose-caption\)/, "the caption line is the loose line of caption");
+  assert.match(name, /font-size:calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\)\)/, "the caption size is the chrome metric sidebar-section-at-base, 10.5 px at the base size");
+  assert.match(name, /font-weight:var\(--sidebar-section-weight\)/, "the caption weight is the chrome metric sidebar-section-weight, 600");
+  assert.match(name, /line-height:var\(--sidebar-section-line\)/, "the caption line is the chrome metric sidebar-section-line");
   assert.match(name, /color:var\(--fg3\)/, "the caption is fg3");
   assert.match(name, /text-overflow:ellipsis/, "a long name ends in an ellipsis");
+});
+
+// The caption head takes its margins from the chrome metrics sidebar-section-mt and -mb, and its height is the line of its caption, the
+// size times sidebar-section-line, with the two margins (F1290-14-4n).
+test("the section caption head takes its margins and its height from the chrome metrics", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const head = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(head, /padding:var\(--sidebar-section-mt\) var\(--u-4\) var\(--sidebar-section-mb\) var\(--u-4\)/, "the head pads by the margins mt and mb");
+  const height = css.match(/--sidebar-section-header-height:([^}]*)\}/)?.[1] ?? "";
+  assert.match(height, /var\(--sidebar-section-mt\)/, "the height counts the top margin");
+  assert.match(height, /var\(--sidebar-section-mb\)/, "the height counts the bottom margin");
+  assert.match(height, /var\(--sidebar-section-at-base\)/, "the height of the line is the size of the caption");
+  assert.match(height, /var\(--sidebar-section-line\)/, "the height of the line is the metric line");
 });
 
 // A window sidebar is a card, so its head is the head of a card: head-h high with no space below it, and its items are the design
@@ -160,10 +173,10 @@ test("the window head draws no border line, as the design .sb-h", () => {
 test("the section caption is the design text line without a band or a rule", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(css, /:root\{--sidebar-section-header-height:calc\(var\(--line-loose-caption\) \+ var\(--u-3\) \+ var\(--u-1\)\)\}/,
+  assert.match(css, /:root\{--sidebar-section-header-height:calc\(round\(up, calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\) \* var\(--sidebar-section-line\)\), 1px\) \+ var\(--sidebar-section-mt\) \+ var\(--sidebar-section-mb\)\)\}/,
     "the height of the caption is its line between its padding");
   assert.match(caption, /height:var\(--sidebar-section-header-height\);box-sizing:border-box/, "the caption is as high as its line and its padding");
-  assert.match(caption, /padding:var\(--u-3\) var\(--u-4\) var\(--u-1\) var\(--u-4\)/, "the caption keeps the design margins 6 and 2");
+  assert.match(caption, /padding:var\(--sidebar-section-mt\) var\(--u-4\) var\(--sidebar-section-mb\) var\(--u-4\)/, "the caption keeps the design margins 6 and 2, the chrome metrics mt and mb");
   assert.doesNotMatch(caption, /background|box-shadow|border[:-](?!box)/, "the caption draws no band and no rule");
   assert.match(css, /min-height:calc\(var\(--sidebar-section-header-height\) \+ var\(--section-min-h\)\)/,
     "a fill section keeps its caption and the minimum height");

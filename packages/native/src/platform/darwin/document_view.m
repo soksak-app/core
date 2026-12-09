@@ -43,9 +43,9 @@ static NSString *errorJSON(NSString *text) {
 
 // Whether value is an integer of a JSON message: a number that is not a boolean and has no fraction.
 static BOOL isMessageInteger(id value) {
-    if (![value isKindOfClass:NSNumber.class] || CFGetTypeID((CFTypeRef)value) == CFBooleanGetTypeID()) return NO;
-    double number = [(NSNumber *)value doubleValue];
-    return isfinite(number) && number == floor(number);
+    BOOL isNumber = [value isKindOfClass:NSNumber.class] && CFGetTypeID((CFTypeRef)value) != CFBooleanGetTypeID();
+    double number = isNumber ? [(NSNumber *)value doubleValue] : NAN;
+    return isNumber && isfinite(number) && number == floor(number);
 }
 
 // The id of a call request of the view, {sok: 1, id, command}, or nil when body is no call request.

@@ -6,6 +6,8 @@
 #[path = "support/cases.rs"]
 #[allow(dead_code)]
 mod cases;
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
 #[path = "support/roles.rs"]
 mod roles;
 
@@ -97,7 +99,8 @@ fn open_model(
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             "viewRequest" => Ok(answer.clone()),
-            _ => Ok(Value::Null),
+            // The window reads the plugin state when it opens.
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
     let (shell, cx) =

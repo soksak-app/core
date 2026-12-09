@@ -29,7 +29,7 @@ func toastTitles(f *tabShell) []string {
 	return titles
 }
 
-// placeholderShown checks that the card of the tab shows the state label 열 수 없음 without an action, that the error display shows
+// placeholderShown checks that the card of the tab shows the unreadable-card state label (the literal in surfaces.go) without an action, that the error display shows
 // title once and records text once at the place of the tab, and that closing the tab withdraws the error without a second record.
 func placeholderShown(t *testing.T, f *tabShell, tab, plugin, title, text string) {
 	t.Helper()

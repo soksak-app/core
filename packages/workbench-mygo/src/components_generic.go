@@ -211,9 +211,9 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 
 // genericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
 // box of the role combobox under the element name name that shows the chosen choice of options and its list of an option per choice
-// (ui.SelectBase), option naming no option, as Item builds its row in the context of the select; item tells the selects of one name apart,
-// and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are reported once, and the
-// box is then disabled and shows no text. It returns the box, which the caller sizes.
+// (ui.SelectBase), option names each option by its value, as Item builds its row in the context of the select; item tells the selects of
+// one name apart, and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are
+// reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.
 func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {
 	known := false
 	for _, choice := range options {
@@ -244,13 +244,10 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	// Tab closes the list as the focus leaves the box.
-	focused := ui.Local(trigger, "focused", func() bool { return false })
-	if open && *focused && !trigger.Focused() {
+	if open && trigger.Shortcut(0, ui.KeyTab) {
 		selector.SetOpen(false)
 		open = false
 	}
-	*focused = trigger.Focused()
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -281,6 +278,7 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 		// The options past the most height of the list scroll.
 		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
 			for index, choice := range options {
+				s.binder.Name(c, option, choice.Value)
 				row := selector.Item(choice.Value).Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setOptPadStart).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).AlignItems(ui.Center).Cursor(ui.CursorPointer)
 				if row.Highlighted() {
 					*at = index

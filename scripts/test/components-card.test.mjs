@@ -117,8 +117,8 @@ test("the caption of a section is the generated sidebarSectionHeader, whose heig
   // the design .sb is no step, so it takes u-4, as sidebarNoSet does. The line of the design body is 1.5 of the text, the loose line
   // line-loose-caption, on the whole pixel: 16 at the base size, so the caption is 24 high in every workbench. It is a list item named by its section, the role
   // that mygo and gpuikit gave it and the page now gives it too (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-  assert.deepEqual(component.look, { align: "center", gap: "u-3", fixed: true, width: "fill", padding: ["u-3", "u-4", "u-1", "u-4"],
-    height: { line: "line-loose-caption", space: "padding" } });
+  assert.deepEqual(component.look, { align: "center", gap: "u-3", fixed: true, width: "fill", padding: ["sidebar-section-mt", "u-4", "sidebar-section-mb", "u-4"],
+    height: { scale: "sidebar-section-at-base", line: "sidebar-section-line", space: "padding" } });
   assert.equal(component.role, "listitem");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   // The layout of the set of each workbench reads the generated height of the caption and holds no number of its own.
@@ -133,22 +133,23 @@ test("the name of a section in its caption is the generated sidebarSectionName i
   const { component, hosts } = await generatedPart("sidebar", "sidebarSectionName");
   // The design .sb-sec is 600 10.5 px mono in fg3: the caption step, the strong weight and the loose line of caption; a long name ends in an
   // ellipsis. It is the element core.sidebar.section.name of the item <side>/<section>.
-  assert.deepEqual(component.look, { size: "size-caption", line: "line-loose-caption", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg3" });
+  assert.deepEqual(component.look, { scale: "sidebar-section-at-base", line: "sidebar-section-line", mono: true, weight: "sidebar-section-weight", wrap: "ellipsis", color: "fg3" });
   assert.equal(component.element, "name");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });
 
-test("the caption of a section reads no chrome metric of its own, so workbench.json declares none", () => {
-  // The caption takes its size, weight, line and margins from the scale through the generated sidebarSectionHeader and
-  // sidebarSectionName (F1987-6.47, F1987-6.48); the old chrome metrics of the caption are read by no host and are removed. The font
-  // stays: sidebar-section-font gives plugin views --sidebar-section-font-stack.
+test("the caption of a section reads its chrome metrics, which workbench.json and its copies declare", () => {
+  // The caption takes the design size 10.5 at the base size, its weight, its line and its margins from the chrome metrics of the caption
+  // through the generated sidebarSectionHeader and sidebarSectionName (F1290-14-4n), so each copy of workbench.json declares them, and
+  // sidebar-section-font gives plugin views --sidebar-section-font-stack.
   const read = (path) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8"));
+  const names = ["sidebar-section-at-base", "sidebar-section-weight", "sidebar-section-mt", "sidebar-section-mb", "sidebar-section-line"];
+  const spec = JSON.stringify(read("docs/spec/components/sidebar.json"));
+  for (const name of names) assert.ok(spec.includes(`"${name}"`), `the caption spec reads ${name}`);
   for (const path of ["packages/workbench/workbench.json", "packages/workbench-mygo/src/workbench.json", "packages/workbench-gpuikit/src/workbench.json",
     "packages/host/go/src/workbench.json", "packages/host/rust/src/workbench.json", "packages/sok/go/src/workbench.json"]) {
     const { chrome } = read(path);
-    const left = ["sidebar-section-at-base", "sidebar-section-weight", "sidebar-section-mt", "sidebar-section-mb", "sidebar-section-line"]
-      .filter((name) => Object.hasOwn(chrome, name));
-    assert.deepEqual(left, [], `${path} declares the unread caption metrics ${left.join(", ")}`);
+    assert.deepEqual(names.filter((name) => !Object.hasOwn(chrome, name)), [], `${path} declares the caption metrics`);
     assert.equal(chrome["sidebar-section-font"], "mono-system", path);
   }
 });

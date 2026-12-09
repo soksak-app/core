@@ -122,6 +122,10 @@ type metrics struct {
 	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, docs/design/settings-projects-plugins.html).
 	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
 	barTabAtBase                                      float32
+	sidebarSectionAtBase                              float32
+	sidebarSectionLine                                float32
+	sidebarSectionMt                                  float32
+	sidebarSectionMb                                  float32
 	barTabFont                                        string
 	barTabRadius                                      float32
 
@@ -360,6 +364,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("project-chip-h", &m.projectChipH)
 	read("project-chip-pad", &m.projectChipPad)
 	read("bar-tab-at-base", &m.barTabAtBase)
+	read("sidebar-section-at-base", &m.sidebarSectionAtBase)
+	read("sidebar-section-line", &m.sidebarSectionLine)
+	read("sidebar-section-mt", &m.sidebarSectionMt)
+	read("sidebar-section-mb", &m.sidebarSectionMb)
 	read("bar-tab-radius", &m.barTabRadius)
 	m.barTabFont = declared.ChromeValue("bar-tab-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {

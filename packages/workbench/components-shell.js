@@ -241,6 +241,7 @@ export function pickerItem(item, heading, doc, grouped = false) {
   // default: an item without its own element name is a picker item, and a plugin mark is a 16-unit icon, so only an item that passes an
   // icon of another size also gives a viewBox (the default bounds of the factory).
   const b = pickerItemElement(doc, { name: item.expose ?? "core.picker.item", key: item.key, label: item.name, icon: item.svg, bounds: item.viewBox,
+    // default: an item without a heading sits at depth 0.
     mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
   if (heading) b.dataset.group = heading.id;
   return b;

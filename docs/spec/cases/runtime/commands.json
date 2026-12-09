@@ -44,6 +44,214 @@
         { "fixture": {} },
         { "run": "core.settings.change", "params": { "key": "viewprobe.token", "value": "x" }, "error": "Invalid setting viewprobe.token: secret value is never stored in the settings files" }
       ]
+    },
+    {
+      "name": "settings-tab.pages.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings-tab.nav","params":{"page":"sets"},"result":null},
+        {"run":"core.settings-tab.scope","params":{"scope":"project"},"result":null},
+        {"run":"core.settings-tab.scope","params":{"scope":"common"},"result":null},
+        {"run":"core.settings-tab.filter","params":{"filter":"updates"},"result":null},
+        {"run":"core.settings-tab.find","params":{"query":"테마"},"result":null},
+        {"run":"core.settings-tab.find.focus","params":{},"result":null},
+        {"run":"core.settings-tab.find","params":{"query":""},"result":null},
+        {"run":"core.settings-tab.edit","params":{"set":null},"result":null},
+        {"run":"core.settings-tab.plugin","params":{"plugin":null},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings-tab.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings-tab.confirm","params":{"kind":7,"id":"x","answer":"no"},"code":-32602,"error":"invalid params for core.settings-tab.confirm"},
+        {"run":"core.settings-tab.edit","params":{"set":7},"code":-32602,"error":"invalid params for core.settings-tab.edit"},
+        {"run":"core.settings-tab.filter","params":{"filter":7},"code":-32602,"error":"invalid params for core.settings-tab.filter"},
+        {"run":"core.settings-tab.find","params":{"query":7},"code":-32602,"error":"invalid params for core.settings-tab.find"},
+        {"run":"core.settings-tab.nav","params":{"page":7},"code":-32602,"error":"invalid params for core.settings-tab.nav"},
+        {"run":"core.settings-tab.plugin","params":{"plugin":7},"code":-32602,"error":"invalid params for core.settings-tab.plugin"}
+      ]
+    },
+    {
+      "name": "settings-tab.refuses-an-unknown-member",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings-tab.back","params":{"force":true},"code":-32602,"error":"command core.settings-tab.back: unknown parameter force"},
+        {"run":"core.settings-tab.undo","params":{"force":true},"code":-32602,"error":"command core.settings-tab.undo: unknown parameter force"},
+        {"run":"core.settings-tab.find.focus","params":{"force":true},"code":-32602,"error":"command core.settings-tab.find.focus: unknown parameter force"}
+      ]
+    },
+    {
+      "name": "settings.debug.switches",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings.debug","params":{"on":true},"result":null},
+        {"run":"core.settings.debug","params":{"on":false},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings.sets.create-update-delete",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.sets.create","params":{},"as":"set","result":{"id":"$any"}},
+        {"run":"core.settings.sets.update","params":{"id":"$set.id","title":"작업","layout":"tabs"},"result":null},
+        {"run":"core.settings.sets.delete","params":{"id":"$set.id"},"result":null}
+      ]
+    },
+    {
+      "name": "settings.writes.refuse-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.set","params":{"patch":7},"code":-32602,"error":"invalid params for core.settings.set"},
+        {"run":"core.settings.reset","params":{"keys":"x","scope":"project"},"code":-32602,"error":"invalid params for core.settings.reset"},
+        {"run":"core.settings.theme","params":{"name":7},"code":-32602,"error":"invalid params for core.settings.theme"},
+        {"run":"core.settings.debug","params":{"on":"yes"},"code":-32602,"error":"invalid params for core.settings.debug"},
+        {"run":"core.settings.sets.update","params":{"id":7},"code":-32602,"error":"invalid params for core.settings.sets.update"},
+        {"run":"core.settings.sets.delete","params":{"id":7},"code":-32602,"error":"invalid params for core.settings.sets.delete"},
+        {"run":"core.settings.sets.row","params":{"id":"x","action":7},"code":-32602,"error":"invalid params for core.settings.sets.row"}
+      ]
+    },
+    {
+      "name": "plugins.browse-and-show-updates.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.plugins.browse","params":{},"result":null},
+        {"run":"core.plugins.show-updates","params":{},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "plugins.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.plugins.enable","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.enable"},
+        {"run":"core.plugins.disable","params":{"plugin":7},"code":-32602,"error":"invalid params for core.plugins.disable"}
+      ]
+    },
+    {
+      "name": "plugins.refuses-an-unknown-member",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.plugins.apply","params":{"force":true},"code":-32602,"error":"command core.plugins.apply: unknown parameter force"}
+      ]
+    },
+    {
+      "name": "projects.browse-and-flush.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.projects.browse","params":{},"result":null},
+        {"run":"core.projects.flush","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "project.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.project.activate","params":{"id":7},"code":-32602,"error":"invalid params for core.project.activate"},
+        {"run":"core.project.close","params":{"id":7},"code":-32602,"error":"invalid params for core.project.close"},
+        {"run":"core.project.move","params":{"id":"x","delta":"1"},"code":-32602,"error":"invalid params for core.project.move"},
+        {"run":"core.project.pin","params":{"id":"x","pinned":"yes"},"code":-32602,"error":"invalid params for core.project.pin"},
+        {"run":"core.project.rename","params":{"id":"x","title":7},"code":-32602,"error":"invalid params for core.project.rename"}
+      ]
+    },
+    {
+      "name": "setup.check.refuses-an-unknown-member",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.setup.check","params":{"force":true},"code":-32602,"error":"command core.setup.check: unknown parameter force"}
+      ]
+    },
+    {
+      "name": "settings-tab.plugin-page.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings-tab.plugin","params":{"plugin":"viewprobe"},"result":null},
+        {"run":"core.settings-tab.back","params":{},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings-tab.undo.runs-after-a-change",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings.set","params":{"patch":{"gap":12}},"result":null},
+        {"run":"core.settings-tab.undo","params":{},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings-tab.confirm.removes-a-set-on-yes",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings.sets.create","params":{},"as":"set","result":{"id":"$any"}},
+        {"run":"core.settings-tab.confirm","params":{"kind":"set","id":"$set.id","answer":"ask"},"result":null},
+        {"run":"core.settings-tab.confirm","params":{"kind":"set","id":"$set.id","answer":"no"},"result":null},
+        {"run":"core.settings-tab.confirm","params":{"kind":"set","id":"$set.id","answer":"yes"},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings.values.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings.set","params":{"patch":{"gap":12}},"result":null},
+        {"run":"core.settings.set","params":{"patch":{"gap":20},"scope":"project"},"result":null},
+        {"run":"core.settings.reset","params":{"keys":["gap"],"scope":"project"},"result":null},
+        {"run":"core.settings.theme","params":{"name":"nord","mode":"dark"},"result":null},
+        {"run":"core.settings.theme","params":{"name":"midnight","scope":"common"},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings.sets.row.add-and-remove",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.sets.create","params":{},"as":"set","result":{"id":"$any"}},
+        {"run":"core.settings.sets.row","params":{"id":"$set.id","action":"add","section":"viewprobe.main"},"result":null},
+        {"run":"core.settings.sets.row","params":{"id":"$set.id","action":"add","section":"no.such.section"},"code":-32602,"error":"invalid params for core.settings.sets.row"},
+        {"run":"core.settings.sets.row","params":{"id":"$set.id","action":"remove","index":0},"result":null},
+        {"run":"core.settings.sets.delete","params":{"id":"$set.id"},"result":null}
+      ]
+    },
+    {
+      "name": "plugins.toggle-and-apply.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.plugins.disable","params":{"plugin":"viewprobe"},"result":null},
+        {"run":"core.plugins.enable","params":{"plugin":"viewprobe"},"result":null},
+        {"run":"core.settings.close","params":{},"result":null},
+        {"run":"core.plugins.apply","params":{},"result":{"reloaded":true}}
+      ]
+    },
+    {
+      "name": "project.lifecycle.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.project.open","params":{"root":"/tmp/x","color":"#ffb36b"},"as":"project","result":{"id":"$any"}},
+        {"run":"core.project.rename","params":{"id":"$project.id","title":"시험"},"result":null},
+        {"run":"core.project.pin","params":{"id":"$project.id","pinned":true},"result":null},
+        {"run":"core.project.pin","params":{"id":"$project.id","pinned":false},"result":null},
+        {"run":"core.project.move","params":{"id":"$project.id","delta":0},"result":null},
+        {"run":"core.project.activate","params":{"id":"$project.id"},"result":null},
+        {"run":"core.project.close","params":{"id":"$project.id"},"result":{"closed":true}}
+      ]
+    },
+    {
+      "name": "setup.check.reads-the-parts",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.setup.check","params":{},"result":{"parts":"$any"}}
+      ]
     }
   ]
 }

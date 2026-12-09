@@ -371,7 +371,7 @@ pub struct Placeholder {
 
 /// placeholder returns the placeholder of a tab of plugin, which the window did not load, for the read of the plugin state and the
 /// plugins that the window left out: `unread` when the read failed, `missing` when installed.json does not list the plugin, with
-/// 설치 when the registry index offers a version that the core accepts, `disabled` with 사용 when it lists the plugin disabled,
+/// the install action when the registry index offers a version that the core accepts, `disabled` with the enable action when it lists the plugin disabled,
 /// `refused` or `requires` when the window left out the version that it lists enabled, and `reload` when it lists the plugin enabled
 /// otherwise. Before the first read no installed plugin is known, so the plugin is `missing` without an action.
 pub fn placeholder(

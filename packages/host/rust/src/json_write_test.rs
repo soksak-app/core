@@ -26,6 +26,7 @@ fn snapshot() -> Snapshot {
     }
 }
 
+// contract: host.json-write.refuses-a-number-json-cannot-carry
 #[test]
 fn a_json_write_refuses_a_number_json_cannot_carry_with_its_path() {
     let mut value = snapshot();
@@ -55,6 +56,7 @@ fn a_json_write_refuses_a_number_json_cannot_carry_with_its_path() {
     );
 }
 
+// contract: host.json-write.refuses-a-number-json-cannot-carry
 #[test]
 fn a_json_write_of_finite_numbers_is_the_text_of_serde_json() {
     let value = snapshot();

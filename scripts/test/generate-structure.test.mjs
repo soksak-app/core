@@ -585,24 +585,9 @@ test("gpuikit draws the sizes of each modifier from the steps of the frame look,
   assert.ok(drawn.includes('.pt(gpui_kit::px(0.)).pr(self.look.step("u-4"))'), drawn);
   assert.ok(drawn.includes(".aspect_square()"), drawn);
   assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
-  // GPUI takes one hover style of an element and asserts it is set once (gpui-pre 0.3.15 src/elements/div.rs:867), so the hover of the part
-  // draws while no modifier of a hover is chosen, and the hover under a modifier draws the keys of the hover it leaves, then its own
-  // (F1987-7.72, 9.03).
-  assert.ok(drawn.includes('.when(&*self.variant!="ghost",|button|{button.hover(move|style|style.text_color(fg))})'), drawn);
-  assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
-  assert.equal(drawn.split(".hover(").length - 1, 2, drawn);
-});
-
-// Two states over the hover draw one hover each, the later one in the place of the earlier while both hold, and the hover of the part
-// while neither holds; the page draws them by the order of its rules (F1987-9.03).
-test("gpuikit sets the hover of an element once under any states and modifiers that hold", () => {
-  const item = squeezed(rust(read({ ...modified([], []), params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" },
-    { name: "active", kind: "flag" }, { name: "pressed", kind: "flag" }],
-  look: { wrap: "none", color: "muted" },
-  states: [{ state: "hover", look: { background: "bg4" } }, { state: "active", look: { background: "acc-soft" } }, { state: "pressed", look: { background: "edge" } }] })));
-  assert.ok(item.includes(".when(!self.active&&!self.pressed,|button|{button.hover(move|style|style.bg(hover_background))})"), item);
-  assert.ok(item.includes(".when(self.active&&!self.pressed,|button|{button.hover(move|style|style.bg(active_hover_background))})"), item);
-  assert.ok(item.includes(".when(self.pressed,|button|{button.hover(move|style|style.bg(pressed_hover_background))})"), item);
+  assert.ok(drawn.includes('letvariant_ghost_over=&*self.variant=="ghost";'), drawn);
+  assert.ok(drawn.includes("ifvariant_ghost_over{style=style.text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background);}"), drawn);
+  assert.equal(drawn.split(".hover(").length - 1, 1, drawn);
 });
 
 // ---- the indent of a depth ------------------------------------------------------------------------------------------------------------
@@ -1187,11 +1172,14 @@ test("a disabled button draws no hover in each host", () => {
   assert.ok(drawn.indexOf(".Disabled(disabled).DimDisabled(false)") < drawn.indexOf("\thovered := button.Hovered()") && drawn.includes("\thovered := button.Hovered()"), drawn);
   const rendered = rust(stepped).split("\n");
   for (const line of [
-    "            .when(!self.primary && !self.disabled, |button| {",
-    "                button.hover(move |style| style.text_color(fg).bg(hover_background))",
-    "            .when(self.primary && !self.disabled, |button| {",
+    "            .when(!self.disabled, |button| {",
+    "                button.hover(move |mut style| {",
+    "                    style = style.text_color(fg).bg(hover_background);",
+    "                    if primary_over {",
+    "                        style = style.bg(primary_hover_background);",
   ]) assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
   assert.ok(!rendered.includes("            .hover(move |style| style.text_color(fg).bg(hover_background))"), rendered.join("\n"));
+  assert.equal(rendered.join("\n").split(".hover(").length - 1, 1, rendered.join("\n"));
 });
 
 // A press part shows the pointer, as the design draws a button (.c-btn, .c-step, cursor:pointer): mygo shows the default cursor over a

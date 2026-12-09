@@ -61,40 +61,45 @@ export function toastStackElement(root, { form = "card", spread = false } = {}) 
 // The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
 // docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the box of a toast in the card and the deck forms: its body, its close control and its bar and returns root. */
-export function toastBoxElement(root) {
+/** Creates the div of the box of a toast in the card and the deck forms: its body, its close control and its bar in the document doc, sets its class and returns it. */
+export function toastBoxElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast";
   return root;
 }
 // generated:end toastBox
 
 // generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar and returns root. */
-export function toastLineElement(root) {
+/** Creates the div of the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar in the document doc, sets its class and returns it. */
+export function toastLineElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast-line";
   return root;
 }
 // generated:end toastLine
 
 // generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the body of a toast, which grows: its head, its text and the row of its actions and returns root. */
-export function toastBodyElement(root) {
+/** Creates the div of the body of a toast, which grows: its head, its text and the row of its actions in the document doc, sets its class and returns it. */
+export function toastBodyElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast__body";
   return root;
 }
 // generated:end toastBody
 
 // generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the row of the actions of a toast, below its text and returns root. */
-export function toastActionRowElement(root) {
+/** Creates the div of the row of the actions of a toast, below its text in the document doc, sets its class and returns it. */
+export function toastActionRowElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast__actions";
   return root;
 }
 // generated:end toastActionRow
 
 // generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the head of a toast: the mark of its kind and its title, at the first line of the title and returns root. */
-export function toastHeadElement(root) {
+/** Creates the div of the head of a toast: the mark of its kind and its title, at the first line of the title in the document doc, sets its class and returns it. */
+export function toastHeadElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast__head";
   return root;
 }

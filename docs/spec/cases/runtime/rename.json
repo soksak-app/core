@@ -1,0 +1,9 @@
+{
+  "description": "The answers and refusals of the rename commands (docs/spec/groups.md#commands). A rename begins on a project, space or group, sets its value and commits or cancels it.",
+  "cases": [
+    { "name": "rename.commit.saves-the-new-name", "steps": [ { "fixture": {} }, { "run": "core.space.add", "params": {}, "as": "s", "result": { "id": "$any", "title": "$any" } }, { "run": "core.rename.begin", "params": { "kind": "space", "id": "$s.id" }, "result": null }, { "run": "core.rename.set", "params": { "value": "Renamed" }, "result": null }, { "run": "core.rename.commit", "params": {}, "result": null } ] },
+    { "name": "rename.cancel.keeps-the-name", "steps": [ { "fixture": {} }, { "run": "core.space.add", "params": {}, "as": "s", "result": { "id": "$any", "title": "$any" } }, { "run": "core.rename.begin", "params": { "kind": "space", "id": "$s.id" }, "result": null }, { "run": "core.rename.set", "params": { "value": "Other" }, "result": null }, { "run": "core.rename.cancel", "params": {}, "result": null } ] },
+    { "name": "rename.begin.refuses-a-kind-outside-its-enum", "steps": [ { "fixture": {} }, { "run": "core.rename.begin", "params": { "kind": "tab", "id": "x" }, "code": -32602, "error": "invalid params for core.rename.begin" } ] },
+    { "name": "rename.set.refuses-a-value-of-another-type", "steps": [ { "fixture": {} }, { "run": "core.rename.set", "params": { "value": 7 }, "code": -32602, "error": "invalid params for core.rename.set" } ] }
+  ]
+}

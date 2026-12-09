@@ -963,6 +963,7 @@ impl Model {
         if source["kind"] == "card" {
             // default: tab_fields gives the source its tab and its label as text; the empty texts are not reached.
             let tab = source["tab"].as_str().unwrap_or_default().to_string();
+            // default: tab_fields gives a card source its label, so the empty label is not reached.
             let label = source["label"].as_str().unwrap_or_default().to_string();
             let id = self
                 .give_card_notice(CardNotice {

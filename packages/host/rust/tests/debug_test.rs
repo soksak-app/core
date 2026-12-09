@@ -183,7 +183,8 @@ fn debug_state_versions_name_the_operating_system_by_one_key() {
         ),
     ] {
         let versions = debug::state_versions(config.path(), version);
-        let keys: Vec<&String> = versions.as_object().unwrap().keys().collect();
+        let mut keys: Vec<&String> = versions.as_object().unwrap().keys().collect();
+        keys.sort();
         assert_eq!(keys, ["core", "installed", "os"], "{versions}");
         assert_eq!(versions["os"], want, "{versions}");
         assert_eq!(versions["installed"], serde_json::json!({}), "{versions}");

@@ -36,8 +36,8 @@ func TestTheAddSectionSelectIsDisabledWhenTheSetHoldsEverySection(t *testing.T) 
 	t.Fatal("the select 섹션 추가… of the edited set is not drawn")
 }
 
-// TestTheAddSectionSelectIsNamedAddSectionAndShowsItsPrompt checks that the select of an edited set has the accessible name 섹션 추가 and
-// shows the prompt 섹션 추가… of the empty value while nothing is chosen (docs/spec/settings.md).
+// TestTheAddSectionSelectIsNamedAddSectionAndShowsItsPrompt checks that the select of an edited set has the accessible name of the add-section label and
+// shows the add-section prompt (the label of the empty value) while nothing is chosen (docs/spec/settings.md).
 func TestTheAddSectionSelectIsNamedAddSectionAndShowsItsPrompt(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})

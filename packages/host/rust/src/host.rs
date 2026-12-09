@@ -233,9 +233,11 @@ pub fn config_directory(app: &AppHandle) -> framework::Result<std::path::PathBuf
 /// directory, so the service is the hashed one.
 pub fn secret_service(app: &AppHandle) -> Result<String, String> {
     let directory = config_directory(app).map_err(|error| error.to_string())?;
+    // default: a system that names no user configuration directory gives no default directory, so the service is the hashed one.
     let default = app
         .path()
         .config_dir()
+        // default: a system without a user config directory has no default directory.
         .ok()
         .map(|base| workspace::default_config_directory_in(&base));
     Ok(secret::service_of(&directory, default.as_deref()))

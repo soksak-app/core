@@ -236,7 +236,7 @@ test('the host mygo runs the host-call tests of its workbench, and the host gpui
   assert.ok(!workbench[0].files.test('packages/workbench-mygo/src/settings_secret_test.go'));
   assert.ok(!GO_RUNS.wailsv3({ ldflags: '-flags' }).some((run) => run.patterns.some((pattern) => pattern.includes('workbench'))));
   assert.deepEqual(RUST_RUNS.filter((run) => run.packageName === 'soksak-workbench-gpuikit').map((run) => [run.id, run.target, run.platforms, run.hosts]),
-    [['gpuikit-workbench-tests', 'host_calls_test', ['linux'], ['gpuikit']]]);
+    [['gpuikit-workbench-tests', undefined, undefined, ['gpuikit']]]);
   assert.deepEqual(Object.keys(WORKBENCH_HOST_CALL_TESTS).sort(), ['gpuikit', 'mygo']);
 });
 
@@ -536,11 +536,15 @@ test('every contract case of each host scope has a declaring test in the current
   const workbench = WORKBENCH_HOST_CALL_TESTS.gpuikit;
   const gpuikitWorkbench = declarationsOf(readdirSync(join(root, workbench.folder)).map((file) => `${workbench.folder}/${file}`).filter((file) => workbench.file.test(file)), 'rust');
   gpuikit.tests.push(...gpuikitWorkbench.tests.map((test) => ({ ...test, platforms: workbench.platforms })));
+  // The Objective-C tests of the native library on darwin count for each host whose scope holds their case (auditDeclarations).
+  const nativeFiles = readdirSync(join(root, 'packages/native/tests/platform/darwin')).filter((file) => file.endsWith('.m'))
+    .map((file) => `packages/native/tests/platform/darwin/${file}`);
+  const native = declarationsOf(nativeFiles, 'objc').tests.filter((test) => test.cases.length > 0).map((test) => ({ ...test, native: true }));
   const { declared } = auditDeclarations(cases, [
-    { name: 'wailsv3', language: 'go', ...wails },
-    { name: 'tauriv2', language: 'rust', ...tauri },
-    { name: 'mygo', language: 'go', ...mygo },
-    { name: 'gpuikit', language: 'rust', ...gpuikit },
+    { name: 'wailsv3', language: 'go', ...wails, tests: [...wails.tests, ...native] },
+    { name: 'tauriv2', language: 'rust', ...tauri, tests: [...tauri.tests, ...native] },
+    { name: 'mygo', language: 'go', ...mygo, tests: [...mygo.tests, ...native] },
+    { name: 'gpuikit', language: 'rust', ...gpuikit, tests: [...gpuikit.tests, ...native] },
   ]);
   assert.deepEqual(uncoveredCases(cases, declared), []);
 });

@@ -1261,7 +1261,7 @@ export function settingsPluginMetaElement(doc, { text } = {}) {
 // generated:end settingsPluginMeta
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
+/** Creates the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names) in the document doc, showing text. */
 export function settingsMenuLabelElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-menu__label";

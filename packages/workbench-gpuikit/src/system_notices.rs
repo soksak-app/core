@@ -106,6 +106,7 @@ impl Model {
                 .entry(&id)
                 // default: tab_fields gives a card source its label as text; the empty label is not reached.
                 .and_then(|entry| entry.source["label"].as_str().map(str::to_string))
+                // default: tab_fields gives a card source its label, so the empty label is not reached.
                 .unwrap_or_default(),
         };
         self.system_notice(tab, &label, (&told.0, &told.1), system);
@@ -156,7 +157,8 @@ impl Model {
             return false;
         }
         self.focused_card()
-            .and_then(|card| self.card_data(card).ok())
+            // default: none is substituted; the focused card is a card of an open space, so a read that fails panics by name.
+            .map(|card| self.card_data(card).unwrap_or_else(|error| panic!("focused card: {error}")))
             .and_then(card_data::active_tab)
             .is_some_and(|tab| tab["id"] == key || tab["plugin"] == key)
     }

@@ -13,6 +13,9 @@ export const THEME_BORDER_WIDTHS = declaration.themes.map((theme) => parseFloat(
 /** The rule of background.js, which runs in every web document and reads no module, so a test holds that script to this value. */
 export const backgroundBlurRule = `:root { filter: blur(${CHROME["scrim-blur"]}) !important }`;
 
+/** The script background.js as it is staged: the chrome metric scrim-blur as the constant SCRIM_BLUR, which the script reads. */
+export const backgroundScript = (source) => `const SCRIM_BLUR = ${JSON.stringify(CHROME["scrim-blur"])};\n${source}`;
+
 /**
  * The rules of a row in a narrow box (docs/spec/settings.md#rows): a box below set-row-narrow-w keeps the label at its own width up to
  * set-row-label-max of the row and lets the value follow it and fill the rest, and a box below set-row-stack-w sets the label above its

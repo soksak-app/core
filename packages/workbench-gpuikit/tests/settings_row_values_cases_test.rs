@@ -55,6 +55,8 @@ fn main() {
 /// host returns the calls of a host that answers the appearance of the system dark; the look page calls no other host call.
 fn host() -> Calls {
     Arc::new(move |name, argument| match name {
+        // The host holds the theme that the workbench sends before a placement and answers null.
+        "setTheme" => Ok(Value::Null),
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
         "appUpdateState" if argument.is_null() => {
             Ok(json!({"version": "1.0.0", "available": null}))

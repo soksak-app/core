@@ -105,7 +105,7 @@ func TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd(t *testing.T) {
 }
 
 // The switch Quiet is the shared Toggle of the component set (.set-toggle: set-toggle-w by set-toggle-h, the track in edge while off)
-// after its label 조용히 in fg2 at the caption size, the text piece noticeQuietLabel (docs/spec/notifications.md#notice-center, F2011-5).
+// after its label, the quiet-switch text piece noticeQuietLabel in fg2 at the caption size (docs/spec/notifications.md#notice-center, F2011-5).
 func TestTheQuietSwitchIsTheSharedToggleAfterItsLabel(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
 	f.click("core.chrome.notices", "")

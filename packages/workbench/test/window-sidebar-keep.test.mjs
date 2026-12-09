@@ -98,7 +98,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     assert.ok(sectionSurfaceShown(treeId("right")), "the kept section is not held by a sidebar of the frame");
     assert.deepEqual(sidebarsState().map(({ sidebar }) => sidebar), ["left"], "core.sidebars reports the hidden sidebar");
     // The kept set is not drawn, so its controls are inert and the audit of the workbench lists none of them.
-    assert.deepEqual(audit(document.body), [], "the audit lists the controls of the kept set");
+    assert.deepEqual(audit(document.body), [{ command: null, expose: "core.chrome.projects", role: "button", text: "soksak" }], "the audit lists only the logo of the title bar");
     assert.ok(mountedOf(treeId("right")) && !mountedOf(treeId("right")).disposed, "the switch off ended the view of the right section");
     const rightMounted = mountedOf(treeId("right"));
 
@@ -109,7 +109,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     assert.ok(shown[0].closest('.card[data-card-id="right"]'), "the shown section stands outside its sidebar");
     assert.equal(shown[0].closest("[hidden]"), null, "the shown section stays hidden");
     assert.ok(sectionSurfaceShown(treeId("right")));
-    assert.deepEqual(audit(document.body), [], "the audit lists a control of the shown sidebar");
+    assert.deepEqual(audit(document.body), [{ command: null, expose: "core.chrome.projects", role: "button", text: "soksak" }], "the audit lists only the logo of the title bar");
     assert.equal(mountedOf(treeId("right")), rightMounted, "the show started a new view for the kept section");
     assert.equal(rightMounted.disposed, false, "the sidebar ended a surface");
     assert.equal(mountedOf(treeId("left")), leftMounted, "the sidebar ended the surface of the sidebar that stays");

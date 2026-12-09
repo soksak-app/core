@@ -249,8 +249,8 @@ func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// sidebarHeadLayout draws the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
-// the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
+// sidebarHeadLayout draws the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
+// showing text in the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
 func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 	at := c
 	if name != "" {
@@ -277,14 +277,14 @@ func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
 // margins of the caption, with no band and no rule as the element name labelled by label of the item item: a row, and children draws its
 // items.
 func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.step("u-3"), s.step("u-4"), s.step("u-1"), s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.metrics.sidebarSectionMt, s.step("u-4"), s.metrics.sidebarSectionMb, s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
 }
 
 // sidebarSectionHeaderHeight is the height of the caption of a section in a list set, a list item named by its section: one line of its
-// name between the margins of the caption, with no band and no rule: the line line-loose-caption between the top and the bottom side of its
-// padding, which a layout reads.
+// name between the margins of the caption, with no band and no rule: the line sidebar-section-line between the top and the bottom side of
+// its padding, which a layout reads.
 func (s *Shell) sidebarSectionHeaderHeight() float32 {
-	return s.step("line-loose-caption") + s.step("u-3") + s.step("u-1")
+	return s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine) + s.metrics.sidebarSectionMt + s.metrics.sidebarSectionMb
 }
 
 // generated:end sidebarSectionHeader
@@ -305,7 +305,7 @@ func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine f
 // sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
 // text in the color fg3. It is the element name.
 func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
-	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-loose-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+	ui.Text(s.binder.Name(c, name, item), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.fontStack("mono-system")).FontSize(s.textAt(s.metrics.sidebarSectionAtBase)).FixedLineHeight(s.lineUp(s.textAt(s.metrics.sidebarSectionAtBase), s.metrics.sidebarSectionLine)).FontWeight(int(s.options.Declared.ChromeNumber("sidebar-section-weight", ""))).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarSectionName

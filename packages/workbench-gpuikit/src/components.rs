@@ -423,6 +423,7 @@ pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
         let (_, steps) = cache.as_ref().expect("the steps were computed above");
         *steps
             .get(name)
+            // default: none is substituted; a scale step the scale lacks panics by name.
             .unwrap_or_else(|| panic!("the scale has no step {name}"))
     })
 }
@@ -501,6 +502,16 @@ impl FrameLook {
         px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
     }
 
+    /// line_of returns the line of a text of the size text whose chrome number is name, as the size times that number, rounded down.
+    pub fn line_of(&self, text: Pixels, name: &str) -> Pixels {
+        px((f32::from(text) * declarations().number(name) + 1e-3).floor())
+    }
+
+    /// line_up returns the line of a text of the size text whose chrome number is name, rounded up to whole points.
+    pub fn line_up(&self, text: Pixels, name: &str) -> Pixels {
+        px((f32::from(text) * declarations().number(name)).ceil())
+    }
+
     /// radius_small returns the radius of a tab and of a control of the chrome: the radius step r-2 of the scale at the radius of the
     /// theme, as `--r-2` of the page.
     pub fn radius_small(&self) -> Pixels {
@@ -528,6 +539,7 @@ pub fn reduce_motion(window: &Window, cx: &App) -> bool {
     let id = window.window_handle().window_id();
     cx.try_global::<MotionOverrides>()
         .and_then(|overrides| overrides.0.get(&id).copied())
+        // default: a window without its own motion override follows the application.
         .unwrap_or_else(|| cx.reduce_motion())
 }
 

@@ -52,8 +52,10 @@ fn check_roles(path: &Path, value: &Value) -> Result<(), String> {
     let document = value
         .as_object()
         .ok_or_else(|| format!("{}: roles: roles must be an object", path.display()))?;
-    if let Some(field) = document
-        .keys()
+    // The checks go in the order of the names, which the iteration of a map gives only while serde_json sorts its members: the gpuikit
+    // workbench builds it with preserve_order for the whole application.
+    if let Some(field) = sorted_keys(document)
+        .into_iter()
         .find(|key| *key != "format" && *key != "roles")
     {
         return Err(format!("{}: roles: unknown field {field}", path.display()));
@@ -62,7 +64,8 @@ fn check_roles(path: &Path, value: &Value) -> Result<(), String> {
         .get("roles")
         .and_then(Value::as_object)
         .ok_or_else(|| format!("{}: roles: roles must be an object", path.display()))?;
-    for (id, definition) in roles {
+    for id in sorted_keys(roles) {
+        let definition = &roles[id];
         if !is_role_identifier(id) {
             return Err(format!(
                 "{}: roles: invalid role identifier {id}",
@@ -84,6 +87,13 @@ fn check_roles(path: &Path, value: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// sorted_keys returns the names of the members of an object in the order of the names.
+fn sorted_keys(members: &serde_json::Map<String, Value>) -> Vec<&String> {
+    let mut keys: Vec<&String> = members.keys().collect();
+    keys.sort();
+    keys
+}
+
 /// Checks the members of the definition of role id in the order text, ko, files and then the unknown members, and returns its
 /// file list. The refusal text names the role but not the file; the caller adds the file it names.
 pub(crate) fn check_definition(id: &str, definition: &Value) -> Result<Vec<String>, String> {
@@ -98,8 +108,8 @@ pub(crate) fn check_definition(id: &str, definition: &Value) -> Result<Vec<Strin
     }
     let files = definition_files(definition)
         .ok_or_else(|| format!("role {id} files must be an array of strings"))?;
-    if let Some(field) = members
-        .keys()
+    if let Some(field) = sorted_keys(members)
+        .into_iter()
         .find(|key| *key != "text" && *key != "ko" && *key != "files")
     {
         return Err(format!("role {id} unknown field {field}"));

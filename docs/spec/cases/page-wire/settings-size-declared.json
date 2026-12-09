@@ -218,19 +218,6 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "처음 폭 600pt가 범위 120–480pt 밖이다.",
-              "text": "",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-2",
-              "count": 2,
-              "read": false
-            },
-            {
-              "id": "notice-2",
-              "kind": "error",
               "title": "처음 폭 700pt가 범위 120–480pt 밖이다.",
               "text": "",
               "source": {
@@ -238,7 +225,7 @@
               },
               "actions": [],
               "at": "$notice-at-3",
-              "count": 1,
+              "count": 3,
               "read": false
             }
           ]
@@ -381,7 +368,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "03331e4a-dacb-4f01-9803-e8e10f6f5c8b",
+      "example": "48806f56-cdf9-409c-90c5-124867e89fac",
       "source": "page"
     },
     "theme-2": {
@@ -411,6 +398,7 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -429,7 +417,7 @@
     },
     "language-2": {
       "type": "string",
-      "example": "ko",
+      "example": "en",
       "source": "page"
     },
     "theme-3": {
@@ -459,6 +447,7 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -477,7 +466,7 @@
     },
     "language-3": {
       "type": "string",
-      "example": "ko",
+      "example": "en",
       "source": "page"
     },
     "root-prj-a": {
@@ -487,27 +476,27 @@
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:55.801+09:00",
+      "example": "2026-12-09T19:58:52.885+09:00",
       "source": "page"
     },
     "notice-at-2": {
       "type": "string",
-      "example": "2026-11-30T15:29:55.839+09:00",
+      "example": "2026-12-09T19:58:52.936+09:00",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p03331e4a-dacb-4f01-9803-e8e10f6f5c8b.1",
+      "example": "p48806f56-cdf9-409c-90c5-124867e89fac.1",
       "source": "page"
     },
     "notice-at-3": {
       "type": "string",
-      "example": "2026-11-30T15:29:55.887+09:00",
+      "example": "2026-12-09T19:58:53.006+09:00",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p03331e4a-dacb-4f01-9803-e8e10f6f5c8b.2",
+      "example": "p48806f56-cdf9-409c-90c5-124867e89fac.2",
       "source": "page"
     },
     "notices-bytes": {

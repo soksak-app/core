@@ -17,8 +17,9 @@ const DESIGN = {
 };
 
 // The body of the rule whose selector list is exactly the selector (a rule that lists other selectors is not the one).
+// The last rule of the selector, which the cascade applies over an earlier rule of it, such as the shared head rule of .set__tab.
 function rule(selector) {
-  const match = new RegExp(`(^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{`).exec(css);
+  const match = [...css.matchAll(new RegExp(`(^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{`, "g"))].at(-1);
   assert.ok(match, `${selector} has a rule`);
   const start = match.index + match[0].length;
   return css.slice(start, css.indexOf("}", start));

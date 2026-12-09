@@ -413,27 +413,28 @@ export function planeStageElement(root) {
 /**
  * Creates the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a
  * double press renames the group card and a drag moves it in the document doc, showing text, exposed as the element name, a button that
- * drops its start padding while lead is set.
+ * drops its start padding while lead is set and both its paddings while fold is set.
  */
-export function groupNameElement(doc, { name, text = "", lead = false } = {}) {
+export function groupNameElement(doc, { name, text = "", lead = false, fold = false } = {}) {
   const el = doc.createElement("span");
   el.className = "group__name";
   el.setAttribute("role", "button");
   el.dataset.expose = name;
-  return groupNameDraw(el, { text, lead });
+  return groupNameDraw(el, { text, lead, fold });
 }
 
 /**
  * Shows text in el, the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
- * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead; an option that is absent
- * keeps what el shows. It returns el.
+ * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead and its fold; an option
+ * that is absent keeps what el shows. It returns el.
  */
-export function groupNameDraw(el, { text, lead } = {}) {
+export function groupNameDraw(el, { text, lead, fold } = {}) {
   if (text !== undefined && el.textContent !== text) {
     el.textContent = text;
     el.title = text;
   }
   if (lead !== undefined) el.classList.toggle("group__name--lead", lead);
+  if (fold !== undefined) el.classList.toggle("group__name--fold", fold);
   return el;
 }
 // generated:end groupName

@@ -10,7 +10,7 @@ import { documentRoots, roleOf } from "../binder.js";
 import { defineElements } from "../ui-elements.js";
 import { TARGETS, readSpec } from "../../../scripts/generate-components.mjs";
 
-const DECLARATION = JSON.parse(readFileSync(new URL("../../workbench/workbench.json", import.meta.url), "utf8"));
+const DECLARATION = JSON.parse(readFileSync(new URL("../workbench-declaration.json", import.meta.url), "utf8"));
 const writer = (target, index = 0) => TARGETS.filter((entry) => entry.target === target)[index].write;
 
 const button = {

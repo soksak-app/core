@@ -88,6 +88,7 @@ export function createViewChannel({ handler }) {
       if (found) {
         // default: a page outside soksak://<plugin id> is named by its address.
         const view = PLUGIN.test(window.location.host) ? window.location.host : window.location.href;
+        // default: a message without a path is named as the message.
         throw new TypeError(`view channel ${view}: ${found.path || "the message"} is ${found.value}, which JSON cannot carry`);
       }
       handler.postMessage(message);
@@ -629,6 +630,7 @@ export function createViewBridge({ handler, report }) {
       try {
         channel.send({ sok: 1, reply: request.id, ...payload });
       } catch (error) {
+        // default: an error without a message is reported by its own value.
         channel.send({ sok: 1, reply: request.id, error: { code: FAILED_COMMAND, message: String(error?.message ?? error) } });
       }
     }).catch((error) => report({ where: `view command ${request.command}`, text: `reply ${request.id}`, error }));

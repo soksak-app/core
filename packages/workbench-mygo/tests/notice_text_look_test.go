@@ -11,7 +11,7 @@ import (
 )
 
 // deepestText returns the deepest node under nodes whose text is text: a row holds the texts of its children, so the row of the head is
-// "알림" too, and only the text element itself carries the size and the weight of the text.
+// the notice title too, and only the text element itself carries the size and the weight of the text.
 func deepestText(nodes []ui.ElementNode, text string) (ui.ElementNode, bool) {
 	for _, node := range nodes {
 		if found, ok := deepestText(node.Children, text); ok {

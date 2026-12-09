@@ -84,8 +84,10 @@ impl Model {
         let index = self
             .plugin_state
             .as_ref()
+            // silent: a failed plugin state read is shown by the page head, and its rows get no install count.
             .and_then(|read| read.as_ref().ok())
             .and_then(|read| read.index.as_ref())
+            // silent: a failed plugin state read is shown by the page head, and its rows get no install count.
             .and_then(|index| index.as_ref().ok());
         rows.into_iter()
             .map(|mut row| {
@@ -162,9 +164,11 @@ impl Model {
 }
 
 /// day_label returns the update date of a registry entry, a day of the form YYYY-MM-DD, as the relative day from today in the forms of
-/// the project list: 오늘, 어제, `<n>일 전` within the last week and `<M>월 <D>일` for an older day, or None for another text.
+/// the project list: the today and yesterday labels, `<n>` days ago within the last week, and the `<M>` month `<D>` day date for an older day, or None for another text.
 pub fn day_label(updated: &str, today: jiff::civil::Date) -> Option<String> {
+    // silent: a registry date that is no day has no relative label, as the function documents.
     let day: jiff::civil::Date = updated.parse().ok()?;
+    // silent: a registry date that is no day has no relative label, as the function documents.
     let days = day.until(today).ok()?.get_days();
     Some(match days {
         ..=0 => "오늘".to_string(),
@@ -175,7 +179,7 @@ pub fn day_label(updated: &str, today: jiff::civil::Date) -> Option<String> {
 }
 
 /// browse_meta returns the meta line of a row of Browse: the category labels of its registry entry while every category shows, its
-/// maker, `설치 <installs>`, `업데이트 <day>` and the line that no version fits the running core; a part without a value is left out
+/// maker, the installs part, the updated-day part and the line that no version fits the running core; a part without a value is left out
 /// ([browse](../../../docs/spec/settings.md#browse)).
 pub fn browse_meta(row: &Value, every: bool, today: jiff::civil::Date, core: &str) -> String {
     let categories = match every {

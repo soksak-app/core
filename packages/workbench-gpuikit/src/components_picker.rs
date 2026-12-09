@@ -66,6 +66,7 @@ pub fn picker_lengths(size: f32, radius: f32, frame: f32) -> HashMap<&'static st
     let mut out: HashMap<&'static str, Pixels> = PICKER_STEPS
         .iter()
         .map(|(name, step)| {
+            // default: none is substituted; a missing picker step panics with its name.
             let value = steps.get(*step).unwrap_or_else(|| {
                 panic!("the scale has no step {step} of the picker length {name}")
             });
@@ -98,6 +99,7 @@ impl Lengths {
         *self
             .0
             .get(name)
+            // default: none is substituted; a missing picker length panics with its name.
             .unwrap_or_else(|| panic!("the picker has no length {name}"))
     }
 }

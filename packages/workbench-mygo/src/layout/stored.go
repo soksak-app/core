@@ -261,7 +261,11 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 		// with a drawn tab the id of one drawn tab (docs/spec/projects.md#persistence).
 		drawn := 0
 		for _, rawTab := range tabs {
-			if tab, _, _ := object(rawTab); tab["layer"] == nil {
+			tab, _, isObject := object(rawTab)
+			if !isObject {
+				return fmt.Errorf("a tab of card %s is not an object", id)
+			}
+			if tab["layer"] == nil {
 				drawn++
 			}
 		}
@@ -270,8 +274,10 @@ func CheckStoredLayout(layout json.RawMessage, units []PluginUnit) error {
 			if jsonKind(rawTab) == 'n' {
 				return fmt.Errorf("a tab of card %s is null", id)
 			}
-			// silent: a tab that is not an object has no plugin, as reading tab.plugin of such a value gives in JavaScript.
-			tab, _, _ := object(rawTab)
+			tab, _, isObject := object(rawTab)
+			if !isObject {
+				return fmt.Errorf("a tab of card %s is not an object", id)
+			}
 			if err := checkStoredTab(tab, units); err != nil {
 				return err
 			}
@@ -315,10 +321,22 @@ func checkStoredLayers(kept map[string]json.RawMessage, state State, units []Plu
 	}
 	held := map[string]bool{}
 	for _, leaf := range cardsOf(state.Root) {
-		fields, _, _ := object(leaf.Data)
-		tabs, _ := list(fields["tabs"])
+		if isWindowSidebar(leaf.Card) {
+			continue
+		}
+		fields, _, isObject := object(leaf.Data)
+		if !isObject {
+			return fmt.Errorf("card %s holds no data object", leaf.Card)
+		}
+		tabs, ok := list(fields["tabs"])
+		if !ok {
+			return fmt.Errorf("card %s stores no tab list", leaf.Card)
+		}
 		for _, rawTab := range tabs {
-			tab, _, _ := object(rawTab)
+			tab, _, isTab := object(rawTab)
+			if !isTab {
+				return fmt.Errorf("a tab of card %s is not an object", leaf.Card)
+			}
 			held[tabText(tab)] = true
 		}
 	}

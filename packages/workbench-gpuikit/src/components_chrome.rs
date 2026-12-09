@@ -1743,6 +1743,8 @@ impl PickerItem {
         let hover_background = self.look.palette.bg4;
         let highlighted_hover_background = self.look.palette.bg4;
         let active_hover_background = self.look.palette.acc_soft;
+        let highlighted_over = self.highlighted;
+        let active_over = self.active;
         let slot = if self.grouped {
             self.look.step("u-12")
         } else {
@@ -1762,14 +1764,15 @@ impl PickerItem {
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
             .rounded(self.look.step("r-2"))
-            .when(!self.highlighted && !self.active, |button| {
-                button.hover(move |style| style.bg(hover_background))
-            })
-            .when(self.highlighted && !self.active, |button| {
-                button.hover(move |style| style.bg(highlighted_hover_background))
-            })
-            .when(self.active, |button| {
-                button.hover(move |style| style.bg(active_hover_background))
+            .hover(move |mut style| {
+                style = style.bg(hover_background);
+                if highlighted_over {
+                    style = style.bg(highlighted_hover_background);
+                }
+                if active_over {
+                    style = style.bg(active_hover_background);
+                }
+                style
             })
             .when(self.highlighted, |button| button.bg(self.look.palette.bg4))
             .when(self.active, |button| button.bg(self.look.palette.acc_soft))

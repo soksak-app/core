@@ -15,7 +15,7 @@ use std::{
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_host::{
-    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces,
+    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces, theme,
     windows, workspace,
 };
 use soksak_workbench_gpuikit::{
@@ -126,6 +126,10 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         },
         "compositionDeclare" => {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
+        }
+        "setTheme" => decode::<theme::Theme>("theme", argument).map(drop),
+        "setDialogBackground" => {
+            decode::<soksak_host::modals::DialogBackground>("request", argument).map(drop)
         }
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
@@ -286,8 +290,8 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state and of the role status that the shell makes when the window
-    /// opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
+    /// of the system, of the application update, of the plugin state, of the notification state and of the role status and the theme
+    /// placement that the shell makes when the window opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
     /// project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
@@ -297,6 +301,8 @@ impl Host {
                     && name != "appUpdateState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
+                    && name != "notificationState"
+                    && name != "setTheme"
                     && name != "log"
                     && name != "performance"
                     && !roles::is_read(name, argument)
@@ -673,7 +679,7 @@ fn a_view_call_is_answered_through_view_reply() {
             answer(
                 3,
                 "error",
-                json!({"code": FAILED, "message": "command core.absent is not registered"})
+                json!({"code": UNREGISTERED, "message": "command core.absent is not registered"})
             ),
             answer(
                 4,
@@ -1737,7 +1743,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             .unwrap_or(Value::Null)
     };
     assert!(entry(&groups[0], "status", "core.grid")["value"]["cards"].is_array());
-    assert_eq!(entry(&groups[0], "status", "core.tab.memory"), Value::Null);
+    assert!(entry(&groups[0], "status", "core.tab.memory").is_object());
     assert!(entry(&groups[0], "commands", "core.card.focus").is_object());
     assert_eq!(
         entry(&groups[0], "commands", "core.window.new"),
@@ -1768,7 +1774,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             "status": [{"name": "notes.state", "value": "draft"}],
             "commands": [],
             "element": [{"name": "core.surface.document", "items": [
-                {"index": 0, "role": null, "rect": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5}, "inert": false},
+                {"index": 0, "role": null, "rect": {"x": (3. + origin.0) as i64, "y": (4. + origin.1) as i64, "width": 10, "height": 5}, "inert": false},
             ]}],
         })
     );
@@ -1783,17 +1789,15 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     let unregistered = result["unregistered"]
         .as_array()
         .expect("the unregistered entries");
-    for (kind, name) in [
-        ("command", "core.window.new"),
-        ("command", "notes.save"),
-        ("status", "core.tab.memory"),
-    ] {
+    for (kind, name) in [("command", "core.window.new"), ("command", "notes.save")] {
         assert!(
             unregistered.contains(&json!({"kind": kind, "name": name})),
             "{kind} {name} in {unregistered:?}"
         );
     }
     assert!(!unregistered.contains(&json!({"kind": "status", "name": "notes.state"})));
+    // The window registers the status core.tab.memory itself, so no owner leaves it unregistered.
+    assert!(!unregistered.contains(&json!({"kind": "status", "name": "core.tab.memory"})));
     // With surface the groups hold only that group.
     let only = snapshot(&shell, cx, 3, json!({"surface": "b1"}));
     let only_groups = only["result"]["groups"].as_array().expect("the groups");
@@ -3779,7 +3783,8 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut calls = host
         .all()
         .into_iter()
-        .filter(|(name, argument)| !checks_folder(name, argument))
+        // The theme that the window places at its start is checked by the theme tests.
+        .filter(|(name, argument)| name != "setTheme" && !checks_folder(name, argument))
         .collect::<Vec<_>>();
     calls.sort_by(|left, right| left.0.cmp(&right.0));
     assert_eq!(
@@ -3787,6 +3792,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
         [
             ("appUpdateState".to_string(), Value::Null),
             ("appearance".to_string(), Value::Null),
+            ("notificationState".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
             ("workspace".to_string(), json!({"kind": "rolesStatus"})),
@@ -4114,6 +4120,7 @@ fn tab(id: &str, active: bool) -> Value {
     json!({
         "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
         "label": null, "footer": null, "modified": false, "error": null, "program": null, "overlays": [],
+        "layer": false, "visible": active,
     })
 }
 
@@ -4247,10 +4254,7 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
     );
     assert_eq!(
         refused("status.watch", json!({"name": "core.tab.memory"})),
-        Err((
-            UNREGISTERED,
-            "status core.tab.memory is not registered".into()
-        ))
+        Ok(Value::Null)
     );
     assert_eq!(
         refused("status.get", json!({"name": "core.grid", "surface": "t1"})),
@@ -4263,7 +4267,17 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         refused("status.get", json!({"name": "core.grid", "surface": 1})),
         Err((INVALID_PARAMS, "surface must be a string".into()))
     );
-    assert!(received.borrow().is_empty(), "a refused watch");
+    // The watch of core.tab.memory is served, so the window sends its current value once through changed, as status.watch
+    // does in docs/spec/exposure.md.
+    assert_eq!(
+        received
+            .borrow()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["core.tab.memory"],
+        "the served watch sends its current value once"
+    );
 }
 
 /// deliver gives the shell request, the value of the event `exposure-request` of the host, and runs the work that it starts.

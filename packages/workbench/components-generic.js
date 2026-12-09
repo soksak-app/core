@@ -157,6 +157,7 @@ export function genericSelectElement(doc, { name, option, current, label, option
   box.disabled = disabled || error !== null;
   const shown = doc.createElement("span");
   shown.className = "spec-select__v";
+  // default: a select with no chosen option shows no text.
   shown.textContent = chosen?.text ?? "";
   shown.dataset.expose = current;
   box.append(shown);
@@ -187,6 +188,7 @@ export function genericSelectElement(doc, { name, option, current, label, option
   const highlight = (index) => {
     at = index;
     [...list.children].forEach((each, i) => each.classList.toggle("spec-opt--hi", i === index));
+    // silent: a DOM without scrollIntoView only skips the scroll of the list.
     list.children[index].scrollIntoView?.({ block: "nearest" });
   };
   const open = () => {

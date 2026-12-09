@@ -7,8 +7,8 @@ use std::{collections::HashMap, rc::Rc};
 use std::time::Instant;
 
 use gpui_kit::{
-    App, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    SharedString, StatefulInteractiveElement, Styled, Window, div,
+    App, ElementId, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
@@ -156,6 +156,9 @@ pub fn error_toasts(
     let holder = |toast: &Toast| {
         let held = div()
             .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            // A press on the toast outside its controls moves no keyboard focus into it, as on the page, where the toast takes no
+            // focus; its close control and its action keep their own focus.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_hover(hold(toast));
         match focus.get(&toast.id) {
             Some(handle) => held.track_focus(handle),
@@ -216,6 +219,7 @@ pub fn error_toasts(
         let mut parts = toasts
             .first()
             .map(|toast| parts(toast, true, look))
+            // default: no toast draws no parts.
             .unwrap_or_default();
         if rest > 0 {
             parts.push(more(rest.to_string(), "error"));
@@ -618,7 +622,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 options,
                 style.look.unframed(),
             )
-            // default: no compared file chooses the empty value 비교 안 함.
+            // default: no compared file chooses the empty value of the no-comparison choice.
             .now(state.with.clone().unwrap_or_default())
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));

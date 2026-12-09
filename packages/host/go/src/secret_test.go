@@ -118,8 +118,8 @@ func TestTheDefaultConfigurationDirectoryIsTheIdentifierUnderTheUserConfiguratio
 	if err != nil {
 		t.Skipf("the system names no user configuration directory: %v", err)
 	}
-	got, err := DefaultConfigDirectory("app.soksak.mygo")
-	if err != nil || got != filepath.Join(base, "app.soksak.mygo") {
-		t.Fatalf("DefaultConfigDirectory answered %q (err %v); want %q", got, err, filepath.Join(base, "app.soksak.mygo"))
+	got, err := DefaultConfigDirectory("app.soksak.host-test")
+	if err != nil || got != filepath.Join(base, "app.soksak.host-test") {
+		t.Fatalf("DefaultConfigDirectory answered %q (err %v); want %q", got, err, filepath.Join(base, "app.soksak.host-test"))
 	}
 }

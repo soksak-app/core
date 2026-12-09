@@ -2502,8 +2502,8 @@ impl RenderOnce for SettingsPluginMeta {
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
-/// element.
+/// SettingsMenuLabel is the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names), showing
+/// text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsMenuLabel {
     text: SharedString,
@@ -4871,8 +4871,8 @@ pub fn browse_card(
 }
 
 /// find_card draws the card of a search result that names the catalog plugins that are not installed, the design's .set-browse-card
-/// in the measures of browse_card: the line `찾아보기에 <count>개 더 있다` at set-text in weight 700 over the caption of names, and
-/// the secondary sm button core.settings-tab.browse-find 찾아보기에서 보기, which runs browse
+/// in the measures of browse_card: the line of the browse_card title that counts the more matches, at set-text in weight 700 over the caption of names, and
+/// the secondary sm button core.settings-tab.browse-find (its label is the browse-find label), which runs browse
 /// ([search](../../../docs/spec/settings.md#search)).
 pub fn find_card(
     binder: &Rc<Binder>,

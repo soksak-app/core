@@ -540,6 +540,7 @@ const cardFolds = new Map();
 function cardStatusText(card, tabs, folded) {
   // default: the foot of a card without tabs, or of a tab that announced no bottom text, is empty text.
   const shown = activeTab(card);
+  // default: a tab that announced no bottom text has an empty foot.
   const text = shown ? tabFooter(shown.id) ?? "" : "";
   return [text, folded].filter((part) => part !== null && part !== "").join(" · ");
 }
@@ -1356,6 +1357,7 @@ function dropTab(fromId, tabId, hit) {
     }
     if (tree.canMove(fromId, hit.card, hit.zone)) tree.move(fromId, hit.card, hit.zone);
     else if (layer !== undefined) moving.layer = layer;
+    // default: a card without a drawn tab has no active tab, so its active id is null.
     from.data.activeId = drawnTabsOf(from)[0]?.id ?? null;
     focusOn(fromId);
     return settle();
@@ -3110,6 +3112,7 @@ export function shownTabIds() {
 function spaceTab(id) {
   // default: a window without a plane shows no tab, and a tab of no card and no layer is no tab of the shown space.
   const card = grid?.cards.find((entry) => tabsOf(entry).some((t) => t.id === id));
+  // default: a tab of no card and no layer is no tab of the shown space.
   return card ? tabsOf(card).find((t) => t.id === id) : looseLayers.find((t) => t.id === id) ?? null;
 }
 
@@ -3412,6 +3415,7 @@ export function unseatedOverlays(tabs, seated) {
  */
 export function showTabOverlay(tabId, name, shown) {
   // The tab of a layer without a home is a tab of the shown space too (docs/spec/plugins.md#layers).
+  // default: a tab that is no loose layer is looked up in the layout.
   const tab = looseLayers.find((entry) => entry.id === tabId) ?? layoutTab(tabId)?.tab;
   if (!tab) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   if (shown) {
@@ -3435,6 +3439,7 @@ export function showTabOverlay(tabId, name, shown) {
 onTabParams((tabId, params) => replaceTabParams(tabId, params));
 export function replaceTabParams(tabId, params) {
   // The tab of a layer without a home is a tab of the space too (docs/spec/plugins.md#layers).
+  // default: a tab that is no loose layer is looked up in the layout.
   const tab = looseLayers.find((t) => t.id === tabId) ?? layoutTab(tabId)?.tab;
   if (!tab) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   const wanted = checkTabParams(tab.plugin, plugin(tab.plugin).params, params);
@@ -4260,10 +4265,12 @@ function layersOnAdopt(kept, space) {
   const next = structuredClone(kept);
   // A layer without a home has no card to join, so it keeps its mark also while its plugin is not loaded or does not declare the
   // presentation layer, and it stays closed then (docs/spec/projects.md#owned-members).
+  // default: a state without layers holds none.
   for (const tab of next.layers ?? []) {
     if (first || !hasPlugin(tab.plugin) || !plugin(tab.plugin).presentations.includes("layer")) tab.layer.shown = false;
   }
   for (const card of stateCards(next.state)) {
+    // default: a card without data or tabs holds none.
     for (const tab of card.data?.tabs ?? []) {
       if (!isLayerTab(tab)) continue;
       if (!hasPlugin(tab.plugin) || !plugin(tab.plugin).presentations.includes("layer")) delete tab.layer;
@@ -4749,7 +4756,7 @@ export function openGroupMenu(id, menuAnchor) {
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
   // No item of the close menu draws an icon (docs/spec/groups.md#headers).
   openLayer(anchor, "그룹 메뉴", menu.items.map(({ key, name }) => ({ key, name, mark: "", svg: "" })),
-    // 그룹 닫기 of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
+    // The group-close action (workbench.json key group-close) of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
     (key) => (key === "close" && owner !== null ? run("core.tab.close", { tab: owner })
       : run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card })));
   return null;

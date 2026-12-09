@@ -5,6 +5,7 @@ import { bind, mark } from "./commands.js";
 import { cardToolRowElement, groupNameElement } from "./components-card.js";
 import { formSegmented } from "./components-form.js";
 import { iconMarkup } from "./icons.js";
+import { showError } from "./shown-errors.js";
 
 /** Whether the event e is a left press on no button, tool menu or field of the group card. */
 const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");
@@ -44,11 +45,14 @@ export function groupCardElement(id) {
 
 /**
  * Creates the choices of the header of the group card id, which a plugin owns: the Segmented of the view component kit of the accessible
- * name 배치, the element core.group.choices, with one segment core.group.choice per name of choices, the segment of choice pressed, whose
+ * name of the group-layout label, the element core.group.choices, with one segment core.group.choice per name of choices, the segment of choice pressed, whose
  * press runs core.group.choice (docs/spec/groups.md#owned-groups).
  */
 export function groupChoices(id, choices, choice) {
-  const { box, segments } = formSegmented(document, { options: choices.map((name) => [name, name]), now: choice, label: "배치" });
+  const { box, segments } = formSegmented(document, {
+    options: choices.map((name) => ({ value: name, text: name })), now: choice, label: "배치",
+    report: (text) => showError(document, "workbench", text),
+  });
   box.dataset.expose = "core.group.choices";
   box.classList.add("group__choices");
   for (const { value, el } of segments) {

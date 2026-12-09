@@ -103,7 +103,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "toast"
+          "class": "toast",
+          "tag": "div"
         }
       }
     },
@@ -156,7 +157,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "toast-line"
+          "class": "toast-line",
+          "tag": "div"
         }
       }
     },
@@ -184,7 +186,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "toast__body"
+          "class": "toast__body",
+          "tag": "div"
         }
       }
     },
@@ -217,7 +220,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "toast__actions"
+          "class": "toast__actions",
+          "tag": "div"
         }
       }
     },
@@ -245,7 +249,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "toast__head"
+          "class": "toast__head",
+          "tag": "div"
         }
       }
     },

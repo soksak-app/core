@@ -616,11 +616,14 @@ func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
 // keeps the focus where it is, grows over the room of its holder and shows text at its start, in one line of text-small-at-base in fg2 cut
 // with an ellipsis, tab-pad-x inside each end and none at the start while lead is set, with the grab cursor. double takes its double press
 // and input its drag.
-func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, text string, lead bool, double func(ui.Element), input func(ui.InputEvent) bool) {
+func (s *Shell) groupName(c *ui.Context, name, command, key string, params any, text string, lead bool, fold bool, double func(ui.Element), input func(ui.InputEvent) bool) {
 	pad := s.metrics.tabPadX
 	start := pad
 	if lead {
 		start = 0
+	}
+	if fold {
+		pad, start = 0, 0
 	}
 	handle := s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorGrab).KeepFocus().
 		Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, pad, 0, start)
@@ -663,7 +666,7 @@ func (s *Shell) cardTabClose(c *ui.Context, name, command, label, item, title, a
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).FixedLineHeight(lineBox(s.textSmall(), s.metrics.lineHeightTight)).TextColor(color)
+		ui.Text(c, label).SingleLine().FontSize(s.textSmall()).FixedLineHeight(s.lineUp(s.textSmall(), s.metrics.lineHeightTight)).TextColor(color)
 	})
 	return button
 }

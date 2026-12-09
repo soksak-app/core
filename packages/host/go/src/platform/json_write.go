@@ -98,6 +98,7 @@ func jsonRefusalAt(v reflect.Value, path string, depth int) error {
 		for index := 0; index < v.NumField(); index++ {
 			field := v.Type().Field(index)
 			tag := field.Tag.Get("json")
+			// silent: a tag without a comma is the name alone, and the options after the comma name no member.
 			name, _, _ := strings.Cut(tag, ",")
 			if tag == "-" || (!field.IsExported() && !field.Anonymous) {
 				continue

@@ -490,6 +490,7 @@ func TestSurfacesWithoutAFrameOriginIsRefused(t *testing.T) {
 // An item rect whose origin in the window is a number that JSON cannot carry, here the sum of two numbers beyond the largest
 // float, is refused with the place of the number as the error of the snapshot, and the host does not panic
 // (docs/spec/hosts.md#rules, F2066).
+// contract: host.json-write.refuses-a-number-json-cannot-carry
 func TestSnapshotRefusesAnOriginThatJSONCannotCarry(t *testing.T) {
 	facts := `{"webviews":[{"view":5,"x":0,"y":1.7e308,"width":800,"height":576,"main":true}]}`
 	reply := `{"layout":null,"plugins":[],"unregistered":[],"groups":[` +

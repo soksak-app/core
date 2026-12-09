@@ -264,6 +264,7 @@ impl RenderOnce for HeadButton {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             // default: a button without its own tooltip shows its title.
             .tipped(
+                // default: a button without its own tooltip shows its title.
                 self.tip.clone().unwrap_or_else(|| self.title.clone()),
                 self.look,
             )
@@ -1027,7 +1028,7 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
 /// stage `all` shows ⋯ alone. The choices that the owner of the group offers stand after the name as the Segmented
-/// `core.group.choices` of the accessible name 배치, whose segments `core.group.choice` run its handler with their choice
+/// `core.group.choices` of the accessible name of the placement label, whose segments `core.group.choice` run its handler with their choice
 /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
@@ -1165,7 +1166,10 @@ impl GroupHead {
 impl RenderOnce for GroupHead {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (_, tools_fit, _) = fold(&self.widths(window));
+        let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
+        // In the ham stage the name folds with its padding, so the choices and the head buttons keep their places
+        // (docs/spec/groups.md#headers).
+        let folded = tabs_fit == TabsFit::Ham;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
@@ -1190,6 +1194,7 @@ impl RenderOnce for GroupHead {
             self.key.clone(),
             self.name,
             lead,
+            folded,
             head_dot_look(look),
         )
         .commands(self.gestures);
@@ -1726,6 +1731,7 @@ impl RenderOnce for CardTab {
             .on_hover(on_hover)
             // default: a tab without its own tooltip shows its title.
             .tipped(
+                // default: a tab without its own tooltip shows its title.
                 self.tip.clone().unwrap_or_else(|| self.title.clone()),
                 self.look,
             )
@@ -2831,6 +2837,7 @@ pub struct GroupName {
     key: SharedString,
     text: SharedString,
     lead: bool,
+    fold: bool,
     commands: Gestures,
     hold: Option<HeaderHold>,
     look: FrameLook,
@@ -2846,6 +2853,7 @@ impl GroupName {
         key: impl Into<SharedString>,
         text: impl Into<SharedString>,
         lead: bool,
+        fold: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -2854,6 +2862,7 @@ impl GroupName {
             key: key.into(),
             text: text.into(),
             lead,
+            fold,
             commands: Gestures::default(),
             hold: None,
             look,
@@ -2909,8 +2918,8 @@ impl RenderOnce for GroupName {
             .flex_grow(1.)
             .flex_shrink(1.)
             .min_w(px(0.))
-            .pl(if self.lead { px(0.) } else { pad })
-            .pr(pad)
+            .pl(if self.lead || self.fold { px(0.) } else { pad })
+            .pr(if self.fold { px(0.) } else { pad })
             .truncate()
             .text_size(self.look.text("text-small-at-base"))
             .text_color(self.look.palette.fg2)

@@ -2,6 +2,8 @@
 //! the line of its reason and the action button `core.card.placeholder-action`, which runs `core.plugins.install` for a missing
 //! plugin that the registry index lists and `core.plugins.enable` for a disabled plugin.
 
+#[path = "support/roles.rs"]
+mod roles;
 #[path = "support/window.rs"]
 mod window;
 
@@ -97,6 +99,8 @@ fn open_with(
             .expect("the record of the calls")
             .push((name.to_string(), argument.clone()));
         match name {
+            // The window reads the role status when it opens; this host holds no role.
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
@@ -146,8 +150,8 @@ fn calls(record: &Record, name: &str) -> Vec<Value> {
         .collect()
 }
 
-/// The active tab of a plugin that is not loaded shows the line of its reason; a disabled plugin has the button 사용, which runs
-/// `core.plugins.enable {plugin}`, a missing plugin that the index lists has the button 설치, which runs `core.plugins.install
+/// The active tab of a plugin that is not loaded shows the line of its reason; a disabled plugin has the enable button, which runs
+/// `core.plugins.enable {plugin}`, a missing plugin that the index lists has the install button, which runs `core.plugins.install
 /// {plugin}`, and a missing plugin that the index does not list has no button
 /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
 #[test]
@@ -280,7 +284,7 @@ fn params_model() -> Model {
 }
 
 /// A stored tab whose params do not match the declaration of its loaded plugin opens as the placeholder `params`: the card shows
-/// 열 수 없음 without an action and no view of the tab, the error display shows the line of the plugin, its version and the mismatch
+/// the unopenable state label without an action and no view of the tab, the error display shows the line of the plugin, its version and the mismatch
 /// once at `surface a1 placeholder`, and closing the tab withdraws it
 /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
 // contract: placeholder.params-is-an-error
@@ -317,7 +321,7 @@ fn a_stored_tab_whose_params_do_not_match_its_plugin_is_an_error_placeholder() {
 }
 
 /// While the plugin state cannot be read, the tab of a plugin that the window did not load opens as the placeholder `unread`: the
-/// card shows 열 수 없음 without an action, the error display shows its line once at `surface a1 placeholder`, and closing the tab
+/// card shows the unopenable state label without an action, the error display shows its line once at `surface a1 placeholder`, and closing the tab
 /// withdraws it ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
 // contract: placeholder.unread-is-an-error
 #[test]
@@ -337,8 +341,14 @@ fn a_placeholder_whose_install_state_cannot_be_read_is_an_error() {
     );
     let shown = texts(cx);
     assert!(
-        shown.iter().any(|text| text == "열 수 없음") && !shown.iter().any(|text| text == line),
-        "the card shows the state label in place of the line: {shown:?}"
+        shown.iter().any(|text| text == "열 수 없음"),
+        "the card shows the state label: {shown:?}"
+    );
+    // The error display draws the line once; the card draws no line of its own.
+    assert_eq!(
+        shown.iter().filter(|text| *text == line).count(),
+        1,
+        "the line is drawn once, by the error display: {shown:?}"
     );
     assert!(
         window::named(&binder, "core.card.placeholder-action").is_empty(),

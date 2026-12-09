@@ -136,7 +136,7 @@ test("a button of a box of gpuikit is a div of the padding, the radius and the f
 });
 
 // The count of the toasts that the stack does not show is the button toastMore of the spec in every host, and the card form shows it,
-// as notifications.md#toasts gives the card form a line +<n>개 더 above its toasts.
+// as notifications.md#toasts gives the card form a more-count line (+<n>) above its toasts.
 test("the count of the other toasts is the button toastMore of the spec, which every host draws", () => {
   assert.ok(existsSync(join(REPOSITORY, "docs/spec/components/toast.json")), "the family toast has no spec file toast.json");
   const spec = JSON.parse(read("docs/spec/components/toast.json")).components.find((component) => component.name === "toastMore");

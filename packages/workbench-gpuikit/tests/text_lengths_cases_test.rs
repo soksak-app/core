@@ -10,7 +10,7 @@
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     accounts::read_status,
-    binder::item_text,
+    binder::{audit_text, item_text},
     card_badge::badge_text,
     card_commands::group_request,
     layout::groups::{GroupOptions, GroupTree, group_name},
@@ -84,6 +84,8 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         "program.app" => {
             Some(program_value(&json!({"state": "idle", "pid": null, "app": text})).is_ok())
         }
+        // The host library checks the title and the body of a notification request (host-rust replays them).
+        "notifications.request.title" | "notifications.request.body" => None,
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }
@@ -258,6 +260,24 @@ fn the_text_of_an_element_item_is_cut_at_whole_scalar_values() {
                 character.repeat(keep),
                 "{count} of {character}"
             );
+        }
+    }
+}
+
+/// The label of an element of the audit is trimmed and cut to its first 40 characters, a character being a Unicode scalar value
+/// ([user interface](../../../docs/spec/exposure.md#user-interface)).
+#[test]
+fn the_label_of_an_element_of_the_audit_is_cut_at_whole_scalar_values() {
+    let cases = cases();
+    let labels = cases["labelTexts"].as_array().expect("labelTexts");
+    assert!(!labels.is_empty(), "text-lengths.json holds no labelTexts");
+    let wide = cases["character"].as_str().unwrap_or_default();
+    for item in labels {
+        let count = item["count"].as_u64().unwrap_or_default() as usize;
+        let keep = item["keep"].as_u64().unwrap_or_default() as usize;
+        for character in ["a", wide] {
+            let label = format!("  {}  ", character.repeat(count));
+            assert_eq!(audit_text(&label), character.repeat(keep), "{count} of {character}");
         }
     }
 }

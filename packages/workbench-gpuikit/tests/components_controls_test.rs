@@ -241,17 +241,26 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     let line = (f32::from(text) * d.number("line-height") + 1e-3).floor();
     let frame = f32::from(look().palette.bw);
     let height = 2. * (f32::from(d.length("field-pad-y")) + frame) + line;
-    let label = cx.update(|window, cx| {
-        test_support::begin_frame(window);
-        window.refresh();
-        window.draw(cx).clear(cx);
-        test_support::texts(window)
-            .into_iter()
-            .find(|snapshot| snapshot.text() == "탭 추가")
-            .expect("the label of the button is drawn")
-            .bounds()
+    // The glyphs of the label, shaped at the control text size: the observed text bounds of the button are the bounds of the
+    // whole button, padding included, so they are no measure of the glyphs.
+    let glyphs = cx.update(|window, _| {
+        let style = window.text_style();
+        let text = "탭 추가";
+        let run = gpui_kit::TextRun {
+            len: text.len(),
+            font: style.font(),
+            color: style.color,
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+        };
+        let size = look().text("text-control-at-base");
+        window
+            .text_system()
+            .shape_line(text.into(), size, &[run], None)
+            .width
     });
-    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("u-6")) + frame);
+    let width = f32::from(glyphs) + 2. * (f32::from(d.length("u-6")) + frame);
     for button in &buttons {
         let (w, h) = size_of(button);
         assert!(

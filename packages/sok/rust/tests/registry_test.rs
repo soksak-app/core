@@ -196,11 +196,17 @@ fn registry_build_writes_the_index_after_checking_every_release() {
     assert_eq!(code, 0, "{stderr}");
     let index = registry.dir.path().join("index.json");
     let index_text = index.to_str().unwrap();
+    // The summary is compared as JSON in its pretty form: the order of its members is not part of it.
+    assert!(
+        stdout.starts_with("{\n  \"") && stdout.ends_with("\n}\n"),
+        "{stdout}"
+    );
     assert_eq!(
-        stdout,
-        format!(
+        serde_json::from_str::<serde_json::Value>(&stdout).expect("the summary is JSON"),
+        serde_json::from_str::<serde_json::Value>(&format!(
             "{{\n  \"carried\": 0,\n  \"core\": 0,\n  \"index\": \"{index_text}\",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 2,\n  \"sidecars\": 1\n}}\n"
-        )
+        ))
+        .unwrap()
     );
     let want = format!(
         r#"{{
@@ -737,11 +743,17 @@ fn registry_build_carries_the_releases_that_the_previous_index_lists_unchanged()
     ]);
     assert_eq!(code, 0, "{stderr}");
     let index_text = index.to_str().unwrap();
+    // The summary is compared as JSON in its pretty form: the order of its members is not part of it.
+    assert!(
+        stdout.starts_with("{\n  \"") && stdout.ends_with("\n}\n"),
+        "{stdout}"
+    );
     assert_eq!(
-        stdout,
-        format!(
+        serde_json::from_str::<serde_json::Value>(&stdout).expect("the summary is JSON"),
+        serde_json::from_str::<serde_json::Value>(&format!(
             "{{\n  \"carried\": 1,\n  \"core\": 0,\n  \"index\": \"{index_text}\",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 1,\n  \"sidecars\": 1\n}}\n"
-        )
+        ))
+        .unwrap()
     );
 }
 

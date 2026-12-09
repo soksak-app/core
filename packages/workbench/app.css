@@ -314,6 +314,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   border-bottom:var(--bw) solid}
 /* The fit of a group header measures the name at the width of its text (docs/spec/groups.md#headers). */
 .group__head[data-measure] .group__name{flex:0 0 auto}
+/* In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places (docs/spec/groups.md#headers). */
+.group__head[data-fit=ham] .group__name{padding-left:0;padding-right:0}
 
 /* The focus mark is shown only at the four corners of the body. A native surface is outside the CSS stack, so a mark drawn inside the
    card would be hidden under the surface; it is placed on the same layer as the surface. */
@@ -949,11 +951,11 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 .sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
 /* generated:end sidebarNoSet */
 /* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-:root{--sidebar-section-header-height:calc(var(--line-loose-caption) + var(--u-3) + var(--u-1))}
-.set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--u-3) var(--u-4) var(--u-1) var(--u-4);width:var(--fill)}
+:root{--sidebar-section-header-height:calc(round(up, calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base) * var(--sidebar-section-line)), 1px) + var(--sidebar-section-mt) + var(--sidebar-section-mb))}
+.set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--sidebar-section-mt) var(--u-4) var(--sidebar-section-mb) var(--u-4);width:var(--fill)}
 /* generated:end sidebarSectionHeader */
 /* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-.set__name{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);line-height:var(--line-loose-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+.set__name{font-family:var(--font-mono);font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));font-weight:var(--sidebar-section-weight);line-height:var(--sidebar-section-line);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
 /* generated:end sidebarSectionName */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
@@ -1171,6 +1173,7 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);color:var(--fg2);cursor:grab;user-select:none}
 .group__name--lead{padding-left:0}
+.group__name--fold{padding-left:0;padding-right:0}
 /* generated:end groupName */
 
 /* generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */

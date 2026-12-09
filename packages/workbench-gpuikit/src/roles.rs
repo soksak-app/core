@@ -90,6 +90,7 @@ impl Model {
     /// tab_role returns the status `core.tab.role` of the surface of tab: the role status that the host answered last for the tab, or
     /// the status of a tab without a role before the host answered the first read of its stored record.
     pub fn tab_role(&self, tab: &str) -> Value {
+        // default: a tab whose role the host has not answered has the no-role status.
         self.tab_roles.get(tab).cloned().unwrap_or_else(no_role)
     }
 

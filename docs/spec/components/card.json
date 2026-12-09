@@ -490,12 +490,17 @@
         {
           "name": "lead",
           "kind": "flag"
+        },
+        {
+          "name": "fold",
+          "kind": "flag"
         }
       ],
       "parts": {
         "kind": "handle",
         "text": "text",
-        "lead": "lead"
+        "lead": "lead",
+        "fold": "fold"
       },
       "look": {
         "scale": "text-small-at-base",

@@ -34,6 +34,8 @@ struct Host {
     calls: Vec<(String, Value)>,
     events: Vec<Value>,
     views: Value,
+    /// opened is the session id that the sidecar answers to an open, ses-1 when empty.
+    opened: String,
 }
 
 type Shared = Arc<Mutex<Host>>;
@@ -68,7 +70,14 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         }
         "viewSourceOrigins" => Ok(json!({"floor": 0, "views": host.views})),
         "sidecarSend" | "viewSidecarSend" => match body["operation"].as_str() {
-            Some("open") => Ok(json!({"session": "ses-1", "creation": session["creation"]})),
+            Some("open") => {
+                let id = if host.opened.is_empty() {
+                    "ses-1"
+                } else {
+                    host.opened.as_str()
+                };
+                Ok(json!({"session": id, "creation": session["creation"]}))
+            }
             Some("resize") => Ok(json!({"session": session, "size": body["size"]})),
             Some("end") => Ok(json!({"session": session, "ended": true})),
             Some("read") if body.get("from").is_some() => {
@@ -563,4 +572,60 @@ fn the_events_of_the_owner_change_its_sessions() {
             json!({"session": "ses-1", "reason": "ended"}),
         ]
     );
+}
+
+/// The shared values of core.sessions (`docs/spec/cases/status-values.json`) in the fixtures that its scenarios name: one-card is a
+/// window whose one card shows tab-a of term, and session-open-unshown is one in which tab-owner has opened the session s-1 of term
+/// and no tab shows it. A value is compared as JSON, since the case records the text of the mygo fixture and the order of its members
+/// is no part of the answer. The page and the workbench of the mygo host run the same cases.
+// contract: status.values.sessions-recorded-in-the-fixtures
+#[test]
+fn the_recorded_values_of_core_sessions_are_the_values_the_window_answers() {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/spec/cases/status-values.json"
+    ))
+    .expect("the shared status value cases");
+    let file: Value = serde_json::from_str(&text).expect("the cases are JSON");
+    let cases: Vec<&Value> = file["cases"]
+        .as_array()
+        .expect("the cases")
+        .iter()
+        .filter(|kase| kase["status"] == "core.sessions")
+        .collect();
+    assert!(
+        !cases.is_empty(),
+        "the cases hold no value of core.sessions"
+    );
+    for kase in cases {
+        let name = kase["name"].as_str().expect("a name");
+        let expected: Value =
+            serde_json::from_str(kase["value"].as_str().expect("a value")).expect("a JSON value");
+        let mut app = TestAppContext::single();
+        let host = Shared::default();
+        {
+            let mut host = host.lock().expect("the host");
+            host.views = json!({"tab-owner": 3});
+            host.opened = "s-1".into();
+        }
+        let (shell, cx) = open(&mut app, host.clone());
+        match kase["scenario"].as_str() {
+            Some("one-card") => {}
+            Some("session-open-unshown") => {
+                let opened = call(
+                    &shell,
+                    cx,
+                    &host,
+                    "tab-owner",
+                    "core.session.open",
+                    json!({"plugin": "term", "params": {}, "size": size_of()}),
+                );
+                assert_eq!(opened, Ok(json!({"session": "s-1"})), "{name}");
+            }
+            other => panic!(
+                "the case {name} names the fixture {other:?}, which this test does not build"
+            ),
+        }
+        assert_eq!(sessions(&shell, cx), expected, "{name}");
+    }
 }

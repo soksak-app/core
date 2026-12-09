@@ -147,60 +147,51 @@ fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
             .err()
             .unwrap()
     };
+    // The parts of workbench.json in the order that the reader takes them: the file of the workbench without one of them is refused
+    // with that part, and a part of another form with its form.
+    let declared = |workbench: &Value| {
+        Declarations::parse(
+            include_str!("../src/exposure.json"),
+            include_str!("../src/shortcuts.json"),
+            &workbench.to_string(),
+        )
+        .err()
+    };
+    let workbench: Value =
+        serde_json::from_str(include_str!("../src/workbench.json")).expect("workbench.json");
+    assert_eq!(declared(&workbench), None);
+    for part in [
+        "fonts",
+        "themeTokens",
+        "chrome",
+        "scale",
+        "themes",
+        "icons",
+        "iconStrokes",
+        "cardTools",
+        "activities",
+        "settings",
+        "menuLanguages",
+        "settingsPages",
+        "settingsMenu",
+        "categoryLabels",
+    ] {
+        let mut without = workbench.clone();
+        without
+            .as_object_mut()
+            .expect("workbench.json is an object")
+            .remove(part)
+            .unwrap_or_else(|| panic!("workbench.json declares {part}"));
+        assert_eq!(
+            declared(&without),
+            Some(format!("workbench.json declares no {part}"))
+        );
+    }
+    let mut listed = workbench.clone();
+    listed["chrome"] = json!([]);
     assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": {}, "themes": []}"#
-        ),
-        "workbench.json declares no icons"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": [], "themes": [], "icons": {}}"#
-        ),
-        "workbench.json: chrome is [], not an object"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}}"#
-        ),
-        "workbench.json declares no cardTools"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}}"#
-        ),
-        "workbench.json declares no activities"
-    );
-    let parts = r#""fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}, "activities": {}"#;
-    assert_eq!(
-        refused(exposure, shortcuts, &format!("{{{parts}}}")),
-        "workbench.json declares no settings"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            &format!(r#"{{{parts}, "settings": {{"defaults": {{}}}}, "settingsPages": []}}"#)
-        ),
-        "workbench.json declares no menuLanguages"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            &format!(
-                r#"{{{parts}, "settings": {{"defaults": {{}}}}, "menuLanguages": [], "settingsPages": []}}"#
-            )
-        ),
-        "workbench.json declares no settingsMenu"
+        declared(&listed),
+        Some("workbench.json: chrome is [], not an object".to_string())
     );
     assert_eq!(
         refused(

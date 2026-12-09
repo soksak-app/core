@@ -206,11 +206,11 @@ test("the fixture registry packs every fixture plugin of its root into the pack 
     .map((file) => JSON.parse(readFileSync(file, "utf8")).id);
   assert.deepEqual([...fixturePluginIds()].sort(), declared.sort());
   // The module imports only Node.js built-ins, the GitHub stub of the kit, the platform selectors of the scripts and of the window
-  // checks, which starts a Node program such as pnpm, and the command supervision and names no address, so it reads no registry index
+  // checks, which starts a Node program such as pnpm, the command supervision and the program test of the scripts, and names no address, so it reads no registry index
   // or plugin repository.
   const source = readFileSync(MODULE, "utf8");
   assert.deepEqual([...source.matchAll(/^import .* from "([^"]+)";$/gm)].map(([, from]) => from).filter((from) => !from.startsWith("node:")),
-    ["@soksak/kit/github-stub", "./platform/platform.js", "./test-command.mjs", "@soksak/window-check/platform/platform.mjs"]);
+    ["@soksak/kit/github-stub", "./platform/platform.js", "./test-command.mjs", "@soksak/window-check/platform/platform.mjs", "./program.mjs"]);
   // The loopback address of serveRegistry is the address that the module serves, not an address that it reads a registry from.
   assert.doesNotMatch(source, /https?:\/\/(?!127\.0\.0\.1)|\bfetch\(|target\/registry|workspace-registry/);
 });

@@ -57,6 +57,8 @@ type hostRoleAnswer struct {
 }
 
 type storedHost struct {
+	// barHeight is the height of the window's first row as the shell reports it, read when a preparation is answered; madeShell sets it.
+	barHeight      func() float32
 	width          float64                   // The window width in points of a test that needs a wider plane; 0 is the shared window of 1200 points.
 	folderSettings map[string]map[string]any // The settings files of the folders, by root.
 	keepsProjects  bool                      // The answer of projectRemoveAsk is that the project stays.
@@ -434,11 +436,9 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 		}),
 		"setTheme":           answer("setTheme", func(argument json.RawMessage) (any, error) { h.theme = argument; return nil, nil }),
 		"compositionDeclare": answer("compositionDeclare", none),
-		"syncSurfaces": answer("syncSurfaces", func(json.RawMessage) (any, error) {
-			return map[string]any{"ticket": 1, "placements": []any{}, "chrome": map[string]any{}}, nil
-		}),
-		"presentSurfaces": answer("presentSurfaces", none),
-		"surfaceFocus":    answer("surfaceFocus", none),
+		"syncSurfaces":       answer("syncSurfaces", h.syncAnswer),
+		"presentSurfaces":    answer("presentSurfaces", presentedPlacements),
+		"surfaceFocus":       answer("surfaceFocus", none),
 		"exposureForward": answer("exposureForward", func(argument json.RawMessage) (any, error) {
 			var request map[string]any
 			if err := json.Unmarshal(argument, &request); err != nil {
@@ -948,6 +948,7 @@ func madeShell(t testing.TB, stored *storedHost, declared *workbench.Declaration
 		return nil, err
 	}
 	f.shell = shell
+	stored.barHeight = shell.ChromeBarHeight
 	return f, nil
 }
 
@@ -1521,4 +1522,38 @@ func declaredStartRow() float64 {
 		panic("the declaration has no chrome metric chrome-h")
 	}
 	return row
+}
+
+// syncAnswer answers syncSurfaces as the host does: each visible surface of the request is seated on the scale of the window, and the
+// window buttons are answered with the bar of the shell.
+func (h *storedHost) syncAnswer(argument json.RawMessage) (any, error) {
+	var request map[string]any
+	if err := json.Unmarshal(argument, &request); err != nil {
+		return nil, err
+	}
+	return map[string]any{"ticket": 1, "placements": seatPlacements(request, 2), "chrome": h.chromeAnswer()}, nil
+}
+
+// chromeAnswer answers the window buttons of the host: a button of the height of its control, centered in the bar of the shell, which
+// the verification of the window buttons reads. Without a shell the answer names no buttons.
+func (h *storedHost) chromeAnswer() map[string]any {
+	if h.barHeight == nil {
+		return map[string]any{}
+	}
+	const buttons = 16.0
+	return map[string]any{"controls": map[string]any{"x": 0.0, "y": (float64(h.barHeight()) - buttons) / 2, "w": 0.0, "h": buttons}}
+}
+
+// presentedPlacements answers presentSurfaces with the placements that the preparation seated, as the host answers the placements it
+// applied (docs/spec/native-surfaces.md).
+func presentedPlacements(argument json.RawMessage) (any, error) {
+	var request map[string]any
+	if err := json.Unmarshal(argument, &request); err != nil {
+		return nil, err
+	}
+	placements, _ := request["placements"].([]any)
+	if placements == nil {
+		placements = []any{}
+	}
+	return placements, nil
 }

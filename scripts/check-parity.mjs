@@ -198,7 +198,24 @@ export function workbenchCaseFiles(markdown) {
 export function unnamedCaseFiles(root, markdown) {
   const named = new Set([...workbenchCaseFiles(markdown).values(), ...runtimeCaseRows(markdown).values()].flat());
   return readdirSync(join(root, CASES)).filter((name) => name.endsWith(".json")).map((name) => `${CASES}${name}`)
-    .filter((file) => !named.has(file)).sort(compare);
+    .filter((file) => file !== UNNAMED && !named.has(file)).sort(compare);
+}
+
+// The case files that no row names yet, each with its reason; the list only shrinks as rows are added.
+export const UNNAMED = "docs/spec/cases/unnamed.json";
+
+/**
+ * Judges the case files that no Files cell names: such a file holds no host to run it, so it fails unless UNNAMED lists it, and a
+ * listed file that a row names fails, so the list only shrinks (docs/spec/host-parity.md#workbench-conformance, rule 4).
+ */
+export function auditUnnamedCaseFiles(unnamed, pending) {
+  const open = new Set(unnamed);
+  return [
+    ...Object.keys(pending).filter((file) => !open.has(file))
+      .map((file) => `${UNNAMED} lists ${file}, which a row of the workbench cases or the runtime cases table names`),
+    ...unnamed.filter((file) => !Object.hasOwn(pending, file))
+      .map((file) => `docs/spec/host-contract.md: no row of the workbench cases or the runtime cases table names the case file ${file} in Files, so no host is held to run it, and ${UNNAMED} does not list it`),
+  ].sort(compare);
 }
 
 /** A case file that a Files cell names and that does not exist fails. */
@@ -293,6 +310,7 @@ export function parityFailures(root, facts, extra = []) {
     ...auditListeners(facts, exemptions),
     ...auditCaseReads(facts, workbenchCaseFiles(read("docs/spec/host-contract.md")), exemptions),
     ...auditCaseFiles(root, workbenchCaseFiles(read("docs/spec/host-contract.md"))),
+    ...auditUnnamedCaseFiles(unnamedCaseFiles(root, read("docs/spec/host-contract.md")), JSON.parse(read(UNNAMED)).files),
     ...auditMentions(workbenchMentions(root, repositoryWorkbenches(root)), repositoryWorkbenches(root), exemptions),
   ];
   const drawing = drawingSummary([...facts, ...extra]);

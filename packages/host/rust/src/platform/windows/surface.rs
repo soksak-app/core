@@ -592,6 +592,7 @@ fn stand_at_top_of(surface: Handle, window: HWND, layer: u8) -> Result<(), Strin
                 **other != surface && entry.parent == host.parent && entry.layer > layer
             })
             .min_by_key(|(_, entry)| (entry.layer, entry.turn))
+            // default: a host without a shadow host stands directly below that host itself.
             .map(|(other, entry)| entry.shadow.unwrap_or(hwnd(*other)));
         (host.parent, lowest)
     });

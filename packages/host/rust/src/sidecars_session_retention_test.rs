@@ -246,13 +246,26 @@ fn an_image_routed_to_an_owner_retired_after_lookup_receives_the_closed_answer()
     );
 
     assert!(handled, "a retired owner must consume its transfer image");
+    // The body is compared as JSON: the order of its members is not part of the answer.
+    let sent: Vec<(String, String, serde_json::Value)> = responses
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(surface, image, body)| {
+            (
+                surface.clone(),
+                image.clone(),
+                serde_json::from_str(body).unwrap(),
+            )
+        })
+        .collect();
     assert_eq!(
-        *responses.0.lock().unwrap(),
+        sent,
         vec![(
-            "surface-1".into(),
-            "view".into(),
-            r#"{"image":{"error":"closed","generation":1,"name":"view","raster":1,"sequence":1}}"#
-                .into(),
+            "surface-1".to_string(),
+            "view".to_string(),
+            serde_json::json!({"image": {"error": "closed", "generation": 1, "name": "view", "raster": 1, "sequence": 1}}),
         )],
     );
 }

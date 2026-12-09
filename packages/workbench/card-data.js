@@ -58,4 +58,5 @@ export const looseTabDescription = (tab, reported) => recordDescription(tab, fal
 
 // default: a tab stored without params has the params null.
 const recordDescription = (tab, active, reported) => ({ tab: tab.id, plugin: tab.plugin, title: tabName(tab, reported, false), active,
+  // default: a tab stored without params has its params null.
   params: tab.params ?? null });

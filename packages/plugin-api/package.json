@@ -91,6 +91,8 @@
     "docs/spec/cases/manifest-validation.json",
     "docs/spec/cases/plugin-categories.json",
     "docs/spec/cases/status-values.json",
+    "docs/spec/cases/text-lengths.json",
+    "docs/spec/cases/snapshot-item-states.json",
     "docs/spec/cases/schema-subset.json",
     "docs/spec/cases/version-ranges.json",
     "docs/spec/cases/plugin-ui-protocol.json",

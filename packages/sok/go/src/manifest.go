@@ -2264,7 +2264,8 @@ func checkSettingSection(where, page string, raw any, declared []string) error {
 	if err := settingUnknown(where, place, section, "id", "label", "description", "items", "rules"); err != nil {
 		return err
 	}
-	if !settingText(section["label"], 1, settingLabelMax) {
+	// The label of a section is optional; a section without one draws no group title (docs/spec/settings.md#sidebar-sets).
+	if label, has := section["label"]; has && !settingText(label, 1, settingLabelMax) {
 		return settingError(where, place, fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
 	}
 	if described, has := section["description"]; has && !settingText(described, 1, settingDescriptionMax) {
