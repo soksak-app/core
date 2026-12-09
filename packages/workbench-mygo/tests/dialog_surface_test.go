@@ -50,6 +50,7 @@ func replyOf(stored *surfaceHost, surface string, id int) map[string]any {
 	return nil
 }
 
+// contract: surfaces.dialog-row
 func TestADialogOpensOverTheWindowAndRepliesWithTheResultOfItsClose(t *testing.T) {
 	f, stored, opener := dialogShell(t)
 	dialogCall(f, opener, 5, "runtime.dialog.open", map[string]any{"name": "edit", "params": map[string]any{"row": 3}})

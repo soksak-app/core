@@ -382,3 +382,36 @@ fn hidden_tabs_mount_at_startup_while_the_memory_saver_is_off(app: &mut TestAppC
         "the hidden tabs a2 and a3 mount with their start values"
     );
 }
+
+/// A hidden tab whose stored params do not match the declaration of its plugin mounts no view while the memory saver is off, as its card
+/// would show the placeholder `params` and hold no view, and the hidden tab of a plugin whose params match mounts hidden
+/// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded),
+/// [memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[gpui_kit::test]
+// contract: placeholder.params-hidden-tab-mounts-no-view
+fn a_hidden_tab_whose_params_do_not_match_its_plugin_mounts_no_view(app: &mut TestAppContext) {
+    let mut model = model();
+    model
+        .common
+        .insert("memorySaver".into(), Value::Bool(false));
+    // The plugin plain declares no tab params, so the params that the tab a3 stores do not match it.
+    model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["data"]["tabs"][2]["params"] =
+        json!({"path": 5});
+    let window = open_model(app, model);
+    let placements = std::mem::take(&mut *window.host.placements.lock().expect("the placements"));
+    assert_eq!(
+        placements.first().cloned(),
+        Some(vec![
+            json!({"id": "a1", "visible": true, "start": true}),
+            json!({"id": "a2", "visible": false, "start": true}),
+        ]),
+        "the hidden tab a2 mounts and the hidden tab a3 does not"
+    );
+    assert!(
+        placements
+            .iter()
+            .flatten()
+            .all(|surface| surface["id"] != "a3"),
+        "no placement holds the tab a3: {placements:?}"
+    );
+}

@@ -134,6 +134,7 @@ func TestATabViewStartsWithTheIconOfItsPluginAndAModalWithNone(t *testing.T) {
 	}
 }
 
+// contract: surfaces.dialog-row
 func TestAModalOpensAsADialogSurfaceWithTheStartValuesOfATab(t *testing.T) {
 	f := modalApp(t)
 	id := f.openModal(map[string]string{"kind": "surface", "surface": "tab-aaaaaa"}, "https://sign.test/a", nil)

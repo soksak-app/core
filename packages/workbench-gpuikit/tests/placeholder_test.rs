@@ -394,3 +394,30 @@ fn the_surfaces_status_lists_the_placeholder_tabs_with_their_reasons() {
     let (_, shell, cx, _) = open_with(&mut app, params_model(), Ok(state()));
     assert_eq!(placeholder_rows(&shell, cx), [row("a1", "notes", "params")]);
 }
+
+/// `core.surfaces` is a status of the layout that the window holds, not of what a frame drew: the window lists the placeholder rows of
+/// its layout before any frame drew the plane, the active tab of a plugin that the window did not load, which is `missing` before the
+/// first read of the plugin state, and a tab of a loaded plugin whose stored params do not match
+/// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+// contract: surfaces.placeholder-rows-before-the-first-frame
+#[test]
+fn the_surfaces_status_lists_the_placeholder_tabs_before_the_first_frame() {
+    let row = |surface: &str, plugin: &str, reason: &str| {
+        json!({"surface": surface, "plugin": plugin, "visible": true, "placeholder": reason, "composition": null,
+            "kind": "tab", "sidebar": null})
+    };
+    assert_eq!(
+        model().placeholder_rows(None),
+        [
+            row("a1", "gone", "missing"),
+            row("b1", "absent", "missing"),
+            row("c1", "lost", "missing"),
+        ],
+        "a window that drew no frame lists the placeholders of its layout"
+    );
+    assert_eq!(
+        params_model().placeholder_rows(None),
+        [row("a1", "notes", "params")],
+        "a window that drew no frame lists the placeholder params of its layout"
+    );
+}

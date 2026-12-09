@@ -43,6 +43,18 @@ test("a dialog surface is listed with kind dialog, sidebar null and its dialog {
     { kind: "dialog", sidebar: null, dialog: { name: "edit", opener: "tab-a" } });
 });
 
+// The kind and the dialog of a row of core.surfaces come from the start values of the surface, its descriptor, and not from the form of its
+// id: a dialog surface is kind dialog and a shown modal kind modal, each with sidebar null and its dialog {name, opener}, and a tab whose
+// id has the form of a dialog id is a tab (docs/spec/plugins.md#dialogs, docs/spec/plugins.md#presentations).
+// contract: surfaces.dialog-row
+test("core.surfaces lists a dialog surface with kind dialog and a modal with kind modal, each with its dialog from the start values", () => {
+  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/main/probe/edit", pluginId: "probe", section: null, dialog: { name: "edit", opener: "tab-a" } }),
+    { kind: "dialog", sidebar: null, dialog: { name: "edit", opener: "tab-a" } });
+  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/main/probe/@modal-1", pluginId: "probe", section: null,
+    dialog: { name: "@modal", opener: "core" }, modal: true }), { kind: "modal", sidebar: null, dialog: { name: "@modal", opener: "core" } });
+  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/main/probe/edit", pluginId: "probe" }), { kind: "tab", sidebar: null, dialog: null });
+});
+
 test("a retained section view keeps its kind and sidebar", () => {
   const mounts = [{ surface: "spc-aaaaaa/left/probe.tree", plugin: "probe", exposes: [], composition: "view",
     status: { phase: "ready", error: null }, state: "loaded", kind: "section", sidebar: "left" }];
