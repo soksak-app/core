@@ -12,8 +12,10 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, ElementId, Entity, Pixels, Rgba, SharedString, Window,
-    base::input::InputState, px,
+    AnyElement, App, AppContext, ElementId, Entity, Pixels, Rgba, SharedString, Subscription,
+    Window,
+    base::input::{InputEvent, InputState},
+    px,
 };
 
 use crate::binder::Press;
@@ -869,6 +871,28 @@ impl SpecSurface {
         })
     }
 
+    /// commit_key returns the command that the key key of the text widget expose in the row item commits: an Enter of no modifier
+    /// ("Shift+Enter" breaks the line), not during a composition and not while its suggestion list is open, as commit gives it for
+    /// enter.
+    pub fn commit_key(
+        &mut self,
+        expose: &str,
+        item: &str,
+        key: &str,
+        composing: bool,
+        suggesting: bool,
+    ) -> Option<SpecCall> {
+        if key != "Enter" || suggesting {
+            return None;
+        }
+        self.commit(expose, item, "enter", composing)
+    }
+
+    /// committed clears the draft of the text widget expose in the row item after its commit ran.
+    pub fn committed(&mut self, expose: &str, item: &str) {
+        self.set_draft(expose, item, "");
+    }
+
     /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
     pub fn press(&mut self, expose: &str, item: &str, event: &str) -> Option<SpecCall> {
         let call = self.drawn_of(expose, item)?.events.remove(event)?;
@@ -1313,7 +1337,9 @@ impl SpecDispatcher {
 // The readings of a resolved node for the generated drawers (spec_kinds.rs): each reads one prop or one event of the node. A prop
 // that is missing or of another shape reads as the zero of its type, as a param that the caller leaves out.
 
-/// SpecPress runs the event of a drawn node by its element name, its row item and the event name, with the chosen value of a select.
+/// SpecPress runs the event of a drawn node by its element name, its row item and the event name, with the chosen value of a select. A
+/// text widget reports through it too: "draft" with its text, "Enter", "Shift+Enter" or "Mod+Enter" for its keys and "blur"
+/// (spec_input).
 pub type SpecPress = Rc<dyn Fn(&str, &str, &str, Option<SharedString>, &mut Window, &mut App)>;
 
 /// spec_text is the text of the prop of n: a string, or the JSON text of a number or a boolean.
@@ -1392,9 +1418,21 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
         .and_then(|count| u32::try_from(count).ok())
 }
 
+/// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
+/// that reports its events.
+pub struct SpecInput {
+    state: Entity<InputState>,
+    seen: Rc<RefCell<String>>,
+    _subscription: Subscription,
+}
+
 /// spec_input is the input state of the text widget of n, which the window keeps under the drawn path of n: it shows the text prop
-/// placeholder while it is empty and grows from the rows of n to its maxRows (docs/spec/spec-renderer.md#generic-kinds).
+/// placeholder while it is empty and grows from the rows of n to its maxRows (docs/spec/spec-renderer.md#generic-kinds). Through press
+/// it reports each change of its text as the event "draft" with the text, an Enter as "Enter", "Shift+Enter" or "Mod+Enter" (none
+/// during a composition), and the loss of the focus as "blur"; the host sets the draft, commits by commit_key or on blur, and clears
+/// the draft after a commit that ran. A draft that the surface changed, as a commit that cleared it, replaces the text.
 pub fn spec_input(
+    press: &SpecPress,
     n: &SpecDrawn,
     placeholder: &str,
     window: &mut Window,
@@ -1404,17 +1442,64 @@ pub fn spec_input(
     let most = spec_count(n, "maxRows").map_or(rows, |most| (most as usize).max(rows));
     let hint = spec_text(n, placeholder);
     let draft = n.draft.clone();
-    window.use_keyed_state(
+    let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
+    let input = window.use_keyed_state(
         ElementId::Name(format!("spec-input/{}", n.path).into()),
         cx,
         move |window, cx| {
-            let mut state = InputState::new(window, cx)
-                .auto_grow(rows, most)
-                .placeholder(hint);
-            state.set_value(draft, window, cx);
-            state
+            let state = cx.new(|cx| {
+                let mut state = InputState::new(window, cx)
+                    .auto_grow(rows, most)
+                    .submit_on_enter(true)
+                    .placeholder(hint);
+                state.set_value(draft.clone(), window, cx);
+                state
+            });
+            let seen = Rc::new(RefCell::new(draft));
+            let subscription = cx.subscribe_in(&state, window, {
+                let seen = seen.clone();
+                move |_, state, event: &InputEvent, window, cx| {
+                    let (text, composing) = {
+                        let state = state.read(cx);
+                        (state.value(), state.is_composing())
+                    };
+                    match event {
+                        InputEvent::Change => {
+                            if *seen.borrow() != text.as_ref() {
+                                seen.replace(text.to_string());
+                                press(&expose, &item, "draft", Some(text), window, cx);
+                            }
+                        }
+                        InputEvent::PressEnter { secondary, shift } if !composing => {
+                            let key = match (*shift, *secondary) {
+                                (true, _) => "Shift+Enter",
+                                (false, true) => "Mod+Enter",
+                                (false, false) => "Enter",
+                            };
+                            press(&expose, &item, key, None, window, cx);
+                        }
+                        InputEvent::Blur => press(&expose, &item, "blur", None, window, cx),
+                        _ => {}
+                    }
+                }
+            });
+            SpecInput {
+                state,
+                seen,
+                _subscription: subscription,
+            }
         },
-    )
+    );
+    let (state, seen) = {
+        let input = input.read(cx);
+        (input.state.clone(), input.seen.clone())
+    };
+    if *seen.borrow() != n.draft {
+        seen.replace(n.draft.clone());
+        let draft = n.draft.clone();
+        state.update(cx, |state, cx| state.set_value(draft, window, cx));
+    }
+    state
 }
 
 /// spec_length is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.

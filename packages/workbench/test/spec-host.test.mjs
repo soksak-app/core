@@ -74,7 +74,7 @@ test("a state answers at the next frame, draws the tree into the slot, and is pr
   assert.deepEqual(h.emitted.map((e) => e.event), ["workbench.ui.applied"]);
   h.flush();
   assert.deepEqual(h.emitted.map((e) => [e.event, e.fields.revision]), [["workbench.ui.applied", 1], ["workbench.ui.presented", 1]]);
-  assert.deepEqual(h.reports, ["ui tab-1: kind TextArea has no component in page"]);
+  assert.deepEqual(h.reports, []);
 });
 
 test("a press runs the command on the service with the surface as caller and the drawn revision, and a commit sends the draft", async () => {
@@ -88,6 +88,20 @@ test("a press runs the command on the service with the surface as caller and the
   h.host.setDraft("probe.text", "", "hi");
   assert.equal(h.host.commit("probe.text", "", "enter", false), true);
   assert.deepEqual(h.ran.at(-1), { command: "probe.send", params: { value: "hi" }, owner: "probe", caller: "tab-1", marks: { surface: "tab-1", revision: 1 } });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(h.host.draft("probe.text", ""), "", "a commit that ran clears the draft");
+  const area = h.slot.querySelector('[data-expose="probe.text"]');
+  area.value = "line";
+  area.dispatchEvent(new h.window.Event("input"));
+  const shifted = new h.window.KeyboardEvent("keydown", { key: "Enter", shiftKey: true, cancelable: true });
+  area.dispatchEvent(shifted);
+  assert.equal(shifted.defaultPrevented, false, "Shift+Enter breaks the line");
+  assert.equal(h.ran.length, 2);
+  const enter = new h.window.KeyboardEvent("keydown", { key: "Enter", cancelable: true });
+  area.dispatchEvent(enter);
+  assert.equal(enter.defaultPrevented, true, "Enter commits and types no newline");
+  assert.deepEqual(h.ran.at(-1).params, { value: "line" });
 });
 
 test("when the service ends its surfaces stay drawn and inert, show the error once, and run nothing", () => {

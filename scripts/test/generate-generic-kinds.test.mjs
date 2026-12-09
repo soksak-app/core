@@ -91,3 +91,19 @@ test("a modifier of a row draws the alignment, the growth and the scroll on y of
   assert.throws(() => readSpec(probe({ background: "bg" }), declaration), /the modifier fill has the unknown field background/);
   assert.throws(() => readSpec(probe({ scroll: "x" }), declaration), /the modifier fill scroll is not y/);
 });
+
+test("a TextArea is at least one row high and grows to its maxRows on every writer", () => {
+  const area = repositorySpec().find((component) => component.kind === "TextArea");
+  assert.deepEqual(area.parts.lines, { rows: "rows", maxRows: "maxRows", padding: "u-3" });
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/components-generic.js"), "utf8");
+  const css = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  assert.doesNotMatch(page, /at least 2 rows/);
+  assert.match(page, /if \(!Number\.isInteger\(rows\) \|\| rows < 1\) throw/);
+  assert.match(page, /if \(maxRows !== null\) el\.style\.setProperty\("--rows-most", String\(Math\.max\(maxRows, rows\)\)\);/);
+  assert.match(css, /textarea\.spec-textarea\[style\*="--rows-most"\]\{max-height:calc\(var\(--rows-most\) \* 1lh \+ var\(--u-3\) \* 2 \+ var\(--bw\) \* 2\)\}/);
+  assert.match(go, /\tif rows >= 1 \{\n\t\tbase = ui\.TextAreaBase\n\t\}/);
+  assert.match(go, /\tif rows >= 1 \{\n\t\tfield\.Lines\(rows, max\(rows, maxRows\)\)\n\t\}/);
+  assert.match(files[SPEC_KIND_FILES.page], /"TextArea": [^\n]*maxRows: specCount\(n, "maxRows"\)/);
+  assert.match(files[SPEC_KIND_FILES.mygo], /kinds\["TextArea"\] = [^\n]*\n[^\n]*specCount\(n, "rows"\), specCount\(n, "maxRows"\)\)/);
+});

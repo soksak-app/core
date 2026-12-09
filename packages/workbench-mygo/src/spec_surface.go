@@ -133,7 +133,7 @@ type SpecSurface struct {
 	views                            map[string]specView
 	asked                            map[string]SpecRowsRequest
 	inFlight                         map[string]bool
-	drafts                           map[string]string
+	drafts                           map[string]*string
 	updates                          int
 	applied                          int
 	refused                          map[string]int
@@ -175,7 +175,7 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
 		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
-		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
+		drafts: map[string]*string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
 
@@ -460,7 +460,7 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		}
 	}
 	if node.Commit != nil || node.Kind == "Field" || node.Kind == "TextArea" {
-		drawn.Draft = s.drafts[draftKey(node.Expose, item)]
+		drawn.Draft = s.Draft(node.Expose, item)
 		if node.Commit != nil {
 			params := s.params(node.Commit.Params, row, at+"/commit/params", path)
 			commit := specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: params}
@@ -836,12 +836,41 @@ func draftKey(expose, item string) string { return expose + "\x00" + item }
 
 // SetDraft sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it.
 func (s *SpecSurface) SetDraft(expose, item, value string) {
-	s.drafts[draftKey(expose, item)] = value
+	*s.DraftOf(expose, item) = value
 	s.dirty = true
 }
 
 // Draft is the draft of the text widget expose in the row item.
-func (s *SpecSurface) Draft(expose, item string) string { return s.drafts[draftKey(expose, item)] }
+func (s *SpecSurface) Draft(expose, item string) string {
+	if draft, ok := s.drafts[draftKey(expose, item)]; ok {
+		return *draft
+	}
+	return ""
+}
+
+// DraftOf is the draft of the text widget expose in the row item that the surface keeps, which the text input of the widget binds, so a
+// commit reads what the person typed.
+func (s *SpecSurface) DraftOf(expose, item string) *string {
+	key := draftKey(expose, item)
+	draft, ok := s.drafts[key]
+	if !ok {
+		draft = new(string)
+		s.drafts[key] = draft
+	}
+	return draft
+}
+
+// CommitKey returns the command that the key key of the text widget expose in the row item commits: an Enter of no modifier
+// ("Shift+Enter" breaks the line), not during a composition and not while its suggestion list is open, as Commit gives it for enter.
+func (s *SpecSurface) CommitKey(expose, item, key string, composing, suggesting bool) (SpecCall, bool) {
+	if key != "Enter" || suggesting {
+		return SpecCall{}, false
+	}
+	return s.Commit(expose, item, "enter", composing)
+}
+
+// Committed clears the draft of the text widget expose in the row item after its commit ran.
+func (s *SpecSurface) Committed(expose, item string) { s.SetDraft(expose, item, "") }
 
 // drawnOf returns the drawn node of the element expose in the row item.
 func (s *SpecSurface) drawnOf(expose, item string) *SpecDrawn {

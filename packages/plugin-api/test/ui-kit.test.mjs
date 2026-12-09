@@ -203,7 +203,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(area.value, "첫 줄\n둘째 줄");
   area.dispatchEvent(new window.Event("change", { bubbles: true }));
   assert.deepEqual(runs.at(-1), { name: "probe.note", params: { value: "첫 줄\n둘째 줄" } });
-  assert.throws(() => ui.Text({ multiline: true, rows: 1, label: "x", command: "probe.x", expose: "probe.x" }), /at least 2 rows/);
+  assert.throws(() => ui.Text({ multiline: true, rows: 0, label: "x", command: "probe.x", expose: "probe.x" }), /at least 1 row/);
 });
 
 test("Badge draws its tones, and Chip draws the missing form and the remove button, whose press runs its command", () => {

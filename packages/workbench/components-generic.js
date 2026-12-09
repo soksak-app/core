@@ -223,12 +223,13 @@ export function genericSelectElement(doc, { name, option, current, label, option
 
 // generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 /** Creates a text field of several lines of a spec surface, at least its rows high, which commits its draft in the document doc, showing draft, exposed as the element name. */
-export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows = null, disabled = false } = {}) {
+export function genericTextAreaElement(doc, { name, draft = "", hint = "", rows = null, maxRows = null, disabled = false } = {}) {
   const el = doc.createElement(rows === null ? "input" : "textarea");
   el.className = "spec-textarea";
   if (rows !== null) {
-    if (!Number.isInteger(rows) || rows < 2) throw new Error(`genericTextArea: a field of several lines shows at least 2 rows, not ${String(rows)}`);
+    if (!Number.isInteger(rows) || rows < 1) throw new Error(`genericTextArea: a field of lines shows at least 1 row, not ${String(rows)}`);
     el.rows = rows;
+    if (maxRows !== null) el.style.setProperty("--rows-most", String(Math.max(maxRows, rows)));
     fitLines(doc, el);
   } else el.type = "text";
   el.disabled = disabled;

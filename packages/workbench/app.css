@@ -1033,6 +1033,7 @@ button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .spec-textarea{box-sizing:border-box;font-family:var(--ui-font);font-size:var(--set-text);padding:0 var(--set-input-pad);color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--set-r)}
 .spec-textarea::placeholder{color:var(--muted)}
 textarea.spec-textarea{display:block;height:auto;padding-top:var(--u-3);padding-bottom:var(--u-3);line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}
+textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--u-3) * 2 + var(--bw) * 2)}
 .spec-textarea:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}
 .spec-textarea:disabled{opacity:var(--alpha-4)}
 /* generated:end genericTextArea */

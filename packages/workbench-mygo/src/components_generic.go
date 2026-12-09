@@ -266,12 +266,15 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 
 // genericTextArea draws a text field of several lines of a spec surface, at least its rows high, which commits its draft, a text input of
 // draft in the color fg. It is the element name; the caller keeps draft and reads the field that it returns.
-func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint string, disabled bool, rows int) ui.Element {
+func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint string, disabled bool, rows, maxRows int) ui.Element {
 	base := ui.TextInputBase
-	if rows >= 2 {
+	if rows >= 1 {
 		base = ui.TextAreaBase
 	}
 	field := s.binder.Bound(base(c, draft), name)
+	if rows >= 1 {
+		field.Lines(rows, max(rows, maxRows))
+	}
 	edge, opacity := s.palette.Edge, float32(1)
 	ring := s.palette.AccSoft
 	if field.Focused() {

@@ -158,6 +158,8 @@ export class SpecSurface {
     this.asked = new Map();
     this.inFlight = new Set();
     this.drafts = new Map();
+    // suggests holds the suggestion list of each text widget by its draft key: {word, keys, mark, closed}.
+    this.suggests = new Map();
     this.updates = 0;
     this.applied = 0;
     this.refused = {};
@@ -376,6 +378,10 @@ export class SpecSurface {
         drawn.commit = { command: node.commit.command, valueName: node.commit.valueName ?? "value", on: node.commit.on ?? ["enter", "blur"],
           params: this.params(node.commit.params, row, `${at}/commit/params`, path) };
       }
+      // A suggestion list names the list of its rows and the command that a chosen row runs (docs/spec/spec-renderer.md#generic-kinds).
+      if (isObject(node.suggest) && typeof node.suggest.list === "string" && typeof node.suggest.command === "string") {
+        drawn.suggest = { list: node.suggest.list, command: node.suggest.command, item: isObject(node.suggest.item) ? node.suggest.item : null };
+      }
     }
     (Array.isArray(node.children) ? node.children : []).forEach((child, i) => {
       drawn.children.push(...this.resolve(child, row, item, `${path}/${i}`, `${at}/children/${i}`, count));
@@ -507,6 +513,71 @@ export class SpecSurface {
       revision: this.state.revision };
   }
 
+  /**
+   * The command that the key key of the text widget expose in the row item commits: an Enter of no modifier ("Shift+Enter" breaks the
+   * line), not during a composition and not while its suggestion list is open, as commit gives it for the trigger enter; null otherwise.
+   */
+  commitKey(expose, item, key, composing = false, suggesting = false) {
+    if (key !== "Enter" || suggesting) return null;
+    return this.commit(expose, item, "enter", composing);
+  }
+
+  /** Clears the draft of the text widget expose in the row item after its commit ran. */
+  committed(expose, item) {
+    this.setDraft(expose, item, "");
+  }
+
+  /**
+   * The suggestion list {rows, mark} of the text widget expose in the row item at caret: while the word before the caret starts with @, the
+   * rows of its list whose value name starts with the rest of the word, case-insensitive, and the key of the marked row, the first one
+   * unless the arrows moved it; no rows while the word starts with no @ and after Escape or a choice until the choices change.
+   */
+  suggestions(expose, item, caret) {
+    const key = draftKey(expose, item);
+    const suggest = this.drawnOf(expose, item)?.suggest;
+    const word = suggest == null || this.state.inert ? null : specSuggestWord(this.draft(expose, item), caret);
+    if (word === null) {
+      this.suggests.delete(key);
+      return { rows: [], mark: null };
+    }
+    const prefix = word.toLowerCase();
+    const rows = this.held(suggest.list).rows.filter((row) => (specWord(row.value?.name) ?? "").toLowerCase().startsWith(prefix));
+    const keys = rows.map((row) => row.key).join("\u0000");
+    let state = this.suggests.get(key);
+    if (state === undefined || state.keys !== keys) {
+      state = { keys, mark: rows[0]?.key ?? null, closed: false };
+      this.suggests.set(key, state);
+    }
+    if (state.closed || rows.length === 0) return { rows: [], mark: null };
+    if (!rows.some((row) => row.key === state.mark)) state.mark = rows[0].key;
+    return { rows, mark: state.mark };
+  }
+
+  /**
+   * Handles the key key of the open suggestion list of the text widget expose in the row item at caret: the arrows move the mark and wrap,
+   * Escape closes the list until its choices change, and Enter or Tab run its command with {name, text: draft, caret} and close it.
+   * Returns the command {command, params, revision}, or null for a key that runs none.
+   */
+  suggestKey(expose, item, key, caret) {
+    const { rows, mark } = this.suggestions(expose, item, caret);
+    if (rows.length === 0) return null;
+    const state = this.suggests.get(draftKey(expose, item));
+    const at = rows.findIndex((row) => row.key === mark);
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      state.mark = rows[(at + (key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].key;
+      return null;
+    }
+    if (key === "Escape") {
+      state.closed = true;
+      return null;
+    }
+    if (key !== "Enter" && key !== "Tab") return null;
+    state.closed = true;
+    const suggest = this.drawnOf(expose, item).suggest;
+    return { command: suggest.command, params: { name: specWord(rows[at].value?.name) ?? "", text: this.draft(expose, item), caret },
+      revision: this.state.revision };
+  }
+
   /** The command that the event event of the element expose in the row item runs: none while the surface is inert. */
   press(expose, item, event) {
     return this.pressDrawn(this.drawnOf(expose, item), event);
@@ -582,7 +653,8 @@ export class SpecDispatcher {
 
   /**
    * The elements of nodes of surface in the document doc, each by the drawer of its kind with the elements of its children inside it.
-   * ctx is the context of the renderer: report, press(node), select(node, value), draft(node, value) and commit(node, trigger, composing).
+   * ctx is the context of the renderer: report, press(node), select(node, value), draft(node, value), key(node, key, composing), which
+   * tells whether it took the key, and commit(node, trigger, composing).
    */
   draw(doc, surface, nodes, ctx) {
     const elements = [];
@@ -616,8 +688,10 @@ function specMarks(el, node, ctx) {
   if (node.commit !== null && "value" in el) {
     el.value = node.draft;
     el.addEventListener("input", () => ctx.draft(node, el.value));
+    // A key carries its modifiers, as Shift+Enter, which breaks the line; a key that the context takes types nothing.
     el.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") ctx.commit(node, "enter", event.isComposing === true);
+      const key = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.metaKey && "Meta", event.shiftKey && "Shift", event.key].filter(Boolean).join("+");
+      if (ctx.key(node, key, event.isComposing === true)) event.preventDefault();
     });
     el.addEventListener("blur", () => ctx.commit(node, "blur", false));
   }
