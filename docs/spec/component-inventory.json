@@ -1146,7 +1146,7 @@
       "name": "noticeEntryAction",
       "family": "notice",
       "summary": "text action button of an entry (class .toast__action)",
-      "spec": null,
+      "spec": "toastAction",
       "design": [],
       "page": [
         {
@@ -1155,23 +1155,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "toastActionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeTextButton"
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastAction"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_action"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastAction"
         }
       ]
     },

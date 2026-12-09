@@ -128,7 +128,6 @@
     "packages/workbench-mygo/src/components_notice.go noticeScroll ui.Scroll",
     "packages/workbench-mygo/src/components_notice.go noticeSideColumn ui.Column",
     "packages/workbench-mygo/src/components_notice.go noticeSpacer ui.Box",
-    "packages/workbench-mygo/src/components_notice.go noticeTextButton ui.Text",
     "packages/workbench-mygo/src/components_palette.go Declarations.AccentForeground ui.Hex",
     "packages/workbench-mygo/src/components_palette.go Declarations.AccentForeground ui.Hex #2",
     "packages/workbench-mygo/src/components_palette.go Declarations.AccentForegroundText ui.Hex",

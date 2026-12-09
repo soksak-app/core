@@ -139,7 +139,6 @@ pub fn notice_line(look: &Look, line: NoticeLine) -> Option<Rgba> {
 /// NoticeButton is a text button of the center: the action of an entry or the action of the status line of a card.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum NoticeButton {
-    Action,
     /// The action of the status line of a card, which keeps its look until the line moves to the page.
     LineAction,
 }
@@ -164,12 +163,6 @@ pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook
             size: caption,
             weight: None,
             color: p.rail,
-            hover: None,
-        },
-        NoticeButton::Action => NoticeButtonLook {
-            size: look.text("text-small-at-base"),
-            weight: Some(600.),
-            color: p.focus,
             hover: None,
         },
     }

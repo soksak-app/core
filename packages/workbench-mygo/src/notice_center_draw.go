@@ -204,9 +204,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 							if !s.binder.Declares(action.Command) {
 								continue
 							}
-							// .toast__action: focus in the small size at weight 600.
-							noticeTextButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label,
-								s.textSmall(), 600, s.palette.Focus)
+							s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 						}
 					})
 				}

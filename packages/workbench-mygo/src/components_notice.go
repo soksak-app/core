@@ -66,16 +66,6 @@ func noticeFootRow(c *ui.Context, s *Shell, children func()) {
 		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
-// noticeTextButton draws button as a text button of the center without a frame or a fill, its label in one line at size and weight in
-// color: the clear button of a group (.notice-center__label button), the clear-all button of the foot (.notice-center__foot button) and
-// the action of an entry (.toast__action).
-func noticeTextButton(c *ui.Context, button ui.Element, label string, size float32, weight int, color ui.Color) {
-	// The button holds the size and the weight of its label, because the element tree folds the label into it.
-	button.Row().AlignItems(ui.Center).Shrink(0).Label(label).FontSize(size).FontWeight(weight).Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(size).FontWeight(weight).TextColor(color)
-	})
-}
-
 // noticeSpacer draws the empty box that takes the free width of a row.
 func noticeSpacer(c *ui.Context) {
 	ui.Box(c).Grow(1)
