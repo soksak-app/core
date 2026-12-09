@@ -9,8 +9,8 @@ use gpui_kit::{IntoElement, div};
 use serde_json::{Value, json};
 use soksak_sok::ui_protocol::{DEFAULT_UI_CAPS, UiCaps};
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecRowsRequest, SpecSurface,
-    spec_load_of,
+    SpecCall, SpecDispatcher, SpecDrawer, SpecDrawn, SpecElements, SpecRowsRequest, SpecScrolled,
+    SpecSurface, spec_load_of,
 };
 
 const SPEC_ROOM: &str = r#"{"kind": "Column", "children": [
@@ -671,4 +671,58 @@ fn a_spec_surface_refuses_a_missing_prop_and_an_unknown_color_token() {
     assert!(surface.frame().applied);
     assert_eq!(answers.borrow().clone(), vec!["applied".to_string()]);
     assert_eq!(surface.tree()[0].props.get("color"), Some(&json!("fg2")));
+}
+
+/// The surface reports the visible rows of a drawn list once per change as ui.scrolled, with the length and whether the last row is
+/// visible, and keeps a ui.scroll of the service for the drawer of the list
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+#[test]
+fn a_spec_surface_reports_the_scroll_of_a_list() {
+    let mut surface = room();
+    let answers = Rc::default();
+    let row = || vec![entry("0", "kim", "r0")];
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(1, "", 100, row()),
+        &answers,
+    );
+    surface.frame();
+    let scrolled = |first, length, at_end| SpecScrolled {
+        surface: "tab-1".into(),
+        list: "lines".into(),
+        first,
+        visible: 10,
+        length,
+        at_end,
+    };
+    surface.view("lines", 40, 10);
+    assert_eq!(surface.frame().scrolled, vec![scrolled(40, 100, false)]);
+    assert_eq!(surface.frame().scrolled, vec![]);
+    surface.view("lines", 90, 10);
+    assert_eq!(surface.frame().scrolled, vec![scrolled(90, 100, true)]);
+    offer(
+        &mut surface,
+        "ui.state",
+        room_state(2, "", 120, row()),
+        &answers,
+    );
+    assert_eq!(surface.frame().scrolled, vec![scrolled(90, 120, false)]);
+    assert_eq!(surface.scroll("lines", "end"), Ok(()));
+    assert_eq!(surface.scroll_request("lines").as_deref(), Some("end"));
+    assert_eq!(surface.scroll_request("lines"), None);
+    assert_eq!(
+        surface.scroll("lines", "middle"),
+        Err(
+            "view call ui.scroll params must be {surface, list, to} with to start or end"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        surface.scroll("other", "end"),
+        Err("ui tab-1: list other is not drawn".to_string())
+    );
+    surface.unview("lines");
+    surface.view("lines", 90, 10);
+    assert_eq!(surface.frame().scrolled.len(), 1);
 }
