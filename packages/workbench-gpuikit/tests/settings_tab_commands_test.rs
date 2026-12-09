@@ -464,3 +464,28 @@ fn the_undo_button_restores_the_old_value() {
     );
     assert_eq!(window.writes.lock().expect("the writes").len(), count);
 }
+
+/// After the settings tab is closed, the work screen shows the hint `설정이 닫혀 있다` with the button 설정 열기, the element
+/// `core.settings-tab.reopen`, whose press runs `core.settings.open`; the open tab hides the hint
+/// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+#[test]
+fn the_closed_tab_leaves_the_hint_that_opens_it_again() {
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app);
+    assert!(window.texts("core.settings-tab.reopen").is_empty());
+    window
+        .run(1, "core.settings.close", json!({}))
+        .expect("the close");
+    assert_eq!(window.texts("core.settings-tab.reopen"), ["설정 열기"]);
+    let press = window
+        .binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.settings-tab.reopen")
+        .and_then(|element| element.press)
+        .expect("the press of the hint button");
+    window.cx.update(|window, cx| press(window, cx));
+    redraw(window.cx);
+    assert_ne!(window.status(2), Value::Null);
+    assert!(window.texts("core.settings-tab.reopen").is_empty());
+}
