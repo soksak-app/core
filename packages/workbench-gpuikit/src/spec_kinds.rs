@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, rc::Rc};
 
-use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Window};
+use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Rgba, Window};
 
 use crate::binder::Binder;
 use crate::components::FrameLook;
@@ -95,4 +95,39 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("statusText", vec![SpecProp { name: "color", kind: "color", required: true }]);
     props.insert("statusButton", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "color", kind: "color", required: false }]);
     props
+}
+
+/// SPEC_TOKENS are the theme tokens that a color prop may name (docs/spec/settings.md#theme-tokens); spec_token gives each its color.
+#[rustfmt::skip]
+pub const SPEC_TOKENS: [&str; 22] = ["bg", "card", "fg", "muted", "edge", "rule", "rail", "acc-fg", "focus", "no", "fail", "ok", "warn", "bg4", "line2", "bg0", "bg1", "bg2", "line", "fg2", "fg3", "acc-soft"];
+
+/// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.
+#[rustfmt::skip]
+pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
+    let p = &look.palette;
+    Some(match name {
+        "bg" => p.bg,
+        "card" => p.card,
+        "fg" => p.fg,
+        "muted" => p.muted,
+        "edge" => p.edge,
+        "rule" => p.rule,
+        "rail" => p.rail,
+        "acc-fg" => p.acc_fg,
+        "focus" => p.focus,
+        "no" => p.no,
+        "fail" => p.fail,
+        "ok" => p.ok,
+        "warn" => p.warn,
+        "bg4" => p.bg4,
+        "line2" => p.line2,
+        "bg0" => p.bg0,
+        "bg1" => p.bg1,
+        "bg2" => p.bg2,
+        "line" => p.line,
+        "fg2" => p.fg2,
+        "fg3" => p.fg3,
+        "acc-soft" => p.acc_soft,
+        _ => return None,
+    })
 }

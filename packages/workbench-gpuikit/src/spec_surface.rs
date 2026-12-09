@@ -17,7 +17,7 @@ use crate::binder::Press;
 use crate::components::FrameLook;
 use crate::components_controls::{Choice, SelectOption};
 use crate::events::Event;
-use crate::spec_kinds::generated_spec_props;
+use crate::spec_kinds::{SPEC_TOKENS, generated_spec_props, spec_token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::{
@@ -203,12 +203,6 @@ pub struct SpecProp {
 /// SPEC_PROPS is the props of each generated kind.
 static SPEC_PROPS: LazyLock<BTreeMap<&'static str, Vec<SpecProp>>> =
     LazyLock::new(generated_spec_props);
-
-/// SPEC_TOKENS are the theme tokens that a color prop may name; spec_token gives each its color.
-pub const SPEC_TOKENS: [&str; 22] = [
-    "bg", "bg0", "bg1", "bg2", "bg4", "card", "fg", "fg2", "fg3", "muted", "edge", "rule", "line",
-    "line2", "rail", "acc-soft", "acc-fg", "focus", "no", "fail", "ok", "warn",
-];
 
 impl SpecSurface {
     /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies. The
@@ -1426,36 +1420,6 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
             .unwrap_or(0.) as f32)
     };
     (axis(0), axis(1))
-}
-
-/// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.
-pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
-    let p = &look.palette;
-    Some(match name {
-        "bg" => p.bg,
-        "bg0" => p.bg0,
-        "bg1" => p.bg1,
-        "bg2" => p.bg2,
-        "bg4" => p.bg4,
-        "card" => p.card,
-        "fg" => p.fg,
-        "fg2" => p.fg2,
-        "fg3" => p.fg3,
-        "muted" => p.muted,
-        "edge" => p.edge,
-        "rule" => p.rule,
-        "line" => p.line,
-        "line2" => p.line2,
-        "rail" => p.rail,
-        "acc-soft" => p.acc_soft,
-        "acc-fg" => p.acc_fg,
-        "focus" => p.focus,
-        "no" => p.no,
-        "fail" => p.fail,
-        "ok" => p.ok,
-        "warn" => p.warn,
-        _ => return None,
-    })
 }
 
 /// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token

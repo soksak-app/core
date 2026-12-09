@@ -111,7 +111,7 @@ test("the token tables of both hosts are generated from the color tokens, and no
   assert.match(rust, /\npub fn spec_token\(look: &FrameLook, name: &str\) -> Option<Rgba> \{\n/);
   for (const token of tokens) {
     const upper = token.replace(/(^|-)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
-    assert.ok(go.includes(`${JSON.stringify(token)}: p.${upper},`), `mygo ${token}`);
+    assert.ok(new RegExp(`\\t${JSON.stringify(token)}: +p\\.${upper},`).test(go), `mygo ${token}`);
     assert.ok(rust.includes(`${JSON.stringify(token)} => p.${token.replace(/-/g, "_")},`), `gpuikit ${token}`);
   }
   const goHand = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_surface.go"), "utf8");

@@ -169,3 +169,37 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
 	return props
 }
+
+// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).
+func specPaletteColors(p Palette) map[string]ui.Color {
+	return map[string]ui.Color{
+		"bg":       p.Bg,
+		"card":     p.Card,
+		"fg":       p.Fg,
+		"muted":    p.Muted,
+		"edge":     p.Edge,
+		"rule":     p.Rule,
+		"rail":     p.Rail,
+		"acc-fg":   p.AccFg,
+		"focus":    p.Focus,
+		"no":       p.No,
+		"fail":     p.Fail,
+		"ok":       p.Ok,
+		"warn":     p.Warn,
+		"bg4":      p.Bg4,
+		"line2":    p.Line2,
+		"bg0":      p.Bg0,
+		"bg1":      p.Bg1,
+		"bg2":      p.Bg2,
+		"line":     p.Line,
+		"fg2":      p.Fg2,
+		"fg3":      p.Fg3,
+		"acc-soft": p.AccSoft,
+	}
+}
+
+// specIsToken reports whether name is a theme token that a color prop may name.
+func specIsToken(name string) bool {
+	_, ok := specPaletteColors(Palette{})[name]
+	return ok
+}
