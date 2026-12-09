@@ -123,7 +123,8 @@ const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 const STATES = Object.freeze(["hover", "checked"]);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4).
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph"]);
+// image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8).
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "image"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "behaviors", "targets"]);
 
@@ -197,12 +198,11 @@ export function readSpec(spec, declaration) {
     }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
-    // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
-    // button is the element of a parameter of the kind element, as every other named part.
-    const bare = component.element === null && (kind === "row" || kind === "text");
-    const mark = kind === "space" || kind === "dot";
-    if (mark ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, mark ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
+    // A space is no element; a row, a text and a dot may be no element, as a group of the title bar, the head of a menu that has no name
+    // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot");
+    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
       onlyKeys(name, "the part", component.parts, ["kind", "text"]);
@@ -210,7 +210,24 @@ export function readSpec(spec, declaration) {
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+    } else if (kind === "dot") {
+      // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
+      // dots of the same name; a dot of no element has none of them (F1987-6.8).
+      onlyKeys(name, "the part", component.parts, ["kind", "label", "item"]);
+      const { label, item } = component.parts;
+      if (bare) {
+        if (component.role !== null) refuse(name, "a dot of no element has no role");
+        if (label !== undefined) refuse(name, "a dot of no element has no label");
+        if (item !== undefined) refuse(name, "a dot of no element has no item");
+      } else {
+        if (params.get(component.element).optional === true) refuse(name, "the element of a dot is not optional");
+        if (component.role !== "image") refuse(name, "a dot of an element needs the role image");
+        if (label === undefined) refuse(name, "a dot of an element needs a label");
+        if (params.get(label)?.kind !== "text") refuse(name, `its label ${label} is no text parameter`);
+        if (item !== undefined && params.get(item)?.kind !== "text") refuse(name, `its item ${item} is no text parameter`);
+      }
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
+    if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
@@ -339,12 +356,11 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
     } else if (kind === "dot") {
-      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no role and no state.
+      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
       const { diameter, fill } = component.look;
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
-      if (component.role !== null) refuse(name, "a dot has no role");
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else look("the look", component.look, kind === "text");
     // A tone is read by the fill of a dot.
