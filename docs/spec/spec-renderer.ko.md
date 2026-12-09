@@ -39,7 +39,7 @@ renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mou
 
 ## 한도와 부하
 
-한도는 protocol의 것이다(`plugin-ui.json`). reader는 state byte, patch op, window row 한도를 넘는 message를 거부하고, renderer는 tree의 node가 한도 `nodes`보다 많은 frame을 거부한다: `ui <surface>: <n> nodes exceed the cap 5000`. 그러면 renderer는 그 frame 이전의 surface state와 tree를 유지하고, 그 frame의 각 message에 그 거부로 답한다. 각 거부는 `core.ui.load`에 한도 이름으로, reader의 다른 거부는 `shape`, `revision`, `op`로 세며, plugin마다 받은 message, 적용한 message, 그린 node, state byte와 함께 보인다.
+한도는 protocol의 것이다(`plugin-ui.json`). reader는 state byte, patch op, window row 한도를 넘는 message를 거부하고, renderer는 tree의 node가 한도 `nodes`보다 많은 frame을 거부한다: `ui <surface>: <n> nodes exceed the cap 5000`. 그러면 renderer는 reader가 message마다 돌려준 undo로 그 frame의 message를 역순으로 되돌려 frame 이전의 surface state와 tree를 유지하고, 그 frame의 각 message에 그 거부로 답한다. 각 거부는 `core.ui.load`에 한도 이름으로, reader의 다른 거부는 `shape`, `revision`, `op`로 세며, plugin마다 받은 message, 적용한 message, 그린 node, state byte와 함께 보인다. 받아들인 frame에서 적용한 각 message는 현재 revision으로 `workbench.ui.applied`를, 그린 revision이 처음 표시된 frame은 `workbench.ui.presented`를, inert surface에서 받은 press나 commit은 `workbench.ui.inert`를 기록한다(`events.json`).
 
 ## Service 종료
 

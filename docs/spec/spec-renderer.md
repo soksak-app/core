@@ -39,7 +39,7 @@ Every `List` with an `id` is windowed; there is one mechanism for short and long
 
 ## Caps and load
 
-The caps are those of the protocol (`plugin-ui.json`). The reader refuses a message beyond the caps of state bytes, patch ops and window rows; the renderer refuses a frame whose tree holds more nodes than the cap `nodes`: `ui <surface>: <n> nodes exceed the cap 5000`. The renderer then keeps the surface state and the tree of the frame before, and answers each message of the frame with that refusal. Each refusal is counted in `core.ui.load` under its cap name, with `shape`, `revision` or `op` for the other refusals of the reader, beside the messages received, the messages applied, the nodes drawn and the state bytes of each plugin.
+The caps are those of the protocol (`plugin-ui.json`). The reader refuses a message beyond the caps of state bytes, patch ops and window rows; the renderer refuses a frame whose tree holds more nodes than the cap `nodes`: `ui <surface>: <n> nodes exceed the cap 5000`. The renderer then undoes the messages of the frame in reverse order with the undo that the reader returns for each, so the surface state and the tree of the frame before stay, and answers each message of the frame with that refusal. Each refusal is counted in `core.ui.load` under its cap name, with `shape`, `revision` or `op` for the other refusals of the reader, beside the messages received, the messages applied, the nodes drawn and the state bytes of each plugin. Each applied message of an accepted frame records `workbench.ui.applied` with the current revision, the first presented frame of a drawn revision records `workbench.ui.presented`, and a press or commit on an inert surface records `workbench.ui.inert` (`events.json`).
 
 ## Service end
 

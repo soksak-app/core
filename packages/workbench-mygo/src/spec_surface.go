@@ -24,6 +24,12 @@ type SpecReply struct {
 	Current int64  `json:"current"`
 }
 
+// SpecEvents receives the events of a spec surface (docs/spec/events.json); the workbench gives its *Events.
+type SpecEvents interface {
+	// events: forwarded
+	Emit(level sok.Level, event string, fields func() map[string]any, cids []string)
+}
+
 // SpecCall is a command that an element of a spec surface runs, with its resolved params and the drawn revision.
 type SpecCall struct {
 	Command  string
@@ -112,19 +118,22 @@ type SpecSurface struct {
 	plugin, surface string
 	spec            specNode
 	caps            sok.UICaps
-	state           *sok.UISurface
-	pending         []specMessage
-	tree            []SpecDrawn
-	nodes           int
-	dirty           bool
-	builds          int
-	views           map[string]specView
-	asked           map[string]SpecRowsRequest
-	inFlight        map[string]bool
-	drafts          map[string]string
-	updates         int
-	applied         int
-	refused         map[string]int
+	events          SpecEvents
+	// drawnRevision is the revision of the built tree and presentedRevision the last one whose frame was presented.
+	drawnRevision, presentedRevision int64
+	state                            *sok.UISurface
+	pending                          []specMessage
+	tree                             []SpecDrawn
+	nodes                            int
+	dirty                            bool
+	builds                           int
+	views                            map[string]specView
+	asked                            map[string]SpecRowsRequest
+	inFlight                         map[string]bool
+	drafts                           map[string]string
+	updates                          int
+	applied                          int
+	refused                          map[string]int
 	// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
 	texts map[string]string
 	// problems are the errors of drawing, each reported once.
@@ -150,6 +159,30 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
 		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
+}
+
+// SetEvents gives the surface the receiver of its events.
+func (s *SpecSurface) SetEvents(events SpecEvents) { s.events = events }
+
+// emit emits event at level with fields when the surface has a receiver of events.
+func (s *SpecSurface) emit(level sok.Level, event string, fields map[string]any) {
+	if s.events != nil {
+		// events: workbench.ui.applied, workbench.ui.presented, workbench.ui.inert
+		s.events.Emit(level, event, func() map[string]any { return fields }, nil)
+	}
+}
+
+// Presented records that the frame which draws the tree was presented: workbench.ui.presented once per drawn revision.
+func (s *SpecSurface) Presented() {
+	if s.drawnRevision > s.presentedRevision {
+		s.presentedRevision = s.drawnRevision
+		s.emit(sok.LevelDebug, "workbench.ui.presented", map[string]any{"surface": s.surface, "revision": s.drawnRevision})
+	}
+}
+
+// inert records a press, a key or a commit that reached the surface while its service is not running.
+func (s *SpecSurface) inert() {
+	s.emit(sok.LevelInfo, "workbench.ui.inert", map[string]any{"surface": s.surface, "plugin": s.plugin})
 }
 
 // Revision is the revision of the applied state.
@@ -228,6 +261,12 @@ func (s *SpecSurface) Frame() SpecFrame {
 				s.tree, s.nodes, s.dirty = tree, nodes, false
 				s.applied += appliedNow
 				frame.Applied = true
+				s.drawnRevision = s.state.Revision
+				for _, answer := range answers {
+					if answer.err == nil && answer.reply.Outcome == "applied" {
+						s.emit(sok.LevelDebug, "workbench.ui.applied", map[string]any{"surface": s.surface, "revision": answer.reply.Current})
+					}
+				}
 			}
 		}
 		for _, answer := range answers {
@@ -743,6 +782,9 @@ func (s *SpecSurface) drawnOf(expose, item string) *SpecDrawn {
 // inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
 func (s *SpecSurface) Commit(expose, item, trigger string, composing bool) (SpecCall, bool) {
 	drawn := s.drawnOf(expose, item)
+	if s.state.Inert && drawn != nil && drawn.commit != nil {
+		s.inert()
+	}
 	if s.state.Inert || drawn == nil || drawn.commit == nil || composing && trigger == "enter" || !slices.Contains(drawn.commit.On, trigger) {
 		return SpecCall{}, false
 	}
@@ -757,6 +799,11 @@ func (s *SpecSurface) Commit(expose, item, trigger string, composing bool) (Spec
 // Press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
 func (s *SpecSurface) Press(expose, item, event string) (SpecCall, bool) {
 	drawn := s.drawnOf(expose, item)
+	if s.state.Inert && drawn != nil {
+		if _, ok := drawn.Events[event]; ok {
+			s.inert()
+		}
+	}
 	if s.state.Inert || drawn == nil {
 		return SpecCall{}, false
 	}

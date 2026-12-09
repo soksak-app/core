@@ -11,8 +11,10 @@ use std::{
 };
 
 use gpui_kit::{AnyElement, App, Window};
+
+use crate::events::Event;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::{
     UiCaps, UiRow, UiSurface, UiUndo, apply_ui_message, ui_surface_bytes,
 };
@@ -149,6 +151,11 @@ pub struct SpecSurface {
     spec: SpecNode,
     caps: UiCaps,
     state: UiSurface,
+    /// events are the events of the surface that the workbench has not taken yet.
+    events: Vec<Event>,
+    /// drawn_revision is the revision of the built tree and presented_revision the last one whose frame was presented.
+    drawn_revision: u64,
+    presented_revision: u64,
     pending: Vec<SpecMessage>,
     tree: Vec<SpecDrawn>,
     nodes: usize,
@@ -183,6 +190,9 @@ impl SpecSurface {
             spec,
             caps,
             state: UiSurface::new(),
+            events: Vec::new(),
+            drawn_revision: 0,
+            presented_revision: 0,
             pending: Vec::new(),
             tree: Vec::new(),
             nodes: 0,
@@ -198,6 +208,32 @@ impl SpecSurface {
             texts: RefCell::default(),
             problems: RefCell::default(),
         })
+    }
+
+    /// take_events returns the events of the surface since the last take (docs/spec/events.json), which the workbench queues.
+    pub fn take_events(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// presented records that the frame which draws the tree was presented: workbench.ui.presented once per drawn revision.
+    pub fn presented(&mut self) {
+        if self.drawn_revision > self.presented_revision {
+            self.presented_revision = self.drawn_revision;
+            self.events.push(Event::now(
+                "debug",
+                "workbench.ui.presented",
+                json!({"surface": self.surface, "revision": self.drawn_revision}),
+            ));
+        }
+    }
+
+    /// record_inert records a press, a key or a commit that reached the surface while its service is not running.
+    fn record_inert(&mut self) {
+        self.events.push(Event::now(
+            "info",
+            "workbench.ui.inert",
+            json!({"surface": self.surface, "plugin": self.plugin}),
+        ));
     }
 
     /// revision is the revision of the applied state.
@@ -301,6 +337,18 @@ impl SpecSurface {
                     (self.tree, self.nodes, self.dirty) = (tree, nodes, false);
                     self.applied += applied_now;
                     frame.applied = true;
+                    self.drawn_revision = self.state.revision;
+                    for (_, answer) in &answers {
+                        if let Ok(reply) = answer
+                            && reply.outcome == "applied"
+                        {
+                            self.events.push(Event::now(
+                                "debug",
+                                "workbench.ui.applied",
+                                json!({"surface": self.surface, "revision": reply.current}),
+                            ));
+                        }
+                    }
                 }
             }
             for (answer, result) in answers {
@@ -708,10 +756,13 @@ impl SpecSurface {
         trigger: &str,
         composing: bool,
     ) -> Option<SpecCall> {
+        let commit = self.drawn_of(expose, item)?.commit?;
+        if self.state.inert {
+            self.record_inert();
+        }
         if self.state.inert || composing && trigger == "enter" {
             return None;
         }
-        let commit = self.drawn_of(expose, item)?.commit?;
         if !commit.on.iter().any(|on| on == trigger) {
             return None;
         }
@@ -726,10 +777,12 @@ impl SpecSurface {
 
     /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
     pub fn press(&mut self, expose: &str, item: &str, event: &str) -> Option<SpecCall> {
+        let call = self.drawn_of(expose, item)?.events.remove(event)?;
         if self.state.inert {
+            self.record_inert();
             return None;
         }
-        self.drawn_of(expose, item)?.events.remove(event)
+        Some(call)
     }
 
     /// service_ended makes the tree inert, drawn as it is, and returns the place and the text of the error display.
