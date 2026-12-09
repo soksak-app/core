@@ -50,7 +50,11 @@ use crate::{
     home_page,
     host_calls::Calls,
     keyboard::Keyboard,
-    layout::spaces::{new_space_layout, space_tab_ids},
+    layout::{
+        card_data,
+        spaces::{new_space_layout, space_tab_ids},
+        tree::is_place,
+    },
     modified_tabs::{Settle, Unsettled},
     notices::{self, Clock, Notices, system_clock},
     owned_sessions,
@@ -933,6 +937,95 @@ impl Model {
     /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
     pub fn placeholder(&self, plugin: &str) -> plugin_state::Placeholder {
         plugin_state::placeholder(self.plugin_state.as_ref(), &self.left, plugin)
+    }
+
+    /// stored_params_problem returns the line of the placeholder `params` of the stored tab of a loaded plugin with a surface whose
+    /// params do not match its `surface.params`, or None when they match: the plugin, the version that the window loaded and the
+    /// refusal of the tab params check ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub fn stored_params_problem(&self, tab: &Value) -> Option<String> {
+        let plugin = self
+            .plugins
+            .iter()
+            .find(|plugin| plugin.surface && tab["plugin"].as_str() == Some(plugin.id.as_str()))?;
+        let refusal = plugin.tab_params(tab.get("params")).err()?;
+        let named = match self.releases.get(&plugin.id) {
+            Some(release) => format!("{} {}", plugin.id, release.version),
+            // default: a plugin that the window holds without a release, as a model declared without its starts holds it, names no
+            // version.
+            None => plugin.id.clone(),
+        };
+        Some(format!(
+            "{named} 탭의 인자가 선언과 맞지 않습니다: {refusal}"
+        ))
+    }
+
+    /// placeholder_errors returns the place `surface <tab id> placeholder` and the line of each placeholder of the reasons `unread`
+    /// and `params` that the plane of the size plane draws: the active tab of each shown content card whose plugin the window did not
+    /// load while the plugin state cannot be read, and whose stored params do not match its loaded plugin. The project home and the
+    /// settings tab draw none; None tells that the window cannot tell, because no frame drew a plane or the layout does not read.
+    fn placeholder_errors(&self, plane: Option<Size<Pixels>>) -> Option<Vec<(String, String)>> {
+        if self.screen() != Screen::Work {
+            return Some(Vec::new());
+        }
+        // silent: the reader of the project refused a space whose state does not read and showed that error, so the plane holds no
+        // card to tell.
+        let tree = self.plane_tree(Some(plane?)).ok()?;
+        let fullscreen = self.shown_fullscreen(&tree);
+        let mut errors = Vec::new();
+        for (id, _) in cards::shown_cards(&tree, fullscreen.as_deref()) {
+            if tree.is_group(&id) || is_place(&id) {
+                continue;
+            }
+            let Some(tab) = tree
+                .grid()
+                .card(&id)
+                .and_then(|cell| cell.data.as_ref())
+                .and_then(card_data::active_tab)
+            else {
+                continue;
+            };
+            let (Some(surface), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) else {
+                continue;
+            };
+            let line = match self.stored_params_problem(&tab) {
+                Some(problem) => problem,
+                None if self.plugins.iter().any(|loaded| loaded.id == plugin) => continue,
+                None => match self.placeholder(plugin) {
+                    state if state.reason == "unread" => state.line,
+                    _ => continue,
+                },
+            };
+            errors.push((format!("surface {surface} placeholder"), line));
+        }
+        Some(errors)
+    }
+
+    /// show_placeholder_errors shows the line of each placeholder of the reasons `unread` and `params` that the plane of the size plane
+    /// draws once at its place, and withdraws the error of a placeholder that it no longer draws: the state was read again, the params
+    /// match, the card selects another tab or the tab left. It returns whether the shown errors changed
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    pub fn show_placeholder_errors(&mut self, plane: Option<Size<Pixels>>) -> bool {
+        let Some(errors) = self.placeholder_errors(plane) else {
+            return false;
+        };
+        let placeholder =
+            |place: &str| place.starts_with("surface ") && place.ends_with(" placeholder");
+        let gone = |failure: &Failure| {
+            placeholder(&failure.place)
+                && !errors
+                    .iter()
+                    .any(|(place, line)| *place == failure.place && *line == failure.text)
+        };
+        let changed = self.failures.iter().any(|failure| gone(failure));
+        self.withdraw(gone);
+        let mut shown = changed;
+        for (place, line) in errors {
+            if !self.failures.iter().any(|failure| failure.place == place) {
+                self.fail(&place, line);
+                shown = true;
+            }
+        }
+        shown
     }
 
     /// plugin_categories returns the value of the status `core.plugin-categories`: the loaded plugins of each plugin category of
@@ -3366,6 +3459,10 @@ impl Shell {
         self.model.debug.scroll = 0. - f32::from(self.fields.debug_scroll.offset().y);
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
+        }
+        // The placeholders of the frame show and withdraw their errors, and a change draws the next frame, which shows the toasts.
+        if self.model.show_placeholder_errors(self.plane) {
+            cx.notify();
         }
         // The window sidebars take their room from the plane, whose size only a frame knows, so the window arranges them after each
         // frame; an arrangement that changes the plane draws the next frame and stores the layout.

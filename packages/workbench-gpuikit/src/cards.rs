@@ -739,6 +739,10 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
     }))
 }
 
+/// FAILED_PLACEHOLDER is the state label that the card of a placeholder of the reasons `unread` and `params` shows in place of its
+/// line, which the error display shows ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+pub const FAILED_PLACEHOLDER: &str = "열 수 없음";
+
 /// drawn_plane returns the bounds of the plane in the window in the last frame, or None when the last frame drew no plane.
 pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
     binder
@@ -1577,7 +1581,8 @@ fn card(
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
     // surface through the native view element of the surface, whose id is the id of the tab, or the id of the tab overlay that the
-    // tab shows in its seat ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    // tab shows in its seat ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)); a tab whose stored params do not match the
+    // declaration of its plugin shows the placeholder `params` and no view.
     let shown = active
         .as_ref()
         .filter(|tab| {
@@ -1586,28 +1591,35 @@ fn card(
                 .plugins
                 .iter()
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
+                && draw.model.stored_params_problem(tab).is_none()
         })
         .map(|tab| {
             NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
         });
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
-    // reason when it has one ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
-    let missing = active
-        .as_ref()
-        .and_then(|tab| tab["plugin"].as_str())
-        .filter(|plugin| {
-            !is_place(id) && !draw.model.plugins.iter().any(|loaded| loaded.id == *plugin)
-        })
-        .map(|plugin| {
-            let state = draw.model.placeholder(plugin);
-            let button = state.action.map(|(command, label)| {
-                WorkbenchButton::new(draw.binder, "core.card.placeholder-action", label, content)
-                    .key(plugin.to_string())
-                    .on_press(draw.press(command, json!({ "plugin": plugin })))
-                    .into_any_element()
-            });
-            placeholder(&content, state.line, button).into_any_element()
+    // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label 열 수 없음 without
+    // an action, and the error display shows their line ([Model::show_placeholder_errors],
+    // [plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    let missing = active.as_ref().filter(|_| !is_place(id)).and_then(|tab| {
+        let plugin = tab["plugin"].as_str()?;
+        if draw.model.stored_params_problem(tab).is_some() {
+            return Some(placeholder(&content, FAILED_PLACEHOLDER, None).into_any_element());
+        }
+        if draw.model.plugins.iter().any(|loaded| loaded.id == plugin) {
+            return None;
+        }
+        let state = draw.model.placeholder(plugin);
+        if state.reason == "unread" {
+            return Some(placeholder(&content, FAILED_PLACEHOLDER, None).into_any_element());
+        }
+        let button = state.action.map(|(command, label)| {
+            WorkbenchButton::new(draw.binder, "core.card.placeholder-action", label, content)
+                .key(plugin.to_string())
+                .on_press(draw.press(command, json!({ "plugin": plugin })))
+                .into_any_element()
         });
+        Some(placeholder(&content, state.line, button).into_any_element())
+    });
     let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {

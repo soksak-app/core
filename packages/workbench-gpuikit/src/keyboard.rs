@@ -32,6 +32,7 @@ impl Model {
             Err(_) => return None,
         };
         let tab = seat.last()?;
+        // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view to take the keys.
         let viewed = self.held_tabs().iter().any(|held| {
             held["id"] == tab.as_str()
                 && held["plugin"].as_str().is_some_and(|plugin| {
@@ -39,6 +40,7 @@ impl Model {
                         .iter()
                         .any(|loaded| loaded.surface && loaded.id == plugin)
                 })
+                && self.stored_params_problem(held).is_none()
         });
         match viewed {
             true => seat.first().cloned(),
