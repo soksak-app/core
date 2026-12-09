@@ -83,3 +83,38 @@ test("an icon of its look keeps its one icon and takes no parameter", () => {
   assert.doesNotThrow(() => read(fixed));
   assert.ok(writerOf("page", 0)(read(fixed)).includes("export function sampleMarkElement(doc, { icon })"));
 });
+
+/** The mark of a notice whose icon turns while its kind is progress, once in each spinner-turn. */
+const turning = (turn = { value: "progress", period: "spinner-turn" }) => mark({ parts: { ...mark().parts, turn } });
+
+test("the reader takes a turn of a value of the choice over a chrome metric of seconds", () => {
+  assert.doesNotThrow(() => read(turning()));
+  assert.throws(() => read(turning({ value: "done", period: "spinner-turn" })), /the turn value done is no value of kind/);
+  assert.throws(() => read(turning({ value: "progress", period: "notice-glyph" })), /the turn period notice-glyph is no chrome metric of seconds/);
+  assert.throws(() => read(mark({ params: [], parts: { kind: "icon", turn: { value: "progress", period: "spinner-turn" } }, modifiers: [],
+    look: { icon: "notice-info", stroke: "icon", size: "notice-glyph", color: "rail" } })), /a turn needs the choice of an icon table/);
+});
+
+test("the page turns the icon of the value in the period and stands it still for reduced motion", () => {
+  const rules = writerOf("page", 1)(read(turning()));
+  const turns = '.sample-mark[data-kind="progress"] > svg';
+  assert.ok(rules.includes("@keyframes sample-mark-turn{to{transform:rotate(360deg)}}"), rules);
+  assert.ok(rules.includes(`${turns}{animation:sample-mark-turn var(--spinner-turn) linear infinite}`), rules);
+  assert.ok(rules.includes(`@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) ${turns}{animation:none}}`), rules);
+  assert.ok(rules.includes(`:root[data-reduce-motion="true"] ${turns}{animation:none}`), rules);
+});
+
+test("mygo turns the icon of the value in the period unless the motion is reduced", () => {
+  const go = writerOf("mygo")(read(turning()));
+  assert.ok(go.includes('if kind == "progress" && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {'), go);
+  assert.ok(go.includes('drawn.Rotate(drawn.Loop("sampleMark", s.metrics.spinnerTurn, ui.Linear) * 360)'), go);
+});
+
+test("gpuikit turns the icon of the value in the period unless the motion is reduced", () => {
+  const rust = writerOf("gpuikit")(read(turning()));
+  assert.ok(rust.includes("pub fn new(look: FrameLook, kind: impl Into<SharedString>, reduce_motion: bool, id: impl Into<SharedString>) -> Self {")
+    || rust.includes("        reduce_motion: bool,\n        id: impl Into<SharedString>,\n    ) -> Self {"), rust);
+  assert.ok(rust.includes('if &*self.kind == "progress" && !self.reduce_motion {'), rust);
+  assert.ok(rust.includes('declarations().unit("spinner-turn", "s")'), rust);
+  assert.ok(rust.includes('format!("sampleMark:{}", self.id)'), rust);
+});
