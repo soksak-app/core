@@ -69,7 +69,8 @@ pub(crate) const PACKAGE_ROOT: &str = "package/";
 pub(crate) const BINARY_SEGMENT: &str = ".binary";
 
 /// The modules that plugin.json loads and their names: the surface module, the page of a view composition, the page of
-/// each dialog, in the sorted order of the dialog names, the page of the service and the page of each tab overlay, in its order.
+/// each dialog, in the sorted order of the dialog names, the page of the service, the page of each tab overlay, in its order,
+/// and the files of ui.
 pub(crate) fn manifest_modules(manifest: &Value) -> Vec<(String, String)> {
     let mut modules = vec![];
     let mut add = |what: String, value: &Value| {
@@ -95,6 +96,14 @@ pub(crate) fn manifest_modules(manifest: &Value) -> Vec<(String, String)> {
             add("tab overlay page".into(), &overlay["composition"]["page"]);
         }
     }
+    // The spec of each ui surface, in the sorted order of the surface names, and the components file of ui
+    // (docs/spec/plugin-ui.md#declaration). A spec composition has no page.
+    if let Some(surfaces) = manifest["ui"]["surfaces"].as_object() {
+        for surface in surfaces.values() {
+            add("ui spec".into(), &surface["spec"]);
+        }
+    }
+    add("ui components".into(), &manifest["ui"]["components"]);
     modules
 }
 
