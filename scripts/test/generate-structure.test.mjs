@@ -464,7 +464,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
   refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
   refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
   refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
-  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square and mono/);
+  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square, font and mono/);
   refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
   refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
   refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);
@@ -522,10 +522,11 @@ const sized = (modifiers = [SIZED, ICON, GHOST], look = {}) => read({
   states: [{ state: "hover", look: { color: "fg" } }],
 });
 
-test("the sizes of a modifier are steps of the scale, and a length that is no step is refused", () => {
+// The text size of a modifier is that of the look, a step or a chrome metric; its box is steps of the scale only.
+test("the sizes of a modifier are steps of the scale or a chrome text size, and another length is refused", () => {
   assert.deepEqual(sized().modifiers.map((each) => each.modifier), ["sm", "icon", "variant"]);
-  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size 12px is no step size- of the scale/);
-  refused({ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size set-text-sm is no step size- of the scale/);
+  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /look size names 12px, which is no chrome metric/);
+  assert.doesNotThrow(() => readSpec({ components: [{ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }] }, DECLARATION));
   refused(modified([{ modifier: "sm", look: { height: "button-sm-h" } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
   refused(modified([{ modifier: "sm", look: { padding: ["8px"] } }], [SMALL]), /the modifier sm padding 8px is no step u- of the scale/);
   refused(modified([{ modifier: "sm", look: { square: false } }], [SMALL]), /the modifier sm square is not true/);

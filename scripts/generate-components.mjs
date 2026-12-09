@@ -198,6 +198,8 @@ const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
 const SIZE_KEYS = Object.freeze(["size", "height", "padding", "width", "square"]);
+/** The fields of the font of a look that a modifier draws in their meaning of the look. */
+const FONT_KEYS = Object.freeze(["font", "mono"]);
 /** The fields of the box of a modifier, which only a button part draws. */
 const BOX_SIZE_KEYS = Object.freeze(["height", "padding", "width", "square"]);
 /** The fields that a modifier draws over the hover of the part while the caller chooses it. */
@@ -521,8 +523,8 @@ export function readSpec(spec, declaration) {
       if (param.kind === "choice" && modifier.value === undefined) refuse(name, `${where} of a choice needs a value`);
       if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
       for (const key of Object.keys(modifier.look)) {
-        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && key !== "mono") {
-          refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, "mono"].join(", ").replace(/, (\w+)$/, " and $1")}`);
+        if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key)) {
+          refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
       }
       const { background, border, size, height, square, ...rest } = modifier.look;
@@ -530,16 +532,18 @@ export function readSpec(spec, declaration) {
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
       if ((background !== undefined || border !== undefined) && kind !== "button") refuse(name, `${where} draws a background or a border only on a button part`);
-      // The sizes of a modifier are steps of the scale only: a text size step, a height of a text step and a space step, the space steps
-      // of the padding and a width step.
-      // A modifier of a text part draws its mono font and its text size; the box of a modifier stays on a button part.
+      // A modifier draws the font and the text size of the look with the fields and the meaning of the look; the box of a modifier, a
+      // height of a text step and a space step, the space steps of the padding and a width step, stays on a button part.
       if (BOX_SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a box only on a button part`);
-      if ((modifier.look.mono !== undefined || size !== undefined) && kind !== "text" && kind !== "button") refuse(name, `${where} draws a font only on a text or a button part`);
-      if (modifier.look.mono !== undefined && component.look.font === undefined && component.look.mono === undefined) {
-        refuse(name, `${where} draws mono over a look that names no font and no mono`);
+      const fonts = FONT_KEYS.filter((key) => modifier.look[key] !== undefined);
+      if ((fonts.length > 0 || size !== undefined) && kind !== "text" && kind !== "button") refuse(name, `${where} draws a font only on a text or a button part`);
+      for (const key of fonts) {
+        if (component.look.font === undefined && component.look.mono === undefined) refuse(name, `${where} draws ${key} over a look that names no font and no mono`);
       }
       if (size !== undefined) {
-        if (!(typeof size === "string" && steps.has(size) && size.startsWith("size-"))) refuse(name, `${where} size ${size} is no step size- of the scale`);
+        // A size is a step of the scale or a chrome metric, as the size of the look.
+        if (typeof size !== "string") refuse(name, `${where} size ${size} is no step size- of the scale and no chrome metric`);
+        metric(name, "size", size, where);
         // The line of the part follows the size of the modifier, so it is a multiple of the size and no step of its own.
         if (component.look.size === undefined) refuse(name, `${where} size needs a size in the look`);
         if (isStep(component.look.line)) refuse(name, `${where} size needs a line of the look that is a multiple of the size`);
