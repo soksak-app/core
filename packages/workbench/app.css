@@ -828,7 +828,7 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .notice-center__read:disabled { opacity: var(--button-disabled-opacity); cursor: not-allowed; }
 .notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
 /* generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-button.notice-center__filter{font-size:var(--text-caption);flex:none;white-space:nowrap;height:var(--notice-seg-h);padding:var(--notice-filter-pad);border:0;background:none;color:var(--muted);cursor:pointer}
+button.notice-center__filter{font-size:var(--text-caption);flex:none;white-space:nowrap;height:var(--notice-seg-h);padding:0 var(--notice-filter-pad);border:0;background:none;color:var(--muted);cursor:pointer}
 button.notice-center__filter[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong)}
 button.notice-center__filter:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeCenterFilter */

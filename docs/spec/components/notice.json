@@ -425,7 +425,7 @@
         { "name": "checked", "kind": "flag" }
       ],
       "parts": { "kind": "button", "text": "text" },
-      "look": { "scale": "text-caption-at-base", "wrap": "none", "color": "muted", "padding": ["notice-filter-pad"], "height": "notice-seg-h" },
+      "look": { "scale": "text-caption-at-base", "wrap": "none", "color": "muted", "padding": ["u-0", "notice-filter-pad"], "height": "notice-seg-h" },
       "states": [
         { "state": "checked", "look": { "color": "fg", "weight": "weight-strong" }, "design": "packages/workbench/app.css .notice-center__filter[aria-checked=\"true\"]" }
       ],

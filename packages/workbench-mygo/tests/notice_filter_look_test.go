@@ -26,10 +26,8 @@ func TestTheNoticeFiltersDrawTheLookOfThePage(t *testing.T) {
 		}
 		return float32(value)
 	}
-	pad, ok := declared.Box("notice-filter-pad")
-	if !ok {
-		t.Fatal("the chrome box notice-filter-pad is not declared")
-	}
+	// The side padding of a filter, the chrome metric notice-filter-pad.
+	left := metric("notice-filter-pad")
 	size := float32(status[map[string]any](t, f.shellFixture, "core.settings")["values"].(map[string]any)["size"].(float64))
 	caption := size * metric("text-caption-at-base") / metric("text-base")
 	height := metric("notice-seg-h")
@@ -74,7 +72,7 @@ func TestTheNoticeFiltersDrawTheLookOfThePage(t *testing.T) {
 				}
 			}
 		}
-		if left := float32(pad[3]); first < left-0.5 || first > left+2.5 {
+		if first < left-0.5 || first > left+2.5 {
 			t.Errorf("the label of the filter %s starts %v points into it, the page pads it by notice-filter-pad %v", c.filter, first, left)
 		}
 		// A solid text reaches its own color at its brightest pixel, and the anti-aliased edges of the glyphs are darker on the dark

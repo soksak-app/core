@@ -184,7 +184,7 @@ func (s *Shell) noticeCenterFilter(c *ui.Context, name, command, text, item stri
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Height(s.metrics.noticeSegH).AlignItems(ui.Center)
 	button.Children(func() {
-		ui.Text(c, text).Padding(s.metrics.noticeFilterPad, s.metrics.noticeFilterPad, s.metrics.noticeFilterPad, s.metrics.noticeFilterPad).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
+		ui.Text(c, text).Padding(0, s.metrics.noticeFilterPad, 0, s.metrics.noticeFilterPad).SingleLine().FontSize(s.textCaption()).FontWeight(weight).TextColor(color)
 	})
 	return button
 }
