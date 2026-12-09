@@ -3585,7 +3585,8 @@ function pageRowFactory(component) {
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     // A named row of a label is a group of that accessible name, as the box of a Stepper (F1987-7.83); the element name that its caller
     // gives is its exposure, as a tab of the debug view is the element of its name (F1987-8.46).
-    ...(labelled ? [`  if (${component.element} !== undefined) root.dataset.expose = ${component.element};`,`  root.setAttribute("role", ${JSON.stringify(component.role ?? "group")});`, `  root.setAttribute("aria-label", ${label});`] : []),
+    // A row of an empty label names no accessible name, as the named row below does: aria-label="" is no name and is not written.
+    ...(labelled ? [`  if (${component.element} !== undefined) root.dataset.expose = ${component.element};`,`  root.setAttribute("role", ${JSON.stringify(component.role ?? "group")});`, `  if (${label} !== "") root.setAttribute("aria-label", ${label});`] : []),
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
@@ -3693,15 +3694,17 @@ function pageToggleRules(component) {
 function goToggle(component) {
   const { width, height, background } = component.look;
   const { knob } = component.parts;
+  // The width, the height and the knob are lengths of px (set-toggle-w is "34px"); the opacity of the disabled switch is a plain number.
   const number = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, ""))`;
+  const length = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, "px"))`;
   const field = (name) => name.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("");
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; the press belongs to the caller.`),
     `func (s *Shell) ${component.name}(c *ui.Context, name, label string, on, disabled bool) ui.Element {`,
-    `\twidth := ${number(width)}`,
-    `\theight := ${number(height)}`,
-    `\tknobSize := ${number(knob.size)}`,
-    `\tinset := ${number(knob.inset)}`,
+    `\twidth := ${length(width)}`,
+    `\theight := ${length(height)}`,
+    `\tknobSize := ${length(knob.size)}`,
+    `\tinset := ${length(knob.inset)}`,
     `\ttrack, ink, left := s.palette.${field(background)}, s.palette.${field(knob.color)}, inset`,
     "\tif on {",
     `\t\ttrack, ink, left = s.palette.${field(component.parts.checked.track)}, s.palette.${field(component.parts.checked.knob)}, width-knobSize-inset`,
@@ -11746,10 +11749,11 @@ function rustTextComponent(component) {
     if (typeof height === "string") calls.push(`.h(${metric(height)})`);
     else if (height !== undefined) calls.push(`.h(${step(`line-${height.text}`)}${height.space === "u-0" ? "" : ` + ${step(height.space)} * 2.`})`);
     if (each.look.padding !== undefined) {
-      paddingSides(each.look.padding).forEach((side, at) => calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : step(side)})`));
+      // A side is a step of the frame look or a declared chrome length, as the padding of the look (set-btn-sm-pad of controlsButton).
+      paddingSides(each.look.padding).forEach((side, at) => calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : isStep(side) ? step(side) : metric(side)})`));
     }
     if (each.look.width === "fill") calls.push(".w_full()");
-    else if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
+    else if (each.look.width !== undefined) calls.push(`.w(${isStep(each.look.width) ? step(each.look.width) : metric(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));

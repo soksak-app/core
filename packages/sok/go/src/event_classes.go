@@ -207,6 +207,7 @@ var eventClasses = map[string]Class{
 	"workbench.tab.unload.failed":            ClassLifecycle,
 	"workbench.tab.unload.skipped":           ClassLifecycle,
 	"workbench.tab.unloaded":                 ClassLifecycle,
+	"workbench.top-layer.dropped":            ClassInput,
 	"workbench.trace.layout":                 ClassFrame,
 	"workbench.trace.modal.answer":           ClassCall,
 	"workbench.trace.picker.close":           ClassCall,

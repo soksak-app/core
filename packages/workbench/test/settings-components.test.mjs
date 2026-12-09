@@ -20,6 +20,13 @@ const tab = document.getElementById("settingsTab");
 const place = (el) => { tab.replaceChildren(el); return el; };
 const style = (el) => getComputedStyle(el);
 const sides = (s, name) => ["Top", "Right", "Bottom", "Left"].map((side) => s[`${name}${side}`]);
+// The value that a rule of settings.css declares for a property: jsdom reads no shorthand that holds a var(), such as the padding of
+// the generated button.
+const settingsCss = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+const declared = (selector, property) => {
+  const rule = settingsCss.split("\n").find((line) => line.startsWith(`${selector}{`));
+  return rule?.slice(selector.length + 1, -1).split(";").map((part) => part.split(":")).find(([name]) => name === property)?.slice(1).join(":");
+};
 
 test("the tokens of the components are the lengths of the design", () => {
   const names = ["set-r", "set-r-in", "set-r-chip", "set-r-pill", "set-text", "set-text-sm", "set-text-help", "set-text-xs", "set-text-chip-badge",
@@ -38,24 +45,27 @@ test("Button has the variants and the sizes of the design and runs its command",
   assert.equal(primary.dataset.command, "core.settings.open");
   const s = style(primary);
   assert.equal(s.height, "var(--field-h)");
-  assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-btn-pad)", "0px", "var(--set-btn-pad)"]);
+  assert.equal(declared("button.set-btn", "padding"), "0 var(--set-btn-pad)");
   assert.equal(s.borderRadius, "var(--set-r)");
-  assert.equal(s.fontSize, "var(--set-text)");
-  assert.equal(s.fontWeight, "var(--set-btn-weight)");
-  assert.equal(s.gap, "var(--set-btn-gap)");
+  // The label is its own part, which holds the size and the weight of the text.
+  const label = style(primary.querySelector(".set-btn__label"));
+  assert.equal(label.fontSize, "var(--set-text)");
+  assert.equal(label.fontWeight, "var(--set-btn-weight)");
+  assert.equal(s.gap, "var(--u-3)");
   // The label of a primary button is the text on an accent, acc-fg (docs/spec/settings.md#controls).
   assert.equal(s.color, "var(--acc-fg)");
   const small = place(sc.button({ label: "작게", size: "sm", command: "core.settings.open" }));
   assert.equal(small.dataset.variant, "secondary", "the default variant is secondary");
   assert.equal(style(small).height, "var(--button-sm-h)");
   // The small padding is the declared set-btn-sm-pad, which mygo reads too.
-  assert.deepEqual(sides(style(small), "padding"), ["0px", "var(--set-btn-sm-pad)", "0px", "var(--set-btn-sm-pad)"]);
-  assert.equal(style(small).fontSize, "var(--set-text-sm)");
+  assert.equal(declared('button.set-btn[data-size="sm"]', "padding"), "0 var(--set-btn-sm-pad)");
+  assert.equal(style(small.querySelector(".set-btn__label")).fontSize, "var(--set-text-sm)");
   const icon = place(sc.button({ label: "설정", icon: "settings-diag", command: "core.settings.open", iconOnly: true }));
   assert.equal(icon.getAttribute("aria-label"), "설정");
   assert.equal(icon.title, "설정");
   assert.equal(icon.textContent, "", "an icon-only button shows its label only as its name");
-  assert.equal(style(icon).width, "var(--field-h)");
+  assert.equal(style(icon).height, "var(--field-h)");
+  assert.equal(style(icon).aspectRatio, "1 / 1");
   for (const variant of ["ghost", "danger"]) {
     assert.equal(place(sc.button({ label: variant, variant, command: "core.settings.open" })).dataset.variant, variant);
   }
@@ -101,7 +111,8 @@ test("Badge has the height and the tone of the design", () => {
 test("Chip has the height of the design, and a removable chip its remove button", () => {
   const plain = place(sc.chip({ text: "DOM" }));
   assert.equal(plain.dataset.expose, "core.settings-tab.value-chip");
-  assert.deepEqual([style(plain).height, style(plain).borderRadius, style(plain).fontSize], ["var(--set-chip-h)", "var(--set-r-chip)", "var(--set-text-help)"]);
+  // The text of the chip is its own part controlsChipText, which holds the size of the text.
+  assert.deepEqual([style(plain).height, style(plain).borderRadius, style(plain.querySelector(".set-chip__text")).fontSize], ["var(--set-chip-h)", "var(--set-r-chip)", "var(--set-text-help)"]);
   const removable = place(sc.chip({ text: "네트워크", remove: { command: "core.settings.open", params: {} } }));
   const x = removable.querySelector("button");
   assert.equal(x.getAttribute("aria-label"), "네트워크 빼기");

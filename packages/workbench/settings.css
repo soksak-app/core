@@ -617,99 +617,20 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 
 /* The controls of the component set take the font of their place, as every control of the page does (app.css), also in a document that
    does not load app.css; each rule below sets its own family and size after it. */
-.set-btn,
 .set-overlay-toggle,
 .set-segmented__b {
   font: inherit;
   letter-spacing: inherit;
 }
 
-/* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, its form component section) on the
-   tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls), with the colors of the
-   mapping at the head of this file. */
-.set-btn {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: var(--set-btn-gap);
-  box-sizing: border-box;
-  height: var(--field-h);
-  padding-top: 0;
-  padding-right: var(--set-btn-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-btn-pad);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--card);
-  color: var(--fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text);
-  font-weight: var(--set-btn-weight);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.set-btn:hover:not(:disabled) {
-  background: var(--bg4);
-}
-
-/* The focus ring of the buttons of the component set and of the menu, the name and the chip buttons of the tab: the ring of the design
+/* The focus ring of the name and the chip buttons of the tab, the switch and the segments: the ring of the design
    (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
 .set-button--name:focus-visible,
 .set-button--chip:focus-visible,
-.set-btn:focus-visible,
 .set-segmented__b:focus-visible {
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
-
-.set-btn[data-variant="primary"] {
-  border-color: var(--rail);
-  background: var(--rail);
-  color: var(--acc-fg);
-}
-
-.set-btn[data-variant="ghost"] {
-  border-color: transparent;
-  background: transparent;
-  color: var(--fg2);
-}
-
-.set-btn[data-variant="ghost"]:hover:not(:disabled) {
-  background: var(--bg4);
-  color: var(--fg);
-}
-
-.set-btn[data-variant="danger"] {
-  border-color: color-mix(in srgb, var(--no) var(--set-danger-edge-mix), var(--edge));
-  color: var(--no);
-}
-
-.set-btn[data-variant="danger"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--no) var(--set-danger-hover-mix), transparent);
-}
-
-.set-btn--sm {
-  height: var(--button-sm-h);
-  padding-top: 0;
-  padding-right: var(--set-btn-sm-pad);
-  padding-bottom: 0;
-  padding-left: var(--set-btn-sm-pad);
-  font-size: var(--set-text-sm);
-}
-
-.set-btn--icon {
-  width: var(--field-h);
-  padding-right: 0;
-  padding-left: 0;
-}
-
-.set-btn--icon.set-btn--sm {
-  width: var(--button-sm-h);
-}
-
-.set-btn svg,
 .set-segmented__b svg,
 .set-badge svg {
   flex: none;
@@ -1253,7 +1174,7 @@ input.set-search-input:focus{outline:none}
 .set-head__scope{display:flex;flex-direction:column;align-items:flex-start}
 /* generated:end settingsHeadScope */
 /* generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-folder{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-head__folder{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;margin:0;color:var(--muted)}
 /* generated:end settingsHeadFolder */
 
 /* generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -1284,7 +1205,7 @@ input.set-search-input:focus{outline:none}
 /* generated:end settingsPageHead */
 
 /* generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-button.set-btn{display:flex;align-items:center;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
+button.set-btn{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
 button.set-btn > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
 .set-btn__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);flex:none;white-space:nowrap}
 button.set-btn[data-variant="primary"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
