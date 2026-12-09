@@ -484,14 +484,15 @@ export function readSpec(spec, declaration) {
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else if (childrenOf(component) !== undefined) {
-      // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths and
-      // the color that a child without one takes.
+      // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths, its
+      // radius and the color that a child without one takes.
       const value = component.look;
       for (const key of Object.keys(value)) if (!CHILDREN_LOOK_KEYS.includes(key)) refuse(name, `the look of a button of children has the field ${key}`);
       structure("the look", value);
       if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.color !== undefined) color("the look", value.color);
+      if (value.radius !== undefined) metric(name, "radius", value.radius);
       for (const child of childrenOf(component)) {
         if (child.kind !== "text") refuse(name, "a child of a button is a text part");
         const where = `the child ${child.text}`;
@@ -502,7 +503,12 @@ export function readSpec(spec, declaration) {
         if (child.place !== undefined && child.place !== "end") refuse(name, `${where} place ${child.place} is not end`);
       }
       if (!childrenOf(component).some((child) => child.text === component.parts.text)) refuse(name, `its text ${component.parts.text} is shown by no child`);
-    } else look("the look", component.look, kind === "text", true);
+    } else if (kind === "button") {
+      // A button part takes the corner that the design gives it, a radius step or a chrome metric, without the box of a text.
+      const { radius, ...rest } = component.look;
+      look("the look", rest, false, true);
+      if (radius !== undefined) metric(name, "radius", radius);
+    } else look("the look", component.look, true, true);
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
       if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
@@ -642,8 +648,8 @@ const childClass = (component, child) => `${component.targets.page.class}__${chi
 /** The text children of a button part, or undefined for a part of one label. */
 const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
 
-// The look of a button of children: the row of its children and the color that a child without one takes.
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", ...WIDTH_KEYS]);
+// The look of a button of children: the row of its children, its radius and the color that a child without one takes.
+const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "radius", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
