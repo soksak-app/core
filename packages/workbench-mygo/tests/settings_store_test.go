@@ -674,3 +674,24 @@ func TestTheCategoryLabelIsDeclaredAndUnlabelledCategoriesShowTheirName(t *testi
 		t.Fatalf("the label of an unlabelled category is %q, want its name", got)
 	}
 }
+
+// A plugin setting without a value has no member in values; common holds its stored common value while one is stored and has no
+// member otherwise (docs/spec/settings.md#scope-of-a-control).
+func TestAPluginSettingWithoutAValueHasNoValueAndKeepsItsStoredCommonValue(t *testing.T) {
+	agent := workbench.SettingDefinition{Key: "plain.agent", Plugin: "plain", Type: "plugin", Category: "agent"}
+	for _, stored := range []map[string]any{{}, {"plain.agent": "gone"}} {
+		var writes []saved
+		store := settingsStore(t, &writes, agent)
+		store.Loaded(workbench.LoadedPlugin{ID: "plain"})
+		if err := store.Begin(stored, nil, ""); err != nil {
+			t.Fatal(err)
+		}
+		status := store.Status()
+		value, valued := status.Values["plain.agent"]
+		common, held := status.Common["plain.agent"]
+		want, wanted := stored["plain.agent"]
+		if valued || held != wanted || common != want {
+			t.Fatalf("stored %v: values holds %v (%t) and common %v (%t)", stored, value, valued, common, held)
+		}
+	}
+}

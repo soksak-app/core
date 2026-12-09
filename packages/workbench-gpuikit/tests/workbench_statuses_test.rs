@@ -244,6 +244,55 @@ fn the_settings_status_reports_the_values_the_common_values_and_the_overrides() 
     assert_eq!(settings["values"]["left"], true);
 }
 
+/// agent_model returns the model of a window whose plugin plain declares the setting `plain.agent` of the category agent, which no
+/// loaded plugin serves, with stored as its stored common value.
+fn agent_model(stored: Option<&str>) -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
+    }}});
+    let manifests = vec![json!({
+        "id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#,
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "settings": [{"id": "main", "label": "Plain", "description": "Plain.", "sections": [{
+            "id": "main", "label": "Plain",
+            "items": [{"component": "Select", "key": "agent", "label": "Agent", "category": "agent"}],
+        }]}],
+    })];
+    let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    if let Some(stored) = stored {
+        model.common.insert("plain.agent".into(), json!(stored));
+    }
+    model
+}
+
+/// A plugin setting without a value has no member in `values`; `common` holds its stored common value while one is stored and has
+/// no member otherwise ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+#[test]
+fn the_settings_status_reports_no_value_of_a_plugin_setting_without_one() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, agent_model(None));
+    let settings = status(&shell, cx, "core.settings").expect("the status core.settings");
+    assert_eq!(
+        (
+            settings["values"].get("plain.agent"),
+            settings["common"].get("plain.agent")
+        ),
+        (None, None),
+        "no value is stored and no plugin serves the category: {settings}"
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, agent_model(Some("gone")));
+    let settings = status(&shell, cx, "core.settings").expect("the status core.settings");
+    assert_eq!(
+        (
+            settings["values"].get("plain.agent"),
+            settings["common"].get("plain.agent")
+        ),
+        (None, Some(&json!("gone"))),
+        "the stored value names no loaded plugin: {settings}"
+    );
+}
+
 /// `core.window.workbench` reports the start of the workbench, a UUID that each build of the workbench renews, with its start time,
 /// `complete` after the first presented frame, the visibility, the color scheme and the backing scale of the window, whether a
 /// modal blurs the workbench, and the content size of the window in points
