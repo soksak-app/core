@@ -704,3 +704,66 @@ test("gpuikit keeps the look of a part without the frame at the factor 1 and the
   assert.ok(!css(read(text({ padding: ["u-4"], color: "fg" }))).includes("zoom"));
   assert.ok(!go(read(text({ padding: ["u-4"], color: "fg" }))).includes("frameLength"));
 });
+
+// ---- a button of several texts --------------------------------------------------------------------------------------------------------
+
+// An item of the picker shows its name and, at the end of its row, its mark: a button part holds children, text parts that each draw in
+// their own look and take the color of the button, and the look of the button holds the row of its children only.
+const ENTRY_CHILDREN = [{ kind: "text", text: "label", look: { wrap: "ellipsis" } }, { kind: "text", text: "mark", look: { scale: "small", color: "muted" }, place: "end" }];
+const entry = (extra = {}) => ({
+  name: "sampleEntry",
+  family: "settings",
+  summary: "a sample entry",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "mark", kind: "text", default: "" }, { name: "active", kind: "flag" }],
+  parts: { kind: "button", text: "label", children: ENTRY_CHILDREN },
+  look: { padding: ["u-3", "u-4"], gap: "u-4", color: "fg" },
+  states: [{ state: "active", look: { background: { alpha: "alpha-2", of: "fg" } } }],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-entry" } },
+  ...extra,
+});
+const withChildren = (children, extra = {}) => entry({ parts: { kind: "button", text: "label", children }, ...extra });
+
+test("a button part holds text children, each in its own look, and a look of the row of its children", () => {
+  assert.deepEqual(read(entry()).parts.children.map((child) => child.text), ["label", "mark"]);
+  refused(withChildren([...ENTRY_CHILDREN, { kind: "button", text: "label", look: {} }]), /a child of a button is a text part/);
+  refused(withChildren([...ENTRY_CHILDREN, { kind: "text", text: "nope", look: {} }]), /its child shows nope, which is no text parameter/);
+  refused(withChildren([ENTRY_CHILDREN[1]]), /its text label is shown by no child/);
+  refused(withChildren([{ ...ENTRY_CHILDREN[0], look: { fill: "bg4", radius: "r-1", padding: ["u-1"] } }, ENTRY_CHILDREN[1]]), /the child label has the unknown field fill/);
+  refused(withChildren([{ ...ENTRY_CHILDREN[0], look: { wrap: "elide-start" } }, ENTRY_CHILDREN[1]]), /the child label wrap elide-start is no wrap of a child/);
+  refused(withChildren([ENTRY_CHILDREN[0], { ...ENTRY_CHILDREN[1], place: "start" }]), /the child mark place start is not end/);
+  refused(entry({ look: { padding: ["u-3"], size: "size-base" } }), /the look of a button of children has the field size/);
+  refused(entry({ look: { padding: ["u-3"], gap: "picker-gap" } }), /the look gap picker-gap is no step u- of the scale/);
+  refused(entry({ states: [{ state: "active", look: { weight: 600 } }] }), /the state active of a button of children draws only color, background and border/);
+  refused(entry({ params: [...entry().params.slice(0, 3), { name: "sm", kind: "flag" }], states: [], modifiers: [{ modifier: "sm", look: { size: "size-small" } }] }),
+    /the modifier sm of a button of children draws no size/);
+  refused(text({ color: "fg" }, { parts: { kind: "text", text: "text", children: ENTRY_CHILDREN } }), /the part has the unknown field children/);
+});
+
+test("the page appends a span of each child to the button and draws the row of the button and the look of each child", () => {
+  const factory = page(read(entry()));
+  assert.ok(factory.includes('  markEl.className = "sample-entry__mark";\n  markEl.textContent = mark;\n'), factory);
+  assert.ok(factory.includes("  el.append(labelEl, markEl);\n"), factory);
+  assert.ok(!factory.includes("el.textContent"), factory);
+  const rules = css(read(entry())).split("\n");
+  assert.ok(rules[0].startsWith("button.sample-entry{display:flex;align-items:center;gap:var(--u-4);padding:var(--u-3) var(--u-4);"), rules.join("\n"));
+  assert.ok(rules.includes(".sample-entry__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"), rules.join("\n"));
+  assert.ok(rules.includes(".sample-entry__mark{font-size:var(--text-small);color:var(--muted);margin-inline-start:auto}"), rules.join("\n"));
+});
+
+test("mygo draws the row of the button on the pressed element and a ui.Text of each child in the color of the button", () => {
+  const drawn = go(read(entry()));
+  assert.ok(drawn.includes('.AlignItems(ui.Center).Gap(s.step("u-4")).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4"))'), drawn);
+  assert.ok(drawn.includes('\t\tui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).TextColor(s.palette.Fg)\n'), drawn);
+  assert.ok(drawn.includes("\t\tui.Text(c, mark).Margin(0, 0, 0, ui.Auto).FontSize(s.textSmall()).TextColor(s.palette.Muted)\n"), drawn);
+});
+
+test("gpuikit draws the row of the button and a div of each child in the button", () => {
+  const drawn = squeezed(rust(read(entry())));
+  assert.ok(drawn.includes('.flex().items_center().gap(self.look.step("u-4"))'), drawn);
+  assert.ok(drawn.includes(".child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(self.label.clone()))"), drawn);
+  assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).text_color(self.look.palette.muted).child(self.mark.clone()))'), drawn);
+  assert.ok(drawn.includes(".text_color(self.look.palette.fg)"), drawn);
+});
