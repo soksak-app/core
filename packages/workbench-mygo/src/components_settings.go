@@ -581,18 +581,6 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 	body.FocusRingOffset(-pane.focusOutline)
 }
 
-// toggleLook draws body as the Toggle of the component set, the .set-toggle of packages/workbench/settings.css: set-toggle-w by
-// set-toggle-h, the track in edge and the knob in fg at the start while off, the track in rail and the knob in acc-fg at the end while on.
-func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {
-	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
-	if on {
-		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
-	}
-	body.Size(pane.toggleW, pane.toggleH).Radius(pane.toggleH / 2).Background(track).Children(func() {
-		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
-	})
-}
-
 // settingsSelect draws the select of a setting as the Select of the component set (controlsSelect of docs/spec/components/controls.json):
 // a choice per option with its label and its hint in the order of the options, as the page lists them, the text of the chosen choice the
 // element core.settings-tab.select-value. A select of a prompt lists the empty value with the prompt text first and shows it while nothing is

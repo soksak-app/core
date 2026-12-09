@@ -648,7 +648,7 @@ const FEATURE_LINKS = [
   {
     id: "F2011-5",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) toggleLook(c *ui.Context, body ui.Element, on bool, pane settingsPane) {" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (s *Shell) controlsToggle(c *ui.Context, name, label string, on bool) ui.Element {" },
     ],
     tests: [
       { file: "packages/workbench/test/notice-quiet-switch.test.mjs", id: "the Quiet switch is the shared Toggle after its label" },

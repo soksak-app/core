@@ -5502,10 +5502,6 @@
         {
           "file": "packages/workbench-mygo/src/components_controls.go",
           "symbol": "controlsToggle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "toggleLook"
         }
       ],
       "gpuikit": [
