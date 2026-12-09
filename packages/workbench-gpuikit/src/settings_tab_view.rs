@@ -20,10 +20,10 @@ use crate::{
     components_settings::{
         Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
         PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers,
-        ThemeSwatch, account_list, account_new, contribution_line, field_error, foot, look_preview,
-        main_column, menu, page_column, page_head, pane, plugin_list, result_row, scope_mark,
-        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
-        setup_status_rows, theme_swatches, toast, wide_row,
+        ThemeSwatch, account_list, account_new, contribution_line, field_error, find_card, foot,
+        look_preview, main_column, menu, page_column, page_head, pane, plugin_list, result_row,
+        scope_mark, secret_control, section, set_editor, set_list, settings_row,
+        settings_tab as tab, setup_status_rows, theme_swatches, toast, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -928,8 +928,8 @@ fn item_row(
 /// search_column draws the result of a search in the main column: the heading Search “<query>” over the line of the counts, the scope
 /// control of the matching settings, the group of each page with the rows of its matching settings, each with its section label
 /// above it, the group Installed plugins of the matching installed plugins, and No setting matches for a query that matches nothing
-/// ([search](../../../docs/spec/settings.md#search)). The card of the matching catalog plugins runs `core.settings-tab.browse`,
-/// which the window does not run yet, so the result counts those plugins without the card.
+/// ([search](../../../docs/spec/settings.md#search)), and the card of the matching catalog plugins, whose button runs
+/// `core.settings-tab.browse {query}`.
 fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> impl IntoElement {
     let settings: usize = results.groups.iter().map(|group| group.rows.len()).sum();
     let plugins = results.plugins.len() + results.catalog.len();
@@ -1017,6 +1017,30 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 Vec::<(bool, Caption)>::new(),
                 Some(plugin_list(draw.binder, &draw.look, Vec::new(), rows)),
                 true,
+            )
+            .into_any_element(),
+        );
+    }
+    // The catalog plugins that are not installed and match form the card that names up to four of them and opens Browse on the query
+    // ([search](../../../docs/spec/settings.md#search)).
+    if !results.catalog.is_empty() {
+        let mut names = results
+            .catalog
+            .iter()
+            .take(4)
+            .cloned()
+            .collect::<Vec<String>>()
+            .join(", ");
+        if results.catalog.len() > 4 {
+            names.push_str(" …");
+        }
+        body.push(
+            find_card(
+                draw.binder,
+                &draw.look,
+                results.catalog.len(),
+                names,
+                draw.press("core.settings-tab.browse", json!({"query": results.query})),
             )
             .into_any_element(),
         );

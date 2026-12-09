@@ -3052,6 +3052,63 @@ pub fn browse_card(
         )
 }
 
+/// find_card draws the card of a search result that names the catalog plugins that are not installed, the design's .set-browse-card
+/// in the measures of browse_card: the line `찾아보기에 <count>개 더 있다` at set-text in weight 700 over the caption of names, and
+/// the secondary sm button core.settings-tab.browse-find 찾아보기에서 보기, which runs browse
+/// ([search](../../../docs/spec/settings.md#search)).
+pub fn find_card(
+    binder: &Rc<Binder>,
+    look: &Look,
+    count: usize,
+    names: impl Into<SharedString>,
+    browse: Press,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let title = format!("찾아보기에 {count}개 더 있다");
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .w_full()
+        .gap(d.length("set-browse-card-gap"))
+        .mt(d.length("set-browse-card-mt"))
+        .py(d.length("set-browse-card-pad-y"))
+        .px(d.length("set-browse-card-pad-x"))
+        .border(p.bw)
+        .border_dashed()
+        .border_color(p.line2)
+        .rounded(d.length("set-browse-card-r"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .child(
+                    div()
+                        .text_size(d.length("set-text"))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(p.fg)
+                        .child(title.clone())
+                        .test_text(title),
+                )
+                .child(controls::Caption::new(names, *look)),
+        )
+        .child(
+            controls::Button::new(
+                binder,
+                "core.settings-tab.browse-find",
+                "찾아보기에서 보기",
+                *look,
+            )
+            .small()
+            .on_press(browse),
+        )
+}
+
 /// BrowseCategory is one chip of the categories of Browse: its value, `all` or a category name, its text and the count of the catalog
 /// plugins of its category that the other filters keep.
 pub struct BrowseCategory {
