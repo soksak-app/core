@@ -56,6 +56,48 @@
           "class": "status__text"
         }
       }
+    },
+    {
+      "name": "cardTabStrip",
+      "family": "card",
+      "summary": "the strip of the tabs of a card head, which scrolls horizontally over the tabs that do not fit with no scrollbar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "card",
+          "kind": "item"
+        },
+        {
+          "name": "gap",
+          "kind": "length",
+          "default": "card-tabs-gap"
+        },
+        {
+          "name": "place",
+          "kind": "scroll"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "gap",
+        "scroll": "x"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__tabs"
+        }
+      }
     }
   ]
 }

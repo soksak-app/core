@@ -106,8 +106,16 @@ export function chromeMore(iconName) {
 
 /** The strip of the tabs of a card head. */
 export function chromeTabs() {
-  return element("div", "chrome__tabs");
+  return cardTabStripElement(document.createElement("div"));
 }
+
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the strip of the tabs of a card head, which scrolls horizontally over the tabs that do not fit with no scrollbar and returns root. */
+export function cardTabStripElement(root) {
+  root.className = "chrome__tabs";
+  return root;
+}
+// generated:end cardTabStrip
 
 /** One tab of the strip: its name and its close button. The press selects the tab by its command. */
 export function chromeTab({ id, name }) {

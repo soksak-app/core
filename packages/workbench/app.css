@@ -371,11 +371,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
 /* generated:end cardHeadDot */
-/* The tab list scrolls horizontally when it overflows. Tabs are not removed or shrunk. The header height is
-   32px, so a scrollbar would be thicker than the tabs and is not shown. */
-.chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;
-  overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+/* generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;align-self:stretch;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .chrome__tabs::-webkit-scrollbar{display:none}
+/* generated:end cardTabStrip */
 /* ≡ stands at the start of every head and lists all tabs; a full-screen card shows the space app button in its place.
    Three levels by header width.
      strip  shows all tabs. Scrolls horizontally when it overflows

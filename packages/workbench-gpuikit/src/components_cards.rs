@@ -404,8 +404,17 @@ impl CardHead {
 }
 
 impl RenderOnce for CardHead {
-    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let d = declarations();
+        // The scroll place of the tab strip lives in the window under the card, so the strip keeps where the wheel left it.
+        let place = window
+            .use_keyed_state(
+                ElementId::Name(format!("{}/tab-strip", self.key).into()),
+                cx,
+                |_, _| gpui_kit::ScrollHandle::new(),
+            )
+            .read(cx)
+            .clone();
         let (fit, tools_fit, overlays) = fold(&self.widths(window));
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
@@ -468,7 +477,10 @@ impl RenderOnce for CardHead {
                 )
                 .shown(!self.fullscreen),
             )
-            .child(card_tabs(tabs))
+            .child(
+                CardTabStrip::new(self.key.clone(), d.length("card-tabs-gap"), &place)
+                    .children(tabs),
+            )
             .map(|row| match overlays {
                 OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
                 _ => row.children(toggles),
@@ -1434,19 +1446,62 @@ impl Element for NativeView {
     }
 }
 
-/// card_tabs draws the row of the tabs of a card head, `card-tabs-gap` apart, which takes the room that the head leaves and clips the
-/// tabs that do not fit.
-fn card_tabs(tabs: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .flex_grow(1.)
-        .min_w(px(0.))
-        .overflow_hidden()
-        .gap(declarations().length("card-tabs-gap"))
-        .children(tabs)
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardTabStrip is the strip of the tabs of a card head, which scrolls horizontally over the tabs that do not fit with no scrollbar: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardTabStrip {
+    card: SharedString,
+    gap: Pixels,
+    place: gpui_kit::ScrollHandle,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl CardTabStrip {
+    /// new returns the strip of the tabs of a card head, which scrolls horizontally over the tabs that do not fit with no scrollbar.
+    pub fn new(card: impl Into<SharedString>, gap: Pixels, place: &gpui_kit::ScrollHandle) -> Self {
+        Self {
+            card: card.into(),
+            gap,
+            place: place.clone(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardTabStrip {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardTabStrip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .id(gpui_kit::ElementId::Name(
+                format!("cardTabStrip/{}", self.card).into(),
+            ))
+            .flex()
+            .items_center()
+            .gap(self.gap)
+            .flex_grow(1.)
+            .min_w(px(0.))
+            .h_full()
+            .overflow_x_scroll()
+            .track_scroll(&self.place)
+            .children(self.children)
+    }
+}
+
+// generated:end cardTabStrip
 
 /// The mark of the close control of a card tab.
 const TAB_CLOSE_MARK: &str = "✕";
