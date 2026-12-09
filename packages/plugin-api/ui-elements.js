@@ -70,7 +70,12 @@ function baseElement(view) {
 
       /** Makes a press of the drawn element the event press of the element, which leaves the shadow root, and returns el. */
       pressOn(el) {
-        el.addEventListener("click", () => this.dispatchEvent(new view.CustomEvent("press", { bubbles: true, composed: true, detail: null })));
+        // The press of a link is the press of the element too, so its anchor does not navigate the document: the plugin opens the
+        // address with core.url.open.
+        el.addEventListener("click", (event) => {
+          event.preventDefault();
+          this.dispatchEvent(new view.CustomEvent("press", { bubbles: true, composed: true, detail: null }));
+        });
         return el;
       }
     });
