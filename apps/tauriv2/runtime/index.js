@@ -37,6 +37,7 @@ const COMMAND = {
   appearance: "appearance",
  
   overlayShow: "overlay_show",
+  topLayerDraw: "top_layer_draw",
   overlayPlace: "overlay_place",
   overlayUpdate: "overlay_update",
   overlayHide: "overlay_hide",
@@ -140,6 +141,7 @@ const ARG = {
   motion: () => ({}),
   appearance: () => ({}),
   overlayShow: (v) => ({ request: v }),
+  topLayerDraw: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
   overlayUpdate: (v) => ({ request: v }),
   overlayHide: (v) => ({ id: v }),
@@ -350,6 +352,9 @@ function surfaceWire(surface) {
     ["modalContent", { command: "overlay_content", arguments: (id, instance) => ({ id, instance }) }],
     ["modalReady", { command: "overlay_ready", arguments: (id, instance) => ({ id, instance }) }],
     ["overlayPick", { command: "overlay_pick", arguments: (id, instance, key, value) => ({ id, instance, key, value }) }],
+    ["topLayerContent", { command: "top_layer_content", arguments: () => ({}) }],
+    ["topLayerDrawn", { command: "top_layer_drawn", arguments: (revision) => ({ revision }) }],
+    ["topLayerPick", { command: "top_layer_pick", arguments: (revision, part, path) => ({ revision, part, path }) }],
   ]);
 }
 
@@ -452,6 +457,15 @@ export const page = (() => {
       },
       ready: (id, instance) => call("modalReady", id, instance),
       answer: (id, instance, key, value) => call("overlayPick", id, instance, key, value),
+    },
+    // The layer document of the top layer (docs/spec/native-surfaces.md#top-layer): its content, the report of a drawn revision
+    // and the relay of a click in a copy to the main page.
+    topLayer: {
+      content(fn) {
+        return listen("top-layer-content", (e) => fn(e.payload)).then(() => call("topLayerContent")).then(fn);
+      },
+      drawn: (revision) => call("topLayerDrawn", revision),
+      pick: (revision, part, path) => call("topLayerPick", revision, part, path),
     },
   };
 })();

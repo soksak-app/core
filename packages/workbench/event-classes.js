@@ -167,6 +167,7 @@ const EXACT = new Map([
   ["workbench.log.dropped", "lifecycle"],
   ["workbench.log.gated", "lifecycle"],
   ["workbench.overlay.dropped", "input"],
+  ["workbench.top-layer.dropped", "input"],
   ["workbench.page.reload", "lifecycle"],
   ["workbench.plugin.operation", "call"],
   ["workbench.plugins.reread", "lifecycle"],

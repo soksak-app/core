@@ -33,7 +33,7 @@ import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from 
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
-import { native, onSurfaceInput, overlay, report, windowSidecar } from "./host.js";
+import { native, onSurfaceInput, onTopLayerDrawn, overlay, report, windowSidecar } from "./host.js";
 import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
 import { screenRead } from "./background-read.js";
@@ -684,6 +684,10 @@ onDialogChange(() => { if (grid) settle(); });
 // An error toast that opens or closes changes the window overlays: the next placement cuts each open toast out of the container of the
 // surface hosts, so the toast is drawn above the native surfaces (docs/spec/native-surfaces.md#surface-host-container).
 errorToasts(document).watch(() => { if (grid) settle(); });
+
+// The layer document of the top layer drew a revision, or the host stated that it draws the layer: the next placement gives the drawn
+// copies to the top layer as items and cuts no more of them (docs/spec/native-surfaces.md#top-layer).
+onTopLayerDrawn(() => { if (grid) settle(); });
 
 /* ── T5 — closing the card when the last tab moves ─────────────────────────── */
 

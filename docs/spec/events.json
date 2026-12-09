@@ -4059,6 +4059,28 @@
       },
       "description": "The workbench dropped the reply of a modal that the host relayed: `id` names the modal of the reply, `key` its control, and `shown` the id of the modal that the page shows or the empty text when it shows none or has no receiver for it."
     },
+    "workbench.top-layer.dropped": {
+      "layer": "workbench",
+      "class": "input",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "part": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "part"
+        ]
+      },
+      "description": "The workbench dropped a click that the layer document of the top layer relayed: `revision` names the drawing the copy belonged to and `part` the part; a later drawing replaced that copy, or the real part holds no element at the path."
+    },
     "workbench.status.late": {
       "layer": "workbench",
       "class": "input",

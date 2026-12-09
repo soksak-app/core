@@ -74,19 +74,31 @@ export function createTopLayer(send) {
   let revision = 0;
   let sentParts = null;
   let sentCss = null;
+  let sentViewport = null;
   // The ids of the parts of each sent revision until the layer document reports it, and the ids of the last drawn revision.
   const pending = new Map();
   let drawnIds = new Set();
   let drawnRevision = 0;
   return {
-    /** Sends the drawings and the style sheets text when either changed. */
-    draw(drawings, css) {
+    /**
+     * Sends the drawings, the viewport of the page and the style sheets text when one of them changed. css is the text or a function
+     * that reads it, called only for a drawing that changed, so a placement of every frame of a drag reads no sheet.
+     */
+    draw(drawings, css, viewport) {
       const parts = JSON.stringify(drawings);
-      if (parts === sentParts && css === sentCss) return;
+      const view = JSON.stringify(viewport ?? null);
+      if (parts === sentParts && view === sentViewport && (typeof css === "function" || css === sentCss)) return undefined;
+      const text = typeof css === "function" ? css() : css;
       revision += 1;
-      const argument = { revision, ...(css !== sentCss ? { css } : {}), parts: drawings };
+      const argument = {
+        revision,
+        ...(text !== sentCss ? { css: text } : {}),
+        ...(viewport ? { viewport } : {}),
+        parts: drawings,
+      };
       sentParts = parts;
-      sentCss = css;
+      sentViewport = view;
+      sentCss = text;
       pending.set(revision, new Set(drawings.map(({ id }) => id)));
       return send(argument);
     },
@@ -108,7 +120,16 @@ export function createTopLayer(send) {
   };
 }
 
-/** The top layer of one placement, {items, cuts}: stub. */
-export function topLayerRequest() {
-  return { items: [], cuts: [] };
+/**
+ * The top layer of one placement, {items, cuts} (docs/spec/native-surfaces.md#top-layer). A host that has not stated
+ * top-layer-ready (ready false) draws no layer, so every drawing stays a cut and nothing is sent. While a modal or a dialog surface
+ * holds the window (held), the modal holds the toasts and decides the pointer, so the layer is sent empty and nothing is cut.
+ * Otherwise the drawings are sent, the drawn ones are items and the others cuts. css is the style sheets text or a function that
+ * reads it, and viewport the size of the page, which the layer web view takes.
+ */
+export function topLayerRequest({ ready, held, drawings, layer, css, viewport }) {
+  if (!ready) return held ? { items: [], cuts: [] } : splitTopLayer(drawings, new Set());
+  // The send writes its own failure (tellInTurn); the placement does not wait for the layer document.
+  layer.draw(held ? [] : drawings, css, viewport);
+  return held ? { items: [], cuts: [] } : layer.split(drawings);
 }
