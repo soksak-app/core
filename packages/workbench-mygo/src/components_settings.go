@@ -342,6 +342,24 @@ func (s *Shell) draftParams(control *SettingsControl) map[string]any {
 	return params
 }
 
+// settingsButton draws a button of the settings through the generated controlsButton of the component set (F1987-7.125). A button
+// without a command binds none, and a primary button and a small one take the variant and the size of the component set.
+func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
+	variant, size := control.variant, "md"
+	if control.Primary {
+		variant = "primary"
+	}
+	if control.small {
+		size = "sm"
+	}
+	command, params := "", any(nil)
+	if control.Command != nil {
+		command, params = control.Command.Name, control.Command.Params
+	}
+	s.controlsButton(c, control.Name, command, control.Label, control.item(), control.Icon, params, control.iconOnly, control.Disabled,
+		control.On != nil && *control.On, variant, size)
+}
+
 // drawButton draws a button, the .ui-button of packages/workbench/app.css. A button that is on has the fill of a chosen chip.
 func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
@@ -575,8 +593,8 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.toastR).Background(s.palette.Bg4)
 	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
 		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
-		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-			kind: controlButton, small: true, variant: "ghost"}, pane)
+		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+			kind: controlButton, small: true, variant: "ghost"})
 	})
 }
 
@@ -1648,7 +1666,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
 			if row.action != nil {
-				s.drawButton(c, row.action, pane)
+				s.settingsButton(c, row.action)
 			}
 		})
 	})
@@ -1721,8 +1739,8 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
 		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
 		// (button({variant: "primary", size: "sm", icon: "settings"})).
-		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}}, s.readSettingsPane())
+		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+			Command: &ControlCommand{Name: "core.settings.open"}})
 	})
 }
 
