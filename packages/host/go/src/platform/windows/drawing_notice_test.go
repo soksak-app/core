@@ -17,14 +17,30 @@ func TestTheDrawingNoticeIsTheWebMessageOfItsTicket(t *testing.T) {
 		ticket uint64
 		ok     bool
 	}{
-		`{"surfaceDrawn":7}`:       {7, true},
-		`{"surfaceDrawn":0}`:       {0, true},
-		`"surfaceDrawn"`:           {},
-		`{"call":"Workspace"}`:     {},
-		`{"surfaceDrawn":"seven"}`: {},
+		`{"surfaceDrawn":7}`:   {7, true},
+		`{"surfaceDrawn":0}`:   {0, true},
+		`"surfaceDrawn"`:       {},
+		`{"call":"Workspace"}`: {},
+		`no JSON`:              {},
 	} {
-		if ticket, ok := drawnTicket(message); ticket != want.ticket || ok != want.ok {
-			t.Errorf("%s: %d, %v, want %d, %v", message, ticket, ok, want.ticket, want.ok)
+		if ticket, ok, err := drawnTicket(message); ticket != want.ticket || ok != want.ok || err != nil {
+			t.Errorf("%s: %d, %v, %v, want %d, %v", message, ticket, ok, err, want.ticket, want.ok)
+		}
+	}
+}
+
+// A notice whose ticket JSON cannot carry arrives with null, since the page wrote NaN or Infinity as null; it and any other value
+// that is no ticket are refused with the message, never taken for a message of the framework (docs/spec/hosts.md#rules).
+func TestADrawingNoticeThatNamesNoTicketIsRefusedWithItsMessage(t *testing.T) {
+	for _, message := range []string{
+		`{"surfaceDrawn":null}`,
+		`{"surfaceDrawn":"seven"}`,
+		`{"surfaceDrawn":-1}`,
+		`{"surfaceDrawn":1.5}`,
+	} {
+		want := "the drawing notice " + message + " names no whole number from 0 as its ticket"
+		if _, ok, err := drawnTicket(message); !ok || err == nil || err.Error() != want {
+			t.Errorf("%s: %v, %v, want true, %s", message, ok, err, want)
 		}
 	}
 }

@@ -68,11 +68,31 @@ fn post_notice(main: &TestWebview, ticket: u64) {
 #[test]
 fn the_drawing_notice_is_the_web_message_of_its_ticket() {
     let _desktop = hold_desktop();
-    assert_eq!(drawn_ticket(r#"{"surfaceDrawn":7}"#), Some(7));
-    assert_eq!(drawn_ticket(r#"{"surfaceDrawn":0}"#), Some(0));
+    assert_eq!(drawn_ticket(r#"{"surfaceDrawn":7}"#), Some(Ok(7)));
+    assert_eq!(drawn_ticket(r#"{"surfaceDrawn":0}"#), Some(Ok(0)));
     assert_eq!(drawn_ticket(r#""surfaceDrawn""#), None);
     assert_eq!(drawn_ticket(r#"{"call":"Workspace"}"#), None);
-    assert_eq!(drawn_ticket(r#"{"surfaceDrawn":"seven"}"#), None);
+    assert_eq!(drawn_ticket("no JSON"), None);
+}
+
+// A notice whose ticket JSON cannot carry arrives with null, since the page wrote NaN or Infinity as null; it and any other
+// value that is no ticket are refused with the message, never taken for a message of the framework (docs/spec/hosts.md#rules).
+#[test]
+fn a_drawing_notice_that_names_no_ticket_is_refused_with_its_message() {
+    for message in [
+        r#"{"surfaceDrawn":null}"#,
+        r#"{"surfaceDrawn":"seven"}"#,
+        r#"{"surfaceDrawn":-1}"#,
+        r#"{"surfaceDrawn":1.5}"#,
+    ] {
+        assert_eq!(
+            drawn_ticket(message),
+            Some(Err(format!(
+                "the drawing notice {message} names no whole number from 0 as its ticket"
+            ))),
+            "{message}"
+        );
+    }
 }
 
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
