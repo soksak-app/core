@@ -576,3 +576,19 @@ test("the control of a setup row is the column setupControl of the badge and the
   assert.match(read("packages/workbench-mygo/src/components_settings.go"), /s\.setupControl\(c, func\(\) \{/);
   assert.ok(rustTokens(read("packages/workbench-gpuikit/src/components_setup.rs")).includes(rustTokens("SetupControl::new(")), "gpuikit draws the column of the spec");
 });
+
+// The column of the project tabs (F1987-34.16): projectColumn is the column of the family home at the side of the work area, the group
+// of the project tabs, project-column-w wide on the card fill with the line on its inner edge: the right edge of the left column, and the
+// left edge of the right column under the modifier place right. The page drew it with hand rules .project-column, mygo and gpuikit by
+// hand with the border of each place.
+test("the column of the project tabs is the row projectColumn, whose place right moves its line to the left edge", () => {
+  const column = repositorySpec().find((component) => component.name === "projectColumn");
+  assert.equal(column?.look.width, "project-column-w");
+  assert.deepEqual(column?.look.border, { sides: ["right"], color: "edge" });
+  assert.deepEqual(column?.modifiers, [{ modifier: "place", value: "right", look: { sides: ["left"] } }]);
+  for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectColumn"), "", `${path} has no generated block projectColumn`);
+  assert.equal(read("packages/workbench/components-bar.js").includes("export function projectColumn("), false, "the page keeps projectColumn");
+  assert.equal(read("packages/workbench/app.css").includes(".project-column{"), false, "app.css keeps the hand rule .project-column");
+  assert.equal(read("packages/workbench-mygo/src/components_projects.go").includes("func (s *Shell) drawProjectColumn("), false, "mygo keeps drawProjectColumn");
+  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");
+});
