@@ -161,6 +161,8 @@ test("the grab area of a boundary is the generated planeDivider in the three wor
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn divider\(/);
   const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
   assert.match(parts, /\.on_drag\(\s*DividerDrag \{/);
+  // GPUI starts a drag past its threshold; the hold starts at the press, as far back as the pointer moved since it went down.
+  assert.match(parts, /- \(window\.mouse_position\(\) - pressed\)/);
   assert.match(parts, /event\.click_count == 2/);
   assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub fn divider_release\(&mut self\) -> Option<\(Command, f64\)>/);
 });

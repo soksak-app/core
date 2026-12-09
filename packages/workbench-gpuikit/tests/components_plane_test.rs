@@ -5,8 +5,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    Bounds, Context, IntoElement, ParentElement, Pixels, Render, TestAppContext, Window, point, px,
-    size,
+    Bounds, Context, IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Render,
+    TestAppContext, Window, point, px, size,
 };
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
@@ -16,6 +16,7 @@ use soksak_workbench_gpuikit::{
     components_cards::{PlaneDivider, PlaneFocusMark, PlaneRule},
     components_plane::plane_element,
     declarations::declarations,
+    plane_drag::DividerHold,
     settings_controls::Command,
 };
 
@@ -133,5 +134,63 @@ fn the_plane_and_its_grab_areas_record_their_names_roles_and_rectangles() {
             json!({"axis": "x", "line": 1})
         )],
         "the press of the grab area ran no press command"
+    );
+}
+
+/// Held draws one divider of the axis x at x 206 whose drag holds it, and keeps the points where its drags started.
+struct Held {
+    binder: Rc<Binder>,
+    held: Rc<RefCell<Vec<f64>>>,
+}
+
+impl Render for Held {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let divide: f32 = declarations().length("divider").into();
+        let held = self.held.clone();
+        let hold: DividerHold = Rc::new(move |_, from, _, _| held.borrow_mut().push(from));
+        Root::new(self.binder.clone()).child(
+            PlaneDivider::new(
+                &self.binder,
+                rect(206. - divide / 2., 6., divide, 300.),
+                "core.divider",
+                "a",
+                "x",
+                (true, false),
+                look().unframed(),
+            )
+            .drag_command(Command::new(
+                "core.boundary.move",
+                json!({"axis": "x", "line": 1}),
+            ))
+            .on_hold(hold),
+        )
+    }
+}
+
+#[test]
+fn a_drag_of_a_divider_starts_where_the_pointer_went_down() {
+    // GPUI starts a drag only after the pointer moved past its threshold; the hold still starts at the press, so the line follows the
+    // pointer from where it was pressed and does not lag behind it by the threshold.
+    let held: Rc<RefCell<Vec<f64>>> = Rc::default();
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Held {
+        binder: Rc::new(Binder::default()),
+        held: held.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    cx.simulate_mouse_down(
+        point(px(206.), px(100.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    cx.simulate_mouse_move(
+        point(px(214.), px(100.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    assert_eq!(
+        *held.borrow(),
+        [206.],
+        "the drag did not start at the press"
     );
 }
