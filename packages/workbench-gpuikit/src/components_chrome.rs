@@ -68,7 +68,7 @@ fn bound(
     }
 }
 
-/// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h,
+/// Act is an icon switch of the title bar: the declared icon in its box at the named stroke act in a button of act-w by act-h,
 /// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
 /// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
 /// its `data-on`; the on state keeps the color of [`act_color`].
@@ -158,8 +158,7 @@ impl RenderOnce for Act {
             .on_hover(on_hover)
             .on_click(pressed(self.press.clone()))
             .child(
-                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover))
-                    .drawn("24", "act-stroke"),
+                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover)).drawn("act"),
             );
         let (act, text) = match self.badge {
             Some((badge, text)) => (act.child(badge), text),
@@ -386,7 +385,7 @@ impl RenderOnce for SettingsChip {
             .border(p.bw)
             .border_color(transparent())
             .on_click(pressed(self.open.clone()))
-            .child(Icon::new("settings", look.length("act-icon"), ink).drawn("24", "act-stroke"))
+            .child(Icon::new("settings", look.length("act-icon"), ink).drawn("act"))
             .child(
                 div()
                     .whitespace_nowrap()

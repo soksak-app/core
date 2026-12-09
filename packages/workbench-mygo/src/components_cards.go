@@ -389,39 +389,57 @@ func (s *Shell) headIconColor(button ui.Element) ui.Color {
 	return s.palette.Muted
 }
 
-// headIcon returns the declared icon name of a 16 point viewBox, drawn in strokes or, with filled, in the text color.
-func (s *Shell) headIcon(name string, filled bool) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	if filled {
-		paint = `fill="currentColor" stroke="none"`
-	}
-	return s.declaredIcon("0 0 16 16", paint, s.headIconElements(name))
+// headIcon returns the declared icon name as a button of a card head draws it: in the box and the shape of its declaration, its lines at
+// the named stroke icon and the half of a split icon filled.
+func (s *Shell) headIcon(name string) *ui.SVG {
+	return s.parsedIcon(s.iconDocument(name, "icon", s.headIconElements(name)))
 }
 
-// panelIcon returns the declared icon of a side of a card, on the 24 point viewBox of the icon table of the page.
+// panelIcon returns the declared icon of a side of a card at the named stroke icon.
 func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)].SVG)
+	return s.declaredIcon("panel-"+string(side), "icon")
 }
 
 // iconDocument returns the SVG document of the declared icon name with the elements elements: the box and the shape of the declaration,
 // and for the shape stroke the lines at the width of the stroke stroke of iconStrokes, which the place that draws the icon names
 // (F1987-6.9).
 func (s *Shell) iconDocument(name, stroke, elements string) string {
-	return ""
+	return iconDocument(s.options.Declared, name, stroke, elements)
 }
 
-// declaredIcon parses the SVG elements of a declared icon once.
-func (s *Shell) declaredIcon(box, paint, elements string) *ui.SVG {
-	key := box + paint + elements
-	if icon, ok := s.icons[key]; ok {
+// iconDocument returns the SVG document of the declared icon name of declared with the elements elements: the box of the declaration,
+// and the paint of its shape: lines in the current color at the width of the stroke stroke of iconStrokes, a figure filled in the current
+// color, or an image of its own colors, for which stroke names nothing (F1987-6.9).
+func iconDocument(declared *Declarations, name, stroke, elements string) string {
+	icon, ok := declared.Icons[name]
+	if !ok {
+		panic(fmt.Sprintf("workbench.json declares no icon %s", name))
+	}
+	paint := ""
+	switch icon.Shape {
+	case "stroke":
+		paint = ` fill="none" stroke="currentColor" stroke-width="` + declared.IconStroke(stroke) + `" stroke-linecap="round" stroke-linejoin="round"`
+	case "fill":
+		paint = ` fill="currentColor" stroke="none"`
+	}
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + icon.Box + `"` + paint + `>` + elements + `</svg>`
+}
+
+// declaredIcon returns the declared icon name in the box and the shape of its declaration at the named stroke stroke of iconStrokes.
+func (s *Shell) declaredIcon(name, stroke string) *ui.SVG {
+	return s.parsedIcon(s.iconDocument(name, stroke, s.options.Declared.Icons[name].SVG))
+}
+
+// parsedIcon parses the SVG document of an icon once.
+func (s *Shell) parsedIcon(document string) *ui.SVG {
+	if icon, ok := s.icons[document]; ok {
 		return icon
 	}
-	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + box + `" ` + paint + ` stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
+	icon, err := ui.ParseSVG([]byte(document))
 	if err != nil {
-		s.fail(fmt.Errorf("icon %s: %w", elements, err))
+		s.fail(fmt.Errorf("icon %s: %w", document, err))
 	}
-	s.icons[key] = icon
+	s.icons[document] = icon
 	return icon
 }
 

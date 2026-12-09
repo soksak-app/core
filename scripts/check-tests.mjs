@@ -6750,13 +6750,13 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "button.Size(s.metrics.actW, s.metrics.buttonSmH)" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "read(\"button-sm-h\", &m.buttonSmH)" },
-      { file: "packages/workbench/home.css", symbol: ".home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--home-icon-stroke)}" },
+      { file: "packages/workbench/home.css", symbol: ".home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--icon-stroke-home)}" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/home_row_buttons_test.go", id: "TestTheHomeRowButtonsAreTheDesignSmallIconButton" },
       { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the pin button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon" },
       { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the remove button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon" },
-      { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the row button icons stroke with home-icon-stroke of the design (1.6), not the act stroke" },
+      { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the row button icons stroke with the named stroke home of the design (1.6), not the act stroke" },
     ],
     expected: "The pin and remove buttons of a project row are 24 points square and their icons stroke 1.6, as the design .c-btn.sm.icon and .ln-ra.",
     levels: ["unit"],
@@ -22738,7 +22738,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/components-form.js", symbol: "export function formButton(doc, { label, variant = \"secondary\", size = \"md\", icon = null, iconOnly = false, disabled = false, title = null }) {" },
       { file: "packages/workbench/settings-components.js", symbol: "const { el, head } = formSection(document, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });" },
       { file: "packages/workbench/settings-controls.js", symbol: "const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });" },
-      { file: "packages/workbench/icons.js", symbol: "export const contextIcons = Object.freeze({ ...PATHS });" },
+      { file: "packages/workbench/icons.js", symbol: "export const contextIcons = Object.freeze(Object.fromEntries(Object.entries(CONTEXT).map(([name, declared]) => [name, declaredIcon(declared)])));" },
     ],
     tests: [
       { file: "packages/workbench/test/view-kit-parity.test.mjs", id: "Toggle, Segmented and Select of the kit draw the controls of core" },
@@ -24531,7 +24531,7 @@ const FEATURE_LINKS = [
     id: "F1222",
     implementation: [
       { file: "scripts/check-fallbacks.mjs", symbol: "export function findFallbacks(files, read) {" },
-      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "func noticeGlyphName(kind string, icons map[string]string) (string, error) {" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "func noticeGlyphName[Icon any](kind string, icons map[string]Icon) (string, error) {" },
     ],
     tests: [
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },

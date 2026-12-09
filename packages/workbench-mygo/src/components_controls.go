@@ -1,8 +1,6 @@
 package workbench
 
 import (
-	"fmt"
-
 	"github.com/egoist/mygo/ui"
 )
 
@@ -57,7 +55,6 @@ func (s *Shell) plainControls() PlainControls {
 	color := func(name string) ui.Color { return ui.Hex(declared.PlainControl(name)) }
 	figures := declared.PlainNumber("text-w", "ch")
 	size := float32(s.settings.Value("size").(float64))
-	stroke := `fill="none" stroke="currentColor" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round"`
 	return PlainControls{Background: color("bg"), Edge: color("edge"), Fg: color("fg"),
 		Placeholder: color("placeholder"), SelectFill: color("select-bg"), SelectFg: color("select-fg"), Muted: s.palette.Muted,
 		Font: s.fontFamily(), Size: size, Figures: float32(figures),
@@ -69,7 +66,7 @@ func (s *Shell) plainControls() PlainControls {
 		PanelGap: chrome("u-2"), PanelRadius: s.radiusSmall(), PanelEdgeW: s.palette.BorderWidth,
 		RingW: metric("ring-w"), Focus: s.palette.Focus,
 		PanelFill: s.palette.Card, PanelEdge: s.palette.Edge,
-		Arrows: s.declaredIcon("0 0 7.5 10", fmt.Sprintf(stroke, "1.1"), declared.Icons["control-select-arrows"].SVG)}
+		Arrows: s.declaredIcon("control-select-arrows", "select")}
 }
 
 // ringColor is the focus color of the system in the appearance of the page, which follows the accent color.

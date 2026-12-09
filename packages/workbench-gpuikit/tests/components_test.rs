@@ -18,8 +18,8 @@ use serde_json::Value;
 use soksak_workbench_gpuikit::{
     components::{
         DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
-        accent_foreground, head_icon_document, head_icon_svg, hex, icon_document, icon_on_box,
-        icon_svg, logo_shape, logo_svg, mix, part_focus, transparent,
+        accent_foreground, head_icon_document, hex, icon_document, logo_shape, logo_svg, mix,
+        part_focus, transparent,
     },
     declarations::declarations,
 };
@@ -169,9 +169,9 @@ fn the_icon_source_serves_each_declared_icon() {
     let search = icons.load("icons/search.svg").unwrap().unwrap();
     assert_eq!(
         std::str::from_utf8(&search).unwrap(),
-        icon_svg("search", "1.6")
+        icon_document("search", "design")
     );
-    assert!(icon_svg("search", "1.6").contains(declarations().icon("search")));
+    assert!(icon_document("search", "design").contains(declarations().icon("search")));
     assert!(icons.load("other/search.svg").unwrap().is_none());
     assert_eq!(
         icons.load("icons/none.svg").unwrap_err().to_string(),
@@ -208,26 +208,26 @@ fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
 }
 
 #[test]
-fn the_icon_source_serves_an_icon_on_another_box_and_the_logo() {
+fn the_icon_source_serves_an_icon_at_a_named_stroke_and_the_logo() {
     let icons = DeclaredIcons;
-    let bell = icons.load("icons/24/1.5/bell.svg").unwrap().unwrap();
+    let bell = icons.load("icons/act/bell.svg").unwrap().unwrap();
     assert_eq!(
         std::str::from_utf8(&bell).unwrap(),
-        icon_on_box("bell", "24", "1.5")
+        icon_document("bell", "act")
     );
-    assert!(
-        icon_on_box("bell", "24", "1.5").contains(
-            r#"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5""#
-        )
-    );
+    assert!(icon_document("bell", "act").contains(
+        r#"width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5""#
+    ));
     assert_eq!(
-        icons.load("icons/24/x/bell.svg").unwrap_err().to_string(),
-        "icons/24/x/bell.svg: the box side 24 or the stroke x is no number"
+        icons.load("icons/x/bell.svg").unwrap_err().to_string(),
+        "icons/x/bell.svg: workbench.json declares no icon stroke x"
     );
     let logo = icons.load("logo/light.svg").unwrap().unwrap();
     let logo = std::str::from_utf8(&logo).unwrap();
     assert_eq!(logo, logo_svg("light"));
-    assert!(logo.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 323 80">"#));
+    assert!(logo.starts_with(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="323" height="80" viewBox="0 0 323 80">"#
+    ));
     assert!(!logo.contains("currentColor"));
     assert_eq!(logo_shape(), 323. / 80.);
     assert_eq!(
@@ -244,14 +244,14 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
         declarations().number("card-act-half-opacity")
     );
     let split = icons
-        .load("icons/head/1.5/card-split-x.svg")
+        .load("icons/head/icon/card-split-x.svg")
         .unwrap()
         .unwrap();
     let split = std::str::from_utf8(&split).unwrap();
-    assert_eq!(split, head_icon_svg("card-split-x", Some("1.5")));
+    assert_eq!(split, head_icon_document("card-split-x", "icon"));
     assert!(
         split.contains(
-            r#"viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5""#
+            r#"viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3""#
         ),
         "the head icon strokes its lines: {split}"
     );
@@ -260,12 +260,13 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
         "the half of a split icon is filled at card-act-half-opacity: {split}"
     );
     assert!(!split.contains("class="), "{split}");
+    // The tool menu icon is filled by the shape of its declaration, at any named stroke.
     let more = icons
-        .load("icons/head/fill/card-more.svg")
+        .load("icons/head/icon/card-more.svg")
         .unwrap()
         .unwrap();
     let more = std::str::from_utf8(&more).unwrap();
-    assert_eq!(more, head_icon_svg("card-more", None));
+    assert_eq!(more, head_icon_document("card-more", "icon"));
     assert!(
         more.contains(r#"viewBox="0 0 16 16" fill="currentColor" stroke="none">"#),
         "the tool menu icon is filled: {more}"
@@ -275,21 +276,14 @@ fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_ico
             .load("icons/head/x/card-more.svg")
             .unwrap_err()
             .to_string(),
-        "icons/head/x/card-more.svg: the stroke x is no number and no fill"
+        "icons/head/x/card-more.svg: workbench.json declares no icon stroke x"
     );
     let color = gpui_kit::rgba(0x000000ff);
     assert_eq!(
         Icon::new("card-split-x", px(14.), color)
-            .head("icon-stroke")
+            .head("icon")
             .path(),
-        format!(
-            "icons/head/{}/card-split-x.svg",
-            declarations().token("icon-stroke")
-        )
-    );
-    assert_eq!(
-        Icon::new("card-more", px(14.), color).head_filled().path(),
-        "icons/head/fill/card-more.svg"
+        "icons/head/icon/card-split-x.svg"
     );
 }
 

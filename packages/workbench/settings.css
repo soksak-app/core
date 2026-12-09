@@ -255,7 +255,7 @@
   height: var(--set-menu-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
   color: var(--muted);
@@ -938,7 +938,7 @@
   height: var(--set-menu-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke);
+  stroke-width: var(--icon-stroke-icon);
   stroke-linecap: round;
   stroke-linejoin: round;
 }

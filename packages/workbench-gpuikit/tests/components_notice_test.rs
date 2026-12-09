@@ -297,8 +297,8 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
     assert_eq!(*log.borrow(), ["all", "clear", "settings"]);
 }
 
-/// A notice icon is the declared icon of `workbench.json` on the box 24 with the stroke width icon-stroke, as the page workbench draws
-/// the icons of the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
+/// A notice icon is the declared icon of `workbench.json` in its box at the named stroke icon, as the page workbench draws the icons of
+/// the notices (`.notice-center__mark svg` and the other notice icons of `app.css`).
 #[test]
 fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
     let look = look();
@@ -306,7 +306,7 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
     for name in ["bell", "notice-read", "close"] {
         assert_eq!(
             notice_icon(name, size, look.palette.muted),
-            Icon::new(name, size, look.palette.muted).drawn("24", "icon-stroke"),
+            Icon::new(name, size, look.palette.muted).drawn("icon"),
             "{name}"
         );
     }

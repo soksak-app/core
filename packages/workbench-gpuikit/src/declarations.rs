@@ -83,6 +83,8 @@ pub struct Declarations {
     chrome: Map<String, Value>,
     themes: Vec<Value>,
     icons: Map<String, Value>,
+    /// icon_strokes holds the named stroke widths of an icon (`iconStrokes`), of which a place that draws an icon names one.
+    icon_strokes: Map<String, Value>,
     /// card_tools holds the names of the card tools and the reasons of their refusals (`cardTools`).
     card_tools: Map<String, Value>,
     /// activities holds the names of the activities (`activities`), which an activity icon carries as its label and its tooltip.
@@ -315,6 +317,19 @@ impl Declarations {
                 ));
             }
         }
+        let icon_strokes = object("workbench.json", &mut workbench, "iconStrokes")?;
+        // Each named stroke of an icon is a positive number; another declaration is refused.
+        for (name, stroke) in &icon_strokes {
+            if !stroke
+                .as_str()
+                .and_then(|stroke| stroke.parse::<f32>().ok())
+                .is_some_and(|stroke| stroke > 0.)
+            {
+                return Err(format!(
+                    "workbench.json: the icon stroke {name} is {stroke}, not a positive number"
+                ));
+            }
+        }
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
         let activities = object("workbench.json", &mut workbench, "activities")?;
         let mut settings = object("workbench.json", &mut workbench, "settings")?;
@@ -349,6 +364,7 @@ impl Declarations {
             scale,
             themes,
             icons,
+            icon_strokes,
             card_tools,
             activities,
             fonts,
@@ -813,8 +829,11 @@ impl Declarations {
 
     /// icon_stroke returns the declared stroke width name of `iconStrokes`, which a place that draws an icon names, since the width of
     /// its lines depends on the size at which the place draws the icon (F1987-6.9). A name that is not declared is refused.
-    pub fn icon_stroke(&self, _name: &str) -> &str {
-        ""
+    pub fn icon_stroke(&self, name: &str) -> &str {
+        match self.icon_strokes.get(name) {
+            Some(Value::String(stroke)) => stroke,
+            _ => panic!("workbench.json declares no icon stroke {name}"),
+        }
     }
 
     /// icon returns the SVG elements of the declared icon name.
@@ -870,6 +889,11 @@ impl Declarations {
             + 2. * length("card-head-gap")
             + length("card-button")
             + length("tab-grab-w"))
+    }
+
+    /// has_icon_stroke returns whether name is a named stroke of `iconStrokes`.
+    pub fn has_icon_stroke(&self, name: &str) -> bool {
+        self.icon_strokes.contains_key(name)
     }
 
     /// has_icon returns whether name is a declared icon.

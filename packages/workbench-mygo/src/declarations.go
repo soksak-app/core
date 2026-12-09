@@ -179,7 +179,11 @@ func (d *Declarations) ChromeValue(name string) string {
 // IconStroke returns the declared stroke width name of iconStrokes as it is declared, which a place writes as the stroke-width of an
 // icon. A draw reads a stroke that the build declares, so a name that it does not hold is refused.
 func (d *Declarations) IconStroke(name string) string {
-	return ""
+	value, ok := d.IconStrokes[name]
+	if !ok {
+		panic(fmt.Sprintf("the icon stroke %s is not declared", name))
+	}
+	return value
 }
 
 // WithIconStroke returns a copy of the declarations whose stroke width name of iconStrokes is value, as a build whose workbench.json
@@ -187,9 +191,6 @@ func (d *Declarations) IconStroke(name string) string {
 func (d *Declarations) WithIconStroke(name, value string) *Declarations {
 	out := *d
 	out.IconStrokes = maps.Clone(d.IconStrokes)
-	if out.IconStrokes == nil {
-		out.IconStrokes = map[string]string{}
-	}
 	out.IconStrokes[name] = value
 	return &out
 }
@@ -357,6 +358,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	var values struct {
 		Icons       map[string]DeclaredIcon `json:"icons"`
+		IconStrokes map[string]string       `json:"iconStrokes"`
 		CardTools   map[string]string       `json:"cardTools"`
 		Activities  map[string]string       `json:"activities"`
 		Chrome      map[string]string       `json:"chrome"`
@@ -378,6 +380,15 @@ func ReadDeclarations() (*Declarations, error) {
 			if _, err := strconv.ParseFloat(number, 64); err != nil {
 				return nil, fmt.Errorf("workbench.json: the box %q of the icon %s: %w", icon.Box, name, err)
 			}
+		}
+	}
+	// Each named stroke of an icon is a positive number; another declaration is refused.
+	if len(values.IconStrokes) == 0 {
+		return nil, fmt.Errorf("workbench.json declares no iconStrokes")
+	}
+	for name, stroke := range values.IconStrokes {
+		if number, err := strconv.ParseFloat(stroke, 64); err != nil || number <= 0 {
+			return nil, fmt.Errorf("workbench.json: the icon stroke %s is %q, not a positive number", name, stroke)
 		}
 	}
 	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
@@ -435,7 +446,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
+		Icons: icons, IconStrokes: values.IconStrokes, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
 	}, nil
 }
 

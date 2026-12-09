@@ -164,7 +164,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .act.tb-tg[data-on=true]{color:var(--fg2)}
 .act.tb-tg:hover{color:var(--fg)}
 /* The gear of the settings tab chip is drawn as the gear of the title bar. */
-.act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--act-stroke);
+.act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
   stroke-linecap:round;stroke-linejoin:round}
 
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
@@ -340,13 +340,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__ham{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
   flex:0 0 auto;background:transparent;color:var(--muted);border-radius:var(--r-xs);
   cursor:pointer}
-.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
+.chrome__ham svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
 .chrome__ham:hover{background:var(--inset);color:var(--fg)}
 .chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
 .chrome__apps{display:none;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;flex:0 0 auto;
   background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
-.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round}
+.chrome__apps svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round}
 .chrome__apps:hover{background:var(--inset);color:var(--fg)}
 .card[data-fullscreen=true] .chrome__apps{display:grid}
 .card[data-fullscreen=true] .chrome__ham{display:none}
@@ -385,7 +385,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
 .group__head .activity + .group__name{padding-left:0}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
-.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--activity-stroke);stroke-linecap:round;stroke-linejoin:round}
+.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
 .activity[data-activity=attention]{color:var(--focus)}
 .activity[data-activity=failed]{color:var(--fail)}
 .activity[data-activity=running]{color:var(--rail)}
@@ -416,7 +416,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   border:var(--bw) solid var(--edge)}
 .chrome__act{display:grid;place-items:center;width:var(--card-button);height:var(--card-button);padding:0;border:0;
   background:transparent;color:var(--muted);border-radius:var(--r-xs);cursor:pointer}
-.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);
+.chrome__act svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);
   stroke-linecap:round;stroke-linejoin:round}
 .chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
 .chrome__act:hover:not(:disabled){background:var(--inset);color:var(--fg)}
@@ -567,7 +567,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   border:0;border-radius:var(--r-xs);background:transparent;color:var(--fg);
   font:inherit;font-size:calc(var(--text-control) * var(--frame-text));text-align:left;cursor:pointer}
 .picker__item svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto;fill:none;stroke:currentColor;
-  stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+  stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .picker__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker__item small{margin-left:auto;padding-left:calc(var(--u-4) * var(--frame-text));color:var(--muted);font-size:calc(var(--text-caption) * var(--frame-text));flex:0 0 auto}
 .picker__item[data-active=true]{color:var(--fg);background:var(--chip-sel)}
@@ -688,7 +688,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 #toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }
 .toast[hidden] { display: none; }
 .toast__mark { display: inline-grid; place-items: center; width: var(--notice-glyph); height: var(--notice-glyph); color: var(--focus); }
-.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 .toast[data-kind="success"] .toast__mark { color: var(--ok); }
 .toast[data-kind="warning"] .toast__mark { color: var(--warn); }
 .toast[data-kind="error"] .toast__mark { color: var(--no); }
@@ -713,7 +713,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-reduce-motion="true"] .toast__bar { animation: none; }
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 .notice-bell { position: relative; }
-.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.notice-bell svg { display: block; width: var(--act-icon); height: var(--act-icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 .notice-bell__count { position: absolute; top: 0; right: 0; min-width: var(--notice-badge-min); height: var(--notice-badge-min); padding: 0 var(--toast-more-pad-x);
   border-radius: var(--toast-line-h); background: var(--focus); color: var(--bg); font-size: var(--text-caption); line-height: var(--notice-badge-min); text-align: center; }
 .notice-bell[data-tone="problem"] .notice-bell__count { background: var(--no); }
@@ -831,7 +831,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .sidebar-head__spacer{flex:1 1 auto}
 .sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}
 .sidebar-head > .sidebar-head__fold{margin-left:0}
-.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
   padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
   white-space:nowrap;overflow:hidden}

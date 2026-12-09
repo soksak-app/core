@@ -127,7 +127,7 @@ func TestAChromeNumberThatIsNotDeclaredIsRefusedWithItsName(t *testing.T) {
 			t.Errorf("got %v, want %q", got, name)
 		}
 	}
-	if got := refused(func() { declared.ChromeNumber("brand-logo-box", "px") }); got == nil {
+	if got := refused(func() { declared.ChromeNumber("ui-font", "px") }); got == nil {
 		t.Error("a chrome value that is not a number was read as one")
 	}
 }

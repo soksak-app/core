@@ -125,10 +125,9 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	if button.Hovered() {
 		button.Background(faded(s.palette.Fg, m.insetMix))
 	}
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, m.actStroke)
 	button.Children(func() {
 		size := scale * m.actIcon
-		ui.Icon(c, s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[icon].SVG)).Size(size, size).TextColor(color)
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 		for _, badge := range badges {
 			badge()
 		}
@@ -149,13 +148,13 @@ func (s *Shell) drawLogo(c *ui.Context) {
 	s.drawLogoAt(c, s.frameLength(float32(s.settings.Value("size").(float64))*s.metrics.brandLogoAtBase/s.metrics.textBase))
 }
 
-// drawLogoAt draws the brand logo at height DIPs, keeping its declared proportions, in the brand text colour of the mode; the title bar
-// and the project home draw it alike (docs/spec/projects.md#project-home).
+// drawLogoAt draws the brand logo at height DIPs, keeping the proportions of the box of the declared icon brand-logo, in the brand text
+// colour of the mode; the title bar and the project home draw it alike (docs/spec/projects.md#project-home).
 func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
-	box := s.options.Declared.ChromeValue("brand-logo-box")
+	logo := s.options.Declared.Icons["brand-logo"]
 	var left, top, wide, high float32
-	if _, err := fmt.Sscanf(box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
-		s.fail(fmt.Errorf("the chrome value brand-logo-box %q: %w", box, err))
+	if _, err := fmt.Sscanf(logo.Box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
+		s.fail(fmt.Errorf("the box %q of the icon brand-logo: %w", logo.Box, err))
 		return
 	}
 	mode := "brand-text-dark"
@@ -163,7 +162,7 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 		mode = "brand-text-light"
 	}
 	text := s.options.Declared.ChromeValue(mode)
-	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"].SVG, "currentColor", text))).Size(height*wide/high, height)
+	ui.Image(c, s.parsedIcon(s.iconDocument("brand-logo", "", strings.ReplaceAll(logo.SVG, "currentColor", text)))).Size(height*wide/high, height)
 }
 
 // drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the

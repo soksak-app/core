@@ -355,7 +355,7 @@ func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, lab
 
 // homeIcon is the declared icon name of the home, drawn in the stroke of the design (docs/design/settings-projects-plugins.html, .ico).
 func (s *Shell) homeIcon(name string) *ui.SVG {
-	return s.declaredIcon("0 0 16 16", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.homeIconStroke), s.options.Declared.Icons[name].SVG)
+	return s.declaredIcon(name, "home")
 }
 
 func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func()) {

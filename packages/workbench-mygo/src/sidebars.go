@@ -259,7 +259,7 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("u-4", &m.StatusPad)
 	read("fold-button", &m.FoldButton)
 	read("card-icon", &m.FoldIcon)
-	read("icon-stroke", &m.IconStroke)
+	m.HideIcon = iconDocument(declared, "card-close", "icon", declared.Icons["card-close"].SVG)
 	read("r-xs-ratio", &m.FoldRadiusRatio)
 	share := func(name string, into *float32) {
 		value, ok := declared.Share(name)
@@ -467,11 +467,6 @@ func (s *Sidebars) Holds(id string) bool { return layout.IsWindowSide(id) }
 
 // sideNames are the names of the sides in the status line, the fold control and the chrome switch of a window sidebar.
 var sideNames = map[string]string{"left": "왼쪽", "right": "오른쪽", "top": "위", "bottom": "아래"}
-
-// foldPaths are the paths of the hide button of the head of each side: the design × (the card-close icon of packages/workbench/workbench.json)
-// on every side, as the head of packages/workbench/components-card.js draws it.
-// holds them.
-var foldPaths = map[string]string{"left": "M4.5 4.5l7 7M11.5 4.5l-7 7", "right": "M4.5 4.5l7 7M11.5 4.5l-7 7", "top": "M4.5 4.5l7 7M11.5 4.5l-7 7", "bottom": "M4.5 4.5l7 7M11.5 4.5l-7 7"}
 
 // windowSidebarLabel is the accessible name of the head of the fixed sidebar place: its side and, when a plugin's set shows, the plugin.
 func windowSidebarLabel(place, plugin string) string {
