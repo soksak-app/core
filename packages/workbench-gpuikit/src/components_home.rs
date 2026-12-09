@@ -2913,6 +2913,582 @@ impl RenderOnce for ProjectRow {
 
 // generated:end projectRow
 
+// generated:begin projectTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectTab is a project tab chip of the title bar or of the row under the work area: its activity icon, its title and its close control,
+/// in front on the color of its project: the whole chip is the element of its name with the role button, whose press picks it and whose
+/// double press runs its rename. The icon of its activity stands before its title, and its close control, a button of its own
+/// (ProjectTabClose), after it.
+#[derive(IntoElement)]
+pub struct ProjectTab {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    title: SharedString,
+    on: bool,
+    tint: Option<Rgba>,
+    activity: Option<(SharedString, SharedString)>,
+    look: FrameLook,
+    press: Option<Press>,
+    rename: Option<Press>,
+    close: Option<ProjectTabClose>,
+}
+
+impl ProjectTab {
+    /// new returns the chip key of the element name name with the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            title: title.into(),
+            on: false,
+            tint: None,
+            activity: None,
+            look,
+            press: None,
+            rename: None,
+            close: None,
+        }
+    }
+
+    /// on marks the chip in front.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = on;
+        self
+    }
+
+    /// tint sets the color tint of the chip, and its default for None.
+    pub fn tint(mut self, tint: Option<Rgba>) -> Self {
+        self.tint = tint;
+        self
+    }
+
+    /// activity shows the icon of the activity activity as the element name, and none for None.
+    pub fn activity(
+        mut self,
+        name: impl Into<SharedString>,
+        activity: Option<impl Into<SharedString>>,
+    ) -> Self {
+        let name = name.into();
+        self.activity = activity.map(|activity| (name, activity.into()));
+        self
+    }
+
+    /// on_press sets the handler that a press runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// on_rename sets the handler that a double press runs.
+    pub fn on_rename(mut self, rename: Press) -> Self {
+        self.rename = Some(rename);
+        self
+    }
+
+    /// close sets the close control of the chip.
+    pub fn close(mut self, close: ProjectTabClose) -> Self {
+        self.close = Some(close);
+        self
+    }
+}
+
+impl RenderOnce for ProjectTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let p = look.palette;
+        let d = declarations();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.key).into()),
+            window,
+            cx,
+        );
+        let (color, fill) = match (self.on, hover) {
+            (true, _) => (
+                self.look.palette.fg,
+                self.tint
+                    .map_or(self.look.alpha(self.look.palette.rail, "alpha-3"), |tint| {
+                        crate::components::mix(
+                            tint,
+                            declarations().share("project-tab-mix"),
+                            crate::components::transparent(),
+                        )
+                    }),
+            ),
+            (false, true) => (
+                self.look.palette.fg3,
+                crate::components::mix(p.fg, d.number("alpha-2"), crate::components::transparent()),
+            ),
+            (false, false) => (self.look.palette.fg3, crate::components::transparent()),
+        };
+        let (high, pad) = (
+            look.length("project-chip-h"),
+            look.length("project-chip-pad"),
+        );
+        let size = look.text("text-control-at-base");
+        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let key = self.key.clone();
+        let close = self
+            .close
+            .map(|close| close.drawn(key, color, size, window, cx));
+        let press = self.press.clone();
+        let rename = self.rename.clone();
+        let chip = crate::components::accessible(div().id(id), "button", self.title.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(high)
+            .pl(pad)
+            .pr(pad)
+            .rounded(d.length("bar-tab-radius") * look.frame)
+            .bg(fill)
+            .on_hover(on_hover)
+            .on_click(move |event, window, cx| {
+                if event.click_count() == 2 {
+                    if let Some(rename) = rename.as_ref() {
+                        rename(window, cx);
+                    }
+                } else if let Some(press) = press.as_ref() {
+                    press(window, cx);
+                }
+            })
+            .when_some(self.activity, |chip, (name, activity)| {
+                chip.child(div().flex_none().mr(gap).child(
+                    crate::components_activity::ActivityIcon::new(
+                        &self.binder,
+                        (name, self.key.clone()),
+                        activity,
+                        icon,
+                        crate::components::Look {
+                            palette: look.palette,
+                            size: look.size,
+                        },
+                    ),
+                ))
+            })
+            .child(
+                div()
+                    .min_w_0()
+                    .max_w(look.length("bar-tab-max-w"))
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .text_size(look.text("bar-tab-at-base"))
+                    .text_color(color)
+                    .child(self.title.clone()),
+            )
+            .children(close);
+        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)
+            .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end projectTab
+
+// generated:begin projectTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectTabClose is the close control of a project tab: the element of its name with the role button and the text ✕, whose press runs its
+/// handler and does not reach its chip, with the padding bar-tab-x-pad on each side and the opacity bar-tab-x-opacity until the pointer
+/// stands on it.
+pub struct ProjectTabClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    press: Press,
+    look: FrameLook,
+}
+
+impl ProjectTabClose {
+    /// new returns the close control of the element name name whose press runs press.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        press: Press,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            press,
+            look,
+        }
+    }
+
+    /// drawn returns the control of the chip key, its mark in color at the text size size.
+    pub fn drawn(
+        self,
+        key: SharedString,
+        color: Rgba,
+        size: Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let look = self.look;
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, key).into()),
+            window,
+            cx,
+        );
+        let press = self.press.clone();
+        let mark = crate::components::accessible(
+            div().id(ElementId::Name(format!("{}/{}", self.name, key).into())),
+            "button",
+            "✕",
+        )
+        .flex()
+        .items_center()
+        .flex_none()
+        .h(look.line(size))
+        .ml(look.length("bar-tab-gap"))
+        .px(look.length("bar-tab-x-pad"))
+        .text_size(size)
+        .text_color(color)
+        .when(!hover, |mark| {
+            mark.opacity(declarations().number("bar-tab-x-opacity"))
+        })
+        .on_hover(on_hover)
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            press(window, cx)
+        })
+        .child("✕");
+        crate::components_binder::Bound::new(self.binder, self.name, mark)
+            .role("button")
+            .text("✕")
+            .disabled(false)
+            .on_press(self.press)
+    }
+}
+
+// generated:end projectTabClose
+
+// generated:begin projectColumnTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectColumnTab is a project tab of the column of the project tabs, as wide as the column with its title in the middle and its close
+/// control over its top right corner, in front on the color of its project: the whole chip is the element of its name with the role button,
+/// whose press picks it and whose double press runs its rename. The icon of its activity stands before its title, and its close control, a
+/// button of its own (ProjectColumnTabClose), after it.
+#[derive(IntoElement)]
+pub struct ProjectColumnTab {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    title: SharedString,
+    on: bool,
+    tint: Option<Rgba>,
+    activity: Option<(SharedString, SharedString)>,
+    look: FrameLook,
+    press: Option<Press>,
+    rename: Option<Press>,
+    close: Option<ProjectColumnTabClose>,
+}
+
+impl ProjectColumnTab {
+    /// new returns the chip key of the element name name with the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            title: title.into(),
+            on: false,
+            tint: None,
+            activity: None,
+            look,
+            press: None,
+            rename: None,
+            close: None,
+        }
+    }
+
+    /// on marks the chip in front.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = on;
+        self
+    }
+
+    /// tint sets the color tint of the chip, and its default for None.
+    pub fn tint(mut self, tint: Option<Rgba>) -> Self {
+        self.tint = tint;
+        self
+    }
+
+    /// activity shows the icon of the activity activity as the element name, and none for None.
+    pub fn activity(
+        mut self,
+        name: impl Into<SharedString>,
+        activity: Option<impl Into<SharedString>>,
+    ) -> Self {
+        let name = name.into();
+        self.activity = activity.map(|activity| (name, activity.into()));
+        self
+    }
+
+    /// on_press sets the handler that a press runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// on_rename sets the handler that a double press runs.
+    pub fn on_rename(mut self, rename: Press) -> Self {
+        self.rename = Some(rename);
+        self
+    }
+
+    /// close sets the close control of the chip.
+    pub fn close(mut self, close: ProjectColumnTabClose) -> Self {
+        self.close = Some(close);
+        self
+    }
+}
+
+impl RenderOnce for ProjectColumnTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let p = look.palette;
+        let d = declarations();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.key).into()),
+            window,
+            cx,
+        );
+        let (color, fill) = match (self.on, hover) {
+            (true, _) => (
+                self.look.palette.fg,
+                self.tint
+                    .map_or(self.look.alpha(self.look.palette.rail, "alpha-3"), |tint| {
+                        crate::components::mix(
+                            tint,
+                            declarations().share("project-tab-mix"),
+                            crate::components::transparent(),
+                        )
+                    }),
+            ),
+            (false, true) => (
+                self.look.palette.fg3,
+                crate::components::mix(p.fg, d.number("alpha-2"), crate::components::transparent()),
+            ),
+            (false, false) => (self.look.palette.fg3, crate::components::transparent()),
+        };
+        let (high, pad) = (look.length("project-tab-h"), look.length("project-tab-pad"));
+        let size = look.text("text-control-at-base");
+        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let key = self.key.clone();
+        let group = SharedString::from(format!("{}/{}", self.name, self.key));
+        let close = self.close.map(|close| {
+            close.placed(
+                key,
+                color,
+                size,
+                look.length("project-tab-x-inset"),
+                group.clone(),
+                window,
+                cx,
+            )
+        });
+        let press = self.press.clone();
+        let rename = self.rename.clone();
+        let chip = crate::components::accessible(div().id(id), "button", self.title.clone())
+            .group(group)
+            .relative()
+            .w_full()
+            .justify_center()
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(high)
+            .pl(pad)
+            .pr(pad)
+            .rounded(d.length("bar-tab-radius") * look.frame)
+            .bg(fill)
+            .on_hover(on_hover)
+            .on_click(move |event, window, cx| {
+                if event.click_count() == 2 {
+                    if let Some(rename) = rename.as_ref() {
+                        rename(window, cx);
+                    }
+                } else if let Some(press) = press.as_ref() {
+                    press(window, cx);
+                }
+            })
+            .when_some(self.activity, |chip, (name, activity)| {
+                chip.child(div().flex_none().mr(gap).child(
+                    crate::components_activity::ActivityIcon::new(
+                        &self.binder,
+                        (name, self.key.clone()),
+                        activity,
+                        icon,
+                        crate::components::Look {
+                            palette: look.palette,
+                            size: look.size,
+                        },
+                    ),
+                ))
+            })
+            .child(
+                div()
+                    .min_w_0()
+                    .max_w(look.length("bar-tab-max-w"))
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .text_size(look.text("bar-tab-at-base"))
+                    .text_color(color)
+                    .child(self.title.clone()),
+            )
+            .children(close);
+        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)
+            .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end projectColumnTab
+
+// generated:begin projectColumnTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectColumnTabClose is the close control of a project tab of the column, shown while the pointer or the keyboard focus is on its tab:
+/// the element of its name with the role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding
+/// bar-tab-x-pad on each side and the opacity bar-tab-x-opacity until the pointer stands on it.
+pub struct ProjectColumnTabClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    press: Press,
+    look: FrameLook,
+}
+
+impl ProjectColumnTabClose {
+    /// new returns the close control of the element name name whose press runs press.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        press: Press,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            press,
+            look,
+        }
+    }
+
+    /// placed returns the control of the chip key over the top right corner of its chip at the inset inset, its mark in color at the
+    /// text size size, at no opacity until the pointer is on the group group of the chip or the keyboard focus is on the control.
+    #[allow(clippy::too_many_arguments)]
+    pub fn placed(
+        self,
+        key: SharedString,
+        color: Rgba,
+        size: Pixels,
+        inset: Pixels,
+        group: SharedString,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let look = self.look;
+        let id = ElementId::Name(format!("{}/{}", self.name, key).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let press = self.press.clone();
+        let mark = crate::components::accessible(div().id(id), "button", "✕")
+            .track_focus(&focus)
+            .absolute()
+            .top(inset)
+            .right(inset)
+            .flex()
+            .items_center()
+            .px(look.length("bar-tab-x-pad"))
+            .text_size(size)
+            .text_color(color)
+            .opacity(0.)
+            .group_hover(group, |style| style.opacity(1.))
+            .focus_visible(|style| style.opacity(1.))
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                press(window, cx)
+            })
+            .child("✕");
+        crate::components_binder::Bound::new(self.binder, self.name, mark)
+            .role("button")
+            .text("✕")
+            .disabled(false)
+            .on_press(self.press)
+    }
+
+    /// drawn returns the control of the chip key, its mark in color at the text size size.
+    pub fn drawn(
+        self,
+        key: SharedString,
+        color: Rgba,
+        size: Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let look = self.look;
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, key).into()),
+            window,
+            cx,
+        );
+        let press = self.press.clone();
+        let mark = crate::components::accessible(
+            div().id(ElementId::Name(format!("{}/{}", self.name, key).into())),
+            "button",
+            "✕",
+        )
+        .flex()
+        .items_center()
+        .flex_none()
+        .h(look.line(size))
+        .ml(look.length("bar-tab-gap"))
+        .px(look.length("bar-tab-x-pad"))
+        .text_size(size)
+        .text_color(color)
+        .when(!hover, |mark| {
+            mark.opacity(declarations().number("bar-tab-x-opacity"))
+        })
+        .on_hover(on_hover)
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            press(window, cx)
+        })
+        .child("✕");
+        crate::components_binder::Bound::new(self.binder, self.name, mark)
+            .role("button")
+            .text("✕")
+            .disabled(false)
+            .on_press(self.press)
+    }
+}
+
+// generated:end projectColumnTabClose
+
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 /// SetupControl is the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element name.

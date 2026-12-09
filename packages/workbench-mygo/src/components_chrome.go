@@ -92,7 +92,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
-					s.drawBarTab(c, s.projectTab(c, project))
+					s.drawProjectTab(c, project, false, 0)
 				}
 				s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "project")
 			}

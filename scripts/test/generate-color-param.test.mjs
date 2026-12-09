@@ -1,8 +1,8 @@
-// The project tabs as chips (F1987-34.28): a chip may stand in no scope, as the project tab of the title bar and of the row under the
-// work area; it may be in front on a mix of a theme color, as a project tab on the rail at alpha-3; it may take the color of its project
-// from a color parameter mixed at a chrome share while it is in front, as a project tab on its project color at project-tab-mix; and in a
-// column it fills the width with its title in the middle and its close control at an inset of its top right corner, shown while the
-// pointer or the keyboard focus is on the tab. The test reads the spec and runs the writers only; it spawns nothing.
+// The one form of a color of the caller (F1987-34.29): a color parameter, which its caller gives per instance, reads bare or as the color
+// value {of: <param>, alpha: <chrome share>} wherever a look reads a color, and the default of the parameter, itself a color value,
+// replaces the whole color that reads it when its caller gives none, as a project of no color is in front on the rail at alpha-3. The
+// test checks the same key on a row and on a chip in the page, mygo and gpuikit, and the chip in a column (F1987-34.28). It reads the
+// spec and runs the writers only; it spawns nothing.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,36 +20,61 @@ const close = (look = {}, page = {}) => ({ name: "sampleClose", family: "home", 
   params: [{ name: "name", kind: "element" }], parts: { kind: "chipClose" }, look: { gap: "bar-tab-gap", padX: "bar-tab-x-pad", opacity: "bar-tab-x-opacity", ...look },
   states: [], targets: { page: { class: "sample-x", ...page } } });
 const chip = (look = {}, page = {}, parts = {}) => ({ name: "sampleChip", family: "home", summary: "a chip", element: "name", role: "button", behaviors: ["press"],
-  params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "on", kind: "flag" }, { name: "tint", kind: "color" }],
-  parts: { kind: "chip", text: "text", on: "on", close: "sampleClose", tint: "tint", ...parts },
+  params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "on", kind: "flag" }, { name: "tint", kind: "color", default: { of: "rail", alpha: "alpha-3" } }],
+  parts: { kind: "chip", text: "text", on: "on", close: "sampleClose", ...parts },
   look: { height: "project-chip-h", pad: "project-chip-pad", gap: "bar-tab-gap", radius: "bar-tab-radius", maxWidth: "bar-tab-max-w", color: "fg3",
-    on: { color: "fg", fill: { of: "rail", alpha: "alpha-3" } }, hover: "chip", tint: "project-tab-mix", ...look },
+    on: { color: "fg", fill: { of: "tint", alpha: "project-tab-mix" } }, hover: "chip", ...look },
   states: [], targets: { page: { class: "sample-chip", name: "sample-chip__name", ...page } } });
 const read = (...components) => readSpec({ components }, DECLARATION);
 
-test("a chip of no scope is in front on a mix and on the color of its tint at its share", () => {
+/** A row of a color parameter fill, read at an alpha for its background and bare for its border, of the default def. */
+const row = (def) => ({ name: "sampleRow", family: "home", summary: "a row", element: null, role: null, behaviors: [],
+  params: [{ name: "fill", kind: "color", ...(def === undefined ? {} : { default: def }) }, { name: "children", kind: "children" }],
+  parts: { kind: "row", children: "children" },
+  look: { background: { of: "fill", alpha: "project-tab-mix" }, border: { sides: ["top"], color: "fill" } },
+  states: [], targets: { page: { class: "sample-row" } } });
+
+test("a chip reads its color at a share, and its default replaces the whole fill when none is given", () => {
   const [tab, x] = read(chip(), close());
   const rules = writerOf("page", 1)(tab);
   assert.match(rules, /^\.sample-chip\{display:flex;/m, rules);
-  assert.match(rules, /^\.sample-chip\[data-on=true\]\{background:color-mix\(in srgb, var\(--rail\) var\(--alpha-3\), transparent\);color:var\(--fg\)\}$/m, rules);
-  assert.match(rules, /^\.sample-chip\[data-tinted=true\]\{background:color-mix\(in srgb, var\(--sample-chip-tint\) var\(--project-tab-mix\), transparent\)\}$/m, rules);
+  assert.match(rules, /^\.sample-chip\[data-on=true\]\{background:var\(--sample-chip-tint-at-project-tab-mix, color-mix\(in srgb, var\(--rail\) var\(--alpha-3\), transparent\)\);color:var\(--fg\)\}$/m, rules);
+  assert.doesNotMatch(rules, /tinted/, rules);
   assert.match(writerOf("page", 1)(x), /^\.sample-x:hover\{opacity:var\(--opaque\)\}$/m);
   const factory = writerOf("page")(tab);
   assert.ok(factory.includes("export function sampleChipElement(doc, { name, text, on = false, tint = \"\" })"), factory);
-  assert.ok(factory.includes('  if (on && tint !== "") {\n    el.dataset.tinted = "true";\n    el.style.setProperty("--sample-chip-tint", tint);\n  }'), factory);
+  assert.ok(factory.includes('el.style.setProperty("--sample-chip-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);'), factory);
   const go = writerOf("mygo")(tab);
   assert.ok(go.includes("func (s *Shell) sampleChip(c *ui.Context, key, title string, on bool, tint ui.Color, pick func() ui.Element,"), go);
-  assert.ok(go.includes("\t\tif tint != (ui.Color{}) {\n\t\t\tfill = faded(tint, s.chromePercent(\"project-tab-mix\"))\n\t\t}"), go);
+  assert.ok(go.includes('colorOr(tint, faded(tint, s.chromePercent("project-tab-mix")), s.alpha(s.palette.Rail, "alpha-3"))'), go);
   const rust = flat(writerOf("gpuikit")(tab));
   assert.ok(rust.includes("tint:Option<Rgba>,"), rust);
   assert.ok(rust.includes("pubfntint(mutself,tint:Option<Rgba>)->Self{self.tint=tint;self}"), rust);
-  assert.ok(rust.includes('(true,_)=>(self.look.palette.fg,self.tint.map_or(self.look.alpha(self.look.palette.rail,"alpha-3"),|tint|{crate::components::mix(tint,d.share("project-tab-mix"),crate::components::transparent(),)}),),'), rust);
+  assert.ok(rust.includes('self.tint.map_or(self.look.alpha(self.look.palette.rail,"alpha-3"),|tint|'), rust);
 });
 
-test("the reader refuses a tint that is no color parameter or has no share", () => {
-  assert.throws(() => read(chip({}, {}, { tint: "text" }), close()), /its chip is tinted by text, which is no color parameter of no default/);
-  assert.throws(() => read(chip({ tint: undefined }), close()), /the look tint of a chip of a tint is a chrome share/);
-  assert.throws(() => read(chip({ tint: "nothing" }), close()), /the look tint of a chip of a tint is a chrome share/);
+test("a row reads the same key: bare, at a share, and replaced by its default", () => {
+  for (const def of [undefined, { of: "rail", alpha: "alpha-3" }]) {
+    const [sample] = read(row(def));
+    const fallback = def === undefined ? "" : ", color-mix(in srgb, var(--rail) var(--alpha-3), transparent)";
+    const rules = writerOf("page", 1)(sample);
+    assert.ok(rules.includes(`background:var(--sample-row-fill-at-project-tab-mix${fallback})`), rules);
+    assert.ok(rules.includes(`solid var(--sample-row-fill${fallback})`), rules);
+    const factory = writerOf("page")(sample);
+    assert.ok(factory.includes('root.style.setProperty("--sample-row-fill-at-project-tab-mix", `color-mix(in srgb, ${fill} var(--project-tab-mix), transparent)`);'), factory);
+    const go = writerOf("mygo")(sample);
+    const faded = 'faded(fill, s.chromePercent("project-tab-mix"))';
+    assert.ok(go.includes(def === undefined ? faded : `colorOr(fill, ${faded}, s.alpha(s.palette.Rail, "alpha-3"))`), go);
+  }
+});
+
+test("the reader refuses a chip color of no default and a default that is no color value", () => {
+  const plain = chip();
+  plain.params = plain.params.map((param) => (param.name === "tint" ? { name: "tint", kind: "color" } : param));
+  assert.throws(() => read(plain, close()), /the color parameter tint of a chip has no default/);
+  const wrong = chip();
+  wrong.params = wrong.params.map((param) => (param.name === "tint" ? { ...param, default: { of: "rail", alpha: "nothing" } } : param));
+  assert.throws(() => read(wrong, close()), /the default of tint is no theme token at an alpha step or a chrome share/);
 });
 
 test("a chip of a column fills the width with its title in the middle and its close at an inset, shown by the hover or the focus", () => {

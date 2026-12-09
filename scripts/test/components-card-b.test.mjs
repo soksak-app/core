@@ -1,7 +1,7 @@
 // Parts of the card family that the components spec writes in every host (F1987-8.21 and on, docs/spec/host-parity.md#components-from-one-spec):
 // each part names its component, every workbench draws it only inside the generated block of that component, and the hand code is gone.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -116,7 +116,6 @@ test("the drop preview is the generated planeDropPreview plate in the three work
   assert.ok(css.includes(":root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}"));
   assert.match(read("packages/workbench/components-shell.js"), /planeDropPreviewElement\(part\("div", "drop", null, \{\}, doc\), \{ name: "core\.drop", label: "놓을 자리" \}\)/);
   assert.match(read("packages/workbench-mygo/src/tab_drag.go"), /s\.planeDropPreview\(c, ui\.Rect\{/);
-  assert.doesNotMatch(read("packages/workbench-mygo/src/components_tabs.go"), /func \(s \*Shell\) drawDropZone/);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneDropPreview::new\(/);
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn drop_preview\(/);
 });
@@ -197,7 +196,7 @@ test("the edge of the stage is the generated planeStage border in the three work
   assert.doesNotMatch(read("packages/workbench-mygo/src/components.go"), /func \(s \*Shell\) drawStageEdge/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /self\.look\.palette\.r \+ self\.gap \/ 2\./);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneStage::new\(px\(gap\), head_dot_look\(draw\.look\)\)/);
-  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn stage\(\s*edge: PlaneStage,/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn stage\(\s*edge: impl IntoElement,/);
 });
 
 test("a border has no element, no role and no parameter, and the look of its edge, the radius of a card or the rail and the square seam", async () => {
@@ -304,7 +303,7 @@ test("the strip of the tabs of a card head is the generated cardTabStrip in the 
   assert.deepEqual(component.look, { align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/app.css"), /\.chrome__tabs\{[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none/);
-  assert.match(read("packages/workbench/plane.js"), /cardTabStripElement\(/);
+  assert.match(read("packages/workbench/plane.js"), /cardTabStripApply\(/);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardTabStrip\(c, func\(\) \{/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardTabStrip::new\(/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func tabStrip\(|func tabRow\(/);
@@ -319,7 +318,7 @@ test("the row of the space tabs is the generated spaceRow in the three workbench
   assert.deepEqual(component.look.height, { space: "padding", metric: "space-tab-h", border: "bw" });
   assert.equal(component.look.frame, true);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
-  assert.match(read("packages/workbench/components-shell.js"), /spaceRowElement\(part\("div", "spaceBar"/);
+  assert.match(read("packages/workbench/components-shell.js"), /spaceRowApply\(part\("div", "spaceBar"/);
   assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceRow\(c, func\(\) \{/);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceRow::new\(draw\.frame\)/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/shell_text.go"), /func \(s \*Shell\) spaceRowHeight\(\)/);
@@ -352,7 +351,7 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
-  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\.createElement\("header"\)\)/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupHeadApply\(document\.createElement\("header"\)\)/);
   const css = read("packages/workbench/app.css");
   assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
   assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
@@ -417,7 +416,8 @@ test("the rename field is the generated tabRenameField in the three workbenches,
   const { component, hosts } = await generatedPart("tabRenameField");
   assert.equal(component.parts.kind, "rename");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
-  assert.doesNotMatch(read("packages/workbench/components-bar.js"), /export function barRenameField\(/);
+  // components-bar.js is gone with the hand-drawn bar tab (F1987-34.29), so no barRenameField stays.
+  assert.equal(existsSync(new URL("../../packages/workbench/components-bar.js", import.meta.url)), false);
   assert.doesNotMatch(read("packages/workbench-mygo/src/rename.go"), /drawRenameInput/);
   assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /TabRenameField::new\(/);
 });

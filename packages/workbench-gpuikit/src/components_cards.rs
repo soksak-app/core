@@ -1150,8 +1150,7 @@ impl RenderOnce for SpaceTab {
             .map(|close| close.drawn(key, color, size, window, cx));
         let press = self.press.clone();
         let rename = self.rename.clone();
-        let chip = div()
-            .id(id)
+        let chip = crate::components::accessible(div().id(id), "button", self.title.clone())
             .flex()
             .items_center()
             .flex_none()
@@ -1252,25 +1251,28 @@ impl SpaceTabClose {
             cx,
         );
         let press = self.press.clone();
-        let mark = div()
-            .id(ElementId::Name(format!("{}/{}", self.name, key).into()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(look.line(size))
-            .ml(look.length("bar-tab-gap"))
-            .px(look.length("bar-tab-x-pad"))
-            .text_size(size)
-            .text_color(color)
-            .when(!hover, |mark| {
-                mark.opacity(declarations().number("bar-tab-x-opacity"))
-            })
-            .on_hover(on_hover)
-            .on_click(move |_, window, cx| {
-                cx.stop_propagation();
-                press(window, cx)
-            })
-            .child("✕");
+        let mark = crate::components::accessible(
+            div().id(ElementId::Name(format!("{}/{}", self.name, key).into())),
+            "button",
+            "✕",
+        )
+        .flex()
+        .items_center()
+        .flex_none()
+        .h(look.line(size))
+        .ml(look.length("bar-tab-gap"))
+        .px(look.length("bar-tab-x-pad"))
+        .text_size(size)
+        .text_color(color)
+        .when(!hover, |mark| {
+            mark.opacity(declarations().number("bar-tab-x-opacity"))
+        })
+        .on_hover(on_hover)
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            press(window, cx)
+        })
+        .child("✕");
         crate::components_binder::Bound::new(self.binder, self.name, mark)
             .role("button")
             .text("✕")

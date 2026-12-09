@@ -37,25 +37,6 @@ func (s *Shell) appliedPatch(key string, value any) settingsPatchParam {
 	return settingsPatchParam{Patch: map[string]any{key: value}, Scope: s.settings.Source(key)}
 }
 
-// barTab is a tab of a bar, the .bar-tab of packages/workbench/app.css: a chip that holds its name and its close button. The chip of the selected tab
-// takes the rail color, or tint when the tab has a color of its own.
-type barTab struct {
-	key, title string
-	on         bool
-	tint       string
-	rename     renameTarget
-	radius     [4]float32
-	pick       func() ui.Element
-	close      func() ui.Element
-	// drag is the value that the tab drags, and drop takes a value dropped on it, for a tab that can change places.
-	drag any
-	drop func(chip ui.Element)
-	// activity is the activity of the project or the space id of the tab, "" for none, and activityName the element name of its icon.
-	id, activity, activityName string
-	// project marks the tab of a project, which is the project chip of the top bar: its height and padding are the declared project chip values.
-	project bool
-}
-
 // renameOnDoubleClick begins the rename of a tab when the release of a double click lands on it, as dblclick of a page follows that
 // release. The second press stays on the tab until then, and a press that leaves the tab begins nothing.
 func (s *Shell) renameOnDoubleClick(name ui.Element, target renameTarget) {
@@ -77,25 +58,49 @@ func (s *Shell) renameOnDoubleClick(name ui.Element, target renameTarget) {
 // projectTabDrag is the value that a project tab drags.
 type projectTabDrag struct{ id string }
 
-// projectTab describes the tab of a project. The tab of the shown project has the color of the project.
-func (s *Shell) projectTab(c *ui.Context, project projectRecord) barTab {
-	radius := s.metrics.barTabRadius
+// drawProjectTab draws the tab of project: projectColumnTab of the spec in the column of the project tabs, as wide as width, and
+// projectTab in the title bar and in the row under the work area, in front on the color of the project. A press shows the project, a
+// double press renames it, a drag moves it onto the place of another project tab, and its close control closes it.
+func (s *Shell) drawProjectTab(c *ui.Context, project projectRecord, column bool, width float32) {
+	target := renameTarget{"project", project.ID}
+	if s.renaming != nil && s.renaming.renameTarget == target {
+		if column {
+			s.drawRenameField(c, width, s.frameFont(s.textControl()), false)
+			return
+		}
+		s.drawRenameField(c, s.frameLength(s.metrics.barTabRootW), s.frameFont(s.textControl()), false)
+		return
+	}
 	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a project tab reads only those of the projects.
 	_, _, activities, _ := s.shownActivities()
-	return barTab{key: "project-" + project.ID, title: project.Title, on: project.ID == s.active, tint: project.Color, rename: renameTarget{"project", project.ID}, project: true,
-		id: project.ID, activity: activities[project.ID], activityName: "core.activity.project",
-		radius: [4]float32{radius, radius, radius, radius}, drag: projectTabDrag{project.ID},
-		drop: func(chip ui.Element) {
-			if held, ok := ui.Drop[projectTabDrag](chip); ok {
-				s.dropProjectTab(held.id, project.ID)
-			}
-		},
-		pick: func() ui.Element {
-			return s.binder.Press(c, "core.project-tab", "core.project.activate", project.ID, idParam{project.ID})
-		},
-		close: func() ui.Element {
-			return s.binder.Press(c, "core.project-tab.close", "core.project.close", project.ID, idParam{project.ID})
-		}}
+	var activity func(icon float32)
+	if act := activities[project.ID]; act != "" {
+		activity = func(icon float32) { s.drawActivity(c, "core.activity.project", project.ID, act, icon) }
+	}
+	// default: a project of no color is in front on the rail, which a tint of no color leaves.
+	var tint ui.Color
+	if project.Color != "" {
+		tint = ui.Hex(project.Color)
+	}
+	pick := func() ui.Element {
+		return s.binder.Press(c, "core.project-tab", "core.project.activate", project.ID, idParam{project.ID})
+	}
+	decorate := func(chip ui.Element) {
+		s.renameOnDoubleClick(chip, target)
+		chip.Drag(projectTabDrag{project.ID})
+		if held, ok := ui.Drop[projectTabDrag](chip); ok {
+			s.dropProjectTab(held.id, project.ID)
+		}
+	}
+	closing := func() ui.Element {
+		return s.binder.Press(c, "core.project-tab.close", "core.project.close", project.ID, idParam{project.ID})
+	}
+	key := "project-" + project.ID
+	if column {
+		s.projectColumnTab(c, key, project.Title, project.ID == s.active, tint, width, pick, decorate, activity, closing)
+		return
+	}
+	s.projectTab(c, key, project.Title, project.ID == s.active, tint, pick, decorate, activity, closing)
 }
 
 // dropProjectTab moves the project of a dragged tab to the place of the tab that it was dropped on.

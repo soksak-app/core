@@ -50,7 +50,9 @@ test("every generated gpuikit part of an element and a role gives its div the ro
   // (gpui-base 0.12.0 src/input/base/mod.rs:267, src/number_input.rs:348), and a toggle draws its Switch,
   // which gives Role::Switch (src/switch.rs:367). A tab strip draws the Tabs of gpui-base, which gives
   // itself Role::TabList (src/tabs.rs:507).
-  const own = new Set(["radios", "field", "toggle"]);
+  // A rename field draws the same Input of gpui-base over its input state (tabRenameField), so it takes Role::TextInput from it, and a
+  // range draws the Slider of gpui-base, which gives Role::Slider (src/slider.rs:742).
+  const own = new Set(["radios", "field", "toggle", "rename", "range"]);
   const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null && !own.has(component.parts.kind));
   assert.ok(parts.length >= 6, parts.map((component) => component.name).join(", "));
   for (const component of parts) {

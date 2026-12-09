@@ -159,15 +159,6 @@ button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. The height is fixed,
    so the rename field, which is higher than a tab, stands in the padding and does not move the plane. */
 
-.bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
-  border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);
-  font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap}
-.bar-tab:hover{background:var(--chip-hover)}
-.bar-tab[data-on=true]{background:var(--chip-on);color:var(--fg)}
-.bar-tab[data-tinted=true]{background:color-mix(in srgb,var(--project-color) var(--project-tab-mix),transparent)}
-.bar-tab__name{overflow:hidden;text-overflow:ellipsis}
-.bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
-.bar-tab__x:hover{opacity:var(--opaque)}
 
 /* The logo of the title bar: chromeBrand of docs/spec/components/menu.json, a button of the image brand-logo in the brand text of the mode. */
 /* generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -203,14 +194,7 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 .workarea{display:flex;flex:1 1 auto;min-height:0}
 .work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
-.project-column .bar-tab{position:relative;width:var(--fill);height:var(--project-tab-h);justify-content:center;padding:0 var(--project-tab-pad)}
-.project-column .bar-tab__name{max-width:var(--fill);text-align:center}
 .project-column .bar-tab__root{width:var(--fill)}
-/* A vertical rail is wide enough only for the name, so the close button does not fit. It is not shown only when
-   pressed; it is placed over the name. */
-.project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0}
-.project-column .bar-tab:hover .bar-tab__x,
-.project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
