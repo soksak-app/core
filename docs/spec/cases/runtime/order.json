@@ -1,0 +1,41 @@
+{
+  "description": "Runtime cases of an order of host records, a lost service connection and the occlusion of a window (docs/spec/host-contract.md#runtime-cases).",
+  "cases": [
+    {
+      "name": "theme.surface-sync.waits-for-the-theme-reply",
+      "steps": [
+        { "fixture": { "settings": { "diagnostics.log": { "call": "debug" } } } },
+        { "run": "core.settings.theme", "params": { "name": "paper", "mode": "light" } },
+        { "view": "runtime.theme", "params": {}, "routes": true },
+        { "log": { "event": "host.binding.call" }, "order": [
+          { "fields": { "name": "set_theme", "ok": true } },
+          { "fields": { "name": "sync_surfaces", "args": "$text:viewprobe" } }
+        ] }
+      ]
+    },
+    {
+      "name": "session.watch.is-sent-again-after-a-reconnection",
+      "steps": [
+        { "fixture": { "settings": { "diagnostics.log": { "call": "debug" } } } },
+        { "run": "core.layout.open", "params": { "card": "main", "plugin": "terminal" } },
+        { "restart": "vt" },
+        { "until": "core.window.workbench", "value": { "readyState": "complete" } },
+        { "log": { "text": "vt" }, "order": [
+          { "event": "host.sidecar.disconnect", "fields": { "name": "vt" } },
+          { "event": "host.sidecar.connect", "fields": { "name": "vt" } },
+          { "event": "host.binding.call", "fields": { "name": "view_sidecar_send", "args": "$text:watch" } }
+        ] }
+      ]
+    },
+    {
+      "name": "window.occlusion.reaches-workbench-watchers-at-once",
+      "steps": [
+        { "fixture": {} },
+        { "occlude": true },
+        { "until": "core.window.workbench", "value": { "visibility": "hidden" } },
+        { "occlude": false },
+        { "until": "core.window.workbench", "value": { "visibility": "visible" } }
+      ]
+    }
+  ]
+}

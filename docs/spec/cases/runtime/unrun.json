@@ -137,7 +137,6 @@
     "core.settings.sets.delete": "no runtime case runs it yet",
     "core.settings.sets.row": "no runtime case runs it yet",
     "core.settings.sets.update": "no runtime case runs it yet",
-    "core.settings.theme": "no runtime case runs it yet",
     "core.setup.change": "no runtime case runs it yet",
     "core.setup.check": "no runtime case runs it yet",
     "core.setup.install": "no runtime case runs it yet",
