@@ -83,3 +83,27 @@ test("the sets of a page stand in the column settingsSetList, and the button New
   assert.match(handOf(RUST), /SettingsSetList::new\(look\.unframed\(\)\)/);
   assert.match(handOf(RUST), /SettingsSetNew::new\(look\.unframed\(\)\)\.child\(/);
 });
+
+test("the row 필요 of a plugin page before installation is the line settingsPluginNeeds of settingsPluginNeed in every workbench", () => {
+  generated("settingsPluginNeeds", ".set-needs");
+  generated("settingsPluginNeed", ".set-need");
+  generated("settingsPluginNeedName", ".set-need__name");
+  assert.match(blockOf(CSS, "settingsPluginNeeds"), /\.set-needs\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--u-4\)\}/);
+  assert.match(blockOf(CSS, "settingsPluginNeed"), /\.set-need\{display:flex;align-items:center;gap:var\(--u-2\)\}/);
+  assert.match(blockOf(CSS, "settingsPluginNeedName"), /font-size:var\(--set-text-sm\);margin:0;color:var\(--fg2\)/);
+  const plugins = read("packages/workbench/components-plugins.js");
+  assert.ok(!plugins.includes("function plugNeeds(") && !plugins.includes("function plugNeed("), "the page keeps plugNeeds or plugNeed");
+  const page = read("packages/workbench/settings-plugins.js");
+  assert.match(page, /settingsPluginNeedsElement\(document\.createElement\("div"\)\)/);
+  assert.match(page, /settingsPluginNeedElement\(document\.createElement\("div"\)\)/);
+  assert.match(page, /settingsPluginNeedNameElement\(document, \{ text: "없음" \}\)/);
+  assert.match(handOf(GO), /s\.settingsPluginNeeds\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsPluginNeed\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsPluginNeedName\(c, /);
+  assert.ok(!/requiredName/.test(handOf(GO)), "mygo keeps the caption kind requiredName");
+  assert.ok(!/fn plugin_needs\(|fn plugin_need\(/.test(handOf(RUST)), "gpuikit keeps plugin_needs or plugin_need");
+  const view = read("packages/workbench-gpuikit/src/settings_tab_view.rs");
+  assert.match(view, /SettingsPluginNeeds::new\(look\.parts\)/);
+  assert.match(view, /SettingsPluginNeed::new\(look\.parts\)/);
+  assert.match(view, /SettingsPluginNeedName::new\(/);
+});
