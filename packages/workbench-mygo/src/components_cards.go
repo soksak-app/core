@@ -34,17 +34,6 @@ type cardLook struct {
 	borderWidth, radius float32
 }
 
-// cardFrameLook returns the look of a content card whose border has the color border: the card fill, the border width and the
-// corner radius of a card, which are square at the seam (Palette.CardBorder and Palette.CardRadius).
-func cardFrameLook(palette Palette, border ui.Color) cardLook {
-	return cardLook{fill: palette.Card, border: border, borderWidth: palette.CardBorder(), radius: palette.CardRadius()}
-}
-
-// cardFrame applies the look of a content card to its element el: the fill, the border and the radius, clipped to the card.
-func cardFrame(el ui.Element, look cardLook) ui.Element {
-	return el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()
-}
-
 // tabPillStyle is the look of the button of a card tab: its corner radius, and its fill, the faded Fg of the chip selection, when the tab
 // is on. An off tab has no fill.
 type tabPillStyle struct {
@@ -97,12 +86,6 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 // blurLayer draws the layer that clears the focus on a press, over the plane: draw paints under its content, drawOver paints over it.
 func blurLayer(c *ui.Context, left, top, width, height float32, observe func(ui.InputEvent), draw, drawOver func(*ui.Painter, ui.Rect), children func()) {
 	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).ObserveInput(observe).Draw(draw).DrawOver(drawOver).Children(children)
-}
-
-// focusFrame draws the line of the focus of a card at the seam, where the card has no border of its own: a box with the border line of
-// width line in color, over the rectangle of the card.
-func focusFrame(c *ui.Context, left, top, width, height, line float32, color ui.Color) {
-	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).Border(line, color).PassThrough()
 }
 
 // cardSlot draws the slot of a card, the place of its active tab, at the given position inside its body.
@@ -306,6 +289,32 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardFrameLook returns the look of the frame of a content card whose border has the color border: the fill card, the border width and the
+// corner radius of a card, which are square at the seam (Palette.CardBorder and Palette.CardRadius).
+func cardFrameLook(palette Palette, border ui.Color) cardLook {
+	return cardLook{fill: palette.Card, border: border, borderWidth: palette.CardBorder(), radius: palette.CardRadius()}
+}
+
+// cardFrame applies the look of the frame of a content card to its element el: the fill, the border and the radius, clipped to the card.
+func cardFrame(el ui.Element, look cardLook) ui.Element {
+	return el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()
+}
+
+// cardFrameRing draws the focus ring of a card at the seam, where the card has no border of its own: a box one line outside the rectangle
+// at left and top, width by height, with the line of the border width in focus, which takes no pointer. With a gap the border of the card
+// is the ring, and it draws nothing.
+func (s *Shell) cardFrameRing(c *ui.Context, left, top, width, height float32) {
+	if !s.palette.Seam() {
+		return
+	}
+	line := s.palette.BorderWidth
+	ui.Box(c).Absolute().Left(left-line).Top(top-line).Size(width+2*line, height+2*line).Border(line, s.palette.Focus).PassThrough()
+}
+
+// generated:end cardFrame
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeGutter draws the stage of the gutter of the stage around the plane: a box width by height that observes the input with observe and

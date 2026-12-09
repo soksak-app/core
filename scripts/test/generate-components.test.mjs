@@ -2132,3 +2132,13 @@ test("a gutter pads the stage by the gap less its line and puts the plane at the
   assert.match(rustTokens(writerOf("gpuikit")(gutter)), /0\.=>f32::from\(palette\.bw\),gap=>gap\}/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { gap: "gap" } }] }, DECLARATION), /the look gap of a gutter is half-gap/);
 });
+
+test("a frame boxes a content card in its border and rings its focus, by the outline at the seam", () => {
+  const spec = { name: "sampleFrame", family: "card", summary: "a frame", element: null, role: null, params: [], parts: { kind: "frame" },
+    look: { fill: "card", edge: "edge", focus: "focus", rows: ["head-h", "foot-h"] }, states: [], behaviors: [], targets: { page: { class: "sample-card", focused: "focused" } } };
+  const [frame] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(frame), /^:root\[data-seam=line\]\[data-focus-ind=border\] \.sample-card\[data-focused=true\]\{outline:var\(--bw\) solid var\(--focus\)\}$/m);
+  assert.match(writerOf("mygo")(frame), /if !s\.palette\.Seam\(\) \{\n\t\treturn\n\t\}/);
+  assert.match(rustTokens(writerOf("gpuikit")(frame)), /border:ifseam\{px\(0\.\)\}else\{palette\.bw\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, rows: ["head-h"] } }] }, DECLARATION), /the look rows of a frame/);
+});

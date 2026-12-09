@@ -196,9 +196,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 	s.anchored("core.card/"+id, card)
 	// .card: its border says which card has the focus, without an outline. At the seam the card has no border of its own, and the
 	// focus paints the shared line around it (the seam rules of packages/workbench/app.css).
-	if focusBorder && s.palette.Seam() {
-		line := s.palette.BorderWidth
-		focusFrame(c, float32(rect.X)+inset-line, float32(rect.Y)+inset-line, float32(rect.W)+2*line, float32(rect.H)+2*line, line, s.palette.Focus)
+	if focusBorder {
+		s.cardFrameRing(c, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H))
 	}
 	cardFrame(card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)),
 		cardFrameLook(s.palette, border)).Column().Children(func() {

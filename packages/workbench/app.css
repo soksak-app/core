@@ -255,10 +255,12 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* There is one kind of card and only the roles differ: whether it takes a ratio or px, and whether it can be moved.
    The z order is set by composition, not by CSS. A native surface is an OS view and does not
    take part in the CSS stack, so the simulator reproduces it by putting the surface layer on top. */
-.card{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);
-  grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr) minmax(0,var(--foot-h));
-  min-width:0;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);
-  background:var(--card);outline:0}
+/* generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.card{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr) minmax(0,var(--foot-h));min-width:0;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--card);outline:0}
+:root[data-focus-ind=border] .card[data-focused=true]{border-color:var(--focus)}
+:root[data-seam=line] .card{border-width:0;border-radius:0}
+:root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{outline:var(--bw) solid var(--focus)}
+/* generated:end cardFrame */
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
    would be drawn outside the card. The declared rect cannot be larger than the clip area. */
@@ -270,7 +272,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    border would be two layers with one passage between them. The stroke does the joining.
    Focus is shown by the color of the existing border, without adding a border. A ring on top would make the line
    two layers and show the 1px between them as empty space. */
-:root[data-focus-ind=border] .card[data-focused=true]{border-color:var(--focus)}
 /* The focus line and the rail stroke meet with one passage between them. When the passage is one line wide, both lie at the same
    place, so an order must be set. Focus is on top. Which card is a narrower meaning than which group, and
    without an order only the outer edge of the group would take the rail color and the four sides of a card would have
@@ -312,9 +313,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    The drop zone of a tab drag has the shape of the seam: no radius and a border of the border width, the width of
    the focus line. A wider border would draw a line thicker than the seam around the place where the tab lands. */
 :root[data-seam=line] .stage{--stage-pad:0px}
-:root[data-seam=line] .card{border-width:0;border-radius:0}
-:root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{
-  outline:var(--bw) solid var(--focus)}
 /* At the seam a group card draws no border either: the line around it is the line of the plane, its header draws the line between it
    and the box below it in rule, and the mark of a group card that holds the focus paints the line outside the frame, as the focus of a card does.
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes

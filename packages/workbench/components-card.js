@@ -33,7 +33,8 @@ export function drawCardTextZoom(el, textZoom) {
 }
 
 export function cardArticle(place) {
-  const el = element("article", "card");
+  // The frame is cardFrame of the spec; plane.js sets its focus flag.
+  const el = cardFrameElement(document.createElement("article"));
   el.dataset.expose = "core.card";
   if (place) {
     el.append(sidebarHead(), cardSet());
@@ -370,6 +371,14 @@ export function spaceTabCloseElement(doc, { name }) {
   return el;
 }
 // generated:end spaceTabClose
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the frame of a content card, and returns root; its caller sets data-focused while the card has the focus. */
+export function cardFrameElement(root) {
+  root.className = "card";
+  return root;
+}
+// generated:end cardFrame
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Sets the class of root to the plane of the gutter of the stage around the plane, and returns root. */
 export function planeGutterElement(root) {

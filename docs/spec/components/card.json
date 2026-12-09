@@ -1171,6 +1171,34 @@
           "stage": "stage"
         }
       }
+    },
+    {
+      "name": "cardFrame",
+      "family": "card",
+      "summary": "the frame of a content card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "frame"
+      },
+      "look": {
+        "fill": "card",
+        "edge": "edge",
+        "focus": "focus",
+        "rows": [
+          "head-h",
+          "foot-h"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card",
+          "focused": "focused"
+        }
+      }
     }
   ]
 }

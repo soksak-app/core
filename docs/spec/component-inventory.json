@@ -2135,7 +2135,7 @@
       "name": "cardFrame",
       "family": "card",
       "summary": "the frame of a content card: fill, border, radius, clip; rows head / body / foot; focus ring by border color (or outline at the seam)",
-      "spec": null,
+      "spec": "cardFrame",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2164,20 +2164,8 @@
           "symbol": ".card"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .card[data-focused=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .card"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardArticle"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "updateCard"
+          "symbol": "cardFrameElement"
         }
       ],
       "mygo": [
@@ -2191,11 +2179,7 @@
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "focusFrame"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawCard"
+          "symbol": "cardFrameRing"
         }
       ],
       "gpuikit": [
@@ -2206,14 +2190,6 @@
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "Frame"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_place"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "card"
         }
       ]
     },

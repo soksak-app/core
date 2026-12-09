@@ -31,61 +31,6 @@ use crate::{
     surfaces::{Slot, SurfaceSlots},
 };
 
-/// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
-/// seam (`cardBorder` and `cardRadius` of `settings.js`), and the color of its border, edge or the mark of the focus.
-#[derive(Clone, Copy)]
-pub struct Frame {
-    pub border: Pixels,
-    pub radius: Pixels,
-    pub color: Rgba,
-}
-
-impl Frame {
-    /// content returns the frame of a content card in the colors of palette: the border width and the radius of the theme, both 0
-    /// at the seam, in edge, or in the focus color while the card draws the focus ring (ring), as the page colors the border of
-    /// `.card[data-focused=true]` while `focusInd` is `border` ([focus](../../../docs/spec/groups.md#focus)).
-    pub fn content(palette: &Palette, seam: bool, ring: bool) -> Frame {
-        Frame {
-            border: if seam { px(0.) } else { palette.bw },
-            radius: if seam { px(0.) } else { palette.r },
-            color: if ring { palette.focus } else { palette.edge },
-        }
-    }
-}
-
-/// card_frame draws the frame of a content card of width by height, the `.card` of the design: the card fill, the border and the
-/// radius of frame, clipped to the card, with the parts of the card inside in a column: its header, its body and its status line.
-/// At the seam the card has no border of its own, and a frame whose color is not edge, the focus ring, colors the line of the plane
-/// around the card through [group_frame], as the page draws the outline of `.card[data-focused=true]` at the seam.
-pub fn card_frame(
-    look: &Look,
-    frame: Frame,
-    width: Pixels,
-    height: Pixels,
-    parts: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let outline = frame.border == Pixels::ZERO && frame.color != look.palette.edge;
-    div()
-        .relative()
-        .w(width)
-        .h(height)
-        .child(
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .overflow_hidden()
-                .bg(look.palette.card)
-                .border(frame.border)
-                .border_color(frame.color)
-                .rounded(frame.radius)
-                .children(parts),
-        )
-        .when(outline, |card| {
-            card.child(group_frame(look, frame, px(0.), px(0.), width, height))
-        })
-}
-
 /// radius_xs returns the small radius of the controls of a card head, the radius step r-2 of the radius of the theme (`--r-2`).
 fn radius_xs(look: &Look) -> Pixels {
     look.radius_small()
@@ -1335,6 +1280,74 @@ impl SpaceTabClose {
 }
 
 // generated:end spaceTabClose
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the seam
+/// (`cardBorder` and `cardRadius` of `settings.js`), and the color of its border, edge or the mark of the focus.
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub border: Pixels,
+    pub radius: Pixels,
+    pub color: Rgba,
+}
+
+impl Frame {
+    /// content returns the frame of a content card in the colors of palette: the border width and the radius of the theme, both 0 at the
+    /// seam, in edge, or in focus while the card draws the focus ring (ring).
+    pub fn content(palette: &Palette, seam: bool, ring: bool) -> Frame {
+        Frame {
+            border: if seam { px(0.) } else { palette.bw },
+            radius: if seam { px(0.) } else { palette.r },
+            color: if ring { palette.focus } else { palette.edge },
+        }
+    }
+}
+
+/// card_frame draws the frame of a content card of width by height: the fill card, the border and the radius of frame, clipped to the card,
+/// with the parts of the card inside in a column: its header, its body and its status line. At the seam the card has no border of its own,
+/// and a frame whose color is not edge, the focus ring, draws the line of the theme border width one line outside the card in that color.
+pub fn card_frame(
+    look: &Look,
+    frame: Frame,
+    width: Pixels,
+    height: Pixels,
+    parts: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    let palette = &look.palette;
+    let outline = frame.border == Pixels::ZERO && frame.color != palette.edge;
+    let line = palette.bw;
+    div()
+        .relative()
+        .w(width)
+        .h(height)
+        .child(
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .overflow_hidden()
+                .bg(palette.card)
+                .border(frame.border)
+                .border_color(frame.color)
+                .rounded(frame.radius)
+                .children(parts),
+        )
+        .when(outline, |card| {
+            card.child(
+                div()
+                    .absolute()
+                    .left(-line)
+                    .top(-line)
+                    .w(width + line * 2.)
+                    .h(height + line * 2.)
+                    .border(line)
+                    .border_color(frame.color),
+            )
+        })
+}
+
+// generated:end cardFrame
+
 // generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneGutter is the gutter of the stage around the plane: the stage that holds the plane at its inset.
