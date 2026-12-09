@@ -21,8 +21,8 @@ const statusData = (name, surface, value) => (surface === undefined ? { name, va
  *     settings    settings(fn): registers fn(values) for the changes of the settings of the plugin, as runtime.settings.on does;
  *                 resolves with the off function
  *     data        data(plugin, fn): registers fn(key) for the changes of the project data of the plugin for the start project of the view, the plugin
- *                 of the view when plugin is undefined and a dependency of it otherwise;
- *                 resolves with the off function
+ *                 of the view when plugin is undefined and a dependency of it otherwise; data(plugin, fn, surface) follows the start project
+ *                 of the spec surface surface instead; resolves with the off function
  *     logLevels   {read(), on(fn)}: read() returns the stored level of each class {<class>: <level>}, and on(fn) registers fn for each
  *                 change of the policy in force; on resolves with the off function
  *     status      status(name, surface, fn): follows the value of the status name on the surface, as the registry observe does, and on the
@@ -161,8 +161,16 @@ export function createViewSubscriptions({ native, sidecar, textSize, settings, d
     },
     // A change of a key of the project data is pushed as the event data with {key}; the view reads the value with runtime.data.get.
     // data(plugin) follows the plugin's own data when plugin is undefined (event data), or the data of a dependency of the view (event data:<plugin>).
-    data(plugin) {
+    // data(plugin, surface) of a service follows the project data of its spec surface surface, and each change carries the surface
+    // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+    data(plugin, surface) {
       const event = plugin === undefined ? "data" : `data:${plugin}`;
+      if (surface !== undefined) {
+        return subscribe(`${event} ${surface}`, () => {
+          const owner = generation;
+          return data(plugin, (key) => forward(event, { key, surface }, owner), surface);
+        });
+      }
       return subscribe(event, () => {
         const owner = generation;
         return data(plugin, (key) => forward(event, { key }, owner));

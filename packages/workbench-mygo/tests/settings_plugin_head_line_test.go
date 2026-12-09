@@ -50,7 +50,8 @@ func TestTheNameOfAnInstalledRowStandsInTheMiddleOfTheNameLine(t *testing.T) {
 	name := textOf("Acme", metric("set-text"))
 	meta := textOf("acme", metric("set-text-xs"))
 	line := metric("set-plugin-lab-min-h")
-	top := meta.Y - metric("set-plugin-meta-gap") - line
+	// The meta line is the paragraph settingsPluginMeta, whose box holds set-plugin-meta-gap as its top padding.
+	top := meta.Y - line
 	if want := top + (line-name.H)/2; math.Abs(float64(name.Y-want)) > 0.01 {
 		t.Fatalf("the name stands at %v in the name line at %v, want %v in the middle of the line of %v", name.Y, top, want, line)
 	}

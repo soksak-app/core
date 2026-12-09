@@ -182,6 +182,7 @@
     "core.notices.progress",
     "core.notices.done",
     "core.notices.read",
+    "core.ui.field.set",
     "core.tab.role",
     "core.tab.role.confirm",
     "core.role.define",

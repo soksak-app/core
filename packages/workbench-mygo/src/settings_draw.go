@@ -41,12 +41,7 @@ type settingsPane struct {
 	// setCardR and setCardGap are the radius of a set card and the gap between its columns (.set-set, docs/spec/settings.md#sidebar-sets).
 	setCardR, setCardGap float32
 	// setCardNameGap and setCardLineGap are the gap of the head of a set card and the gap between the lines of its body.
-	setCardNameGap, setCardLineGap float32
-	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of the page nav:installed.
-	toolSearchW, toolMargin float32
-	// browseGap, browseTop, browsePadY, browsePadX and browseR are the gap, the space above, the padding and the radius of the browse card
-	// of the page nav:installed (.set-browse-card).
-	browseGap, browseTop, browsePadY, browsePadX, browseR                      float32
+	setCardNameGap, setCardLineGap                                             float32
 	scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
 	helpSize, cardPadY, cardPadX                                                                      float32
@@ -60,9 +55,9 @@ type settingsPane struct {
 	// numPad is the padding at each side of the number of a stepper (.set-num).
 	numPad float32
 	// unitInPadL and unitInPadR are the padding before and after the unit inside a stepper (.set-unit-in).
-	unitInPadL, unitInPadR                                                 float32
-	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder float32
-	railW, pairLeft, pairInset, dotInset, dot                              float32
+	unitInPadL, unitInPadR                    float32
+	swatchGap, swatchPad, boxH, boxBorder     float32
+	railW, pairLeft, pairInset, dotInset, dot float32
 	// focusOutline is the width of the focus outline of a control, which the page draws inside the control (button:focus-visible of app.css).
 	focusOutline float32
 	// toggleW and toggleH are the size of a Toggle, and knob and knobInset its knob and the inset of the knob (.set-toggle).
@@ -89,9 +84,8 @@ type settingsPane struct {
 	// subPad is the start padding of the sub row of a dependent item, the design's .c-row.sub, and subBranchX, subBranchW and subBranchR the
 	// start, the width and the corner radius of its branch line (docs/spec/settings.md#dependency-and-validation-rules).
 	subPad, subBranchX, subBranchW, subBranchR float32
-	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed, and pluginMetaGap the space
-	// above its meta line (.set-plugin-row, .set-plugin-meta).
-	pluginRowPadY, pluginRowPadX, pluginRowGap, pluginMetaGap float32
+	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed (.set-plugin-row).
+	pluginRowPadY, pluginRowPadX, pluginRowGap float32
 	// pluginLeadGap is the gap of the mark and the head of a row of Installed, and pluginLabGap and pluginLabMinH the gap and the least
 	// height of its name line (.set-plugin-row__lead, .set-plugin-row__lab).
 	pluginLeadGap, pluginLabGap, pluginLabMinH float32
@@ -100,9 +94,9 @@ type settingsPane struct {
 	// sideN, sideNameW, sideRowMinH and sidePadY, sidePadEnd, sidePadStart are the columns, the height and the padding of a row of a
 	// side list, the design's .sl-r.
 	sideN, sideNameW, sideRowMinH, sidePadY, sidePadEnd, sidePadStart float32
-	// footH is the height of the foot of the tab with its rule, and footPadX its side padding; toastH is the height of the undo toast,
+	// footH is the height of the foot of the tab with its rule; toastH is the height of the undo toast,
 	// toastPadL its start padding, toastPadR its end padding and toastR its radius (.set-foot and .set-toast, docs/spec/settings.md#saving-and-undo).
-	footH, footPadX, toastH, toastPadL, toastPadR, toastR float32
+	footH, toastH, toastPadL, toastPadR, toastR float32
 	// columnGap is the gap between the label and the control of a row. A section of a declared page is the group of the design
 	// (.c-grp): its gap below and the box of its rows with its radius and the gap between label and control, while its title and its
 	// description are controlsSectionTitle and controlsSectionDescription; a row of the box has the padding rowPadY and rowPadX
@@ -139,14 +133,11 @@ func (s *Shell) readSettingsPane() settingsPane {
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
 		setCardNameGap: metric("set-card-name-gap"), setCardLineGap: metric("set-card-line-gap"),
-		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("u-6"),
-		browseGap: metric("set-browse-card-gap"), browseTop: metric("set-browse-card-mt"), browsePadY: metric("set-browse-card-pad-y"),
-		browsePadX: metric("set-browse-card-pad-x"), browseR: metric("set-browse-card-r"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
 		scopePadY: metric("u-4"), scopePadX: metric("u-2"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
 		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), unitInPadL: metric("set-unit-in-pad-start"), unitInPadR: metric("u-4"), numW: metric("set-num"), numPad: metric("set-num-pad"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
-		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
+		swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
@@ -158,11 +149,11 @@ func (s *Shell) readSettingsPane() settingsPane {
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
 		subPad: metric("set-row-sub-pad"), subBranchX: metric("set-row-sub-branch-x"), subBranchW: metric("set-row-sub-branch-w"), subBranchR: metric("set-row-sub-branch-r"),
-		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginMetaGap: metric("set-plugin-meta-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
+		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),
 		sidePadEnd: metric("set-side-pad-end"), sidePadStart: metric("set-side-pad-start"),
-		footH: metric("set-foot-h"), footPadX: metric("u-8"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("u-2"), toastR: metric("set-r"),
+		footH: metric("set-foot-h"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("u-2"), toastR: metric("set-r"),
 		columnGap: metric("u-4"), boxR: metric("set-box-r"),
 		boxColumnGap: metric("set-row-gap"),
 		nameGap:      metric("u-2"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
@@ -254,12 +245,6 @@ func (s *Shell) settingsKeyOf(locale string) settingsKey {
 		page: w.page, scope: w.scope, query: w.query, find: w.find, filter: w.filter, chosen: w.chosen, editing: w.editing, browse: w.browse, confirm: w.confirm,
 		accountDrafts: w.accountDraftsVersion,
 	}
-}
-
-// settingsFootHeight is the height of the foot of the tab with its rule, set-foot-h of the settings design, which the foot keeps when the
-// undo toast comes and goes (docs/spec/settings.md#saving-and-undo).
-func (s *Shell) settingsFootHeight(pane settingsPane) float32 {
-	return pane.footH
 }
 
 // settingsFootRow keys the foot row of the settings tab, which is not an element of the exposure.

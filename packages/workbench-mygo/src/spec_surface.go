@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
@@ -47,12 +50,24 @@ type SpecRowsRequest struct {
 	Revision int64  `json:"revision"`
 }
 
+// SpecScrolled is the event ui.scrolled: the visible rows of a drawn list, the length of the list and whether its last row is visible
+// (docs/spec/plugin-ui.md#messages).
+type SpecScrolled struct {
+	Surface string `json:"surface"`
+	List    string `json:"list"`
+	First   int    `json:"first"`
+	Visible int    `json:"visible"`
+	Length  int    `json:"length"`
+	AtEnd   bool   `json:"atEnd"`
+}
+
 // SpecFrame is what a frame of a surface did: whether a message applied, whether a reply asked the service for the whole state, the
-// windows to ask for and the refusals.
+// windows to ask for, the views of the lists that changed and the refusals.
 type SpecFrame struct {
 	Applied   bool
 	NeedState bool
 	Rows      []SpecRowsRequest
+	Scrolled  []SpecScrolled
 	Refused   []string
 }
 
@@ -72,6 +87,41 @@ type SpecDrawn struct {
 	// Context is the contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
 	Context []string
 	commit  *specCommit
+	suggest *drawnSuggest
+	// List names the list of a drawn List, whose drawer reports its view and takes its scroll by it.
+	List *SpecListOf
+}
+
+// SpecListOf is the list of a drawn List: its surface, its name and its stick, "end" or none.
+type SpecListOf struct {
+	Surface, ID, Stick string
+}
+
+// drawnSuggest is the suggestion list of a drawn text widget: the list of its rows, the command of a chosen row, the item that draws a row,
+// and the drawn path and the spec pointer of that item.
+type drawnSuggest struct {
+	list, command string
+	item          *specNode
+	path, at      string
+}
+
+// specSuggestState is the suggestion list of a text widget: the keys of the rows it shows, the marked row and whether Escape or a choice
+// closed it, until its rows change.
+type specSuggestState struct {
+	keys, mark string
+	closed     bool
+}
+
+// SpecSuggestRow is a row of an open suggestion list: its key and the nodes that the item of the suggest draws for it.
+type SpecSuggestRow struct {
+	Key   string
+	Nodes []SpecDrawn
+}
+
+// SpecSuggestion is the open suggestion list of a text widget: its rows and the key of its marked row; no rows while it is closed.
+type SpecSuggestion struct {
+	Rows []SpecSuggestRow
+	Mark string
 }
 
 // specEmptyRow is the kind of the empty row that stands for a row of the window that core does not hold.
@@ -104,9 +154,18 @@ type specNode struct {
 	Press    *specEvent          `json:"press"`
 	Select   *specEvent          `json:"select"`
 	Commit   *specCommit         `json:"commit"`
+	Suggest  *specSuggestSpec    `json:"suggest"`
+	Stick    string              `json:"stick"`
 }
 
 // specMessage is a message of the service that waits for the next frame, with the function that answers its view call.
+// specSuggestSpec is the member suggest of a text widget: the list of its rows, the item that draws a row and the command of a choice.
+type specSuggestSpec struct {
+	List    string    `json:"list"`
+	Item    *specNode `json:"item"`
+	Command string    `json:"command"`
+}
+
 type specMessage struct {
 	call   string
 	params json.RawMessage
@@ -132,12 +191,16 @@ type SpecSurface struct {
 	dirty                            bool
 	builds                           int
 	views                            map[string]specView
-	asked                            map[string]SpecRowsRequest
-	inFlight                         map[string]bool
-	drafts                           map[string]*string
-	updates                          int
-	applied                          int
-	refused                          map[string]int
+	// scrolled holds the last ui.scrolled of each list, and scrolls the ui.scroll of each list that its drawer has not taken.
+	scrolled map[string]SpecScrolled
+	scrolls  map[string]string
+	asked    map[string]SpecRowsRequest
+	inFlight map[string]bool
+	drafts   map[string]*string
+	suggests map[string]*specSuggestState
+	updates  int
+	applied  int
+	refused  map[string]int
 	// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
 	texts map[string]string
 	// problems are the errors of drawing, each reported once.
@@ -175,8 +238,8 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 	}
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
-		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
-		drafts: map[string]*string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
+		views: map[string]specView{}, scrolled: map[string]SpecScrolled{}, scrolls: map[string]string{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
+		drafts: map[string]*string{}, suggests: map[string]*specSuggestState{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
 
@@ -306,7 +369,56 @@ func (s *SpecSurface) Frame() SpecFrame {
 		}
 	}
 	frame.Rows = s.ask()
+	frame.Scrolled = s.scrolledViews()
 	return frame
+}
+
+// scrolledViews returns the ui.scrolled of each drawn list whose view or length changed since its last ui.scrolled, by list name.
+func (s *SpecSurface) scrolledViews() []SpecScrolled {
+	lists := make([]string, 0, len(s.views))
+	for list := range s.views {
+		lists = append(lists, list)
+	}
+	slices.Sort(lists)
+	var changed []SpecScrolled
+	for _, list := range lists {
+		view, length := s.views[list], s.held(list).Length
+		now := SpecScrolled{Surface: s.surface, List: list, First: view.first, Visible: view.visible, Length: length,
+			AtEnd: view.first+view.visible >= length}
+		if last, sent := s.scrolled[list]; !sent || last != now {
+			s.scrolled[list] = now
+			changed = append(changed, now)
+		}
+	}
+	return changed
+}
+
+// Unview forgets the view of list, which the host no longer draws; its next View is reported again.
+func (s *SpecSurface) Unview(list string) {
+	delete(s.views, list)
+	delete(s.scrolled, list)
+	delete(s.scrolls, list)
+}
+
+// Scroll keeps the ui.scroll of the service to the start or the end of the drawn list for its drawer, which takes it with ScrollRequest
+// at the next frame (docs/spec/plugin-ui.md#messages).
+func (s *SpecSurface) Scroll(list, to string) error {
+	if to != "start" && to != "end" {
+		return fmt.Errorf("view call ui.scroll params must be {surface, list, to} with to start or end")
+	}
+	if _, drawn := s.views[list]; !drawn {
+		return fmt.Errorf("ui %s: list %s is not drawn", s.surface, list)
+	}
+	s.scrolls[list] = to
+	s.dirty = true
+	return nil
+}
+
+// ScrollRequest takes the scroll that the service asked for list, "start" or "end", and "" when it asked none.
+func (s *SpecSurface) ScrollRequest(list string) string {
+	to := s.scrolls[list]
+	delete(s.scrolls, list)
+	return to
 }
 
 // applyMessage applies one message with the reader of the protocol and returns its reply and its undo. Params that are no JSON are
@@ -474,6 +586,10 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 			}
 			drawn.commit = &commit
 		}
+		// A suggestion list names the list of its rows and the command that a chosen row runs (docs/spec/spec-renderer.md#generic-kinds).
+		if node.Suggest != nil && node.Suggest.List != "" && node.Suggest.Command != "" {
+			drawn.suggest = &drawnSuggest{list: node.Suggest.List, command: node.Suggest.Command, item: node.Suggest.Item, path: path + "/suggest", at: at + "/suggest/item"}
+		}
 	}
 	for i, child := range node.Children {
 		drawn.Children = append(drawn.Children, s.resolve(child, row, item, path+"/"+strconv.Itoa(i), at+"/children/"+strconv.Itoa(i), nodes)...)
@@ -482,6 +598,11 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		from, end := s.window(node.ID)
 		held := s.held(node.ID)
 		drawn.Props["length"], drawn.Props["from"] = held.Length, from
+		stick := ""
+		if node.Stick == "end" {
+			stick = "end"
+		}
+		drawn.List = &SpecListOf{Surface: s.surface, ID: node.ID, Stick: stick}
 		for index := from; index < end; index++ {
 			rowPath := path + "/" + strconv.Itoa(index)
 			if index < held.From || index >= held.From+len(held.Rows) {
@@ -841,6 +962,19 @@ func (s *SpecSurface) SetDraft(expose, item, value string) {
 	s.dirty = true
 }
 
+// SetField sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no drawn
+// Field or TextArea of the surface is refused (docs/spec/spec-renderer.md#local-input).
+func (s *SpecSurface) SetField(expose, item, value string) error {
+	if node := s.drawnOf(expose, item); node == nil || node.Kind != "Field" && node.Kind != "TextArea" {
+		if item == "" {
+			return fmt.Errorf("ui %s: %s is no drawn text field", s.surface, expose)
+		}
+		return fmt.Errorf("ui %s: %s of row %s is no drawn text field", s.surface, expose, item)
+	}
+	s.SetDraft(expose, item, value)
+	return nil
+}
+
 // Draft is the draft of the text widget expose in the row item.
 func (s *SpecSurface) Draft(expose, item string) string {
 	if draft, ok := s.drafts[draftKey(expose, item)]; ok {
@@ -868,6 +1002,164 @@ func (s *SpecSurface) CommitKey(expose, item, key string, composing, suggesting 
 		return SpecCall{}, false
 	}
 	return s.Commit(expose, item, "enter", composing)
+}
+
+// specSuggestWord is the rest of the word before caret, in code points, in draft while that word starts with @: the prefix that the
+// suggestion list filters by.
+func specSuggestWord(draft string, caret int) (string, bool) {
+	runes := []rune(draft)
+	caret = min(max(caret, 0), len(runes))
+	start := caret
+	for start > 0 && !unicode.IsSpace(runes[start-1]) {
+		start--
+	}
+	word := string(runes[start:caret])
+	if !strings.HasPrefix(word, "@") {
+		return "", false
+	}
+	return word[1:], true
+}
+
+// specSuggestSide is the side of the suggestion list of a text area: above the caret from top to bottom when the list of the height list
+// fits between the caret and the start edge of the window, else below when the window of the height window has more room below than
+// above, else above. The margin to the window is 0.
+func specSuggestSide(top, bottom, list, window float32) string {
+	if list <= top || window-bottom <= top {
+		return "above"
+	}
+	return "below"
+}
+
+// Suggestions is the suggestion list of the text widget expose in the row item at caret, in code points: while the word before the caret
+// starts with @, the rows of its list whose value name starts with the rest of the word, case-insensitive, each drawn by the item of the
+// suggest, and the key of the marked row, the first one unless the arrows moved it; no rows while the word starts with no @ and after
+// Escape or a choice until the choices change.
+func (s *SpecSurface) Suggestions(expose, item string, caret int) SpecSuggestion {
+	key := draftKey(expose, item)
+	drawn := s.drawnOf(expose, item)
+	word, ok := "", false
+	if drawn != nil && drawn.suggest != nil && !s.state.Inert {
+		word, ok = specSuggestWord(s.Draft(expose, item), caret)
+	}
+	if !ok {
+		delete(s.suggests, key)
+		return SpecSuggestion{}
+	}
+	suggest := *drawn.suggest
+	prefix := strings.ToLower(word)
+	var rows []sok.UIRow
+	var keys []string
+	for _, row := range s.held(suggest.list).Rows {
+		object, _ := row.Value.(map[string]any)
+		name, _ := specWord(object["name"]) // silent: a name of no text is the empty text, as the page reads it.
+		if strings.HasPrefix(strings.ToLower(name), prefix) {
+			rows = append(rows, row)
+			keys = append(keys, row.Key)
+		}
+	}
+	joined := strings.Join(keys, "\x00")
+	state := s.suggests[key]
+	if state == nil || state.keys != joined {
+		state = &specSuggestState{keys: joined}
+		if len(keys) > 0 {
+			state.mark = keys[0]
+		}
+		s.suggests[key] = state
+	}
+	if state.closed || len(rows) == 0 {
+		return SpecSuggestion{}
+	}
+	if !slices.Contains(keys, state.mark) {
+		state.mark = keys[0]
+	}
+	shown := SpecSuggestion{Mark: state.mark}
+	for i, row := range rows {
+		var nodes []SpecDrawn
+		if suggest.item != nil {
+			count := 0
+			nodes = s.resolve(*suggest.item, row.Value, row.Key, suggest.path+"/"+strconv.Itoa(i), suggest.at, &count)
+		}
+		shown.Rows = append(shown.Rows, SpecSuggestRow{Key: row.Key, Nodes: nodes})
+	}
+	return shown
+}
+
+// SuggestKey handles the key key of the open suggestion list of the text widget expose in the row item at caret: the arrows move the mark
+// and wrap, Escape closes the list until its choices change, and Enter or Tab run its command with {name, text: draft, caret} and close
+// it. It returns the command, and false for a key that runs none.
+func (s *SpecSurface) SuggestKey(expose, item, key string, caret int) (SpecCall, bool) {
+	shown := s.Suggestions(expose, item, caret)
+	if len(shown.Rows) == 0 {
+		return SpecCall{}, false
+	}
+	state := s.suggests[draftKey(expose, item)]
+	at := slices.IndexFunc(shown.Rows, func(row SpecSuggestRow) bool { return row.Key == shown.Mark })
+	switch key {
+	case "ArrowDown", "ArrowUp":
+		step := 1
+		if key == "ArrowUp" {
+			step = len(shown.Rows) - 1
+		}
+		state.mark = shown.Rows[(at+step)%len(shown.Rows)].Key
+		return SpecCall{}, false
+	case "Escape":
+		state.closed = true
+		return SpecCall{}, false
+	case "Enter", "Tab":
+	default:
+		return SpecCall{}, false
+	}
+	state.closed = true
+	drawn := s.drawnOf(expose, item)
+	name := ""
+	for _, row := range s.held(drawn.suggest.list).Rows {
+		if row.Key == shown.Rows[at].Key {
+			object, _ := row.Value.(map[string]any)
+			// A name of no text is the empty text, as the page reads it.
+			if word, ok := specWord(object["name"]); ok {
+				name = word
+			}
+		}
+	}
+	params := map[string]any{"name": name, "text": s.Draft(expose, item), "caret": caret}
+	return SpecCall{Command: drawn.suggest.command, Params: params, Revision: s.state.Revision}, true
+}
+
+// SuggestPick returns the command of a press of the row key of the open suggestion list of the text widget expose in the row item at
+// caret, as Enter on it.
+func (s *SpecSurface) SuggestPick(expose, item, key string, caret int) (SpecCall, bool) {
+	if !s.SuggestMark(expose, item, key, caret) && s.Suggestions(expose, item, caret).Mark != key {
+		return SpecCall{}, false
+	}
+	return s.SuggestKey(expose, item, "Enter", caret)
+}
+
+// SuggestMark marks the row key of the open suggestion list of the text widget expose in the row item at caret, and tells whether the
+// mark moved.
+func (s *SpecSurface) SuggestMark(expose, item, key string, caret int) bool {
+	shown := s.Suggestions(expose, item, caret)
+	if shown.Mark == key || !slices.ContainsFunc(shown.Rows, func(row SpecSuggestRow) bool { return row.Key == key }) {
+		return false
+	}
+	s.suggests[draftKey(expose, item)].mark = key
+	return true
+}
+
+// Suggested applies the answer {text, caret} of the command of a suggestion: the text becomes the draft of the text widget expose in the
+// row item, and the caret, in code points, is returned for the host to place; false for an answer of no text, which changes nothing.
+func (s *SpecSurface) Suggested(expose, item string, answer any) (int, bool) {
+	object, _ := answer.(map[string]any)
+	text, ok := object["text"].(string)
+	if !ok {
+		return 0, false
+	}
+	s.SetDraft(expose, item, text)
+	length := utf8.RuneCountInString(text)
+	caret, ok := object["caret"].(float64)
+	if !ok || caret != float64(int(caret)) {
+		return length, true
+	}
+	return min(max(int(caret), 0), length), true
 }
 
 // Committed clears the draft of the text widget expose in the row item after its commit ran.
@@ -1352,4 +1644,52 @@ func specElapsedLabelAt(n SpecDrawn, now int64, offset func(int64) int64) (text 
 		step = 60000
 	}
 	return prefix + specElapsed(now-start), start + (seconds*1000/step+1)*step
+}
+
+// SpecListMeasure is the scroll of a drawn list: From and Count are the first drawn row and the number of drawn rows, Length the length
+// of the list, Top the scroll offset, Viewport the visible height and Content the scrolled height, which holds the space Before and
+// After the drawn rows (docs/spec/spec-renderer.md#windowed-lists).
+type SpecListMeasure struct {
+	From     int     `json:"from"`
+	Count    int     `json:"count"`
+	Length   int     `json:"length"`
+	Top      float32 `json:"top"`
+	Viewport float32 `json:"viewport"`
+	Content  float32 `json:"content"`
+	Before   float32 `json:"before"`
+	After    float32 `json:"after"`
+}
+
+// SpecListView is the view of a drawn list that its scroll measures: the height of a row, 0 while none is known, the first visible row,
+// the number of visible rows, whether the view is at the end, and the space of the rows before and after the drawn rows.
+type SpecListView struct {
+	Row     float32 `json:"row"`
+	First   int     `json:"first"`
+	Visible int     `json:"visible"`
+	AtEnd   bool    `json:"atEnd"`
+	Before  float32 `json:"before"`
+	After   float32 `json:"after"`
+}
+
+// specListMeasure is the view of a drawn list from its scroll m: the height of a row is the drawn height over the drawn rows; with it,
+// the first visible row is the row at the offset and the visible rows those that fill the viewport, else the drawn rows. The list is at
+// its end when the viewport reaches the end of the content.
+func specListMeasure(m SpecListMeasure) SpecListView {
+	drawn := m.Content - m.Before - m.After
+	var row float32
+	if m.Count > 0 && drawn > 0 {
+		row = drawn / float32(m.Count)
+	}
+	first, visible := m.From, m.Count
+	if row > 0 {
+		first = min(max(int(math.Floor(float64(m.Top/row))), 0), max(m.Length-1, 0))
+		visible = min(max(int(math.Ceil(float64(m.Viewport/row))), 1), m.Length-first)
+	}
+	return SpecListView{Row: row, First: first, Visible: visible, AtEnd: m.Top+m.Viewport >= m.Content-0.5,
+		Before: float32(m.From) * row, After: float32(max(m.Length-m.From-m.Count, 0)) * row}
+}
+
+// specStickEnd tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
+func specStickEnd(n SpecDrawn, atEnd bool) bool {
+	return n.List != nil && n.List.Stick == "end" && atEnd
 }

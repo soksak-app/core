@@ -951,6 +951,19 @@
       ]
     },
     {
+      "name": "view-call.routes.ui.scroll",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "view": "ui.scroll",
+          "params": null,
+          "routes": true
+        }
+      ]
+    },
+    {
       "name": "view-call.routes.ui.state",
       "steps": [
         {

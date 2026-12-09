@@ -32,8 +32,13 @@ test("the family generic is drawn by every host", () => {
 });
 
 test("each drawn generic kind is one component of the family generic under its kind", () => {
-  const generic = repositorySpec().filter((component) => component.family === "generic");
+  // A component of the family of no kind is a part of a kind (the suggestion list of a TextArea, the row of a List), no kind of its own.
+  const generic = repositorySpec().filter((component) => component.family === "generic" && component.kind !== undefined);
   assert.deepEqual(generic.map((component) => component.kind).sort(), [...DRAWN].sort());
+  for (const part of ["genericSuggest", "genericListRow"]) {
+    assert.doesNotMatch(files[SPEC_KIND_FILES.mygo], new RegExp(`kinds\\["${part}"\\]`), part);
+    assert.doesNotMatch(files[SPEC_KIND_FILES.page], new RegExp(`  "${part}": `), part);
+  }
 });
 
 test("every host has one drawer under the name of each drawn generic kind", () => {
@@ -90,6 +95,7 @@ test("a modifier of a row draws the alignment, the growth and the scroll on y of
     modifiers: [{ modifier: "fill", look }], targets: { page: { class: "probe" } } }] });
   assert.throws(() => readSpec(probe({ shadow: "bg" }), declaration), /the modifier fill has the unknown field shadow/);
   assert.throws(() => readSpec(probe({ scroll: "x" }), declaration), /the modifier fill scroll is not y/);
+  assert.throws(() => readSpec(probe({ flow: "x" }), declaration), /the modifier fill flow is not wrap/);
 });
 
 test("a TextArea is at least one row high and grows to its maxRows on every writer", () => {
@@ -125,4 +131,23 @@ test("a Divider draws its label between two lines and an ElapsedText reads its l
   const elapsed = repositorySpec().find((component) => component.kind === "ElapsedText");
   assert.equal(elapsed.params.find((param) => param.name === elapsed.parts.text).clock, true);
   assert.match(files[SPEC_KIND_FILES.page], /"ElapsedText": [^\n]*label: ctx\.clock\(n\)/);
+});
+
+test("a List draws the rows of its window through the list of its host in the generated list box, a row box around each row", () => {
+  const list = repositorySpec().find((component) => component.kind === "List");
+  assert.deepEqual(list.parts, { kind: "row", children: "children", rows: "genericListRow" });
+  assert.match(files[SPEC_KIND_FILES.page],
+    /"List": \(doc, n, children, ctx\) => specList\(ctx, n, genericListElement\(specRoot\(doc, n\), \{ layout: specTextOr\(n, "layout", "column"\) \}\), children, \(\) => genericListRowElement\(specRoot\(doc, n\)\)\),/);
+  assert.match(files[SPEC_KIND_FILES.mygo],
+    /kinds\["List"\] = [^\n]*\n\t\ts\.specList\(c, n, func\(rows func\(\)\) \{ s\.genericList\(c, rows, specTextOr\(n, "layout", "column"\)\) \}, func\(row func\(\)\) \{ s\.genericListRow\(c, row\) \}\)\n/);
+  assert.match(files[SPEC_KIND_FILES.gpuikit], /kinds\.insert\("List"\.into\(\), [^\n]*spec_list\(n, children, window, cx, \|rows\| crate::components_generic::GenericList::new\(spec_text_or\(n, "layout", "column"\)\)\.children\(rows\)\.into_any_element\(\), \|row\| crate::components_generic::GenericListRow::new\(look\)\.child\(row\)\.into_any_element\(\)\)/);
+});
+
+test("the layout grid of a List wraps its rows into lines on every host", () => {
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
+  const css = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  assert.match(css, /\.spec-list\[data-layout="grid"\]\{flex-direction:row;flex-wrap:wrap;align-items:flex-start\}/);
+  assert.match(go, /\tif layout == "grid" \{\n\t\trow = ui\.Row\(c\)\.Wrap\(\)\n\t\}/);
+  assert.match(rust, /\.when\(&\*self\.layout == "grid", \|row\| row\.flex_row\(\)\.flex_wrap\(\)\)/);
 });

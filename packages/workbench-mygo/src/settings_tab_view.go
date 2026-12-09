@@ -178,8 +178,6 @@ type SettingsControl struct {
 	helpText bool
 	// nameLine says that a caption stands in the name line of a set card, where the name at weight 600 gives the caption its weight.
 	nameLine bool
-	// requiredName says that a caption is the name of a plugin that a plugin page requires, drawn at set-text-sm in fg2 (.pl-v of the design).
-	requiredName bool
 	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
 	// (docs/spec/settings.md#plugin-page).
 	accountKind bool
@@ -210,6 +208,9 @@ type settingsRow struct {
 	name        string
 	key         string
 	description string
+	// crumb is the group name that a row of a search result shows above itself, settingsSearchCrumb of the spec
+	// (docs/spec/settings.md#search).
+	crumb string
 	// plugin is the id of the plugin of a row of Installed, which the row is named by (docs/spec/settings.md#plugins).
 	plugin string
 	// markID and markName are the plugin or app whose letter mark the row draws, when the row names no plugin of Installed (docs/spec/projects.md#mark).
@@ -221,6 +222,25 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// needs says that the row is the row 필요 of a plugin page before installation: its controls are pairs of the name of a required
+	// plugin and its badge, drawn as the line settingsPluginNeeds of the spec, and a row without controls shows its description there
+	// (docs/spec/settings.md#plugin-page).
+	needs bool
+	// sections says that the controls of the row are the read-only chips of the sections of a plugin, drawn as settingsPluginSections
+	// of the spec (docs/spec/settings.md#plugin-page).
+	sections bool
+	// warn says that the description of the row is a warning, drawn as settingsPluginWarn of the spec under its name, as the row 필요
+	// of an installed plugin that lacks a required plugin (docs/spec/settings.md#plugin-page).
+	warn bool
+	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the
+	// spec (docs/spec/settings.md#plugin-page).
+	removal bool
+	// account says that the row is an account row of a plugin, an account or the row New account, which stand in the column
+	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
+	account bool
+	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
+	// (docs/spec/settings.md#sidebar-sets).
+	setNew bool
 	// wide says that the row is the row of a wide component, its label over its control across the row (.c-row.wide), and sides
 	// holds the rows of the side list of a wide Order (docs/spec/settings.md#rows).
 	wide  bool
@@ -239,6 +259,9 @@ type settingsRow struct {
 	// browse says that the row is the browse card of the page nav:installed: its title, its text and its button in a dashed box
 	// (docs/spec/settings.md#installed).
 	browse bool
+	// browseHead says that the row is the head of Browse, settingsBrowseHead of the spec: its controls are the search, the sort, the
+	// category chips, the maker, the switch and the count line (docs/spec/settings.md#browse).
+	browseHead bool
 	// tool says that the row is the toolbar of the page nav:installed: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
@@ -1184,6 +1207,11 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		s.errors.ClearRecord(where)
 	}
 	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
+	// The rows of the accounts and the row New account are the account rows of the plugin, which stand in the column
+	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
+	for at := range rows {
+		rows[at].account = true
+	}
 	return rows
 }
 
@@ -2037,7 +2065,7 @@ func (s *Shell) registerSettingsTab() {
 		}
 		// A plugin page opens for each plugin of the plugin state, loaded or not (docs/spec/settings.md#plugin-page).
 		if !slices.ContainsFunc(s.pluginRowsOf(s.pluginOperations.Status()), func(row PluginRow) bool { return row.ID == *value.Plugin }) {
-			return fmt.Errorf("unknown plugin %s", *value.Plugin)
+			return Refuse(InvalidParams, "plugin %s is not listed", *value.Plugin)
 		}
 		w.chosen = *value.Plugin
 		// The back link returns to the page that opened the plugin page: Browse when it was shown, else Installed.

@@ -7,7 +7,7 @@ import { SpecDispatcher, SpecSurface, specElapsedLabel, specLoadOf } from "./spe
 import { generatedSpecKinds } from "./spec-kinds.js";
 
 /** The view calls of the protocol that a service makes. */
-export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply"]);
+export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
 
 /**
  * Creates the host of the spec surfaces of a window. requestFrame(run) runs run before the next frame of the page; emit(level, event,
@@ -55,6 +55,29 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
       if (next !== null && (entry.next === null || next < entry.next)) entry.next = next;
       return text;
     },
+    // The suggestion list of a text widget (docs/spec/spec-renderer.md#generic-kinds): its rows at the caret, its keys, a press and a
+    // move of the pointer on a row, and the elements of the drawn nodes of a row. A chosen row runs the command of the suggest; the
+    // promise gives the caret of its answer {text, caret}, which set the draft, or null.
+    draftOf: (node) => entry.surface.draft(node.expose, node.item),
+    suggestions: (node, caret) => entry.surface.suggestions(node.expose, node.item, caret),
+    suggestKey: (node, key, caret) => suggesting(entry, node, entry.surface.suggestKey(node.expose, node.item, key, caret)),
+    suggestPick: (node, key, caret) => suggesting(entry, node, entry.surface.suggestPick(node.expose, node.item, key, caret)),
+    suggestMark: (node, key, caret) => entry.surface.suggestMark(node.expose, node.item, key, caret),
+    drawRows: (nodes) => dispatcher.draw(entry.root.ownerDocument, entry.id, nodes, contextOf(entry)),
+    // A drawn List (docs/spec/spec-renderer.md#windowed-lists): its kept scroll, the report of its view, the work that waits for the tree
+    // to be placed, and the ui.scroll of the service that it takes.
+    listKept: (node) => entry.lists.get(node.list.id) ?? { row: 0, top: 0, atEnd: true },
+    listView: (node, view, top) => {
+      const kept = entry.lists.get(node.list.id);
+      entry.lists.set(node.list.id, { row: view.row > 0 ? view.row : kept?.row ?? 0, top, atEnd: view.atEnd });
+      entry.surface.view(node.list.id, view.first, view.visible);
+      if (entry.surface.dirty) schedule();
+    },
+    listDrawn: (node, placed) => {
+      if (entry.placed === null) placed();
+      else entry.placed.set(node.list.id, placed);
+    },
+    scrollRequest: (node) => entry.surface.scrollRequest(node.list.id),
   });
 
   /**
@@ -79,6 +102,16 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
       schedule();
     });
     ticking = armed;
+  }
+
+  /** Runs the suggestion call of the text widget of node; the promise gives the caret of the answer that set the draft, or null. */
+  function suggesting(entry, node, call) {
+    if (call === null) return null;
+    return Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
+      .then((answer) => entry.surface.suggested(node.expose, node.item, answer), (error) => {
+        report(`${call.command}: ${error?.message ?? error}`);
+        return null;
+      });
   }
 
   /** Runs the commit call of the text widget of node, and clears its draft when the command succeeded; tells whether a call ran. */
@@ -109,7 +142,21 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
     const focused = doc.activeElement;
     const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key } : null;
     entry.next = null;
+    entry.placed = new Map();
     entry.root.replaceChildren(...dispatcher.draw(doc, entry.id, entry.surface.tree(), contextOf(entry)));
+    // Each drawn list scrolls and reports its view once the tree is placed; a list that this draw left out forgets its view.
+    const placed = entry.placed;
+    entry.placed = null;
+    for (const list of entry.lists.keys()) {
+      if (!placed.has(list)) {
+        entry.lists.delete(list);
+        entry.surface.unview(list);
+      }
+    }
+    for (const [list, work] of placed) {
+      if (!entry.lists.has(list)) entry.lists.set(list, { row: 0, top: 0, atEnd: true });
+      work();
+    }
     if (kept?.expose !== undefined) {
       const again = [...entry.root.querySelectorAll("[data-expose]")].find((el) => el.dataset.expose === kept.expose && el.dataset.key === kept.key);
       again?.focus();
@@ -127,6 +174,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
     for (const entry of surfaces.values()) {
       const before = entry.surface.builds;
       const result = entry.surface.frame();
+      for (const scrolled of result.scrolled) subscribed.get(entry.plugin)?.("ui.scrolled", scrolled);
       for (const rows of result.rows) subscribed.get(entry.plugin)?.("ui.rows", rows);
       entry.surface.tree();
       if (result.applied || entry.surface.builds !== before || entry.redraw) {
@@ -154,7 +202,8 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
       root.className = "spec-surface";
       root.dataset.surface = surfaceId;
       slot.append(root);
-      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, next: null };
+      // next is the earliest next change of its elapsed labels; lists holds the kept scroll of each drawn list {row, top, atEnd}, and placed the work of each list of the draw under way.
+      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false, lists: new Map(), placed: null, next: null };
       surfaces.set(surfaceId, entry);
       subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
       return root;
@@ -191,6 +240,20 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
       }
       const entry = surfaces.get(params.surface);
       if (entry === undefined || entry.plugin !== plugin) return Promise.reject(new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`));
+      // A scroll applies to the drawn list at once and is drawn at the next frame (docs/spec/plugin-ui.md#messages).
+      if (command === "ui.scroll") {
+        const fields = Object.keys(params);
+        if (fields.length !== 3 || typeof params.list !== "string" || typeof params.to !== "string") {
+          return Promise.reject(new Error("view call ui.scroll params must be {surface, list, to} with to start or end"));
+        }
+        try {
+          entry.surface.scroll(params.list, params.to);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+        schedule();
+        return Promise.resolve(null);
+      }
       return new Promise((resolve, reject) => {
         entry.surface.offer(command, params, (reply, error) => (error ? reject(error) : resolve(reply)));
         schedule();
@@ -235,6 +298,24 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
       if (entry !== undefined) schedule();
     },
 
+    /**
+     * Runs core.ui.field.set: sets the draft of the drawn text field name in the row item of the mounted surface id and draws again. It
+     * returns null, or the refusal {inert, message}: inert for an inert surface, else a surface that is not mounted or a name that is no
+     * drawn text field of it (docs/spec/spec-renderer.md#local-input).
+     */
+    fieldSet(id, name, item, value) {
+      const entry = surfaces.get(id);
+      if (entry === undefined) return { inert: false, message: `ui ${id}: not a mounted spec surface` };
+      if (entry.surface.inert) return { inert: true, message: `element ${name} of ${id} is inert: the service of ${entry.plugin} is not running` };
+      try {
+        entry.surface.setField(name, item, value);
+      } catch (error) {
+        return { inert: false, message: error.message };
+      }
+      schedule();
+      return null;
+    },
+
     /** The draft of the text widget name in the row item, the empty text for a name of no spec surface. */
     draft(name, item) {
       const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
@@ -248,6 +329,22 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, n
       committing(entry, { expose: name, item }, entry.surface.commit(name, item, trigger, composing));
       return true;
     },
+
+    /** Records the visible rows of the list of the mounted surface id that its drawer draws, and draws again when they changed. */
+    view(id, list, first, visible) {
+      const entry = surfaces.get(id);
+      if (entry === undefined) return;
+      entry.surface.view(list, first, visible);
+      if (entry.surface.dirty) schedule();
+    },
+
+    /** Forgets the view of the list of the mounted surface id, which its drawer no longer draws. */
+    unview(id, list) {
+      surfaces.get(id)?.surface.unview(list);
+    },
+
+    /** Takes the scroll that the service asked for the list of the mounted surface id: "start", "end" or "". */
+    scrollRequest: (id, list) => surfaces.get(id)?.surface.scrollRequest(list) ?? "",
 
     /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
     load: () => specLoadOf([...surfaces.values()].map((entry) => entry.surface)),

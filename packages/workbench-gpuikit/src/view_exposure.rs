@@ -148,6 +148,37 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
             })
         })
         .collect();
+    // A spec surface has no view, so no placement holds it: it is listed from its mount, ready once its spec mounted and failed with
+    // the error of its spec otherwise ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+    let mut entries = entries;
+    for (id, (plugin, error)) in &model.spec_surfaces {
+        let mut exposes: Vec<String> = model
+            .registrations
+            .iter()
+            .filter(|entry| &entry.surface == id)
+            .map(|entry| format!("{} {}", entry.kind, entry.name))
+            .collect();
+        exposes.sort();
+        entries.push(json!({
+            "surface": id,
+            "plugin": plugin,
+            "kind": model.surface_kind(id).name(),
+            "sidebar": null,
+            "dialog": null,
+            "composition": "spec",
+            "state": "loaded",
+            "visible": null,
+            "dim": null,
+            "declared": null,
+            "applied": null,
+            "placeholder": null,
+            "exposes": exposes,
+            "status": match error {
+                None => json!({"phase": "ready", "error": null}),
+                Some(error) => json!({"phase": "failed", "error": error}),
+            },
+        }));
+    }
     Value::Array(entries)
 }
 

@@ -443,27 +443,35 @@ export function createViewBridge({ handler, report }) {
     // change(key, next) stores what next makes of the value it receives, and resolves with the value that stands: another write
     // between the read and the write starts it over from a new read, next returning undefined writes nothing, and a read that
     // no writer changed or too many other writers fail it.
+    // {surface} of a service names a spec surface of its plugin, whose start project the calls read and write, and whose changes
+    // arrive as data {key, surface} (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
     data: {
-      on: (listener, { plugin } = {}) => {
-        if (plugin === undefined) return listen("data", () => calls.request("runtime.data.on", null), listener);
+      on: (listener, { plugin, surface } = {}) => {
+        const at = surface === undefined ? {} : { surface };
+        const key = (event) => (surface === undefined ? event : `${event} ${surface}`);
+        if (plugin === undefined) {
+          return listen(key("data"), () => calls.request("runtime.data.on", surface === undefined ? null : at), listener);
+        }
         requireDataPlugin("runtime.data.on", plugin);
-        return listen(`data:${plugin}`, () => calls.request("runtime.data.on", { plugin }), listener);
+        return listen(key(`data:${plugin}`), () => calls.request("runtime.data.on", { plugin, ...at }), listener);
       },
-      get: (key, { plugin } = {}) => {
+      get: (key, { plugin, surface } = {}) => {
         requireDataKey("runtime.data.get", key);
-        if (plugin === undefined) return calls.request("runtime.data.get", { key });
+        const at = surface === undefined ? {} : { surface };
+        if (plugin === undefined) return calls.request("runtime.data.get", { key, ...at });
         requireDataPlugin("runtime.data.get", plugin);
-        return calls.request("runtime.data.get", { key, plugin });
+        return calls.request("runtime.data.get", { key, plugin, ...at });
       },
-      set: (key, value) => {
+      set: (key, value, { surface } = {}) => {
         requireDataKey("runtime.data.set", key);
-        return calls.request("runtime.data.set", { key, value });
+        return calls.request("runtime.data.set", { key, value, ...(surface === undefined ? {} : { surface }) });
       },
-      change: async (key, next) => {
+      change: async (key, next, { surface } = {}) => {
         requireDataKey("runtime.data.change", key);
+        const at = surface === undefined ? {} : { surface };
         let before;
         for (let reads = 0; reads < DATA_CHANGE_READS; reads += 1) {
-          const base = await calls.request("runtime.data.get", { key });
+          const base = await calls.request("runtime.data.get", { key, ...at });
           const read = JSON.stringify(base);
           // Only another writer starts a change over, and another writer leaves another value.
           if (read === before) throw new Error(`runtime.data.change ${key}: the store refused the value that it answered`);
@@ -471,7 +479,7 @@ export function createViewBridge({ handler, report }) {
           // next owns its copy, so a change that it makes in place does not reach the base of the comparison.
           const value = next(structuredClone(base));
           if (value === undefined) return base;
-          if (await calls.request("runtime.data.replace", { key, base, value })) return value;
+          if (await calls.request("runtime.data.replace", { key, base, value, ...at })) return value;
         }
         throw new Error(`runtime.data.change ${key}: other writers changed the value ${DATA_CHANGE_READS} times`);
       },
@@ -571,6 +579,10 @@ export function createViewBridge({ handler, report }) {
   };
   // The key of the listeners of a host event: a sidecar event has the session id in its data, and a theme has one key.
   const keyOf = (message) => {
+    // A change of the project data of a spec surface of a service carries that surface, which keys its listeners.
+    if ((message.event === "data" || message.event.startsWith("data:")) && typeof message.data?.surface === "string") {
+      return `${message.event} ${message.data.surface}`;
+    }
     if (["theme", "textSize", "settings", "data", "log.levels"].includes(message.event) || message.event.startsWith("data:")) {
       return message.event;
     }
@@ -690,9 +702,12 @@ export function createViewBridge({ handler, report }) {
   // exposure ends only the local request listener, bindings and declarations. Each value of a watched status goes to the page as
   // changed {name, value, version} (docs/spec/exposure.md#relay).
   const exposure = {
-    register: (kind, name) => calls.request("runtime.native.call", { name: "registered", payload: { kind, name } }),
+    // A service registers a status on a spec surface of its plugin and sends its values with that surface (docs/spec/plugin-ui.md).
+    register: (kind, name, options) => calls.request("runtime.native.call",
+      { name: "registered", payload: options?.surface === undefined ? { kind, name } : { kind, name, surface: options.surface } }),
     reply: (id, payload) => calls.request("runtime.native.call", { name: "exposureReply", payload: { id, ...payload } }),
-    changed: (name, value, version) => calls.request("runtime.native.call", { name: "changed", payload: { name, value, version } }),
+    changed: (name, value, version, surface) => calls.request("runtime.native.call",
+      { name: "changed", payload: surface === undefined ? { name, value, version } : { name, value, version, surface } }),
   };
   channel.onMessage((message) => {
     if (typeof message.event === "string") {

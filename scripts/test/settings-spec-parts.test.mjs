@@ -1,0 +1,174 @@
+// The parts of the settings tab that docs/spec/components/settings.json draws in the mygo and the gpuikit workbench: each is the
+// generated block of its component in mygo components_settings.go and gpuikit components_settings.rs, and each host draws it through
+// that block (docs/spec/settings.md); packages/workbench/test/settings-spec-parts.test.mjs checks the page. These tests read the files of
+// the repository and start nothing.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const GO = read("packages/workbench-mygo/src/components_settings.go");
+const RUST = read("packages/workbench-gpuikit/src/components_settings.rs");
+
+/** The generated block name of text, or "" when text has none. */
+function blockOf(text, name) {
+  const start = text.indexOf(`generated:begin ${name} `);
+  // The end of the block follows its begin, and a longer name that starts with name ends another block.
+  const end = start < 0 ? -1 : text.slice(start).search(new RegExp(`generated:end ${name}\\b`));
+  return start < 0 || end < 0 ? "" : text.slice(start, start + end);
+}
+
+/** The text outside every generated block of text. */
+const handOf = (text) => text.replace(/generated:begin (\w+) [\s\S]*?generated:end \1/g, "");
+
+/** Asserts that name has its generated block in mygo and in gpuikit. */
+function hosts(name) {
+  for (const [host, text] of [["mygo", GO], ["gpuikit", RUST]]) assert.notEqual(blockOf(text, name), "", `${host} has no block ${name}`);
+}
+
+test("the meta line of a plugin row is the paragraph settingsPluginMeta in mygo and gpuikit", () => {
+  hosts("settingsPluginMeta");
+  assert.match(handOf(GO), /s\.settingsPluginMeta\(c, row\.description\)/);
+  assert.match(handOf(RUST), /SettingsPluginMeta::new\(meta, look\.unframed\(\)\)/);
+});
+
+test("the list of plugin rows is the column settingsPluginList in mygo and gpuikit", () => {
+  hosts("settingsPluginList");
+  assert.match(handOf(GO), /s\.settingsPluginList\(c, draw\)/);
+  assert.match(handOf(RUST), /SettingsPluginList::new\(look\.unframed\(\)\)/);
+});
+
+test("the list of account rows is the column settingsAccountList in gpuikit", () => {
+  hosts("settingsAccountList");
+  assert.match(handOf(RUST), /SettingsAccountList::new\(look\.unframed\(\)\)/);
+});
+
+test("the actions of a plugin row are the line settingsPluginActions in mygo and gpuikit, set-control-w wide", () => {
+  hosts("settingsPluginActions");
+  assert.match(handOf(GO), /s\.settingsPluginActions\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsPluginActions::new\(look\.unframed\(\)\)/);
+});
+
+test("the sets of a page stand in the column settingsSetList, and the button New set in its line settingsSetNew", () => {
+  hosts("settingsSetList");
+  hosts("settingsSetNew");
+  assert.match(handOf(GO), /s\.settingsSetList\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsSetNew\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsSetList::new\(look\.unframed\(\)\)/);
+  assert.match(handOf(RUST), /SettingsSetNew::new\(look\.unframed\(\)\)\.child\(/);
+});
+
+test("the row 필요 of a plugin page before installation is the line settingsPluginNeeds of settingsPluginNeed in mygo and gpuikit", () => {
+  hosts("settingsPluginNeeds");
+  hosts("settingsPluginNeed");
+  hosts("settingsPluginNeedName");
+  assert.match(handOf(GO), /s\.settingsPluginNeeds\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsPluginNeed\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsPluginNeedName\(c, /);
+  assert.ok(!/requiredName/.test(handOf(GO)), "mygo keeps the caption kind requiredName");
+  assert.ok(!/fn plugin_needs\(|fn plugin_need\(/.test(handOf(RUST)), "gpuikit keeps plugin_needs or plugin_need");
+  const view = read("packages/workbench-gpuikit/src/settings_tab_view.rs");
+  assert.match(view, /SettingsPluginNeeds::new\(look\.parts\)/);
+  assert.match(view, /SettingsPluginNeed::new\(look\.parts\)/);
+  assert.match(view, /SettingsPluginNeedName::new\(/);
+});
+
+test("the removal control of a plugin page is the line settingsPluginRemoval in mygo and gpuikit", () => {
+  hosts("settingsPluginRemoval");
+  assert.match(handOf(GO), /s\.settingsPluginRemoval\(c, func\(\) \{/);
+  const view = read("packages/workbench-gpuikit/src/settings_tab_view.rs");
+  assert.match(view, /SettingsPluginRemoval::new\(look\.parts\)/);
+  for (const name of ["core.settings-tab.delete", "core.settings-tab.confirm-no", "core.settings-tab.confirm-yes"]) {
+    assert.ok(view.includes(`"${name}"`), `gpuikit draws no ${name} of a plugin`);
+  }
+});
+
+test("the account rows of a plugin stand in the column settingsAccountList in mygo too", () => {
+  assert.match(handOf(GO), /s\.settingsAccountList\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-mygo/src/settings_tab_view.go"), /\trows\[at\]\.account = true\n/);
+});
+
+test("the foot of the tab is settingsFoot of its line, its ok mark and its text in mygo and gpuikit", () => {
+  for (const name of ["settingsFoot", "settingsFootLine", "settingsFootOk", "settingsFootSaved"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsFoot\(c\.Key\(settingsFootRow\{\}\), func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsFootOk\(c, "badge-ok"\)/);
+  assert.match(handOf(RUST), /SettingsFoot::new\(look\)/);
+  assert.match(handOf(RUST), /SettingsFootOk::new\("badge-ok", look\)/);
+});
+
+test("the toolbar of Installed is settingsPluginTool of the search place and the free room in mygo and gpuikit", () => {
+  for (const name of ["settingsPluginTool", "settingsToolSearch", "settingsToolFill"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsPluginTool\(c, func\(\) \{/);
+  assert.match(handOf(GO), /settingsToolFill\(c\)/);
+  assert.match(handOf(RUST), /SettingsPluginTool::new\(parts\)/);
+  assert.match(handOf(RUST), /\.part\(SettingsToolFill\)/);
+  assert.ok(!/\.mb\(d\.length\("u-6"\)\)/.test(handOf(RUST)), "gpuikit keeps the margin under the toolbar");
+});
+
+test("the card that opens Browse is settingsBrowseCard around its dashed box settingsBrowseBox in mygo and gpuikit", () => {
+  for (const name of ["settingsBrowseCard", "settingsBrowseBox", "settingsBrowseText", "settingsBrowseTitle"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsBrowseCard\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsBrowseCard::new\(parts\)/);
+  assert.ok(!/\.mt\(d\.length\("set-browse-card-mt"\)\)/.test(handOf(RUST)), "gpuikit keeps the margin above the browse card");
+  assert.ok(!/Margin\(pane\.browseTop/.test(handOf(GO)), "mygo keeps the margin above the browse card");
+});
+
+test("the sections of a plugin page are the chips of settingsPluginSections in mygo and gpuikit", () => {
+  hosts("settingsPluginSections");
+  assert.match(handOf(GO), /s\.settingsPluginSections\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{controls: chips, sections: true\}/);
+  assert.match(handOf(RUST), /SettingsPluginSections::new\(look\.unframed\(\)\)/);
+});
+
+test("the row 필요 of an installed plugin warns with settingsPluginWarn, the warn mark and text, in mygo and gpuikit", () => {
+  for (const name of ["settingsPluginWarn", "settingsPluginWarnMark", "settingsPluginWarnText"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsPluginWarnMark\(c, "badge-warn"\)/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", warn: true,/);
+  assert.match(handOf(RUST), /SettingsPluginWarnMark::new\("badge-warn", look\)/);
+  assert.match(read("packages/workbench-gpuikit/src/settings_tab_view.rs"), /warn_row\(\n\s+look,\n\s+"필요",/);
+});
+
+test("the group name above a row of a search result is settingsSearchCrumb in mygo and gpuikit, and mygo groups the result by page", () => {
+  hosts("settingsSearchCrumb");
+  assert.match(handOf(GO), /s\.settingsSearchCrumb\(c, crumb\)/);
+  const search = read("packages/workbench-mygo/src/settings_search.go");
+  assert.match(search, /b\.group\(rows\.pageName\(page\), "", grouped\.\.\.\)/);
+  assert.match(search, /row\.crumb = rows\.pageName\(page\) \+ " · " \+ name/);
+  assert.match(handOf(RUST), /SettingsSearchCrumb::new\(shown\(group\), pane\.parts\)/);
+});
+
+test("the side of the page head is settingsHeadScope in mygo and gpuikit", () => {
+  hosts("settingsHeadScope");
+  assert.match(handOf(GO), /s\.settingsHeadScope\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsHeadScope::new\(pane\.parts\)/);
+});
+
+test("the head of Browse is settingsBrowseHead with its lines and cells in mygo and gpuikit", () => {
+  for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) {
+    hosts(`settingsBrowse${name}`);
+    assert.match(handOf(GO), new RegExp(`s\\.settingsBrowse${name}\\(c, func\\(\\) \\{`));
+    assert.match(handOf(RUST), new RegExp(`SettingsBrowse${name}::new\\(look\\.unframed\\(\\)\\)`));
+  }
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /browseHead: true/);
+});
+
+test("the folder caption of the project scope is the caption settingsHeadFolder in mygo and gpuikit, and its path breaks by the spec", () => {
+  hosts("settingsHeadFolder");
+  assert.match(handOf(GO), /s\.settingsHeadFolder\(c, "core\.settings-tab\.folder", model\.folder\)/);
+  assert.doesNotMatch(GO, /drawSettingsFolder/);
+  assert.match(handOf(RUST), /SettingsHeadFolder::new\(binder, "core\.settings-tab\.folder", folder, pane\.parts\)/);
+  assert.doesNotMatch(handOf(RUST), /test_text\(folder\.clone\(\)\)/);
+  const spec = JSON.parse(read("docs/spec/components/settings.json")).components.find((component) => component.name === "settingsHeadFolder");
+  assert.equal(spec?.look?.breaks, "path");
+  assert.equal(spec?.element, "name");
+});
+
+test("the count at the end of a menu item is settingsMenuCount in mygo and gpuikit, in one line at the help size", () => {
+  hosts("settingsMenuCount");
+  assert.match(handOf(GO), /s\.settingsMenuCount\(c, control\.Badge\)/);
+  assert.doesNotMatch(handOf(GO), /ui\.Text\(c, control\.Badge\)/);
+  assert.match(handOf(RUST), /SettingsMenuCount::new\(count, pane\.parts\)/);
+  assert.doesNotMatch(handOf(RUST), /\.child\(count\.clone\(\)\)/);
+  const spec = JSON.parse(read("docs/spec/components/settings.json")).components.find((component) => component.name === "settingsMenuCount");
+  assert.deepEqual(spec?.look, { size: "set-text-help", wrap: "none", color: "muted" });
+});

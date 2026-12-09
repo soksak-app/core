@@ -142,7 +142,9 @@ test("the count of the other toasts is the button toastMore of the spec, which e
   assert.equal(spec.role, "button");
   assert.deepEqual(spec.params, [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, TONE]);
   assert.deepEqual(spec.parts, { kind: "button", text: "text" });
-  assert.deepEqual(spec.look, { scale: "text-caption-at-base", wrap: "none", color: "tone", fill: "tone", padding: ["u-0", "toast-more-pad-x"], radius: "toast-line-h" });
+  // The count is an object of the top layer of the window (docs/spec/native-surfaces.md#top-layer).
+  assert.deepEqual(spec.look, { scale: "text-caption-at-base", wrap: "none", color: "tone", fill: "tone", padding: ["u-0", "toast-more-pad-x"], radius: "toast-line-h",
+    topItem: true });
   assert.deepEqual(spec.states, []);
   assert.equal(spec.targets.page.class, "toast__more");
   assert.match(read("packages/workbench/notice-view.js"), /toastMoreElement\(document, \{ name: "core\.toasts\.more", text: "" \}\)/);

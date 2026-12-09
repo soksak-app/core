@@ -28,6 +28,10 @@ test("every generated component of mygo and gpuikit has one drawer of its name",
   }
 });
 
+test("a children param of a builder draws the children in one box", () => {
+  assert.match(rust, /ChromeBell::new\([^\n]*\.count\(gpui_kit::div\(\)\.children\(children\)\)/);
+});
+
 test("a drawer of mygo calls the draw method with the element, the props and the event of the node", () => {
   assert.match(go, /\ts\.chromeAct\(c, n\.Expose, specCommand\(n, "press"\), specText\(n, "label"\), specText\(n, "icon"\), specParams\(n, "press"\)\)\n/);
   assert.match(go, /\ts\.statusBar\(c, n\.Expose, specAxis\(n, "size", 0\), specAxis\(n, "size", 1\), specLengthOr\(n, "topLine", s\.palette\.BorderWidth\), children\)\n/);

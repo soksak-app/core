@@ -74,7 +74,7 @@ test("a state answers at the next frame, draws the tree into the slot, and is pr
   assert.deepEqual(h.emitted.map((e) => e.event), ["workbench.ui.applied"]);
   h.flush();
   assert.deepEqual(h.emitted.map((e) => [e.event, e.fields.revision]), [["workbench.ui.applied", 1], ["workbench.ui.presented", 1]]);
-  assert.deepEqual(h.reports, []);
+  assert.deepEqual(h.reports, [], "every kind of the spec has a generated component");
 });
 
 test("a press runs the command on the service with the surface as caller and the drawn revision, and a commit sends the draft", async () => {
@@ -185,4 +185,52 @@ test("the elapsed texts of a window tick through one timer of the host, armed at
   assert.equal(text("probe.a"), undefined);
   assert.equal(text("probe.idle"), "idle");
   assert.equal(live().length, 0, "no timer while no elapsed text has a start");
+});
+
+test("ui.scroll is served for a drawn list of a mounted surface of the service, and each frame pushes ui.scrolled", async () => {
+  const h = harness();
+  const spec = { kind: "List", id: "lines", item: { kind: "statusText", props: { text: "item:/text" } } };
+  h.host.mount(h.slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec });
+  h.host.call("ui.on", {}, "probe", true, h.push);
+  await assert.rejects(h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end" }, "probe", false, h.push),
+    /^Error: view call ui.scroll is served only to a service$/);
+  await assert.rejects(h.host.call("ui.scroll", { surface: "tab-9", list: "lines", to: "end" }, "probe", true, h.push),
+    /^Error: ui tab-9: not a mounted spec surface of probe$/);
+  await assert.rejects(h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end", more: 1 }, "probe", true, h.push),
+    /^Error: view call ui.scroll params must be \{surface, list, to\} with to start or end$/);
+  await assert.rejects(h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end" }, "probe", true, h.push),
+    /^Error: ui tab-1: list lines is not drawn$/);
+  h.host.call("ui.state", { surface: "tab-1", revision: 1, state: {}, lists: { lines: { length: 1, from: 0, rows: [{ key: "a", value: { text: "a" } }] } } },
+    "probe", true, h.push);
+  h.flush();
+  h.host.view("tab-1", "lines", 0, 1);
+  h.flush();
+  assert.deepEqual(h.pushed.at(-1), { event: "ui.scrolled", data: { surface: "tab-1", list: "lines", first: 0, visible: 1, length: 1, atEnd: true } });
+  assert.equal(await h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end" }, "probe", true, h.push), null);
+  assert.equal(h.host.scrollRequest("tab-1", "lines"), "end");
+});
+
+test("a drawn List reports its view, which pushes ui.scrolled, takes the ui.scroll of the service and forgets its view when not drawn", async () => {
+  const h = harness();
+  const spec = { kind: "List", id: "lines", stick: "end", when: { eq: ["/show", true] }, item: { kind: "Text", props: { text: "item:/text" } } };
+  h.host.mount(h.slot, { surfaceId: "tab-1", pluginId: "probe", ui: "room", spec });
+  h.host.call("ui.on", {}, "probe", true, h.push);
+  const rows = ["a", "b", "c"].map((key) => ({ key, value: { text: key } }));
+  h.host.call("ui.state", { surface: "tab-1", revision: 1, state: { show: true }, lists: { lines: { length: 3, from: 0, rows } } }, "probe", true, h.push);
+  h.flush();
+  // Each row of the window is drawn in a row of the generated list box, inside the scroller of the list.
+  const box = h.slot.querySelector(".spec-list");
+  assert.ok(box !== null, "the list box");
+  assert.equal(box.querySelectorAll(".spec-list__row").length, 3);
+  h.flush();
+  // The page lays nothing out here: no row height is known, so the view is the drawn rows.
+  assert.deepEqual(h.pushed.filter((each) => each.event === "ui.scrolled").at(-1),
+    { event: "ui.scrolled", data: { surface: "tab-1", list: "lines", first: 0, visible: 3, length: 3, atEnd: true } });
+  assert.equal(await h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "start" }, "probe", true, h.push), null);
+  h.flush();
+  assert.equal(h.host.scrollRequest("tab-1", "lines"), "", "the drawer took the scroll");
+  h.host.call("ui.state", { surface: "tab-1", revision: 2, state: { show: false }, lists: { lines: { length: 3, from: 0, rows } } }, "probe", true, h.push);
+  h.flush();
+  await assert.rejects(h.host.call("ui.scroll", { surface: "tab-1", list: "lines", to: "end" }, "probe", true, h.push),
+    /^Error: ui tab-1: list lines is not drawn$/);
 });

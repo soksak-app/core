@@ -7,7 +7,8 @@
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecClock, SpecDrawn, SpecSurface, spec_elapsed_label, spec_elapsed_label_at,
+    SpecClock, SpecDrawn, SpecListMeasure, SpecSurface, spec_elapsed_label, spec_elapsed_label_at,
+    spec_list_measure, spec_stick_end, spec_suggest_side,
 };
 
 fn cases() -> Vec<Value> {
@@ -148,4 +149,170 @@ fn the_clock_arms_one_timer_at_the_earliest_next_change_and_none_after_it_fired(
     assert!(!clock.wants(7000), "a later change keeps it");
     clock.fired();
     assert!(clock.wants(7000), "after it fired, the next change arms it");
+}
+
+/// The suggestion list of a text area opens for a word that starts with @ and filters the rows of its list by the prefix of their name,
+/// draws each row by its item, marks the first row, moves the mark with the arrows, closes on Escape, runs its command on Enter and on
+/// the press of a row, applies the answer {text, caret} of the command and counts the caret in code points; it sits above where it fits.
+#[test]
+fn a_text_area_suggests_the_rows_of_a_list_for_a_word_that_starts_with_at() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "TextArea.suggest")
+        .unwrap();
+    let expose = each["spec"]["expose"].as_str().unwrap().to_string();
+    let mut surface = surface(&each);
+    surface.tree();
+    for step in each["input"].as_array().unwrap() {
+        let draft = step["draft"].as_str().unwrap();
+        let caret = step["caret"].as_u64().unwrap() as usize;
+        surface.set_draft(&expose, "", draft);
+        let mut shown = surface.suggestions(&expose, "", caret);
+        if let Some(drawn) = step.get("drawn").and_then(Value::as_array) {
+            for (i, want) in drawn.iter().enumerate() {
+                let want = want.as_array().unwrap();
+                assert_eq!(shown.rows[i].nodes.len(), want.len(), "{draft} row {i}");
+                for (j, node) in want.iter().enumerate() {
+                    holds(&shown.rows[i].nodes[j], node, "suggest");
+                }
+            }
+        }
+        let key = step.get("key").and_then(Value::as_str);
+        let pick = step.get("pick").and_then(Value::as_str);
+        if key.is_some() || pick.is_some() {
+            let call = match pick {
+                Some(pick) => surface.suggest_pick(&expose, "", pick, caret),
+                None => surface.suggest_key(&expose, "", key.unwrap(), caret),
+            };
+            match step.get("call") {
+                Some(want) => {
+                    let call = call.unwrap();
+                    assert_eq!(call.command, want["command"].as_str().unwrap());
+                    assert_eq!(Value::Object(call.params), want["params"]);
+                }
+                None => assert!(call.is_none(), "{draft} {key:?}"),
+            }
+            shown = surface.suggestions(&expose, "", caret);
+        }
+        let open: Vec<Value> = shown.rows.iter().map(|row| json!(row.key)).collect();
+        assert_eq!(Value::Array(open), step["open"], "{draft} {key:?} open");
+        if let Some(mark) = step.get("mark").and_then(Value::as_str) {
+            assert_eq!(shown.mark.as_deref(), Some(mark), "{draft} {key:?} mark");
+        }
+        if let Some(answer) = step.get("answer") {
+            assert_eq!(
+                surface.suggested(&expose, "", answer),
+                answer["caret"].as_u64().map(|caret| caret as usize),
+                "answer caret"
+            );
+            assert_eq!(
+                surface.draft(&expose, ""),
+                answer["text"].as_str().unwrap(),
+                "answer text"
+            );
+        }
+    }
+    for place in each["place"].as_array().unwrap() {
+        let at = |value: &Value| value.as_f64().unwrap() as f32;
+        assert_eq!(
+            spec_suggest_side(
+                at(&place["caret"]["top"]),
+                at(&place["caret"]["bottom"]),
+                at(&place["list"]),
+                at(&place["window"])
+            ),
+            place["side"].as_str().unwrap(),
+            "{place}"
+        );
+    }
+}
+
+/// number is the number of field of a measure of the case file.
+fn number(value: &Value, field: &str) -> f32 {
+    value[field].as_f64().unwrap() as f32
+}
+
+#[test]
+fn a_drawn_list_names_its_list_and_keeps_the_end_only_while_its_view_was_there() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.stick")
+        .unwrap();
+    let mut surface = surface(&each);
+    let drawn = surface.tree();
+    let list = drawn[0].list.clone().unwrap();
+    assert_eq!(
+        (list.surface.as_str(), list.id.as_str(), list.stick.as_str()),
+        ("tab-1", "lines", "end")
+    );
+    for step in each["view"].as_array().unwrap() {
+        assert_eq!(
+            spec_stick_end(&drawn[0], step["atEnd"].as_bool().unwrap()),
+            step["atEndAfter"].as_bool().unwrap(),
+            "{step}"
+        );
+    }
+}
+
+#[test]
+fn a_windowed_list_asks_for_the_window_of_its_view_and_an_overscan_of_one_screen() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.virtual")
+        .unwrap();
+    let mut surface = surface(&each);
+    for step in each["view"].as_array().unwrap() {
+        surface.view(
+            "lines",
+            step["first"].as_u64().unwrap() as usize,
+            step["visible"].as_u64().unwrap() as usize,
+        );
+        let rows = surface.frame().rows;
+        let asked: Vec<Value> = rows
+            .iter()
+            .map(|row| json!({"list": row.list, "from": row.from, "count": row.count}))
+            .collect();
+        assert_eq!(asked, vec![step["ask"].clone()]);
+    }
+}
+
+#[test]
+fn a_list_measures_its_view_from_its_scroll_and_the_space_of_the_rows_it_does_not_draw() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.view")
+        .unwrap();
+    for step in each["measure"].as_array().unwrap() {
+        let count = |field: &str| step[field].as_u64().unwrap() as usize;
+        let view = spec_list_measure(&SpecListMeasure {
+            from: count("from"),
+            count: count("count"),
+            length: count("length"),
+            top: number(step, "top"),
+            viewport: number(step, "viewport"),
+            content: number(step, "content"),
+            before: number(step, "before"),
+            after: number(step, "after"),
+        });
+        let want = &step["want"];
+        assert_eq!(
+            (
+                view.row,
+                view.first,
+                view.visible,
+                view.at_end,
+                view.before,
+                view.after
+            ),
+            (
+                number(want, "row"),
+                want["first"].as_u64().unwrap() as usize,
+                want["visible"].as_u64().unwrap() as usize,
+                want["atEnd"].as_bool().unwrap(),
+                number(want, "before"),
+                number(want, "after"),
+            ),
+            "{step}"
+        );
+    }
 }

@@ -95,7 +95,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")))
+		s.specField(c, n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
 	}
 	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericCard(c, children, specTextOr(n, "tone", "default"), specTextOr(n, "color", "none"))
@@ -105,6 +105,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["RichText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericRichText(c, genericRichTextBlocks(n.Props["blocks"]), specFlag(n, "onAccent") || specContext(n, "accent"))
+	}
+	kinds["List"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(row func()) { s.genericListRow(c, row) })
 	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
@@ -280,6 +283,111 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsFold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFold(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specTextOr(n, "chevron", "chevron-right"), specText(n, "summary"), specParams(n, "press"), specFlag(n, "expanded"), children)
 	}
+	kinds["settingsPluginMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginMeta(c, specText(n, "text"))
+	}
+	kinds["settingsPluginList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginList(c, children)
+	}
+	kinds["settingsAccountList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountList(c, children)
+	}
+	kinds["settingsPluginActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginActions(c, children)
+	}
+	kinds["settingsSetList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetList(c, children)
+	}
+	kinds["settingsSetNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetNew(c, children)
+	}
+	kinds["settingsPluginNeeds"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginNeeds(c, children)
+	}
+	kinds["settingsPluginNeed"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginNeed(c, children)
+	}
+	kinds["settingsPluginNeedName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginNeedName(c, specText(n, "text"))
+	}
+	kinds["settingsPluginRemoval"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginRemoval(c, children)
+	}
+	kinds["settingsThemeGrid"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemeGrid(c, children)
+	}
+	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsFoot(c, children)
+	}
+	kinds["settingsFootLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsFootLine(c, children)
+	}
+	kinds["settingsFootOk"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsFootOk(c, specText(n, "icon"))
+	}
+	kinds["settingsFootSaved"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsFootSaved(c, specText(n, "text"))
+	}
+	kinds["settingsSearchCrumb"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSearchCrumb(c, specText(n, "text"))
+	}
+	kinds["settingsHeadScope"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsHeadScope(c, children)
+	}
+	kinds["settingsBrowseHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseHead(c, children)
+	}
+	kinds["settingsBrowseTop"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseTop(c, children)
+	}
+	kinds["settingsBrowseSearch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseSearch(c, children)
+	}
+	kinds["settingsBrowseSort"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseSort(c, children)
+	}
+	kinds["settingsBrowseSub"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseSub(c, children)
+	}
+	kinds["settingsBrowseCount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseCount(c, children)
+	}
+	kinds["settingsHeadFolder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsHeadFolder(c, n.Expose, specText(n, "text"))
+	}
+	kinds["settingsPluginTool"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginTool(c, children)
+	}
+	kinds["settingsToolSearch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsToolSearch(c, children)
+	}
+	kinds["settingsToolFill"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		settingsToolFill(c)
+	}
+	kinds["settingsBrowseCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseCard(c, children)
+	}
+	kinds["settingsBrowseBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseBox(c, children)
+	}
+	kinds["settingsBrowseText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseText(c, children)
+	}
+	kinds["settingsBrowseTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseTitle(c, specText(n, "text"))
+	}
+	kinds["settingsPluginSections"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginSections(c, children)
+	}
+	kinds["settingsPluginWarn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginWarn(c, children)
+	}
+	kinds["settingsPluginWarnMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginWarnMark(c, specText(n, "icon"))
+	}
+	kinds["settingsPluginWarnText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginWarnText(c, specText(n, "text"))
+	}
 	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadOrder(c, specText(n, "text"))
 	}
@@ -427,6 +535,15 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsBody"] = []SpecProp{{Name: "position", Kind: "scroll", Required: true}}
 	props["settingsStatusList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
+	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsFootOk"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
+	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsHeadFolder"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsBrowseTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginWarnMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
+	props["settingsPluginWarnText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}

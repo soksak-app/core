@@ -145,24 +145,10 @@ export function searchHead({ query, countLine, scope }) {
   return head;
 }
 
-/** The list of the installed plugins of a search result (docs/spec/settings.md#search). */
-export function pluginList(rows) {
-  const list = element("div", "set-plugin-list");
-  list.append(...rows);
-  return list;
-}
-
 /** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */
 export function setupList(children) {
   const list = element("div", "set-setups");
   list.append(...children);
-  return list;
-}
-
-/** The list of the AccountList: the account rows of one plugin, or one row for each plugin of the agent page (docs/spec/settings.md#controls). */
-export function accountsList(rows) {
-  const list = element("div", "set-accounts-list");
-  list.append(...rows);
   return list;
 }
 
@@ -171,9 +157,14 @@ export function accountsList(rows) {
  * query (docs/spec/settings.md#search).
  */
 export function browseCard({ count, names, query }) {
-  const card = element("div", "set-browse-card");
-  card.append(caption(`찾아보기에 ${count}개 더 있다`), caption(names));
-  card.append(button({ label: "찾아보기에서 보기", variant: "secondary", size: "sm", command: "core.settings-tab.browse", params: { query }, expose: "core.settings-tab.browse-find" }));
+  // The card is settingsBrowseCard of the spec, which holds its dashed box settingsBrowseBox.
+  const box = settingsBrowseBoxElement(document.createElement("div"));
+  const text = settingsBrowseTextElement(document.createElement("div"));
+  text.append(caption(`찾아보기에 ${count}개 더 있다`), caption(names));
+  box.append(text);
+  box.append(button({ label: "찾아보기에서 보기", variant: "secondary", size: "sm", command: "core.settings-tab.browse", params: { query }, expose: "core.settings-tab.browse-find" }));
+  const card = settingsBrowseCardElement(document.createElement("div"));
+  card.append(box);
   return card;
 }
 
@@ -296,12 +287,6 @@ export function chip({ text, remove = null, missing = null, key = null, expose =
  * An option is [value, label] or [value, label, hint]; its press runs command with the value as valueName.
  */
 /** A line of controls that the page places as one control, such as the search and the select Sort of Browse (docs/spec/settings.md#browse). */
-export function controlLine(nodes, className) {
-  const box = element("div", className);
-  box.append(...nodes);
-  return box;
-}
-
 /** The category chips of Browse: one radio button per choice with its count, the chip of the chosen choice is on, and a disabled choice
  * takes no press (docs/spec/settings.md#browse). An option is {value, text, count, disabled}; its press runs command with params(value). */
 export function categoryChips({ options, now, command, params = (value) => ({ category: value }), expose = "core.settings-tab.browse-category", label = null }) {
@@ -695,7 +680,8 @@ export function orderRow(key, card) {
  * core.settings.theme with its name.
  */
 export function theme({ themes, now, mode, disabled = false, scope = "common" }) {
-  const grid = element("div", "set-themes");
+  // The swatches stand in the grid settingsThemeGrid of the spec (docs/spec/settings.md#theme).
+  const grid = settingsThemeGridElement(document.createElement("div"));
   grid.setAttribute("role", "radiogroup");
   grid.setAttribute("aria-label", "테마");
   for (const t of themes) {
@@ -869,14 +855,14 @@ export function setConfirm({ set, uses }) {
  * gives the registered sections that the set does not contain.
  */
 export function setList({ sets, editingId = null, confirmingId = null, usedBy, remainingOf, scope = "common", emptyLine = null }) {
-  const list = element("div", "sets");
+  const list = settingsSetListElement(document.createElement("div"));
   if (sets.length === 0 && emptyLine !== null) list.append(caption(emptyLine));
   for (const set of sets) {
     list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, confirming: set.id === confirmingId, scope }));
     if (set.id === editingId) list.append(setEditor({ set, remaining: remainingOf(set), scope }));
   }
   // The button stands in a block line, so it keeps its own width at the start of the line, as the design's div around it.
-  const line = element("div", "sets__new");
+  const line = settingsSetNewElement(document.createElement("div"));
   line.append(setNewButton({ scope }));
   list.append(line);
   return list;
@@ -914,6 +900,314 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 }
 // generated:end settingsSectionNote
 
+// generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the cell of the count line of Browse at the end of its line and returns root. */
+export function settingsBrowseCountElement(root) {
+  root.className = "set-browse-count";
+  return root;
+}
+// generated:end settingsBrowseCount
+
+// generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps and returns root. */
+export function settingsBrowseSubElement(root) {
+  root.className = "set-browse-sub";
+  return root;
+}
+// generated:end settingsBrowseSub
+
+// generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the cell of the select Sort of Browse, set-browse-sort-w wide and returns root. */
+export function settingsBrowseSortElement(root) {
+  root.className = "set-browse-sort";
+  return root;
+}
+// generated:end settingsBrowseSort
+
+// generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the cell of the search of Browse, which grows from set-browse-search-min and returns root. */
+export function settingsBrowseSearchElement(root) {
+  root.className = "set-browse-search";
+  return root;
+}
+// generated:end settingsBrowseSearch
+
+// generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps and returns root. */
+export function settingsBrowseTopElement(root) {
+  root.className = "set-browse-top";
+  return root;
+}
+// generated:end settingsBrowseTop
+
+// generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart and returns root. */
+export function settingsBrowseHeadElement(root) {
+  root.className = "set-browse-head";
+  return root;
+}
+// generated:end settingsBrowseHead
+
+// generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them and returns root. */
+export function settingsHeadScopeElement(root) {
+  root.className = "set-head__scope";
+  return root;
+}
+// generated:end settingsHeadScope
+// generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator in the document doc, showing text, exposed as the element name. */
+export function settingsHeadFolderElement(doc, { name, text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-folder";
+  el.dataset.expose = name;
+  el.replaceChildren(...text.split(/(?<=[ \-/\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));
+  return el;
+}
+// generated:end settingsHeadFolder
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc) in the document doc, showing text. */
+export function settingsMenuCountElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-count";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsMenuCount
+
+// generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis in the document doc, showing text. */
+export function settingsSearchCrumbElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-search__crumb";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSearchCrumb
+
+// generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the title of the card that opens Browse, at set-text in the weight set-browse-title-weight in the document doc, showing text. */
+export function settingsBrowseTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-browse-card__title";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsBrowseTitle
+
+// generated:begin settingsBrowseText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves and returns root. */
+export function settingsBrowseTextElement(root) {
+  root.className = "set-browse-card__text";
+  return root;
+}
+// generated:end settingsBrowseText
+
+// generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the text of the warning of the row 필요, at set-text-help in the warn color, which wraps in the document doc, showing text. */
+export function settingsPluginWarnTextElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-plugin-warn__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginWarnText
+
+// generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
+export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-plugin-warn__mark";
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end settingsPluginWarnMark
+
+// generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line and returns root. */
+export function settingsPluginWarnElement(root) {
+  root.className = "set-plugin-warn";
+  return root;
+}
+// generated:end settingsPluginWarn
+
+// generated:begin settingsPluginSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps and returns root. */
+export function settingsPluginSectionsElement(root) {
+  root.className = "set-plugin-sections";
+  return root;
+}
+// generated:end settingsPluginSections
+
+// generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r and returns root. */
+export function settingsBrowseBoxElement(root) {
+  root.className = "set-browse-card__box";
+  return root;
+}
+// generated:end settingsBrowseBox
+
+// generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box and returns root. */
+export function settingsBrowseCardElement(root) {
+  root.className = "set-browse-card";
+  return root;
+}
+// generated:end settingsBrowseCard
+
+// generated:begin settingsToolFill by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the free room of the toolbar of Installed, which moves the items after it to the end of the line in the document doc. */
+export function settingsToolFillElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "set-tool__fill";
+  return el;
+}
+// generated:end settingsToolFill
+
+// generated:begin settingsToolSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the place of the search in the toolbar of Installed, set-tool-search-w wide and returns root. */
+export function settingsToolSearchElement(root) {
+  root.className = "set-tool__search";
+  return root;
+}
+// generated:end settingsToolSearch
+
+// generated:begin settingsPluginTool by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it and returns root. */
+export function settingsPluginToolElement(root) {
+  root.className = "set-tool";
+  return root;
+}
+// generated:end settingsPluginTool
+
+// generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the text of the line of saving, at set-text-help in the muted color on one line in the document doc, showing text. */
+export function settingsFootSavedElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-foot__saved";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsFootSaved
+
+// generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the ok mark of the line of saving, a declared icon set-menu-icon wide in the ok token in the document doc, drawing the declared icon icon in ok. */
+export function settingsFootOkElement(doc, { icon } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-foot__ok";
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end settingsFootOk
+
+// generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of saving in the foot, the ok mark and the text u-4 apart on one line and returns root. */
+export function settingsFootLineElement(root) {
+  root.className = "set-foot__line";
+  return root;
+}
+// generated:end settingsFootLine
+
+// generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end and returns root. */
+export function settingsFootElement(root) {
+  root.className = "set-foot";
+  return root;
+}
+// generated:end settingsFoot
+
+// generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it and returns root. */
+export function settingsThemeGridElement(root) {
+  root.className = "set-themes";
+  return root;
+}
+// generated:end settingsThemeGrid
+
+// generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line and returns root. */
+export function settingsPluginRemovalElement(root) {
+  root.className = "set-removal";
+  return root;
+}
+// generated:end settingsPluginRemoval
+
+// generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a required plugin in the row 필요, or the text 없음, at set-text-sm in the document doc, showing text. */
+export function settingsPluginNeedNameElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-need__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginNeedName
+
+// generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one required plugin of the row 필요, its name and after it its badge u-2 apart on one line and returns root. */
+export function settingsPluginNeedElement(root) {
+  root.className = "set-need";
+  return root;
+}
+// generated:end settingsPluginNeed
+
+// generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies and returns root. */
+export function settingsPluginNeedsElement(root) {
+  root.className = "set-needs";
+  return root;
+}
+// generated:end settingsPluginNeeds
+
+// generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of the button New set under the set cards, which keeps the button at its own width at the start of the line and returns root. */
+export function settingsSetNewElement(root) {
+  root.className = "sets__new";
+  return root;
+}
+// generated:end settingsSetNew
+
+// generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New set, u-4 apart in one column that fills the width of the page and returns root. */
+export function settingsSetListElement(root) {
+  root.className = "sets";
+  return root;
+}
+// generated:end settingsSetList
+
+// generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide and returns root. */
+export function settingsPluginActionsElement(root) {
+  root.className = "set-plugin-row__actions";
+  return root;
+}
+// generated:end settingsPluginActions
+
+// generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section and returns root. */
+export function settingsAccountListElement(root) {
+  root.className = "set-accounts-list";
+  return root;
+}
+// generated:end settingsAccountList
+
+// generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box and returns root. */
+export function settingsPluginListElement(root) {
+  root.className = "set-plugin-list";
+  return root;
+}
+// generated:end settingsPluginList
+
+// generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
+export function settingsPluginMetaElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-plugin-meta";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginMeta
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
 export function settingsMenuLabelElement(doc, { text } = {}) {
@@ -938,26 +1232,14 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is the element descriptionExpose
   // (docs/spec/settings.md#page-head).
   if (description) text.append(settingsPageDescriptionElement(document, { name: descriptionExpose, text: description }));
-  const side = element("div", "set-head__scope");
+  const side = settingsHeadScopeElement(document.createElement("div"));
   if (scope !== null) side.append(scope);
-  if (folder !== null) side.append(folderCaption(folder));
+  if (folder !== null) side.append(settingsHeadFolderElement(document, { name: "core.settings-tab.folder", text: folder }));
   head.append(text, side);
   return head;
 }
 
-/** The folder caption, the path of the design (.set-path): the path breaks after each space, hyphen and path separator, so the whole
- * path stays inside the pane. */
-function folderCaption(path) {
-  const caption = element("p", "set-caption set-folder set-path");
-  caption.dataset.expose = "core.settings-tab.folder";
-  for (const part of path.split(/(?<=[\/\\\- ])/)) {
-    caption.append(part);
-    if (/[\/\\\- ]$/.test(part)) caption.append(document.createElement("wbr"));
-  }
-  return caption;
-}
-
-/** The menu: settingsMenu of the spec in the nav of the settings menu, the search field, then each group of menuGroup. */
+/** The menu: its search field and its groups in order (docs/spec/settings.md#menu). */
 export function menu(search, groups) {
   const nav = settingsMenuElement(document.createElement("nav"));
   nav.setAttribute("aria-label", "설정 메뉴");
@@ -981,15 +1263,6 @@ export function navButton({ label, iconName, expose, command, params = {}, key, 
   return item;
 }
 
-// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc) in the document doc, showing text. */
-export function settingsMenuCountElement(doc, { text } = {}) {
-  const el = doc.createElement("span");
-  el.className = "set-count";
-  el.textContent = text;
-  return el;
-}
-// generated:end settingsMenuCount
 // generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back) in the document doc, showing label, exposed as the element name. */
 export function settingsBackLinkElement(doc, { name, label, icon = "settings-left" } = {}) {
@@ -1035,11 +1308,10 @@ export function settingsMenuItemElement(doc, { name, label, icon, selected = fal
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {
-  const el = element("footer", "set-foot");
-  const line = element("span", "set-foot__line");
-  const mark = element("span", "set-foot__ok");
-  mark.insertAdjacentHTML("afterbegin", designIcon("badge-ok"));
-  line.append(mark, element("span", "set-foot__saved", saved));
+  // The foot, its line, the ok mark and the text are settingsFoot, settingsFootLine, settingsFootOk and settingsFootSaved of the spec.
+  const el = settingsFootElement(document.createElement("footer"));
+  const line = settingsFootLineElement(document.createElement("span"));
+  line.append(settingsFootOkElement(document, { icon: "badge-ok" }), settingsFootSavedElement(document, { text: saved }));
   el.append(line);
   if (toast !== null) el.append(toast);
   return el;

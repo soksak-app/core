@@ -14,9 +14,9 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, card_body,
-        card_frame, card_place, card_status, card_status_row, dragged, group_card,
-        group_focus_color, sided, stage, status_note,
+        GroupPresses, HeadPresses, HeadTool, OverlayToggle, SideColumn, card_body, card_frame,
+        card_place, card_status, card_status_row, dragged, group_card, group_focus_color, sided,
+        stage, status_note,
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
@@ -420,9 +420,7 @@ fn section_set(
     sidebar: &DrawnSidebar,
     area: (f32, f32),
 ) -> Option<impl IntoElement> {
-    let seat = |surface: &str| {
-        NativeView::new(draw.surfaces.clone(), surface.to_string()).into_any_element()
-    };
+    let seat = |surface: &str| draw.seat(surface);
     let select = |section: &str| {
         draw.press(
             "core.sidebar.section.select",
@@ -1670,9 +1668,7 @@ fn card(
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
                 && draw.model.stored_params_problem(tab).is_none()
         })
-        .map(|tab| {
-            NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
-        });
+        .map(|tab| draw.seat(&draw.model.seat_of(tab)));
     // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
     // reason when it has one. The reasons `unread` and `params` state a failure, so their card shows the state label 열 수 없음 without
     // an action, and the error display shows their line ([Model::show_placeholder_errors],

@@ -1,0 +1,226 @@
+{
+  "name": "settings-plugin-preview-cases",
+  "description": "The page reads the notification state and then the plugin state of docs/spec/cases/settings-plugin-preview.json, whose index lists ghost, old, pad and tty.",
+  "replay": false,
+  "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "1.0.0",
+          "registry": "file:///registry/index.json",
+          "folders": 1,
+          "firstRun": false,
+          "starter": null,
+          "held": [],
+          "installed": {
+            "format": 3,
+            "sidecars": {},
+            "plugins": {
+              "tty": {
+                "version": "1.0.0",
+                "path": "/plugins/tty/1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              },
+              "old": {
+                "version": "1.0.0",
+                "path": "/plugins/old/1.0.0",
+                "enabled": false,
+                "sidecars": {}
+              }
+            }
+          },
+          "index": {
+            "format": 4,
+            "sidecars": [],
+            "packs": [],
+            "revoked": {
+              "plugins": [],
+              "sidecars": []
+            },
+            "plugins": [
+              {
+                "id": "ghost",
+                "package": "@x/ghost",
+                "name": "고스트",
+                "description": "고스트 표면.",
+                "license": "MIT",
+                "repository": "https://github.com/x/ghost",
+                "maker": "acme",
+                "categories": [
+                  "web"
+                ],
+                "updated": "2026-01-05",
+                "installs": 12000,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "release": {
+                      "url": "https://example.com/ghost.zip",
+                      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                    },
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "old",
+                "package": "@x/old",
+                "name": "올드",
+                "description": "올드 표면.",
+                "license": "MIT",
+                "repository": "https://github.com/x/old",
+                "maker": "acme",
+                "categories": [],
+                "updated": "2026-01-05",
+                "installs": 0,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "release": {
+                      "url": "https://example.com/old.zip",
+                      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                    },
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "pad",
+                "package": "@x/pad",
+                "name": "패드",
+                "description": "패드 표면.",
+                "license": "MIT",
+                "repository": "https://github.com/x/pad",
+                "maker": "soksak",
+                "categories": [
+                  "edit"
+                ],
+                "updated": "2026-01-05",
+                "installs": 1234,
+                "versions": [
+                  {
+                    "version": "1.2.0",
+                    "release": {
+                      "url": "https://example.com/pad.zip",
+                      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                    },
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {
+                      "@x/ghost": "^1.0.0",
+                      "@x/tty": "^1.0.0"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "tty",
+                "package": "@x/tty",
+                "name": "터미널",
+                "description": "터미널 표면.",
+                "license": "MIT",
+                "repository": "https://github.com/x/tty",
+                "maker": "soksak",
+                "categories": [
+                  "terminal"
+                ],
+                "updated": "2026-01-05",
+                "installs": 50,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "release": {
+                      "url": "https://example.com/tty.zip",
+                      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                    },
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "3c6e2fc9-e251-4345-ad50-a1621841e90e",
+      "source": "page"
+    }
+  }
+}

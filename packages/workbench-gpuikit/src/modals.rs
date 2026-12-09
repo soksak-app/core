@@ -81,6 +81,17 @@ impl Model {
                 "plugin {plugin} does not declare the presentation modal"
             ));
         }
+        // A modal is a dialog surface, and a dialog stays a view until the top layer draws spec dialogs
+        // ([declaration](../../../docs/spec/plugin-ui.md#declaration)).
+        if loaded
+            .composition
+            .as_ref()
+            .is_some_and(|composition| crate::spec_host::spec_ui_of(composition).is_some())
+        {
+            return Err(format!(
+                "plugin {plugin} draws its surface from a spec, and a modal is a view"
+            ));
+        }
         // default: a modal opened without params has the params null, as a tab stored without params.
         let wanted = loaded.tab_params(params)?.unwrap_or(Value::Null);
         if let Some(same) = self

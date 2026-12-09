@@ -226,7 +226,7 @@ fn shown(text: &str) -> SharedString {
 /// label_area draws the label area of a row, which takes the width that the control column leaves: the name on one line that ends with
 /// an ellipsis, set-text at weight 550 in the text color (.c-lab), and under it the description that wraps, set-text-help in fg3 (.c-desc)
 /// ([rows](../../../docs/spec/settings.md#rows)). A row without a name and a description keeps the area empty.
-fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoElement {
+fn label_area(pane: &SettingsPane, name: &str, description: &str) -> gpui_kit::Div {
     div()
         .flex()
         .flex_col()
@@ -247,6 +247,27 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
         })
 }
 
+/// warn_row draws a row of a section whose description is a warning, SettingsPluginWarn of the spec: under the name the warn mark and
+/// the text in the warn color, u-2 apart, and the control at the end of the row, as the row 필요 of an installed plugin that lacks a
+/// required plugin ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn warn_row(
+    pane: &SettingsPane,
+    name: &str,
+    warning: &str,
+    control: impl IntoElement,
+) -> impl IntoElement {
+    let look = pane.parts;
+    let warn = SettingsPluginWarn::new(look)
+        .part(SettingsPluginWarnMark::new("badge-warn", look))
+        .part(SettingsPluginWarnText::new(shown(warning), look));
+    settings_row_of(
+        pane,
+        label_area(pane, name, "").child(warn),
+        control,
+        Vec::<AnyElement>::new(),
+    )
+}
+
 /// settings_row draws a row of a section: the label area, and the control column of set-control-w at the end of the row, whose control
 /// and the scope marks after it stand at its end, u-4 apart; the row is at least set-row-h high with its padding
 /// ([rows](../../../docs/spec/settings.md#rows), [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
@@ -257,6 +278,17 @@ pub fn settings_row(
     control: impl IntoElement,
     marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    settings_row_of(pane, label_area(pane, name, description), control, marks)
+}
+
+/// settings_row_of draws a row of a section of the label area label: the control column of set-control-w at its end holds the control
+/// and the scope marks after it, u-4 apart, and the row is at least set-row-h high.
+fn settings_row_of(
+    pane: &SettingsPane,
+    label: impl IntoElement,
+    control: impl IntoElement,
+    marks: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
@@ -264,7 +296,7 @@ pub fn settings_row(
         .min_h(pane.row_min_h())
         .gap(pane.row_column_gap)
         .items_center()
-        .child(label_area(pane, name, description))
+        .child(label)
         .child(
             div()
                 .flex()
@@ -279,7 +311,7 @@ pub fn settings_row(
         )
 }
 
-/// result_row draws a row of a search result: the label of the section of its setting in set-text-help and fg3 above the row, as the
+/// result_row draws a row of a search result: the group name of its setting above the row, settingsSearchCrumb of the spec, as the
 /// row of a result names its group above itself ([search](../../../docs/spec/settings.md#search)).
 pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> impl IntoElement {
     div()
@@ -288,14 +320,7 @@ pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> im
         .w_full()
         .gap(pane.name_gap)
         .when(!group.is_empty(), |column| {
-            column.child(
-                div()
-                    .truncate()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg3)
-                    .child(shown(group))
-                    .test_text(shown(group)),
-            )
+            column.child(SettingsSearchCrumb::new(shown(group), pane.parts))
         })
         .child(row)
 }
@@ -881,6 +906,1541 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseCount is the cell of the count line of Browse at the end of its line: a row of no element name. Its children are its
+/// items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseCount {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseCount {
+    /// new returns the cell of the count line of Browse at the end of its line.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseCount {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseCount {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().ml_auto().children(self.children)
+    }
+}
+
+// generated:end settingsBrowseCount
+
+// generated:begin settingsBrowseSub by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseSub is the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps: a row
+/// of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseSub {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseSub {
+    /// new returns the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseSub {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseSub {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(d.length("set-browse-sub-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseSub
+
+// generated:begin settingsBrowseSort by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseSort is the cell of the select Sort of Browse, set-browse-sort-w wide: a row of no element name. Its children are its
+/// items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseSort {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseSort {
+    /// new returns the cell of the select Sort of Browse, set-browse-sort-w wide.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseSort {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseSort {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(declarations().length("set-browse-sort-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseSort
+
+// generated:begin settingsBrowseSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseSearch is the cell of the search of Browse, which grows from set-browse-search-min: a row of no element name. Its children
+/// are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseSearch {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseSearch {
+    /// new returns the cell of the search of Browse, which grows from set-browse-search-min.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseSearch {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseSearch {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .flex_basis(d.length("set-browse-search-min"))
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseSearch
+
+// generated:begin settingsBrowseTop by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseTop is the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps: a row of no element
+/// name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseTop {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseTop {
+    /// new returns the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseTop {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseTop {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(d.length("set-browse-top-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseTop
+
+// generated:begin settingsBrowseHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseHead is the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch
+/// and the count, u-4 apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseHead {
+    /// new returns the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseHead
+
+// generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsHeadScope is the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
+/// start with no space between them: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsHeadScope {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsHeadScope {
+    /// new returns the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsHeadScope {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsHeadScope {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsHeadScope
+// generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsHeadFolder is the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs
+/// in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element of its
+/// name with the role paragraph.
+#[derive(IntoElement)]
+pub struct SettingsHeadFolder {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsHeadFolder {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsHeadFolder {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let text = crate::components::accessible(div().id(id), "paragraph", self.text.clone())
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .child(crate::components::path_breaks(self.text.clone()));
+        Bound::new(self.binder, self.name, text)
+            .role("paragraph")
+            .text(self.text)
+    }
+}
+
+impl RenderOnce for SettingsHeadFolder {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsHeadFolder
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuCount is the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc),
+/// showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsMenuCount {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuCount {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsMenuCount {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsMenuCount {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuCount
+
+// generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSearchCrumb is the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
+/// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSearchCrumb {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSearchCrumb {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSearchCrumb {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg3)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSearchCrumb {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSearchCrumb
+
+// generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseTitle is the title of the card that opens Browse, at set-text in the weight set-browse-title-weight, showing text in the
+/// color fg. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsBrowseTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsBrowseTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsBrowseTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text"))
+            .font_weight(FontWeight(declarations().number("set-browse-title-weight")))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsBrowseTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsBrowseTitle
+
+// generated:begin settingsBrowseText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseText is the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves:
+/// a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseText {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseText {
+    /// new returns the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseText {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseText
+
+// generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginWarnText is the text of the warning of the row 필요, at set-text-help in the warn color, which wraps, showing text in the
+/// color warn. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginWarnText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginWarnText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginWarnText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.warn)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginWarnText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginWarnText
+
+// generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginWarnMark is the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token, drawing the
+/// declared icon icon in warn.
+#[derive(IntoElement)]
+pub struct SettingsPluginWarnMark {
+    icon: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginWarnMark {
+    pub fn new(icon: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            icon: icon.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsPluginWarnMark {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let color = self.look.palette.warn;
+        let size = declarations().length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        div().flex_none().child(icon)
+    }
+}
+
+// generated:end settingsPluginWarnMark
+
+// generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginWarn is the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginWarn {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginWarn {
+    /// new returns the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginWarn {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginWarn {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginWarn
+
+// generated:begin settingsPluginSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginSections is the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginSections {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginSections {
+    /// new returns the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginSections {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginSections {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginSections
+
+// generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseBox is the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one
+/// line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBrowseBox {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseBox {
+    /// new returns the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(d.length("set-browse-card-gap"))
+            .pt(declarations().length("set-browse-card-pad-y"))
+            .pr(declarations().length("set-browse-card-pad-x"))
+            .pb(declarations().length("set-browse-card-pad-y"))
+            .pl(declarations().length("set-browse-card-pad-x"))
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .border_dashed()
+            .rounded(d.length("set-browse-card-r"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseBox
+
+// generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBrowseCard is the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box: a row of no
+/// element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsBrowseCard {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBrowseCard {
+    /// new returns the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBrowseCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBrowseCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .pt(declarations().length("set-browse-card-mt"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsBrowseCard
+
+// generated:begin settingsToolFill by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsToolFill is the free room of the toolbar of Installed, which moves the items after it to the end of the line.
+#[derive(IntoElement)]
+pub struct SettingsToolFill;
+
+impl RenderOnce for SettingsToolFill {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex_1()
+    }
+}
+
+// generated:end settingsToolFill
+
+// generated:begin settingsToolSearch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsToolSearch is the place of the search in the toolbar of Installed, set-tool-search-w wide: a row of no element name. Its
+/// children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsToolSearch {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsToolSearch {
+    /// new returns the place of the search in the toolbar of Installed, set-tool-search-w wide.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsToolSearch {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsToolSearch {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_none()
+            .w(declarations().length("set-tool-search-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsToolSearch
+
+// generated:begin settingsPluginTool by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginTool is the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps,
+/// with u-6 under it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginTool {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginTool {
+    /// new returns the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginTool {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginTool {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-4"))
+            .pb(self.look.step("u-6"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginTool
+
+// generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFootSaved is the text of the line of saving, at set-text-help in the muted color on one line, showing text in the color muted.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct SettingsFootSaved {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsFootSaved {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsFootSaved {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsFootSaved {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsFootSaved
+
+// generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFootOk is the ok mark of the line of saving, a declared icon set-menu-icon wide in the ok token, drawing the declared icon icon
+/// in ok.
+#[derive(IntoElement)]
+pub struct SettingsFootOk {
+    icon: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsFootOk {
+    pub fn new(icon: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            icon: icon.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsFootOk {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let color = self.look.palette.ok;
+        let size = declarations().length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        div().flex_none().child(icon)
+    }
+}
+
+// generated:end settingsFootOk
+
+// generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFootLine is the line of saving in the foot, the ok mark and the text u-4 apart on one line: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFootLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFootLine {
+    /// new returns the line of saving in the foot, the ok mark and the text u-4 apart on one line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFootLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFootLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFootLine
+
+// generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFoot is the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of
+/// saving at its start and the undo toast at its end: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFoot {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFoot {
+    /// new returns the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFoot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFoot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .flex_none()
+            .h(d.length("set-foot-h"))
+            .px(self.look.step("u-8"))
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .bg(p.bg1)
+            .border_t(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFoot
+
+// generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemeGrid is the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the
+/// rest of its width, theme-grid-gap apart, with theme-grid-margin under it: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsThemeGrid {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemeGrid {
+    /// new returns the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsThemeGrid {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsThemeGrid {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .pb(declarations().length("theme-grid-margin"))
+            .w_full()
+            .child(crate::components::AutoFillGrid::new(
+                self.children,
+                d.length("theme-swatch-min-w"),
+                d.length("theme-grid-gap"),
+            ))
+    }
+}
+
+// generated:end settingsThemeGrid
+
+// generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginRemoval is the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소
+/// and 제거, u-4 apart on one line: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginRemoval {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginRemoval {
+    /// new returns the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginRemoval {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginRemoval {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginRemoval
+
+// generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginNeedName is the name of a required plugin in the row 필요, or the text 없음, at set-text-sm, showing text in the color fg2. It
+/// is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginNeedName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginNeedName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginNeedName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text-sm"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginNeedName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginNeedName
+
+// generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginNeed is one required plugin of the row 필요, its name and after it its badge u-2 apart on one line: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginNeed {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginNeed {
+    /// new returns one required plugin of the row 필요, its name and after it its badge u-2 apart on one line.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginNeed {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginNeed {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginNeed
+
+// generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginNeeds is the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on
+/// one line that wraps, or the name 없음 of a plugin without dependencies: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginNeeds {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginNeeds {
+    /// new returns the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginNeeds {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginNeeds {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginNeeds
+
+// generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetNew is the line of the button New set under the set cards, which keeps the button at its own width at the start of the line:
+/// a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsSetNew {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetNew {
+    /// new returns the line of the button New set under the set cards, which keeps the button at its own width at the start of the line.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetNew {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetNew {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().items_center().children(self.children)
+    }
+}
+
+// generated:end settingsSetNew
+
+// generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetList is the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New
+/// set, u-4 apart in one column that fills the width of the page: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetList {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetList {
+    /// new returns the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New set, u-4 apart in one column that fills the width of the page.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetList
+
+// generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginActions is the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
+/// row, set-control-w wide: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginActions {
+    /// new returns the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .w(declarations().length("set-control-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginActions
+
+// generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountList is the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills
+/// the width of its section: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsAccountList {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccountList {
+    /// new returns the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccountList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccountList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().w_full().children(self.children)
+    }
+}
+
+// generated:end settingsAccountList
+
+// generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginList is the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its
+/// box: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsPluginList {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginList {
+    /// new returns the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().w_full().children(self.children)
+    }
+}
+
+// generated:end settingsPluginList
+
+// generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
+/// the row cuts with an ellipsis, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginMeta {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginMeta {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginMeta {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .pt(declarations().length("set-plugin-meta-gap"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginMeta {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginMeta
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
@@ -954,11 +2514,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
             pane.parts,
         ))
         .children(description);
-    let side = div()
-        .flex()
-        .flex_col()
-        .flex_shrink(1.)
-        .min_w(px(0.))
+    let side = SettingsHeadScope::new(pane.parts)
         .children(
             head.badge
                 .map(|badge| div().flex().flex_row().w_full().child(badge)),
@@ -968,17 +2524,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .map(|scope| div().flex().flex_row().w_full().child(scope)),
         )
         .children(head.folder.map(|folder| {
-            Bound::new(
-                binder.clone(),
-                "core.settings-tab.folder",
-                div()
-                    .stack_font(&mono_font())
-                    .text_size(pane.text_xs)
-                    .text_color(pane.muted)
-                    .child(folder.clone())
-                    .test_text(folder.clone()),
-            )
-            .text(folder)
+            SettingsHeadFolder::new(binder, "core.settings-tab.folder", folder, pane.parts)
         }));
     div()
         .flex()
@@ -1079,46 +2625,15 @@ pub fn toast(
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn foot(
     pane: &SettingsPane,
-    icon: impl Into<SharedString>,
     saving: impl Into<SharedString>,
     toast: Option<impl IntoElement>,
 ) -> impl IntoElement {
-    let saving: SharedString = saving.into();
-    div()
-        .flex()
-        .flex_row()
-        .w_full()
-        .h(pane.foot_h)
-        .flex_shrink_0()
-        .border_t(pane.border)
-        .border_color(pane.rule)
-        .bg(pane.bg1)
-        .px(pane.foot_pad_x)
-        .items_center()
-        .justify_between()
-        .gap(pane.row_gap)
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .flex_shrink_0()
-                .gap(pane.row_gap)
-                .child(
-                    svg()
-                        .path(icon.into())
-                        .size(pane.menu_icon)
-                        .flex_shrink_0()
-                        .text_color(pane.ok),
-                )
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(pane.text_help)
-                        .text_color(pane.muted)
-                        .child(saving.clone())
-                        .test_text(saving),
-                ),
+    let look = pane.parts;
+    SettingsFoot::new(look)
+        .part(
+            SettingsFootLine::new(look)
+                .part(SettingsFootOk::new("badge-ok", look))
+                .part(SettingsFootSaved::new(saving, look)),
         )
         .children(toast)
 }
@@ -2064,15 +3579,9 @@ pub fn value_chips(
     look: Look,
     chips: impl IntoIterator<Item = (String, String)>,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(look.unframed().step("u-2"))
-        .children(chips.into_iter().map(|(key, text)| {
-            controls::Chip::new(binder, "core.settings-tab.value-chip", text, look).key(key)
-        }))
+    SettingsPluginSections::new(look.unframed()).children(chips.into_iter().map(|(key, text)| {
+        controls::Chip::new(binder, "core.settings-tab.value-chip", text, look).key(key)
+    }))
 }
 
 /// set_card draws the row of a set, the design's .set-set: the element core.settings-tab.set-card with the role group, padded by
@@ -2228,17 +3737,14 @@ pub fn set_list(
     marks: Vec<AnyElement>,
 ) -> impl IntoElement {
     let d = chrome();
-    div()
-        .flex()
-        .flex_col()
-        .items_start()
-        .w_full()
-        .gap(d.length("u-4"))
+    SettingsSetList::new(look.unframed())
         .children(cards.into_iter().map(|card| set_card(binder, look, card)))
         .child(
-            controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
-                .icon("settings-plus")
-                .on_press(create),
+            SettingsSetNew::new(look.unframed()).child(
+                controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
+                    .icon("settings-plus")
+                    .on_press(create),
+            ),
         )
         .when(!marks.is_empty(), |list| {
             list.child(
@@ -2502,8 +4008,8 @@ enum PluginAction {
     AppUpdate(Press),
     /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
     Replace(SharedString, Press),
-    /// The install button Install of a catalog plugin that is not installed.
-    Add(Press),
+    /// The install button of a catalog plugin that is not installed: Install, or `<names>와 함께 설치` on the page before installation.
+    Add(SharedString, Press),
     /// The badge of the install state of a catalog plugin that is installed.
     State(AnyElement),
 }
@@ -2597,6 +4103,16 @@ impl PluginRow {
         row
     }
 
+    /// preview returns the card row of the page before installation of a catalog plugin, whose name is no button
+    /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub fn preview(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        mark: impl IntoElement,
+    ) -> Self {
+        Self::new(None, id.into(), name.into(), mark.into_any_element())
+    }
+
     /// badge adds a badge after the name.
     pub fn badge(mut self, badge: controls::Badge) -> Self {
         self.badges.push(badge);
@@ -2685,7 +4201,14 @@ impl PluginRow {
 
     /// install_plugin adds the install button Install of a catalog plugin that is not installed.
     pub fn install_plugin(mut self, press: Press) -> Self {
-        self.actions.push(PluginAction::Add(press));
+        self.actions.push(PluginAction::Add("설치".into(), press));
+        self
+    }
+
+    /// install_with adds the install button of a catalog plugin with label, which names the required plugins that install with it
+    /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub fn install_with(mut self, label: impl Into<SharedString>, press: Press) -> Self {
+        self.actions.push(PluginAction::Add(label.into(), press));
         self
     }
 
@@ -2785,9 +4308,9 @@ fn plugin_action(
         )
         .small()
         .into_any_element(),
-        PluginAction::Add(press) => button(
+        PluginAction::Add(label, press) => button(
             "core.settings-tab.plugins.action",
-            "설치".into(),
+            label,
             format!("{key}:install"),
             press,
         )
@@ -2868,14 +4391,7 @@ fn plugin_row_lines(
             )
         })
         .when_some(meta, |head, meta| {
-            head.child(special_text(
-                div()
-                    .mt(d.length("set-plugin-meta-gap"))
-                    .stack_font(&mono_font()),
-                meta,
-                d.length("set-text-xs"),
-                p.fg3,
-            ))
+            head.child(SettingsPluginMeta::new(meta, look.unframed()))
         })
         .when_some(operation, |head, operation| {
             head.child(controls::Caption::new(operation, *look))
@@ -2902,18 +4418,11 @@ fn plugin_row_lines(
                 .child(head),
         )
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .w(d.length("set-control-w"))
-                .flex_shrink_0()
-                .gap(d.length("u-4"))
-                .children(
-                    actions
-                        .into_iter()
-                        .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
-                ),
+            SettingsPluginActions::new(look.unframed()).children(
+                actions
+                    .into_iter()
+                    .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
+            ),
         );
     let mut lines = vec![match element {
         Some(element) => Bound::new(binder.clone(), element, line).into_any_element(),
@@ -2963,10 +4472,7 @@ pub fn plugin_list(
         .enumerate()
         .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
         .collect();
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
+    SettingsPluginList::new(look.unframed())
         .children(lines)
         .when(empty, |list| {
             list.child(controls::Caption::new("맞는 플러그인이 없다.", *look))
@@ -3022,7 +4528,6 @@ impl PluginTool {
 /// core.settings-tab.segmented with the accessible label Filter, the free room of the line and the small button
 /// core.settings-tab.plugins.update-all ([installed](../../../docs/spec/settings.md#installed)).
 pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl IntoElement {
-    let d = chrome();
     let labels = ["전체", "사용 중", "꺼짐", "업데이트", "문제"];
     let values = ["all", "active", "disabled", "updates", "problems"];
     let choices = values
@@ -3036,23 +4541,10 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
         })
         .collect();
     let busy = tool.busy;
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .w_full()
-        .gap(d.length("u-4"))
-        .mb(d.length("u-6"))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .w(d.length("set-tool-search-w"))
-                .flex_shrink_0()
-                .child(tool.search),
-        )
-        .child(
+    let parts = look.unframed();
+    SettingsPluginTool::new(parts)
+        .part(SettingsToolSearch::new(parts).part(tool.search))
+        .part(
             controls::ControlsSegmented::new(
                 binder,
                 "core.settings-tab.segmented",
@@ -3065,9 +4557,9 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
             .label("거르기")
             .on_choose(controls::choosing(tool.on_filter)),
         )
-        .child(div().flex_grow(1.).flex_basis(px(0.)))
+        .part(SettingsToolFill)
         .when_some(tool.update_all, |line, (count, press)| {
-            line.child(
+            line.part(
                 controls::Button::new(
                     binder,
                     "core.settings-tab.plugins.update-all",
@@ -3093,51 +4585,25 @@ pub fn browse_card(
     available: usize,
     browse: Press,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .w_full()
-        .gap(d.length("set-browse-card-gap"))
-        .mt(d.length("set-browse-card-mt"))
-        .py(d.length("set-browse-card-pad-y"))
-        .px(d.length("set-browse-card-pad-x"))
-        .border(p.bw)
-        .border_dashed()
-        .border_color(p.line2)
-        .rounded(d.length("set-browse-card-r"))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_grow(1.)
-                .flex_basis(px(0.))
-                .min_w(px(0.))
-                .child(
-                    div()
-                        .text_size(d.length("set-text"))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(p.fg)
-                        .child("플러그인 찾아보기")
-                        .test_text("플러그인 찾아보기"),
-                )
-                .child(controls::Caption::new(
-                    format!(
-                        "카탈로그 {catalog}개 중 {available}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다."
-                    ),
-                    *look,
-                )),
-        )
-        .child(
-            controls::Button::new(binder, "core.settings-tab.nav", "찾아보기", *look)
-                .key("browse")
-                .variant(controls::Variant::Primary)
-                .icon("search")
-                .on_press(browse),
-        )
+    let parts = look.unframed();
+    let caption = format!(
+        "카탈로그 {catalog}개 중 {available}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다."
+    );
+    SettingsBrowseCard::new(parts).part(
+        SettingsBrowseBox::new(parts)
+            .part(
+                SettingsBrowseText::new(parts)
+                    .part(SettingsBrowseTitle::new("플러그인 찾아보기", parts))
+                    .part(controls::Caption::new(caption, *look)),
+            )
+            .part(
+                controls::Button::new(binder, "core.settings-tab.nav", "찾아보기", *look)
+                    .key("browse")
+                    .variant(controls::Variant::Primary)
+                    .icon("search")
+                    .on_press(browse),
+            ),
+    )
 }
 
 /// find_card draws the card of a search result that names the catalog plugins that are not installed, the design's .set-browse-card
@@ -3151,50 +4617,26 @@ pub fn find_card(
     names: impl Into<SharedString>,
     browse: Press,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
+    let parts = look.unframed();
     let title = format!("찾아보기에 {count}개 더 있다");
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_between()
-        .w_full()
-        .gap(d.length("set-browse-card-gap"))
-        .mt(d.length("set-browse-card-mt"))
-        .py(d.length("set-browse-card-pad-y"))
-        .px(d.length("set-browse-card-pad-x"))
-        .border(p.bw)
-        .border_dashed()
-        .border_color(p.line2)
-        .rounded(d.length("set-browse-card-r"))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_grow(1.)
-                .flex_basis(px(0.))
-                .min_w(px(0.))
-                .child(
-                    div()
-                        .text_size(d.length("set-text"))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(p.fg)
-                        .child(title.clone())
-                        .test_text(title),
-                )
-                .child(controls::Caption::new(names, *look)),
-        )
-        .child(
-            controls::Button::new(
-                binder,
-                "core.settings-tab.browse-find",
-                "찾아보기에서 보기",
-                *look,
+    SettingsBrowseCard::new(parts).part(
+        SettingsBrowseBox::new(parts)
+            .part(
+                SettingsBrowseText::new(parts)
+                    .part(SettingsBrowseTitle::new(title, parts))
+                    .part(controls::Caption::new(names, *look)),
             )
-            .small()
-            .on_press(browse),
-        )
+            .part(
+                controls::Button::new(
+                    binder,
+                    "core.settings-tab.browse-find",
+                    "찾아보기에서 보기",
+                    *look,
+                )
+                .small()
+                .on_press(browse),
+            ),
+    )
 }
 
 /// BrowseCategory is one chip of the categories of Browse: its value, `all` or a category name, its text and the count of the catalog
@@ -3326,7 +4768,6 @@ pub fn browse_head(
     search: impl IntoElement,
     head: BrowseHead,
 ) -> impl IntoElement {
-    let d = chrome();
     let option = |value: &str, text: &str| controls::SelectOption {
         value: value.to_string().into(),
         text: text.to_string().into(),
@@ -3341,52 +4782,29 @@ pub fn browse_head(
         Some(matched) => format!("{matched}개 / {}", head.total),
         None => format!("{}개", head.total),
     };
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(d.length("u-4"))
+    SettingsBrowseHead::new(look.unframed())
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .w_full()
-                .gap(d.length("set-browse-top-gap"))
+            SettingsBrowseTop::new(look.unframed())
+                .child(SettingsBrowseSearch::new(look.unframed()).child(search))
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_grow(1.)
-                        .flex_basis(d.length("set-browse-search-min"))
-                        .min_w(px(0.))
-                        .child(search),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(d.length("set-browse-sort-w"))
-                        .flex_shrink_0()
-                        .child(
-                            controls::ControlsSelect::new(
-                                binder,
-                                "core.settings-tab.browse-sort",
-                                "core.settings-tab.browse-sort",
-                                "core.settings-tab.select-value",
-                                vec![
-                                    option("installs", "설치 많은 순"),
-                                    option("updated", "최근 업데이트 순"),
-                                    option("name", "이름 순"),
-                                ],
-                                look.unframed(),
-                            )
-                            .item("browse-sort")
-                            .now(head.sort)
-                            .label("정렬")
-                            .on_choose(controls::choosing(head.on_sort)),
-                        ),
+                    SettingsBrowseSort::new(look.unframed()).child(
+                        controls::ControlsSelect::new(
+                            binder,
+                            "core.settings-tab.browse-sort",
+                            "core.settings-tab.browse-sort",
+                            "core.settings-tab.select-value",
+                            vec![
+                                option("installs", "설치 많은 순"),
+                                option("updated", "최근 업데이트 순"),
+                                option("name", "이름 순"),
+                            ],
+                            look.unframed(),
+                        )
+                        .item("browse-sort")
+                        .now(head.sort)
+                        .label("정렬")
+                        .on_choose(controls::choosing(head.on_sort)),
+                    ),
                 ),
         )
         .child(browse_category(
@@ -3397,13 +4815,7 @@ pub fn browse_head(
             head.on_category,
         ))
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .w_full()
-                .gap(d.length("set-browse-sub-gap"))
+            SettingsBrowseSub::new(look.unframed())
                 .child(
                     controls::ControlsSegmented::new(
                         binder,
@@ -3432,8 +4844,10 @@ pub fn browse_head(
                     .key("hideInstalled")
                     .on_change(head.on_hide),
                 )
-                .child(div().flex_grow(1.).flex_basis(px(0.)))
-                .child(controls::Caption::new(count, *look)),
+                .child(
+                    SettingsBrowseCount::new(look.unframed())
+                        .child(controls::Caption::new(count, *look)),
+                ),
         )
 }
 
@@ -3662,10 +5076,7 @@ pub fn account_list(
     accounts: Vec<Account>,
     new: impl IntoElement,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
+    SettingsAccountList::new(look.unframed())
         .children(
             accounts
                 .into_iter()
@@ -3758,23 +5169,18 @@ pub fn theme_swatches(
     look: &Look,
     swatches: Vec<ThemeSwatch>,
 ) -> impl IntoElement {
-    let d = chrome();
     let count = swatches.len();
-    let swatches = swatches
+    let swatches: Vec<AnyElement> = swatches
         .into_iter()
         .enumerate()
         .map(|(index, swatch)| theme_swatch(binder, look, swatch, index, count).into_any_element())
         .collect();
+    // The swatches stand in the grid SettingsThemeGrid of the spec ([theme](../../../docs/spec/settings.md#theme)).
     RadioGroup::new("settings-tab-themes")
         .axis(Axis::Horizontal)
         .aria_label("테마")
         .w_full()
-        .mb(d.length("theme-grid-margin"))
-        .child(SwatchGrid {
-            swatches,
-            min: d.length("theme-swatch-min-w"),
-            gap: d.length("theme-grid-gap"),
-        })
+        .child(SettingsThemeGrid::new(look.unframed()).children(swatches))
 }
 
 /// SwatchColors is the color of each part of a theme swatch ([theme](../../../docs/spec/settings.md#theme),
@@ -3922,126 +5328,9 @@ fn theme_swatch(
         .on_press(swatch.press)
 }
 
-/// SwatchGrid lays out the swatches of the Theme as the grid of the design's .c-themes, repeat(auto-fill, minmax(min, 1fr)) with the
-/// gap gap: as many columns of at least min as its width holds, which share the width that the gaps leave, also when fewer swatches
-/// fill them, each row as high as a swatch. GPUI lays out a grid only with a count of columns that the element gives before the layout
-/// (GridTemplate of gpui-pre 0.3.15 holds a count and no auto-fill), so this element takes the count of columns from its own width.
-/// It requests the layout of each swatch while the radio group around it lays out, so each radio registers with the group, takes the
-/// height of a swatch from the first one, and places each swatch at its cell in its prepaint, as the uniform list of GPUI places its
-/// items.
-struct SwatchGrid {
-    swatches: Vec<AnyElement>,
-    min: Pixels,
-    gap: Pixels,
-}
-
-/// columns returns the count of the columns of at least min, gap apart, that the width width holds, at least one.
-fn columns(width: Pixels, min: Pixels, gap: Pixels) -> usize {
-    ((f32::from(width) + f32::from(gap)) / (f32::from(min) + f32::from(gap)))
-        .floor()
-        .max(1.) as usize
-}
-
-impl gpui_kit::Element for SwatchGrid {
-    type RequestLayoutState = Pixels;
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&gpui_kit::GlobalElementId>,
-        _: Option<&gpui_kit::InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (gpui_kit::LayoutId, Pixels) {
-        for swatch in &mut self.swatches {
-            swatch.request_layout(window, cx);
-        }
-        // A swatch is as high as its preview and its name on one line at any width of a column.
-        let high = self.swatches.first_mut().map_or(px(0.), |swatch| {
-            swatch
-                .layout_as_root(
-                    gpui_kit::size(
-                        gpui_kit::AvailableSpace::Definite(self.min),
-                        gpui_kit::AvailableSpace::MinContent,
-                    ),
-                    window,
-                    cx,
-                )
-                .height
-        });
-        let (count, min, gap) = (self.swatches.len(), self.min, self.gap);
-        let mut style = gpui_kit::Style::default();
-        style.size.width = relative(1.).into();
-        let layout = window.request_measured_layout(style, move |known, available, _, _| {
-            // default: a width that the layout does not fix takes the available width.
-            let width = known.width.unwrap_or(match available.width {
-                gpui_kit::AvailableSpace::Definite(width) => width,
-                gpui_kit::AvailableSpace::MinContent => min,
-                gpui_kit::AvailableSpace::MaxContent => {
-                    min * count as f32 + gap * count.saturating_sub(1) as f32
-                }
-            });
-            let rows = count.div_ceil(columns(width, min, gap));
-            gpui_kit::size(
-                width,
-                high * rows as f32 + gap * rows.saturating_sub(1) as f32,
-            )
-        });
-        (layout, high)
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&gpui_kit::GlobalElementId>,
-        _: Option<&gpui_kit::InspectorElementId>,
-        bounds: gpui_kit::Bounds<Pixels>,
-        high: &mut Pixels,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let count = columns(bounds.size.width, self.min, self.gap);
-        let wide = (bounds.size.width - self.gap * (count - 1) as f32) / count as f32;
-        for (index, swatch) in self.swatches.iter_mut().enumerate() {
-            let (row, column) = (index / count, index % count);
-            swatch.layout_as_root(
-                gpui_kit::size(
-                    gpui_kit::AvailableSpace::Definite(wide),
-                    gpui_kit::AvailableSpace::Definite(*high),
-                ),
-                window,
-                cx,
-            );
-            let origin = bounds.origin
-                + Point::new(
-                    (wide + self.gap) * column as f32,
-                    (*high + self.gap) * row as f32,
-                );
-            swatch.prepaint_at(origin, window, cx);
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&gpui_kit::GlobalElementId>,
-        _: Option<&gpui_kit::InspectorElementId>,
-        _: gpui_kit::Bounds<Pixels>,
-        _: &mut Pixels,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        for swatch in &mut self.swatches {
-            swatch.paint(window, cx);
-        }
-    }
+/// page_column draws the sections of a page in the pane, one under the other across its width.
+pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    div().flex().flex_col().w_full().children(sections)
 }
 
 /// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
@@ -4150,44 +5439,6 @@ impl RenderOnce for SettingsMenuDot {
 }
 
 // generated:end settingsMenuDot
-// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-
-/// SettingsMenuCount is the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc),
-/// showing text in the color muted. It is no element.
-#[derive(IntoElement)]
-pub struct SettingsMenuCount {
-    text: SharedString,
-    look: FrameLook,
-}
-
-impl SettingsMenuCount {
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
-        Self {
-            text: text.into(),
-            look: look.unframed(),
-        }
-    }
-}
-
-impl SettingsMenuCount {
-    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .flex_none()
-            .whitespace_nowrap()
-            .text_size(declarations().length("set-text-help"))
-            .text_color(self.look.palette.muted)
-            .child(self.text)
-    }
-}
-
-impl RenderOnce for SettingsMenuCount {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.text.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
-    }
-}
-
-// generated:end settingsMenuCount
 // generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsBackLink is the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent,

@@ -440,8 +440,11 @@ export function createRegistry({ call = null, report = null } = {}) {
     }
     for (const { surface, plugin, kind, state, visible } of chosen) {
       const group = { owner: "surface", surface, plugin, kind, state, visible };
-      // An unloaded surface has no document, and a surface that registered nothing has no entries to read.
-      if (state === "unloaded" || surfaceNames(surface).length === 0) {
+      // An unloaded surface has no document, and a surface that registered nothing has no entries to read. A spec surface has no
+      // document either: the statuses that its service registered there are entries of the service, so its own entries are only the
+      // others (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+      const served = servedBy.get(surface)?.keys;
+      if (state === "unloaded" || surfaceNames(surface).every((key) => served?.has(key))) {
         groups.push({ ...group, status: [], commands: [], element: [] });
         continue;
       }

@@ -70,7 +70,8 @@ test("the lead, the name line and the actions of a plugin row take the gaps and 
   assert.equal(declared.chrome["set-row-name-weight"], "550");
   const actions = ownRule(".set-plugin-row__actions") ?? "";
   assert.match(actions, /gap:\s*var\(--u-4\)\s*;/, "the actions are not u-4 apart");
-  assert.match(actions, /justify-content:\s*flex-start\s*;/, "the actions do not stand at the start of their column");
+  // The line settingsPluginActions sets no justify-content, so its actions stand at the start of the column (flex-start).
+  assert.doesNotMatch(actions, /justify-content:\s*(?!flex-start)/, "the actions do not stand at the start of their column");
   assert.equal(declared.chrome["set-plugin-lead-gap"], "10px");
   assert.equal(declared.chrome["set-plugin-lab-gap"], "6px");
   assert.equal(declared.chrome["set-plugin-lab-min-h"], "22px");

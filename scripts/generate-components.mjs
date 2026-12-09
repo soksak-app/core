@@ -142,7 +142,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider"]);
+  "divider", "suggest"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -228,6 +228,8 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // A row of reveal keeps its place at no opacity and shows while a flag of its own is set or the pointer is over the row of its group
 // (F1987-6.67).
 // A row of wrap starts a new line of its items when they do not fit (F1987-6.70).
+// A row of justify between puts its first item at its start, its last at its end and the room left between its items, as the foot of the
+// settings tab holds the line of saving and the undo toast (F1987-8.11).
 // A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
 // page; mygo and gpuikit give the width of a box to the rows that read it.
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
@@ -235,8 +237,11 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // A row of minHeight (a chrome metric) is at least that high, as the name line of a plugin row is (F1987-8.82).
 // A column of between draws a line of bw in that color between two items, in the room between them, as the box of the rows of a Status
 // does (F1987-8.83).
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "alignSelf", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay"]);
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", ...STRUCTURE_KEYS,
+  ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay"]);
+// The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
+// grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
+// as the count line of Browse stands at the end of its line.
 // The fields of an overlay row: the anchor on its holder (a top or bottom edge, at its start, center or end), whether it lies inside
 // the holder at that edge or outside it beyond the edge, and the inset, a space step from the edge and from both sides (F1987-6.90).
 const OVERLAY_KEYS = Object.freeze(["anchor", "over", "inset"]);
@@ -247,8 +252,9 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The fields of a look that a modifier of a row draws (docs/spec/spec-renderer.md#generic-kinds): the alignment of its items, its growth
 // to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props;
 // and its background, the color of the border of its look and the dashed style of that border, as a Card takes them from its tone
-// (F1987-6.98).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed"]);
+// (F1987-6.98);
+// flow wrap lays a column out as lines of its items that wrap, as the layout grid of a List takes them.
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "flow"]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -418,18 +424,33 @@ export function readSpec(spec, declaration) {
   const seen = new Set();
   const kits = new Set();
   const kinds = new Set();
+  // The row boxes that a List names, parts of it and no kinds of their own.
+  const rowBoxes = new Set(spec.components.flatMap((component) => (typeof component.parts?.rows === "string" ? [component.parts.rows] : [])));
   return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
-    // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds).
-    if ((component.kind !== undefined) !== (component.family === "generic")) refuse(name, "names a kind exactly when its family is generic");
+    // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
+    // the suggestion list is a part of the TextArea and the row box a part of the List, which draw them, and no kinds of their own.
+    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name))) {
+      refuse(name, "names a kind exactly when its family is generic");
+    }
     if (component.kind !== undefined) {
       if (typeof component.kind !== "string" || !/^[A-Z][A-Za-z]*$/.test(component.kind)) refuse(name, `has the kind ${component.kind}`);
       if (kinds.has(component.kind)) refuse(name, `draws the kind ${component.kind}, which another component draws`);
       kinds.add(component.kind);
+    }
+    // A component whose look marks it topItem is a drawn object of the top layer of a window (docs/spec/native-surfaces.md#top-layer):
+    // its box with the radius of its look is an item of the layer. Only a row and a button of a text take the mark; the reader keeps it
+    // as the field topItem of the component, out of the look that each part reads.
+    if (component.look?.topItem !== undefined) {
+      if (component.look.topItem !== true) refuse(name, "the look topItem is not true");
+      const text = component.parts?.kind === "button" && component.parts.icon === undefined && component.parts.children === undefined;
+      if (!(component.parts?.kind === "row" || text)) refuse(name, "the look topItem marks only a row or a button of a text");
+      const { topItem, ...look } = component.look;
+      component = { ...component, look, topItem };
     }
     if (!Object.hasOwn(FAMILIES, component.family ?? "")) refuse(name, `has the family ${component.family}, which is no family of FAMILIES in scripts/generate-components.mjs`);
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
@@ -561,7 +582,8 @@ export function readSpec(spec, declaration) {
     // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider");
+      || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
+      || kind === "suggest");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -588,8 +610,15 @@ export function readSpec(spec, declaration) {
         refuse(name, `its part draws the icon ${component.parts.icon}, which is no icon parameter`);
       }
     } else if (kind === "field") {
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "secret", "lines", "maxLength", "label"]);
-      const { value, type, placeholder, secret, lines, maxLength, label } = component.parts;
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "secret", "lines", "maxLength", "label", "suggest"]);
+      const { value, type, placeholder, secret, lines, maxLength, label, suggest } = component.parts;
+      // A field of several lines may show the suggestions of its surface in the suggestion list that suggest names, a component of its
+      // family (docs/spec/spec-renderer.md#generic-kinds).
+      if (suggest !== undefined) {
+        const list = spec.components.find((each) => each.name === suggest);
+        if (list?.parts?.kind !== "suggest" || list.family !== component.family) refuse(name, `its field suggest ${suggest} is no suggestion list of its family`);
+        if (lines === undefined) refuse(name, "a field of one line shows no suggestion list");
+      }
       // A field may mask its one line (secret, a flag), show several lines (lines: the rows, an optional number, and the space step of its
       // padding above and below), hold at most maxLength characters (an optional number) and take an accessible name (label, an optional
       // text) (F1987-6.39).
@@ -665,8 +694,11 @@ export function readSpec(spec, declaration) {
       // box of a toast, so mygo returns its element (F1987-7.50).
       // A row of the role listbox names its accessible name, a text parameter that is always given, in label (F1987-6.61).
       // A named row may be labelled by a text parameter, its accessible name in place of its element name (F1987-6.45).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label"]);
+      // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
+      // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      if (component.parts.rows !== undefined && (typeof component.parts.rows !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a row box of its rows");
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       const { label } = component.parts;
       if (component.role === "listbox" && label === undefined) refuse(name, "a row of the role listbox needs a label");
@@ -738,6 +770,18 @@ export function readSpec(spec, declaration) {
       if (params.get(spread)?.kind !== "flag" || params.get(spread).state !== undefined) refuse(name, `its stack spreads by ${spread}, which is no flag parameter`);
       if (params.get(children)?.kind !== "children") refuse(name, `its stack holds ${children}, which is no children parameter`);
       if (component.role !== null) refuse(name, "a stack has no role");
+    } else if (kind === "suggest") {
+      // A suggestion list is the list of the suggestions of a text area: its box, as the list of a select, and its row, which the item of
+      // the suggest of the spec fills; the marked row is highlighted (docs/spec/spec-renderer.md#generic-kinds). It is no element and takes
+      // no parameter: each host draws it from the suggestions of its surface.
+      onlyKeys(name, "the part", component.parts, ["kind", "list", "item"]);
+      const { list, item } = component.parts;
+      if (list === null || typeof list !== "object") refuse(name, "its suggestion list has no list");
+      if (item === null || typeof item !== "object") refuse(name, "its suggestion list has no item");
+      onlyKeys(name, "the item", item, ["look", "states", "design"]);
+      if (component.element !== null) refuse(name, "a suggestion list has no element name");
+      if (component.params.length > 0) refuse(name, "a suggestion list takes no parameter");
+      if (component.role !== null) refuse(name, "a suggestion list has no role");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -867,7 +911,9 @@ export function readSpec(spec, declaration) {
           && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         // The width fill is as wide as the holder, which each host draws itself (F1987-6.68, F1987-7.38).
         const fill = key === "width" && value[key] === "fill";
-        if (value[key] !== undefined && !boxMetric && !fill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+        // The width of a row may be a chrome metric, as the action column of a plugin row is set-control-w wide (F1987-8.04).
+        const rowMetric = key === "width" && component.parts.kind === "row" && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        if (value[key] !== undefined && !boxMetric && !fill && !rowMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${isBox(value) ? " and no chrome metric" : ""}${key === "width" ? " and not fill" : ""}`);
         }
       }
@@ -910,8 +956,9 @@ export function readSpec(spec, declaration) {
       // cut at its start, so the end of the text stays after … (F1987-6.7).
       if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
       if (ELIDES.includes(value.wrap) && isBox(value)) refuse(name, `${where}: a text that elides draws no box`);
-      // breaks keep shows each newline of the text as a break of its lines (F1987-7.26); a text of one line has no breaks to keep.
-      if (value.breaks !== undefined && value.breaks !== "keep") refuse(name, `${where} breaks ${value.breaks} is not keep`);
+      // breaks keep shows each newline of the text as a break of its lines (F1987-7.26); breaks path breaks a path after each space, hyphen,
+      // slash and backslash (F1987-8.18); a text of one line has no breaks to keep.
+      if (value.breaks !== undefined && value.breaks !== "keep" && value.breaks !== "path") refuse(name, `${where} breaks ${value.breaks} is not keep or path`);
       if (value.breaks !== undefined && (value.wrap === "none" || ELIDES.includes(value.wrap))) refuse(name, `${where}: a text of one line keeps no breaks`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
@@ -946,6 +993,51 @@ export function readSpec(spec, declaration) {
     };
     // The looks of a select: its box, its chevron, its list, its option with its check and its hint, the states of its box and of its option
     // (F1987-6.19). Each length is a step of its kind or a declared chrome metric, as the Select of the settings keeps its metrics.
+    // A suggestion list: the text look of its rows, the box of its list as the list of a select, and the padding, the gap, the radius and
+    // the color of a row, highlighted while marked.
+    const readSuggestLooks = () => {
+      const { list, item } = component.parts;
+      const length = (where, step, kind) => {
+        const ofKind = typeof step === "string" && steps.has(step) && (kind === "u" ? /^u-\d+$/.test(step) : step.startsWith(`${kind}-`));
+        if (!ofKind && !(typeof step === "string" && !steps.has(step) && Object.hasOwn(chrome, step))) {
+          refuse(name, `${where} ${step} is no step ${kind}- of the scale and no chrome metric`);
+        }
+      };
+      onlyKeys(name, "the look", component.look, ["font", "size"]);
+      look("the look", component.look);
+      onlyKeys(name, "the list", list, ["look"]);
+      const listLook = list.look ?? {};
+      onlyKeys(name, "the list look", listLook, SELECT_LIST_KEYS);
+      if (SELECT_LIST_KEYS.some((key) => listLook[key] === undefined)) refuse(name, `the list look needs ${SELECT_LIST_KEYS.join(", ").replace(/, (\w+)$/, " and $1")}`);
+      structure("the list look", { padding: listLook.padding });
+      color("the list look border", listLook.border);
+      color("the list look background", listLook.background);
+      length("the list look radius", listLook.radius, "r");
+      // The edge u-0 keeps the list off no window edge: the list of a text area takes the whole window (docs/spec/spec-renderer.md#generic-kinds).
+      for (const key of ["maxHeight", "gap", "edge"]) if (!(key === "edge" && listLook[key] === "u-0")) length(`the list look ${key}`, listLook[key], "u");
+      const shadow = listLook.shadow;
+      const declared = SHADOW_METRICS.map((suffix) => chrome[`${shadow}-${suffix}`]);
+      if (typeof shadow !== "string" || !/^-?\d*\.?\d+px$/.test(declared[0] ?? "") || !/^\d*\.?\d+px$/.test(declared[1] ?? "") || !/^\d*\.?\d+$/.test(declared[2] ?? "")) {
+        refuse(name, `the list look shadow ${shadow} names no declared shadow`);
+      }
+      const itemLook = item.look ?? {};
+      onlyKeys(name, "the item look", itemLook, ["padding", "gap", "radius", "color"]);
+      if (itemLook.padding === undefined) refuse(name, "the item look needs a padding");
+      structure("the item look", { padding: itemLook.padding });
+      if (itemLook.gap !== undefined) length("the item look gap", itemLook.gap, "u");
+      if (itemLook.radius !== undefined) length("the item look radius", itemLook.radius, "r");
+      if (itemLook.color !== undefined) color("the item look", itemLook.color);
+      const states = item.states ?? [];
+      for (const state of states) {
+        onlyKeys(name, `the item state ${state.state}`, state, ["state", "look", "design"]);
+        if (state.state !== "highlighted") refuse(name, `the item of a suggestion list has the state ${state.state}`);
+        onlyKeys(name, "the item state highlighted", state.look, ["background"]);
+        color("the item state highlighted background", state.look.background);
+      }
+      if (!states.some((state) => state.state === "highlighted")) refuse(name, "the item of a suggestion list needs the state highlighted");
+      if (component.states.length > 0) refuse(name, "a suggestion list has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a suggestion list has no modifier");
+    };
     const readSelectLooks = () => {
       const { chevron, list, item } = component.parts;
       const length = (where, step, kind) => {
@@ -1045,8 +1137,14 @@ export function readSpec(spec, declaration) {
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
+        // A track fill:<chrome metric> repeats as many columns of that least width as fit and shares the rest, as the theme swatches
+        // take as many columns as the pane holds (F1987-8.10).
         for (const track of value.columns) {
-          if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
+          const fill = typeof track === "string" && track.startsWith("fill:") ? track.slice("fill:".length) : undefined;
+          if (fill === undefined ? !isTrack(steps, track) : !Object.hasOwn(chrome, fill)) {
+            refuse(name, `the look columns track ${track} is not fr, auto, a width w- of the scale or fill:<chrome metric>`);
+          }
+          if (fill !== undefined && value.columns.length > 1) refuse(name, "an auto-fill track is the only track of its row");
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
       }
@@ -1089,6 +1187,13 @@ export function readSpec(spec, declaration) {
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.grow === true && value.fixed === true) refuse(name, "the look has both grow and fixed");
+      if (value.basis !== undefined) {
+        if (value.grow !== true) refuse(name, "the look basis needs grow");
+        if (kind !== "row") refuse(name, "the look basis needs a row");
+        if (typeof value.basis !== "string" || !Object.hasOwn(chrome, value.basis)) refuse(name, `the look basis ${value.basis} is no chrome metric`);
+      }
+      if (value.push !== undefined && value.push !== "end") refuse(name, `the look push ${value.push} is not end`);
+      if (value.push !== undefined && kind !== "row") refuse(name, "the look push needs a row");
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
       // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
       // black at that opacity, as the list of a select casts it (F1987-6.20).
@@ -1096,6 +1201,7 @@ export function readSpec(spec, declaration) {
         refuse(name, `the look shadow ${value.shadow} names no declared shadow of the chrome metrics ${SHADOW_METRICS.map((suffix) => `${value.shadow}-${suffix}`).join(", ").replace(/, ([^,]+)$/, " and $1")}`);
       }
       if (value.wrap !== undefined && value.wrap !== true) refuse(name, "the look wrap is not true");
+      if (value.justify !== undefined && value.justify !== "between") refuse(name, `the look justify ${value.justify} is not between`);
       if (value.wrap === true && (value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only: a column does not wrap");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.background !== undefined) color("the look background", value.background);
@@ -1334,6 +1440,8 @@ export function readSpec(spec, declaration) {
       }
     } else if (kind === "select") {
       readSelectLooks();
+    } else if (kind === "suggest") {
+      readSuggestLooks();
     } else if (component.parts.icon !== undefined) {
       // A button of an icon draws the icon in its box and the text of no look, so its look is the icon, the color of the icon, its radius
       // and the frame (F1987-6.9).
@@ -1683,6 +1791,8 @@ export function readSpec(spec, declaration) {
           if (modifier.look[key] !== undefined && component.look.border === undefined) refuse(name, `${where} ${key} needs a border of the look`);
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
+        if (modifier.look.flow !== undefined && modifier.look.flow !== "wrap") refuse(name, `${where} flow is not wrap`);
+        if (modifier.look.flow !== undefined && component.look.direction !== "column") refuse(name, `${where} flow wraps only a column`);
         continue;
       }
       // A modifier of a text of runs colors its runs, which the reader of its look reads (F1987-6.97).
@@ -1790,7 +1900,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []),
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
         ...(kind === "stack" ? ["stretch"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
@@ -1826,6 +1936,7 @@ export function readSpec(spec, declaration) {
     }
     for (const param of depths) if (indent === undefined) refuse(name, `the depth parameter ${param.name} is read by no indent`);
     if (depths.length > 0 && component.targets.page.kit !== undefined) refuse(name, "a kit factory takes no depth parameter");
+    if (kind === "suggest" && typeof component.targets.page.item !== "string") refuse(name, "a suggestion list names the class of its row on the page, item");
     if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
@@ -2172,6 +2283,7 @@ function pageFactory(component) {
   if (component.parts.kind === "divider") return pageDividerFactory(component);
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.kind === "stack") return pageStackFactory(component);
+  if (component.parts.kind === "suggest") return pageSuggestFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -2434,6 +2546,61 @@ function pageSelectFactory(component) {
  * disabled of the box, the focus of a part, the list with its declared shadow drawn black at its opacity, and the option with its check,
  * its hint and its highlight.
  */
+/**
+ * The factory of a suggestion list on the page: the list of the role listbox and a row of the role option per row {key, children}, the row
+ * of the key mark highlighted. A press of a row keeps the focus in the text area and runs pick(key); the pointer over another row runs
+ * hover(key). The caller places it with specSuggestPlace.
+ */
+function pageSuggestFactory(component) {
+  const { class: listClass, item: itemClass } = component.targets.page;
+  return [
+    ...commentLines("/**", `Creates ${component.summary} in the document doc: a row of the role option per row {key, children} of rows, the row of the key mark highlighted; a press of a row runs pick(key) and keeps the focus where it is, and the pointer over another row runs hover(key).`).map((line, at) => (at === 0 ? line : line.replace(/^\/\*\*/, " *"))),
+    " */",
+    `export function ${component.name}Element(doc, { rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {`,
+    '  const list = doc.createElement("div");',
+    `  list.className = ${JSON.stringify(listClass)};`,
+    '  list.setAttribute("role", "listbox");',
+    "  for (const { key, children } of rows) {",
+    '    const row = doc.createElement("div");',
+    `    row.className = ${JSON.stringify(itemClass)};`,
+    '    row.setAttribute("role", "option");',
+    '    row.setAttribute("aria-selected", String(key === mark));',
+    `    row.classList.toggle(${JSON.stringify(`${itemClass}--hi`)}, key === mark);`,
+    "    row.dataset.key = key;",
+    "    row.append(...children);",
+    '    row.addEventListener("mousedown", (event) => event.preventDefault());',
+    '    row.addEventListener("mousemove", () => {',
+    "      if (key !== mark) hover(key);",
+    "    });",
+    '    row.addEventListener("click", () => pick(key));',
+    "    list.append(row);",
+    "  }",
+    "  return list;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a suggestion list on the page: the list box of the top layer, as the list of a select, and its rows. */
+function pageSuggestRules(component) {
+  const { class: listClass, item: itemClass } = component.targets.page;
+  const { look } = component;
+  const listLook = component.parts.list.look;
+  const { item } = component.parts;
+  const itemLook = item.look;
+  const highlighted = item.states.find((each) => each.state === "highlighted").look;
+  const shadow = listLook.shadow;
+  const text = [`font-family:var(--${look.font})`, `font-size:${pageLength(look.size)}`];
+  return [
+    `.${listClass}{${["position:fixed", "z-index:1000", "box-sizing:border-box", `max-height:${pageLength(listLook.maxHeight)}`, "overflow:auto",
+      ...pageStructure({ padding: listLook.padding }), `border:var(--bw) solid ${cssColor(listLook.border)}`, `border-radius:${pageLength(listLook.radius)}`,
+      `background:${cssColor(listLook.background)}`, `box-shadow:0 var(--${shadow}-y) var(--${shadow}-blur) rgb(0 0 0 / var(--${shadow}-opacity))`, ...text].join(";")}}`,
+    `.${itemClass}{${["display:flex", "align-items:center", ...(itemLook.gap === undefined ? [] : [`gap:${pageLength(itemLook.gap)}`]), ...longPadding(itemLook.padding),
+      ...(itemLook.radius === undefined ? [] : [`border-radius:${pageLength(itemLook.radius)}`]), ...(itemLook.color === undefined ? [] : [`color:${cssColor(itemLook.color)}`]),
+      "white-space:nowrap", "cursor:pointer"].join(";")}}`,
+    `.${itemClass}--hi{background:${cssColor(highlighted.background)}}`,
+  ].join("\n");
+}
+
 function pageSelectRules(component) {
   const { class: boxClass, list: listClass, item: itemClass } = component.targets.page;
   const { look } = component;
@@ -3913,6 +4080,9 @@ function pageTextFactory(component, kit = false) {
     // A text that keeps its breaks is one paragraph, which holds no blank line: each line without the space at its ends and with one
     // space between words, and no empty line (F1987-7.29).
     lines.push(`  el.textContent = ${text.name}.split("\\n").map((line) => line.replace(/\\s+/g, " ").trim()).filter((line) => line !== "").join("\\n");`);
+  } else if (component.look.breaks === "path") {
+    // A text of a path breaks after each space, hyphen, slash and backslash, a wbr after each of them (F1987-8.18).
+    lines.push(`  el.replaceChildren(...${text.name}.split(/(?<=[ \\-/\\\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));`);
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
@@ -4344,18 +4514,22 @@ function pageRulesOf(component) {
   if (component.parts.kind === "divider") return pageDividerRules(component);
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.kind === "stack") return pageStackRules(component);
+  if (component.parts.kind === "suggest") return pageSuggestRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
-    const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
+    const track = (value) => (value.startsWith("fill:") ? `repeat(auto-fill,minmax(var(--${value.slice("fill:".length)}),1fr))`
+      : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "start") out.push("align-items:flex-start");
     if (look.align === "end") out.push("align-items:flex-end");
+    if (look.justify === "between") out.push("justify-content:space-between");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
-    if (look.grow === true) out.push("flex:1 1 0", "min-width:0", "min-height:0");
+    if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
+    if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.wrap === true) out.push("flex-wrap:wrap");
     if (look.clip === true) out.push("position:relative", "overflow:hidden");
     if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
@@ -4421,7 +4595,7 @@ function pageRulesOf(component) {
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
-      scroll: { y: "overflow-y:auto;min-height:0" } };
+      scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`, border: () => `border-color:${cssColor(value)}`,
       dashed: () => "border-style:dashed" })[key]?.() ?? rowCss[key][String(value)];
@@ -4827,7 +5001,8 @@ function goField(component) {
   const weighted = variables.some(([key]) => key === "weight");
   const { color, background, border, radius, ...text } = look;
   const own = { ...text, ...(weighted ? { weight: undefined } : {}), ...(fonted ? { font: undefined, mono: undefined } : {}), ...(sized ? { size: undefined } : {}) };
-  let chain = `${height}${goStructure(look)}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
+  // The field is the element of the text, never a box around it: its padding and its widths are its own, whatever border it draws.
+  let chain = `${height}${goStructure({ ...look, fill: undefined, border: undefined })}${fonted ? ".Font(font)" : ""}${sized ? ".FontSize(size)" : ""}${goText(component, own)}${weighted ? ".FontWeight(weight)" : ""}`;
   if (color !== undefined) chain += `.TextColor(${valueOf("color", "color", color)})`;
   if (look.placeholder !== undefined) chain += `.PlaceholderColor(${goColor(component, look.placeholder)})`;
   if (background !== undefined) chain += `.Background(${valueOf("background", "background", background)})`;
@@ -5095,6 +5270,45 @@ function goSelect(component) {
   return lines.join("\n");
 }
 
+/**
+ * The draw method of a suggestion list of mygo: in the top layer, attached above anchor, the text area, and below it where above has no
+ * room (AttachTo flips to the side that overflows less), at no distance from the window edge; it keeps the focus in the text area.
+ */
+function goSuggest(component) {
+  const { list, item } = component.parts;
+  const listLook = list.look;
+  const itemLook = item.look;
+  const highlighted = item.states.find((each) => each.state === "highlighted").look;
+  const sides = (padding) => paddingSides(padding).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
+  const [top, , bottom] = paddingSides(listLook.padding);
+  const shadow = listLook.shadow;
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: in the top layer, attached above anchor, the text area, or below it where above overflows more, at no distance from the window edge, a row of the role option per key of keys, the row of mark highlighted, whose content row(index) draws. A press of a row runs pick(key) and keeps the focus in the text area; the pointer over another row runs hover(key).`),
+    `func (s *Shell) ${component.name}(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string)) {`,
+    "\tui.Overlay(c, func() {",
+    `\t\tlist := ui.Column(c).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).AttachEdgeMargin(${listLook.edge === "u-0" ? "0" : goLength(listLook.edge)}).Margin(0, 0, ${goLength(listLook.gap)}, 0).KeepFocus().Role(ui.RoleListBox)`,
+    `\t\tlist.Padding(${sides(listLook.padding)}).Background(${goColor(component, listLook.background)}).Border(s.palette.BorderWidth, ${goColor(component, listLook.border)}).Radius(${goLength(listLook.radius)}).`
+      + `Shadow(0, ${goLength(`${shadow}-y`)}, ${goLength(`${shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${shadow}-opacity`)}, ""))))`,
+    "\t\tlist.Children(func() {",
+    "\t\t\t// The rows past the most height of the list scroll.",
+    `\t\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(listLook.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
+    "\t\t\t\tfor index, key := range keys {",
+    `\t\t\t\t\toption := ui.ButtonBase(c).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(${sides(itemLook.padding)})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.color === undefined ? "" : `.TextColor(${goColor(component, itemLook.color)})`}.Cursor(ui.CursorPointer)`,
+    "\t\t\t\t\tif key == mark {",
+    `\t\t\t\t\t\toption.Background(${goColor(component, highlighted.background)})`,
+    "\t\t\t\t\t} else if option.Hovered() {",
+    "\t\t\t\t\t\thover(key)",
+    "\t\t\t\t\t}",
+    "\t\t\t\t\toption.OnClick(func() { pick(key) })",
+    "\t\t\t\t\toption.Children(func() { row(index) })",
+    "\t\t\t\t}",
+    "\t\t\t})",
+    "\t\t})",
+    "\t})",
+    "}",
+  ].join("\n");
+}
+
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
   unwritten(component, "mygo");
@@ -5112,6 +5326,7 @@ function goMethod(component) {
   if (component.parts.kind === "divider") return goDivider(component);
   if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.kind === "stack") return goStack(component);
+  if (component.parts.kind === "suggest") return goSuggest(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -5157,7 +5372,8 @@ function goRow(component) {
   // A named row of an item binds its element with the item (F1987-6.45).
   const item = paramsOf(component, "item")[0];
   let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
-  const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
+  const track = (value) => (value.startsWith("fill:") ? `ui.Fr(1).Min(${length(value.slice("fill:".length))}).AutoFill()`
+    : value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   // A column of scroll keeps its position in its scroll parameter across frames.
   for (const param of paramsOf(component, "scroll")) chain += `.TrackScroll(${param.name})`;
@@ -5166,8 +5382,10 @@ function goRow(component) {
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
-  // A row that grows takes the room that its container leaves, from no least size (flex:1 1 0 of the page).
-  if (look.grow === true) chain += ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
+  // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
+  if (look.grow === true) chain += look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
+  // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
+  if (look.push === "end") chain += ".Margin(0, 0, 0, ui.Auto)";
   if (look.fillHeight === true) chain += ".FillHeight()";
   // mygo stretches the lines of a row of wrap to its height, as WebKit does (align-content: normal), so its items stand in the middle.
   if (look.wrap === true) chain += ".Wrap().AlignContent(ui.Stretch)";
@@ -5191,6 +5409,7 @@ function goRow(component) {
   }
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.align === "end") chain += ".AlignItems(ui.End)";
+  if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
@@ -5221,12 +5440,15 @@ function goRow(component) {
   // container of the direction of the row.
   const modified = rowModifiers(component);
   const scrolls = modified.filter((each) => each.look.scroll === "y");
+  // A column that flows wraps its items into lines: a row of wrap in place of the column.
+  const flows = modified.filter((each) => each.look.flow === "wrap");
   if (modified.length > 0) {
     const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
-    const opened = scrolls.length === 0 ? `row := ${chain}`
+    let opened = scrolls.length === 0 ? `row := ${chain}`
       : `row := ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
+    if (flows.length > 0) opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)")}.Wrap()\n\t}`;
     chain = opened;
-    for (const each of modified.filter((one) => one.look.scroll === undefined)) {
+    for (const each of modified.filter((one) => one.look.scroll === undefined && one.look.flow === undefined)) {
       const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
@@ -5502,7 +5724,8 @@ function goTextMethod(component) {
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`]);
   const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => childLines(child, indent)));
   // A text that keeps its breaks is one paragraph, which holds no blank line (F1987-7.29).
-  const shown = look.breaks === "keep" ? `keptLines(${text.name})` : text.name;
+  // A text of a path draws the zero-width space after each separator (F1987-8.18); the binder keeps the text.
+  const shown = look.breaks === "keep" ? `keptLines(${text.name})` : look.breaks === "path" ? `pathBreaks(${text.name})` : text.name;
   const textLine = (at, textLook = look) => `ui.Text(${at}, ${shown})${goStructure(labelLook, framed, depths[0], isBox(labelLook))}${padding}${goText(component, textLook, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A tone of a box of a button sets the variable fill, and a tone of objects the variable color too, by a switch on its value
@@ -6872,8 +7095,198 @@ function rustSelect(component) {
   return lines.join("\n");
 }
 
+/**
+ * The component of a suggestion list of gpuikit: deferred above the bounds of its anchor, the text area, and below them where above has no
+ * room (the Positioner flips), at no distance from the window edge, a row per {key, content}, the row of the mark highlighted.
+ */
+function rustSuggest(component) {
+  const type = rustType(component.name);
+  const { list, item } = component.parts;
+  const listLook = list.look;
+  const itemLook = item.look;
+  const highlighted = item.states.find((each) => each.state === "highlighted").look;
+  const length = (value) => rustLength(value, (name) => `d.length(${JSON.stringify(name)})`);
+  const color = (value) => rustColor(component, value, "p");
+  const sideCalls = (padding) => paddingSides(padding).flatMap((side, at) => (side === "u-0" ? [] : [`.${["pt", "pr", "pb", "pl"][at]}(${length(side)})`]));
+  const listPadding = paddingSides(listLook.padding);
+  const listSides = listPadding.every((side) => side === listPadding[0]) ? (listPadding[0] === "u-0" ? [] : [`.p(${length(listPadding[0])})`]) : sideCalls(listLook.padding);
+  const shadow = listLook.shadow;
+  const at = (indent, calls) => calls.map((call) => `${indent}${call}`);
+  return [
+    ...rustDoc("", `${type} draws ${component.summary}: deferred above the bounds anchor of the text area, or below them where above has no room, at no distance from the window edge, a row of the content of each (key, content) of rows, the row of mark highlighted. A press of a row runs on_pick with its key, and the pointer over another row on_hover.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    id: SharedString,",
+    "    anchor: Bounds<Pixels>,",
+    "    rows: Vec<(SharedString, AnyElement)>,",
+    "    mark: Option<SharedString>,",
+    "    look: FrameLook,",
+    "    pick: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,",
+    "    hover: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(["id: impl Into<SharedString>", "anchor: Bounds<Pixels>", "rows: Vec<(SharedString, AnyElement)>", "look: FrameLook"]),
+    "        Self {",
+    "            id: id.into(),",
+    "            anchor,",
+    "            rows,",
+    "            mark: None,",
+    "            look,",
+    "            pick: None,",
+    "            hover: None,",
+    "        }",
+    "    }",
+    "",
+    "    pub fn mark(mut self, mark: Option<SharedString>) -> Self {",
+    "        self.mark = mark;",
+    "        self",
+    "    }",
+    "",
+    "    pub fn on_pick(", "        mut self,", "        pick: impl Fn(&SharedString, &mut Window, &mut App) + 'static,", "    ) -> Self {",
+    "        self.pick = Some(Rc::new(pick));",
+    "        self",
+    "    }",
+    "",
+    "    pub fn on_hover(", "        mut self,", "        hover: impl Fn(&SharedString, &mut Window, &mut App) + 'static,", "    ) -> Self {",
+    "        self.hover = Some(Rc::new(hover));",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let p = self.look.palette;",
+    "        let (id, mark, pick, hover) = (",
+    "            self.id.clone(),",
+    "            self.mark.clone(),",
+    "            self.pick.clone(),",
+    "            self.hover.clone(),",
+    "        );",
+    "        let rows = self",
+    "            .rows",
+    "            .into_iter()",
+    "            .enumerate()",
+    "            .map(move |(index, (key, content))| {",
+    "                let marked = mark.as_ref() == Some(&key);",
+    "                let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());",
+    "                div()",
+    '                    .id(ElementId::Name(format!("{id}/row/{index}").into()))',
+    "                    .flex()",
+    "                    .items_center()",
+    ...(itemLook.gap === undefined ? [] : [`                    .gap(${length(itemLook.gap)})`]),
+    ...at("                    ", sideCalls(itemLook.padding)),
+    ...(itemLook.radius === undefined ? [] : [`                    .rounded(${length(itemLook.radius)})`]),
+    ...(itemLook.color === undefined ? [] : [`                    .text_color(${color(itemLook.color)})`]),
+    "                    .whitespace_nowrap()",
+    "                    .cursor_pointer()",
+    `                    .when(marked, |row| row.bg(${color(highlighted.background)}))`,
+    "                    .on_mouse_move(move |_, window, cx| {",
+    "                        if let Some(hover) = hover.as_ref().filter(|_| !marked) {",
+    "                            hover(&hovered, window, cx);",
+    "                        }",
+    "                    })",
+    "                    .on_click(move |_, window, cx| {",
+    "                        if let Some(pick) = pick.as_ref() {",
+    "                            pick(&key, window, cx);",
+    "                        }",
+    "                    })",
+    "                    .child(content)",
+    "            });",
+    "        let pop = div()",
+    '            .id(ElementId::Name(format!("{}/list", self.id).into()))',
+    "            .min_w(self.anchor.size.width)",
+    `            .max_h(${length(listLook.maxHeight)})`,
+    "            .overflow_y_scroll()",
+    ...at("            ", listSides),
+    "            .border(p.bw)",
+    `            .border_color(${color(listLook.border)})`,
+    `            .rounded(${length(listLook.radius)})`,
+    `            .bg(${color(listLook.background)})`,
+    "            // The declared shadow: black at its opacity, its y below the list and blurred by its blur.",
+    "            .shadow(vec![BoxShadow {",
+    `                color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${shadow}-opacity`)})),`,
+    `                offset: point(px(0.), d.length(${JSON.stringify(`${shadow}-y`)})),`,
+    `                blur_radius: d.length(${JSON.stringify(`${shadow}-blur`)}),`,
+    "                spread_radius: px(0.),",
+    "                inset: false,",
+    "            }])",
+    `            .stack_font(&FontStack::declared(d.token(${JSON.stringify(component.look.font)})))`,
+    `            .text_size(${length(component.look.size)})`,
+    "            .children(rows);",
+    "        deferred(",
+    "            Positioner::side(self.anchor)",
+    "                .placement(Placement::Top)",
+    "                .align(Align::Start)",
+    `                .offset(${length(listLook.gap)})`,
+    `                .margin(${listLook.edge === "u-0" ? "px(0.)" : length(listLook.edge)})`,
+    "                .occlude()",
+    "                .child(pop),",
+    "        )",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 /** The component of gpuikit, by its part. */
 function rustComponent(component) {
+  return component.topItem === true ? rustTopItem(component, rustComponentOf(component)) : rustComponentOf(component);
+}
+
+/**
+ * The component of gpuikit of an object of the top layer (topItem) from block, its component of gpuikit: it keeps the slots of the window
+ * and its item id, which top sets, and its render draws the block of the component inside crate::top_layer::TopShape, which records
+ * the bounds of the box with the radius of its look as the item of the top layer while it has slots ([top layer]
+ * (docs/spec/native-surfaces.md#top-layer)). Without top it records nothing, as a part that stays in the base layer.
+ */
+function rustTopItem(component, block) {
+  const type = rustType(component.name);
+  const look = component.look;
+  const fail = (what) => refuse(component.name, `the gpuikit block of the top item has no ${what}`);
+  const struct = `pub struct ${type} {\n`;
+  const structAt = block.indexOf(struct);
+  if (structAt < 0) fail("struct");
+  const structEnd = block.indexOf("\n}\n", structAt);
+  let out = `${block.slice(0, structEnd)}\n    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,${block.slice(structEnd)}`;
+  const literalAt = out.indexOf("        Self {\n", out.indexOf(`impl ${type} {\n`));
+  if (literalAt < 0) fail("literal of new on its lines");
+  const literalEnd = out.indexOf("\n        }\n", literalAt);
+  out = `${out.slice(0, literalEnd)}\n            top: None,${out.slice(literalEnd)}`;
+  const render = `impl RenderOnce for ${type} {\n    fn render(self, `;
+  if (!out.includes(render)) fail("render");
+  // The radius of the box as the row and the button read it: a step of the frame look, a chrome metric of the declarations, or none.
+  const radius = look.radius === undefined ? "Pixels::ZERO"
+    : rustLength(look.radius, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
+  out = out.replace(render, `impl ${type} {\n    fn object(self, `);
+  return [
+    out,
+    "",
+    `impl ${type} {`,
+    "    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius",
+    "    /// of its look as the item id of the layer. Without slots it records nothing.",
+    "    pub fn top(",
+    "        mut self,",
+    "        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,",
+    "        id: impl Into<SharedString>,",
+    "    ) -> Self {",
+    "        self.top = top.map(|slots| (slots.clone(), id.into()));",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let top = self.top.take();",
+    `        let radius = ${radius};`,
+    "        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+/** The component of gpuikit, by its part, of no mark of the top layer. */
+function rustComponentOf(component) {
   unwritten(component, "gpuikit");
   if (component.parts.kind === "select") return rustSelect(component);
   if (component.parts.kind === "radios") return rustRadios(component);
@@ -6889,6 +7302,7 @@ function rustComponent(component) {
   if (component.parts.kind === "divider") return rustDivider(component);
   if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.kind === "stack") return rustStackComponent(component);
+  if (component.parts.kind === "suggest") return rustSuggest(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
@@ -7119,11 +7533,15 @@ function rustRow(component) {
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
   if (look.align === "end") calls.push(".items_end()");
-  // The box of a row: a row of grow takes the room of its container from no least size. A column of a scroll parameter draws its box
-  // around the div that scrolls, so the bar of gpui_base stands over its items.
-  const box = [...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
+  if (look.justify === "between") calls.push(".justify_between()");
+  // The box of a row: a row of grow takes the room of its container from no least size or from its basis. A column of a scroll parameter
+  // draws its box around the div that scrolls, so the bar of gpui_base stands over its items.
+  const grown = look.basis === undefined ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"]
+    : [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"];
+  const box = [...(look.grow === true ? grown : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   if (scrolls.length === 0) calls.push(...box);
+  if (look.push === "end") calls.push(".ml_auto()");
   // A row that clips holds an absolute part in its box.
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
@@ -7134,9 +7552,10 @@ function rustRow(component) {
   if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
   const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
-  for (const each of modified.filter((one) => one.look.align !== undefined || one.look.grow !== undefined || one.look.scroll !== undefined)) {
+  for (const each of modified.filter((one) => one.look.align !== undefined || one.look.grow !== undefined || one.look.scroll !== undefined
+    || one.look.flow !== undefined)) {
     const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
-      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : [])];
+      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []), ...(each.look.flow === "wrap" ? [".flex_row()", ".flex_wrap()"] : [])];
     calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
@@ -7144,7 +7563,8 @@ function rustRow(component) {
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
-  if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  // The gap of a row of an auto-fill track is the gap of its AutoFillGrid.
+  if (look.gap !== undefined && !look.columns?.[0]?.startsWith("fill:")) calls.push(`.gap(${rowLength(look.gap)})`);
   // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it (the whole height of the
   // holder) with the inset as its padding toward the edge; a div of no handler lets the pointer through (F1987-6.90).
   if (look.overlay !== undefined) {
@@ -7222,8 +7642,14 @@ function rustRow(component) {
       "            measured.update(cx, |below, cx| {", "                if *below != next {", "                    *below = next;", "                    cx.notify();", "                }",
       "            });", "        },", "        |_, _, _, _| {},", "    )", "    .absolute()", "    .size_full(),", ")");
   }
-  // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
-  if (look.between !== undefined) {
+  // gpuikit lays a grid of one auto-fill track with AutoFillGrid, which takes its count of columns from its width.
+  const fill = look.columns?.[0]?.startsWith("fill:") ? look.columns[0].slice("fill:".length) : undefined;
+  if (fill !== undefined) {
+    const args = ["self.children", rowLength(fill), look.gap === undefined ? "px(0.)" : rowLength(look.gap)];
+    const one = `.child(crate::components::AutoFillGrid::new(${args.join(", ")}));`;
+    calls.push(...(`            ${one}`.length <= 100 ? [one] : [".child(crate::components::AutoFillGrid::new(", ...args.map((arg) => `    ${arg},`), "));"]));
+  } else if (look.between !== undefined) {
+    // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
   } else if (look.columns === undefined) calls.push(".children(self.children);");
@@ -7296,7 +7722,8 @@ function rustRow(component) {
       : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
         ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
         `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
-      : bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
+      : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
+        : ["        div()", ...calls.map((call) => `            ${call}`)])
       : [...(focused ? [] : [`        let id = ${rowId};`]),
         ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
         ...rustBoundRow(component, element, label)]),
@@ -7867,6 +8294,9 @@ function rustTextComponent(component) {
       if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
       else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
     });
+  } else if (component.look.breaks === "path") {
+    // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
+    lines.push(bare ? `            .child(crate::components::path_breaks(self.${text.name}.clone()))` : `            .child(crate::components::path_breaks(self.${text.name}.clone()));`);
   } else lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (broken) lines.splice(chainStart, lines.length - chainStart, ...lines.slice(chainStart).map((line) => line.slice(4)));
   if (named && !press && component.role !== null) {
@@ -8452,8 +8882,14 @@ function goSpecCall(component) {
     waiting = [];
   }
   const call = `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
+  // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
+  if (component.parts.rows !== undefined) {
+    return `s.specList(c, n, func(rows func()) { ${call.replace(/\bchildren\b/, "rows")} }, func(row func()) { s.${component.parts.rows}(c, row) })`;
+  }
   // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
-  return component.parts.kind === "field" ? `s.specField(n, ${call})` : call;
+  // A field of a suggestion list shows the suggestions of its surface in it.
+  if (component.parts.kind !== "field") return call;
+  return `s.specField(c, n, ${call}, ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
 }
 
 const rustCamel = (name) => name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
@@ -8548,8 +8984,17 @@ function rustSpecCall(component) {
   if (new RegExp(`^impl ParentElement for ${type} \\{`, "m").test(text)) calls.push(".children(children)");
   const created = `${path}::new(${args.join(", ")})`;
   const made = each.length === 0 ? created : `children.into_iter().fold(${created}, |part, child| part.${each[0]}(child))`;
-  if (optional.length === 0) return `${made}${calls.join("")}.into_any_element()`;
-  return `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
+  // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
+  if (component.parts.rows !== undefined) {
+    const rows = `crate::${FAMILIES[component.family].gpuikit.replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustType(component.parts.rows)}`;
+    return `spec_list(n, children, window, cx, |rows| ${made}${calls.map((each) => (each === ".children(children)" ? ".children(rows)" : each)).join("")}.into_any_element(), |row| ${rows}::new(look).child(row).into_any_element())`;
+  }
+  const drawn = optional.length === 0 ? `${made}${calls.join("")}.into_any_element()` : `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
+  // A field of a suggestion list shows the suggestions of its surface, the drawn rows that are its children, in it.
+  if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
+    return `spec_suggest_field(&press, n, look, children, ${drawn}, window, cx, |id, anchor, rows| crate::${FAMILIES[component.family].gpuikit.replace(/\.rs$/, "").replace(/^.*\//, "")}::${rustType(component.parts.suggest)}::new(id, anchor, rows, look))`;
+  }
+  return drawn;
 }
 
 /** Splits the parameter list of a page factory at its commas outside braces, parentheses and brackets. */
@@ -8605,7 +9050,7 @@ export function pageSpecArg(component, name) {
   if (param.kind === "children") return "specSlot(doc, children)";
   if (param.kind === "flag" && typeof param.context === "string") return `(specFlag(n, ${prop}) || specContext(n, ${JSON.stringify(param.context)}))`;
   if (param.kind === "flag") return `specFlag(n, ${prop})`;
-  if (param.kind === "blocks") return `specList(n, ${prop})`;
+  if (param.kind === "blocks") return `specBlocks(n, ${prop})`;
   if (param.kind === "depth") return `specDepth(n, ${prop})`;
   if (param.kind === "tone") return `specNow(n, ${prop})`;
   if (param.kind === "options") return `specChoices(n, ${prop})`;
@@ -8635,7 +9080,15 @@ function pageSpecCall(component) {
   const call = `${factory}(${args.join(", ")})`;
   if (component.parts.kind === "radios") return `specRadios(ctx, n, ${JSON.stringify(component.parts.item.element)}, ${call})`;
   if (component.parts.kind === "select") return `specSelectBox(n, ${JSON.stringify(component.parts.value.element)}, ${call})`;
+  // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
+  if (component.parts.kind === "row" && component.parts.rows !== undefined) {
+    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(specRoot(doc, n)))`;
+  }
   if (component.parts.kind === "row") return `specParent(${call}, children)`;
+  // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).
+  if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
+    return `specSuggest(ctx, n, ${call}, (rows, mark, pick, hover) => ${component.parts.suggest}Element(doc, { rows, mark, pick, hover }))`;
+  }
   return call;
 }
 
@@ -8663,6 +9116,8 @@ function pageSpecKinds(components) {
   };
   for (const [component, call] of calls) {
     add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, pageFactoryName(component));
+    if (component.parts.kind === "field" && component.parts.suggest !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.suggest}Element`);
+    if (component.parts.rows !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.rows}Element`);
     for (const [, reader] of call.matchAll(/\b(spec[A-Z]\w*)\(/g)) add("./spec-surface.js", reader);
     if (call.includes("designIcon(")) add("./icons.js", "designIcon");
     if (call.includes("CHROME[")) add("./chrome-metrics.js", "CHROME");
@@ -8686,8 +9141,10 @@ function pageSpecKinds(components) {
 
 // A stack is the top layer of a window that holds the toasts of the workbench, and a countdown is the bar of a toast that the timer of
 // the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
+// A component of the family generic of no kind is a part of a kind (the suggestion list of a TextArea, the row box of a List).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
-  && component.parts.kind !== "stack" && component.parts.kind !== "countdown";
+  && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
+  && !(component.family === "generic" && component.kind === undefined);
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme
@@ -8706,7 +9163,8 @@ export function specColorTokens(declaration) {
  * kind takes its props.
  */
 function kitSpecKinds(components) {
-  const generic = components.filter((component) => component.family === "generic");
+  // The suggestion list is a part of TextArea, no kind of its own.
+  const generic = components.filter((component) => component.family === "generic" && component.kind !== undefined);
   const lines = [`// ${SPEC_KIND_HEADER}`, "", 'import { List, kind, node } from "./ui-builder.js";', "",
     "const isPlain = (value) => value !== null && typeof value === \"object\" && !Array.isArray(value) && value.kind === undefined;", "",
     "/** A kind of children: an optional first argument holds its props, as {props, ...members}. */",
@@ -8783,7 +9241,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const captured = ["binder", "press"].filter((name) => new RegExp(`&${name}\\b`).test(call));
     const clones = captured.length === 0 ? "" : captured.length === 1 ? `let ${captured[0]} = ${captured[0]}.clone(); `
       : `let (${captured.join(", ")}) = (${captured.map((name) => `${name}.clone()`).join(", ")}); `;
-    const children = /\(children\)/.test(call) || call.includes("children.into_iter()") ? "children" : "_children";
+    const children = /[(,] ?children[),]/.test(call) || call.includes("children.into_iter()") ? "children" : "_children";
     const node = /\bn\b/.test(call) ? "n" : "_n";
     // A drawer of a field reads the window and the app, which keep the input state of the field.
     const [window, cx] = call.includes("window, cx") ? ["window", "cx"] : ["_window", "_cx"];

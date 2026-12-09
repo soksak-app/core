@@ -58,6 +58,20 @@ pub fn answer(
     window: &mut Window,
     cx: &mut App,
 ) -> Result<Value, Refusal> {
+    answer_of(binder, method, params, false, window, cx)
+}
+
+/// answer_of answers as [answer] does, and with spec true for an element that a mounted spec surface registered from its drawn
+/// tree, which no declaration names and which a list may draw many times
+/// ([elements of a spec surface](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn answer_of(
+    binder: &Binder,
+    method: &str,
+    params: &Value,
+    spec: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Result<Value, Refusal> {
     if method != "element.rect" && method != "element.act" {
         return Err(refuse(UNKNOWN_METHOD, format!("unknown method {method}")));
     }
@@ -67,7 +81,7 @@ pub fn answer(
     else {
         return Err(refuse(INVALID_PARAMS, format!("{method} requires name")));
     };
-    if !declarations().is_element(name) {
+    if !spec && !declarations().is_element(name) {
         return Err(refuse(UNKNOWN_NAME, format!("unknown element {name}")));
     }
     if fields.contains_key("address") {
@@ -82,7 +96,7 @@ pub fn answer(
             format!("element {name} takes no address"),
         ));
     }
-    let element = element(binder, name, fields.get("index"))?;
+    let element = element(binder, name, fields.get("index"), spec)?;
     if method == "element.rect" {
         // default: an element that was not laid out has an empty rectangle.
         let bounds = element.bounds.unwrap_or_default();
@@ -102,7 +116,12 @@ pub fn answer(
 
 /// element returns the element of name that a request names by its index, from the tree of the last frame: the only element of a
 /// name that the declaration does not mark many, or the element at the index, the first without one.
-fn element(binder: &Binder, name: &str, index: Option<&Value>) -> Result<Element, Refusal> {
+fn element(
+    binder: &Binder,
+    name: &str,
+    index: Option<&Value>,
+    spec: bool,
+) -> Result<Element, Refusal> {
     let mut list: Vec<Element> = binder
         .tree()
         .into_iter()
@@ -114,7 +133,7 @@ fn element(binder: &Binder, name: &str, index: Option<&Value>) -> Result<Element
             format!("element {name} has no element"),
         ));
     }
-    if !declarations().is_many(name) && list.len() > 1 {
+    if !spec && !declarations().is_many(name) && list.len() > 1 {
         return Err(refuse(
             UNREGISTERED,
             format!("element {name} has {} elements", list.len()),

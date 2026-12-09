@@ -523,3 +523,58 @@ func (s *Shell) genericRichText(c *ui.Context, blocks []genericRichTextBlock, on
 }
 
 // generated:end genericRichText
+
+// generated:begin genericList by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericList draws the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout
+// grid: a row of no element name, and children draws its items.
+func (s *Shell) genericList(c *ui.Context, children func(), layout string) {
+	row := ui.Column(c)
+	if layout == "grid" {
+		row = ui.Row(c).Wrap()
+	}
+	row.Children(children)
+}
+
+// generated:end genericList
+
+// generated:begin genericListRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericListRow draws a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end: a row
+// of no element name, and children draws its items.
+func (s *Shell) genericListRow(c *ui.Context, children func()) {
+	ui.Column(c).Padding(0, s.step("u-3"), s.step("u-3"), 0).Children(children)
+}
+
+// generated:end genericListRow
+
+// generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
+// marked row highlighted, above the field where it fits and else below: in the top layer, attached above anchor, the text area, or below it
+// where above overflows more, at no distance from the window edge, a row of the role option per key of keys, the row of mark highlighted,
+// whose content row(index) draws. A press of a row runs pick(key) and keeps the focus in the text area; the pointer over another row runs
+// hover(key).
+func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string)) {
+	ui.Overlay(c, func() {
+		list := ui.Column(c).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).AttachEdgeMargin(0).Margin(0, 0, s.metrics.setPopGap, 0).KeepFocus().Role(ui.RoleListBox)
+		list.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", ""))))
+		list.Children(func() {
+			// The rows past the most height of the list scroll.
+			ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
+				for index, key := range keys {
+					option := ui.ButtonBase(c).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(s.step("u-2"), s.metrics.setInputPad, s.step("u-2"), s.metrics.setInputPad).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).TextColor(s.palette.Fg).Cursor(ui.CursorPointer)
+					if key == mark {
+						option.Background(s.palette.AccSoft)
+					} else if option.Hovered() {
+						hover(key)
+					}
+					option.OnClick(func() { pick(key) })
+					option.Children(func() { row(index) })
+				}
+			})
+		})
+	})
+}
+
+// generated:end genericSuggest

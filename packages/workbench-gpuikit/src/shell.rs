@@ -18,9 +18,10 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Bounds, Context, Div, ElementId, FocusHandle, Global, InteractiveElement, IntoElement,
-    Keystroke, MouseButton, Pixels, Point, Render, ScrollHandle, SharedString, Size, Stateful,
-    StatefulInteractiveElement, Styled, Task, WeakEntity, Window, div, px,
+    AnyElement, App, Bounds, Context, Div, ElementId, FocusHandle, Global, InteractiveElement,
+    IntoElement, Keystroke, MouseButton, ParentElement, Pixels, Point, Render, ScrollHandle,
+    SharedString, Size, Stateful, StatefulInteractiveElement, Styled, Task, WeakEntity, Window,
+    div, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -85,10 +86,14 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
+    spec_host::{SPEC_CALLS, SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
+    spec_kinds::generated_spec_kinds,
+    spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
     tab_sessions::{self, TabSessions},
     tab_state, text_size,
+    top_layer::Part,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
     view_commands, view_exposure, view_host_calls,
     view_regions::{self, ViewRegions},
@@ -495,6 +500,12 @@ pub struct Model {
     /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub packages: BTreeMap<String, String>,
+    /// folders holds the folder of the release of each loaded plugin by its id, under which the spec of a spec surface of the plugin
+    /// lies ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
+    pub folders: BTreeMap<String, String>,
+    /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
+    /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
+    pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
@@ -644,6 +655,16 @@ impl Model {
                 ))
             })
             .collect();
+        model.folders = accepted
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                Some((
+                    entry["manifest"]["id"].as_str()?.to_string(),
+                    entry["folder"].as_str()?.to_string(),
+                ))
+            })
+            .collect();
         model.releases = accepted.releases;
         model.left = accepted.left;
         for (place, text) in accepted.errors {
@@ -777,6 +798,8 @@ impl Model {
             tab_roles: HashMap::new(),
             roles_reading: HashSet::new(),
             packages: BTreeMap::new(),
+            folders: BTreeMap::new(),
+            spec_surfaces: BTreeMap::new(),
             answers: HashMap::new(),
             settings_saving: 0,
             request_places: HashMap::new(),
@@ -2275,7 +2298,8 @@ impl Model {
                 self.clear_new_ids();
             }
             // A plugin page is opened from Browse with the back link to Browse, and from every other page with the back link to
-            // Installed; a null plugin returns to Installed ([page head](../../../docs/spec/settings.md#page-head)).
+            // Installed; a null plugin returns to Installed. Every plugin of the plugin state has a page, an installed one and a catalog
+            // plugin that is not installed ([menu](../../../docs/spec/settings.md#menu)).
             ModelCommand::SettingsTabPlugin => match &params["plugin"] {
                 Value::Null => {
                     self.settings.page = "installed".to_string();
@@ -2283,12 +2307,16 @@ impl Model {
                     self.clear_new_ids();
                 }
                 Value::String(plugin) => {
-                    if !self
-                        .installed_plugins()
-                        .iter()
-                        .any(|installed| installed.id == *plugin)
+                    let catalog = self.plugins_status()?["plugins"]
+                        .as_array()
+                        .is_some_and(|rows| rows.iter().any(|row| row["id"] == *plugin));
+                    if !catalog
+                        && !self
+                            .installed_plugins()
+                            .iter()
+                            .any(|installed| installed.id == *plugin)
                     {
-                        return Err(format!("{name}: no installed plugin {plugin}"));
+                        return Err(format!("plugin {plugin} is not listed"));
                     }
                     if self.settings.page != "plugin" {
                         self.settings.back = match self.settings.page.as_str() {
@@ -2518,6 +2546,75 @@ pub struct Fields {
     pub debug_filter: Vec<FieldState>,
 }
 
+/// top_parts returns the parts of the top layer of the window of draw in a window of viewport, each recording its bounds into
+/// surfaces as an item of the top layer, with the focus handles of the shown toasts in toast_focus: the shown spec layers with their
+/// drawn trees (spec), lowest raise first, and the selection layer under anchor
+/// on the work screen unless a dialog surface covers the workbench (covered), the error toasts above a dialog surface, the notice
+/// center and the debug panel, back to front ([top layer](crate::top_layer)). The top layer keeps the stacking order of the window, so
+/// a covered selection layer stays in the base layer ([picker_part]).
+#[allow(clippy::too_many_arguments)]
+fn top_parts(
+    draw: &Draw,
+    surfaces: &Rc<SurfaceSlots>,
+    toast_focus: &HashMap<String, FocusHandle>,
+    covered: bool,
+    anchor: Option<Bounds<Pixels>>,
+    viewport: Size<Pixels>,
+    spec: Vec<(SpecLayer, AnyElement)>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Vec<gpui_kit::AnyElement> {
+    let model = draw.model;
+    let (width, height) = (viewport.width, viewport.height);
+    let top = chrome_height(&draw.frame);
+    let bar = chrome::status_bar_height(draw);
+    let mut parts = Vec::new();
+    if Part::SpecLayers.lies_in_the_layer(covered) {
+        parts.extend(
+            spec.into_iter()
+                .map(|(layer, tree)| spec_layer_part(&layer, tree, Some(surfaces))),
+        );
+    }
+    if Part::Picker.lies_in_the_layer(covered)
+        && let Some(layer) = picker_part(draw, anchor, height, Some(surfaces))
+    {
+        parts.push(layer);
+    }
+    if !model.toasts().is_empty() {
+        parts.push(
+            Above::new(
+                draw.binder.clone(),
+                screens::error_toasts(draw, toast_focus, width, height - bar, height),
+            )
+            .into_any_element(),
+        );
+    }
+    if model.notices.open {
+        parts.push(screens::notice_center(draw, top, height - top).into_any_element());
+    }
+    if model.debug.open {
+        parts.push(screens::debug(draw, window, cx).into_any_element());
+    }
+    parts
+}
+
+/// picker_part returns the open selection layer of the work screen of draw under anchor in a window of height, or None; its panel
+/// is an object of the top layer of the slots top, or of none in the base layer.
+fn picker_part(
+    draw: &Draw,
+    anchor: Option<Bounds<Pixels>>,
+    height: Pixels,
+    top: Option<&Rc<SurfaceSlots>>,
+) -> Option<gpui_kit::AnyElement> {
+    let model = draw.model;
+    match (model.screen(), model.opened()) {
+        (Screen::Work, Some(_)) => {
+            card_commands::layer(draw, anchor, height, top).map(IntoElement::into_any_element)
+        }
+        _ => None,
+    }
+}
+
 /// Draw is what the pages of a frame draw with: the binder of the window, the model, the look that the applied settings give, the
 /// looks of the frame and chrome and of the content at the applied theme, and the shell whose commands the elements run.
 pub struct Draw<'a> {
@@ -2531,11 +2628,24 @@ pub struct Draw<'a> {
     pub frame: FrameLook,
     pub look: Look,
     pub shell: WeakEntity<Shell>,
+    /// spec holds the drawn tree of each mounted spec surface of the frame by its id, which the seat of the surface takes once
+    /// ([spec_host](crate::spec_host)).
+    pub spec: &'a RefCell<BTreeMap<String, AnyElement>>,
     /// line_focus holds the focus handle of each shown status line by the id of its notice, which the element of the line tracks.
     pub line_focus: &'a HashMap<String, FocusHandle>,
 }
 
 impl Draw<'_> {
+    /// seat returns the body of the surface id: the drawn tree of a spec surface, which has no view, or the native view element of
+    /// any other surface.
+    pub fn seat(&self, id: &str) -> AnyElement {
+        match self.spec.borrow_mut().remove(id) {
+            Some(tree) => tree,
+            None => crate::components_cards::NativeView::new(self.surfaces.clone(), id.to_string())
+                .into_any_element(),
+        }
+    }
+
     /// line_holder returns the element that holds the status line of the shown notice id: it reports the pointer on it to the shell
     /// and tracks the focus handle of the line, so the timer of the notice stands while the pointer is on the line or the keyboard
     /// focus is in it, as a toast holds ([places](../../../docs/spec/notifications.md#places)).
@@ -2782,6 +2892,9 @@ pub struct Shell {
     /// surfaces holds the slots that the native view elements of the window record in each frame and the lines of its last placement
     /// ([native views](../../../docs/spec/hosts.md#native-views)).
     surfaces: Rc<SurfaceSlots>,
+    /// layer is the binder of the top layer of the window once the host opened it, whose view draws the parts of the top layer
+    /// from then on ([top layer](crate::top_layer)).
+    layer: Option<Rc<Binder>>,
     /// held is what the host holds from the placements of the window that it took ([native views](../../../docs/spec/hosts.md#native-views)).
     held: Held,
     /// placing is whether a placement or a `setTheme` call runs; the lines that frames leave meanwhile wait for its answer.
@@ -2852,6 +2965,9 @@ pub struct Shell {
     /// replies holds the answers of the requests `command.run` and of the core commands that views call, which the shell sends after
     /// the next frame that the window draws, each with the request or the view call that it answers.
     replies: Vec<(Asker, Result<Value, Refusal>)>,
+    /// command_runs holds the name and the start of each request `command.run` by its id until its reply, which records
+    /// `workbench.command` ([entrances](../../../docs/spec/logging.md#entrances)).
+    command_runs: HashMap<u64, (String, std::time::Instant)>,
     /// applied holds the requests of `core.plugins.apply` that wait for the running apply.
     applied: Vec<Asker>,
     /// restart starts the workbench of the window again, None until the application connects it.
@@ -2861,6 +2977,10 @@ pub struct Shell {
     /// data_watches holds the surface and the generation of each view that follows project data with `runtime.data.on`, and the
     /// dependency whose project data it follows, None for the project data of its own plugin.
     data_watches: HashSet<(String, u64, Option<String>)>,
+    /// spec_data_watches holds the service, its generation, the spec surface and the followed dependency (None for its own plugin) of
+    /// each `runtime.data.on {surface}` of a service
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    spec_data_watches: HashSet<(String, u64, String, Option<String>)>,
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
@@ -2927,6 +3047,16 @@ pub struct Shell {
     /// find_focus is whether the find field of the settings tab takes the keyboard in the next frame, which
     /// `core.settings-tab.find.focus` asks for.
     find_focus: bool,
+    /// spec holds the mounted spec surfaces of the window ([spec_host](crate::spec_host)).
+    spec: SpecHost,
+    /// spec_services holds the view of the service of each plugin that subscribed with `ui.on`, its surface and its generation,
+    /// which the events `ui.mounted`, `ui.unmounted` and `ui.rows` go to.
+    spec_services: HashMap<String, (String, u64)>,
+    /// spec_answers holds the answers of the messages of the services that the frames of the spec surfaces gave, which the window
+    /// sends after the frame.
+    spec_answers: Rc<RefCell<Vec<(Call, Result<Value, Refusal>)>>>,
+    /// spec_gaps holds the kinds that no generated component draws, which the dispatcher reports and the window shows once.
+    spec_gaps: Rc<RefCell<Vec<String>>>,
     /// element_focus is the focus handle of the element that takes the keyboard in the next frame, which `core.focus.set` asks
     /// for ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     element_focus: Option<FocusHandle>,
@@ -2971,6 +3101,7 @@ impl Shell {
             caller: json!({"kind": "core"}),
             verifying: Verifying::new(surfaces.clone()),
             surfaces,
+            layer: None,
             held: Held::default(),
             placing: false,
             background_told: false,
@@ -2998,10 +3129,16 @@ impl Shell {
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
+            command_runs: HashMap::new(),
             applied: Vec::new(),
             restart: None,
             restart_due: false,
             data_watches: HashSet::new(),
+            spec: SpecHost::default(),
+            spec_services: HashMap::new(),
+            spec_answers: Rc::default(),
+            spec_gaps: Rc::default(),
+            spec_data_watches: HashSet::new(),
             request_watches: HashSet::new(),
             choice_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
@@ -4107,6 +4244,81 @@ impl Shell {
         &self.surfaces
     }
 
+    /// attach_layer leaves the parts of the top layer to the view of the top layer of the window, which the host opened: the
+    /// view draws them with a binder of its own, whose elements follow those of the window in its tree, and its frames record the
+    /// items of the top layer ([top layer](crate::top_layer)).
+    pub fn attach_layer(&mut self, cx: &mut Context<Self>) {
+        let layer = Rc::new(Binder::default());
+        self.binder.set_layer(layer.clone());
+        self.surfaces.set_layered(true);
+        self.layer = Some(layer);
+        cx.notify();
+    }
+
+    /// draw_top draws the parts of the top layer of the window for the view of its top layer, in the size of the last frame of
+    /// the window; the root of the layer begins the items of each frame of the layer and draws the window again when they change.
+    pub fn draw_top(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let Some(binder) = self.layer.clone() else {
+            return div().into_any_element();
+        };
+        let shell = cx.entity().entity_id();
+        let root = Root::new(binder.clone()).layer(
+            self.surfaces.clone(),
+            Rc::new(move |cx: &mut App| cx.notify(shell)),
+        );
+        let model = &self.model;
+        let Some(applied) = model.look().expect("the applied look") else {
+            return root.into_any_element();
+        };
+        let frame = applied.frame().expect("the applied theme");
+        let look = applied.content().expect("the applied theme");
+        let draw = Draw {
+            binder: &binder,
+            surfaces: &self.surfaces,
+            model,
+            applied: &applied,
+            fields: &self.fields,
+            frame,
+            look,
+            shell: cx.entity().downgrade(),
+            line_focus: &self.line_focus,
+        };
+        let (_, viewport) = self.surfaces.drawn_size();
+        let anchor = model.picker_anchor(&self.binder, self.plane);
+        let covered = model.keyboard_modal().is_some();
+        // The spec layers of the top layer draw into the binder of the layer, whose elements follow those of the window.
+        let layers = match Part::SpecLayers.lies_in_the_layer(covered) {
+            true => model.spec_layers(),
+            false => Vec::new(),
+        };
+        let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
+        let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
+        let spec = layers
+            .into_iter()
+            .filter_map(|layer| {
+                let tree = trees.remove(&layer.surface)?;
+                Some((layer, tree))
+            })
+            .collect();
+        let parts = top_parts(
+            &draw,
+            &self.surfaces,
+            &self.toast_focus,
+            covered,
+            anchor,
+            viewport,
+            spec,
+            window,
+            cx,
+        );
+        root.part(div().size_full().children(parts))
+            .into_any_element()
+    }
+
     /// model returns what the window shows.
     pub fn model(&self) -> &Model {
         &self.model
@@ -4221,6 +4433,9 @@ impl Shell {
     /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
+        // The frame that drew the trees of the spec surfaces was presented ([spec_host](crate::spec_host)).
+        self.spec.presented();
+        self.model.events.extend(self.spec.take_events());
         // Each frame can show or hide a tab, so the memory saver observes the tabs after it.
         self.memory_later(cx);
         self.model.window_view.presented = true;
@@ -4923,6 +5138,14 @@ impl Shell {
             self.deliver_request(request, surface, cx);
             return;
         }
+        // Every request `command.run` that names a command records `workbench.command` at its reply
+        // ([entrances](../../../docs/spec/logging.md#entrances)).
+        if request.method == "command.run"
+            && let Some(name) = request.params["name"].as_str()
+        {
+            self.command_runs
+                .insert(request.id, (name.to_string(), std::time::Instant::now()));
+        }
         if request.method == "command.run"
             && let Err(refusal) =
                 registry::command_run(&request.params, |name| self.model.command_schema(name))
@@ -4984,11 +5207,31 @@ impl Shell {
             return;
         }
         if matches!(request.method.as_str(), "element.rect" | "element.act") {
+            // An element of a mounted spec surface is registered from its drawn tree; an action on one whose service is not running
+            // is refused ([service end](../../../docs/spec/plugin-ui.md#service-end)).
+            let name = request.params["name"].as_str().unwrap_or_default();
+            let spec = self.spec.surface_of(name).is_some();
+            if request.method == "element.act"
+                && let Some(refusal) = self.spec.inert_refusal(name)
+            {
+                let refusal = Refusal {
+                    code: registry::INERT,
+                    message: refusal,
+                };
+                self.send_reply(request.id, &Err(refusal), cx);
+                return;
+            }
             let binder = self.binder.clone();
             let shell = cx.entity().downgrade();
             window.defer(cx, move |window, cx| {
-                let answer =
-                    registry::answer(&binder, &request.method, &request.params, window, cx);
+                let answer = registry::answer_of(
+                    &binder,
+                    &request.method,
+                    &request.params,
+                    spec,
+                    window,
+                    cx,
+                );
                 shell
                     .update(cx, |shell, cx| shell.send_reply(request.id, &answer, cx))
                     // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
@@ -5132,11 +5375,11 @@ impl Shell {
                 .filter_map(|tab| tab["tab"].as_str())
                 .filter(|tab| {
                     self.held.surfaces.iter().any(|placed| placed["id"] == *tab)
-                        && self
-                            .model
-                            .registrations
-                            .iter()
-                            .any(|entry| entry.surface == *tab)
+                        && view_calls::holds_view_entries(
+                            &self.model.registrations,
+                            &self.model.served,
+                            tab,
+                        )
                 })
                 .map(|tab| {
                     let argument = view_exposure::start(tab, "exposure.snapshot", &json!({}));
@@ -5224,10 +5467,29 @@ impl Shell {
             if chosen.as_deref().is_some_and(|chosen| chosen != name) {
                 continue;
             }
-            let registered = model
-                .registrations
-                .iter()
-                .any(|entry| entry.surface == name);
+            // A spec surface has no view, so the statuses of its service alone ask no document of it.
+            let registered =
+                view_calls::holds_view_entries(&model.registrations, &model.served, name);
+            // A spec surface is one group whose elements the window registered from its drawn tree.
+            if let Some(names) = self.spec.elements().groups().remove(name) {
+                let drawn = names
+                    .into_iter()
+                    .map(|element| {
+                        let items = window_snapshot::drawn_items(&tree, &element);
+                        (element, items)
+                    })
+                    .collect();
+                let inert = self
+                    .spec
+                    .surface_of_id(name)
+                    .is_some_and(|surface| surface.inert());
+                groups.push(window_snapshot::spec_group(
+                    window_snapshot::surface_group(surface),
+                    drawn,
+                    inert,
+                ));
+                continue;
+            }
             if surface["state"] == "loaded" && registered {
                 let argument = view_exposure::forward(name, id, "exposure.snapshot", &json!({}));
                 forwards.push((groups.len(), argument));
@@ -5374,6 +5636,14 @@ impl Shell {
                     message,
                 }),
             ));
+            cx.notify();
+            return;
+        }
+        // `core.ui.field.set` refuses an inert surface with 1010 and other params with -32602, which the error text of a command
+        // cannot carry ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+        if command == CheckedCommand::UiFieldSet.name() {
+            let answer = self.spec.field_set(&params).map(|()| Value::Null);
+            self.replies.push((asker, answer));
             cx.notify();
             return;
         }
@@ -5600,6 +5870,19 @@ impl Shell {
 
     /// send_reply sends answer, the answer of the request id, through the host call `exposureReply`.
     fn send_reply(&mut self, id: u64, answer: &Result<Value, Refusal>, cx: &mut Context<Self>) {
+        if let Some((name, started)) = self.command_runs.remove(&id) {
+            // default: a command cannot run longer than u64 microseconds.
+            let micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+            let error = answer
+                .as_ref()
+                .err()
+                .map(|refusal| format!("{}: {}", refusal.code, refusal.message));
+            self.model.events.push(crate::events::command_event(
+                &name,
+                micros,
+                error.as_deref(),
+            ));
+        }
         let reply = requests::reply(id, answer);
         self.call_in_order(
             requests::ORDER,
@@ -5646,6 +5929,14 @@ impl Shell {
             match view_calls::spec_tab_call(&call, |surface| {
                 self.model.is_spec_surface(&call.plugin, surface)
             }) {
+                Ok(Some(spec)) if spec.command == "runtime.data.on" => {
+                    let answer = self
+                        .spec_data_on(&spec)
+                        .map(|()| Value::Null)
+                        .map_err(view_calls::failed);
+                    self.send_view_reply(&spec, &answer, cx);
+                    return;
+                }
                 Ok(Some(spec)) => spec,
                 Ok(None) => call,
                 Err(refusal) => {
@@ -5656,6 +5947,11 @@ impl Shell {
         } else {
             call
         };
+        if SPEC_CALLS.contains(&call.command.as_str()) {
+            self.spec_call(call, cx);
+            cx.notify();
+            return;
+        }
         if let Some(refusal) =
             view_calls::not_served(self.model.surface_kind(&call.surface), &call.command)
         {
@@ -6675,6 +6971,7 @@ impl Shell {
             params: params.get("params").cloned().unwrap_or(Value::Null),
             caller: params["caller"].clone(),
             cids: params.get("cids").cloned(),
+            ui: params.get("ui").cloned(),
         };
         self.request_view(surface, run, done, cx);
     }
@@ -6923,6 +7220,8 @@ impl Shell {
         self.model.forget_busy(|busy| busy != surface);
         self.data_watches
             .retain(|(watched, held, _)| watched != surface || *held > generation);
+        self.spec_data_watches
+            .retain(|(watched, held, _, _)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.choice_watches
@@ -6958,6 +7257,37 @@ impl Shell {
             .ok_or_else(|| format!("view call {command} requires a project"))
     }
 
+    /// call_project returns the start project of the surface of call: for a call of a service for its spec surface, the start project
+    /// of that spec surface, which the placement records with the start values of the views (placement::spec_starts)
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    fn call_project(&self, call: &Call) -> Result<String, String> {
+        self.start_project(&call.command, &call.surface)
+    }
+
+    /// spec_data_on answers `runtime.data.on {surface, plugin?}` of a service, call being retargeted to the spec surface: the service
+    /// follows the project data of that surface, of its plugin or of the dependency that `plugin` names.
+    fn spec_data_on(&mut self, call: &Call) -> Result<(), String> {
+        let command = &call.command;
+        let followed = match call.params.get("plugin") {
+            None => None,
+            Some(named) => {
+                // default: a plugin member that is no text is refused below as the empty plugin.
+                let named = named.as_str().unwrap_or_default();
+                if named.is_empty() {
+                    return Err(format!("view call {command} requires a non-empty plugin"));
+                }
+                self.model.data_dependency(command, &call.plugin, named)?;
+                Some(named.to_string())
+            }
+        };
+        self.call_project(call)?;
+        // default: a retargeted call always names its service.
+        let service = call.caller.clone().unwrap_or_default();
+        self.spec_data_watches
+            .insert((service, call.generation, call.surface.clone(), followed));
+        Ok(())
+    }
+
     /// data_call answers the view call `runtime.data.get`, `set` or `replace` of call for the project of the start values of its view
     /// ([project data](../../../docs/spec/plugins.md#project-data)): a read answers at once, and a write that the window holds is
     /// stored through the host, in the order of the writes, and answered when the store answers, so it returns None. A replace whose
@@ -6965,7 +7295,7 @@ impl Shell {
     /// and takes the value back out.
     fn data_call(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<Option<Value>, String> {
         let request = project_data::request(&call.command, &call.plugin, &call.params)?;
-        let project = self.start_project(&call.command, &call.surface)?;
+        let project = self.call_project(call)?;
         let (key, value, answer) = match request {
             DataRequest::Get { key, plugin } => {
                 let owner = match plugin {
@@ -7089,6 +7419,35 @@ impl Shell {
                 Some((surface.clone(), *generation, event))
             })
             .collect();
+        let mut spec_watches: Vec<(String, u64, String, String)> = self
+            .spec_data_watches
+            .iter()
+            .filter_map(|(service, generation, spec, followed)| {
+                let start = self.held.starts.get(spec)?;
+                if start["project"]["id"].as_str() != Some(project) {
+                    return None;
+                }
+                let event = match followed {
+                    None if self.surface_plugin(service).as_deref() == Some(plugin) => {
+                        "data".to_string()
+                    }
+                    Some(followed) if followed == plugin => format!("data:{plugin}"),
+                    _ => return None,
+                };
+                Some((service.clone(), *generation, event, spec.clone()))
+            })
+            .collect();
+        spec_watches.sort();
+        for (service, generation, name, spec) in spec_watches {
+            let event = json!({"surface": service, "generation": generation, "event": name, "data": {"key": key, "surface": spec}});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
         watches.sort();
         for (surface, generation, name) in watches {
             let event = json!({"surface": surface, "generation": generation, "event": name, "data": {"key": key}});
@@ -7105,11 +7464,13 @@ impl Shell {
     /// forget_left_surfaces ends the entries and the follows of the views that the last placement left out, whose surfaces the host
     /// closed.
     fn forget_left_surfaces(&mut self, cx: &mut Context<Self>) {
+        // A spec surface has no seat in the request; the placement holds its start values, so it is held too.
         let placed: HashSet<&str> = self
             .held
             .surfaces
             .iter()
             .filter_map(|placed| placed["id"].as_str())
+            .chain(self.held.starts.keys().map(String::as_str))
             .collect();
         self.model
             .registrations
@@ -7119,6 +7480,9 @@ impl Shell {
         });
         self.data_watches
             .retain(|(surface, _, _)| placed.contains(surface.as_str()));
+        self.spec_data_watches.retain(|(service, _, spec, _)| {
+            placed.contains(service.as_str()) && placed.contains(spec.as_str())
+        });
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.choice_watches
@@ -9622,6 +9986,14 @@ impl Shell {
                     self.store_title(command, id, title, cx);
                     Ok(Value::Null)
                 }
+                CheckedCommand::UiFieldSet => {
+                    // A request runs it in run_request with the code of its refusal; this path keeps the text.
+                    self.spec
+                        .field_set(params)
+                        .map_err(|refusal| refusal.message)?;
+                    cx.notify();
+                    Ok(Value::Null)
+                }
                 CheckedCommand::FocusSet => {
                     self.element_focus = Some(focus_handle_of(&self.binder, params)?);
                     cx.notify();
@@ -10766,6 +11138,291 @@ impl Shell {
     }
 }
 
+/// The spec surfaces of the window ([spec_host](crate::spec_host)): the view calls `ui.*` of the services, one frame of the mounted
+/// surfaces before the window draws, and the presses of their elements, which run on the service of the plugin.
+impl Shell {
+    /// spec_call serves the view call `ui.*` call. Only a service is served it: `ui.on` subscribes the service of its plugin and is
+    /// answered before `ui.mounted` of each mounted surface; a message waits for the next frame of its surface, which answers it.
+    fn spec_call(&mut self, call: Call, cx: &mut Context<Self>) {
+        if self.model.surface_kind(&call.surface) != SurfaceKind::Service {
+            let refusal = format!("view call {} is served only to a service", call.command);
+            self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
+            return;
+        }
+        if call.command == "ui.on" {
+            self.spec_services
+                .insert(call.plugin.clone(), (call.surface.clone(), call.generation));
+            self.send_view_reply(&call, &Ok(Value::Null), cx);
+            let pushes = self.spec.on(&call.plugin);
+            self.push_spec(pushes, cx);
+            return;
+        }
+        // A scroll applies to the drawn list at once and is drawn at the next frame
+        // ([messages](../../../docs/spec/plugin-ui.md#messages)).
+        if call.command == "ui.scroll" {
+            let answer = self
+                .spec
+                .scroll(&call.plugin, &call.params)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed);
+            self.send_view_reply(&call, &answer, cx);
+            return;
+        }
+        let (answers, asked) = (self.spec_answers.clone(), call.clone());
+        let answer = Box::new(move |answer: Result<SpecReply, String>| {
+            let answer = answer
+                .map(|reply| json!({"outcome": reply.outcome, "current": reply.current}))
+                .map_err(view_calls::failed);
+            answers.borrow_mut().push((asked, answer));
+        });
+        if let Err(refusal) =
+            self.spec
+                .offer(&call.plugin, &call.command, call.params.clone(), answer)
+        {
+            self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
+        }
+    }
+
+    /// push_spec sends each event of pushes to the view of the service of its plugin that subscribed with `ui.on`.
+    fn push_spec(&mut self, pushes: Vec<SpecPush>, cx: &mut Context<Self>) {
+        for (plugin, name, data) in pushes {
+            let Some((surface, generation)) = self.spec_services.get(&plugin).cloned() else {
+                continue;
+            };
+            let event =
+                json!({"surface": surface, "generation": generation, "event": name, "data": data});
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// spec_frame mounts and unmounts the spec surfaces of the window, applies the messages that each holds, asks the services for the
+    /// windows of rows that the trees need, answers the messages and returns the drawn tree of each mounted surface by its id, drawn
+    /// with the generated components at the look of the frame.
+    fn spec_frame(
+        &mut self,
+        look: FrameLook,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> BTreeMap<String, AnyElement> {
+        // silent: a window that drew no plane has no sidebars, and a sidebar that does not read shows its error where it is drawn.
+        let sidebars = self.model.drawn_sidebars(self.plane).unwrap_or_default();
+        let wanted = self.model.spec_mounts(&sidebars);
+        let model = &self.model;
+        let pushes = self.spec.sync(wanted, |mount| {
+            let declared = model.spec_ui(&mount.plugin, &mount.ui)?;
+            let folder = model.folders.get(&mount.plugin).ok_or_else(|| {
+                format!(
+                    "ui {}: plugin {} has no release folder",
+                    mount.surface, mount.plugin
+                )
+            })?;
+            let spec = std::fs::read_to_string(Path::new(folder).join(&declared.spec)).map_err(
+                |error| {
+                    format!(
+                        "ui {}: spec {} of {}: {error}",
+                        mount.surface, declared.spec, mount.plugin
+                    )
+                },
+            )?;
+            Ok((spec, declared.max_bytes))
+        });
+        let statuses = self.spec.statuses();
+        for (id, (_, error)) in &statuses {
+            let known = self.model.spec_surfaces.get(id).map(|(_, error)| error);
+            if let Some(error) = error
+                && known != Some(&Some(error.clone()))
+            {
+                self.model.fail(&format!("ui {id}"), error.clone());
+            }
+        }
+        self.model.spec_surfaces = statuses;
+        self.push_spec(pushes, cx);
+        let mut rows = Vec::new();
+        for (id, frame) in self.spec.frame() {
+            // default: a surface that the frame just mounted has its mount, so its plugin is known.
+            let plugin = self
+                .model
+                .spec_surfaces
+                .get(&id)
+                .map(|(plugin, _)| plugin.clone())
+                .unwrap_or_default();
+            for scrolled in frame.scrolled {
+                rows.push((plugin.clone(), "ui.scrolled", json!(scrolled)));
+            }
+            for request in frame.rows {
+                rows.push((plugin.clone(), "ui.rows", json!(request)));
+            }
+        }
+        self.push_spec(rows, cx);
+        self.model.events.extend(self.spec.take_events());
+        for (call, answer) in std::mem::take(&mut *self.spec_answers.borrow_mut()) {
+            self.send_view_reply(&call, &answer, cx);
+        }
+        let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
+        let drawn = self.spec_draw(self.binder.clone(), look, ids, window, cx);
+        for gap in std::mem::take(&mut *self.spec_gaps.borrow_mut()) {
+            self.model.fail("ui", gap);
+        }
+        drawn
+    }
+
+    /// spec_draw returns the drawn tree of each spec surface of ids that holds a tree, drawn with the generated components at look into
+    /// binder, the binder of the window or of its top layer; a press of a drawn element runs through [Shell::spec_press], and a kind
+    /// without a component is reported to the next frame of the window.
+    fn spec_draw(
+        &self,
+        binder: Rc<Binder>,
+        look: FrameLook,
+        ids: Vec<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> BTreeMap<String, AnyElement> {
+        let gaps = self.spec_gaps.clone();
+        let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
+        let shell = cx.entity().downgrade();
+        let press: SpecPress = Rc::new(
+            move |expose: &str,
+                  item: &str,
+                  event: &str,
+                  chosen: Option<SharedString>,
+                  _window: &mut Window,
+                  cx: &mut App| {
+                let (expose, item, event) =
+                    (expose.to_string(), item.to_string(), event.to_string());
+                let ran = shell.update(cx, |shell, cx| {
+                    shell.spec_press(
+                        &expose,
+                        &item,
+                        &event,
+                        chosen.map(|value| value.to_string()),
+                        cx,
+                    );
+                    cx.notify();
+                });
+                if let Err(error) = ran {
+                    panic!("{expose}: the shell of a drawn spec element is gone: {error}");
+                }
+            },
+        );
+        let dispatcher = SpecDispatcher::new(
+            "gpuikit",
+            report,
+            vec![generated_spec_kinds(binder, look, press)],
+        );
+        let mut drawn = BTreeMap::new();
+        for id in ids {
+            if let Some(tree) = self.spec.tree(&id) {
+                let nodes = dispatcher.draw(&id, &tree, window, cx);
+                drawn.insert(id, div().size_full().children(nodes).into_any_element());
+            }
+        }
+        drawn
+    }
+
+    /// spec_press runs the event of the element expose in the row item of a spec surface on the service of its plugin, with the
+    /// chosen value of a select under params.value. An inert surface runs nothing and records `workbench.ui.inert`.
+    fn spec_press(
+        &mut self,
+        expose: &str,
+        item: &str,
+        event: &str,
+        chosen: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(id) = self
+            .spec
+            .elements()
+            .groups()
+            .into_iter()
+            .find(|(_, names)| names.iter().any(|name| name == expose))
+            .map(|(id, _)| id)
+        else {
+            return;
+        };
+        // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
+        let (call, clear) = match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
+            Some(SpecInput::Commit(call, clear)) => (Some(call), clear),
+            Some(SpecInput::Drafted | SpecInput::Kept) => (None, false),
+            None => (
+                self.spec
+                    .surface_mut(&id)
+                    .and_then(|surface| surface.press(expose, item, event)),
+                false,
+            ),
+        };
+        let Some(call) = call else {
+            self.model.events.extend(self.spec.take_events());
+            return;
+        };
+        // default: only a select carries a chosen value; a report of a text widget carries its text, which is no chosen value.
+        let chosen = chosen.filter(|_| event == "select");
+        // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
+        let Some((service, _)) = self
+            .model
+            .spec_surfaces
+            .get(&id)
+            .and_then(|(plugin, _)| self.spec_services.get(plugin))
+            .cloned()
+        else {
+            let refusal = format!("ui {id}: the service of its plugin has not subscribed");
+            self.model.fail(&format!("ui {id}"), refusal);
+            return;
+        };
+        let request = crate::spec_host::spec_request(&id, call, chosen);
+        let (expose, item) = (expose.to_string(), item.to_string());
+        let (command, started) = (request.command.clone(), std::time::Instant::now());
+        self.request_view(
+            &service,
+            request,
+            move |shell, answer, cx| {
+                // default: a press cannot run longer than u64 microseconds.
+                let micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+                let error = answer
+                    .as_ref()
+                    .err()
+                    .map(|refusal| format!("{}: {}", refusal.code, refusal.message));
+                shell.model.events.push(crate::events::command_event(
+                    &command,
+                    micros,
+                    error.as_deref(),
+                ));
+                spec_answered(shell, answer, &id, &expose, &item, clear, cx)
+            },
+            cx,
+        );
+    }
+}
+
+/// spec_answered takes the answer of the service to the press of the element expose in the row item of the spec surface id: a refusal
+/// is the error of the surface, and a commit by Enter that ran clears the draft when clear holds.
+fn spec_answered(
+    shell: &mut Shell,
+    answer: Result<Value, Refusal>,
+    id: &str,
+    expose: &str,
+    item: &str,
+    clear: bool,
+    cx: &mut Context<Shell>,
+) {
+    match answer {
+        Err(refusal) => {
+            shell.model.fail(&format!("ui {id}"), refusal.message);
+            cx.notify();
+        }
+        Ok(_) if clear => {
+            shell.spec.committed(id, expose, item);
+            cx.notify();
+        }
+        Ok(_) => {}
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
@@ -10791,6 +11448,16 @@ impl Render for Shell {
             }
             _ => self.model.folders_hidden(),
         }
+        // The spec surfaces apply their messages once per frame, before the frame draws their trees with the generated components.
+        let spec_look = self
+            .model
+            .look()
+            .expect("the applied look")
+            .map(|applied| applied.frame().expect("the applied theme"));
+        let spec_drawn = RefCell::new(match spec_look {
+            Some(look) => self.spec_frame(look, window, cx),
+            None => BTreeMap::new(),
+        });
         self.hold_toasts(window, cx);
         self.drive_toasts(cx);
         let model = &self.model;
@@ -10891,6 +11558,7 @@ impl Render for Shell {
             frame,
             look,
             shell: cx.entity().downgrade(),
+            spec: &spec_drawn,
             line_focus: &self.line_focus,
         };
         let viewport = window.viewport_size();
@@ -10919,6 +11587,19 @@ impl Render for Shell {
             )),
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
+                // A shown layer of a spec tab has no view: the window draws its tree at the frame of the layer above the cards, in
+                // the order of the raises, as a part of the top layer unless a dialog surface covers the workbench
+                // ([seats without a view](../../../docs/spec/spec-renderer.md#seats-without-a-view)).
+                let root =
+                    match Part::SpecLayers.lies_in_the_layer(model.keyboard_modal().is_some()) {
+                        true => root,
+                        false => model.spec_layers().into_iter().fold(root, |root, layer| {
+                            match spec_drawn.borrow_mut().remove(&layer.surface) {
+                                Some(tree) => root.part(spec_layer_part(&layer, tree, None)),
+                                None => root,
+                            }
+                        }),
+                    };
                 // After the settings tab of the window was closed, the work screen shows the hint that opens it again
                 // ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
                 let root = match !model.settings.open && model.settings.opened_once {
@@ -10930,11 +11611,7 @@ impl Render for Shell {
                     )),
                     false => root,
                 };
-                let anchor = model.picker_anchor(&self.binder, self.plane);
-                match card_commands::layer(&draw, anchor, height) {
-                    Some(layer) => root.part(layer),
-                    None => root,
-                }
+                root
             }
             _ => root.part(home_page::home(&page, width, content)),
         };
@@ -10944,24 +11621,70 @@ impl Render for Shell {
         // ([exposure](../../../docs/spec/exposure.md)).
         let covered = model.keyboard_modal().is_some();
         self.binder.cover(covered);
+        if let Some(layer) = &self.layer {
+            layer.cover(covered);
+        }
+        // The selection layer belongs to its card: under a dialog surface it stays in the base layer, under the cover and the view of
+        // the dialog, as the top layer keeps the stacking order of the window ([top layer](crate::top_layer)).
+        let root = match Part::Picker.lies_in_the_layer(covered) {
+            true => root,
+            false => {
+                let anchor = model.picker_anchor(&self.binder, self.plane);
+                match picker_part(&draw, anchor, height, None) {
+                    Some(picker) => root.part(picker),
+                    None => root,
+                }
+            }
+        };
         let root = match covered {
             true => root.part(div().absolute().top_0().left_0().size_full().occlude()),
             false => root,
         };
-        let root = match model.toasts().is_empty() {
-            true => root,
-            false => root.part(Above::new(
-                self.binder.clone(),
-                screens::error_toasts(&draw, &self.toast_focus, width, height - bar, height),
-            )),
-        };
-        let root = match model.notices.open {
-            true => root.part(screens::notice_center(&draw, top, height - top)),
-            false => root,
-        };
-        let root = match model.debug.open {
-            true => root.part(screens::debug(&draw, window, cx)),
-            false => root,
+        // The parts of the top layer lie above the cover in the stacking order of the window; once the host opened the top layer of
+        // the window, its view draws them ([top layer](crate::top_layer)).
+        let root = match self.surfaces.layered() {
+            // The selection layer in the window of the top layer takes only the presses of its panel, the input shape of the layer:
+            // GPUI runs its press-outside handler only for the presses of that window, so a press anywhere in this window closes it,
+            // as a press outside the panel does in one window ([top layer](crate::top_layer)).
+            true => match Part::Picker.lies_in_the_layer(covered) && model.picker.is_some() {
+                true => {
+                    let close = draw.press("core.picker.close", json!({}));
+                    // The catcher is no element of the exposure: it has no size, and an agent closes the menu with
+                    // core.picker.close, so its id stays outside the core names.
+                    root.part(
+                        div()
+                            .id("picker-outside")
+                            .absolute()
+                            .size_0()
+                            .on_mouse_down_out(move |_, window, cx| close(window, cx)),
+                    )
+                }
+                false => root,
+            },
+            false => {
+                let anchor = model.picker_anchor(&self.binder, self.plane);
+                let spec = model
+                    .spec_layers()
+                    .into_iter()
+                    .filter_map(|layer| {
+                        let tree = spec_drawn.borrow_mut().remove(&layer.surface)?;
+                        Some((layer, tree))
+                    })
+                    .collect();
+                top_parts(
+                    &draw,
+                    &self.surfaces,
+                    &self.toast_focus,
+                    covered,
+                    anchor,
+                    viewport,
+                    spec,
+                    window,
+                    cx,
+                )
+                .into_iter()
+                .fold(root, |root, part| root.part(part))
+            }
         };
         Root::new(self.binder.clone())
             .surfaces(self.surfaces.clone())

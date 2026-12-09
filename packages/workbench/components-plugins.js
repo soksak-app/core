@@ -43,23 +43,11 @@ export function plugLab(children) {
   return lab;
 }
 
-/** The meta line of a plugin row: its category, its package or key and its version, in one line (docs/spec/settings.md#plugins). */
-export function plugMeta(text) {
-  return element("p", "set-plugin-meta", text);
-}
-
 /** The head of a plugin row: the name line, the meta line and the message of its operation (docs/spec/settings.md#plugins). */
 export function plugHead(children) {
   const head = settingsPluginHeadElement(document.createElement("div"));
   head.append(...children);
   return head;
-}
-
-/** The actions of a plugin row (docs/spec/settings.md#plugins). */
-export function plugActions(children) {
-  const actions = element("div", "set-plugin-row__actions");
-  actions.append(...children);
-  return actions;
 }
 
 /** The core update row of Installed (docs/spec/settings.md#plugins). */
@@ -86,22 +74,6 @@ export function plugCaption(text, expose = null) {
   return el;
 }
 
-/** The toolbar of Installed: the search, the filter and, after the free room of the line, the trailing children, in one wrapping
- * line (docs/spec/settings.md#plugins). */
-export function plugTool(children, trailing) {
-  const tool = element("div", "set-tool");
-  tool.append(...children, element("span", "set-tool__fill"), ...trailing);
-  return tool;
-}
-
-/** The title and the text of the card of Installed that opens Browse: the bold title, then the text (docs/spec/settings.md#plugins). */
-export function plugBrowseText(title, text) {
-  const el = element("div", "set-browse-card__text");
-  const name = element("strong", "set-browse-card__title", title);
-  el.append(name, text);
-  return el;
-}
-
 /** The warning line of a plugin row that lacks a dependency: the warn icon before its text, in the warn color (docs/spec/settings.md#plugin-page). */
 export function plugWarn(text) {
   const el = element("div", "set-help set-help--warn", text);
@@ -109,44 +81,10 @@ export function plugWarn(text) {
   return el;
 }
 
-/** The card of Installed that opens Browse (docs/spec/settings.md#plugins). */
-export function plugBrowseCard(children) {
-  const card = element("div", "set-browse-card");
-  card.append(...children);
-  return card;
-}
-
 /** The head of Browse: the search, the switch that hides the installed plugins and the count (docs/spec/settings.md#plugins). */
-export function plugBrowseHead(children) {
-  const head = element("div", "set-browse-head");
-  head.append(...children);
-  return head;
-}
-
-/** The control of the removal of a plugin, with its buttons (docs/spec/settings.md#plugin-page). */
-export function plugRemoval(children) {
-  const wrap = element("div", "set-removal");
-  wrap.append(...children);
-  return wrap;
-}
-
 /** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
   return element("span", "set-chip", text);
-}
-
-/** The line of the plugins that a plugin before installation requires (docs/spec/settings.md#plugin-page). */
-export function plugNeeds(children) {
-  const needs = element("span", "set-needs");
-  needs.append(...children);
-  return needs;
-}
-
-/** One required plugin, named with its badge (docs/spec/settings.md#plugin-page). */
-export function plugNeed(name, badge) {
-  const el = element("span", "set-need", name);
-  el.append(badge);
-  return el;
 }
 
 /** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */

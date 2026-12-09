@@ -6,7 +6,9 @@
 // an offscreen pixmap with CompositeRedirectAutomatic, which keeps the window on the screen as before and gives every later drawing
 // of the window its own storage, and the redirection stays for the life of the connection of the library (sp_window_server). A
 // window that a still redirects for the first time held no pixels of its covered part, so the still makes GTK draw the whole window
-// once more and waits for the end of that frame before it reads the pixmap. The end of the token of a still or of the start of a
+// once more and waits for the end of that frame before it reads the pixmap. The top layer of a window (sp_foreign_top_set_layer) is
+// a window of another client, such as GPUI, that no frame clock of GTK paints: the still sends it an Expose and waits for the
+// first damage of its pixmap that the DAMAGE extension reports, the frame that the layer drew after the redirect. The end of the token of a still or of the start of a
 // recording (sp_capture_end_wait) ends that wait, and the wait of the start for the map of a held window, because a window may draw
 // no frame and the X server may report no map.
 //
@@ -16,6 +18,7 @@
 #include "capture.h"
 #include "application_log.h"
 #include "event_ring.h"
+#include "foreign_top.h"
 #include "observe_glib.h"
 #include "stall_watch.h"
 #include "ui_queue.h"
@@ -36,6 +39,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <X11/extensions/Xdamage.h>
 #include <xcb/composite.h>
 #include <zlib.h>
 
@@ -80,6 +84,11 @@ typedef struct {
     GPtrArray *clocks;
     GArray *clockHandlers;
     GArray *unmapHandlers;
+    // The top layers that the still waits for, as windows that no GTK window is, with the damage object of each, 0 once its first
+    // damage came; and whether the filter of their damage events is installed.
+    GArray *layers;
+    GArray *damages;
+    bool filtering;
     int pendingPaints;
     // The held window that the start put on screen and the handlers of its map-event and destroy, until the map, the destroy or the
     // cleanup step.
@@ -236,6 +245,9 @@ static bool numberTaken(stillRequest *request, uint32_t number) {
 static void collectWindows(stillRequest *request, uint32_t number, GList *toplevels) {
     if (number == 0 || numberTaken(request, number)) return;
     g_array_append_val(request->numbers, number);
+    // The top layer of a window lies above it and is no window of GTK, so its number follows the number of its window.
+    uint32_t layer = sp_foreign_top_layer(number);
+    if (layer != 0 && !numberTaken(request, layer)) g_array_append_val(request->numbers, layer);
     guint first = request->windows->len;
     for (GList *item = toplevels; item != NULL && request->failure == NULL; item = item->next) {
         if (gtk_widget_get_mapped(item->data) && windowNumberOf(item->data, &request->failure) == number)
@@ -287,6 +299,8 @@ static void collectDisplay(stillRequest *request, GtkWidget *window) {
         if (!gdk_rectangle_intersect(&frame, &area, NULL)) continue;
         g_ptr_array_add(request->windows, g_object_ref(item->data));
         if (!numberTaken(request, number)) g_array_append_val(request->numbers, number);
+        uint32_t layer = sp_foreign_top_layer(number);
+        if (layer != 0 && !numberTaken(request, layer)) g_array_append_val(request->numbers, layer);
     }
     g_list_free(toplevels);
 }
@@ -321,6 +335,15 @@ static void resolveStep(stillRequest *request) {
     finishStep(request);
 }
 
+// Ends the draw step once the last frame clock and the last top layer ended their frame.
+static void frameEnded(stillRequest *request) {
+    if (request->pendingPaints > 0 || request->failure != NULL) return;
+    // The frame ended on the side of GTK and of each layer; the sync returns once the X server processed its drawing, so the
+    // pixmap read that the still sends after this step reads that drawing.
+    gdk_display_sync(gdk_display_get_default());
+    finishStep(request);
+}
+
 static void painted(GdkFrameClock *clock, gpointer data) {
     stillRequest *request = data;
     for (guint at = 0; at < request->clocks->len; at++) {
@@ -331,11 +354,73 @@ static void painted(GdkFrameClock *clock, gpointer data) {
             request->pendingPaints--;
         }
     }
-    if (request->pendingPaints > 0 || request->failure != NULL) return;
-    // The frame ended on the side of GTK; the sync returns once the X server processed its drawing, so the pixmap read that the
-    // still sends after this step reads that drawing.
-    gdk_display_sync(gdk_display_get_default());
-    finishStep(request);
+    frameEnded(request);
+}
+
+// The first event base of the DAMAGE extension on the Xlib connection of GDK, or -1 when the X server has none.
+static int damageEvents(Display *display) {
+    static int base = -2;
+    int error = 0;
+    if (base == -2 && !XDamageQueryExtension(display, &base, &error)) base = -1;
+    return base;
+}
+
+// The damage event of a top layer on the connection of GDK: the layer drew its frame into its pixmap.
+static GdkFilterReturn layerDamaged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
+    (void)event;
+    stillRequest *request = data;
+    const XEvent *x = xevent;
+    Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    if (x->type != damageEvents(display) + XDamageNotify) return GDK_FILTER_CONTINUE;
+    const XDamageNotifyEvent *notify = xevent;
+    for (guint at = 0; at < request->layers->len; at++) {
+        Damage *damage = &g_array_index(request->damages, Damage, at);
+        if (g_array_index(request->layers, uint32_t, at) != notify->drawable || *damage == 0) continue;
+        XDamageDestroy(display, *damage);
+        *damage = 0;
+        request->pendingPaints--;
+        frameEnded(request);
+    }
+    return GDK_FILTER_CONTINUE;
+}
+
+static bool gtkWindowNumber(stillRequest *request, uint32_t number) {
+    for (guint at = 0; at < request->windows->len; at++) {
+        GdkWindow *drawn = gtk_widget_get_window(g_ptr_array_index(request->windows, at));
+        if (drawn != NULL && GDK_WINDOW_XID(drawn) == number) return true;
+    }
+    return false;
+}
+
+// Sends each shown top layer of the still an Expose of its whole area and waits for the first damage of its pixmap. A layer that
+// is not viewable draws no frame and holds no pixel of the still.
+static void drawLayers(stillRequest *request) {
+    Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    for (guint at = 0; at < request->numbers->len; at++) {
+        uint32_t number = g_array_index(request->numbers, uint32_t, at);
+        if (gtkWindowNumber(request, number)) continue;
+        if (damageEvents(display) < 0) {
+            captureFailure(&request->failure, "the X server has no DAMAGE extension for the top layer %u", number);
+            finishStep(request);
+            return;
+        }
+        XWindowAttributes attributes;
+        gdk_x11_display_error_trap_push(gdk_display_get_default());
+        bool viewable = XGetWindowAttributes(display, number, &attributes) && attributes.map_state == IsViewable;
+        Damage damage = viewable ? XDamageCreate(display, number, XDamageReportNonEmpty) : 0;
+        if (viewable) {
+            XEvent expose = { .xexpose = { .type = Expose, .display = display, .window = number, .width = attributes.width,
+                                  .height = attributes.height } };
+            XSendEvent(display, number, False, ExposureMask, &expose);
+        }
+        if (gdk_x11_display_error_trap_pop(gdk_display_get_default()) != 0 || !viewable) continue;
+        if (!request->filtering) gdk_window_add_filter(NULL, layerDamaged, request);
+        request->filtering = true;
+        g_array_append_val(request->layers, number);
+        g_array_append_val(request->damages, damage);
+        request->pendingPaints++;
+    }
+    XFlush(display);
 }
 
 static void unmapped(GtkWidget *window, gpointer data) {
@@ -370,6 +455,7 @@ static void drawStep(stillRequest *request) {
         request->pendingPaints++;
         gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
     }
+    drawLayers(request);
 }
 
 static void cleanupStep(stillRequest *request) {
@@ -378,6 +464,14 @@ static void cleanupStep(stillRequest *request) {
         gulong handler = g_array_index(request->clockHandlers, gulong, at);
         if (handler != 0) g_signal_handler_disconnect(g_ptr_array_index(request->clocks, at), handler);
     }
+    if (request->filtering) gdk_window_remove_filter(NULL, layerDamaged, request);
+    Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    gdk_x11_display_error_trap_push(gdk_display_get_default());
+    for (guint at = 0; at < request->damages->len; at++) {
+        Damage damage = g_array_index(request->damages, Damage, at);
+        if (damage != 0) XDamageDestroy(display, damage);
+    }
+    gdk_x11_display_error_trap_pop_ignored(gdk_display_get_default());
     for (guint at = 0; at < request->unmapHandlers->len; at++)
         g_signal_handler_disconnect(g_ptr_array_index(request->windows, at), g_array_index(request->unmapHandlers, gulong, at));
     if (request->shown != NULL) {
@@ -631,6 +725,8 @@ static stillRequest *newRequest(long windowNumber, bool display) {
         .clocks = g_ptr_array_new_with_free_func(g_object_unref),
         .clockHandlers = g_array_new(FALSE, FALSE, sizeof(gulong)),
         .unmapHandlers = g_array_new(FALSE, FALSE, sizeof(gulong)),
+        .layers = g_array_new(FALSE, FALSE, sizeof(uint32_t)),
+        .damages = g_array_new(FALSE, FALSE, sizeof(Damage)),
     };
     g_mutex_init(&request->lock);
     g_cond_init(&request->changed);
@@ -643,6 +739,8 @@ static void endRequest(stillRequest *request) {
     g_array_unref(request->numbers);
     g_array_unref(request->clockHandlers);
     g_array_unref(request->unmapHandlers);
+    g_array_unref(request->layers);
+    g_array_unref(request->damages);
     g_free(request->endReason);
     g_free(request->ended);
     g_mutex_clear(&request->lock);
@@ -1281,7 +1379,20 @@ static void processStill(recording *r, guint index, composedImage *image, int sc
 static void drawAgain(uintptr_t number) {
     sp_stall_mark_capture_work();
     GdkWindow *window = gdk_x11_window_lookup_for_display(gdk_display_get_default(), (Window)number);
-    if (window != NULL) gdk_window_invalidate_rect(window, NULL, TRUE);
+    if (window != NULL) {
+        gdk_window_invalidate_rect(window, NULL, TRUE);
+        return;
+    }
+    // A top layer, a window of another client, draws again in answer to an Expose of its whole area.
+    Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    XWindowAttributes attributes;
+    gdk_x11_display_error_trap_push(gdk_display_get_default());
+    if (XGetWindowAttributes(display, (Window)number, &attributes)) {
+        XEvent expose = { .xexpose = { .type = Expose, .display = display, .window = (Window)number, .width = attributes.width,
+                              .height = attributes.height } };
+        XSendEvent(display, (Window)number, False, ExposureMask, &expose);
+    }
+    gdk_x11_display_error_trap_pop_ignored(gdk_display_get_default());
 }
 
 // Takes still index on its worker: reads the request time right before the reads of the X server and the completion time right

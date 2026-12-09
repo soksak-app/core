@@ -5602,6 +5602,21 @@
         "result": { "type": "null" }
       },
       {
+        "name": "core.ui.field.set",
+        "description": "Sets the draft of the text field name, a drawn Field or TextArea element, in the row item (the row key, absent outside a list) of the mounted spec surface surface to value, as typing into it does; it commits nothing. A surface that is not a mounted spec surface fails with -32602 `ui <surface>: not a mounted spec surface`, a name that is no drawn text field of it with -32602 `ui <surface>: <name> is no drawn text field` (`<name> of row <item>` in a row), and an inert surface with 1010 (docs/spec/spec-renderer.md#local-input).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "surface": { "type": "string" },
+            "name": { "type": "string" },
+            "item": { "type": "string" },
+            "value": { "type": "string" }
+          },
+          "required": ["surface", "name", "value"]
+        },
+        "result": { "type": "null" }
+      },
+      {
         "name": "core.tab.role",
         "description": "Sets the agent role of a tab: null clears the role. The answer is the role status of the tab.",
         "params": {

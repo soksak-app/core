@@ -601,7 +601,10 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		// The count line of the design shows the rows that the filter keeps, not the rows of the first page (docs/spec/settings.md#browse).
 		count = fmt.Sprintf("%d개 / %d", len(matched), len(catalog))
 	}
-	return []settingsRow{{controls: []*SettingsControl{search, order}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	// The head is one row of the lines of settingsBrowseHead of the spec: its controls are the search, the sort, the chips, the maker, the
+	// switch and the count line, in that order (docs/spec/settings.md#browse).
+	caption := b.add(SettingsControl{Label: count, kind: controlCaption})
+	return []settingsRow{{browseHead: true, controls: []*SettingsControl{search, order, category, makers, hide, caption}}}
 }
 
 // browseListRows are the rows of the BrowseRow item: the catalog rows that show, the line when no row matches, and the button of the next
@@ -719,8 +722,8 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool, install
 	return settingsRow{markID: row.ID, markName: row.Name, description: strings.TrimSpace(description + "\n" + s.browseMeta(row)), controls: controls}
 }
 
-// browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without
-// a value is left out (docs/spec/settings.md#browse).
+// browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker, its installs and its update date;
+// a part without a value is left out (docs/spec/settings.md#browse). A row of Browse is a registry entry, which always has its installs.
 func (s *Shell) browseMeta(row PluginRow) string {
 	var parts []string
 	for _, category := range row.Categories {
@@ -729,6 +732,7 @@ func (s *Shell) browseMeta(row PluginRow) string {
 	if row.Maker != nil && *row.Maker != "" {
 		parts = append(parts, *row.Maker)
 	}
+	parts = append(parts, "설치 "+installsLabel(row.installs))
 	if row.updatedDay != nil {
 		parts = append(parts, "업데이트 "+s.homeDay(*row.updatedDay))
 	}
@@ -769,7 +773,7 @@ func registryMaker(row PluginRow) string {
 // Present when installed or Installed together when it installs with the plugin, and None when it has none (docs/spec/settings.md#plugin-page).
 func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow) settingsRow {
 	if len(item.Dependencies) == 0 {
-		return settingsRow{name: "필요", description: "없음"}
+		return settingsRow{name: "필요", description: "없음", needs: true}
 	}
 	missing := make(map[string]bool, len(item.Needs))
 	for _, id := range item.Needs {
@@ -777,14 +781,14 @@ func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow
 	}
 	var controls []*SettingsControl
 	for _, id := range item.Dependencies {
-		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption, requiredName: true}))
+		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption}))
 		if missing[id] {
 			controls = append(controls, pluginBadge(b, "함께 설치됨", "warn"))
 		} else {
 			controls = append(controls, pluginBadge(b, "있음", "ok"))
 		}
 	}
-	return settingsRow{name: "필요", controls: controls}
+	return settingsRow{name: "필요", controls: controls, needs: true}
 }
 
 // registryUpdated is the relative day of the update date of the registry entry, or a dash when the index lists none
@@ -917,7 +921,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		info = append(info, use)
 		for _, dependency := range s.missingDependencies(*item) {
 			name := nameOfRow(rows, dependency)
-			info = append(info, settingsRow{name: "필요", description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
+			info = append(info, settingsRow{name: "필요", warn: true, description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
 				controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install-dependency", name+" 설치", commands.install, map[string]any{"plugin": dependency})}})
 		}
 		info = append(info, s.removalRow(b, item.ID))
@@ -954,7 +958,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			for i, id := range ids {
 				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.value-chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
 			}
-			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
+			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips, sections: true})
 		}
 	}
 	// The sidebar choices come from the loaded manifest, so a plugin that is not loaded has no sidebar group.
@@ -1001,7 +1005,7 @@ func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsR
 // removalRow is the row Remove of the info card: its description, the button Remove… and, while the removal is asked, the buttons Cancel and Remove.
 func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
 	w := &s.settingsTab
-	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다."}
+	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", removal: true}
 	// The removal buttons are small buttons of the design: the remove button and its confirmation are danger buttons, and the cancel button is a ghost button.
 	if w.confirm.kind == "plugin" && w.confirm.id == plugin {
 		no := b.small("plugin-no", "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "no"})

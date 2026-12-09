@@ -63,7 +63,30 @@ unsafe extern "C" {
         context: *mut c_void,
         failure: *mut *mut c_char,
     ) -> bool;
+    fn main_sp_foreign_top_stack_above(top: u32, sibling: u32, failure: *mut *mut c_char) -> bool;
+    fn main_sp_foreign_top_shape(
+        top: u32,
+        rects: *const Rect,
+        count: u32,
+        bounding: bool,
+        failure: *mut *mut c_char,
+    ) -> bool;
+    fn main_sp_foreign_top_composited(
+        top: u32,
+        composited: *mut bool,
+        failure: *mut *mut c_char,
+    ) -> bool;
+    fn sp_foreign_top_set_layer(top: u32, layer: u32);
     fn free(pointer: *mut c_void);
+}
+
+/// A rectangle of a region in the pixels of the X server (`sp_foreign_top_rect` of `foreign_top.h`).
+#[repr(C)]
+pub(super) struct Rect {
+    pub(super) x: i16,
+    pub(super) y: i16,
+    pub(super) width: u16,
+    pub(super) height: u16,
 }
 
 /// Takes a text that the native library allocated and frees it.
@@ -127,6 +150,48 @@ fn state(window: u32) -> Result<State, String> {
     let done = unsafe { main_sp_foreign_top_read(window, &mut state, &mut failure) };
     answered("window state", done, failure)?;
     Ok(state)
+}
+
+/// Gives other, an override-redirect window, the frame of window in the pixels of the X server and stacks it directly above
+/// window.
+pub(super) fn cover(other: u32, window: u32) -> Result<(), String> {
+    let frame = state(window)?;
+    let mut failure = std::ptr::null_mut();
+    // SAFETY: the library writes the failure.
+    let done = unsafe { main_sp_foreign_top_move(other, frame.x, frame.y, &mut failure) };
+    answered("window move", done, failure)?;
+    let done =
+        unsafe { main_sp_foreign_top_resize(other, frame.width, frame.height, &mut failure) };
+    answered("window resize", done, failure)?;
+    let done = unsafe { main_sp_foreign_top_stack_above(other, window, &mut failure) };
+    answered("window stack", done, failure)
+}
+
+/// Sets the input region of window to rects, and with bounding its bounding shape too.
+pub(super) fn shape(window: u32, rects: &[Rect], bounding: bool) -> Result<(), String> {
+    let count = u32::try_from(rects.len()).map_err(|_| "the region has too many rectangles")?;
+    let mut failure = std::ptr::null_mut();
+    // SAFETY: rects holds count rectangles for the call; the library writes the failure.
+    let done =
+        unsafe { main_sp_foreign_top_shape(window, rects.as_ptr(), count, bounding, &mut failure) };
+    answered("window shape", done, failure)
+}
+
+/// Names layer as the top layer of window to the still and the recording of the native library, which take it above window; layer
+/// 0 names none.
+pub(super) fn set_layer(window: u32, layer: u32) {
+    // SAFETY: the library keeps the two window ids under its own lock.
+    unsafe { sp_foreign_top_set_layer(window, layer) }
+}
+
+/// Whether a compositing manager runs on the screen of window.
+pub(super) fn composited(window: u32) -> Result<bool, String> {
+    let mut composited = false;
+    let mut failure = std::ptr::null_mut();
+    // SAFETY: the library writes the answer and the failure.
+    let done = unsafe { main_sp_foreign_top_composited(window, &mut composited, &mut failure) };
+    answered("compositing manager", done, failure)?;
+    Ok(composited)
 }
 
 /// The title of the window, from `_NET_WM_NAME`.

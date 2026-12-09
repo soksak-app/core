@@ -136,6 +136,12 @@ func TestBrowseCountLineShowsTheRowsThatTheFilterKeeps(t *testing.T) {
 			if row.description != "" {
 				lines = append(lines, row.description)
 			}
+			// The count line is the caption at the end of the head of Browse (settingsBrowseCount of the spec).
+			for _, control := range row.controls {
+				if row.browseHead && control.kind == controlCaption {
+					lines = append(lines, control.Label)
+				}
+			}
 		}
 	}
 	want := "35개 / 35"

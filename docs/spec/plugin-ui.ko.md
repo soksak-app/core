@@ -96,9 +96,14 @@ surface 스펙(`ui/<surface>.json`)은 노드 하나다. 노드는 `kind`와 다
 | `ui.patch` | 서비스 → 코어 | `{surface, base, revision, ops}` | `{outcome, current}` |
 | `ui.rows` | 코어 → 서비스 | `{surface, list, from, count, revision}` | 없음. 서비스는 `ui.rows.reply`로 답한다 |
 | `ui.rows.reply` | 서비스 → 코어 | `{surface, list, revision, from, rows}` | `{outcome, current}` |
+| `ui.scrolled` | 코어 → 서비스 | `{surface, list, first, visible, length, atEnd}` | 없음 |
+| `ui.scroll` | 서비스 → 코어 | `{surface, list, to}` | `null` |
 
 - `ui.mounted`는 스펙 surface `surface`, 그 composition이 가리키는 `ui.surfaces`의 key `ui`, surface의 시작 값 `start`(그 surface의 view가 받을 값: `params`, `origin`, `project`, `section`, `dialog`), 그리고 surface의 현재 리비전 `revision`을 담는다. 서비스는 그보다 높은 리비전으로 첫 `ui.state`를 보낸다. 코어는 서비스가 구독 중일 때 스펙 surface가 마운트되면, 서비스가 `ui.on`으로 구독하면, [메모리 절약](plugins.ko.md#메모리-절약)가 복원한 surface가 다시 마운트되면 `ui.mounted`를 보낸다.
 - `ui.unmounted`는 닫혔거나, 언로드됐거나, 창 밖으로 옮겨진 surface를 가리킨다. 서비스는 그 surface를 더 서비스하지 않는다. `ui.unmounted` 뒤에 그 surface에 관한 메시지는 마운트되지 않은 surface처럼 거부한다.
+- `ui.scrolled`는 호스트가 보여 주는 리스트 `list`의 행을 알린다. `first`는 처음 보이는 행의 인덱스, `visible`은 보이는 행의 수, `length`는 리스트의 길이, `atEnd`는 리스트의 마지막 행이 보이는지(`first + visible >= length`, 빈 리스트도 참)다. 코어는 호스트가 리스트를 처음 그린 뒤와 이 값 중 하나가 바뀔 때마다 프레임과 리스트마다 한 번 보낸다. 그래서 서비스는 코어가 로컬에서 스크롤하는 리스트의 스크롤을 안다. 호스트가 그리지 않는 리스트(거짓인 `when` 안이거나 언마운트됨)는 다시 그려질 때까지 아무것도 보내지 않고, 다시 그려지면 그 보기를 다시 보낸다.
+- `ui.scroll`은 그려진 리스트 `list`의 처음(`to: "start"`)이나 끝(`to: "end"`)을 다음 프레임에 보여 달라고 호스트에 요청한다. 그 뒤에 `ui.scrolled`가 따른다. 다른 모양의 params는 `view call ui.scroll params must be {surface, list, to} with to start or end`로, surface가 그리지 않는 리스트는 `ui <surface>: list <list> is not drawn`으로 거부한다.
+- `stick: "end"`인 `List`는 끝에 있는 동안 끝에 머문다. 행이 추가되거나 행 높이가 바뀔 때 리스트가 마지막 행을 보이고 있었으면 호스트가 마지막 행을 다시 보여 준다. 사람이 끝에서 스크롤해 벗어나면 호스트는 위치를 유지하고 `ui.scrolled`가 `atEnd: false`를 알린다. 서비스는 따라가기 모드와 보지 않은 행의 수(`length - first - visible`)를 `ui.scrolled`만으로 정한다. 코어는 자기 따라가기 상태를 두지 않는다.
 - `outcome`은 `applied`(메시지가 surface 상태를 바꿈), `unchanged`(리비전이 현재보다 높지 않은 `ui.state`의 재전송. 아무것도 바뀌지 않음), `need-state`(패치나 행 응답이 현재 리비전을 잇지 않음. 아무것도 바뀌지 않고 코어가 전체 `ui.state`를 요청함), `stale`(더 오래된 리비전의 행 응답. 버림) 중 하나다. `current`는 메시지를 처리한 뒤 surface의 리비전이다.
 
 ### 모양
@@ -184,7 +189,9 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 메인 페이지는 그 등록을 `exposureRegister {surface: <service>, kind: "status", name, served: <spec surface>}`로 전달한다. 호스트는 그것을 서비스에 기록하므로 서비스가 끝나면 함께 끝나고, `served`와 함께 알리므로 다시 읽은 메인 페이지는 그것을 서비스가 아니라 스펙 surface에 다시 등록한다. 워크벤치는 스펙 surface를 가리키는 요청을 `{id, surface: <service>, served: <spec surface>, method, params}`로 서비스에 전달하고, 서비스는 그 watch의 값마다 `changed {name, surface: <spec surface>, value, version}`을 보낸다. `served`는 서비스에서, status에만 받는다. 그 밖의 등록은 `only a service registers a status on a served surface`로 거부한다.
 
-서비스는 `tab.state.read {surface}`, `tab.state.write {surface, state}`, `tab.params {surface, params}`로 스펙 surface의 탭 상태와 탭 파라미터를 읽고 쓴다. 이것들은 원래 서비스에 거부하는 표시 호출이지만, 자기 플러그인의 스펙 surface에 대해서는 응한다. 스펙 surface에는 그것을 호출할 자기 view가 없기 때문이다. 자기 플러그인의 마운트된 스펙 surface가 아닌 `surface`는 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
+서비스는 `tab.state.read {surface}`, `tab.state.write {surface, state}`, `tab.params {surface, params}`로 스펙 surface의 탭 상태와 탭 파라미터를 읽고 쓰고, `tab.title {surface, title}`로 제목을 정하고, `tab.keep {surface, reason, on}`으로 탭을 유지한다. 이것들은 원래 서비스에 거부하는 표시 호출이지만, 자기 플러그인의 스펙 surface에 대해서는 응한다. 스펙 surface에는 그것을 호출할 자기 view가 없기 때문이다. 각 호출은 `surface` 옆에 view 호출의 멤버를 받는다(`tab.title`은 값을 `title`로, `tab.keep`은 `reason`과 `on`). 다른 멤버가 있는 호출은 `view call <command> takes only surface and <members>`로 거부한다. 자기 플러그인의 마운트된 스펙 surface가 아닌 `surface`는 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
+
+서비스의 [프로젝트 데이터](plugins.ko.md#프로젝트-데이터) 호출 `runtime.data.get`, `runtime.data.set`, `runtime.data.replace`, `runtime.data.on`은 서비스 시작 값의 프로젝트, 곧 서비스가 시작할 때 창이 보여 주는 프로젝트를 읽고 쓴다. 자기 플러그인의 마운트된 스펙 surface를 `surface`로 지정한 호출은 대신 그 surface 시작 값의 프로젝트(그 `ui.mounted`의 `project`)를 읽고 쓴다. 창이 더 보여 주지 않는 프로젝트의 스펙 탭은 view처럼 자기 프로젝트를 유지하기 때문이다. `runtime.data.on {surface}`는 그 프로젝트 데이터가 바뀔 때마다 이벤트 `data` `{key, surface}`를 보낸다. 플러그인의 마운트된 스펙 surface가 아닌 `surface`는 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다. 서비스의 SDK(`@soksak/plugin-api`의 `createExpose`)는 `status.register(name, {surface})`로 스펙 surface에 상태를 등록하고, 그 요청에는 다른 상태와 같은 처리기로 답한다.
 
 ## 부하
 

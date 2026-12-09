@@ -301,6 +301,15 @@ impl StateRead {
         self.index.as_ref().and_then(|index| index.as_ref().ok())
     }
 
+    /// installs returns the install count of the registry entry of the plugin id, None when the checked index lists no entry of it.
+    pub fn installs(&self, id: &str) -> Option<u64> {
+        self.checked()?
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == id)
+            .map(|plugin| plugin.installs)
+    }
+
     /// error returns the error of the read for the status: the error of the index, or None.
     pub fn index_error(&self) -> Option<&str> {
         match &self.index {
@@ -771,6 +780,6 @@ pub fn status(
 }
 
 /// newer returns whether the version a is newer than the version b, and refuses a version that is not x.y.z.
-fn newer(a: &str, b: &str) -> Result<bool, String> {
+pub(crate) fn newer(a: &str, b: &str) -> Result<bool, String> {
     Ok(parse_version(a)? > parse_version(b)?)
 }

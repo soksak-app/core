@@ -104,6 +104,9 @@ func (s *Shell) verifyPlane() ([]VerifyRow, error) {
 			continue // A surface that the commit holds and the window does not draw is what V7a counts as gone.
 		}
 		held := s.surfaces.held[id]
+		if held != nil && !viewed(held) {
+			continue // A spec surface has no view to verify (docs/spec/spec-renderer.md#seats-without-a-view).
+		}
 		// The framework paints each edge of a slot on the nearest device pixel, where standSurface declares the view, so a slot of a
 		// fractional layout value is drawn on those device pixels (docs/spec/native-surfaces.md#surface-host-container).
 		slot := DrawnSurface{Frame: inPlane(DevicePixels(box, window.Scale), origin), Dim: s.surfaceDimmed(id), Card: s.cardOfTab(id)}

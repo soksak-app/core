@@ -1744,11 +1744,13 @@ impl Model {
 
 /// layer draws the open selection layer of the window of height under its anchor in the last frame, or at the bounds where its
 /// anchor stood when it opened, or None while no layer is open. Each item runs `core.picker.pick` with its index, and a press
-/// outside the layer runs `core.picker.close`.
+/// outside the layer runs `core.picker.close`. Its panel is an object of the top layer of the window while top holds the slots of
+/// the window; under the cover of a dialog surface it stays in the base layer and takes none ([top layer](crate::top_layer)).
 pub fn layer(
     draw: &Draw,
     anchor: Option<Bounds<Pixels>>,
     height: Pixels,
+    top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
 ) -> Option<impl IntoElement> {
     let picker = draw.model.picker.as_ref()?;
     let grouped = !picker.groups.is_empty();
@@ -1810,6 +1812,7 @@ pub fn layer(
         layer_keys(draw),
         picker.title.clone(),
         rows,
+        top,
     ))
 }
 

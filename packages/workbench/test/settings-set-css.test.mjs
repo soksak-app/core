@@ -41,5 +41,5 @@ test("the list of the sets takes the full width from the declared metric fill", 
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rule = css.match(/(?:^|\})\s*\.sets\s*\{([^}]*)\}/m)?.[1];
   assert.ok(rule, "settings.css has no rule .sets");
-  assert.match(rule, /width:\s*var\(--fill\)\s*;/, "the list of the sets does not take the width of the metric fill");
+  assert.match(rule, /width:\s*var\(--fill\)\s*(;|$)/, "the list of the sets does not take the width of the metric fill");
 });

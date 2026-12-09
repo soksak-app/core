@@ -53,7 +53,7 @@ import { serviceSurfaceOf, serviceSurfacePlugin } from "./services.js";
 import { hasPlugin, overlaySurfacePlugin, plugin, sectionSurfacePlugin } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { retainedSurfaceEntries, surfaceKindOf } from "./surface-listing.js";
-import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, surfaceLeftOut } from "./surface-modules.js";
+import { liveMounts, mountedSurface, mountedSurfaceKind, onMountedChange, specFieldSet, surfaceLeftOut } from "./surface-modules.js";
 import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
@@ -1280,6 +1280,11 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.rename.commit", async () => { await renames.commit(); });
   registry.command("core.rename.cancel", () => { renames.cancel(); });
   registry.command("core.focus.set", ({ name, index }) => { focusElement(name, index); });
+  // The draft of a drawn text field of a spec surface, set as typing sets it (docs/spec/spec-renderer.md#local-input).
+  registry.command("core.ui.field.set", (params) => {
+    const refusal = specFieldSet(params);
+    if (refusal !== null) throw new ExposureError(refusal.inert ? EXPOSURE_ERRORS.inert : EXPOSURE_ERRORS.invalidParams, refusal.message);
+  });
 
   registry.command("core.boundary.move", ({ axis, line, position }) => {
     const grid = currentGrid();

@@ -214,6 +214,20 @@ type metrics struct {
 	setPluginLabGap, setPluginLabMinH float32
 	// setStatusR is the corner of the box of the rows of a Status.
 	setStatusR float32
+	// setPluginMetaGap is the space above the meta line of a plugin row (set-plugin-meta-gap).
+	setPluginMetaGap float32
+	// themeSwatchMinW is the least width of a column of the theme swatches, themeGridGap the gap of their grid and themeGridMargin the
+	// space under it (theme-swatch-min-w, theme-grid-gap, theme-grid-margin).
+	themeSwatchMinW, themeGridGap, themeGridMargin float32
+	// setFootH is the height of the foot of the settings tab (set-foot-h); setToolSearchW is the width of the search of the toolbar of
+	// Installed (set-tool-search-w); the card that opens Browse stands setBrowseCardMt under what is above it, and its dashed box holds its
+	// items setBrowseCardGap apart, padded by setBrowseCardPadY and setBrowseCardPadX, with the corner setBrowseCardR (set-browse-card-*).
+	setFootH, setToolSearchW, setBrowseCardMt, setBrowseCardGap, setBrowseCardPadY, setBrowseCardPadX, setBrowseCardR float32
+	// The head of Browse lays its lines setBrowseTopGap and setBrowseSubGap apart inside them; its search grows from setBrowseSearchMin and its
+	// select Sort is setBrowseSortW wide (set-browse-top-gap, set-browse-sub-gap, set-browse-search-min, set-browse-sort-w).
+	setBrowseTopGap, setBrowseSubGap, setBrowseSearchMin, setBrowseSortW float32
+	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
+	setControlW float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -505,6 +519,22 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-plugin-lab-gap", &m.setPluginLabGap)
 	read("set-plugin-lab-min-h", &m.setPluginLabMinH)
 	read("set-status-r", &m.setStatusR)
+	read("set-plugin-meta-gap", &m.setPluginMetaGap)
+	read("theme-swatch-min-w", &m.themeSwatchMinW)
+	read("theme-grid-gap", &m.themeGridGap)
+	read("theme-grid-margin", &m.themeGridMargin)
+	read("set-foot-h", &m.setFootH)
+	read("set-tool-search-w", &m.setToolSearchW)
+	read("set-browse-card-mt", &m.setBrowseCardMt)
+	read("set-browse-card-gap", &m.setBrowseCardGap)
+	read("set-browse-card-pad-y", &m.setBrowseCardPadY)
+	read("set-browse-card-pad-x", &m.setBrowseCardPadX)
+	read("set-browse-card-r", &m.setBrowseCardR)
+	read("set-browse-top-gap", &m.setBrowseTopGap)
+	read("set-browse-sub-gap", &m.setBrowseSubGap)
+	read("set-browse-search-min", &m.setBrowseSearchMin)
+	read("set-browse-sort-w", &m.setBrowseSortW)
+	read("set-control-w", &m.setControlW)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
@@ -925,6 +955,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	// An element request reads the last frame, so it waits for the frame that is due (docs/spec/exposure.md#registration). The
 	// placement of that frame can end inside the view function, where the element tree refuses to be read, so the request runs
 	// in the step after the frame.
+	s.registry.SpecInert(s.specInertRefusal)
+	s.registry.SpecGroup(s.specGroupOf)
 	s.registry.AwaitDrawn(func(run func()) {
 		if s.frameRequests.Load() == s.drawnRequests.Load() {
 			run()

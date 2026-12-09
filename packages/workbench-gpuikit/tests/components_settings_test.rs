@@ -15,8 +15,9 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_settings::{
         BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
-        PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
-        pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
+        PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName, SettingsPluginNeeds,
+        foot, key_line, look_preview, main_column, menu, page_head, pane as settings_pane, section,
+        settings_row, settings_tab, toast, wide_row,
     },
     declarations::declarations,
 };
@@ -712,7 +713,6 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
             settings_pane(binder, pane, &scroll, "look", [page]),
             foot(
                 pane,
-                "icons/badge-ok.svg",
                 "saved at once",
                 Some(toast(binder, pane, "theme changed", undo)),
             ),
@@ -3135,12 +3135,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         Vec::<AnyElement>::new(),
         true,
     );
-    let foot = foot(
-        &pane,
-        "icons/chevron.svg",
-        "저장됨",
-        Some(toast(binder, &pane, "바꿈", div())),
-    );
+    let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
     div()
         .size_full()
         .debug_selector(|| "tab".into())
@@ -3778,4 +3773,40 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
             .count()
     });
     assert_eq!(groups, 2);
+}
+
+/// The row 필요 of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design
+/// (`pluginPreviewC`): each name has its badge after it, and the next plugin stands after that badge on the same line, not under it
+/// (docs/spec/settings.md#plugin-page).
+#[test]
+fn the_required_plugins_of_the_row_needs_stand_on_one_line() {
+    let pane = pane();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(
+                SettingsPluginNeeds::new(pane.parts)
+                    .part(
+                        SettingsPluginNeed::new(pane.parts)
+                            .part(SettingsPluginNeedName::new("고스트", pane.parts))
+                            .part(div().w(px(40.)).h(px(16.))),
+                    )
+                    .part(
+                        SettingsPluginNeed::new(pane.parts)
+                            .part(SettingsPluginNeedName::new("터미널", pane.parts))
+                            .part(div().w(px(40.)).h(px(16.))),
+                    ),
+            )
+            .into_any_element()
+    });
+    let first = text(&texts, "고스트").bounds();
+    let second = text(&texts, "터미널").bounds();
+    assert_eq!(
+        second.origin.y, first.origin.y,
+        "the second plugin stands under the first"
+    );
+    assert!(
+        second.origin.x >= first.origin.x + first.size.width + px(40.) + px(metric("u-4")),
+        "the second plugin does not stand after the badge of the first and u-4"
+    );
 }

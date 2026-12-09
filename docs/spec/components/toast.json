@@ -96,7 +96,8 @@
         },
         "radius": "r-1",
         "shadow": "toast-shadow",
-        "clip": true
+        "clip": true,
+        "topItem": true
       },
       "states": [],
       "behaviors": [],
@@ -148,7 +149,8 @@
         },
         "radius": "toast-line-h",
         "shadow": "toast-shadow",
-        "clip": true
+        "clip": true,
+        "topItem": true
       },
       "states": [],
       "behaviors": [],
@@ -559,7 +561,8 @@
           "u-0",
           "toast-more-pad-x"
         ],
-        "radius": "toast-line-h"
+        "radius": "toast-line-h",
+        "topItem": true
       },
       "states": [],
       "behaviors": [
