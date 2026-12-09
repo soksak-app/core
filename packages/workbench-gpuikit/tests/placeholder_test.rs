@@ -407,7 +407,7 @@ fn the_surfaces_status_lists_the_placeholder_tabs_before_the_first_frame() {
             "kind": "tab", "sidebar": null})
     };
     assert_eq!(
-        model().placeholder_rows(None),
+        model().placeholder_rows(),
         [
             row("a1", "gone", "missing"),
             row("b1", "absent", "missing"),
@@ -416,7 +416,7 @@ fn the_surfaces_status_lists_the_placeholder_tabs_before_the_first_frame() {
         "a window that drew no frame lists the placeholders of its layout"
     );
     assert_eq!(
-        params_model().placeholder_rows(None),
+        params_model().placeholder_rows(),
         [row("a1", "notes", "params")],
         "a window that drew no frame lists the placeholder params of its layout"
     );

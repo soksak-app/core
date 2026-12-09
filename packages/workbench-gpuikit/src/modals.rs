@@ -1,9 +1,9 @@
 //! The modals of a window ([presentations](../../../docs/spec/plugins.md#presentations)): `core.layout.open` with the presentation
 //! `modal` adds a modal of a plugin that declares it, `core.modal.place` turns a modal into a tab at its place or at a card and side,
 //! `core.modal.close` ends a modal, and `core.modals` and `core.modal` report them. The modals wait in the order of their opens and the
-//! first is shown, because the gpuikit workbench opens no dialog surface and no native modal that would hide it. A modal is a dialog
-//! surface whose view draws its frame; the view of a modal waits for the view surfaces of the gpuikit host, so a modal reports no
-//! title and no tab state of its view.
+//! first is shown, because the gpuikit workbench opens no declared dialog and no native modal that would hide it. A modal is a dialog
+//! surface whose view draws its frame: the placement holds the shown modal in the dialog seat on the layer of a dialog
+//! ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)). A modal reports no title and no tab state of its view.
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Value, json};
@@ -15,7 +15,7 @@ pub const MODAL_COMMANDS: [&str; 3] =
     ["core.modal.place", "core.modal.close", "core.modal.dismiss"];
 
 /// MODAL_NAME is the dialog name of a modal in its surface id and its start value `dialog`.
-const MODAL_NAME: &str = "@modal";
+pub(crate) const MODAL_NAME: &str = "@modal";
 
 /// SIDES are the sides toward which a modal places its tab.
 const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];

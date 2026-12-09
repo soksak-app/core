@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 use crate::{
     declarations::declarations,
     layers::Layer,
+    modals::MODAL_NAME,
     layout::{spaces::space_tabs, state::read_state},
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project, Screen},
@@ -25,6 +26,9 @@ const KINDS: [&str; 3] = ["status", "commands", "element"];
 /// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
 const CARD_LAYER: u8 = 10;
 const LAYER_LAYER: u8 = 20;
+/// The layer of the dialog seat, which holds the shown modal over every other surface host
+/// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+const DIALOG_LAYER: u8 = 30;
 
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
@@ -425,7 +429,10 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                     .any(|loaded| loaded.surface && loaded.id == plugin)
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
-            if viewed && !unloaded {
+            // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view, hidden too
+            // ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+            let mismatched = model.stored_params_problem(&tab).is_some();
+            if viewed && !unloaded && !mismatched {
                 mounts.push((project, tab));
             }
         }
@@ -452,8 +459,8 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
     })
 }
 
-/// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
-/// surface, with its project.
+/// seated_layers returns each layer of a project of the window whose tab is not unloaded, whose plugin the window loaded with a
+/// surface and whose stored params match that plugin, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
     model
         .window_layers()
@@ -468,6 +475,8 @@ fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
                     .any(|loaded| loaded.surface && loaded.id == plugin)
             })
         })
+        // A layer whose stored params do not match its plugin shows the placeholder `params` and has no view.
+        .filter(|layer| model.stored_params_problem(&layer.tab).is_none())
         .filter_map(|layer| {
             model
                 .project(&layer.project)
@@ -503,6 +512,40 @@ pub fn mounts_pending(model: &Model, held: &Held) -> bool {
             .as_str()
             .is_some_and(|id| !held.declared.contains(id) && !held.refused.contains_key(id))
     })
+}
+
+/// shown_modal returns the start tab of the shown modal of the window that model shows, `{plugin, params, origin}`, with its surface id
+/// and its opener, or None while no modal is shown or the window shows no project. The waiting modals hold no seat
+/// ([presentations](../../../docs/spec/plugins.md#presentations)).
+fn shown_modal(model: &Model) -> Option<(String, Value, String)> {
+    model.opened()?;
+    model.modals.first().map(|modal| {
+        (
+            modal.tab.clone(),
+            json!({"plugin": modal.plugin, "params": modal.params, "origin": {"directory": null}}),
+            modal.opener.clone(),
+        )
+    })
+}
+
+/// modals_pending returns whether the shown modal of the window (shown_modal) is no surface that held states that the host holds, or
+/// the host holds the dialog surface of a modal that is no longer shown, so the window places it also when no frame drew other lines:
+/// an open and an end of a modal change no line of the frame.
+pub fn modals_pending(model: &Model, held: &Held) -> bool {
+    let shown = shown_modal(model).map(|(id, _, _)| id);
+    let unplaced = shown
+        .as_ref()
+        .is_some_and(|id| !held.declared.contains(id) && !held.refused.contains_key(id));
+    let ended = held.surfaces.iter().any(|placed| {
+        placed["id"].as_str().is_some_and(|id| {
+            shown.as_deref() != Some(id)
+                && held
+                    .starts
+                    .get(id)
+                    .is_some_and(|start| start["dialog"]["name"] == MODAL_NAME)
+        })
+    });
+    unplaced || ended
 }
 
 /// build returns the placement of the lines of placement in the window that model shows, with what held states that the host holds,
@@ -698,6 +741,63 @@ pub fn build(
         }
         next.declared.insert(id);
         surfaces.push(entry);
+    }
+    // The shown modal is a dialog surface in the dialog seat, the content of the window below the title bar, on the layer of a dialog;
+    // its start values carry the params of a tab and the dialog `{name: "@modal", opener}`
+    // ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat), [presentations](../../../docs/spec/plugins.md#presentations)).
+    if let Some((id, tab, opener)) = shown_modal(model) {
+        match view_of(model, &id, &tab) {
+            Ok(view) => {
+                let row = f64::from(f32::from(placement.row));
+                let seat = json!({
+                    "x": 0.,
+                    "y": row,
+                    "w": f64::from(f32::from(placement.viewport.width)),
+                    "h": (f64::from(f32::from(placement.viewport.height)) - row).max(0.),
+                });
+                let mut entry = json!({
+                    "id": id, "layer": DIALOG_LAYER, "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": true,
+                    "dim": false, "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
+                });
+                next.surfaces.push(entry.clone());
+                next.frames.insert(id.clone(), seat);
+                let project = model.opened().map_or(
+                    Value::Null,
+                    |project| json!({"id": project.id, "root": project.root}),
+                );
+                let start = json!({
+                    "params": view.params,
+                    "origin": view.origin,
+                    "project": project,
+                    "declarations": declarations_of(view.plugin)?,
+                    "diagnostics": null,
+                    "section": null,
+                    "dialog": {"name": MODAL_NAME, "opener": opener},
+                    // A modal is no tab, so its view starts with no icon.
+                    "icon": null,
+                    "process": process,
+                });
+                if held.resend || held.starts.get(&id) != Some(&start) {
+                    entry["start"] = wire_start(&mut table, &start);
+                    sent = true;
+                }
+                next.starts.insert(id.clone(), start);
+                if !held.declared.contains(&id) {
+                    declares.push(
+                        json!({"surface": id, "plugin": view.plugin.id, "composition": view.composition}),
+                    );
+                }
+                next.declared.insert(id);
+                surfaces.push(entry);
+            }
+            Err(Refused::Placement(error)) => return Err(error),
+            Err(Refused::Origin(refusal)) => {
+                if held.refused.get(&id) != Some(&refusal) {
+                    refusals.push(refusal.clone());
+                }
+                next.refused.insert(id, refusal);
+            }
+        }
     }
     for retained in &held.surfaces {
         // default: the placement writes each held surface with its text id; the empty id is not reached.

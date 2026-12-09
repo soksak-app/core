@@ -1041,21 +1041,33 @@ impl Model {
         ))
     }
 
-    /// shown_placeholders returns the placeholder of the active tab of each content card that the plane of the size plane draws, in
-    /// the order of the cards: a tab of a plugin that the window did not load with the reason of [Model::placeholder], and a tab of a
-    /// loaded plugin whose stored params do not match with the reason `params`. The project home and the settings tab draw none; None
-    /// tells that the window cannot tell, because no frame drew a plane or the layout does not read
-    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
-    fn shown_placeholders(&self, plane: Option<Size<Pixels>>) -> Option<Vec<ShownPlaceholder>> {
+    /// shown_placeholders returns the placeholder of the active tab of each content card that the layout of the shown space shows, in
+    /// workbench order: a tab of a plugin that the window did not load with the reason of [Model::placeholder], and a tab of a loaded
+    /// plugin whose stored params do not match with the reason `params`. The cards are read from the layout that the window holds and
+    /// not from a drawn frame, so a window lists them before its first frame. The project home and the settings tab draw none; None
+    /// tells that the window cannot tell, because the layout does not read
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded),
+    /// [plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+    fn shown_placeholders(&self) -> Option<Vec<ShownPlaceholder>> {
         if self.screen() != Screen::Work {
             return Some(Vec::new());
         }
-        // silent: the reader of the project refused a space whose state does not read and showed that error, so the plane holds no
+        let Some(space) = self.opened().and_then(|project| project.active_space()) else {
+            return Some(Vec::new());
+        };
+        // Which cards a layout shows does not depend on their rectangles, so the tree is read on a nominal plane with no gap, which
+        // no card minimum folds.
+        // silent: the reader of the project refused a space whose state does not read and showed that error, so the layout holds no
         // card to tell.
-        let tree = self.plane_tree(Some(plane?)).ok()?;
+        let nominal = gpui_kit::size(px(100_000.), px(100_000.));
+        let tree = cards::layout_tree(&space["layout"], 0., nominal).ok()?;
         let fullscreen = self.shown_fullscreen(&tree);
+        let ids = match fullscreen.as_deref() {
+            Some(id) => tree.content_inside(id),
+            None => tree.cards(),
+        };
         let mut shown = Vec::new();
-        for (id, _) in cards::shown_cards(&tree, fullscreen.as_deref()) {
+        for id in ids {
             if tree.is_group(&id) || is_place(&id) {
                 continue;
             }
@@ -1088,12 +1100,12 @@ impl Model {
         Some(shown)
     }
 
-    /// placeholder_rows returns the rows of `core.surfaces` of the placeholders that the plane of the size plane draws, in the order of
-    /// the cards: `{surface, plugin, visible, placeholder, composition, kind, sidebar}` with the reason of each
-    /// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
-    pub fn placeholder_rows(&self, plane: Option<Size<Pixels>>) -> Vec<Value> {
-        self.shown_placeholders(plane)
-            // default: a window that drew no plane yet, or whose layout does not read, lists no placeholder.
+    /// placeholder_rows returns the rows of `core.surfaces` of the placeholders that the layout of the shown space shows, in the order
+    /// of the cards: `{surface, plugin, visible, placeholder, composition, kind, sidebar}` with the reason of each, before the first
+    /// frame too ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)).
+    pub fn placeholder_rows(&self) -> Vec<Value> {
+        self.shown_placeholders()
+            // default: a window whose layout does not read lists no placeholder.
             .unwrap_or_default()
             .into_iter()
             .map(|shown| {
@@ -1104,9 +1116,9 @@ impl Model {
     }
 
     /// placeholder_errors returns the place `surface <tab id> placeholder` and the line of each placeholder of the reasons `unread`
-    /// and `params` that the plane of the size plane draws, or None when the window cannot tell (shown_placeholders).
-    fn placeholder_errors(&self, plane: Option<Size<Pixels>>) -> Option<Vec<(String, String)>> {
-        let shown = self.shown_placeholders(plane)?;
+    /// and `params` that the layout of the shown space shows, or None when the window cannot tell (shown_placeholders).
+    fn placeholder_errors(&self) -> Option<Vec<(String, String)>> {
+        let shown = self.shown_placeholders()?;
         Some(
             shown
                 .into_iter()
@@ -1120,8 +1132,8 @@ impl Model {
     /// draws once at its place, and withdraws the error of a placeholder that it no longer draws: the state was read again, the params
     /// match, the card selects another tab or the tab left. It returns whether the shown errors changed
     /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
-    pub fn show_placeholder_errors(&mut self, plane: Option<Size<Pixels>>) -> bool {
-        let Some(errors) = self.placeholder_errors(plane) else {
+    pub fn show_placeholder_errors(&mut self) -> bool {
+        let Some(errors) = self.placeholder_errors() else {
             return false;
         };
         let placeholder =
@@ -3620,7 +3632,7 @@ impl Shell {
             self.plane = Some(bounds.size);
         }
         // The placeholders of the frame show and withdraw their errors, and a change draws the next frame, which shows the toasts.
-        if self.model.show_placeholder_errors(self.plane) {
+        if self.model.show_placeholder_errors() {
             cx.notify();
         }
         // The window sidebars take their room from the plane, whose size only a frame knows, so the window arranges them after each
@@ -3988,7 +4000,8 @@ impl Shell {
                         if pending
                             || waits
                             || placement::mounts_pending(&self.model, &self.held)
-                            || placement::layers_pending(&self.model, &self.held) =>
+                            || placement::layers_pending(&self.model, &self.held)
+                            || placement::modals_pending(&self.model, &self.held) =>
                     {
                         (self.surfaces.take_lines(), true)
                     }
@@ -8294,7 +8307,7 @@ fn read_status(
         "core.surfaces" => {
             let mut listed = view_exposure::surfaces_status(model, held);
             if let Some(rows) = listed.as_array_mut() {
-                rows.extend(model.placeholder_rows(plane));
+                rows.extend(model.placeholder_rows());
             }
             Some(Ok(listed))
         }
