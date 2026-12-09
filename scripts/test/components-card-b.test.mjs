@@ -31,3 +31,15 @@ test("the frame of the group split buttons is the generated cardToolPair in the 
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardToolPair::new\(pair_label\(\)/);
   assert.doesNotMatch(read("packages/workbench/components-bars.js"), /cardFramePairElement/);
 });
+
+test("the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardOverlayRow");
+  // The toggles stand card-acts-gap apart in a row that keeps its width, between the tab strip and the tools
+  // (docs/spec/plugins.md#tab-overlays); the head places it.
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-card.js"), /cardOverlayRowElement\(document\.createElement\("div"\)\)/);
+  assert.match(read("packages/workbench-mygo/src/tab_overlays.go"), /s\.cardOverlayRow\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardOverlayRow::new\(head_dot_look\(look\)\)\.children\(toggles\)/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) overlayToggleRow/);
+});

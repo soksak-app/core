@@ -1657,6 +1657,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.23",
+    implementation: [{ file: "packages/workbench/components-card.js", symbol: "const row = cardOverlayRowElement(document.createElement(\"div\"));" }],
+    tests: [{ file: "scripts/test/components-card-b.test.mjs", id: "the row of the overlay toggles of a card head is the generated cardOverlayRow in the three workbenches" }],
+    expected: "The row of the overlay toggles of a card head is the generated cardOverlayRow in the page, mygo and gpuikit: the toggles card-acts-gap apart in a row that keeps its width.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.52",
     implementation: [{ file: "packages/workbench/components-card.js", symbol: "const status = sidebarStatusElement(document.createElement(\"footer\"));" }],
     tests: [
