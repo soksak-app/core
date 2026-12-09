@@ -102,11 +102,22 @@ export const paddingSides = (padding) => {
 
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
-// A choice is a value of a few names that a modifier reads (F1987 S4).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice"]);
+// A choice is a value of a few names that a modifier reads (F1987 S4). An icon is the name of a declared icon of workbench.json, which a
+// button part draws in place of its text (F1987-6.9).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "icon"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
+// The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
+// bar, as a row of the frame does.
+const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
+// The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
+// iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
+const ICON_LOOK_KEYS = Object.freeze(["size", "stroke", "width", "height"]);
+// The named values of the theme that are no theme token and no step of the scale, which the head buttons of every host draw: the small
+// radius r-xs, the radius of the theme times r-xs-ratio, and the color inset, fg at inset-mix over the background (F1987-6.9).
+const THEME_RADII = Object.freeze(["r-xs"]);
+const THEME_COLORS = Object.freeze(["inset"]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
  * fits, so the text shrinks to any width, and one line cut at its end or at its start.
@@ -136,11 +147,11 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
-const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted"]);
+const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed"]);
 
 // The states of a flag: each draws its look while the flag parameter of its name is set. page is how the page marks the element by the
 // flag and the selector of that mark, mygo the mark of the pressed element, and button whether the state needs a button part. checked
-// and expanded are heard as aria-checked and aria-expanded, disabled is a button that takes no press, and active and highlighted are an
+// and expanded are heard as aria-checked and aria-expanded, pressed as aria-pressed, disabled is a button that takes no press, and active and highlighted are an
 // item that the person sees chosen or under the keys.
 const FLAG_STATES = Object.freeze({
   checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: (flag) => `.Checked(${flag})`, button: true },
@@ -148,6 +159,9 @@ const FLAG_STATES = Object.freeze({
   disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true },
   active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: () => "", button: false },
   highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: () => "", button: false },
+  // A toggle button is pressed while it is on, as a side switch of the title bar (.tb-tg[aria-pressed] of the design, F1987-6.9); mygo
+  // tells a toggle button of its own by Checked, as it tells a check box.
+  pressed: { mark: (flag) => `el.setAttribute("aria-pressed", String(${flag}));`, selector: '[aria-pressed="true"]', mygo: (flag) => `.Checked(${flag})`, button: true },
 });
 
 /** The flag parameter of a component that sets a state: the flag whose field state names it, else the flag of the name of the state. */
@@ -309,8 +323,12 @@ export function readSpec(spec, declaration) {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
-      onlyKeys(name, "the part", component.parts, ["kind", "text"]);
+      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "icon"] : ["kind", "text"]);
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
+      // A button of an icon draws the declared icon of its icon parameter, and its text is its name and its tooltip (F1987-6.9).
+      if (component.parts.icon !== undefined && params.get(component.parts.icon)?.kind !== "icon") {
+        refuse(name, `its part draws the icon ${component.parts.icon}, which is no icon parameter`);
+      }
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -371,6 +389,7 @@ export function readSpec(spec, declaration) {
         return;
       }
       if (params.get(value)?.kind === "color") return;
+      if (THEME_COLORS.includes(value)) return;
       if (!tokens.has(value)) refuse(name, `${where} color ${value} is no color parameter and no theme token`);
     };
     // The structure fields of a look: each is checked once, for a row and for a text alike.
@@ -480,7 +499,32 @@ export function readSpec(spec, declaration) {
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
-    } else look("the look", component.look, kind === "text");
+    } else if (component.parts.icon !== undefined) {
+      // A button of an icon draws the icon in its box and the text of no look, so its look is the icon, the color of the icon, its radius
+      // and the frame (F1987-6.9).
+      const { icon, radius, frame, ...rest } = component.look;
+      onlyKeys(name, "the look", rest, ["color"]);
+      look("the look", rest);
+      if (icon === undefined) refuse(name, "a button of an icon needs the look icon");
+      onlyKeys(name, "the look icon", icon, ICON_LOOK_KEYS);
+      if (icon.size === undefined) refuse(name, "the look icon needs a size");
+      metric(name, "size", icon.size, "the look icon");
+      if (!Object.hasOwn(declaration.iconStrokes ?? {}, icon.stroke ?? "")) refuse(name, `the look icon stroke ${icon.stroke} is no named stroke of iconStrokes`);
+      if ((icon.width === undefined) !== (icon.height === undefined)) refuse(name, "the look icon needs both a width and a height or neither");
+      for (const key of ["width", "height"]) if (icon[key] !== undefined) metric(name, key, icon[key], "the look icon");
+      if (radius !== undefined && !THEME_RADII.includes(radius) && !(steps.has(radius) && radius.startsWith("r-"))) {
+        refuse(name, `the look radius ${radius} is no step r- of the scale and no radius ${THEME_RADII.join(", ")} of the theme`);
+      }
+      if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
+    } else {
+      for (const key of ICON_BUTTON_KEYS) if (component.look[key] !== undefined && kind === "button") refuse(name, `the look ${key} needs a button of an icon`);
+      look("the look", component.look, kind === "text");
+    }
+    // An icon parameter names a declared icon and is drawn by the icon of a button part.
+    for (const param of paramsOf(component, "icon")) {
+      if (component.parts.icon !== param.name) refuse(name, `the icon parameter ${param.name} is drawn by no part`);
+      if (param.default !== undefined && !Object.hasOwn(declaration.icons ?? {}, param.default)) refuse(name, `the icon parameter ${param.name} defaults to ${param.default}, which is no declared icon`);
+    }
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
       if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
