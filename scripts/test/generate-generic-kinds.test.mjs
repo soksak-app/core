@@ -1,0 +1,128 @@
+// The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): one component spec of the family generic draws each kind
+// on every host, the page workbench, mygo and gpuikit, and the plugin kit builds each kind; the shared cases of
+// docs/spec/cases/spec-kinds.json name each kind and member. This test spawns nothing: it reads the spec and calls the writers.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { FAMILIES, SPEC_KIND_FILES, repositorySpec, specKindFiles } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const CASES = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/spec-kinds.json"), "utf8"));
+// The kinds of the table of the generic kinds; Each and Switch resolve in the renderer and draw no element of their own.
+const KINDS = ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText"];
+const RESOLVED = ["Each"];
+const DRAWN = KINDS.filter((kind) => !RESOLVED.includes(kind));
+const files = specKindFiles(repositorySpec());
+
+test("the shared cases name every generic kind and give each a case", () => {
+  assert.deepEqual(CASES.kinds, KINDS);
+  const members = new Set(CASES.cases.map((each) => each.member.split(".")[0]));
+  for (const kind of KINDS) assert.ok(members.has(kind), kind);
+  for (const member of ["Text.when", "Button.press", "ChoiceGroup.select", "Select.select", "TextArea.commit", "TextArea.suggest", "List.stick", "List.virtual", "List.when", "ElapsedText.start", "RichText.onAccent"]) {
+    assert.ok(CASES.cases.some((each) => each.member === member), member);
+  }
+});
+
+test("the family generic is drawn by every host", () => {
+  const row = FAMILIES.generic;
+  assert.ok(row !== undefined, "FAMILIES.generic");
+  for (const host of ["page", "mygo", "gpuikit"]) assert.equal(typeof row[host], "string", host);
+});
+
+test("each drawn generic kind is one component of the family generic under its kind", () => {
+  const generic = repositorySpec().filter((component) => component.family === "generic");
+  assert.deepEqual(generic.map((component) => component.kind).sort(), [...DRAWN].sort());
+});
+
+test("every host has one drawer under the name of each drawn generic kind", () => {
+  for (const kind of DRAWN) {
+    assert.equal(files[SPEC_KIND_FILES.mygo].split(`kinds[${JSON.stringify(kind)}] = `).length, 2, `mygo ${kind}`);
+    assert.equal(files[SPEC_KIND_FILES.gpuikit].split(`kinds.insert(${JSON.stringify(kind)}.into(), `).length, 2, `gpuikit ${kind}`);
+    assert.equal(files[SPEC_KIND_FILES.page].split(`  ${JSON.stringify(kind)}: (doc, n, children, ctx) => `).length, 2, `page ${kind}`);
+  }
+});
+
+test("every renderer resolves Each into its item once per element", () => {
+  const sources = {
+    mygo: readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_surface.go"), "utf8"),
+    gpuikit: readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8"),
+    page: readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8"),
+  };
+  for (const [host, text] of Object.entries(sources)) assert.match(text, /"Each"/, host);
+});
+
+test("no drawer of a generic kind runs a timer of its own; an elapsed text reads the frame clock of its host", () => {
+  for (const [path, text] of Object.entries(files)) assert.doesNotMatch(text, /setInterval|setTimeout|time\.NewTicker|time\.AfterFunc|Timer::/, path);
+  assert.match(files[SPEC_KIND_FILES.page], /"ElapsedText": [^\n]*ctx\.clock/);
+  assert.match(files[SPEC_KIND_FILES.mygo], /kinds\["ElapsedText"\] = [^\n]*\n[^\n]*s\.specClock\(/);
+  assert.match(files[SPEC_KIND_FILES.gpuikit], /kinds\.insert\("ElapsedText"\.into\(\), [^\n]*spec_clock\(/);
+});
+
+test("the plugin kit builds each generic kind", async () => {
+  const kit = await import("../../packages/plugin-api/ui-kinds.js");
+  for (const kind of KINDS) {
+    assert.equal(typeof kit[kind], "function", kind);
+  }
+  assert.deepEqual(kit.Text({ text: "hi", tone: "muted" }), { kind: "Text", props: { text: "hi", tone: "muted" } });
+  assert.deepEqual(kit.Row(kit.Text({ text: "a" })), { kind: "Row", children: [{ kind: "Text", props: { text: "a" } }] });
+  assert.deepEqual(kit.Each({ items: "item:/tags", item: kit.Text({ text: "item:" }) }), { kind: "Each", props: { items: "item:/tags" }, item: { kind: "Text", props: { text: "item:" } } });
+});
+
+test("a modifier of a row draws the alignment, the growth and the scroll on y of a Column on every host", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/components-generic.js"), "utf8");
+  const css = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  assert.match(go, /\tif scroll == "y" \{\n\t\trow = ui\.Scroll\(c\)\.Column\(\)/);
+  assert.match(go, /\tif align == "end" \{\n\t\trow\.AlignItems\(ui\.End\)\n\t\}/);
+  assert.match(go, /\tif fill \{\n\t\trow\.Grow\(1\)/);
+  assert.match(rust, /\.when\(&\*self\.align == "end", \|row\| row\.items_end\(\)\)/);
+  assert.match(rust, /\.when\(&\*self\.scroll == "y", \|row\| row\.overflow_y_scroll\(\)\)/);
+  assert.match(page, /root\.dataset\.align = align;/);
+  assert.match(css, /\.spec-column\[data-align="end"\]\{align-items:flex-end\}/);
+  assert.match(css, /\.spec-column\.spec-column--fill\{flex:1 1 0;min-width:0;min-height:0\}/);
+  const probe = (look) => ({ family: "generic", components: [{ name: "probeColumn", kind: "Probe", family: "generic", summary: "a probe", element: null, role: null,
+    params: [{ name: "fill", kind: "flag" }, { name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look: {}, states: [], behaviors: [],
+    modifiers: [{ modifier: "fill", look }], targets: { page: { class: "probe" } } }] });
+  assert.throws(() => readSpec(probe({ shadow: "bg" }), declaration), /the modifier fill has the unknown field shadow/);
+  assert.throws(() => readSpec(probe({ scroll: "x" }), declaration), /the modifier fill scroll is not y/);
+});
+
+test("a TextArea is at least one row high and grows to its maxRows on every writer", () => {
+  const area = repositorySpec().find((component) => component.kind === "TextArea");
+  assert.deepEqual(area.parts.lines, { rows: "rows", maxRows: "maxRows", padding: "u-3" });
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/components-generic.js"), "utf8");
+  const css = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  assert.doesNotMatch(page, /at least 2 rows/);
+  assert.match(page, /if \(!Number\.isInteger\(rows\) \|\| rows < 1\) throw/);
+  assert.match(page, /if \(maxRows !== null\) el\.style\.setProperty\("--rows-most", String\(Math\.max\(maxRows, rows\)\)\);/);
+  assert.match(css, /textarea\.spec-textarea\[style\*="--rows-most"\]\{max-height:calc\(var\(--rows-most\) \* 1lh \+ var\(--u-3\) \* 2 \+ var\(--bw\) \* 2\)\}/);
+  assert.match(go, /\tif rows >= 1 \{\n\t\tbase = ui\.TextAreaBase\n\t\}/);
+  assert.match(go, /\tif rows >= 1 \{\n\t\tfield\.Lines\(rows, max\(rows, maxRows\)\)\n\t\}/);
+  assert.match(files[SPEC_KIND_FILES.page], /"TextArea": [^\n]*maxRows: specCount\(n, "maxRows"\)/);
+  assert.match(files[SPEC_KIND_FILES.mygo], /kinds\["TextArea"\] = [^\n]*\n[^\n]*specCount\(n, "rows"\), specCount\(n, "maxRows"\)\)/);
+});
+
+test("a Card of the tone end provides accent to the nodes under it, and a Card of another tone provides nothing", async () => {
+  const { provideSpecContexts } = await import("../../packages/workbench/spec-kinds.js");
+  const node = (kind, props, children = []) => ({ kind, props, children });
+  const tree = [node("Card", { tone: "end" }, [node("RichText", {})]), node("Card", { tone: "start" }, [node("RichText", {})])];
+  provideSpecContexts(tree);
+  assert.deepEqual(tree[0].children[0].context, ["accent"]);
+  assert.deepEqual(tree[1].children[0].context, []);
+  const card = repositorySpec().find((component) => component.kind === "Card");
+  assert.deepEqual(card.provides, [{ param: "tone", value: "end", context: "accent" }]);
+});
+
+test("a Divider draws its label between two lines and an ElapsedText reads its label from the clock of its host", () => {
+  const divider = repositorySpec().find((component) => component.kind === "Divider");
+  assert.equal(divider.parts.kind, "divider");
+  const elapsed = repositorySpec().find((component) => component.kind === "ElapsedText");
+  assert.equal(elapsed.params.find((param) => param.name === elapsed.parts.text).clock, true);
+  assert.match(files[SPEC_KIND_FILES.page], /"ElapsedText": [^\n]*label: ctx\.clock\(n\)/);
+});

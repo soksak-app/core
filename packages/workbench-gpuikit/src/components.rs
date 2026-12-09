@@ -11,12 +11,15 @@ use std::{
 
 use gpui_kit::{
     App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
-    FontWeight, Global, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, Role,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window, WindowId,
+    FontWeight, Global, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
+    RenderOnce, Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled,
+    Transformation, Window, WindowId,
     base::{
         ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
     },
-    img, point, px, svg,
+    img, point,
+    prelude::FluentBuilder,
+    px, radians, svg,
 };
 use serde_json::Value;
 use svgtypes::FontFamily;
@@ -138,6 +141,14 @@ pub struct Palette {
     /// fg2_inv is the inverted secondary foreground, the secondary text on an inverted surface that fg fills
     /// ([theme](../../../docs/spec/settings.md#theme)).
     pub fg2_inv: Rgba,
+    /// member_0 to member_5 are the member palette, the fill of a Card of a member color
+    /// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+    pub member_0: Rgba,
+    pub member_1: Rgba,
+    pub member_2: Rgba,
+    pub member_3: Rgba,
+    pub member_4: Rgba,
+    pub member_5: Rgba,
     /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
     pub acc_fg: Rgba,
     pub bw: Pixels,
@@ -187,6 +198,12 @@ impl Palette {
             fg3: color("fg3")?,
             acc_soft: color("acc-soft")?,
             fg2_inv: color("fg2-inv")?,
+            member_0: color("member-0")?,
+            member_1: color("member-1")?,
+            member_2: color("member-2")?,
+            member_3: color("member-3")?,
+            member_4: color("member-4")?,
+            member_5: color("member-5")?,
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
@@ -264,6 +281,7 @@ pub fn accessible(
         "heading" => Role::Heading,
         "paragraph" => Role::Paragraph,
         "combobox" => Role::ComboBox,
+        "list" => Role::List,
         "listitem" => Role::ListItem,
         "status" => Role::Status,
         _ => Role::Unknown,
@@ -1035,6 +1053,8 @@ pub struct Icon {
     size: Pixels,
     color: Rgba,
     path: SharedString,
+    hover: Option<(SharedString, Rgba)>,
+    turn: f32,
 }
 
 impl Icon {
@@ -1047,7 +1067,23 @@ impl Icon {
             name,
             size,
             color,
+            hover: None,
+            turn: 0.,
         }
+    }
+
+    /// turned turns the icon by degrees around its center while on is set, as the chevron of a fold head turns while its box shows
+    /// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+    pub fn turned(mut self, on: bool, degrees: f32) -> Self {
+        self.turn = if on { degrees } else { 0. };
+        self
+    }
+
+    /// group_hover colors the icon color while the pointer is over the element of the group group, as the hover of a part colors its
+    /// label; no color keeps the color of the icon.
+    pub fn group_hover(mut self, group: impl Into<SharedString>, color: Option<Rgba>) -> Self {
+        self.hover = color.map(|color| (group.into(), color));
+        self
     }
 
     /// drawn draws the icon at the named stroke stroke of `iconStrokes` in place of the stroke of the design icons.
@@ -1077,6 +1113,12 @@ impl RenderOnce for Icon {
             .flex_none()
             .size(self.size)
             .text_color(self.color)
+            .when_some(self.hover, |icon, (group, color)| {
+                icon.group_hover(group, move |style| style.text_color(color))
+            })
+            .when(self.turn != 0., |icon| {
+                icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
+            })
     }
 }
 

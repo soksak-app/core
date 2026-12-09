@@ -55,7 +55,7 @@ test("the info card of an installed plugin holds the rows 사용 and 제거 in o
   assert.deepEqual(rows.map((el) => el.querySelector(".set-row__name")?.textContent), ["사용", "제거"]);
   assert.equal(card.textContent.includes("Fixture card."), false, "the card draws the description again");
   const [, removal] = rows;
-  assert.equal(removal.querySelector(".set-caption")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
+  assert.equal(removal.querySelector(".set-row__desc")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
   const remove = removal.querySelector('[data-expose="core.settings-tab.delete"]');
   assert.ok(remove, "the row 제거 has no button");
   assert.equal(remove.textContent, "제거…");
@@ -91,9 +91,11 @@ test("the back link is the design link with the left icon in the accent color", 
   assert.equal(back.textContent, "설치된 플러그인");
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
-  const rule = css.match(/\.set-back \{([^}]*)\}/)?.[1] ?? "";
-  for (const declaration of ["color: var(--rail)", "font-size: var(--set-text-sm)", "padding: var(--set-back-pad-y) 0", "gap: var(--set-back-gap)",
-    "margin: 0 0 var(--set-back-space)", "border: 0", "background: none"]) {
+  // The rules are the generated block of settingsBackLink; set-back-gap is the step u-4 of the scale.
+  const rule = css.match(/\nbutton\.set-back\{([^}]*)\}/)?.[1] ?? "";
+  for (const declaration of ["color:var(--rail)", "padding:var(--set-back-pad-y) 0", "gap:var(--u-4)", "margin:0 0 var(--set-back-space)", "border:0",
+    "background:none"]) {
     assert.ok(rule.includes(declaration), `.set-back declares ${declaration}`);
   }
+  assert.match(css, /\n\.set-back__label\{font-size:var\(--set-text-sm\)/);
 });

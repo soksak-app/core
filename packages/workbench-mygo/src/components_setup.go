@@ -29,7 +29,7 @@ func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 			s.errors.ClearRecord(key)
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		control := b.add(SettingsControl{Name: "core.settings-tab.setup", Key: text(key), Label: setupNames[part.Part] + state + part.File,
+		control := b.add(SettingsControl{Name: "core.settings-tab.status-row", Key: text(key), Label: setupNames[part.Part] + state + part.File,
 			kind: controlSetup, setup: &setupRow{name: setupNames[part.Part], state: state, tone: setupStateTone(part.State, absent, part.Enabled), file: part.File, failed: part.State == "error", absent: absent}})
 		if part.Part == "path" && part.Enabled != nil {
 			label := "켜기"

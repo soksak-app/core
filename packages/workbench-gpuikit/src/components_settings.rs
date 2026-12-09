@@ -234,25 +234,16 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
         .flex_basis(px(0.))
         .min_w(px(0.))
         .gap(pane.name_gap)
+        // The name line is the text ControlsRowName of the spec, the .c-lab of the design.
         .when(!name.is_empty(), |area| {
-            area.child(
-                div()
-                    .truncate()
-                    .text_size(pane.text)
-                    .font_weight(FontWeight(550.))
-                    .text_color(pane.fg)
-                    .child(shown(name))
-                    .test_text(shown(name)),
-            )
+            area.child(controls::ControlsRowName::new(shown(name), pane.parts))
         })
+        // The description of a row is the paragraph ControlsRowDescription of the spec, the .c-desc of the design.
         .when(!description.is_empty(), |area| {
-            area.child(
-                div()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg3)
-                    .child(shown(description))
-                    .test_text(shown(description)),
-            )
+            area.child(controls::ControlsRowDescription::new(
+                shown(description),
+                pane.parts,
+            ))
         })
 }
 
@@ -410,7 +401,8 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
 /// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
-/// it. A section without a title is the plugin information box under the page head. Each row comes with whether it is a sub row, the
+/// it. A section without a title is the plugin information box under the page head; key, the id of the section, tells its box apart from
+/// the box of another section without a title. Each row comes with whether it is a sub row, the
 /// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
 /// in the edge color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
 /// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
@@ -418,6 +410,7 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 pub fn section(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
+    key: &str,
     title: &str,
     description: &str,
     rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
@@ -455,26 +448,27 @@ pub fn section(
                 .child(row)
         })
         .collect();
+    // The box of the rows is ControlsBox of the spec, a group named after the section.
+    let label = if title.is_empty() {
+        String::new()
+    } else {
+        format!("{title} 카드")
+    };
+    // A section without a title gives its box the key of the section, so two such boxes are two elements.
     let boxed = (!rows.is_empty()).then(|| {
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .border(pane.border)
-            .border_color(pane.rule)
-            .rounded(pane.box_r)
-            .bg(pane.card)
-            .overflow_hidden()
+        controls::ControlsBox::new(label, pane.parts)
+            .keyed(format!("section:{key}"))
             .children(rows)
             .into_any_element()
     });
-    group(pane, title, description, boxed, after, last)
+    group(binder, pane, title, description, boxed, after, last)
 }
 
 /// list_section draws a section whose box holds list, such as the side list of a sidebar group, with no padding of a row around it:
 /// the box, the title, the description and the parts under the box are those of [section]
 /// ([order rows](../../../docs/spec/settings.md#order-rows)).
 pub fn list_section(
+    binder: &Rc<Binder>,
     pane: &SettingsPane,
     title: &str,
     description: &str,
@@ -493,11 +487,12 @@ pub fn list_section(
         .overflow_hidden()
         .child(list)
         .into_any_element();
-    group(pane, title, description, Some(boxed), after, last)
+    group(binder, pane, title, description, Some(boxed), after, last)
 }
 
 /// group draws the title and the description of a section, its box when it has one, and the parts under the box.
 fn group(
+    binder: &Rc<Binder>,
     pane: &SettingsPane,
     title: &str,
     description: &str,
@@ -528,7 +523,7 @@ fn group(
 }
 
 /// MenuItem is the MenuItem of the component set, one item of the menu: its element name, the identity of its button among the items,
-/// its label, the asset path of its icon, whether it is the shown page, the count at its end, whether it ends with the dot of an
+/// its label, the name of its declared icon, whether it is the shown page, the count at its end, whether it ends with the dot of an
 /// enabled plugin, the badge at its end, and the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
 pub struct MenuItem {
     name: SharedString,
@@ -543,8 +538,8 @@ pub struct MenuItem {
 }
 
 impl MenuItem {
-    /// new returns the item of the element name name whose button has the identity id among the items, with its label, the asset
-    /// path of its icon and the handler of its press.
+    /// new returns the item of the element name name whose button has the identity id among the items, with its label, the name
+    /// of its declared icon and the handler of its press.
     pub fn new(
         name: impl Into<SharedString>,
         id: impl Into<SharedString>,
@@ -590,76 +585,34 @@ impl MenuItem {
     }
 }
 
-/// menu_item draws an item of the menu, the .set-button--nav of the design: a button of the role menuitem, set-menu-item-h high, with
-/// its icon, its label at set-text and its end, u-4 apart; the label and the icon are fg2, and fg under the pointer on bg4
-/// (.c-nav-i:hover); the shown page is bold in fg on acc-soft (.c-nav-i.on). The dot of an enabled plugin is the element
-/// core.settings-tab.dot in the ok color ([menu](../../../docs/spec/settings.md#menu)).
+/// menu_item draws an item of the menu, SettingsMenuItem of the spec: its icon, its label and its end, the dot of an enabled plugin, the
+/// badge or the plain count SettingsMenuCount ([menu](../../../docs/spec/settings.md#menu)).
 fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
-    let hovered = SharedString::from(format!("menu-item-{}", item.id));
-    let color = if item.selected { pane.fg } else { pane.fg2 };
-    let hover = pane.fg;
-    let press = item.press.clone();
-    let button = Button::new(ElementId::Name(item.id.clone()))
-        .role(Role::MenuItem)
-        .accessibility_label(item.label.clone())
-        .on_click(move |_, window, cx| press(window, cx))
-        .group(hovered.clone())
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .h(pane.menu_item_h)
-        .flex_shrink_0()
-        .pl(pane.menu_item_pad_start)
-        .pr(pane.space2)
-        .gap(pane.space2)
-        .rounded(pane.menu_item_r)
-        .text_color(color)
-        .when(item.selected, |button| button.bg(pane.acc_soft))
-        .when(!item.selected, |button| {
-            button.hover(|style| style.bg(pane.bg4).text_color(hover))
-        })
-        .child(
-            svg()
-                .path(item.icon.clone())
-                .size(pane.menu_icon)
-                .flex_shrink_0()
-                .text_color(color)
-                .group_hover(hovered.clone(), |style| style.text_color(hover)),
-        )
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(pane.text)
-                .when(item.selected, |label| label.font_weight(FontWeight::BOLD))
-                .child(item.label.clone())
-                .test_text(item.label.clone()),
-        )
-        .child(div().flex_grow(1.))
-        .when(item.dot, |button| {
-            button.child(SettingsMenuDot::new(
-                binder,
-                "core.settings-tab.dot",
-                "사용 중",
-                pane.parts,
-            ))
-        })
-        .children(item.badge)
-        .when_some(item.count.clone(), |button, count| {
-            button.child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(pane.text_caption)
-                    .text_color(pane.muted)
-                    .child(count.clone())
-                    .test_text(count),
-            )
-        });
-    Bound::new(binder.clone(), item.name, button)
-        .role("menuitem")
-        .text(item.label)
-        .disabled(false)
-        .on_press(item.press)
+    let mut drawn = SettingsMenuItem::new(
+        binder,
+        item.name,
+        item.label,
+        item.id,
+        item.icon,
+        item.selected,
+        pane.parts,
+    )
+    .on_press(item.press);
+    if item.dot {
+        drawn = drawn.end(SettingsMenuDot::new(
+            binder,
+            "core.settings-tab.dot",
+            "사용 중",
+            pane.parts,
+        ));
+    }
+    if let Some(badge) = item.badge {
+        drawn = drawn.end(badge);
+    }
+    if let Some(count) = item.count {
+        drawn = drawn.end(SettingsMenuCount::new(count, pane.parts));
+    }
+    drawn
 }
 
 /// MenuGroup is a group of the menu: its label and its items.
@@ -678,19 +631,8 @@ pub fn menu(
     search: impl IntoElement,
     groups: Vec<MenuGroup>,
 ) -> impl IntoElement {
-    let mut column = div()
-        .flex()
-        .flex_col()
-        .w(pane.menu_w)
-        .flex_shrink_0()
-        .h_full()
-        .gap(pane.menu_gap)
-        .px(pane.menu_pad_x)
-        .py(pane.menu_pad_y)
-        .border_r(pane.border)
-        .border_color(pane.rule)
-        .bg(pane.card)
-        .child(search);
+    // The menu is SettingsMenu of the spec, one column that scrolls in the height of the tab.
+    let mut column = SettingsMenu::new(pane.parts).child(search);
     for group in groups {
         column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
@@ -700,10 +642,9 @@ pub fn menu(
     column
 }
 
-/// BackLink is the back link of a plugin page: its label, the asset path of its icon and the handler of its press.
+/// BackLink is the back link of a plugin page: its label and the handler of its press.
 pub struct BackLink {
     pub label: SharedString,
-    pub icon: SharedString,
     pub press: Press,
 }
 
@@ -768,43 +709,19 @@ impl PageHead {
     }
 }
 
-/// back_link draws the back link of a plugin page, the design's .vs-link.bl-back: a button core.settings-tab.back with the icon and the
-/// label in the rail color at set-text-sm, set-back-gap apart, set-back-pad-y above and below and set-back-space under it, without a
-/// border or a fill; its label is underlined while the pointer is over it ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// back_link draws the back link of a plugin page, SettingsBackLink of the spec, at the start of its line
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl IntoElement {
-    let press = back.press.clone();
-    let button = Button::new("core.settings-tab.back")
-        .accessibility_label(back.label.clone())
-        .on_click(move |_, window, cx| press(window, cx))
-        .group("core.settings-tab.back")
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(pane.back_gap)
-        .py(pane.back_pad_y)
-        .mb(pane.back_space)
-        .text_size(pane.text_sm)
-        .text_color(pane.rail)
-        .child(
-            svg()
-                .path(back.icon)
-                .size(pane.menu_icon)
-                .flex_shrink_0()
-                .text_color(pane.rail),
-        )
-        .child(
-            div()
-                .whitespace_nowrap()
-                .group_hover("core.settings-tab.back", |style| style.underline())
-                .child(back.label.clone())
-                .test_text(back.label.clone()),
-        );
     div().flex().flex_row().child(
-        Bound::new(binder.clone(), "core.settings-tab.back", button)
-            .role("button")
-            .text(back.label)
-            .disabled(false)
-            .on_press(back.press),
+        SettingsBackLink::new(
+            binder,
+            "core.settings-tab.back",
+            back.label,
+            "",
+            "settings-left",
+            pane.parts,
+        )
+        .on_press(back.press),
     )
 }
 
@@ -1114,35 +1031,14 @@ pub fn pane(
     pane: &SettingsPane,
     scroll: &PaneScroll,
     key: impl Into<SharedString>,
-    page: impl IntoElement,
+    page: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     scroll.show(&key.into());
-    let content = div()
-        .id("core.settings-tab.pane")
-        .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&scroll.handle)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .pt(pane.pane_top)
-                .px(pane.pane_x)
-                .pb(pane.pane_bottom)
-                .child(page),
-        );
+    // The pane is SettingsBody of the spec, which scrolls the page at the handle of the tab and draws the bar of gpui_base over it.
     Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
-        div()
-            .relative()
-            .w_full()
-            .flex_grow(1.)
-            .flex_basis(px(0.))
-            .min_h(px(0.))
-            .child(content)
-            .child(Scrollbar::vertical(&scroll.handle)),
+        SettingsBody::new(&scroll.handle, pane.parts).children(page),
     )
     // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
     // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).
@@ -1152,9 +1048,10 @@ pub fn pane(
     )
 }
 
-/// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on
-/// the bg4 color with the edge line and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
-/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+/// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: ToastUndo of the spec, one
+/// box of set-toast-h on the bg4 color with the edge line and the set-r corner, with ToastUndoText, its text on one line at
+/// set-text-help in the text color, and the undo button (F1987-9.22). Its place in the foot shrinks to the room that the line of saving
+/// leaves, as a flex item of the page does ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn toast(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
@@ -1162,36 +1059,18 @@ pub fn toast(
     undo: impl IntoElement,
 ) -> impl IntoElement {
     let text: SharedString = text.into();
-    Bound::new(
-        binder.clone(),
-        "core.settings-tab.toast",
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .flex_shrink(1.)
-            .min_w(px(0.))
-            .h(pane.toast_h)
-            .gap(pane.row_gap)
-            .pl(pane.toast_pad_l)
-            .pr(pane.toast_pad_r)
-            .border(pane.border)
-            .border_color(pane.edge)
-            .rounded(pane.menu_item_r)
-            .bg(pane.bg4)
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .flex_shrink(1.)
-                    .truncate()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg)
-                    .child(text.clone())
-                    .test_text(text),
-            )
-            .child(undo),
+    div().flex().flex_shrink(1.).min_w(px(0.)).child(
+        crate::components_controls::ToastUndo::new(
+            binder,
+            "core.settings-tab.toast",
+            text.clone(),
+            pane.parts,
+        )
+        .part(crate::components_controls::ToastUndoText::new(
+            text, pane.parts,
+        ))
+        .part(undo),
     )
-    .role("status")
 }
 
 /// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by u-8 at each
@@ -1251,15 +1130,8 @@ pub fn main_column(
     pane: impl IntoElement,
     foot: impl IntoElement,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .min_w(px(0.))
-        .h_full()
-        .child(head)
-        .child(pane)
-        .child(foot)
+    // The column is SettingsMain of the spec.
+    SettingsMain::new().child(head).child(pane).child(foot)
 }
 
 /// settings_tab draws the settings tab: the menu and the main column in a row on bg1, the surface of the window of the design (.win),
@@ -1863,8 +1735,9 @@ pub struct StatusLine {
     pub action: Option<(SharedString, Press)>,
 }
 
-/// status draws a Status, the design's .integ-list: one box with the rule edge and the set-status-r corner whose rows stand on the
-/// background color with a rule line between two rows. A row is the element core.settings-tab.status-row with the role status, padded
+/// status draws a Status, the design's .integ-list: settingsStatusList of the spec, a list named label with the rule edge and the
+/// set-status-r corner whose rows stand on the background color with a rule line between two rows (F1987-8.83). A row is the element
+/// core.settings-tab.status-row with the role listitem, padded
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
 /// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
 /// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
@@ -1889,7 +1762,6 @@ pub fn status(
             .py(d.length("set-status-pad-y"))
             .px(d.length("set-input-pad"))
             .bg(p.bg)
-            .when(index > 0, |row| row.border_t(p.bw).border_color(p.rule))
             .child(
                 div()
                     .flex()
@@ -1929,20 +1801,10 @@ pub fn status(
                         .on_press(press),
                 )
             });
-        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("status")
+        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("listitem")
     });
     div().w_full().when(!empty, |list| {
-        list.child(
-            crate::components::accessible(div().id("status-list"), "list", label)
-                .flex()
-                .flex_col()
-                .w_full()
-                .border(p.bw)
-                .border_color(p.rule)
-                .rounded(d.length("set-status-r"))
-                .overflow_hidden()
-                .children(rows),
-        )
+        list.child(SettingsStatusList::new(label, look.unframed()).children(rows))
     })
 }
 
@@ -1967,7 +1829,7 @@ pub struct SetupHandlers {
 /// setup_status_rows draws the rows of SetupStatus, the agent setup of the agent page, as rows of its section: first the wide row
 /// with the title Integration status and the summary badge, the small Button core.settings-tab.setup-check labeled Check again with the refresh icon and the small
 /// primary Button core.settings-tab.setup-install-all labeled Install all, disabled while no skill or mcp part needs an install; then the row of
-/// each part, core.settings-tab.setup, with its state badge over its file and its action, core.settings-tab.setup-change of the path
+/// each part, core.settings-tab.status-row, with its state badge over its file and its action, core.settings-tab.setup-change of the path
 /// part or core.settings-tab.setup-install of a skill or mcp part; or, without a part, the line that no part applies
 /// ([agents](../../../docs/spec/settings.md#agents)).
 pub fn setup_status_rows(
@@ -2983,32 +2845,12 @@ fn plugin_row_lines(
         .disabled(false)
         .test_text(name.clone())
         .into_any_element(),
-        None => special_text(
-            div().font_weight(FontWeight(550.)),
-            name.clone(),
-            d.length("set-text"),
-            p.fg,
-        )
-        .into_any_element(),
+        // The name is the name of every settings row, ControlsRowName of the spec.
+        None => controls::ControlsRowName::new(name.clone(), look.unframed()).into_any_element(),
     };
-    let head = div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .min_w(px(0.))
-                .min_h(d.length("set-plugin-lab-min-h"))
-                .gap(d.length("set-plugin-lab-gap"))
-                .child(title)
-                .children(badges),
-        )
+    // The head is SettingsPluginHead of the spec and its name line SettingsPluginLab.
+    let head = SettingsPluginHead::new()
+        .child(SettingsPluginLab::new().child(title).children(badges))
         .when_some(about, |head, about| {
             head.child(
                 Bound::new(
@@ -4202,11 +4044,6 @@ impl gpui_kit::Element for SwatchGrid {
     }
 }
 
-/// page_column draws the sections of a page in the pane, one under the other across its width.
-pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    div().flex().flex_col().w_full().children(sections)
-}
-
 /// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
 /// `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
 /// `core.settings-tab.reopen`, whose press is open, in a box `u-8` from the right and `u-8` above bottom, the top of the status
@@ -4313,3 +4150,734 @@ impl RenderOnce for SettingsMenuDot {
 }
 
 // generated:end settingsMenuDot
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuCount is the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc),
+/// showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsMenuCount {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuCount {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsMenuCount {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsMenuCount {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuCount
+// generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBackLink is the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent,
+/// underlined under the pointer (.vs-link, .bl-back), showing label in the color rail, which the hover draws underlines it. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsBackLink {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl SettingsBackLink {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            icon: icon.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl SettingsBackLink {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let color = self.look.palette.rail;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .text_color(self.look.palette.rail)
+            .pt(declarations().length("set-back-pad-y"))
+            .pb(declarations().length("set-back-pad-y"))
+            .mb(declarations().length("set-back-space"))
+            .hover(move |style| style.underline())
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("set-menu-icon"),
+                    color,
+                )
+                .drawn("design"),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-sm"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsBackLink {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsBackLink
+// generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenu is the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one
+/// column that scrolls: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsMenu {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsMenu {
+    /// new returns the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsMenu {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsMenu {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .id("settingsMenu")
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h_full()
+            .overflow_y_scroll()
+            .gap(d.length("set-menu-gap"))
+            .pt(declarations().length("set-menu-pad-y"))
+            .pr(declarations().length("set-menu-pad-x"))
+            .pb(declarations().length("set-menu-pad-y"))
+            .pl(declarations().length("set-menu-pad-x"))
+            .w(declarations().length("set-menu-w"))
+            .bg(p.card)
+            .border_r(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsMenu
+// generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuItem is one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in
+/// fg under the pointer and bold in fg on acc-soft while it is the shown page, showing label in the color fg2, which the hover draws in fg
+/// and the background in bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsMenuItem {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    icon: SharedString,
+    selected: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    end: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsMenuItem {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        selected: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            icon: icon.into(),
+            selected,
+            look: look.unframed(),
+            press: None,
+            end: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// end adds part as the next part of the end of the item, after its text.
+    pub fn end(mut self, part: impl IntoElement) -> Self {
+        self.end.push(part.into_any_element());
+        self
+    }
+}
+
+impl SettingsMenuItem {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let hover_background = self.look.palette.bg4;
+        let mut color = self.look.palette.fg2;
+        if self.selected {
+            color = self.look.palette.fg;
+        }
+        let icon_hover = (!self.selected).then_some(fg);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .group("settingsMenuItem")
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-4"))
+            .pl(declarations().length("set-menu-item-pad-start"))
+            .w_full()
+            .rounded(declarations().length("set-r"))
+            .h(declarations().length("set-menu-item-h"))
+            .when(!self.selected, |button| {
+                button.hover(move |style| style.text_color(fg).bg(hover_background))
+            })
+            .when(self.selected, |button| {
+                button
+                    .text_color(self.look.palette.fg)
+                    .bg(self.look.palette.acc_soft)
+                    .font_weight(self.look.weight("weight-strong"))
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("set-menu-icon"),
+                    color,
+                )
+                .drawn("design")
+                .group_hover("settingsMenuItem", icon_hover),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text"))
+                    .child(self.label.clone()),
+            )
+            .child(div().ml_auto().flex().items_center().children(self.end));
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsMenuItem {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuItem
+// generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMain is the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other
+/// in the room beside the menu and the height of the tab: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsMain {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsMain {
+    /// new returns the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsMain {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsMain {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .h_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsMain
+// generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBody is the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the
+/// room between the head and the foot and scrolls them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsBody {
+    position: gpui_kit::ScrollHandle,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsBody {
+    /// new returns the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the room between the head and the foot and scrolls them.
+    pub fn new(position: &gpui_kit::ScrollHandle, look: FrameLook) -> Self {
+        Self {
+            position: position.clone(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .child(
+                div()
+                    .id("settingsBody")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.position)
+                    .flex()
+                    .flex_col()
+                    .pt(self.look.step("u-8"))
+                    .pr(declarations().length("set-pad-x"))
+                    .pb(declarations().length("set-pane-pad-b"))
+                    .pl(declarations().length("set-pad-x"))
+                    .children(self.children),
+            )
+            .child(gpui_kit::base::Scrollbar::vertical(&self.position))
+    }
+}
+
+// generated:end settingsBody
+// generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginHead is the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the
+/// other in the room beside the Mark: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsPluginHead {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginHead {
+    /// new returns the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginHead
+// generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginLab is the name line of a plugin row (.c-lab): the name and the badges on lines that wrap: a row of no element name. Its
+/// children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsPluginLab {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginLab {
+    /// new returns the name line of a plugin row (.c-lab): the name and the badges on lines that wrap.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginLab {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginLab {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .min_h(d.length("set-plugin-lab-min-h"))
+            .gap(d.length("set-plugin-lab-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginLab
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsStatusList is the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the
+/// rule border and the set-status-r corner that clips them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsStatusList {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsStatusList {
+    /// new returns the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsStatusList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsStatusList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "list", self.label.clone())
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(d.length("set-status-r"))
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
+    }
+}
+
+// generated:end settingsStatusList
+// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
+/// at its end the summary while the box is folded and the end parts, showing label in the color fg, which the hover draws the background in
+/// bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsFold {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    chevron: SharedString,
+    summary: SharedString,
+    expanded: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    end: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFold {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        chevron: impl Into<SharedString>,
+        summary: impl Into<SharedString>,
+        expanded: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            chevron: chevron.into(),
+            summary: summary.into(),
+            expanded,
+            look: look.unframed(),
+            press: None,
+            end: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// end adds part as the next part of the end of the item, after its text.
+    pub fn end(mut self, part: impl IntoElement) -> Self {
+        self.end.push(part.into_any_element());
+        self
+    }
+}
+
+impl SettingsFold {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_background = self.look.palette.bg4;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_expanded(self.expanded)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-4"))
+            .pl(declarations().length("set-grp-indent"))
+            .w_full()
+            .rounded(declarations().length("set-r"))
+            .h(declarations().length("field-h"))
+            .hover(move |style| style.bg(hover_background))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.chevron.clone(),
+                    declarations().length("set-menu-icon"),
+                    self.look.palette.muted,
+                )
+                .drawn("icon")
+                .turned(self.expanded, 90.),
+            )
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_size(declarations().length("set-text-sm"))
+                    .font_weight(FontWeight(declarations().number("set-grp-t-weight")))
+                    .child(self.label.clone()),
+            )
+            .child(
+                div()
+                    .ml_auto()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .gap(self.look.step("u-4"))
+                    .when(!self.expanded && !self.summary.is_empty(), |row| {
+                        row.child(
+                            div()
+                                .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                                .flex_none()
+                                .whitespace_nowrap()
+                                .text_size(declarations().length("set-text-help"))
+                                .font_weight(self.look.weight("weight-regular"))
+                                .text_color(self.look.palette.muted)
+                                .child(self.summary.clone()),
+                        )
+                    })
+                    .children(self.end),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .expanded(self.expanded)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsFold {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsFold

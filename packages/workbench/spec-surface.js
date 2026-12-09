@@ -1,0 +1,879 @@
+// The shadow tree of a spec surface on the page (docs/spec/spec-renderer.md). A spec surface is drawn by the workbench document from the
+// tree that its plugin declares as data: the shadow tree resolves that spec against the surface state of the plugin UI protocol
+// (docs/spec/plugin-ui.md), applies the messages of the service once per frame with the reader of the protocol (ui-protocol.js of
+// @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
+// generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
+import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
+import { provideSpecContexts } from "./spec-kinds.js";
+
+/** The kind of the empty row that stands for a row of the window that core does not hold. */
+export const SPEC_EMPTY_ROW = "ListEmptyRow";
+
+/** The members of a node of a surface spec (docs/spec/plugin-ui.md#surface-spec). */
+const SPEC_MEMBERS = new Set(["kind", "props", "children", "id", "item", "on", "cases", "default", "when", "expose", "press", "commit", "select",
+  "region", "virtual", "stick", "suggest", "keys", "autoFocus"]);
+
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const sorted = (object) => Object.keys(object).sort();
+
+/** name as a token of a JSON pointer. */
+export const specToken = (name) => name.replaceAll("~", "~0").replaceAll("/", "~1");
+
+/** The JSON text of value with the members of each object in sorted order, so two equal JSON values have one text. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (isObject(value)) return `{${sorted(value).map((name) => `${JSON.stringify(name)}:${canonical(value[name])}`).join(",")}}`;
+  // default: a value that JSON has no text for (undefined) reads as null, as a missing value of the state does.
+  return JSON.stringify(value) ?? "null";
+}
+
+/** Whether a and b are equal JSON values: numbers by value and objects by members. */
+export const specEqual = (a, b) => canonical(a) === canonical(b);
+
+/**
+ * The text of a value: a text, a number in its JSON form, true or false, and the empty text for null or a missing value; null for an
+ * array or an object, which has no text.
+ */
+export function specWord(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return JSON.stringify(value);
+  return null;
+}
+
+/** The value at the JSON pointer pointer of value, or null when the pointer reaches nothing. */
+export function specPointer(value, pointer) {
+  if (pointer === "") return value ?? null;
+  for (const raw of pointer.slice(1).split("/")) {
+    const token = raw.replaceAll("~1", "/").replaceAll("~0", "~");
+    if (Array.isArray(value)) {
+      if (!/^(0|[1-9][0-9]*)$/.test(token) || Number(token) >= value.length) return null;
+      value = value[Number(token)];
+    } else if (isObject(value)) {
+      if (!Object.hasOwn(value, token)) return null;
+      value = value[token];
+    } else return null;
+  }
+  return value ?? null;
+}
+
+/**
+ * The pieces of a format template, {text} and {name}; {{ and }} write one brace. Returns null for a template with a lone brace.
+ */
+export function specTemplate(template) {
+  const pieces = [];
+  let text = "";
+  for (let i = 0; i < template.length; i++) {
+    const ch = template[i];
+    if ((ch === "{" || ch === "}") && template[i + 1] === ch) {
+      text += ch;
+      i++;
+    } else if (ch === "{") {
+      const end = template.indexOf("}", i + 1);
+      if (end < 0 || template.slice(i + 1, end).includes("{")) return null;
+      pieces.push({ text }, { name: template.slice(i + 1, end) });
+      text = "";
+      i = end;
+    } else if (ch === "}") return null;
+    else text += ch;
+  }
+  pieces.push({ text });
+  return pieces;
+}
+
+const isFormat = (value) => isObject(value) && typeof value.format === "string" && isObject(value.values) && Object.keys(value).length === 2;
+
+/** Refuses a format at the pointer at whose template has a lone brace or names no value of its values. */
+function checkSpecValue(surface, value, at) {
+  if (!isFormat(value)) return;
+  const pieces = specTemplate(value.format);
+  if (pieces === null) throw new Error(`ui ${surface}: format at ${at} has an unclosed brace`);
+  for (const piece of pieces) {
+    if (piece.name !== undefined && !Object.hasOwn(value.values, piece.name)) throw new Error(`ui ${surface}: format at ${at} names no value ${piece.name}`);
+  }
+  for (const name of sorted(value.values)) checkSpecValue(surface, value.values[name], `${at}/values/${specToken(name)}`);
+}
+
+/** Refuses a when test of the node at node that is not exactly one of eq, ne, in, empty and not. */
+function checkSpecTest(surface, test, node, at) {
+  const refused = new Error(`ui ${surface}: when at ${node} must be one of eq, ne, in, empty, not`);
+  if (!isObject(test) || Object.keys(test).length !== 1) throw refused;
+  const [[op, operand]] = Object.entries(test);
+  if (op === "not") return checkSpecTest(surface, operand, node, `${at}/not`);
+  if (op === "empty") return checkSpecValue(surface, operand, `${at}/empty`);
+  if (op !== "eq" && op !== "ne" && op !== "in") throw refused;
+  if (!Array.isArray(operand) || operand.length !== 2) throw refused;
+  operand.forEach((value, i) => checkSpecValue(surface, value, `${at}/${op}/${i}`));
+}
+
+/**
+ * Refuses a node at the pointer at with a member that a node does not have, a when that is not one test, or a format that names no value
+ * or has a lone brace, and checks the nodes inside it, in the order of the mygo and gpuikit renderers.
+ */
+export function checkSpecNode(surface, node, at = "") {
+  const object = isObject(node) ? node : {};
+  for (const name of sorted(object)) if (!SPEC_MEMBERS.has(name)) throw new Error(`ui ${surface}: node at ${at} has no member ${name}`);
+  if (Object.hasOwn(object, "when")) checkSpecTest(surface, object.when, at, `${at}/when`);
+  const values = {};
+  for (const [name, value] of Object.entries(isObject(object.props) ? object.props : {})) values[`${at}/props/${specToken(name)}`] = value;
+  if (Object.hasOwn(object, "on")) values[`${at}/on`] = object.on;
+  for (const slot of ["press", "select", "commit"]) {
+    const params = isObject(object[slot]) && isObject(object[slot].params) ? object[slot].params : {};
+    for (const [name, value] of Object.entries(params)) values[`${at}/${slot}/params/${specToken(name)}`] = value;
+  }
+  for (const pointer of sorted(values)) checkSpecValue(surface, values[pointer], pointer);
+  const nested = {};
+  (Array.isArray(object.children) ? object.children : []).forEach((child, i) => { nested[`${at}/children/${i}`] = child; });
+  if (Object.hasOwn(object, "item")) nested[`${at}/item`] = object.item;
+  for (const [name, each] of Object.entries(isObject(object.cases) ? object.cases : {})) nested[`${at}/cases/${specToken(name)}`] = each;
+  if (Object.hasOwn(object, "default")) nested[`${at}/default`] = object.default;
+  for (const pointer of sorted(nested)) checkSpecNode(surface, nested[pointer], pointer);
+}
+
+const draftKey = (expose, item) => `${expose}\u0000${item}`;
+
+/**
+ * The shadow tree of one mounted spec surface. events receives emit(level, event, fields) for workbench.ui.applied, workbench.ui.presented
+ * and workbench.ui.inert; maxBytes is the declared maxBytes of the surface.
+ */
+export class SpecSurface {
+  constructor(plugin, surface, spec, { caps = UI_CAPS, maxBytes, events = null } = {}) {
+    checkSpecNode(surface, spec, "");
+    this.plugin = plugin;
+    this.surface = surface;
+    this.spec = spec;
+    this.caps = caps;
+    this.maxBytes = maxBytes;
+    this.events = events;
+    this.state = newUiSurface();
+    // drawnRevision is the revision of the built tree and presentedRevision the last one whose frame was presented.
+    this.drawnRevision = 0;
+    this.presentedRevision = 0;
+    this.pending = [];
+    this.built = [];
+    this.nodes = 0;
+    this.dirty = false;
+    this.builds = 0;
+    this.views = new Map();
+    this.asked = new Map();
+    this.inFlight = new Set();
+    this.drafts = new Map();
+    // suggests holds the suggestion list of each text widget by its draft key: {word, keys, mark, closed}.
+    this.suggests = new Map();
+    this.updates = 0;
+    this.applied = 0;
+    this.refused = {};
+    // texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
+    this.texts = new Map();
+    this.problemList = [];
+  }
+
+  emit(level, event, fields) {
+    // events: workbench.ui.applied, workbench.ui.presented, workbench.ui.inert
+    this.events?.emit(level, event, fields);
+  }
+
+  /** Records that the frame which draws the tree was presented: workbench.ui.presented once per drawn revision. */
+  presented() {
+    if (this.drawnRevision > this.presentedRevision) {
+      this.presentedRevision = this.drawnRevision;
+      this.emit("debug", "workbench.ui.presented", { surface: this.surface, revision: this.drawnRevision });
+    }
+  }
+
+  /** Records a press, a key or a commit that reached the surface while its service is not running. */
+  inertInput() {
+    this.emit("info", "workbench.ui.inert", { surface: this.surface, plugin: this.plugin });
+  }
+
+  /** The revision of the applied state. */
+  get revision() { return this.state.revision; }
+
+  /** Whether the service of the surface is not running. */
+  get inert() { return this.state.inert; }
+
+  /** Holds a message of the service until the next frame; answer(reply, error) receives its reply then. */
+  offer(call, params, answer) {
+    this.pending.push({ call, params, answer });
+  }
+
+  /**
+   * Applies the messages held since the last frame in their order, builds the tree once when one of them applied, refuses the frame when
+   * its tree holds more nodes than the cap, answers each message and asks for the windows that the held rows do not cover. Returns
+   * {applied, needState, rows, refused}.
+   */
+  frame() {
+    const frame = { applied: false, needState: false, rows: [], refused: [] };
+    if (this.pending.length > 0) {
+      // undos holds the undo of each applied message of the frame; a tree over the cap nodes runs them in reverse order.
+      const undos = [];
+      const inFlight = new Set(this.inFlight);
+      let appliedNow = 0;
+      const answers = [];
+      for (const message of this.pending) {
+        this.updates++;
+        if (message.call === "ui.rows.reply" && !this.requested(message.params)) {
+          answers.push({ message, reply: { outcome: "stale", current: this.state.revision }, error: null });
+          continue;
+        }
+        let result;
+        try {
+          result = applyUiMessageUndoable(this.state, message.call, message.params, { caps: this.caps, maxBytes: this.maxBytes });
+        } catch (error) {
+          // default: an error that is no refusal of the reader is counted as a refusal of the shape.
+          const reason = error instanceof UiRefusal ? error.reason : "shape";
+          this.refused[reason] = (this.refused[reason] ?? 0) + 1;
+          frame.refused.push(error.message);
+          answers.push({ message, reply: null, error });
+          continue;
+        }
+        const { reply, undo } = result;
+        if (reply.outcome === "need-state") frame.needState = true;
+        if (reply.outcome === "applied") {
+          undos.push(undo);
+          appliedNow++;
+          if (message.call === "ui.state") this.inFlight = new Set();
+          else if (message.call === "ui.rows.reply") this.inFlight.delete(message.params.list);
+        }
+        answers.push({ message, reply: { outcome: reply.outcome, current: reply.current }, error: null });
+      }
+      this.pending = [];
+      if (appliedNow > 0) {
+        const { tree, nodes } = this.build();
+        if (nodes > this.caps.nodes) {
+          for (const undo of undos.reverse()) undo();
+          this.inFlight = inFlight;
+          const text = `ui ${this.surface}: ${nodes} nodes exceed the cap ${this.caps.nodes}`;
+          this.refused.nodes = (this.refused.nodes ?? 0) + 1;
+          frame.refused.push(text);
+          for (const answer of answers) answer.error = new UiRefusal("nodes", text);
+        } else {
+          this.built = tree;
+          this.nodes = nodes;
+          this.dirty = false;
+          this.applied += appliedNow;
+          frame.applied = true;
+          this.drawnRevision = this.state.revision;
+          for (const answer of answers) {
+            if (answer.error === null && answer.reply.outcome === "applied") {
+              this.emit("debug", "workbench.ui.applied", { surface: this.surface, revision: answer.reply.current });
+            }
+          }
+        }
+      }
+      for (const answer of answers) answer.message.answer?.(answer.error === null ? answer.reply : null, answer.error);
+    }
+    frame.rows = this.ask();
+    return frame;
+  }
+
+  /** The window of list that core holds, empty when the state has no such list. */
+  held(list) {
+    // default: a list that the state does not name holds no row.
+    return this.state.lists[list] ?? { length: 0, from: 0, rows: [] };
+  }
+
+  /** Whether a rows reply has the range of the latest request of its list, or the shorter tail of that range at the end of the list. */
+  requested(params) {
+    if (!isObject(params) || typeof params.list !== "string" || !Number.isSafeInteger(params.from) || !Array.isArray(params.rows)) return true;
+    const request = this.asked.get(params.list);
+    if (request === undefined || params.from !== request.from) return false;
+    const count = params.rows.length;
+    return count === request.count || (count < request.count && params.from + count === this.held(params.list).length);
+  }
+
+  /** Records the visible rows of list that the host draws: first is the index of the first visible row and visible their number. */
+  view(list, first, visible) {
+    const now = this.views.get(list);
+    if (now?.first !== first || now?.visible !== visible) {
+      this.views.set(list, { first, visible });
+      this.dirty = true;
+    }
+  }
+
+  /** The range [from, end) of list that the renderer draws: the window around the visible rows when reported, else the held window. */
+  window(list) {
+    const held = this.held(list);
+    const view = this.views.get(list);
+    if (view === undefined) return [held.from, held.from + Math.min(held.rows.length, this.caps.windowRows)];
+    const first = Math.min(Math.max(view.first, 0), Math.max(held.length - view.visible, 0));
+    const from = Math.max(first - view.visible, 0);
+    const end = Math.min(first + 2 * view.visible, held.length, from + this.caps.windowRows);
+    return [from, Math.max(end, from)];
+  }
+
+  /** The requests of the windows that the held rows do not cover and that are not in flight, by list name. */
+  ask() {
+    const requests = [];
+    for (const list of [...this.views.keys()].sort()) {
+      if (this.inFlight.has(list) || this.state.revision === 0) continue;
+      const [from, end] = this.window(list);
+      const held = this.held(list);
+      if (end <= from || (held.from <= from && end <= held.from + held.rows.length)) continue;
+      const request = { surface: this.surface, list, from, count: end - from, revision: this.state.revision };
+      this.asked.set(list, request);
+      this.inFlight.add(list);
+      requests.push(request);
+    }
+    return requests;
+  }
+
+  /** The drawn tree, built again when a view, a draft or the inert state changed it since the last build. */
+  tree() {
+    if (this.dirty && this.state.revision > 0) {
+      ({ tree: this.built, nodes: this.nodes } = this.build());
+      this.dirty = false;
+    }
+    return this.built;
+  }
+
+  /** Resolves the spec against the surface state and the local state: the tree and the number of its nodes. */
+  build() {
+    this.builds++;
+    const count = { nodes: 0 };
+    const tree = this.resolve(this.spec, null, "", "0", "", count);
+    provideSpecContexts(tree);
+    return { tree, nodes: count.nodes };
+  }
+
+  /**
+   * The drawn nodes of node: none when its when test fails or a Switch has no case, else one. path is the drawn path and at the JSON
+   * pointer of the node in the spec.
+   */
+  resolve(node, row, item, path, at, count) {
+    if (node.when !== undefined && !this.test(node.when, row, `${at}/when`, path)) return [];
+    if (node.kind === "Switch") {
+      const value = this.value(node.on, row, `${at}/on`, path);
+      const on = specWord(value);
+      const cases = isObject(node.cases) ? node.cases : {};
+      if (on !== null && value !== null && Object.hasOwn(cases, on)) {
+        return this.resolve(cases[on], row, item, `${path}/${on}`, `${at}/cases/${specToken(on)}`, count);
+      }
+      if (node.default !== undefined) return this.resolve(node.default, row, item, `${path}/default`, `${at}/default`, count);
+      return [];
+    }
+    if (node.kind === "Each") {
+      // Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
+      const items = this.value(isObject(node.props) ? node.props.items : undefined, row, `${at}/props/items`, path);
+      if (!Array.isArray(items) || !isObject(node.item)) return [];
+      return items.flatMap((element, i) => this.resolve(node.item, element, item, `${path}/${i}`, `${at}/item`, count));
+    }
+    count.nodes++;
+    const drawn = { kind: node.kind, path, props: {}, expose: node.expose ?? "", item, events: {}, children: [], empty: false,
+      inert: this.state.inert, draft: "", commit: null, context: [] };
+    for (const [name, value] of Object.entries(isObject(node.props) ? node.props : {})) {
+      drawn.props[name] = this.value(value, row, `${at}/props/${specToken(name)}`, path);
+    }
+    for (const name of ["press", "select"]) {
+      if (isObject(node[name])) {
+        drawn.events[name] = { command: node[name].command, params: this.params(node[name].params, row, `${at}/${name}/params`, path),
+          revision: this.state.revision };
+      }
+    }
+    if (isObject(node.commit) || node.kind === "Field" || node.kind === "TextArea") {
+      // default: a widget that no person typed into yet has an empty draft.
+      drawn.draft = this.drafts.get(draftKey(drawn.expose, item)) ?? "";
+      if (isObject(node.commit)) {
+        // The protocol defaults: the draft goes in params.value, and the field commits on Enter and on blur.
+        drawn.commit = { command: node.commit.command, valueName: node.commit.valueName ?? "value", on: node.commit.on ?? ["enter", "blur"],
+          params: this.params(node.commit.params, row, `${at}/commit/params`, path) };
+      }
+      // A suggestion list names the list of its rows and the command that a chosen row runs (docs/spec/spec-renderer.md#generic-kinds).
+      if (isObject(node.suggest) && typeof node.suggest.list === "string" && typeof node.suggest.command === "string") {
+        drawn.suggest = { list: node.suggest.list, command: node.suggest.command, item: isObject(node.suggest.item) ? node.suggest.item : null };
+      }
+    }
+    (Array.isArray(node.children) ? node.children : []).forEach((child, i) => {
+      drawn.children.push(...this.resolve(child, row, item, `${path}/${i}`, `${at}/children/${i}`, count));
+    });
+    if (node.kind === "List" && typeof node.id === "string" && node.id !== "" && isObject(node.item)) {
+      const [from, end] = this.window(node.id);
+      const held = this.held(node.id);
+      drawn.props.length = held.length;
+      drawn.props.from = from;
+      for (let index = from; index < end; index++) {
+        const rowPath = `${path}/${index}`;
+        if (index < held.from || index >= held.from + held.rows.length) {
+          count.nodes++;
+          drawn.children.push({ kind: SPEC_EMPTY_ROW, path: rowPath, props: {}, expose: "", item: "", events: {}, children: [], empty: true,
+            inert: this.state.inert, draft: "", commit: null, context: [] });
+          continue;
+        }
+        const each = held.rows[index - held.from];
+        drawn.children.push(...this.resolve(node.item, each.value, each.key, rowPath, `${at}/item`, count));
+      }
+    }
+    return [drawn];
+  }
+
+  /**
+   * A resolved value (docs/spec/plugin-ui.md#surface-spec): a pointer into the state, a pointer into the value of the row (item: alone
+   * reads the whole row), a literal text, a format, or a literal. at is its JSON pointer in the spec.
+   */
+  value(value, row, at, path) {
+    if (typeof value === "string") {
+      if (value === "item:") return row;
+      if (value.startsWith("item:/")) return specPointer(row, value.slice("item:".length));
+      if (value.startsWith("/")) return specPointer(this.state.state, value);
+    }
+    if (isObject(value)) {
+      if (typeof value.text === "string" && Object.keys(value).length === 1) return value.text;
+      if (isFormat(value)) return this.format(value.format, value.values, row, at, path);
+    }
+    // default: a missing value reads null, as a pointer to nothing does.
+    return value ?? null;
+  }
+
+  /** Each value of the params of an event, resolved. */
+  params(params, row, at, path) {
+    const resolved = {};
+    for (const [name, value] of Object.entries(isObject(params) ? params : {})) resolved[name] = this.value(value, row, `${at}/${specToken(name)}`, path);
+    return resolved;
+  }
+
+  /** The template with each {name} replaced by the text of its value; a value with no text is reported once and keeps the last text. */
+  format(template, values, row, at, path) {
+    const key = `${path}\u0000${at}`;
+    // default: checkSpecNode refused a template with a lone brace when the surface mounted.
+    const pieces = specTemplate(template) ?? [];
+    let text = "";
+    for (const piece of pieces) {
+      if (piece.name === undefined) {
+        text += piece.text;
+        continue;
+      }
+      const word = specWord(this.value(values[piece.name], row, `${at}/values/${specToken(piece.name)}`, path));
+      if (word === null) {
+        this.problem(`ui ${this.surface}: format at ${at} value ${piece.name} is not a text, number, boolean or null`);
+        // default: a format that never had a text keeps the empty text.
+        return this.texts.get(key) ?? "";
+      }
+      text += word;
+    }
+    this.texts.set(key, text);
+    return text;
+  }
+
+  /** Records an error of drawing once. */
+  problem(text) {
+    if (!this.problemList.includes(text)) this.problemList.push(text);
+  }
+
+  /** The errors of drawing so far, each once, in their order. */
+  problems() { return [...this.problemList]; }
+
+  /** A when test: eq and ne compare JSON values, in looks for a value in an array, empty holds for null, "", [] and {}, not negates. */
+  test(test, row, at, path) {
+    const [[op, operand]] = Object.entries(test);
+    if (op === "not") return !this.test(operand, row, `${at}/not`, path);
+    if (op === "empty") {
+      const value = this.value(operand, row, `${at}/empty`, path);
+      return value === null || value === "" || (Array.isArray(value) && value.length === 0) || (isObject(value) && Object.keys(value).length === 0);
+    }
+    const a = this.value(operand[0], row, `${at}/${op}/0`, path);
+    const b = this.value(operand[1], row, `${at}/${op}/1`, path);
+    if (op === "in") return Array.isArray(b) && b.some((choice) => specEqual(a, choice));
+    return specEqual(a, b) === (op === "eq");
+  }
+
+  /** Sets the draft of the text widget expose in the row item, as the widget and core.ui.field.set set it. */
+  setDraft(expose, item, value) {
+    this.drafts.set(draftKey(expose, item), value);
+    this.dirty = true;
+  }
+
+  /** The draft of the text widget expose in the row item. */
+  draft(expose, item) {
+    // default: a widget that no person typed into yet has an empty draft.
+    return this.drafts.get(draftKey(expose, item)) ?? "";
+  }
+
+  /** The drawn node of the element expose in the row item, or null. */
+  drawnOf(expose, item) {
+    const find = (nodes) => {
+      for (const node of nodes) {
+        if (node.expose === expose && node.item === item) return node;
+        const found = find(node.children);
+        if (found !== null) return found;
+      }
+      return null;
+    };
+    return find(this.tree());
+  }
+
+  /**
+   * The command {command, params, revision} that the text widget expose in the row item commits on trigger, enter or blur: none while the
+   * surface is inert, for an Enter during a composition, or for a trigger that its commit does not name. The draft stays.
+   */
+  commit(expose, item, trigger, composing = false) {
+    const drawn = this.drawnOf(expose, item);
+    if (this.state.inert && drawn?.commit) this.inertInput();
+    if (this.state.inert || drawn?.commit == null || (composing && trigger === "enter") || !drawn.commit.on.includes(trigger)) return null;
+    return { command: drawn.commit.command, params: { ...drawn.commit.params, [drawn.commit.valueName]: this.draft(expose, item) },
+      revision: this.state.revision };
+  }
+
+  /**
+   * The command that the key key of the text widget expose in the row item commits: an Enter of no modifier ("Shift+Enter" breaks the
+   * line), not during a composition and not while its suggestion list is open, as commit gives it for the trigger enter; null otherwise.
+   */
+  commitKey(expose, item, key, composing = false, suggesting = false) {
+    if (key !== "Enter" || suggesting) return null;
+    return this.commit(expose, item, "enter", composing);
+  }
+
+  /** Clears the draft of the text widget expose in the row item after its commit ran. */
+  committed(expose, item) {
+    this.setDraft(expose, item, "");
+  }
+
+  /**
+   * The suggestion list {rows, mark} of the text widget expose in the row item at caret: while the word before the caret starts with @, the
+   * rows of its list whose value name starts with the rest of the word, case-insensitive, and the key of the marked row, the first one
+   * unless the arrows moved it; no rows while the word starts with no @ and after Escape or a choice until the choices change.
+   */
+  suggestions(expose, item, caret) {
+    const key = draftKey(expose, item);
+    const suggest = this.drawnOf(expose, item)?.suggest;
+    const word = suggest == null || this.state.inert ? null : specSuggestWord(this.draft(expose, item), caret);
+    if (word === null) {
+      this.suggests.delete(key);
+      return { rows: [], mark: null };
+    }
+    const prefix = word.toLowerCase();
+    const rows = this.held(suggest.list).rows.filter((row) => (specWord(row.value?.name) ?? "").toLowerCase().startsWith(prefix));
+    const keys = rows.map((row) => row.key).join("\u0000");
+    let state = this.suggests.get(key);
+    if (state === undefined || state.keys !== keys) {
+      state = { keys, mark: rows[0]?.key ?? null, closed: false };
+      this.suggests.set(key, state);
+    }
+    if (state.closed || rows.length === 0) return { rows: [], mark: null };
+    if (!rows.some((row) => row.key === state.mark)) state.mark = rows[0].key;
+    return { rows, mark: state.mark };
+  }
+
+  /**
+   * Handles the key key of the open suggestion list of the text widget expose in the row item at caret: the arrows move the mark and wrap,
+   * Escape closes the list until its choices change, and Enter or Tab run its command with {name, text: draft, caret} and close it.
+   * Returns the command {command, params, revision}, or null for a key that runs none.
+   */
+  suggestKey(expose, item, key, caret) {
+    const { rows, mark } = this.suggestions(expose, item, caret);
+    if (rows.length === 0) return null;
+    const state = this.suggests.get(draftKey(expose, item));
+    const at = rows.findIndex((row) => row.key === mark);
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      state.mark = rows[(at + (key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].key;
+      return null;
+    }
+    if (key === "Escape") {
+      state.closed = true;
+      return null;
+    }
+    if (key !== "Enter" && key !== "Tab") return null;
+    state.closed = true;
+    const suggest = this.drawnOf(expose, item).suggest;
+    return { command: suggest.command, params: { name: specWord(rows[at].value?.name) ?? "", text: this.draft(expose, item), caret },
+      revision: this.state.revision };
+  }
+
+  /** The command that the event event of the element expose in the row item runs: none while the surface is inert. */
+  press(expose, item, event) {
+    return this.pressDrawn(this.drawnOf(expose, item), event);
+  }
+
+  /** The command that the event event of the drawn node runs: none while the surface is inert. */
+  pressDrawn(drawn, event) {
+    const call = drawn?.events?.[event];
+    if (call === undefined) return null;
+    if (this.state.inert) {
+      this.inertInput();
+      return null;
+    }
+    return { command: call.command, params: { ...call.params }, revision: call.revision };
+  }
+
+  /** Makes the tree inert, drawn as it is, and returns the place and the text of the error display. */
+  serviceEnded() {
+    this.state.inert = true;
+    this.dirty = true;
+    return { place: `ui ${this.plugin}`, text: `the service of ${this.plugin} ended; its screens wait for it to start again` };
+  }
+
+  /** The element names that the spec declares, sorted, which core registers for the surface. */
+  elements() {
+    const names = new Set();
+    const walk = (node) => {
+      if (!isObject(node)) return;
+      if (typeof node.expose === "string" && node.expose !== "") names.add(node.expose);
+      for (const child of Array.isArray(node.children) ? node.children : []) walk(child);
+      for (const each of Object.values(isObject(node.cases) ? node.cases : {})) walk(each);
+      walk(node.item);
+      walk(node.default);
+    };
+    walk(this.spec);
+    return [...names].sort();
+  }
+}
+
+/** The load of the plugins of surfaces, ordered by plugin: the entry of each plugin in the status core.ui.load. */
+export function specLoadOf(surfaces) {
+  const byPlugin = new Map();
+  for (const surface of surfaces) {
+    if (!byPlugin.has(surface.plugin)) {
+      byPlugin.set(surface.plugin, { plugin: surface.plugin, surfaces: 0, updates: 0, applied: 0, refused: {}, nodes: 0, stateBytes: 0 });
+    }
+    const load = byPlugin.get(surface.plugin);
+    load.surfaces++;
+    load.updates += surface.updates;
+    load.applied += surface.applied;
+    load.nodes += surface.nodes;
+    load.stateBytes += uiSurfaceBytes(surface.state);
+    for (const [reason, count] of Object.entries(surface.refused)) load.refused[reason] = (load.refused[reason] ?? 0) + count;
+  }
+  return [...byPlugin.keys()].sort().map((plugin) => byPlugin.get(plugin));
+}
+
+/**
+ * The dispatcher of the page: it draws each resolved node by its kind with the drawer of a source, the generated factories of the page
+ * (spec-kinds.js) and, for a plugin installed at run time, the plan interpreter. A kind of no source is a gap, reported once, and draws
+ * nothing.
+ */
+export class SpecDispatcher {
+  constructor(host, report, ...sources) {
+    this.host = host;
+    this.report = report;
+    this.kinds = Object.assign({}, ...sources);
+    this.gapSet = new Set();
+  }
+
+  /** The kinds that no source drew, sorted. */
+  gaps() { return [...this.gapSet].sort(); }
+
+  /**
+   * The elements of nodes of surface in the document doc, each by the drawer of its kind with the elements of its children inside it.
+   * ctx is the context of the renderer: report, press(node), select(node, value), draft(node, value), key(node, key, composing), which
+   * tells whether it took the key, and commit(node, trigger, composing).
+   */
+  draw(doc, surface, nodes, ctx) {
+    const elements = [];
+    for (const node of nodes) {
+      const drawer = this.kinds[node.kind];
+      if (drawer === undefined) {
+        if (!this.gapSet.has(node.kind)) {
+          this.gapSet.add(node.kind);
+          this.report?.(`ui ${surface}: kind ${node.kind} has no component in ${this.host}`);
+        }
+        continue;
+      }
+      const children = this.draw(doc, surface, node.children, ctx);
+      const el = drawer(doc, node, children, ctx);
+      specMarks(el, node, ctx);
+      elements.push(el);
+    }
+    return elements;
+  }
+}
+
+/**
+ * Marks the element of a drawn node: its element name and its row key when the factory did not set them, its inert state, its press
+ * and, for a text widget with a commit, its draft and its commit on Enter and on blur.
+ */
+function specMarks(el, node, ctx) {
+  if (node.expose !== "" && el.dataset.expose === undefined) el.dataset.expose = node.expose;
+  if (node.item !== "" && el.dataset.key === undefined) el.dataset.key = node.item;
+  if (node.inert) el.dataset.inert = "true";
+  if (node.events.press !== undefined) el.addEventListener("click", () => ctx.press(node));
+  if (node.commit !== null && "value" in el) {
+    el.value = node.draft;
+    el.addEventListener("input", () => ctx.draft(node, el.value));
+    // A key carries its modifiers, as Shift+Enter, which breaks the line; a key that the context takes types nothing.
+    el.addEventListener("keydown", (event) => {
+      const key = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.metaKey && "Meta", event.shiftKey && "Shift", event.key].filter(Boolean).join("+");
+      if (ctx.key(node, key, event.isComposing === true)) event.preventDefault();
+    });
+    el.addEventListener("blur", () => ctx.commit(node, "blur", false));
+  }
+}
+
+// The readings of a resolved node for the generated drawers (spec-kinds.js): each reads one prop of the node. A prop that is missing or
+// of another shape reads as the default of its factory param, as a param that the caller leaves out.
+
+/** The text prop of n: a text, or the JSON text of a number or a boolean; the empty text otherwise. */
+export const specText = (n, prop) => specWord(n.props[prop]) ?? "";
+
+/** The text prop of n, or fallback, the default of its spec param, when the prop is missing or null. */
+export const specTextOr = (n, prop, fallback) => specNow(n, prop) ?? fallback;
+
+/** The text prop of n, null when the prop is missing or null. */
+export function specNow(n, prop) {
+  const value = n.props[prop];
+  if (value === undefined || value === null) return null;
+  return specWord(value) ?? "";
+}
+
+/** The chosen value prop of n, undefined when the prop is missing or null, as a factory reads a now that the caller leaves out. */
+export const specChosen = (n, prop) => specNow(n, prop) ?? undefined;
+
+/** The boolean prop of n. */
+export const specFlag = (n, prop) => n.props[prop] === true;
+
+/** Whether a holder of the drawn node n provides the context name, as accent under a card of the tone end (F1987-6.97). */
+export const specContext = (n, name) => Array.isArray(n.context) && n.context.includes(name);
+
+/** The list of the prop of n, as the blocks of a text of runs, and an empty list for any other value (F1987-6.96). */
+export const specList = (n, prop) => (Array.isArray(n.props[prop]) ? n.props[prop] : []);
+
+/** The depth prop of n, a count of levels; a missing or negative one is 0. */
+export function specDepth(n, prop) {
+  const depth = n.props[prop];
+  return typeof depth === "number" ? Math.max(Math.trunc(depth), 0) : 0;
+}
+
+/** The whole number prop of n, null while the prop is missing or no whole number of 0 or more. */
+export const specCount = (n, prop) => (Number.isInteger(n.props[prop]) && n.props[prop] >= 0 ? n.props[prop] : null);
+
+/** The fraction prop of n, null when it is no number. */
+export const specFraction = (n, prop) => (typeof n.props[prop] === "number" ? n.props[prop] : null);
+
+/** The options prop of n: each option an object {value, text, icon?, hint?}, or a word that is its value and its text. */
+export function specChoices(n, prop) {
+  const options = Array.isArray(n.props[prop]) ? n.props[prop] : [];
+  return options.map((option) => {
+    if (!isObject(option)) {
+      const word = specWord(option) ?? "";
+      return { value: word, text: word };
+    }
+    // A Select names the text of an option its label (docs/spec/spec-renderer.md#generic-kinds).
+    const choice = { value: specWord(option.value) ?? "", text: specWord(option.text ?? option.label) ?? "" };
+    if (option.icon !== undefined) choice.icon = specWord(option.icon) ?? "";
+    if (option.hint !== undefined) choice.hint = specWord(option.hint) ?? "";
+    return choice;
+  });
+}
+
+/** The element name of n, null when n has none, for a factory whose element name is optional. */
+export const specOwn = (n) => (n.expose === "" ? null : n.expose);
+
+/** The element name of the part prop of n: the name of n, a dot and prop; the empty text when n has no name. */
+export const specName = (n, prop) => (n.expose === "" ? "" : `${n.expose}.${prop}`);
+
+/** The root element of a row of n, which the factory of the row gives its class. */
+export const specRoot = (doc) => doc.createElement("div");
+
+/** root with the elements of the children of its node appended. */
+/** The children of a node as one fragment of the document doc for a slot of a factory, or null while the node has none. */
+export function specSlot(doc, children) {
+  if (children.length === 0) return null;
+  const slot = doc.createDocumentFragment();
+  slot.append(...children);
+  return slot;
+}
+
+export function specParent(root, children) {
+  root.append(...children);
+  return root;
+}
+
+/**
+ * The box of radios {box, segments} for n: each radio carries the element name of the part element and its value as its key, and its
+ * press runs the select of n with its value.
+ */
+export function specRadios(ctx, n, element, { box, segments }) {
+  for (const { value, el } of segments) {
+    if (n.expose !== "") el.dataset.expose = specName(n, element);
+    el.dataset.key = String(value);
+    el.addEventListener("click", () => ctx.select(n, value));
+  }
+  return box;
+}
+
+/** The wrap of a select {wrap, box, shown} for n: the box carries the element name of n and the shown value the part element. */
+export function specSelectBox(n, element, { wrap, box, shown }) {
+  if (n.expose !== "") {
+    box.dataset.expose = n.expose;
+    shown.dataset.expose = specName(n, element);
+  }
+  return wrap;
+}
+
+/** The marks of an option of a select of n: the element name of the part element and its value as its key. */
+export const specOption = (n, element) => (item, value) => {
+  if (n.expose !== "") item.dataset.expose = specName(n, element);
+  item.dataset.key = String(value);
+};
+
+/** The label of the time ms since a start: 5s, 1m 5s, 1h 2m (docs/spec/spec-renderer.md#generic-kinds). */
+export function specElapsed(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m`;
+}
+
+/** The offset of the local time of the system at the clock ms, minutes east of UTC. */
+export const specLocalOffset = (ms) => -new Date(ms).getTimezoneOffset();
+
+const DAY = 86400000;
+const HOUR = 3600000;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The label of a clock time at, in the local time of the offset off, against the clock now (C199 of the room): HH:mm on the day of now,
+ * the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2, 2025 08:00,
+ * 2025년 1월 2일 08:00), in Korean for a lang of ko; and next, the clock of the next change of the label, null for none.
+ */
+function specTimeLabel(at, now, lang, offset) {
+  const local = new Date(at + offset(at) * 60000);
+  const today = new Date(now + offset(now) * 60000);
+  const pad = (value) => String(value).padStart(2, "0");
+  const clock = `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+  const [year, month, day] = [local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()];
+  const korean = lang.startsWith("ko");
+  if (year === today.getUTCFullYear() && month === today.getUTCMonth() && day === today.getUTCDate()) {
+    // The label changes at the next local midnight, where the day of now ends.
+    return { text: clock, next: Math.floor((now + offset(now) * 60000) / DAY) * DAY + DAY - offset(now) * 60000 };
+  }
+  if (year === today.getUTCFullYear()) {
+    const newYear = Date.UTC(year + 1, 0, 1);
+    return { text: korean ? `${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day} ${clock}`, next: newYear - offset(newYear) * 60000 };
+  }
+  return { text: korean ? `${year}년 ${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day}, ${year} ${clock}`, next: null };
+}
+
+/**
+ * The text of the ElapsedText node n at the frame clock now, its prefix and the label of the time since its start, and next, the clock
+ * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix. A
+ * node of the form time draws the time since its start for an hour and then the clock time of its start (specTimeLabel) in the local
+ * time of offset, the zone of the system unless a replay gives one (docs/spec/spec-renderer.md#generic-kinds).
+ */
+export function specElapsedLabel(n, now, offset = specLocalOffset) {
+  const prefix = specText(n, "prefix");
+  const start = n.props.start;
+  if (typeof start !== "number" || !Number.isFinite(start)) return { text: prefix, next: null };
+  if (specText(n, "form") === "time" && now - start >= HOUR) {
+    const { text, next } = specTimeLabel(start, now, specText(n, "lang"), offset);
+    return { text: `${prefix}${text}`, next };
+  }
+  const seconds = Math.max(0, Math.floor((now - start) / 1000));
+  const step = seconds < 3600 ? 1000 : 60000;
+  return { text: `${prefix}${specElapsed(now - start)}`, next: start + (Math.floor((seconds * 1000) / step) + 1) * step };
+}
+
+/** The rest of the word before caret in draft while that word starts with @, else null: the prefix that the suggestion list filters by. */
+export function specSuggestWord(draft, caret) {
+  const before = draft.slice(0, caret);
+  const word = before.slice(before.search(/\S*$/));
+  return word.startsWith("@") ? word.slice(1) : null;
+}
+
+/**
+ * The side of the suggestion list of a text area: above the caret {top, bottom} when the list of the height list fits between the caret
+ * and the start edge of the window, else below when the window of the height window has more room below than above, else above. The
+ * margin to the window is 0.
+ */
+export function specSuggestSide(caret, list, window) {
+  if (list <= caret.top) return "above";
+  return window - caret.bottom > caret.top ? "below" : "above";
+}

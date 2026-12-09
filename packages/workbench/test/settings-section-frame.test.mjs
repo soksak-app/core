@@ -109,7 +109,7 @@ test("the Section has the styles of the design's .c-grp, .c-grp-t, .c-grp-d and 
     ["var(--set-text-sm)", "var(--set-grp-t-weight)", "var(--fg)"]);
   assert.equal(CHROME["set-grp-t-weight"], "650");
   assert.deepEqual([rule(".set-group__desc", "font-size"), rule(".set-group__desc", "color")], ["var(--set-text-help)", "var(--muted)"]);
-  assert.deepEqual([rule(".set-box", "border-color"), rule(".set-box", "background")], ["var(--rule)", "var(--card)"]);
+  assert.deepEqual([rule(".set-box", "border"), rule(".set-box", "background")], ["var(--bw) solid var(--rule)", "var(--card)"]);
 });
 
 test("the description of a section wraps within the reading width w-reading, 600 points", () => {

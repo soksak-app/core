@@ -151,7 +151,7 @@ test("Section, Row, Caption, Toast and KeyLine of the kit draw the components of
     }
     same(core, kit, `the ${folded ? "folded" : "open"} Section`);
   }
-  same(sc.caption("도움말", "set-caption--help"), ui.Caption({ text: "도움말", help: true }), "the help Caption");
+  same(sc.caption("도움말", { help: true }), ui.Caption({ text: "도움말", help: true }), "the help Caption");
   same(sc.toast({ text: "저장했다" }), ui.Toast({ text: "저장했다", actions: [ui.Button({ label: "되돌리기", variant: "ghost", size: "sm", ...RUN })] }), "the Toast");
   same(sc.keyLine([["⌘K", "찾기"]], [sc.badge({ text: "b" })]), ui.KeyLine({ pairs: [["⌘K", "찾기"]], controls: [ui.Badge({ text: "b" })] }), "the KeyLine");
 });

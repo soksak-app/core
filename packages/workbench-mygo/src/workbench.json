@@ -31,7 +31,13 @@
         "fg2-inv": "#444650",
         "fg3": "#888a96",
         "acc-soft": "#7b82ff2b",
-        "bg0": "#0b0b0f"
+        "bg0": "#0b0b0f",
+        "member-0": "#282b48",
+        "member-1": "#203634",
+        "member-2": "#3e332f",
+        "member-3": "#3e2a41",
+        "member-4": "#3c3027",
+        "member-5": "#3e272f"
       },
       "light": {
         "bg": "#ffffff",
@@ -55,7 +61,13 @@
         "fg2-inv": "#c7c9d1",
         "fg3": "#636574",
         "acc-soft": "#4a50d02b",
-        "bg0": "#dddee4"
+        "bg0": "#dddee4",
+        "member-0": "#d9dbf1",
+        "member-1": "#d0e2db",
+        "member-2": "#eddfd3",
+        "member-3": "#eed5e7",
+        "member-4": "#e7dbce",
+        "member-5": "#eed4d5"
       }
     },
     {
@@ -89,7 +101,13 @@
         "fg2-inv": "#444951",
         "fg3": "#888d96",
         "acc-soft": "#88c0d02b",
-        "bg0": "#0b0c0e"
+        "bg0": "#0b0c0e",
+        "member-0": "#2c383f",
+        "member-1": "#223834",
+        "member-2": "#3c3a34",
+        "member-3": "#352839",
+        "member-4": "#3d3326",
+        "member-5": "#40292e"
       },
       "light": {
         "bg": "#ffffff",
@@ -113,7 +131,13 @@
         "fg2-inv": "#c7cbd1",
         "fg3": "#636974",
         "acc-soft": "#2d6b862b",
-        "bg0": "#dde0e3"
+        "bg0": "#dde0e3",
+        "member-0": "#d5dfe5",
+        "member-1": "#d1e2db",
+        "member-2": "#ece5d6",
+        "member-3": "#e9d9e6",
+        "member-4": "#e8dbce",
+        "member-5": "#efd4d5"
       }
     },
     {
@@ -147,7 +171,13 @@
         "fg2-inv": "#444e50",
         "fg3": "#889396",
         "acc-soft": "#e8742c2b",
-        "bg0": "#071013"
+        "bg0": "#071013",
+        "member-0": "#31352e",
+        "member-1": "#17423e",
+        "member-2": "#2c2e2a",
+        "member-3": "#2f2941",
+        "member-4": "#323d30",
+        "member-5": "#353338"
       },
       "light": {
         "bg": "#ffffff",
@@ -171,7 +201,13 @@
         "fg2-inv": "#c7cfd1",
         "fg3": "#637074",
         "acc-soft": "#ad4d182b",
-        "bg0": "#d6e7eb"
+        "bg0": "#d6e7eb",
+        "member-0": "#e9dcd4",
+        "member-1": "#d0e3dd",
+        "member-2": "#eedcd4",
+        "member-3": "#f1d7eb",
+        "member-4": "#e6ddd0",
+        "member-5": "#edd6d7"
       }
     },
     {
@@ -205,7 +241,13 @@
         "fg2-inv": "#445149",
         "fg3": "#88968e",
         "acc-soft": "#d8a6402b",
-        "bg0": "#0b0f0c"
+        "bg0": "#0b0f0c",
+        "member-0": "#383922",
+        "member-1": "#213e2f",
+        "member-2": "#393922",
+        "member-3": "#3a2f36",
+        "member-4": "#3c3921",
+        "member-5": "#3f2f29"
       },
       "light": {
         "bg": "#ffffff",
@@ -229,7 +271,13 @@
         "fg2-inv": "#c7d1cb",
         "fg3": "#63746a",
         "acc-soft": "#7f5c0e2b",
-        "bg0": "#dde4e0"
+        "bg0": "#dde4e0",
+        "member-0": "#e3ded0",
+        "member-1": "#d1e2da",
+        "member-2": "#eae2d3",
+        "member-3": "#ebd9e4",
+        "member-4": "#e8dccd",
+        "member-5": "#efd5d4"
       }
     },
     {
@@ -263,7 +311,13 @@
         "fg2-inv": "#504844",
         "fg3": "#968c88",
         "acc-soft": "#f08c422b",
-        "bg0": "#100c0a"
+        "bg0": "#100c0a",
+        "member-0": "#482d1d",
+        "member-1": "#2c3629",
+        "member-2": "#47311c",
+        "member-3": "#45232f",
+        "member-4": "#48311b",
+        "member-5": "#4b2824"
       },
       "light": {
         "bg": "#ffffff",
@@ -287,7 +341,13 @@
         "fg2-inv": "#d1cac7",
         "fg3": "#746863",
         "acc-soft": "#a94c162b",
-        "bg0": "#e6dedb"
+        "bg0": "#e6dedb",
+        "member-0": "#ecdad0",
+        "member-1": "#d3e2d9",
+        "member-2": "#ebdfd0",
+        "member-3": "#edd7e4",
+        "member-4": "#eadbcd",
+        "member-5": "#f0d4d3"
       }
     },
     {
@@ -321,7 +381,13 @@
         "fg2-inv": "#444850",
         "fg3": "#888d96",
         "acc-soft": "#c9ced62b",
-        "bg0": "#0c0d0d"
+        "bg0": "#0c0d0d",
+        "member-0": "#393b3d",
+        "member-1": "#243930",
+        "member-2": "#393b3d",
+        "member-3": "#3c2b38",
+        "member-4": "#403423",
+        "member-5": "#422a2b"
       },
       "light": {
         "bg": "#ffffff",
@@ -345,7 +411,13 @@
         "fg2-inv": "#c7cad1",
         "fg3": "#636874",
         "acc-soft": "#3b414b2b",
-        "bg0": "#e0e0e1"
+        "bg0": "#e0e0e1",
+        "member-0": "#d7d8da",
+        "member-1": "#d1e2da",
+        "member-2": "#d8d9dc",
+        "member-3": "#ebd8e4",
+        "member-4": "#e8dbcd",
+        "member-5": "#efd4d4"
       }
     },
     {
@@ -379,7 +451,13 @@
         "fg2-inv": "#444c51",
         "fg3": "#889096",
         "acc-soft": "#7cc0ea2b",
-        "bg0": "#0b0d0f"
+        "bg0": "#0b0d0f",
+        "member-0": "#283945",
+        "member-1": "#203a35",
+        "member-2": "#2b3a45",
+        "member-3": "#382d3c",
+        "member-4": "#3c3428",
+        "member-5": "#3e2b30"
       },
       "light": {
         "bg": "#ffffff",
@@ -403,7 +481,13 @@
         "fg2-inv": "#c7cdd1",
         "fg3": "#636d74",
         "acc-soft": "#1f6c992b",
-        "bg0": "#dce1e4"
+        "bg0": "#dce1e4",
+        "member-0": "#d2e0e8",
+        "member-1": "#d0e2db",
+        "member-2": "#d4e1e9",
+        "member-3": "#ecd9e5",
+        "member-4": "#e7dcce",
+        "member-5": "#eed5d5"
       }
     },
     {
@@ -437,7 +521,13 @@
         "fg2-inv": "#4e4451",
         "fg3": "#928896",
         "acc-soft": "#da7bd32b",
-        "bg0": "#0e0b0f"
+        "bg0": "#0e0b0f",
+        "member-0": "#402842",
+        "member-1": "#283435",
+        "member-2": "#412841",
+        "member-3": "#422640",
+        "member-4": "#442f28",
+        "member-5": "#462530"
       },
       "light": {
         "bg": "#ffffff",
@@ -461,7 +551,13 @@
         "fg2-inv": "#cfc7d1",
         "fg3": "#6f6374",
         "acc-soft": "#8e3d882b",
-        "bg0": "#e2dce4"
+        "bg0": "#e2dce4",
+        "member-0": "#e6d7e5",
+        "member-1": "#d2e1db",
+        "member-2": "#ebd8e8",
+        "member-3": "#edd8ea",
+        "member-4": "#e9dace",
+        "member-5": "#f0d3d5"
       }
     },
     {
@@ -495,7 +591,13 @@
         "fg2-inv": "#514d44",
         "fg3": "#969188",
         "acc-soft": "#e4b24f2b",
-        "bg0": "#0f0d0b"
+        "bg0": "#0f0d0b",
+        "member-0": "#443820",
+        "member-1": "#2b3b2a",
+        "member-2": "#423825",
+        "member-3": "#412a2e",
+        "member-4": "#46351d",
+        "member-5": "#492c25"
       },
       "light": {
         "bg": "#ffffff",
@@ -519,7 +621,13 @@
         "fg2-inv": "#d1cec7",
         "fg3": "#746e63",
         "acc-soft": "#7d5a0f2b",
-        "bg0": "#e4e2dc"
+        "bg0": "#e4e2dc",
+        "member-0": "#e3ddcf",
+        "member-1": "#d2e2d9",
+        "member-2": "#e3ded4",
+        "member-3": "#ebd8e1",
+        "member-4": "#e9dccd",
+        "member-5": "#f0d5d3"
       }
     },
     {
@@ -553,7 +661,13 @@
         "fg2-inv": "#514444",
         "fg3": "#968888",
         "acc-soft": "#ededed2b",
-        "bg0": "#0d0d0d"
+        "bg0": "#0d0d0d",
+        "member-0": "#404040",
+        "member-1": "#25392f",
+        "member-2": "#3e3e3e",
+        "member-3": "#3a2a35",
+        "member-4": "#413422",
+        "member-5": "#432a2a"
       },
       "light": {
         "bg": "#ffffff",
@@ -577,7 +691,13 @@
         "fg2-inv": "#d1c7c7",
         "fg3": "#746363",
         "acc-soft": "#1a1a1a2b",
-        "bg0": "#e0e0e0"
+        "bg0": "#e0e0e0",
+        "member-0": "#d2d2d2",
+        "member-1": "#d1e2da",
+        "member-2": "#d2d2d2",
+        "member-3": "#ecd7e5",
+        "member-4": "#e8dbcd",
+        "member-5": "#efd4d4"
       }
     }
   ],
@@ -921,6 +1041,12 @@
     "--fg3",
     "--acc-soft",
     "--fg2-inv",
+    "--member-0",
+    "--member-1",
+    "--member-2",
+    "--member-3",
+    "--member-4",
+    "--member-5",
     "--r",
     "--half-gap",
     "--bw",
@@ -944,10 +1070,10 @@
     "mix": [8, 15, 25, 40, 55],
     "alpha": [0.08, 0.15, 0.25, 0.45, 0.5, 0.7],
     "weight": {"regular": 400, "strong": 600},
-    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5, "row-label": 0.45},
+    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5, "row-label": 0.45, "bubble": 0.88},
     "roleStep": 4,
     "width": {"action": 56, "control": 264, "debug-card": 640, "launcher": 664, "project-column": 64, "menu": 208, "picker-min": 168, "picker": 264, "picker-grouped": 304, "search": 208, "reading": 600, "search-min": 200, "sort": 152, "order-select": 200, "account-kind": 112, "status-badge": 80, "swatch-min": 80, "label": 72, "side-name": 56},
-    "breakpoint": {"row-narrow": 480, "row-stack": 320}
+    "breakpoint": {"row-narrow": 480, "row-stack": 320, "room-head": 360}
   },
   "chrome": {
     "set-control-w": "260px",
@@ -1005,6 +1131,7 @@
     "set-grp-d-gap": "8px",
     "set-grp-indent": "2px",
     "set-grp-t-weight": "650",
+    "set-row-name-weight": "550",
     "set-foot-h": "34px",
     "set-pad-x": "24px",
     "set-head-pad-b": "14px",

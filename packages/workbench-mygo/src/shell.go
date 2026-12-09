@@ -47,6 +47,9 @@ type ShellOptions struct {
 	Backdrop func(color string) error
 	// Post runs a task as a later step of the main thread.
 	Post func(task func())
+	// After runs run once in a step of the main thread after milliseconds and returns what cancels it, the timer of the spec host that
+	// draws the elapsed texts again; without it they draw at the frames that other events ask for.
+	After func(milliseconds int64, run func()) (cancel func())
 	// Report writes a failure of the event writer to the application log.
 	Report func(line string)
 	// Reload starts the workbench of the window again.
@@ -154,6 +157,8 @@ type metrics struct {
 	// padding, the gap before the label and the icon of a segment. The close control of the settings chip (.tchip-x) reads the radius
 	// and the icon size too.
 	setSegPad, fieldH, setR, setRIn, setSegBPad, setSegBGap, setMenuIcon float32
+	// The undo toast of the settings foot (toastUndo of the spec): its height and its start padding.
+	setToastH, setToastPadL float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -197,6 +202,18 @@ type metrics struct {
 	setGrpTGap, setGrpDGap, setGrpIndent float32
 	// setDescAfterGap is the space between the box of a section and the note line under it (set-desc-after-gap).
 	setDescAfterGap float32
+	// setBoxR is the corner of the box of the rows of a section (set-box-r).
+	setBoxR float32
+	// setMenuW, setMenuGap, setMenuPadY and setMenuPadX are the width, the gap and the padding of the settings menu.
+	setMenuW, setMenuGap, setMenuPadY, setMenuPadX float32
+	// setBackPadY and setBackSpace are the padding of the back link of a plugin page and the space under it.
+	setBackPadY, setBackSpace float32
+	// setPadX and setPanePadB are the side padding of the settings pane and the padding under its sections.
+	setPadX, setPanePadB float32
+	// setPluginLabGap and setPluginLabMinH are the gap and the least height of the name line of a plugin row.
+	setPluginLabGap, setPluginLabMinH float32
+	// setStatusR is the corner of the box of the rows of a Status.
+	setStatusR float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -355,6 +372,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)
+	read("set-toast-h", &m.setToastH)
+	read("set-toast-pad-l", &m.setToastPadL)
 	read("set-r-in", &m.setRIn)
 	read("set-seg-b-pad", &m.setSegBPad)
 	read("set-seg-b-gap", &m.setSegBGap)
@@ -474,6 +493,18 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-grp-d-gap", &m.setGrpDGap)
 	read("set-grp-indent", &m.setGrpIndent)
 	read("set-desc-after-gap", &m.setDescAfterGap)
+	read("set-box-r", &m.setBoxR)
+	read("set-menu-w", &m.setMenuW)
+	read("set-menu-gap", &m.setMenuGap)
+	read("set-menu-pad-y", &m.setMenuPadY)
+	read("set-menu-pad-x", &m.setMenuPadX)
+	read("set-back-pad-y", &m.setBackPadY)
+	read("set-back-space", &m.setBackSpace)
+	read("set-pad-x", &m.setPadX)
+	read("set-pane-pad-b", &m.setPanePadB)
+	read("set-plugin-lab-gap", &m.setPluginLabGap)
+	read("set-plugin-lab-min-h", &m.setPluginLabMinH)
+	read("set-status-r", &m.setStatusR)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

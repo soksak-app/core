@@ -20,79 +20,14 @@
 }
 
 /* The menu takes the .c-nav, .c-nav-h, .c-nav-i and .c-search rules of the settings design, on the tokens of the workbench
-   (docs/spec/settings.md#menu). */
-.set-menu {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: var(--set-menu-gap);
-  min-height: 0;
-  overflow: auto;
-  padding-top: var(--set-menu-pad-y);
-  padding-right: var(--set-menu-pad-x);
-  padding-bottom: var(--set-menu-pad-y);
-  padding-left: var(--set-menu-pad-x);
-  border-right: var(--bw) solid var(--rule);
-  background: var(--card);
-}
-
-.set-menu__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--set-menu-gap);
-}
-
+   (docs/spec/settings.md#menu); the menu itself is settingsMenu. */
 /* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
 
-.set-menu svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
-
-.set-button--nav {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex: none;
-  gap: var(--u-4);
-  width: var(--fill);
-  height: var(--set-menu-item-h);
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--set-menu-item-pad-start);
-  border: none;
-  border-radius: var(--set-r);
-  background: none;
-  color: var(--fg2);
-  text-align: left;
-  font-size: var(--set-text);
-}
-
-.set-button--nav:hover {
-  background: var(--bg4);
-  color: var(--fg);
-}
-
-.set-button--nav[data-on="true"] {
-  background: var(--acc-soft);
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.set-button--nav > :not(svg) {
-  margin-left: auto;
-}
-
-.set-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
+/* generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
+/* generated:end settingsMain */
 
 .set-head {
   display: flex;
@@ -110,34 +45,6 @@
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsLink */
 
-.set-back {
-  display: flex;
-  align-items: center;
-  gap: var(--set-back-gap);
-  margin: 0 0 var(--set-back-space);
-  padding: var(--set-back-pad-y) 0;
-  border: 0;
-  background: none;
-  color: var(--rail);
-  font: inherit;
-  font-size: var(--set-text-sm);
-  cursor: pointer;
-}
-
-.set-back svg {
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-  flex: none;
-}
-
-.set-back:hover {
-  text-decoration: underline;
-}
-
-/* .vs-link:focus-visible{outline:2px solid var(--acc)} of the design. */
-.set-back:focus-visible {
-  outline: var(--bw) solid var(--rail);
-}
 
 /* generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
@@ -147,28 +54,17 @@
 .set-head__desc{font-size:var(--set-text-sm);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
 /* generated:end settingsPageDescription */
 
-.set-caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-caption);
-  overflow-wrap: anywhere;
-}
-/* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
-.set-caption--help {
-  font-size: var(--set-text-help);
-  color: var(--muted);
-}
-/* The empty and confirm captions of a set card: the help caption at weight 400 (docs/design/settings-projects-plugins.html line 267). */
-.set-caption--regular {
-  font-weight: 400;
-}
+/* The caption, its help form (the .c-desc of the design) and its regular form, the empty and confirm captions of a set card at weight 400
+   (docs/design/settings-projects-plugins.html line 267). */
+/* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-caption{font-size:var(--text-caption);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-caption--help{font-size:var(--set-text-help)}
+.set-caption--regular{font-weight:var(--weight-regular)}
+/* generated:end controlsCaption */
 
-.set-pane {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);
-}
+/* generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-pane{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;padding:var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);overflow:auto}
+/* generated:end settingsBody */
 
 /* The Section of the component set is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line
    between two rows (.c-row), and no separator line (docs/spec/settings.md#controls). */
@@ -186,88 +82,34 @@
 .set-group__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:0 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
 /* generated:end controlsSectionDescription */
 
-/* The fold of a Section: the whole head row is one button of the field height in the title heading, with the chevron, the title and the end
-   slot of a count or a summary. The chevron turns down while the box is open, and a folded section hides its box only and shows its
-   summary in the end slot (docs/spec/settings.md#controls). */
+/* generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-row__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+/* generated:end controlsRowDescription */
+/* generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-box{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
+/* generated:end controlsBox */
+
+/* The fold of a Section: the whole head row is settingsFold, one button of the field height in the title heading, with the chevron, the
+   title and the end of a summary and the end parts. A folded section hides its box only (docs/spec/settings.md#controls). */
 .set-group__name--fold {
   padding-left: 0;
 }
 
-.set-fold {
-  display: flex;
-  align-items: center;
-  gap: var(--u-2);
-  box-sizing: border-box;
-  width: var(--fill);
-  height: var(--field-h);
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--set-grp-indent);
-  border: 0;
-  border-radius: var(--set-r);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
+/* generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-fold{display:flex;align-items:center;gap:var(--u-2);padding:0 var(--u-4) 0 var(--set-grp-indent);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
+button.set-fold > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none;color:var(--muted);transition:transform var(--set-toggle-transition)}
+button.set-fold[aria-expanded="true"] > svg{transform:rotate(90deg)}
+.set-fold__label{font-family:var(--ui-font);font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-fold__end{display:flex;align-items:center;margin-inline-start:auto;flex:none;gap:var(--u-4)}
+.set-fold__summary{font-family:var(--ui-font);font-size:var(--set-text-help);font-weight:var(--weight-regular);flex:none;white-space:nowrap;color:var(--muted)}
+.set-fold__summary:empty{display:none}
+button.set-fold[aria-expanded="true"] .set-fold__summary{display:none}
+button.set-fold:hover{background:var(--bg4)}
+button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsFold */
 
-/* The design draws no fold; the head takes the hover fill of the borderless buttons of the design (.c-nav-i:hover, .c-row.click:hover). */
-.set-fold:hover {
-  background: var(--bg4);
-}
-
-.set-fold > svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--icon-stroke-icon);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--muted);
-  transition: transform var(--set-toggle-transition);
-}
-
-.set-fold[aria-expanded="true"] > svg {
-  transform: rotate(90deg);
-}
-
-.set-fold__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-fold__end {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--u-4);
-  font-weight: 400;
-}
-
-.set-fold__summary {
-  color: var(--muted);
-  font-size: var(--set-text-help);
-  white-space: nowrap;
-}
-
-.set-group:not([data-folded="true"]) .set-fold__summary,
 .set-group[data-folded="true"] > .set-box {
   display: none;
-}
-
-.set-box {
-  border-width: var(--bw);
-  border-style: solid;
-  border-color: var(--rule);
-  border-radius: var(--set-box-r);
-  background: var(--card);
 }
 
 .set-box > .set-row {
@@ -380,15 +222,9 @@
   gap: var(--u-2);
 }
 
-.set-row__name {
-  /* The row label of the design: .c-lab{font-weight:550;font-size:12.5px} in the text color. */
-  font-size: var(--set-text);
-  font-weight: 550;
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end controlsRowName */
 
 .set-row__control {
   display: flex;
@@ -397,14 +233,6 @@
   gap: var(--u-4);
   min-width: 0;
   max-width: var(--set-control-w);
-}
-
-/* A box and a surface are query containers of their width, so a row lays out by the width of the box that holds it and not by the
-   width of the window (docs/spec/settings.md#rows). A container query reads no custom property, so the rules of the narrow widths are
-   ROW_WIDTH_RULES of chrome-metrics.js, which takes its widths from the chrome metrics. */
-.set-surface,
-.set-box {
-  container-type: inline-size;
 }
 
 .set-chips,
@@ -615,32 +443,14 @@
   min-width: 0;
 }
 
-/* The head of a plugin row is the name line, with its badges, and the meta line under it (docs/spec/settings.md#plugins). */
-.set-plugin-row__head {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.set-plugin-row__lab,
-.set-plugin-row__name {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-/* The name line holds the name and the badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high (docs/spec/settings.md#installed). */
-.set-plugin-row__lab {
-  flex-wrap: wrap;
-  gap: var(--set-plugin-lab-gap);
-  min-height: var(--set-plugin-lab-min-h);
-}
-
-/* The name of a plugin row is the row label of the design: set-text in weight 550. */
-.set-plugin-row__name {
-  font-size: var(--set-text);
-  font-weight: 550;
-}
+/* The head of a plugin row is settingsPluginHead, the name line with its badges settingsPluginLab, and its name controlsRowName
+   (docs/spec/settings.md#installed). */
+/* generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-row__head{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsPluginHead */
+/* generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-row__lab{display:flex;align-items:center;gap:var(--set-plugin-lab-gap);flex-wrap:wrap;min-height:var(--set-plugin-lab-min-h)}
+/* generated:end settingsPluginLab */
 
 /* The Mark of a project and a plugin (.p-ic, docs/spec/projects.md#mark): the design draws the first letter in mark-fg on a hue of the id,
    not in a theme token. */
@@ -793,37 +603,40 @@
 }
 
 /* The undo toast of the design (.c-toast), inside the foot. */
-.set-toast {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: var(--set-toast-h);
-  column-gap: var(--u-4);
-  padding-top: 0;
-  padding-right: var(--u-2);
-  padding-bottom: 0;
-  padding-left: var(--set-toast-pad-l);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg4);
-  color: var(--fg);
-}
+/* generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-toast{display:flex;align-items:center;gap:var(--u-4);height:var(--set-toast-h);padding:0 var(--u-2) 0 var(--set-toast-pad-l);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg4)}
+/* generated:end toastUndo */
 
-.set-toast__text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
+/* generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-toast__text{font-size:var(--set-text-help);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+/* generated:end toastUndoText */
 
 /* generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}
 /* generated:end settingsMenuDot */
 
-/* A plain count of the menu: the description text of the design (.c-desc). */
-.set-count {
-  color: var(--muted);
-  font-size: var(--set-text-help);
-}
+/* generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-count{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end settingsMenuCount */
+/* generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-back{display:flex;align-items:center;gap:var(--u-4);margin:0 0 var(--set-back-space);padding:var(--set-back-pad-y) 0;border:0;background:none;color:var(--rail);cursor:pointer}
+button.set-back > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
+.set-back__label{font-size:var(--set-text-sm);flex:none;white-space:nowrap}
+button.set-back:hover{text-decoration:underline}
+button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsBackLink */
+/* generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-menu{display:flex;flex-direction:column;gap:var(--set-menu-gap);flex:0 0 auto;padding:var(--set-menu-pad-y) var(--set-menu-pad-x);width:var(--set-menu-w);border-right:var(--bw) solid var(--rule);background:var(--card);height:var(--fill);min-height:0;overflow:auto}
+/* generated:end settingsMenu */
+/* generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-menu-item{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-4);padding:0 var(--u-4) 0 var(--set-menu-item-pad-start);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--set-menu-item-h);box-sizing:border-box;color:var(--fg2);cursor:pointer}
+button.set-menu-item > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
+.set-menu-item__label{font-size:var(--set-text);flex:none;white-space:nowrap}
+.set-menu-item__end{display:flex;align-items:center;margin-inline-start:auto}
+button.set-menu-item:hover:not([data-on="true"]){color:var(--fg);background:var(--bg4)}
+button.set-menu-item[data-on="true"]{color:var(--fg);font-weight:var(--weight-strong);background:var(--acc-soft)}
+button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsMenuItem */
 
 .set-confirm {
   display: flex;
@@ -851,25 +664,13 @@
 .set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
 /* generated:end controlsValue */
 
-/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
-   .set-caption, so the folder caption takes its size. */
-.set-path {
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-}
-
-/* A Path of one line elides its front, so the end of the path, its file, stays in view; its run keeps the order of the path
-   (docs/spec/settings.md#text-layout). */
-.set-path--elide {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  direction: rtl;
-  text-align: left;
-}
+/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color, which wraps anywhere; its elide
+   form keeps the end of the path, its file, in view (docs/spec/settings.md#text-layout). The rule stands after .set-caption, so the folder
+   caption takes its size. */
+/* generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-path{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);overflow-wrap:anywhere;color:var(--muted)}
+.set-path--elide{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+/* generated:end controlsPath */
 
 /* The surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings
    tab, which the tab takes from .settings-tab and from the body of the page (docs/spec/plugins.md#view-component-kit). */
@@ -878,7 +679,11 @@
   box-sizing: border-box;
 }
 
+/* A box and a surface are query containers of their width, so a row lays out by the width of the box that holds it and not by the
+   width of the window (docs/spec/settings.md#rows); the box is one by controlsBox. A container query reads no custom property, so the
+   rules of the narrow widths are ROW_WIDTH_RULES of chrome-metrics.js, which takes its widths from the chrome metrics. */
 .set-surface {
+  container-type: inline-size;
   color: var(--fg);
   font-family: var(--ui-font);
   font-size: var(--set-text);
@@ -947,14 +752,12 @@
 
 /* The focus ring of the buttons of the component set and of the menu, the name and the chip buttons of the tab: the ring of the design
    (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
-.set-button--nav:focus-visible,
 .set-button--name:focus-visible,
 .set-button--chip:focus-visible,
 .set-btn:focus-visible,
 .set-toggle:focus-visible,
 .set-segmented__b:focus-visible,
-.set-chip__x:focus-visible,
-.set-fold:focus-visible {
+.set-chip__x:focus-visible {
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
@@ -1721,13 +1524,12 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   font-weight: 600;
 }
 
-/* .integ-list and .integ-row of the settings design. */
-.set-status {
-  width: var(--fill);
-  overflow: hidden;
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--set-status-r);
-}
+/* The box of the rows of a Status (.integ-list of the settings design) is settingsStatusList, which draws the rule line between two rows;
+   a row is .integ-row (docs/spec/settings.md#declarations). */
+/* generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-status{display:flex;flex-direction:column;position:relative;overflow:hidden;width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-status-r)}
+.set-status>*+*{border-top:var(--bw) solid var(--rule)}
+/* generated:end settingsStatusList */
 
 .set-status__row {
   display: grid;
@@ -1738,12 +1540,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
   padding-right: var(--set-input-pad);
   padding-bottom: var(--set-status-pad-y);
   padding-left: var(--set-input-pad);
-  border-top: var(--bw) solid var(--rule);
   background: var(--bg);
-}
-
-.set-status__row:first-child {
-  border-top: 0;
 }
 
 .set-status__l {

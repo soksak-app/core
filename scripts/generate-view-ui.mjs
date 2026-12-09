@@ -48,7 +48,7 @@ export const ROOM_RULES = "packages/workbench/room.css";
  * only these classes; a selector of a rule that names any other class stays out of the kit.
  */
 export const KIT_CLASSES = Object.freeze([
-  "set-surface", "set-icon", "set-group", "set-group__name", "set-group__name--fold", "set-group__desc", "set-box", "set-fold", "set-fold__title",
+  "set-surface", "set-icon", "set-group", "set-group__name", "set-group__name--fold", "set-group__desc", "set-box", "set-fold", "set-fold__label",
   "set-fold__end", "set-fold__summary", "set-row", "set-row--wide", "set-row--indent", "set-row__label", "set-row__name", "set-row__control",
   "set-caption", "set-caption--help", "set-btn", "set-btn--sm", "set-btn--icon", "set-overlay-toggle", "set-overlay-toggle__label", "set-toggle", "set-segmented", "set-segmented__b", "set-badge",
   "set-chip", "set-chip--rm", "set-chip__x", "set-chip--missing", "set-input", "set-input--invalid", "set-input--mono", "set-input--multi",

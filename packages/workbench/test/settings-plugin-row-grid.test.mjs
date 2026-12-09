@@ -62,10 +62,12 @@ test("the lead, the name line and the actions of a plugin row take the gaps and 
   assert.match(ownRule(".set-plugin-row__lead") ?? "", /gap:\s*var\(--set-plugin-lead-gap\)\s*;/, "the lead is not set-plugin-lead-gap apart");
   const lab = ownRule(".set-plugin-row__lab") ?? "";
   assert.match(lab, /gap:\s*var\(--set-plugin-lab-gap\)\s*;/, "the name line is not set-plugin-lab-gap apart");
-  assert.match(lab, /min-height:\s*var\(--set-plugin-lab-min-h\)\s*;/, "the name line is not at least set-plugin-lab-min-h high");
-  const name = ownRule(".set-plugin-row__name") ?? "";
-  assert.match(name, /font-weight:\s*550\s*;/, "the name is not in weight 550");
+  assert.match(lab, /min-height:\s*var\(--set-plugin-lab-min-h\)\s*(;|$)/, "the name line is not at least set-plugin-lab-min-h high");
+  // The name is controlsRowName, the name of every settings row (F1987-8.82).
+  const name = ownRule(".set-row__name") ?? "";
+  assert.match(name, /font-weight:\s*var\(--set-row-name-weight\)\s*;/, "the name is not in the weight set-row-name-weight");
   assert.match(name, /font-size:\s*var\(--set-text\)\s*;/, "the name is not at set-text");
+  assert.equal(declared.chrome["set-row-name-weight"], "550");
   const actions = ownRule(".set-plugin-row__actions") ?? "";
   assert.match(actions, /gap:\s*var\(--u-4\)\s*;/, "the actions are not u-4 apart");
   assert.match(actions, /justify-content:\s*flex-start\s*;/, "the actions do not stand at the start of their column");

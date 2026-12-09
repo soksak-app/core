@@ -339,3 +339,82 @@ func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
 }
 
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsRowName draws the name line of a Row of the component set at the top of its label, one line of the row label of the design
+// (.c-lab) that ends in an ellipsis, showing text in the color fg. It is no element.
+func (s *Shell) controlsRowName(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsRowName
+
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsRowDescription draws the description of a Row of the component set under its label, one paragraph of help text that wraps within
+// the label column, showing text in the color muted. It is no element.
+func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end controlsRowDescription
+// generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsBox draws the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card
+// fill, which its rows lay out by: a row of no element name, and rows draws its items.
+func (s *Shell) controlsBox(c *ui.Context, label string, rows func()) {
+	ui.Column(c).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setBoxR).Role(ui.RoleGroup).Label(label).Children(rows)
+}
+
+// generated:end controlsBox
+
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// toastUndo draws the undo toast of the foot of a settings tab: its text and its undo button as the element name labelled by text: a row,
+// and children draws its items.
+func (s *Shell) toastUndo(c *ui.Context, name, text string, children func()) {
+	ui.Row(s.binder.Name(c, name, "")).Height(s.metrics.setToastH).Padding(0, s.step("u-2"), 0, s.metrics.setToastPadL).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg4).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleStatus).Label(text).Children(children)
+}
+
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// toastUndoText draws the text of the undo toast, on one line that ends in an ellipsis, showing text in the color fg. It is no element.
+func (s *Shell) toastUndoText(c *ui.Context, text string) {
+	ui.Text(c, text).Grow(1).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg)
+}
+
+// generated:end toastUndoText
+
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsCaption draws one line of muted help text that wraps anywhere, showing text in the color muted. It is no element.
+func (s *Shell) controlsCaption(c *ui.Context, text string, help, regular bool) {
+	weight, size := s.weight("weight-regular"), s.textCaption()
+	if help {
+		size = s.metrics.setTextHelp
+	}
+	if regular {
+		weight = s.weight("weight-regular")
+	}
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(size).FontWeight(weight).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end controlsCaption
+
+// generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsPath draws a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
+// color muted. It is no element.
+func (s *Shell) controlsPath(c *ui.Context, text string, elide bool) {
+	line := ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+	if elide {
+		line.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)
+	} else {
+		line.Wrap().MinWidth(0).Shrink(1)
+	}
+}
+
+// generated:end controlsPath

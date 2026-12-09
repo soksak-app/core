@@ -2098,9 +2098,9 @@
     },
     {
       "name": "toastUndo",
-      "family": "toast",
+      "family": "controls",
       "summary": "undo toast of the settings tab foot: text and ghost sm button 되돌리기",
-      "spec": null,
+      "spec": "toastUndo",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2120,35 +2120,27 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formToast"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "toast"
-        },
-        {
-          "file": "packages/workbench/settings-toast.js",
-          "symbol": "undoElement"
+          "symbol": "toastUndoElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndo"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndo"
         }
       ]
     },
     {
       "name": "toastUndoText",
-      "family": "toast",
+      "family": "controls",
       "summary": "text of the undo toast",
-      "spec": null,
+      "spec": "toastUndoText",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2160,18 +2152,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-toast__text"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "toastUndoTextElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsToast"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "toastUndoText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "toast"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ToastUndoText"
         }
       ]
     },
@@ -6424,7 +6420,7 @@
       "name": "controlsCaption",
       "family": "controls",
       "summary": "One line of muted help text; help form at set-text-help (the description of a row or set card)",
-      "spec": null,
+      "spec": "controlsCaption",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6452,24 +6448,24 @@
           "symbol": ".set-caption--help"
         },
         {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formCaption"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-caption--regular"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "caption"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formCaption"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsCaption"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Caption"
+          "symbol": "ControlsCaption"
         }
       ]
     },
@@ -6578,7 +6574,7 @@
       "name": "controlsPath",
       "family": "controls",
       "summary": "A file path in small mono muted text; elide form keeps the end of the path on one line",
-      "spec": null,
+      "spec": "controlsPath",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6613,30 +6609,18 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formPath"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderPath"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsPath"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsPath"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "status"
-        },
-        {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Folder"
+          "symbol": "ControlsPath"
         }
       ]
     },
@@ -6915,7 +6899,7 @@
       "name": "settingsMenu",
       "family": "settings",
       "summary": "the side menu: search field on top, then labelled groups of page items",
-      "spec": null,
+      "spec": "settingsMenu",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -6934,36 +6918,20 @@
           "symbol": ".set-menu"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-menu__group"
-        },
-        {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "menu"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "menuGroup"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "menuEl"
+          "symbol": "settingsMenuElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsMenu"
+          "symbol": "settingsMenu"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "MenuGroup"
+          "symbol": "SettingsMenu"
         }
       ]
     },
@@ -7006,7 +6974,7 @@
       "name": "settingsMenuItem",
       "family": "settings",
       "summary": "one menu item: icon, page name and an end slot (badge, count or dot); hover and selected states",
-      "spec": null,
+      "spec": "settingsMenuItem",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7037,35 +7005,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-button--nav"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-menu svg"
+          "symbol": "button.set-menu-item"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "navButton"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "navItem"
+          "symbol": "settingsMenuItemElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsNavItem"
+          "symbol": "settingsMenuItem"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu_item"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "MenuItem"
+          "symbol": "SettingsMenuItem"
         }
       ]
     },
@@ -7108,7 +7064,7 @@
       "name": "settingsMenuCount",
       "family": "settings",
       "summary": "the plain count at the end of a menu item (Installed, Browse) when no badge tone applies",
-      "spec": null,
+      "spec": "settingsMenuCount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7123,19 +7079,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "menuCount"
+          "symbol": "settingsMenuCountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsNavItem"
+          "symbol": "settingsMenuCount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu_item"
+          "symbol": "SettingsMenuCount"
         }
       ]
     },
@@ -7143,7 +7099,7 @@
       "name": "settingsMain",
       "family": "settings",
       "summary": "the main column beside the menu: page head, scrolling pane, foot",
-      "spec": null,
+      "spec": "settingsMain",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7158,23 +7114,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "mainColumn"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "mainEl"
+          "symbol": "settingsMainElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTab"
+          "symbol": "settingsMain"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "main_column"
+          "symbol": "SettingsMain"
         }
       ]
     },
@@ -7300,7 +7252,7 @@
       "name": "settingsBackLink",
       "family": "settings",
       "summary": "the back link above the title of a plugin page (← 설치된 플러그인 / 찾아보기)",
-      "spec": null,
+      "spec": "settingsBackLink",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7316,35 +7268,27 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-back"
+          "symbol": "button.set-back"
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-back svg"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-back:hover"
+          "symbol": "button.set-back:hover"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "backLink"
+          "symbol": "settingsBackLinkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBackLink"
+          "symbol": "settingsBackLink"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "back_link"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "BackLink"
+          "symbol": "SettingsBackLink"
         }
       ]
     },
@@ -7428,7 +7372,7 @@
       "name": "settingsPane",
       "family": "settings",
       "summary": "the scrolling content pane under the head that holds the page sections or the search result",
-      "spec": null,
+      "spec": "settingsBody",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7443,27 +7387,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "pane"
+          "symbol": "settingsBodyElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsBody"
+          "symbol": "settingsBody"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "pane"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "PaneScroll"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_column"
+          "symbol": "SettingsBody"
         }
       ]
     },
@@ -7647,7 +7583,7 @@
       "name": "settingsBox",
       "family": "settings",
       "summary": "the box (card) that holds the rows of a section, one rule line between rows",
-      "spec": null,
+      "spec": "controlsBox",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7667,31 +7603,27 @@
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formBox"
+          "symbol": "controlsBoxElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBareRows"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsBox"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsBox"
         }
       ]
     },
     {
       "name": "settingsFold",
       "family": "settings",
-      "summary": "the fold head of a folding section: chevron, title, end slot with summary; hides the box when folded",
-      "spec": null,
+      "summary": "the fold head of a folding section: chevron that turns while the box shows, title, end with the summary while folded; the section hides its box when folded",
+      "spec": "settingsFold",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -7742,27 +7674,15 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold > svg"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold__title"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold__end"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-fold__summary"
+          "symbol": "button.set-fold"
         },
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-group__name--fold"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsFoldElement"
         },
         {
           "file": "packages/workbench/components-form.js",
@@ -7773,8 +7693,18 @@
           "symbol": "setFormFolded"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFold"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFold"
+        }
+      ]
     },
     {
       "name": "settingsRow",
@@ -7870,6 +7800,14 @@
         {
           "file": "packages/workbench/chrome-metrics.js",
           "symbol": "ROW_WIDTH_RULES"
+        },
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row__label"
+        },
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-row__lead"
         }
       ],
       "mygo": [
@@ -7940,8 +7878,8 @@
     {
       "name": "settingsRowLabel",
       "family": "settings",
-      "summary": "the label area of a row: the name line (name plus scope marks in the design) and the description under it",
-      "spec": null,
+      "summary": "the label area of a row: the name line (controlsRowName) and the description under it (controlsRowDescription)",
+      "spec": "controlsRowName",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7967,31 +7905,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__label"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-row__name"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-row__lead"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
+          "symbol": "controlsRowNameElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawLabelArea"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsRowName"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "label_area"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsRowName"
         }
       ]
     },
@@ -7999,7 +7929,7 @@
       "name": "settingsRowDescription",
       "family": "settings",
       "summary": "the help text of a row under its name",
-      "spec": null,
+      "spec": "controlsRowDescription",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8014,24 +7944,20 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-caption--help"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
+          "symbol": "controlsRowDescriptionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawLabelArea"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsRowDescription"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "label_area"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsRowDescription"
         }
       ]
     },
@@ -8415,14 +8341,44 @@
     {
       "name": "settingsPluginHead",
       "family": "settings",
-      "summary": "the head of a plugin row: name line (name + badges), meta line, and the running operation line",
-      "spec": null,
+      "summary": "the head of a plugin row: the name line, the meta line and the running operation line, in the room beside the Mark",
+      "spec": "settingsPluginHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 319,
           "selector": ".c-lab-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-plugin-row__head"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginHeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginHead"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginHead"
+        }
+      ]
+    },
+    {
+      "name": "settingsPluginLab",
+      "family": "settings",
+      "summary": "the name line of a plugin row: the name (controlsRowName) and the badges on lines that wrap, at least set-plugin-lab-min-h high",
+      "spec": "settingsPluginLab",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 320,
@@ -8432,47 +8388,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-plugin-row__head"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-plugin-row__lab"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-plugin-row__name"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugHead"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugLab"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugName"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "pluginHead"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginLabElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginLead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "pluginOperationLine"
+          "symbol": "settingsPluginLab"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row_lines"
+          "symbol": "SettingsPluginLab"
         }
       ]
     },
@@ -9789,14 +9721,44 @@
     {
       "name": "settingsStatusList",
       "family": "settings",
-      "summary": "Status: one box of rows, each state badge, label over path, and an action button",
-      "spec": null,
+      "summary": "Status: the box of its rows, a list named by its item with the rule line between two rows, clipped to the set-status-r corner",
+      "spec": "settingsStatusList",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 274,
           "selector": ".integ-list"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-status"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsStatusListElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsStatusList"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsStatusList"
+        }
+      ]
+    },
+    {
+      "name": "settingsStatusRow",
+      "family": "settings",
+      "summary": "Status: one row, its state badge, its label over its path, and an action button",
+      "spec": null,
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 275,
@@ -9814,10 +9776,6 @@
         }
       ],
       "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-status"
-        },
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-status__row"
@@ -11820,6 +11778,7 @@
       "family": "room",
       "summary": "the room view of the room tab: the conversation column (head, lines, status, composer); the member section is a card sidebar of core beside it",
       "spec": null,
+      "composition": "view",
       "design": [
         {
           "file": "canvas/Main.dc.html",
@@ -11850,6 +11809,7 @@
       "family": "room",
       "summary": "the head band of the room view: group name, summary Badges, then resume and stop at the end",
       "spec": null,
+      "composition": "head",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11889,6 +11849,7 @@
       "family": "room",
       "summary": "the name of the assigned group in the room head, which is also the group select",
       "spec": null,
+      "composition": "name",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11928,6 +11889,7 @@
       "family": "room",
       "summary": "the scrolling list of the conversation lines",
       "spec": null,
+      "composition": "lines",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -11961,18 +11923,14 @@
     {
       "name": "roomBubble",
       "family": "room",
-      "summary": "a line of the conversation: the sender outside, the body, the meta line; the owner's line stands right in the accent",
+      "summary": "a line of a member in the conversation: the sender outside, the body, the meta line, standing at the start",
       "spec": null,
+      "composition": "bubble",
       "design": [
         {
           "file": "canvas/Components.dc.html",
           "line": 1057,
           "selector": ".bub"
-        },
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 1057,
-          "selector": ".bub.me"
         },
         {
           "file": "canvas/Components.dc.html",
@@ -11990,11 +11948,34 @@
         },
         {
           "file": "src/room/components.ts",
-          "symbol": ".ch-bub.me"
+          "symbol": "Bubble"
         },
         {
+          "file": "src/main.ts",
+          "symbol": ".ch-bub"
+        }
+      ]
+    },
+    {
+      "name": "roomOwnerBubble",
+      "family": "room",
+      "summary": "a line of the owner in the conversation, standing at the end",
+      "spec": null,
+      "composition": "ownerBubble",
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 1057,
+          "selector": ".bub.me"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": [],
+      "clubhouse": [
+        {
           "file": "src/room/components.ts",
-          "symbol": "Bubble"
+          "symbol": ".ch-bub.me"
         }
       ]
     },
@@ -12003,6 +11984,7 @@
       "family": "room",
       "summary": "the sender line above a bubble: bold name, role, Badges such as the report progress",
       "spec": null,
+      "composition": "who",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12026,6 +12008,10 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-who b"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-who"
         }
       ]
     },
@@ -12034,6 +12020,7 @@
       "family": "room",
       "summary": "the box of a bubble that holds its text",
       "spec": null,
+      "composition": "body",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12065,6 +12052,7 @@
       "family": "room",
       "summary": "an @name inside a bubble body",
       "spec": null,
+      "composition": "mention",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12100,6 +12088,7 @@
       "family": "room",
       "summary": "the line under a bubble: time, earlier report time, read Chips, the waits-for-owner Badge",
       "spec": null,
+      "composition": "meta",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12131,6 +12120,7 @@
       "family": "room",
       "summary": "the progress bar at the end of a report bubble",
       "spec": null,
+      "composition": "reportBar",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12158,6 +12148,7 @@
       "family": "room",
       "summary": "a small line under a bubble, such as a claim",
       "spec": null,
+      "composition": "note",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12166,6 +12157,14 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-note"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-note"
+        },
+        {
+          "file": "src/room/components.ts",
+          "symbol": "Bubble"
         }
       ]
     },
@@ -12174,6 +12173,7 @@
       "family": "room",
       "summary": "a line of the room itself (start, stop, errors), centered between the bubbles",
       "spec": null,
+      "composition": "systemLine",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12182,6 +12182,14 @@
         {
           "file": "src/main.ts",
           "symbol": ".st-system"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-received"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-at"
         }
       ]
     },
@@ -12190,6 +12198,7 @@
       "family": "room",
       "summary": "the waiting line of a member with its elapsed time",
       "spec": null,
+      "composition": "pendingLine",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12210,6 +12219,7 @@
       "family": "room",
       "summary": "the question box of a member whose program asks: the title, the screen excerpt, the choices and the answer button",
       "spec": null,
+      "composition": "question",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12242,6 +12252,7 @@
       "family": "room",
       "summary": "the pill over the lines that counts unseen lines while the person reads above",
       "spec": null,
+      "composition": "unseenPill",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12258,6 +12269,7 @@
       "family": "room",
       "summary": "the transport status above the composer, shown only while the room cannot take a message",
       "spec": null,
+      "composition": "statusLine",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12274,6 +12286,7 @@
       "family": "room",
       "summary": "the input band at the bottom: the multi-line input and the send Button",
       "spec": null,
+      "composition": "composer",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12305,6 +12318,10 @@
         {
           "file": "src/main.ts",
           "symbol": "composer"
+        },
+        {
+          "file": "src/room/components.ts",
+          "symbol": ".ch-field>.ch-hint"
         }
       ]
     },
@@ -12313,6 +12330,7 @@
       "family": "room",
       "summary": "the list of names over the composer while the person types @",
       "spec": null,
+      "composition": "composer",
       "design": [],
       "page": [],
       "mygo": [],
@@ -12333,6 +12351,10 @@
         {
           "file": "src/main.ts",
           "symbol": ".st-mention-nm"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-mention-at"
         }
       ]
     },
@@ -12341,6 +12363,7 @@
       "family": "room",
       "summary": "the member section of the room card: the head `멤버 N` and the member rows",
       "spec": null,
+      "composition": "members",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12385,6 +12408,7 @@
       "family": "room",
       "summary": "a row of the member section: state dot, name, Badge; its press shows the member's terminal",
       "spec": null,
+      "composition": "memberRow",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12424,7 +12448,7 @@
       "name": "roomStateDot",
       "family": "room",
       "summary": "the state dot of a member row: work, wait, idle, none",
-      "spec": null,
+      "spec": "roomStateDot",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12437,9 +12461,28 @@
           "selector": ".d-work"
         }
       ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": [],
+      "page": [
+        {
+          "file": "packages/workbench/room.css",
+          "symbol": ".room-dot"
+        },
+        {
+          "file": "packages/workbench/components-room.js",
+          "symbol": "roomStateDotElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_room.go",
+          "symbol": "roomStateDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_room.rs",
+          "symbol": "RoomStateDot"
+        }
+      ],
       "clubhouse": [
         {
           "file": "src/room/components.ts",

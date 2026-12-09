@@ -1,2 +1,10 @@
 /* The rules of the room components (docs/spec/components/room.json). scripts/generate-view-ui.mjs carries them into @soksak/plugin-api as
    ui-room-style.js for the views of the clubhouse plugin; no workbench page loads this file. */
+
+/* generated:begin roomStateDot by scripts/generate-components.mjs from docs/spec/components/room.json; edit the spec, not this block */
+.room-dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--edge)}
+.room-dot[data-state="work"]{background:var(--rail)}
+.room-dot[data-state="wait"]{background:var(--warn)}
+.room-dot[data-state="idle"]{background:var(--edge)}
+.room-dot[data-state="none"]{background:none;box-shadow:inset 0 0 0 var(--bw) var(--muted)}
+/* generated:end roomStateDot */

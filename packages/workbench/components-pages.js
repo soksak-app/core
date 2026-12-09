@@ -2,6 +2,7 @@
 // segment (docs/spec/settings.md#pages). Each draws the markup of the settings design with the classes of settings.css; the pages
 // compose these components and create no element of their own.
 import { cardHeadDotElement } from "./components-card.js";
+import { formPath } from "./components-form.js";
 import { theme } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -29,9 +30,7 @@ export function folderBox(children) {
 
 /** The path of a folder control, the path of the design (.set-path), with the whole path as its title (docs/spec/settings.md#controls). */
 export function folderPath(text) {
-  const path = element("span", "set-path", text);
-  path.title = text;
-  return path;
+  return formPath(document, { text });
 }
 
 /**

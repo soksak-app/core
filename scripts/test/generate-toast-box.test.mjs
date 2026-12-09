@@ -74,7 +74,7 @@ test("the page grows the row, casts the shadow, clips and takes the height of it
 test("mygo returns the placed row, which grows, casts the shadow, clips and takes its height", () => {
   const method = written("mygo", sampleBox());
   assert.ok(method.includes("func (s *Shell) sampleBox(c *ui.Context, children func()) ui.Element {"), method);
-  assert.ok(method.includes("\treturn ui.Row(c).Height(s.metrics.toastLineH).Grow(1).Shrink(1).MinWidth(0)"), method);
+  assert.ok(method.includes("\treturn ui.Row(c).Height(s.metrics.toastLineH).Grow(1).Basis(0).MinWidth(0).MinHeight(0)"), method);
   assert.ok(method.includes('.Radius(s.metrics.toastLineH).Shadow(0, s.metrics.toastShadowY, s.metrics.toastShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("toast-shadow-opacity", "")))).Clip().Children(children)'), method);
   // A row that its caller does not place draws its items and returns nothing, as before.
   const unplaced = written("mygo", sampleBox({}, { placed: undefined }));
@@ -83,7 +83,7 @@ test("mygo returns the placed row, which grows, casts the shadow, clips and take
 
 test("gpuikit grows the row, clips it, takes its height and its chrome radius and casts the shadow", () => {
   const component = written("gpuikit", sampleBox());
-  for (const call of [".flex_1()", ".min_w_0()", ".relative()", ".overflow_hidden()", '.h(d.length("toast-line-h"))', '.rounded(d.length("toast-line-h"))',
+  for (const call of [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".relative()", ".overflow_hidden()", '.h(d.length("toast-line-h"))', '.rounded(d.length("toast-line-h"))',
     ".shadow(vec![gpui_kit::BoxShadow {", 'color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),',
     'offset: gpui_kit::point(gpui_kit::px(0.), d.length("toast-shadow-y")),', 'blur_radius: d.length("toast-shadow-blur"),']) {
     assert.ok(component.includes(call), `the component lacks ${call}:\n${component}`);
@@ -127,4 +127,13 @@ test("the page, mygo and gpuikit draw the box, the line, the body and the action
   assert.ok(screens.includes("p.bg"), "gpuikit draws no title of the line in bg");
   const rustParts = read("packages/workbench-gpuikit/src/components_errors.rs");
   for (const gone of ["pub fn toast_box(", "pub fn toast_body(", "pub fn toast_action_row(", "pub fn toast_line("]) assert.ok(!rustParts.includes(gone), `components_errors.rs keeps ${gone}`);
+});
+
+// mygo lays out border boxes (ui/layout.go of the mygo fork: sizes include the padding and the border, as CSS box-sizing:border-box), so
+// the box of toastBox, a line of bw on each side, leaves its text the width of the row less its padding and its two borders, and its
+// least height holds the close control, the padding and the two borders (F1987-9.04).
+test("mygo measures the text of a toast inside the padding and the border of its box", () => {
+  const go = read("packages/workbench-mygo/src/errors_screen.go");
+  assert.ok(go.includes("textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-2*s.palette.BorderWidth-closeWidth-m.toastGap)"), "the text width leaves out the border");
+  assert.ok(go.includes("height: max(height, closeHeight+m.toastPadTop+m.toastPadBottom+2*s.palette.BorderWidth)"), "the least height leaves out the border");
 });

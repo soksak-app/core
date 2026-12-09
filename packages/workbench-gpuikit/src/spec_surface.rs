@@ -8,14 +8,21 @@ use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet, HashMap},
     rc::Rc,
+    sync::LazyLock,
 };
 
-use gpui_kit::{AnyElement, App, Pixels, Rgba, SharedString, Window, px};
+use gpui_kit::{
+    AnyElement, App, AppContext, ElementId, Entity, Pixels, Rgba, SharedString, Subscription,
+    Window,
+    base::input::{InputEvent, InputState},
+    px,
+};
 
 use crate::binder::Press;
 use crate::components::FrameLook;
 use crate::components_controls::{Choice, SelectOption};
 use crate::events::Event;
+use crate::spec_kinds::{SPEC_TOKENS, generated_spec_props, spec_token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::{
@@ -82,6 +89,8 @@ pub struct SpecDrawn {
     pub empty: bool,
     pub inert: bool,
     pub draft: String,
+    /// The contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
+    pub context: Vec<String>,
     commit: Option<SpecCommit>,
 }
 
@@ -184,7 +193,23 @@ pub struct SpecSurface {
     texts: RefCell<HashMap<String, String>>,
     /// problems are the errors of drawing, each reported once.
     problems: RefCell<Vec<String>>,
+    /// unfit is the first prop of the last build whose resolved value its component cannot draw, such as a color that names no theme
+    /// token.
+    unfit: RefCell<Option<String>>,
 }
+
+/// SpecProp is a prop of a generated component that a spec node of its kind must hold (required) or whose value names a theme token
+/// (kind "color"); generated_spec_props holds them by kind.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpecProp {
+    pub name: &'static str,
+    pub kind: &'static str,
+    pub required: bool,
+}
+
+/// SPEC_PROPS is the props of each generated kind.
+static SPEC_PROPS: LazyLock<BTreeMap<&'static str, Vec<SpecProp>>> =
+    LazyLock::new(generated_spec_props);
 
 impl SpecSurface {
     /// new returns the shadow tree of surface of plugin with its spec, at revision 0 and with no tree until a state applies. The
@@ -219,6 +244,7 @@ impl SpecSurface {
             refused: BTreeMap::new(),
             texts: RefCell::default(),
             problems: RefCell::default(),
+            unfit: RefCell::default(),
         })
     }
 
@@ -313,10 +339,11 @@ impl SpecSurface {
                                 applied_now += 1;
                                 if message.call == "ui.state" {
                                     self.in_flight.clear();
-                                } else if message.call == "ui.rows.reply" {
-                                    self.in_flight.remove(
-                                        message.params["list"].as_str().unwrap_or_default(),
-                                    );
+                                } else if message.call == "ui.rows.reply"
+                                    && let Some(list) = message.params["list"].as_str()
+                                {
+                                    // A list that does not read holds no request in flight.
+                                    self.in_flight.remove(list);
                                 }
                             }
                             _ => {}
@@ -331,16 +358,24 @@ impl SpecSurface {
             }
             if applied_now > 0 {
                 let (tree, nodes) = self.build();
-                if nodes > self.caps.nodes {
+                let unfit = self.unfit.take();
+                if nodes > self.caps.nodes || unfit.is_some() {
                     for undo in undos.into_iter().rev() {
                         undo.undo(&mut self.state);
                     }
                     self.in_flight = in_flight;
-                    let text = format!(
-                        "ui {}: {nodes} nodes exceed the cap {}",
-                        self.surface, self.caps.nodes
-                    );
-                    *self.refused.entry("nodes".into()).or_default() += 1;
+                    // A tree over the cap is refused by the cap nodes; a prop that its component cannot draw is refused as a shape.
+                    let (text, reason) = match unfit {
+                        Some(text) if nodes <= self.caps.nodes => (text, "shape"),
+                        _ => (
+                            format!(
+                                "ui {}: {nodes} nodes exceed the cap {}",
+                                self.surface, self.caps.nodes
+                            ),
+                            "nodes",
+                        ),
+                    };
+                    *self.refused.entry(reason.into()).or_default() += 1;
                     frame.refused.push(text.clone());
                     for answer in &mut answers {
                         answer.1 = Err(text.clone());
@@ -474,9 +509,11 @@ impl SpecSurface {
     /// build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
     fn build(&mut self) -> (Vec<SpecDrawn>, usize) {
         self.builds += 1;
+        self.unfit.replace(None);
         let mut nodes = 0;
         let spec = self.spec.clone();
-        let tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        let mut tree = self.resolve(&spec, &Value::Null, "", "0", "", &mut nodes);
+        crate::spec_kinds::spec_provide(&mut tree, &[]);
         (tree, nodes)
     }
 
@@ -517,6 +554,33 @@ impl SpecSurface {
                 None => Vec::new(),
             };
         }
+        if node.kind == "Each" {
+            // Each draws its item once per element of its array, with the element as the row item:
+            // (docs/spec/spec-renderer.md#generic-kinds).
+            let items_at = format!("{at}/props/items");
+            let items = node
+                .props
+                .get("items")
+                .map_or(Value::Null, |items| self.value(items, row, &items_at, path));
+            let (Value::Array(elements), Some(template)) = (items, &node.item) else {
+                return Vec::new();
+            };
+            let item_at = format!("{at}/item");
+            return elements
+                .iter()
+                .enumerate()
+                .flat_map(|(i, element)| {
+                    self.resolve(
+                        template,
+                        element,
+                        item,
+                        &format!("{path}/{i}"),
+                        &item_at,
+                        nodes,
+                    )
+                })
+                .collect();
+        }
         *nodes += 1;
         let mut drawn = SpecDrawn {
             kind: node.kind.clone(),
@@ -531,6 +595,26 @@ impl SpecSurface {
             drawn
                 .props
                 .insert(name.clone(), self.value(value, row, &value_at, path));
+        }
+        for prop in SPEC_PROPS.get(node.kind.as_str()).into_iter().flatten() {
+            let Some(value) = drawn.props.get(prop.name) else {
+                continue;
+            };
+            if prop.kind == "color"
+                && !value
+                    .as_str()
+                    .is_some_and(|name| SPEC_TOKENS.contains(&name))
+                && self.unfit.borrow().is_none()
+            {
+                let shown = value
+                    .as_str()
+                    .map_or_else(|| value.to_string(), str::to_string);
+                self.unfit.replace(Some(format!(
+                    "ui {}: color {shown} at {at}/props/{} is no theme token",
+                    self.surface,
+                    token(prop.name)
+                )));
+            }
         }
         for (name, event) in [("press", &node.press), ("select", &node.select)] {
             if let Some(event) = event {
@@ -787,6 +871,28 @@ impl SpecSurface {
         })
     }
 
+    /// commit_key returns the command that the key key of the text widget expose in the row item commits: an Enter of no modifier
+    /// ("Shift+Enter" breaks the line), not during a composition and not while its suggestion list is open, as commit gives it for
+    /// enter.
+    pub fn commit_key(
+        &mut self,
+        expose: &str,
+        item: &str,
+        key: &str,
+        composing: bool,
+        suggesting: bool,
+    ) -> Option<SpecCall> {
+        if key != "Enter" || suggesting {
+            return None;
+        }
+        self.commit(expose, item, "enter", composing)
+    }
+
+    /// committed clears the draft of the text widget expose in the row item after its commit ran.
+    pub fn committed(&mut self, expose: &str, item: &str) {
+        self.set_draft(expose, item, "");
+    }
+
     /// press returns the command that the event event of the element expose in the row item runs: none while the surface is inert.
     pub fn press(&mut self, expose: &str, item: &str, event: &str) -> Option<SpecCall> {
         let call = self.drawn_of(expose, item)?.events.remove(event)?;
@@ -946,6 +1052,40 @@ const MEMBERS: [&str; 19] = [
 
 /// check_node refuses a node at the pointer at with a member that a node does not have, a when that is not one test, or a format
 /// that names no value or has a lone brace, and checks the nodes inside it.
+/// check_props refuses a node at the pointer at of a generated kind that misses a required prop, or whose color prop is a literal that
+/// names no theme token. A color read from the state or a row is checked when the tree builds.
+fn check_props(surface: &str, object: &Map<String, Value>, at: &str) -> Result<(), String> {
+    let kind = object
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let props = object.get("props").and_then(Value::as_object);
+    for prop in SPEC_PROPS.get(kind).into_iter().flatten() {
+        let Some(value) = props.and_then(|props| props.get(prop.name)) else {
+            if prop.required {
+                return Err(format!(
+                    "ui {surface}: node {kind} at {at} misses the prop {}",
+                    prop.name
+                ));
+            }
+            continue;
+        };
+        if let Some(text) = value.as_str()
+            && prop.kind == "color"
+            && text != "item:"
+            && !text.starts_with("item:/")
+            && !text.starts_with('/')
+            && !SPEC_TOKENS.contains(&text)
+        {
+            return Err(format!(
+                "ui {surface}: color {text} at {at}/props/{} is no theme token",
+                token(prop.name)
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     let empty = Map::new();
     let object = node.as_object().unwrap_or(&empty);
@@ -978,6 +1118,7 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     for (pointer, value) in values {
         check_value(surface, value, &pointer)?;
     }
+    check_props(surface, object, at)?;
     let mut nested = BTreeMap::new();
     for (i, child) in object
         .get("children")
@@ -1196,7 +1337,9 @@ impl SpecDispatcher {
 // The readings of a resolved node for the generated drawers (spec_kinds.rs): each reads one prop or one event of the node. A prop
 // that is missing or of another shape reads as the zero of its type, as a param that the caller leaves out.
 
-/// SpecPress runs the event of a drawn node by its element name, its row item and the event name, with the chosen value of a select.
+/// SpecPress runs the event of a drawn node by its element name, its row item and the event name, with the chosen value of a select. A
+/// text widget reports through it too: "draft" with its text, "Enter", "Shift+Enter" or "Mod+Enter" for its keys and "blur"
+/// (spec_input).
 pub type SpecPress = Rc<dyn Fn(&str, &str, &str, Option<SharedString>, &mut Window, &mut App)>;
 
 /// spec_text is the text of the prop of n: a string, or the JSON text of a number or a boolean.
@@ -1231,7 +1374,12 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                     .and_then(word)
                     .unwrap_or_default()
                     .into(),
-                text: object.get("text").and_then(word).unwrap_or_default().into(),
+                text: object
+                    .get("text")
+                    .or_else(|| object.get("label"))
+                    .and_then(word)
+                    .unwrap_or_default()
+                    .into(),
                 icon: object.get("icon").and_then(word).map(SharedString::from),
             },
             None => {
@@ -1262,9 +1410,109 @@ pub fn spec_fraction(n: &SpecDrawn, prop: &str) -> Option<f32> {
         .map(|fraction| fraction as f32)
 }
 
-/// spec_length is the length prop of n in pixels.
-/// A missing length reads fallback, the default of the spec param (bw for the top line of a status bar), never 0 in its place.
-pub fn spec_length(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
+/// spec_count is the whole number prop of n, none while the prop is missing or no whole number of 0 or more.
+pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
+    n.props
+        .get(prop)
+        .and_then(Value::as_u64)
+        .and_then(|count| u32::try_from(count).ok())
+}
+
+/// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
+/// that reports its events.
+pub struct SpecInput {
+    state: Entity<InputState>,
+    seen: Rc<RefCell<String>>,
+    _subscription: Subscription,
+}
+
+/// spec_input is the input state of the text widget of n, which the window keeps under the drawn path of n: it shows the text prop
+/// placeholder while it is empty and grows from the rows of n to its maxRows (docs/spec/spec-renderer.md#generic-kinds). Through press
+/// it reports each change of its text as the event "draft" with the text, an Enter as "Enter", "Shift+Enter" or "Mod+Enter" (none
+/// during a composition), and the loss of the focus as "blur"; the host sets the draft, commits by commit_key or on blur, and clears
+/// the draft after a commit that ran. A draft that the surface changed, as a commit that cleared it, replaces the text.
+pub fn spec_input(
+    press: &SpecPress,
+    n: &SpecDrawn,
+    placeholder: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<InputState> {
+    let rows = spec_count(n, "rows").unwrap_or(1).max(1) as usize;
+    let most = spec_count(n, "maxRows").map_or(rows, |most| (most as usize).max(rows));
+    let hint = spec_text(n, placeholder);
+    let draft = n.draft.clone();
+    let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
+    let input = window.use_keyed_state(
+        ElementId::Name(format!("spec-input/{}", n.path).into()),
+        cx,
+        move |window, cx| {
+            let state = cx.new(|cx| {
+                let mut state = InputState::new(window, cx)
+                    .auto_grow(rows, most)
+                    .submit_on_enter(true)
+                    .placeholder(hint);
+                state.set_value(draft.clone(), window, cx);
+                state
+            });
+            let seen = Rc::new(RefCell::new(draft));
+            let subscription = cx.subscribe_in(&state, window, {
+                let seen = seen.clone();
+                move |_, state, event: &InputEvent, window, cx| {
+                    let (text, composing) = {
+                        let state = state.read(cx);
+                        (state.value(), state.is_composing())
+                    };
+                    match event {
+                        InputEvent::Change => {
+                            if *seen.borrow() != text.as_ref() {
+                                seen.replace(text.to_string());
+                                press(&expose, &item, "draft", Some(text), window, cx);
+                            }
+                        }
+                        InputEvent::PressEnter { secondary, shift } if !composing => {
+                            let key = match (*shift, *secondary) {
+                                (true, _) => "Shift+Enter",
+                                (false, true) => "Mod+Enter",
+                                (false, false) => "Enter",
+                            };
+                            press(&expose, &item, key, None, window, cx);
+                        }
+                        InputEvent::Blur => press(&expose, &item, "blur", None, window, cx),
+                        _ => {}
+                    }
+                }
+            });
+            SpecInput {
+                state,
+                seen,
+                _subscription: subscription,
+            }
+        },
+    );
+    let (state, seen) = {
+        let input = input.read(cx);
+        (input.state.clone(), input.seen.clone())
+    };
+    if *seen.borrow() != n.draft {
+        seen.replace(n.draft.clone());
+        let draft = n.draft.clone();
+        state.update(cx, |state, cx| state.set_value(draft, window, cx));
+    }
+    state
+}
+
+/// spec_length is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.
+pub fn spec_length(n: &SpecDrawn, prop: &str) -> Pixels {
+    px(n.props
+        .get(prop)
+        .and_then(Value::as_f64)
+        .unwrap_or_default() as f32)
+}
+
+/// spec_length_or is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top
+/// line of a status bar).
+pub fn spec_length_or(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
     match n.props.get(prop).and_then(Value::as_f64) {
         Some(length) => px(length as f32),
         None => fallback,
@@ -1303,7 +1551,12 @@ pub fn spec_select_options(n: &SpecDrawn, prop: &str) -> Vec<SelectOption> {
                     .and_then(word)
                     .unwrap_or_default()
                     .into(),
-                text: object.get("text").and_then(word).unwrap_or_default().into(),
+                text: object
+                    .get("text")
+                    .or_else(|| object.get("label"))
+                    .and_then(word)
+                    .unwrap_or_default()
+                    .into(),
                 hint: object.get("hint").and_then(word).map(SharedString::from),
             },
             None => {
@@ -1330,34 +1583,16 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
     (axis(0), axis(1))
 }
 
-/// spec_color is the color of the theme token that the prop of n names; another name reads as the text color fg.
-/// A missing color prop names fallback, the default token of its spec param.
-pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
-    let p = &look.palette;
-    match spec_text_or(n, prop, fallback).as_str() {
-        "bg" => p.bg,
-        "bg0" => p.bg0,
-        "bg1" => p.bg1,
-        "bg2" => p.bg2,
-        "bg4" => p.bg4,
-        "card" => p.card,
-        "fg2" => p.fg2,
-        "fg3" => p.fg3,
-        "muted" => p.muted,
-        "edge" => p.edge,
-        "rule" => p.rule,
-        "line" => p.line,
-        "line2" => p.line2,
-        "rail" => p.rail,
-        "acc-soft" => p.acc_soft,
-        "acc-fg" => p.acc_fg,
-        "focus" => p.focus,
-        "no" => p.no,
-        "fail" => p.fail,
-        "ok" => p.ok,
-        "warn" => p.warn,
-        _ => p.fg,
-    }
+/// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token
+/// and the apply a token of the state that names none, so the reader never stands a color in.
+pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
+    spec_token(look, &spec_text_or(n, prop, "")).unwrap_or_default()
+}
+
+/// spec_color_or is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default
+/// token of its spec param.
+pub fn spec_color_or(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
+    spec_token(look, &spec_text_or(n, prop, fallback)).unwrap_or_default()
 }
 
 /// spec_press is the press of the event of n, which runs it through press.
@@ -1373,4 +1608,186 @@ pub fn spec_choose(
 ) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
     Rc::new(move |value, window, cx| press(&expose, &item, "select", Some(value), window, cx))
+}
+
+/// spec_elapsed is the label of the time ms since a start: 5s, 1m 5s, 1h 2m
+/// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+pub fn spec_elapsed(ms: i64) -> String {
+    let seconds = (ms / 1000).max(0);
+    if seconds < 60 {
+        return format!("{seconds}s");
+    }
+    if seconds < 3600 {
+        return format!("{}m {}s", seconds / 60, seconds % 60);
+    }
+    format!("{}h {}m", seconds / 3600, seconds / 60 % 60)
+}
+
+/// spec_local_offset is the offset of the local time of the system at the clock ms, in minutes east of UTC.
+pub fn spec_local_offset(ms: i64) -> i64 {
+    jiff::Timestamp::from_millisecond(ms)
+        .map(|at| i64::from(jiff::tz::TimeZone::system().to_offset(at).seconds()) / 60)
+        .unwrap_or(0)
+}
+
+/// SPEC_MONTHS are the English names of the months of a date label.
+const SPEC_MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/// spec_civil is the year, the month 1-12 and the day of the month of the day days since 1970-01-01 (the civil calendar).
+fn spec_civil(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(month <= 2), month, day)
+}
+
+/// spec_days is the days since 1970-01-01 of January 1 of year.
+fn spec_days(year: i64) -> i64 {
+    let y = year - 1;
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    // March 1 of year - 1 counted as the civil algorithm counts it, then the 306 days to January 1 of year.
+    let doe = yoe * 365 + yoe / 4 - yoe / 100;
+    era * 146_097 + doe - 719_468 + 306
+}
+
+/// spec_time_label is the label of a clock time at, in the local time of offset, against the clock now (C199 of the room): HH:mm on the
+/// day of now, the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2,
+/// 2025 08:00, 2025년 1월 2일 08:00), in Korean for a lang of ko; and the clock of the next change of the label, none for none.
+fn spec_time_label(
+    at: i64,
+    now: i64,
+    lang: &str,
+    offset: &dyn Fn(i64) -> i64,
+) -> (String, Option<i64>) {
+    const DAY: i64 = 86_400_000;
+    let local = at + offset(at) * 60_000;
+    let shifted = now + offset(now) * 60_000;
+    let (year, month, date) = spec_civil(local.div_euclid(DAY));
+    let (today_year, _, _) = spec_civil(shifted.div_euclid(DAY));
+    let minutes = local.rem_euclid(DAY) / 60_000;
+    let clock = format!("{:02}:{:02}", minutes / 60, minutes % 60);
+    let korean = lang.starts_with("ko");
+    if local.div_euclid(DAY) == shifted.div_euclid(DAY) {
+        // The label changes at the next local midnight, where the day of now ends.
+        return (
+            clock,
+            Some(shifted.div_euclid(DAY) * DAY + DAY - offset(now) * 60_000),
+        );
+    }
+    let name = SPEC_MONTHS[(month - 1) as usize];
+    if year == today_year {
+        let new_year = spec_days(year + 1) * DAY;
+        let next = Some(new_year - offset(new_year) * 60_000);
+        return match korean {
+            true => (format!("{month}월 {date}일 {clock}"), next),
+            false => (format!("{name} {date} {clock}"), next),
+        };
+    }
+    match korean {
+        true => (format!("{year}년 {month}월 {date}일 {clock}"), None),
+        false => (format!("{name} {date}, {year} {clock}"), None),
+    }
+}
+
+/// spec_elapsed_label is the text of the ElapsedText node n at the frame clock now, in milliseconds, in the local time of the system
+/// (spec_elapsed_label_at).
+pub fn spec_elapsed_label(n: &SpecDrawn, now: u64) -> (String, Option<u64>) {
+    spec_elapsed_label_at(n, now, &spec_local_offset)
+}
+
+/// spec_elapsed_label_at is the text of the ElapsedText node n at the frame clock now, in milliseconds: its prefix and the label of the
+/// time since its start, and the clock of the next change of the label, at which the host draws its next frame; none for a node of no
+/// start, which draws only its prefix. A node of the form time draws the time since its start for an hour and then the clock time of
+/// its start (spec_time_label) in the local time of offset ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+pub fn spec_elapsed_label_at(
+    n: &SpecDrawn,
+    now: u64,
+    offset: &dyn Fn(i64) -> i64,
+) -> (String, Option<u64>) {
+    let prefix = spec_text(n, "prefix");
+    let Some(start) = n.props.get("start").and_then(Value::as_f64) else {
+        return (prefix, None);
+    };
+    let (start, now) = (start as i64, now as i64);
+    if spec_text(n, "form") == "time" && now - start >= 3_600_000 {
+        let (label, next) = spec_time_label(start, now, &spec_text(n, "lang"), offset);
+        return (
+            format!("{prefix}{label}"),
+            next.and_then(|at| u64::try_from(at).ok()),
+        );
+    }
+    let seconds = ((now - start) / 1000).max(0);
+    let step = if seconds < 3600 { 1000 } else { 60000 };
+    let next = start + (seconds * 1000 / step + 1) * step;
+    (
+        format!("{prefix}{}", spec_elapsed(now - start)),
+        u64::try_from(next).ok(),
+    )
+}
+
+/// SpecClock is the one timer of the app that draws the elapsed texts of its windows again
+/// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)): a drawn label wants the next change of its text, and the timer
+/// is armed at the earliest such change. After it fired, only a drawn label arms it again, so it stops when no window draws an elapsed
+/// text of a start.
+#[derive(Default)]
+pub struct SpecClock {
+    at: Option<u64>,
+    task: Option<gpui_kit::Task<()>>,
+}
+
+impl gpui_kit::Global for SpecClock {}
+
+impl SpecClock {
+    /// wants records that a drawn label changes at next and tells whether the timer is to be armed at next: none is armed, or it is
+    /// armed later.
+    pub fn wants(&mut self, next: u64) -> bool {
+        if self.at.is_some_and(|at| at <= next) {
+            return false;
+        }
+        self.at = Some(next);
+        true
+    }
+
+    /// fired records that the timer ran.
+    pub fn fired(&mut self) {
+        self.at = None;
+        self.task = None;
+    }
+}
+
+/// spec_clock is the text of the ElapsedText node n at the clock of the system, and arms the one timer of the app at the next change
+/// of its label, which draws the windows again.
+pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64);
+    let (text, next) = spec_elapsed_label(n, now);
+    let Some(next) = next else {
+        return text;
+    };
+    if !cx.default_global::<SpecClock>().wants(next) {
+        return text;
+    }
+    // timer clock elapsed text label: the label of an ElapsedText changes with time alone, so the next change of a drawn label is the
+    // event.
+    let timer = cx
+        .background_executor()
+        .timer(std::time::Duration::from_millis(next.saturating_sub(now)));
+    let task = cx.spawn(async move |cx| {
+        timer.await;
+        cx.update(|cx| {
+            cx.default_global::<SpecClock>().fired();
+            cx.refresh_windows();
+        });
+    });
+    cx.default_global::<SpecClock>().task = Some(task);
+    text
 }

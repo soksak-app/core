@@ -600,17 +600,15 @@ impl RenderOnce for HomeNoResults {
 
 /// HomeEntry is the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address
 /// and the button that opens or clones it: a row of no element name. Its children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct HomeEntry {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeEntry {
     /// new returns the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1075,17 +1073,15 @@ impl RenderOnce for HomeRowPath {
 
 /// HomeRowMeta is the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink: a row of no element
 /// name. Its children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct HomeRowMeta {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeRowMeta {
     /// new returns the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1165,17 +1161,15 @@ impl RenderOnce for HomeRowMetaLine {
 pub struct HomeRowActions {
     selected: bool,
     pinned: bool,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeRowActions {
     /// new returns the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer.
-    pub fn new(selected: bool, pinned: bool, look: FrameLook) -> Self {
+    pub fn new(selected: bool, pinned: bool) -> Self {
         Self {
             selected,
             pinned,
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1509,17 +1503,15 @@ pub fn mark_hue(id: &str) -> u32 {
 
 /// HomeFoot is the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit: a row of no
 /// element name. Its children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct HomeFoot {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeFoot {
     /// new returns the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1559,17 +1551,15 @@ impl RenderOnce for HomeFoot {
 // generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 /// HomeFootKey is a key hint of the home footer, its key cap and then its label: a row of no element name. Its children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct HomeFootKey {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl HomeFootKey {
     /// new returns a key hint of the home footer, its key cap and then its label.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }

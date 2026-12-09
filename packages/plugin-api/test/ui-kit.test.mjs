@@ -203,7 +203,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(area.value, "첫 줄\n둘째 줄");
   area.dispatchEvent(new window.Event("change", { bubbles: true }));
   assert.deepEqual(runs.at(-1), { name: "probe.note", params: { value: "첫 줄\n둘째 줄" } });
-  assert.throws(() => ui.Text({ multiline: true, rows: 1, label: "x", command: "probe.x", expose: "probe.x" }), /at least 2 rows/);
+  assert.throws(() => ui.Text({ multiline: true, rows: 0, label: "x", command: "probe.x", expose: "probe.x" }), /at least 1 row/);
 });
 
 test("Badge draws its tones, and Chip draws the missing form and the remove button, whose press runs its command", () => {
@@ -230,7 +230,8 @@ test("Section draws the title and description outside the box and the rows in on
   const row = ui.Row({ label: "모델", description: "답하는 모델", control: ui.Badge({ text: "기본" }) });
   assert.equal(row.className, "set-row");
   assert.equal(row.querySelector(".set-row__name").textContent, "모델");
-  assert.equal(row.querySelector(".set-caption.set-caption--help").textContent, "답하는 모델");
+  // The description of a row is the paragraph controlsRowDescription of the spec (F1987-7.32).
+  assert.equal(row.querySelector(".set-row__label > p.set-row__desc").textContent, "답하는 모델");
   assert.ok(row.querySelector(".set-row__control > .set-badge"));
   const plain = ui.Section({ label: "세션", description: "지금 열린 세션", rows: [row] });
   assert.deepEqual([...plain.children].map((child) => child.className), ["set-group__name", "set-group__desc", "set-box"]);
@@ -247,8 +248,9 @@ test("Section draws the title and description outside the box and the rows in on
   assert.equal(head.getAttribute("aria-expanded"), "true");
   assert.equal(head.getAttribute("aria-controls"), box.id);
   assert.notEqual(box.id, "");
-  assert.equal(head.querySelector("svg").outerHTML, new JSDOM(icon("chevron-right")).window.document.body.innerHTML);
-  assert.equal(head.querySelector(".set-fold__title").textContent, "도구 호출");
+  // The chevron is the design icon at the stroke icon, which settingsFold of the spec draws in every workbench (F1987-8.84).
+  assert.equal(head.querySelector("svg").outerHTML, new JSDOM(designIcon("chevron-right", "icon")).window.document.body.innerHTML);
+  assert.equal(head.querySelector(".set-fold__label").textContent, "도구 호출");
   const end = head.querySelector(".set-fold__end");
   assert.equal(end.querySelector(".set-fold__summary").textContent, "12개");
   assert.equal(end.lastElementChild, count);
@@ -260,9 +262,9 @@ test("Section draws the title and description outside the box and the rows in on
   assert.equal(head.getAttribute("aria-expanded"), "false");
   click(window, head);
   assert.deepEqual(runs.at(-1), { name: "probe.fold", params: { id: "tools", folded: false } });
-  // The rule of the stylesheet hides the box of a folded section only, and shows the summary only while folded.
+  // The rule of the stylesheet hides the box of a folded section only, and the head shows the summary only while folded.
   assert.match(UI_STYLE, /\.set-group\[data-folded="true"\] > \.set-box \{\n {2}display: none;/);
-  assert.match(UI_STYLE, /\.set-group:not\(\[data-folded="true"\]\) \.set-fold__summary,/);
+  assert.match(UI_STYLE, /button\.set-fold\[aria-expanded="true"\] \.set-fold__summary \{\n {2}display: none;/);
   const other = ui.Section({ label: "둘째", rows: [ui.Row({ label: "x" })], fold: { folded: true, command: "probe.fold", expose: "probe.fold" } });
   assert.notEqual(other.querySelector(".set-box").id, box.id, "two folded sections control the same box id");
   assert.equal(other.querySelector(".set-fold").getAttribute("aria-expanded"), "false");
@@ -453,11 +455,11 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
   };
   for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
-  for (const selector of [".set-group__name", ".set-fold__title", ".set-row__name", ".set-select__v", ".set-path--elide"]) {
+  for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide", ".set-toast__text"]) {
     assert.match(rule(selector), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
   }
   assert.match(rule(".set-path--elide"), /direction: rtl;/);
-  for (const selector of [".set-caption", ".set-group__desc", ".set-toast__text", ".set-input--multi"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
+  for (const selector of [".set-caption", ".set-group__desc", ".set-input--multi"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
   // The mono font is the font of code only: a path, a key box, the hint of an option, and a field and a value marked mono.
   const mono = [...UI_STYLE.matchAll(/\n([^\n{}]+) \{\n(?:[^}]*\n)?\s*font-family: var\(--ui-mono-font\);/g)].map((match) => match[1]);
   assert.deepEqual(mono.sort(), [".set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);
