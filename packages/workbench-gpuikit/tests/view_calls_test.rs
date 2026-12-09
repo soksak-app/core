@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
+    placement::SurfaceKind,
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
@@ -160,6 +161,7 @@ fn a_registration_names_a_declared_entry_of_its_view_and_other_native_calls_are_
                 "runtime.native.call",
                 json!({"name": "registered", "payload": payload}),
             ),
+            SurfaceKind::Tab,
             &declarations,
         )
     };
@@ -265,18 +267,22 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
         "runtime.dialog.open",
     ] {
         assert_eq!(
-            not_served("service/main/notes", command),
+            not_served(SurfaceKind::Service, command),
             Some(format!("view call {command} is not served to a service")),
             "{command}"
         );
-        assert_eq!(not_served("a1", command), None, "{command} of a tab");
+        assert_eq!(
+            not_served(SurfaceKind::Tab, command),
+            None,
+            "{command} of a tab"
+        );
     }
     for command in [
         "core.layout.open",
         "runtime.data.get",
         "runtime.native.call",
     ] {
-        assert_eq!(not_served("service/main/notes", command), None, "{command}");
+        assert_eq!(not_served(SurfaceKind::Service, command), None, "{command}");
     }
     let declarations = json!({
         "status": [{"name": "notes.state"}],
@@ -289,13 +295,13 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
     );
     service.surface = "service/main/notes".to_string();
     assert_eq!(
-        registration(&service, &declarations),
+        registration(&service, SurfaceKind::Service, &declarations),
         Err("view call registered element notes.editor is not served to a service".to_string())
     );
     for (kind, name) in [("status", "notes.state"), ("command", "core.surface.hit")] {
         service.params = json!({"name": "registered", "payload": {"kind": kind, "name": name}});
         assert_eq!(
-            registration(&service, &declarations),
+            registration(&service, SurfaceKind::Service, &declarations),
             Ok(Registration {
                 surface: "service/main/notes".to_string(),
                 generation: 3,
@@ -320,7 +326,7 @@ fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_eleme
         "runtime.dialog.open",
     ] {
         assert_eq!(
-            not_served(overlay, command),
+            not_served(SurfaceKind::Overlay, command),
             Some(format!(
                 "view call {command} is not served to a tab overlay"
             )),
@@ -332,7 +338,7 @@ fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_eleme
         "runtime.native.call",
         "overlay.state.read",
     ] {
-        assert_eq!(not_served(overlay, command), None, "{command}");
+        assert_eq!(not_served(SurfaceKind::Overlay, command), None, "{command}");
     }
     let declarations = json!({"status": [], "commands": [], "element": [{"name": "lens.view"}]});
     let mut element = call(
@@ -341,7 +347,7 @@ fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_eleme
     );
     element.surface = overlay.to_string();
     assert_eq!(
-        registration(&element, &declarations),
+        registration(&element, SurfaceKind::Overlay, &declarations),
         Ok(Registration {
             surface: overlay.to_string(),
             generation: 3,

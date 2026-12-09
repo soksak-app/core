@@ -330,7 +330,7 @@
       },
       {
         "name": "core.grid",
-        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
+        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent whether it leads its level as leader and the badge its owner put on its head as badge, {text, tone} or null; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
         "schema": {
           "type": [
             "object",
@@ -387,6 +387,13 @@
                 "type": "object",
                 "properties": {
                   "fullscreen": { "type": "boolean" },
+                  "badge": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "text": { "type": "string" },
+                      "tone": { "enum": ["ok", "warn", "err", "acc", "neutral"] }
+                    }
+                  },
                   "id": {
                     "type": "string"
                   },
@@ -4141,6 +4148,24 @@
         }
       },
       {
+        "name": "core.card.badge",
+        "description": "Puts the badge text with tone on the head of a member card of an owned group, or removes it with null; only the owner tab of the group may.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "text": {},
+            "tone": {}
+          },
+          "required": ["card", "text"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.card.menu",
         "description": "Opens or closes the add, split or group split menu of a card, or the split or group split menu of a group card.",
         "params": {
@@ -4229,6 +4254,32 @@
             }
           },
           "required": ["card", "side"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.card.sidebar.show",
+        "description": "Sets whether one card sidebar is shown: true opens it and false folds it; a side already in that state changes nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "side": {
+              "type": "string",
+              "enum": [
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "shown": {}
+          },
+          "required": ["card", "side", "shown"]
         },
         "result": {
           "type": "null"
@@ -5047,7 +5098,7 @@
       },
       {
         "name": "core.layout.plan",
-        "description": "Plans a whole arrangement of the active space without changing it: tree, a split {direction: row or column, children} or a card {tabs, active?} whose entries are {tab} or {plugin, params?}, or count cards of plugin with params in the most even grid; a node may hold weight, a number above 0, and the children of a split take shares in the ratio of their weights, equal without weights. With group, a group card identifier or {name, card} for a new group card in the place of card, the tree is a split of the members of that group card and the rest of the plane stays as it is. close true closes the tabs that the tree does not hold; else they stay as inactive tabs of the first card. The result states whether the operations of the size rule can build it, the tree as an apply takes it, the cards in reading order with their frames, the plane and the minimum card size; an arrangement that is not feasible states the reason, the plane that it needs and a proposal of the nearest arrangement that can be built.",
+        "description": "Plans a whole arrangement of the active space without changing it: tree, a split {direction: row or column, children} or a card {tabs, active?} whose entries are {tab} or {plugin, params?}, or count cards of plugin with params in the most even grid; a node may hold weight, a number above 0, and the children of a split take shares in the ratio of their weights, equal without weights. With group, a group card identifier or {name, card} for a new group card in the place of card, the tree is a split of the members of that group card and the rest of the plane stays as it is. owner true, only with group, names the calling tab as the owner of that group card, and the plan takes it with the refusals of the apply. close true closes the tabs that the tree does not hold; else they stay as inactive tabs of the first card. The result states whether the operations of the size rule can build it, the tree as an apply takes it, the cards in reading order with their frames, the plane and the minimum card size; an arrangement that is not feasible states the reason, the plane that it needs and a proposal of the nearest arrangement that can be built.",
         "params": {
           "type": "object",
           "properties": {
@@ -5066,6 +5117,7 @@
             "params": {
               "type": "object"
             },
+            "owner": {},
             "close": {
               "type": "boolean"
             }
@@ -5121,7 +5173,7 @@
       },
       {
         "name": "core.layout.apply",
-        "description": "Builds the plan of tree in the active space, or with group in that group card only, with the operations of the size rule, as core.layout.plan states it: the existing tabs move into their cards with their surfaces, the new tabs open, the tabs of closed close and the first card of the tree is focused. A plan that is not feasible changes nothing and fails with its reason; the same tree applied again changes nothing and answers the same.",
+        "description": "Builds the plan of tree in the active space, or with group in that group card only, with the operations of the size rule, as core.layout.plan states it: the existing tabs move into their cards with their surfaces, the new tabs open, the tabs of closed close and the first card of the tree is focused. owner true, only with group and only from a tab of the layout, records the calling tab as the owner of the group card, which keeps it until that tab or its plugin goes. A plan that is not feasible changes nothing and fails with its reason; the same tree applied again changes nothing and answers the same.",
         "params": {
           "type": "object",
           "properties": {
@@ -5131,6 +5183,7 @@
             "group": {
               "type": ["string", "object"]
             },
+            "owner": {},
             "close": {
               "type": "boolean"
             }

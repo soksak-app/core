@@ -293,6 +293,8 @@ export function buildTree(ops, tree, ids, groupIds, scope = null) {
         left.set(alone, ops.withdraw(alone));
       }
       ops.setData(box, data);
+      // An owned group card of one card holds that card alone (docs/spec/groups.md#owned-groups).
+      if (!inner.direction) return undefined;
       chain(inner, 1, unit);
     } else {
       // A new group card is made around the first card of its tree and the first unit of its second child.
@@ -315,9 +317,11 @@ export function buildTree(ops, tree, ids, groupIds, scope = null) {
   if (scope !== null) {
     const box = groupIds[0];
     if (scope.card !== undefined) {
-      // default: a tree of a group holds at least two cards, so another card than the one of the place exists.
-      const other = ids.find((id) => id !== scope.card);
-      ops.group(scope.card, side(tree.tree), arriving(other), { box, data: { name: tree.group.name, leader: scope.card }, head: ops.head() });
+      const init = { box, data: { name: tree.group.name, leader: scope.card }, head: ops.head() };
+      // A new owned group card of one card is a box around the card of the place (docs/spec/groups.md#owned-groups).
+      if (!tree.tree.direction) ops.wrap(scope.card, init);
+      // default: a split holds at least two cards, so another card than the one of the place exists.
+      else ops.group(scope.card, side(tree.tree), arriving(ids.find((id) => id !== scope.card)), init);
       kept.add(box);
     }
     for (const inner of within(box)) if (!kept.has(inner)) ops.unwrap(inner);
@@ -409,7 +413,8 @@ export function planArrangement(request, space) {
   try {
     if (asked !== undefined) {
       // The tree of a group holds its members, so it is a split.
-      if (scope && (!asked || typeof asked !== "object" || !("direction" in asked))) throw new Error("a group of the tree holds at least two cards");
+      // An owned group card of the space may hold one card (docs/spec/groups.md#owned-groups).
+      if (scope && !scope.owned && (!asked || typeof asked !== "object" || !("direction" in asked))) throw new Error("a group of the tree holds at least two cards");
       tree = readTree(asked);
       frames = tools.measure(tree);
     // default: a request without params opens its tabs with the params null.
@@ -444,8 +449,8 @@ function sizing(space) {
     // or is drawn with an empty card; the plan states the plane for both. Every other error of the measure is thrown, so a fault of the
     // operations is not taken for a plane that is too small.
     measure: (tree) => {
-      // The members of a group card are at least two cards, so a grid of one card does not hold them.
-      if (space.scope && !tree.direction) return null;
+      // The members of a group card are at least two cards, so a grid of one card does not hold them, unless the group card is owned.
+      if (space.scope && !space.scope.owned && !tree.direction) return null;
       let frames;
       try {
         frames = space.measure(tree);

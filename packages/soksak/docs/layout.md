@@ -643,6 +643,12 @@ inner node is a new cut of two halves along the axis of `side` that holds
 the result is judged once with the head and the frames of the new box, so a
 refusal names the deepest node that the group would draw below its minimum at
 the size of its content under the head. Ids that the layout holds are refused.
+`wrap(target, {box, data?, head})` puts a box with the id `box`, the payload
+`data` and a head of `head` px in the place of the card or box `target`, with
+its fraction, around `target` alone, as a workbench holds one card in a group
+card of an owner. The head joins the heads of `setHeads`, and the result is
+judged once with the head, so a refusal names the deepest node that the box
+would draw below its minimum. An id that the layout holds is refused.
 `unwrap(id)` is the inverse: the inner node of the box `id` takes its place and
 its head leaves with it, and a cut along the axis of the cut that holds the box
 joins that cut with every kid drawn at the size it had. `close(id)` of a box
@@ -849,14 +855,15 @@ as JSON. An option that is absent, `undefined` or `null` takes its default.
 | `withdraw(id)` | take a card or a box out of its cut; the fractions of the others scale by one factor ([add and remove](#add-and-remove)) |
 | `insert(target, side, node)` | add a card beside a target: 1/(k+1) of an even cut, half of the target in an uneven cut, a wrap of two halves across ([add and remove](#add-and-remove)) |
 | `group(target, side, node, {box, data?, head})` | put a box with its head in the place of a target and add the node inside it beside the target, judged once ([add and remove](#add-and-remove)) |
+| `wrap(target, {box, data?, head})` | put a box with its head in the place of a target around the target alone, judged once ([add and remove](#add-and-remove)) |
 | `crossings(card)`, `cardsCrossing(axis, line)` | the lines a card crosses, and the cards that cross a line |
 | `lines(axis)`, `toJSON()`, `Soksak.from(state, options?)`, `checkState(state)`, `replace(state)` | inspection and state |
 | `gap`, `minWidth`, `minHeight`, `grabSize`, `snapDistance`, `snap`, `frames` | the options, readable and writable after construction |
 
 Every method taking an axis refuses one that is not `"x"` or `"y"`; every method
 taking a side refuses one that is not `left`, `right`, `top` or `bottom`. A
-refusal changes nothing: `split`, `splitToward`, `insert`, `withdraw`, `group`
-and `unwrap` throw it with its text, and every other method returns `null`,
+refusal changes nothing: `split`, `splitToward`, `insert`, `withdraw`, `group`,
+`wrap` and `unwrap` throw it with its text, and every other method returns `null`,
 `false` or an empty answer.
 
 `toJSON()` returns `{root}`, and a grid rebuilt from it closes cards the same way,

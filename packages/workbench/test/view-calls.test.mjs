@@ -120,7 +120,10 @@ declareProjectData("other", { note: { schema: { type: "string" }, default: "defa
 const owners = new Map();
 const frames = new Map();
 const preferredSurfaces = [];
-registry.configure({ surfacePlugin: (surface) => owners.get(surface) ?? null, preferred: () => preferredSurfaces, surfaceFrame: (surface) => frames.get(surface) ?? null });
+// The surfaces of the fixtures that the window holds as no tab, by kind (docs/spec/exposure.md#surface-ids).
+const fixtureKinds = { "spc-aaaaaa/left/files.tree": "section", "overlay/tab-a/probe.gui": "overlay" };
+// default: a fixture surface that fixtureKinds does not name is a tab.
+registry.configure({ surfaceKind: (surface) => fixtureKinds[surface] ?? "tab", surfacePlugin: (surface) => owners.get(surface) ?? null, preferred: () => preferredSurfaces, surfaceFrame: (surface) => frames.get(surface) ?? null });
 // The core commands that the tests run. A core command is registered by the module that owns it; these record the params that they receive.
 const ran = { core: [] };
 const failing = new Set();

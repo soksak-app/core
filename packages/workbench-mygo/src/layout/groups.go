@@ -223,6 +223,24 @@ func (t *GroupTree) Owned() map[string]map[string]json.RawMessage {
 	return out
 }
 
+// SetOwned sets the members of the owner of the group card id, none for a group of the person, and writes them into the data of its
+// box with its name and its leader (docs/spec/groups.md#owned-groups). It reports whether id is a group card.
+func (t *GroupTree) SetOwned(id string, owned map[string]json.RawMessage) bool {
+	n := t.groupNode(id)
+	if n == nil {
+		return false
+	}
+	n.owned = owned
+	return t.grid.SetData(id, boxData(n.name, n.leader, n.owned))
+}
+
+// Collapse replaces the group card id, when it holds one member and no owner, with that member (docs/spec/groups.md#owned-groups): a
+// released group of one member is no group of the person.
+func (t *GroupTree) Collapse(id string) error {
+	_, err := t.collapse(id)
+	return err
+}
+
 // BoxData is the data of a group box with its name, its leader and the members of its owner (docs/spec/groups.md#storage).
 func BoxData(name, leader string, owned map[string]json.RawMessage) json.RawMessage {
 	return boxData(name, leader, owned)
@@ -817,11 +835,15 @@ func (t *GroupTree) attach(key string, n *node) {
 }
 
 // collapse replaces the group card key, when it holds one member, with that member, which takes its slot and its leader mark
-// (docs/spec/groups.md#closing), and its box gives its place to the member. It returns the member, or key.
+// (docs/spec/groups.md#closing), and its box gives its place to the member. An owned group keeps its one member
+// (docs/spec/groups.md#owned-groups). It returns the member, or key.
 func (t *GroupTree) collapse(key string) (string, error) {
 	t.rev++
 	n := t.groupNode(key)
 	if n == nil || len(n.members) != 1 {
+		return key, nil
+	}
+	if _, ownedGroup := n.owned["owner"]; ownedGroup {
 		return key, nil
 	}
 	sole := n.members[0]
@@ -1784,7 +1806,8 @@ func (t *GroupTree) readLevel(n *Node, seen map[string]bool) ([]*node, error) {
 			return nil, fmt.Errorf("group %s holds the window sidebar %s", id, m.card)
 		}
 	}
-	if !n.Inner.isCut() {
+	// An owned group may hold one member (docs/spec/groups.md#owned-groups).
+	if _, ownedGroup := owned["owner"]; !n.Inner.isCut() && !ownedGroup {
 		return nil, fmt.Errorf("group %s holds fewer than two cards", id)
 	}
 	group := &node{card: id, group: true, name: name, members: members, owned: owned}

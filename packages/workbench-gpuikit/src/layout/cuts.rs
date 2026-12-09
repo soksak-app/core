@@ -608,6 +608,32 @@ pub fn group_node(
     Ok(index.root)
 }
 
+/// The wrap: the tree with the box `box_id` and its `data` in the place of `target`, with its fraction, around
+/// `target` alone.
+pub fn wrap_node(
+    arena: &mut Arena,
+    root: NodeId,
+    input: &dyn Input,
+    target: &str,
+    box_id: &str,
+    data: Option<serde_json::Value>,
+) -> Result<NodeId, String> {
+    if input.taken(box_id) {
+        return Err(format!("card {box_id} is a member of the layout"));
+    }
+    let mut index = Index::new(arena, root);
+    let Some(&at) = index.by_id.get(target) else {
+        return Err(format!("card {target} is not a member of the layout"));
+    };
+    let wrapped = arena.add(Item::Box {
+        id: box_id.to_string(),
+        data,
+        inner: at,
+    });
+    index.replace(arena, input, at, wrapped);
+    Ok(index.root)
+}
+
 /// The inverse of the group split: the tree with the inner node of the box `id` in its place.
 pub fn unwrap_node(arena: &mut Arena, root: NodeId, input: &dyn Input, id: &str) -> NodeId {
     let mut index = Index::new(arena, root);

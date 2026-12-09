@@ -344,7 +344,8 @@ fn read_level(node: &Node, seen: &mut Vec<String>) -> Result<(), String> {
             if let Some(side) = members.iter().find(|member| is_place(member)) {
                 return Err(format!("group {id} holds the window sidebar {side}"));
             }
-            if !matches!(**inner, Node::Cut { .. }) {
+            // An owned group may hold one member ([owned groups](../../../../docs/spec/groups.md#owned-groups)).
+            if !matches!(**inner, Node::Cut { .. }) && !fields.contains_key("owner") {
                 return Err(format!("group {id} holds fewer than two cards"));
             }
             read_leader(&format!("group {id}"), fields.get("leader"), &members)?;
@@ -425,6 +426,30 @@ impl GroupTree {
         let mut path = Vec::new();
         walk(&root, id, &mut path)?;
         Some(path.iter().map(|node| node_id(node).to_string()).collect())
+    }
+
+    /// The owned members that the cards of the nearest group of the card `id` that a plugin owns read: `Some(tools)`, the tools that
+    /// its owner shows or `None` when it stores none, or `None` for a card of the person
+    /// ([card tools](../../../../docs/spec/example-model.md#card-tools)).
+    pub fn owned_tools(&self, id: &str) -> Option<Option<Vec<String>>> {
+        let root = self.root();
+        self.groups(id)?.iter().rev().find_map(|group| {
+            let Some(Node::Box {
+                data: Some(Value::Object(data)),
+                ..
+            }) = box_in(&root, group)
+            else {
+                return None;
+            };
+            data.contains_key("owner").then(|| {
+                data.get("tools").and_then(Value::as_array).map(|tools| {
+                    tools
+                        .iter()
+                        .filter_map(|tool| tool.as_str().map(str::to_string))
+                        .collect()
+                })
+            })
+        })
     }
 
     /// The group card that holds the card `id`, or `None` for a member of the root level or an id that is no card.
@@ -606,7 +631,7 @@ impl GroupTree {
 
     /// How far one header moves the boxes below it down: the header and the corridor below it, and the header alone
     /// at the seam, where its bottom line is the line between them.
-    fn head_step(&self) -> f64 {
+    pub(crate) fn head_step(&self) -> f64 {
         if self.seam {
             self.head
         } else {
@@ -859,11 +884,21 @@ impl GroupTree {
     }
 
     /// Replaces the group card `key`, when it holds one member, with that member, which takes its place and its leader
-    /// mark ([closing](../../../../docs/spec/groups.md#closing)).
+    /// mark ([closing](../../../../docs/spec/groups.md#closing)). An owned group keeps its one member
+    /// ([owned groups](../../../../docs/spec/groups.md#owned-groups)).
     fn collapse(&mut self, key: Option<&str>) -> Result<(), String> {
         let Some(key) = key else { return Ok(()) };
         let members = self.members(Some(key));
-        if !self.is_group(key) || members.len() != 1 {
+        // The group card key is owned when its own data records an owner; owned_tools reads the group cards around key, not key.
+        let root = self.root();
+        let owned = matches!(
+            box_in(&root, key),
+            Some(Node::Box {
+                data: Some(Value::Object(data)),
+                ..
+            }) if data.contains_key("owner")
+        );
+        if !self.is_group(key) || members.len() != 1 || owned {
             return Ok(());
         }
         let outer = self.parent(key);

@@ -5214,7 +5214,7 @@ const FEATURE_LINKS = [
     id: "F1084",
     implementation: [
       { file: "packages/workbench-mygo/src/layout_apply.go", symbol: "func (s *Shell) checkPlannedSessions(node *planNode) error {" },
-      { file: "packages/workbench/plane.js", symbol: "export function applyInLayout(params, check = () => {}, opened = () => {}) {" },
+      { file: "packages/workbench/plane.js", symbol: "export function applyInLayout(params, check = () => {}, opened = () => {}, caller = CORE_CALLER) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestALayoutApplyTabThatNamesASessionShowsIt" },
@@ -7169,7 +7169,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level) =>" },
       { file: "packages/workbench/group-cards.js", symbol: "export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField })" },
       { file: "packages/workbench/plane.js", symbol: "export function drawnCardRects()" },
-      { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen })" },
+      { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen, owned = null })" },
       { file: "packages/workbench/stored-layout.js", symbol: "readGroupTree(kept, { gap: 0, minWidth: 0, minHeight: 0, head: 0 }, new Soksak());" },
       { file: "packages/workbench/plane.js", symbol: "tree = readGroupTree(kept, treeOptions(), grid);" },
       { file: "packages/workbench/plane.js", symbol: "const { leader, lastCard } = tree.stored();" },
@@ -21665,7 +21665,7 @@ const FEATURE_LINKS = [
   {
     id: "F1821",
     implementation: [
-      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return !chosenKinds[r.kindOf(surface)] || !held(surface) })" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAnObserverLeavesATabThatTheWindowClosedBeforeItsRegistrationsEnd" },
@@ -22720,8 +22720,8 @@ const FEATURE_LINKS = [
   {
     id: "F1820",
     implementation: [
-      { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },
-      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {" },
+      { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => options.surfaceKind(surface) === \"section\" && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "if r.kindOf(candidate) == \"section\" && r.surfaces.links.Plugin(candidate) == owner {" },
     ],
     tests: [
       { file: "packages/workbench/test/exposure.test.mjs", id: "runOwned of a view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that registered it first" },

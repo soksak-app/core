@@ -763,6 +763,42 @@ func (g *Grid) groupNode(target string, side Side, node *Node, init GroupInit) (
 	return x.root, nil
 }
 
+// Wrap is the wrap of the card or box target (packages/soksak/docs/layout.md#add-and-remove): the box of init takes the place of target in
+// its cut, with its fraction, and its inner node is target alone. The result is judged once, with the head and the frames of the new box,
+// and a refusal names the deepest node that it would draw below its minimum and changes nothing.
+func (g *Grid) Wrap(target string, init GroupInit) error {
+	defer g.begin()()
+	if init.Box == "" {
+		return errors.New("soksak: a wrap names no box")
+	}
+	if !finite(init.Head) || init.Head < 0 {
+		return errors.New("soksak: the head of " + strconv.Quote(init.Box) + " is " + jsString(init.Head))
+	}
+	heads := g.heads
+	err := g.byCuts(func() (*Node, error) {
+		if g.taken(init.Box) {
+			return nil, fmt.Errorf("card %s is a member of the layout", init.Box)
+		}
+		x := newIndex(g)
+		at := x.byID[target]
+		if at == nil {
+			return nil, notMember(target)
+		}
+		x.replace(at, &Node{Box: init.Box, Data: slices.Clone(init.Data), Inner: at})
+		g.heads = maps.Clone(heads)
+		if g.heads == nil {
+			g.heads = map[string]float64{}
+		}
+		g.heads[init.Box] = init.Head
+		return x.root, nil
+	})
+	if err != nil {
+		g.heads = heads
+		g.derive()
+	}
+	return err
+}
+
 // Unwrap takes the box id out of the tree: its inner node takes its place in its cut, and a cut along the axis of that cut joins it with
 // every kid drawn at the size it had (packages/soksak/docs/layout.md#add-and-remove). The head of the box leaves with it. A refusal
 // changes nothing.

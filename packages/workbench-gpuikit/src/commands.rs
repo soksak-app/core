@@ -5,14 +5,17 @@
 
 use crate::{
     accounts::{ACCOUNT_COMMANDS, FIELD_COMMANDS},
+    card_badge::BADGE_COMMANDS,
     card_commands::CARD_COMMANDS,
     card_moves::MOVE_COMMANDS,
+    card_sidebars::SIDEBAR_COMMANDS,
     layers::LAYER_COMMANDS,
     layout_operations::LAYOUT_COMMANDS,
     layout_plan::PLAN_COMMANDS,
     modals::MODAL_COMMANDS,
     notices::NOTICE_COMMANDS,
     rename::RENAME_COMMANDS,
+    sidebar_sections::SECTION_COMMANDS,
     text_size::TEXT_COMMANDS,
 };
 
@@ -117,6 +120,7 @@ named! {
         RoleDefine = "core.role.define",
         RoleRemove = "core.role.remove",
         PluginsApply = "core.plugins.apply",
+        CardGet = "core.card.get",
     }
 }
 
@@ -192,6 +196,12 @@ pub enum Checked {
     Modal,
     /// A command of [LAYER_COMMANDS].
     Layer,
+    /// A command of [BADGE_COMMANDS].
+    Badge,
+    /// A command of [SIDEBAR_COMMANDS].
+    Sidebar,
+    /// A command of [SECTION_COMMANDS].
+    Section,
     /// A command of [RENAME_COMMANDS].
     Rename,
     /// A command of [FIELD_COMMANDS].
@@ -201,13 +211,16 @@ pub enum Checked {
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
-const TABLES: [(&[&str], Runner); 11] = [
+const TABLES: [(&[&str], Runner); 14] = [
     (&CARD_COMMANDS, Runner::Checked(Checked::Card)),
     (&LAYOUT_COMMANDS, Runner::Checked(Checked::Layout)),
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),
     (&PLAN_COMMANDS, Runner::Checked(Checked::Plan)),
     (&MODAL_COMMANDS, Runner::Checked(Checked::Modal)),
     (&LAYER_COMMANDS, Runner::Checked(Checked::Layer)),
+    (&BADGE_COMMANDS, Runner::Checked(Checked::Badge)),
+    (&SIDEBAR_COMMANDS, Runner::Checked(Checked::Sidebar)),
+    (&SECTION_COMMANDS, Runner::Checked(Checked::Section)),
     (&RENAME_COMMANDS, Runner::Checked(Checked::Rename)),
     (&FIELD_COMMANDS, Runner::Checked(Checked::AccountField)),
     (&NOTICE_COMMANDS, Runner::Checked(Checked::Notice)),

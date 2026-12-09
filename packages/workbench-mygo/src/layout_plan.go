@@ -576,6 +576,8 @@ type planOperations struct {
 	boxes  func() []string
 	unwrap func(id string) error
 	group  func(target, side string, node *layout.Node, box string) error
+	// wrap puts the box of a group card around the card target alone (docs/spec/groups.md#owned-groups).
+	wrap func(target, box string) error
 	// inside is the content cards and the boxes inside the box id of the grid at every depth, each box before the boxes inside it.
 	inside func(id string) (cards, boxes []string)
 }
@@ -625,7 +627,12 @@ func buildGroupPlanTree(ops planOperations, tree *planNode, ids []string, place 
 		return nil, fmt.Errorf("the tree holds %d cards and %d identifiers were given", len(leaves), len(ids))
 	}
 	box, inner := tree.Group.Box, tree.Group.Tree
-	if place != "" {
+	// A new owned group card of one card is a box around the card of the place (docs/spec/groups.md#owned-groups).
+	if place != "" && inner.Direction == "" && inner.Group == nil {
+		if err := ops.wrap(place, box); err != nil {
+			return nil, err
+		}
+	} else if place != "" {
 		other := ""
 		for _, id := range ids {
 			if id != place {
@@ -919,7 +926,9 @@ type planSpace struct {
 // planScopeSpace is the group card of a plan of one group card: group, its identifier or "" for a new group card, and outside, the
 // refusal of an entry {tab} that names no tab of the group.
 type planScopeSpace struct {
-	group   string
+	group string
+	// owned tells that the group card is owned after the request, so its tree may be one card (docs/spec/groups.md#owned-groups).
+	owned   bool
 	outside func(tab string) string
 }
 
@@ -952,6 +961,7 @@ type planRequest struct {
 	Plugin *string         `json:"plugin,omitempty"`
 	Params json.RawMessage `json:"params,omitempty"`
 	Close  bool            `json:"close,omitempty"`
+	Owner  json.RawMessage `json:"owner,omitempty"`
 }
 
 // refusedPlan is a plan that is not feasible for reason, without a tree.
@@ -988,8 +998,8 @@ func planArrangement(request planRequest, space planSpace) (planAnswer, error) {
 		if err := decoder.Decode(&value); err != nil {
 			return planAnswer{}, fmt.Errorf("tree: %w", err)
 		}
-		// The tree of a group holds its members, so it is a split.
-		if space.scope != nil {
+		// The tree of a group holds its members, so it is a split, unless the group card is owned (docs/spec/groups.md#owned-groups).
+		if space.scope != nil && !space.scope.owned {
 			object, ok := value.(map[string]any)
 			if _, split := object["direction"]; !ok || !split {
 				return refusedPlan(space, "a group of the tree holds at least two cards"), nil
@@ -1040,8 +1050,9 @@ func (space planSpace) sizing() planSizing {
 		// no extent, or is drawn with an empty card; the plan states the plane for both. Every other error of the measure is returned, so
 		// a fault of the operations is not taken for a plane that is too small.
 		measure: func(tree *planNode) ([]planFrame, error) {
-			// The members of a group card are at least two cards, so a grid of one card does not hold them.
-			if space.scope != nil && tree.Direction == "" {
+			// The members of a group card are at least two cards, so a grid of one card does not hold them, unless the group card is
+			// owned after the request (docs/spec/groups.md#owned-groups).
+			if space.scope != nil && !space.scope.owned && tree.Direction == "" {
 				return nil, nil
 			}
 			frames, err := space.measure(tree)

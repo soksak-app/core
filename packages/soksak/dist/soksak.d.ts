@@ -396,6 +396,17 @@ export declare class Soksak {
         head: number;
     }): void;
     /**
+     * The wrap of the card or box `target` (packages/soksak/docs/layout.md#add-and-remove): the box `init.box` with the payload `init.data`
+     * and a head of `init.head` px takes the place of `target` in its cut, with its fraction, and its inner node is `target` alone. The result
+     * is judged once with the head and the frames of the new box, so a refusal names the deepest node that the box would draw below its
+     * minimum. Throws its refusal and changes nothing.
+     */
+    wrap(target: string, init: {
+        box: string;
+        data?: unknown;
+        head: number;
+    }): void;
+    /**
      * Takes the box `id` out of the tree (packages/soksak/docs/layout.md#add-and-remove): its inner node takes its place in its cut, and a
      * cut along the axis of that cut joins it with every kid drawn at the size it had. The head of the box leaves with it. Throws its refusal
      * and changes nothing.

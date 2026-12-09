@@ -729,10 +729,15 @@ export class GroupTree {
 
   /**
    * Replaces each group card that holds one member with that member, which takes its place and its leader mark, and its box gives its
-   * place to the member by unwrap of the library (docs/spec/groups.md#closing).
+   * place to the member by unwrap of the library (docs/spec/groups.md#closing). An owned group keeps its one member
+   * (docs/spec/groups.md#owned-groups).
    */
   collapse() {
-    for (let single = this.nodes().find((node) => node.members.length === 1); single; single = this.nodes().find((node) => node.members.length === 1)) {
+    const lone = () => {
+      const root = this.grid.toJSON().root;
+      return this.nodes().find((node) => node.members.length === 1 && boxOwner(root, node.card) === undefined);
+    };
+    for (let single = lone(); single; single = lone()) {
       const parent = this.parentOf(single.card);
       const [only] = single.members;
       const members = parent ? parent.members : this.groups;
@@ -1432,8 +1437,17 @@ function readLevel(node, seen) {
   const members = readLevel(node.inner, seen);
   const side = members.find((member) => typeof member === "string" && isPlace(member));
   if (side !== undefined) throw new Error(`group ${id} holds the window sidebar ${side}`);
-  if (!node.inner.cut) throw new Error(`group ${id} holds fewer than two cards`);
+  // An owned group may hold one member (docs/spec/groups.md#owned-groups).
+  if (!node.inner.cut && !Object.hasOwn(owned, "owner")) throw new Error(`group ${id} holds fewer than two cards`);
   return [{ card: id, name, leader: readLeader(`group ${id}`, members.map(memberId), data.leader, false), members, owned }];
+}
+
+/** The owner that the box id of the stored tree node records, or undefined for a group of the person or no such box. */
+function boxOwner(node, id) {
+  if (node.box === id) return node.data?.owner;
+  if (node.box !== undefined) return boxOwner(node.inner, id);
+  // default: a card holds no box, so it records no owner.
+  return node.cut ? node.kids.map((kid) => boxOwner(kid.node, id)).find((owner) => owner !== undefined) : undefined;
 }
 
 /** The members of the data of a group box (docs/spec/groups.md#storage). */

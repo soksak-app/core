@@ -47,6 +47,11 @@ export declare function insertBeside(input: Input, target: TreeNode, side: Side,
  */
 export declare function groupNode(input: Input, target: string, side: Side, node: TreeNode, box: string, data: unknown): TreeNode;
 /**
+ * The wrap (packages/soksak/docs/layout.md#add-and-remove): the stored tree with the box `box` and its `data` in the place of `target`,
+ * with its fraction, around `target` alone.
+ */
+export declare function wrapNode(input: Input, target: string, box: string, data: unknown): TreeNode;
+/**
  * The inverse of the group split: the stored tree with the inner node of the box `id` in its place; a cut along the axis of the cut
  * that holds the box joins that cut with every kid drawn at the size it had.
  */

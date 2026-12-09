@@ -558,6 +558,11 @@ split이다. id가 `box`이고 페이로드가 `data`이며 head가 `head` px인
 head에 더해지고, 결과는 새 box의 head와 frame과 함께 한 번 판정되므로, 거부는 group이
 최소보다 작게 그릴 가장 깊은 node를 head 아래 content 크기로 가리킨다. layout이 가진
 id는 거부된다.
+`wrap(target, {box, data?, head})`는 id가 `box`이고 페이로드가 `data`이며 head가
+`head` px인 box를 카드나 box인 `target`의 자리에 그 fraction과 함께 놓고 `target`
+하나만 감싼다. workbench가 소유자의 group card에 카드 하나를 담을 때 쓴다. head는
+`setHeads`의 head에 더해지고, 결과는 head와 함께 한 번 판정되므로, 거부는 box가 최소보다
+작게 그릴 가장 깊은 node를 가리킨다. layout이 가진 id는 거부된다.
 `unwrap(id)`는 그 반대다. box `id`의 inner node가 그 자리를 차지하고 head는 box와 함께
 떠나며, box를 담은 cut의 축을 따르는 cut은 모든 kid를 그려진 크기로 두고 그 cut에
 합쳐진다. box의 `close(id)`는 카드의 close와 같이 그 안의 모든 카드와 함께 box를 꺼낸다.
@@ -747,13 +752,14 @@ or "none"`, R5). `resize(w, h)` 는 너비나 높이를 옵션 `width` 나 `heig
 | `withdraw(id)` | 카드나 box를 그 cut에서 꺼낸다. 나머지의 fraction이 한 인수로 늘어난다 ([add and remove](#add-and-remove)) |
 | `insert(target, side, node)` | target 옆에 카드를 더한다. 고른 cut에서는 1/(k+1), 고르지 않은 cut에서는 target의 절반, 가로질러서는 두 절반으로 감싼다 ([add and remove](#add-and-remove)) |
 | `group(target, side, node, {box, data?, head})` | target 자리에 head를 가진 box를 놓고 그 안에서 target 옆에 node를 더하며, 한 번 판정한다 ([add and remove](#add-and-remove)) |
+| `wrap(target, {box, data?, head})` | target 자리에 head를 가진 box를 놓고 target 하나만 감싸며, 한 번 판정한다 ([add and remove](#add-and-remove)) |
 | `crossings(card)`, `cardsCrossing(axis, line)` | 카드가 가로지르는 선, 그리고 선을 가로지르는 카드 |
 | `lines(axis)`, `toJSON()`, `Soksak.from(state, options?)`, `checkState(state)`, `replace(state)` | 검사와 상태 |
 | `gap`, `minWidth`, `minHeight`, `grabSize`, `snapDistance`, `snap`, `frames` | 옵션. 생성 후에도 읽고 쓸 수 있다 |
 
 축을 받는 모든 메서드는 `"x"` 나 `"y"` 가 아닌 값을 거절한다. 방향을 받는 모든
 메서드는 `left`, `right`, `top`, `bottom` 이 아닌 값을 거절한다. 거절은 아무것도
-바꾸지 않는다. `split`, `splitToward`, `insert`, `withdraw`, `group`, `unwrap` 은
+바꾸지 않는다. `split`, `splitToward`, `insert`, `withdraw`, `group`, `wrap`, `unwrap` 은
 거절을 그 text와 함께 throw하고, 다른 모든 메서드는 `null`, `false` 또는 빈 답을
 반환한다.
 

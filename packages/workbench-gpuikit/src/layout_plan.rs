@@ -6,7 +6,7 @@
 //! that the plan resolved, so it draws the frames of its plan. A tab of the window reports no unsaved changes, since the window
 //! shows no surface of a tab, so `close: true` closes every tab of the plane that the tree does not hold.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use gpui_kit::{Bounds, Pixels};
 use serde_json::{Map, Value, json};
@@ -16,7 +16,8 @@ use crate::{
     cards::layout_tree,
     layout::{
         card_data,
-        groups::{GroupTree, card_number, level_ids},
+        grid::Grid,
+        groups::{GroupTree, box_in, card_number, level_ids},
         outline::Rect,
         state::{Axis, Card, Node, read_state},
         tree::is_place,
@@ -317,6 +318,9 @@ struct Scope {
     place: Option<String>,
     name: String,
     size: (f64, f64),
+    /// owner is the owner of the group card `group` after the request, the requested or the recorded one; a group card with an owner
+    /// may hold one card ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    owner: Option<String>,
 }
 
 impl Space {
@@ -415,14 +419,15 @@ impl Ids {
     }
 
     /// kept returns the ids of an apply of resolved: each kept card and group card keeps its id, the new cards take the ids after
-    /// the `lastCard` of layout in reading order, and then the new group cards in the order of the tree.
+    /// the `lastCard` of layout in the order of the tree, as page and mygo issue them (docs/spec/cases/group-apply.json), and then
+    /// the new group cards in the order of the tree.
     fn kept(layout: &Value, resolved: &Resolved) -> Self {
         let mut ids = Self {
             cards: resolved.cards.clone(),
             groups: resolved.groups.clone(),
             last: last_card(layout),
         };
-        for &at in &resolved.order {
+        for at in 0..ids.cards.len() {
             if ids.cards[at].is_none() {
                 ids.cards[at] = Some(ids.issue());
             }
@@ -473,10 +478,24 @@ impl Model {
         command: &str,
         params: &Value,
         plane: Option<Bounds<Pixels>>,
+        caller: &Value,
     ) -> Result<Value, String> {
         // default: a plan without the member close runs as close false.
         let close = params["close"].as_bool().unwrap_or(false);
-        let space = self.plan_space(plane, params.get("group"))?;
+        owner_value(params)?;
+        let mut space = self.plan_space(plane, params.get("group"))?;
+        let owner = self.request_owner(params, &space, caller)?;
+        // A group card that is owned after the request may hold one card: a group card of the space with the requested or the
+        // recorded owner, or a new group card with the requested owner
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if let Some(scope) = space.scope.as_mut() {
+            scope.owner = owner.clone().or_else(|| {
+                scope
+                    .group
+                    .as_deref()
+                    .and_then(|group| self.group_owner(group))
+            });
+        }
         match command {
             "core.layout.plan" => {
                 let shape = request_shape(self, &space, params);
@@ -506,7 +525,7 @@ impl Model {
                 {
                     return Err(format!("tab {tab} has changes that are not saved"));
                 }
-                self.apply(&space, resolved, plane)
+                self.apply(&space, resolved, plane, owner.as_deref())
             }
             _ => Err(format!("{command} is no plan command")),
         }
@@ -606,6 +625,7 @@ impl Model {
                 place: None,
                 name,
                 size: size(id),
+                owner: None,
             }));
         }
         let form = || "group must be a group card identifier or {name, card}".to_string();
@@ -653,6 +673,7 @@ impl Model {
                 place: None,
                 name,
                 size: size(held),
+                owner: None,
             }));
         }
         Ok(Some(Scope {
@@ -660,6 +681,7 @@ impl Model {
             size: size(&place),
             place: Some(place),
             name,
+            owner: None,
         }))
     }
 
@@ -669,8 +691,14 @@ impl Model {
         if let Some(reason) = self.fullscreen_reason(space) {
             return Err(reason);
         }
-        // The tree of a group holds its members, so it is a split.
-        if space.scope.is_some() && tree.get("direction").is_none() {
+        // The tree of a group holds its members, so it is a split, unless the group card is owned
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if space
+            .scope
+            .as_ref()
+            .is_some_and(|scope| scope.owner.is_none())
+            && tree.get("direction").is_none()
+        {
             return Err("a group of the tree holds at least two cards".to_string());
         }
         let mut shape = read_shape(tree, "")?;
@@ -712,7 +740,7 @@ impl Model {
     /// plan plans shape on space: it builds the shape, resolves its entries in the reading order of its cards and judges every
     /// card by the minimum; with proposing it proposes the nearest arrangement that fits a plan that does not.
     fn plan(&self, space: &Space, shape: Shape, close: bool, proposing: bool) -> Plan {
-        let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[]);
+        let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[], false);
         let built = match built {
             Ok(built) => built,
             Err(reason) => {
@@ -793,9 +821,9 @@ impl Model {
         let fitting = |count: usize| most_even(space, count, true).ok().flatten();
         let total = entries.len();
         // The members of a group card are at least two cards, so a proposal of a group holds two cards or more.
-        let floor = match space.scope {
-            Some(_) => 2,
-            None => 1,
+        let floor = match &space.scope {
+            Some(scope) if scope.owner.is_none() => 2,
+            _ => 1,
         };
         let (count, rows) = match fitting(total) {
             Some(rows) => (total, rows),
@@ -854,6 +882,7 @@ impl Model {
         space: &Space,
         resolved: Resolved,
         plane: Option<Bounds<Pixels>>,
+        owner: Option<&str>,
     ) -> Result<Value, String> {
         let mut named = match space.layout.get("named") {
             // default: a layout that stores no tab counter has named no tab.
@@ -919,6 +948,7 @@ impl Model {
             &Ids::kept(&space.layout, &resolved),
             &datas,
             &resolved.names,
+            true,
         )?;
         // The focus takes the first content card of the tree in workbench order.
         let focused = built
@@ -933,13 +963,27 @@ impl Model {
         }
         layout["named"] = json!(named);
         layout["focusedId"] = json!(focused);
+        // The group card of a request with owner records the calling tab as its owner
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if let (Some(owner), Some(group)) = (owner, built.groups.first())
+            && let Some(Value::Object(data)) = box_data_mut(&mut layout["state"]["root"], group)
+        {
+            data.insert("owner".to_string(), json!(owner));
+        }
         for tab in &resolved.closed {
             self.overlays_open.remove(tab);
             self.closed_tabs.insert(tab.clone());
         }
         // A request of one group card answers the group card that it built, a new group card by its new identifier.
         let group = space.scope.as_ref().map(|_| json!(built.groups.first()));
-        let after = self.plan_space(plane, group.as_ref())?;
+        let mut after = self.plan_space(plane, group.as_ref())?;
+        // The answer reads the group card as it is now, owned when the apply recorded its owner
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if let Some(scope) = after.scope.as_mut()
+            && let Some(group) = scope.group.clone()
+        {
+            scope.owner = self.group_owner(&group);
+        }
         let tree = tree_value(&resolved_with(&resolved, &tabs));
         let shape = self.checked_shape(&after, &tree)?;
         let plan = self.plan(&after, shape, false, false);
@@ -954,6 +998,170 @@ impl Model {
             answer["group"] = group;
         }
         Ok(answer)
+    }
+}
+
+impl Model {
+    /// request_owner is the owner that a request with owner records for the group card of space: the calling tab of caller, which
+    /// must be a tab of the layout, and no other tab than the owner of a group card that one already owns; None without owner
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The refusals come before the plan, so a refused request changes
+    /// nothing.
+    fn request_owner(
+        &self,
+        params: &Value,
+        space: &Space,
+        caller: &Value,
+    ) -> Result<Option<String>, String> {
+        if params.get("owner").is_none() {
+            return Ok(None);
+        }
+        let surface = caller["surface"]
+            .as_str()
+            .filter(|_| caller["kind"] == "surface");
+        let Some(surface) = surface.filter(|surface| space.every.contains(*surface)) else {
+            // default: a caller without a kind is named by its surface or as core.
+            let name = surface.or(caller["kind"].as_str()).unwrap_or("core");
+            return Err(format!("owner needs a caller tab; {name} is not a tab"));
+        };
+        if let Some(group) = space
+            .scope
+            .as_ref()
+            .and_then(|scope| scope.group.as_deref())
+            && let Some(held) = self.group_owner(group).filter(|held| held != surface)
+        {
+            return Err(format!("group {group} is owned by {held}"));
+        }
+        Ok(Some(surface.to_string()))
+    }
+
+    /// group_owner returns the owner tab of the group card id of the shown space, as the data of its box records it, or None for a
+    /// group of the person ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    pub fn group_owner(&self, id: &str) -> Option<String> {
+        let space = self.opened()?.active_space()?;
+        box_data(&space["layout"]["state"]["root"], id)?["owner"]
+            .as_str()
+            .map(str::to_string)
+    }
+
+    /// release_groups releases each group of the shown space whose owner does not hold: its owner is no tab of a content card, or a
+    /// tab whose plugin the window has not loaded. The box keeps its name and its leader and loses owner, tools, choices and choice
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The window runs it at its start, at each read of the workspace and
+    /// before each write of the layout, so it follows each change of the layout and each read of a stored layout; a change of the loaded
+    /// plugins reaches it through the new start of the workbench. It reports whether it released a group.
+    pub fn release_groups(&mut self) -> bool {
+        let Some(root) = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .map(|space| space["layout"]["state"]["root"].clone())
+        else {
+            return false;
+        };
+        let mut tabs = Vec::new();
+        layout_tabs(&root, &mut tabs);
+        let holds = |owner: &str| {
+            tabs.iter().any(|(tab, plugin)| {
+                tab == owner && self.plugins.iter().any(|loaded| &loaded.id == plugin)
+            })
+        };
+        let mut gone = Vec::new();
+        owned_boxes(&root, &mut gone);
+        gone.retain(|(_, owner)| !holds(owner));
+        if gone.is_empty() {
+            return false;
+        }
+        let Ok(layout) = self.shown_layout_mut() else {
+            return false;
+        };
+        for (group, _) in gone {
+            if let Some(Value::Object(data)) = box_data_mut(&mut layout["state"]["root"], &group) {
+                data.retain(|key, _| !OWNED_MEMBERS.contains(&key.as_str()));
+            }
+            // A released group of one member is no group of the person, so its member takes its place and its leader mark
+            // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+            let root = layout["state"]["root"].take();
+            let (root, member) = unwrap_single(root, &group);
+            layout["state"]["root"] = root;
+            if let Some(member) = member
+                && !lead_moved(&mut layout["state"]["root"], &group, &member)
+                && layout["leader"] == group.as_str()
+            {
+                layout["leader"] = json!(member);
+            }
+        }
+        true
+    }
+}
+
+/// owner_value refuses a member owner of a request other than true, and owner without group
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+fn owner_value(params: &Value) -> Result<(), String> {
+    match params.get("owner") {
+        None => Ok(()),
+        Some(owner) if *owner != Value::Bool(true) => Err("owner must be true".to_string()),
+        Some(_) if params.get("group").is_none() => Err("owner needs group".to_string()),
+        Some(_) => Ok(()),
+    }
+}
+
+/// box_data returns the data of the box id in the stored tree node, or None when the tree holds no such box.
+fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    if node["box"] == id {
+        return node.get("data");
+    }
+    if let Some(inner) = node.get("inner") {
+        return box_data(inner, id);
+    }
+    node["kids"]
+        .as_array()?
+        .iter()
+        .find_map(|kid| box_data(&kid["node"], id))
+}
+
+/// box_data_mut returns the data of the box id in the stored tree node to change, or None when the tree holds no such box.
+fn box_data_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+    if node["box"] == id {
+        return node.get_mut("data");
+    }
+    if node.get("inner").is_some() {
+        return box_data_mut(&mut node["inner"], id);
+    }
+    node.get_mut("kids")?
+        .as_array_mut()?
+        .iter_mut()
+        .find_map(|kid| box_data_mut(&mut kid["node"], id))
+}
+
+/// layout_tabs adds to out the id and the plugin of each tab of each content card of the stored tree node.
+fn layout_tabs(node: &Value, out: &mut Vec<(String, String)>) {
+    if let Some(inner) = node.get("inner") {
+        return layout_tabs(inner, out);
+    }
+    if let Some(kids) = node["kids"].as_array() {
+        for kid in kids {
+            layout_tabs(&kid["node"], out);
+        }
+        return;
+    }
+    if node["card"].as_str().is_some_and(is_place) {
+        return;
+    }
+    for tab in node["data"]["tabs"].as_array().into_iter().flatten() {
+        if let (Some(id), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) {
+            out.push((id.to_string(), plugin.to_string()));
+        }
+    }
+}
+
+/// owned_boxes adds to out each box of the stored tree node whose data records an owner, with that owner.
+fn owned_boxes(node: &Value, out: &mut Vec<(String, String)>) {
+    if let Some(inner) = node.get("inner") {
+        if let (Some(id), Some(owner)) = (node["box"].as_str(), node["data"]["owner"].as_str()) {
+            out.push((id.to_string(), owner.to_string()));
+        }
+        return owned_boxes(inner, out);
+    }
+    for kid in node["kids"].as_array().into_iter().flatten() {
+        owned_boxes(&kid["node"], out);
     }
 }
 
@@ -1055,7 +1263,7 @@ fn most_even(space: &Space, count: usize, fitting: bool) -> Result<Option<Vec<us
             active: 0,
             weight: None,
         });
-        let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[])?;
+        let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[], false)?;
         let rects = built.rects();
         let square = rects
             .iter()
@@ -1500,14 +1708,16 @@ fn refused_answer(space: &Space, reason: &str) -> Value {
 
 /// build builds shape on the plane of space: the content cards of the stored layout are replaced by the tree of shape, whose cards
 /// and group cards take the ids of ids or new ids, the data datas and the names names, and every cut is evened. With a scope, only
-/// the group card of the scope is replaced, by a box of shape that keeps its id or takes a new one, and every other node keeps its
-/// place and its share; the cuts of shape are of equal shares, so no cut is evened.
+/// the members of the group card of the scope change, built with the operations of the layout library ([build_scope]), and every
+/// other node keeps its place and its share. judged is whether those operations judge the minimum size of a card: an apply builds
+/// on the plane, and a plan measures on a copy without the minimum and judges the rectangles itself.
 fn build(
     space: &Space,
     shape: &Shape,
     ids: &Ids,
     datas: &[Value],
     names: &[String],
+    judged: bool,
 ) -> Result<Built, String> {
     let mut last = ids.last;
     let mut cards = Vec::new();
@@ -1519,35 +1729,31 @@ fn build(
             let content = node_of(shape, ids, datas, names, &mut last, &mut cards, &mut groups)?;
             canonical(replace_content(&root, &content)?)
         }
-        Some(scope) => {
-            let wrapped = Shape::Group {
-                name: Some(scope.name.clone()),
-                tree: Box::new(shape.clone()),
-                weight: None,
-            };
-            let ids = Ids {
-                cards: ids.cards.clone(),
-                groups: std::iter::once(scope.group.clone())
-                    .chain(ids.groups.iter().cloned())
-                    .collect(),
-                last: ids.last,
-            };
-            let names: Vec<String> = std::iter::once(scope.name.clone())
-                .chain(names.iter().cloned())
-                .collect();
-            let content = node_of(
-                &wrapped,
-                &ids,
-                datas,
-                &names,
-                &mut last,
-                &mut cards,
-                &mut groups,
-            )?;
-            replace_scope(&root, scope, &canonical(content))?
-        }
+        Some(scope) => build_scope(
+            space,
+            scope,
+            shape,
+            ids,
+            datas,
+            names,
+            judged,
+            &mut last,
+            &mut cards,
+            &mut groups,
+        )?,
     };
-    let root = keep_owned(&old, &root);
+    let mut root = keep_owned(&old, &root);
+    // The group card of a scope with an owner records it before the tree is read, so a group card of one card reads as owned; a new
+    // group card is the first group that the build made.
+    if let Some(Scope {
+        group,
+        owner: Some(owner),
+        ..
+    }) = &space.scope
+        && let Some(group) = group.as_ref().or(groups.first())
+    {
+        root = with_owner(&root, group, owner);
+    }
     let members = level_ids(&root);
     let stored_leader = space.layout["leader"]
         .as_str()
@@ -1598,6 +1804,372 @@ fn build(
     })
 }
 
+/// build_scope builds shape inside the group card of the scope of space with the operations of the layout library on a copy of the
+/// grid of the plane ([a group of the plane](../../../docs/spec/cli.md#a-group-of-the-plane)), as the page workbench builds it, and
+/// returns the root of the grid. The cards of shape take the ids of ids in the order of the shape, and a card without one a new id
+/// after last, except that the first card of a plan keeps the first content card of the scope, which an apply keeps too; then the
+/// groups of shape take theirs in the order of the tree, and then a new group card of the scope. A new group card is made first in
+/// the place of its card, around that card alone for a tree of one card and else around it and another card of the tree; the group
+/// cards inside the group card of the scope that no group of shape keeps are unwrapped; and the group card of the scope is built as
+/// a kept group card ([LibraryBuild::realize_group]). A level that the card of the place led is led by the new group card
+/// ([leader](../../../docs/spec/groups.md#leader)). cards and groups receive the ids of the cards and of the group cards of shape in
+/// the order of the tree, the group card of the scope first.
+#[allow(clippy::too_many_arguments)]
+fn build_scope(
+    space: &Space,
+    scope: &Scope,
+    shape: &Shape,
+    ids: &Ids,
+    datas: &[Value],
+    names: &[String],
+    judged: bool,
+    last: &mut u64,
+    cards: &mut Vec<String>,
+    groups: &mut Vec<String>,
+) -> Result<Node, String> {
+    let issue = |last: &mut u64| {
+        *last += 1;
+        format!("card-{last}")
+    };
+    for at in 0..shape.cards().len() {
+        let id = match ids.cards.get(at).cloned().flatten() {
+            Some(id) => id,
+            None => match space.cards.first() {
+                Some((first, _)) if at == 0 && ids.cards.is_empty() => first.clone(),
+                _ => issue(last),
+            },
+        };
+        cards.push(id);
+    }
+    let mut inner = Vec::new();
+    for at in 0..group_count(shape) {
+        inner.push(match ids.groups.get(at).cloned().flatten() {
+            Some(id) => id,
+            None => issue(last),
+        });
+    }
+    let made = match &scope.group {
+        Some(group) => group.clone(),
+        None => issue(last),
+    };
+    groups.push(made.clone());
+    groups.extend(inner);
+    let names: Vec<String> = std::iter::once(scope.name.clone())
+        .chain(names.iter().cloned())
+        .collect();
+    let wrapped = Shape::Group {
+        name: Some(scope.name.clone()),
+        tree: Box::new(shape.clone()),
+        weight: None,
+    };
+    let planned = planned_of(&wrapped, cards, groups, &names, &mut (0, 0));
+    let mut grid = space.tree.grid().clone();
+    if !judged {
+        grid.set_min_width(0.)?;
+        grid.set_min_height(0.)?;
+    }
+    let boxes = box_ids(&grid.to_node());
+    let mut build = LibraryBuild {
+        grid,
+        kept: groups
+            .iter()
+            .filter(|id| boxes.contains(*id))
+            .cloned()
+            .collect(),
+        planned: cards.iter().chain(groups.iter()).cloned().collect(),
+        left: HashMap::new(),
+        head: space.tree.head_step(),
+    };
+    let Planned::Group { tree, .. } = &planned else {
+        return Err("the group card of a scope is a group".to_string());
+    };
+    if let Some(place) = &scope.place {
+        let data = json!({"name": scope.name, "leader": place});
+        match tree.as_ref() {
+            // A new owned group card of one card is a box around the card of the place
+            // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+            Planned::Card(_) => build.grid.wrap(place, &made, Some(data), build.head)?,
+            Planned::Split { axis, .. } => {
+                let other = cards
+                    .iter()
+                    .find(|id| *id != place)
+                    .ok_or("a split holds at least two cards")?;
+                let node = build.arriving(other);
+                build
+                    .grid
+                    .group(place, side(*axis), &node, &made, Some(data), build.head)?;
+            }
+            Planned::Group { .. } => return Err("the tree of a group is no group".to_string()),
+        }
+        build.kept.insert(made.clone());
+    }
+    for held in build.within(&made) {
+        if !build.kept.contains(&held) {
+            build.grid.unwrap(&held)?;
+        }
+    }
+    build.realize(&planned)?;
+    if let Some(place) = &scope.place {
+        for id in box_ids(&build.grid.to_node()) {
+            let root = build.grid.to_node();
+            let Some(Node::Box {
+                data: Some(data), ..
+            }) = box_in(&root, &id)
+            else {
+                continue;
+            };
+            if id != made && data["leader"] == place.as_str() {
+                let mut data = data.clone();
+                data["leader"] = json!(made);
+                build.set_data(&id, data)?;
+            }
+        }
+    }
+    if !datas.is_empty() {
+        for (id, data) in cards.iter().zip(datas) {
+            build.set_data(id, data.clone())?;
+        }
+    }
+    Ok(build.grid.to_node())
+}
+
+/// Planned is a node of a shape with the ids that a build gives it: a card, a split along its axis, or a group card with its name
+/// and its tree.
+enum Planned {
+    Card(String),
+    Split {
+        axis: Axis,
+        kids: Vec<Planned>,
+    },
+    Group {
+        id: String,
+        name: String,
+        tree: Box<Planned>,
+    },
+}
+
+/// planned_of returns the planned node of shape, whose cards take the ids of cards in the order of the tree and whose groups take the
+/// ids of groups and the names of names in the order of the tree, where next counts the cards and the groups that came before.
+fn planned_of(
+    shape: &Shape,
+    cards: &[String],
+    groups: &[String],
+    names: &[String],
+    next: &mut (usize, usize),
+) -> Planned {
+    match shape {
+        Shape::Card { .. } => {
+            next.0 += 1;
+            Planned::Card(cards[next.0 - 1].clone())
+        }
+        Shape::Split { axis, children, .. } => Planned::Split {
+            axis: *axis,
+            kids: children
+                .iter()
+                .map(|child| planned_of(child, cards, groups, names, next))
+                .collect(),
+        },
+        Shape::Group { tree, .. } => {
+            let at = next.1;
+            next.1 += 1;
+            let name = names
+                .get(at)
+                .cloned()
+                .filter(|name| !name.is_empty())
+                // default: a group without a name takes the UI word for group, since the stored form names every group card.
+                .unwrap_or_else(|| "그룹".to_string());
+            Planned::Group {
+                id: groups[at].clone(),
+                name,
+                tree: Box::new(planned_of(tree, cards, groups, names, next)),
+            }
+        }
+    }
+}
+
+/// group_count returns the number of the groups of shape.
+fn group_count(shape: &Shape) -> usize {
+    match shape {
+        Shape::Card { .. } => 0,
+        Shape::Split { children, .. } => children.iter().map(group_count).sum(),
+        Shape::Group { tree, .. } => 1 + group_count(tree),
+    }
+}
+
+/// box_ids returns the ids of the boxes of node in the order of the tree.
+fn box_ids(node: &Node) -> Vec<String> {
+    match node {
+        Node::Card(_) => Vec::new(),
+        Node::Box { id, inner, .. } => std::iter::once(id.clone()).chain(box_ids(inner)).collect(),
+        Node::Cut { kids, .. } => kids.iter().flat_map(|(_, kid)| box_ids(kid)).collect(),
+    }
+}
+
+/// side returns the side toward which a split along axis puts its children after the first.
+fn side(axis: Axis) -> &'static str {
+    match axis {
+        Axis::X => "right",
+        Axis::Y => "bottom",
+    }
+}
+
+/// leader_of returns the member of the level that holds the top left of node: the group card of a group, else its first card.
+fn leader_of(node: &Planned) -> String {
+    match node {
+        Planned::Card(id) | Planned::Group { id, .. } => id.clone(),
+        Planned::Split { kids, .. } => leader_of(&kids[0]),
+    }
+}
+
+/// LibraryBuild builds a planned tree on grid with the operations of the layout library, as buildTree of the page workbench does
+/// (packages/workbench/layout-plan.js): kept holds the group cards that the tree keeps, planned the ids of the tree, left the nodes
+/// that the build withdrew by their ids, and head the head of a new group card.
+struct LibraryBuild {
+    grid: Grid,
+    kept: HashSet<String>,
+    planned: HashSet<String>,
+    left: HashMap<String, Node>,
+    head: f64,
+}
+
+impl LibraryBuild {
+    /// members returns the members of the level of the group card id.
+    fn members(&self, id: &str) -> Vec<String> {
+        let root = self.grid.to_node();
+        match box_in(&root, id) {
+            Some(Node::Box { inner, .. }) => level_ids(inner),
+            _ => Vec::new(),
+        }
+    }
+
+    /// within returns the group cards inside the group card id, at every depth.
+    fn within(&self, id: &str) -> Vec<String> {
+        let root = self.grid.to_node();
+        match box_in(&root, id) {
+            Some(Node::Box { inner, .. }) => box_ids(inner),
+            _ => Vec::new(),
+        }
+    }
+
+    /// arriving returns the node that the build withdrew as id, or a new card id when it withdrew none.
+    fn arriving(&mut self, id: &str) -> Node {
+        match self.left.remove(id) {
+            Some(node) => node,
+            None => Node::Card(Card {
+                id: id.to_string(),
+                data: None,
+                fixed: false,
+                width: None,
+                height: None,
+            }),
+        }
+    }
+
+    fn set_data(&mut self, id: &str, data: Value) -> Result<(), String> {
+        match self.grid.set_data(id, data) {
+            true => Ok(()),
+            false => Err(format!("card {id} is not a member of the layout")),
+        }
+    }
+
+    /// unit_of returns the unit at the top left of node: a kept group card, or the card that a new group card starts with.
+    fn unit_of(&self, node: &Planned) -> String {
+        match node {
+            Planned::Card(id) => id.clone(),
+            Planned::Group { id, tree, .. } => match self.kept.contains(id) {
+                true => id.clone(),
+                false => self.unit_of(tree),
+            },
+            Planned::Split { kids, .. } => self.unit_of(&kids[0]),
+        }
+    }
+
+    /// chain inserts the children of a split along axis from the index from on, each beside the unit of the child before it.
+    fn chain(
+        &mut self,
+        axis: Axis,
+        kids: &[Planned],
+        from: usize,
+        first: String,
+    ) -> Result<(), String> {
+        let mut target = first;
+        for kid in &kids[from..] {
+            let unit = self.unit_of(kid);
+            let node = self.arriving(&unit);
+            self.grid.insert(&[target], side(axis), &node)?;
+            target = unit;
+        }
+        Ok(())
+    }
+
+    /// realize builds node, whose first unit is in place.
+    fn realize(&mut self, node: &Planned) -> Result<(), String> {
+        match node {
+            Planned::Card(_) => Ok(()),
+            Planned::Group { id, name, tree } => self.realize_group(id, name, tree),
+            Planned::Split { axis, kids } => {
+                let first = self.unit_of(&kids[0]);
+                self.chain(*axis, kids, 1, first)?;
+                kids.iter().try_for_each(|kid| self.realize(kid))
+            }
+        }
+    }
+
+    /// realize_group builds the group card id named name of tree. A kept group card keeps its box: its members are withdrawn but
+    /// one, which takes the first unit of the tree, and an owned group card of one card holds that card alone
+    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). A new group card is made around the first unit of its tree and the
+    /// first unit of its second child.
+    fn realize_group(&mut self, id: &str, name: &str, tree: &Planned) -> Result<(), String> {
+        let data = json!({"name": name, "leader": leader_of(tree)});
+        let unit = self.unit_of(tree);
+        if self.kept.contains(id) {
+            let members = self.members(id);
+            let alone = match members.contains(&unit) {
+                true => unit.clone(),
+                // A unit that is not a member of the box takes the place of the first planned member, or of the first member when none is
+                // planned.
+                false => members
+                    .iter()
+                    .find(|member| self.planned.contains(*member))
+                    .or(members.first())
+                    .cloned()
+                    .ok_or_else(|| format!("group {id} holds no card"))?,
+            };
+            for member in &members {
+                if *member != alone {
+                    let node = self.grid.withdraw(member)?;
+                    self.left.insert(member.clone(), node);
+                }
+            }
+            if unit != alone {
+                let node = self.arriving(&unit);
+                self.grid.insert(&[alone.clone()], "left", &node)?;
+                let node = self.grid.withdraw(&alone)?;
+                self.left.insert(alone, node);
+            }
+            self.set_data(id, data)?;
+            if let Planned::Split { axis, kids } = tree {
+                self.chain(*axis, kids, 1, unit)?;
+            }
+        } else {
+            match tree {
+                Planned::Split { axis, kids } => {
+                    let second = self.unit_of(&kids[1]);
+                    let node = self.arriving(&second);
+                    self.grid
+                        .group(&unit, side(*axis), &node, id, Some(data), self.head)?;
+                    self.chain(*axis, kids, 2, second)?;
+                }
+                _ => self.grid.wrap(&unit, id, Some(data), self.head)?,
+            }
+        }
+        match tree {
+            Planned::Split { kids, .. } => kids.iter().try_for_each(|kid| self.realize(kid)),
+            _ => Ok(()),
+        }
+    }
+}
+
 /// weighed_splits returns the member of the level of shape that holds its top left: the id of its group card for a group, else the
 /// id of its first card, where cards and groups hold the ids of the cards and of the group cards of the shape in the order of the tree
 /// and next counts the cards and the groups that came before. It adds to out the weights {member: weight} of each split of the shape
@@ -1638,58 +2210,6 @@ fn weighed_splits(
             members[0].clone()
         }
     }
-}
-
-/// replace_scope returns root with the node of scope, the box of its group card or the card in whose place a new group card is made,
-/// replaced by content, the box of the group card; every other node keeps its place and its share, and a box that the replaced card
-/// led is led by the new box ([leader](../../../docs/spec/groups.md#leader)).
-fn replace_scope(root: &Node, scope: &Scope, content: &Node) -> Result<Node, String> {
-    fn visit(node: &Node, target: &str, made: &str, content: &Node, found: &mut bool) -> Node {
-        match node {
-            Node::Card(card) if card.id == target => {
-                *found = true;
-                content.clone()
-            }
-            Node::Box { id, .. } if id == target => {
-                *found = true;
-                content.clone()
-            }
-            Node::Box { id, data, inner } => {
-                let inner = visit(inner, target, made, content, found);
-                let mut data = data.clone();
-                if let Some(data) = data.as_mut().filter(|data| data["leader"] == target) {
-                    data["leader"] = json!(made);
-                }
-                Node::Box {
-                    id: id.clone(),
-                    data,
-                    inner: Box::new(inner),
-                }
-            }
-            Node::Cut { axis, kids } => Node::Cut {
-                axis: *axis,
-                kids: kids
-                    .iter()
-                    .map(|(share, kid)| (*share, visit(kid, target, made, content, found)))
-                    .collect(),
-            },
-            Node::Card(card) => Node::Card(card.clone()),
-        }
-    }
-    let target = scope
-        .group
-        .as_deref()
-        .or(scope.place.as_deref())
-        .ok_or("a scope names a group card or a card")?;
-    let Node::Box { id: made, .. } = content else {
-        return Err("the group card of a scope is a box".to_string());
-    };
-    let mut found = false;
-    let out = visit(root, target, made, content, &mut found);
-    if !found {
-        return Err(format!("card {target} is not in the layout"));
-    }
-    Ok(out)
 }
 
 /// node_holds returns whether the box member of root holds the card id.
@@ -1776,6 +2296,84 @@ fn node_of(
                 inner: Box::new(inner),
             })
         }
+    }
+}
+
+/// unwrap_single returns node with the box group replaced by its inner node when that node is no cut, the one member of the box, and
+/// the identifier of that member; node unchanged and None otherwise.
+fn unwrap_single(mut node: Value, group: &str) -> (Value, Option<String>) {
+    if node["box"] == group {
+        if node["inner"].get("cut").is_some() {
+            return (node, None);
+        }
+        let inner = node["inner"].take();
+        // default: an inner node is a card or a box, and each names itself.
+        let member = inner["card"]
+            .as_str()
+            .or(inner["box"].as_str())
+            .map(str::to_string);
+        return (inner, member);
+    }
+    if node.get("inner").is_some() {
+        let (inner, member) = unwrap_single(node["inner"].take(), group);
+        node["inner"] = inner;
+        return (node, member);
+    }
+    let mut found = None;
+    // A card has no kids, and node["kids"] would write the member kids null into it.
+    if let Some(kids) = node.get_mut("kids").and_then(Value::as_array_mut) {
+        for kid in kids {
+            let (child, member) = unwrap_single(kid["node"].take(), group);
+            kid["node"] = child;
+            found = found.or(member);
+        }
+    }
+    (node, found)
+}
+
+/// lead_moved gives the leader mark of the box group to member in the box whose data names group as its leader, and reports whether
+/// such a box was found.
+fn lead_moved(node: &mut Value, group: &str, member: &str) -> bool {
+    if node.get("box").is_some() {
+        if node["data"]["leader"] == group {
+            node["data"]["leader"] = json!(member);
+            return true;
+        }
+        return lead_moved(&mut node["inner"], group, member);
+    }
+    // A card has no kids, and node["kids"] would write the member kids null into it.
+    node.get_mut("kids")
+        .and_then(Value::as_array_mut)
+        .is_some_and(|kids| {
+            kids.iter_mut()
+                .any(|kid| lead_moved(&mut kid["node"], group, member))
+        })
+}
+
+/// with_owner returns root with owner recorded in the data of the box group.
+fn with_owner(root: &Node, group: &str, owner: &str) -> Node {
+    match root {
+        Node::Box { id, data, inner } => {
+            let mut data = data.clone();
+            if id == group
+                && let Some(Value::Object(fields)) = data.as_mut()
+            {
+                fields.insert("owner".to_string(), json!(owner));
+            }
+            Node::Box {
+                id: id.clone(),
+                data,
+                inner: Box::new(with_owner(inner, group, owner)),
+            }
+        }
+        Node::Cut { axis, kids } => Node::Cut {
+            axis: *axis,
+            kids: kids
+                .iter()
+                .map(|(share, kid)| (*share, with_owner(kid, group, owner)))
+                .collect(),
+        },
+        Node::Card(card) => Node::Card(card.clone()),
     }
 }
 

@@ -288,6 +288,11 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	// toggles of the overlays of the shown tab with the lead, with the head gap after them, and folds them into ⋯ before the tab drops
 	// (docs/spec/plugins.md#tab-overlays).
 	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
+	// The badge of the owner stands in every stage, so it takes its width and the head gap from the room of the tabs
+	// (docs/spec/groups.md#owned-groups).
+	if badge := s.badgeWidth(c, id); badge > 0 {
+		lead += badge + m.cardHeadGap
+	}
 	var overlays []tabOverlayStatus
 	if active != nil && s.units[active.Plugin] != nil {
 		overlays = s.tabOverlays(*active)
@@ -357,6 +362,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		if active != nil && fit.Overlays == "bar" {
 			s.drawOverlayToggles(c, *active, overlays)
 		}
+		s.drawCardBadge(c, id)
 		if fit.Tools == "bar" {
 			s.headToolsRow(c, func() {
 				s.drawSideToggles(c, id, sides)
@@ -623,6 +629,11 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
 			})
 		}
+		// owned-held: a tab of a card of an owned group shows its close button only when it is closable
+		// (docs/spec/example-model.md#card-tools).
+		if !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {
+			return
+		}
 		closing := s.binder.Press(c, "core.card.tab-close", "core.tab.close", tab.ID, tabParam{tab.ID})
 		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX).PaddingX(m.tabXPad).Radius(s.radiusSmall()).Label("닫기").Tooltip("닫기")
 		if closing.Hovered() {
@@ -702,7 +713,134 @@ func (s *Shell) headTools(id string) []headTool {
 			Title: names["split-y"], Icon: "card-split-y"}, s.planes.CanSplit(id, "bottom")),
 	}
 	tools = append(tools, s.groupTools(id, "core.card", changes)...)
-	return append(tools, whole, changes(closing, canClose))
+	tools = append(tools, whole, changes(closing, canClose))
+	// The row follows the table of CardToolRow over the holds of the card: owned-held hides the tools that the nearest owned group does
+	// not declare (docs/spec/example-model.md#card-tools).
+	key := s.planes.Parent(id)
+	leaderOf, _ := s.planes.Leader(key) // silent: a level without a leader is led by no card.
+	row := CardToolRow(names, CardToolState{Fullscreen: fullscreen, Owned: s.ownedOfCard(id), Leads: s.planes.LeadCount(key) >= 2,
+		Leader: leaderOf == id, Can: CardToolCan{Close: canClose, X: s.planes.CanSplit(id, "right"), Y: s.planes.CanSplit(id, "bottom"),
+			GX: s.planes.CanGroup(id, "right"), GY: s.planes.CanGroup(id, "bottom")}})
+	shown := make(map[string]CardToolShown, len(row))
+	for _, tool := range row {
+		shown[tool.Key] = tool
+	}
+	kept := tools[:0]
+	for _, tool := range tools {
+		if state, ok := shown[tool.Do]; ok {
+			tool.Enabled, tool.Title = state.Enabled, state.Title
+			kept = append(kept, tool)
+		}
+	}
+	return kept
+}
+
+// CardToolState is the holds of a card that its tool row follows (docs/spec/cases/card-tools.json): Fullscreen, layout-held; Owned, nil
+// for a card of the person or the owned members of the nearest owned group, owned-held; Can, whether each close, split and group split
+// would succeed; Leads, whether the level of the card holds two or more members; and Leader, whether the card leads it.
+type CardToolState struct {
+	Fullscreen bool        `json:"fullscreen"`
+	Owned      *OwnedTools `json:"owned"`
+	Can        CardToolCan `json:"can"`
+	Leads      bool        `json:"leads"`
+	Leader     bool        `json:"leader"`
+}
+
+// OwnedTools is the owned members of a group that its cards read: Tools, the tools that the owner shows, nil when the group stores none.
+type OwnedTools struct {
+	Tools []string `json:"tools,omitempty"`
+}
+
+// CardToolCan tells whether the close, the splits and the group splits of a card would succeed.
+type CardToolCan struct {
+	Close bool `json:"close"`
+	X     bool `json:"x"`
+	Y     bool `json:"y"`
+	GX    bool `json:"gx"`
+	GY    bool `json:"gy"`
+}
+
+// CardToolShown is a shown tool of the row: its key, whether it is enabled and its tooltip.
+type CardToolShown struct {
+	Key     string `json:"key"`
+	Enabled bool   `json:"enabled"`
+	Title   string `json:"title"`
+}
+
+// cardToolTable is the tool table of the card head in the order of the row: the key of each tool, its name in cardTools, whether it
+// changes the layout, which layout-held disables, and the member of CardToolCan that enables it, "" for a tool that is enabled while the
+// layout is free (docs/spec/example-model.md#card-tools).
+var cardToolTable = []struct {
+	key, name string
+	layout    bool
+	can       string
+}{
+	{"add", "add", true, ""}, {"x", "split-x", true, "x"}, {"y", "split-y", true, "y"}, {"gx", "group-x", true, "gx"},
+	{"gy", "group-y", true, "gy"}, {"leader", "leader", true, ""}, {"fullscreen", "fullscreen", false, ""}, {"close", "close", true, "close"},
+}
+
+// CardToolRow returns the tool row of a card over its holds with the names of the card tools names: each shown tool in the order of the
+// row with whether it is enabled and its tooltip, as cardToolRow of packages/workbench/card-tools.js does. An owned group that stores no
+// tools shows the fullscreen tool alone, because the owner arranges its group.
+func CardToolRow(names map[string]string, state CardToolState) []CardToolShown {
+	var declared []string
+	if state.Owned != nil {
+		declared = state.Owned.Tools
+		if declared == nil {
+			declared = []string{"fullscreen"}
+		}
+	}
+	can := map[string]bool{"": true, "close": state.Can.Close, "x": state.Can.X, "y": state.Can.Y, "gx": state.Can.GX, "gy": state.Can.GY}
+	row := []CardToolShown{}
+	for _, tool := range cardToolTable {
+		if (tool.key == "leader" && !state.Leads) || (state.Owned != nil && !slices.Contains(declared, tool.key)) {
+			continue
+		}
+		switch {
+		case state.Fullscreen && tool.layout:
+			row = append(row, CardToolShown{Key: tool.key, Title: names["layout-held"]})
+		case tool.key == "fullscreen" && state.Fullscreen:
+			row = append(row, CardToolShown{Key: tool.key, Enabled: true, Title: names["restore"]})
+		case !can[tool.can] && tool.key == "close":
+			row = append(row, CardToolShown{Key: tool.key, Title: names["close-refused"]})
+		default:
+			row = append(row, CardToolShown{Key: tool.key, Enabled: can[tool.can], Title: names[tool.name]})
+		}
+	}
+	return row
+}
+
+// TabCloseShown tells whether a tab shows its close button: every tab of a card of the person, and only a closable tab of a card of an
+// owned group (docs/spec/example-model.md#card-tools).
+func TabCloseShown(owned, closable bool) bool {
+	return !owned || closable
+}
+
+// ownedOfCard is the owned members of the nearest group of the card id that a plugin owns, or nil for a card of the person.
+func (s *Shell) ownedOfCard(id string) *OwnedTools {
+	path := s.planes.Groups(id)
+	owned := s.planes.Owned()
+	for k := len(path) - 1; k >= 0; k-- {
+		members := owned[path[k]]
+		if _, held := members["owner"]; !held {
+			continue
+		}
+		out := &OwnedTools{}
+		if raw, held := members["tools"]; held {
+			out.Tools = []string{}
+			// The reader of the stored layout accepted only a list of card tools; a list that does not decode declares no tool.
+			if json.Unmarshal(raw, &out.Tools) != nil {
+				out.Tools = []string{}
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// tabClosable tells whether the tab is stored closable (docs/spec/projects.md#owned-members).
+func tabClosable(tab layout.Tab) bool {
+	return strings.TrimSpace(string(tab.Rest["closable"])) == "true"
 }
 
 // groupTools are the group split buttons of the card id toward right and toward bottom, enabled while the group of it toward that side
@@ -1094,6 +1232,7 @@ type layoutOpenParam struct {
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
+	s.registerCardBadge()
 	s.registerModals()
 	s.registerLayers()
 	s.registerURLOpen()

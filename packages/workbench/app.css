@@ -383,6 +383,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
 .chrome[data-overlays=menu] > .chrome__overlays{display:none}
 .chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
+/* The badge of the owner stands at the end of the head, after the tabs and before the tools: the room after the tabs pushes it to
+   the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
+.chrome__badge{margin-left:auto}
+.chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
 /* The toggle takes the frame and fill of .ui-button, which this rule follows in the cascade, and the size of a card button: it overrides
    the field padding of .ui-button with its own and centres its label. */
 .chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);

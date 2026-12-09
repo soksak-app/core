@@ -59,6 +59,8 @@ type gridCardStatus struct {
 	// (docs/spec/groups.md#status-and-queries).
 	Parent *string `json:"parent"`
 	Leader bool    `json:"leader"`
+	// Badge is the badge that the owner of its group put on its head, null without one (docs/spec/groups.md#owned-groups).
+	Badge *CardBadge `json:"badge"`
 }
 
 // gridGroupCardStatus is a group card of core.grid: its drawn rectangle, the members of its level and its group record, and no tabs.
@@ -291,7 +293,7 @@ func (s *Shell) gridState() (any, error) {
 		entry := gridCardStatus{Fullscreen: card.ID == s.fullscreen, ID: card.ID, X: rect.X, Y: rect.Y, W: rect.W, H: rect.H,
 			C0: card.C0, C1: card.C1, R0: card.R0, R1: card.R1, Fixed: card.Fixed, Width: card.Width, Focused: card.ID == s.focused,
 			Tabs: []gridTabStatus{}, Status: gridCardStatusText(s.cardStatusText(data), notice), Notice: gridNoticeOf(notice), Acts: s.cardActs(card.ID), Sidebars: map[layout.Side]layout.PresentedSidebar{},
-			Parent: parent, Leader: leader == card.ID}
+			Parent: parent, Leader: leader == card.ID, Badge: s.CardBadgeOf(card.ID)}
 		if data != nil {
 			if entry.Sidebars, err = s.presentCard(card.ID, data, rect); err != nil {
 				return nil, fmt.Errorf("card %s: %w", card.ID, err)

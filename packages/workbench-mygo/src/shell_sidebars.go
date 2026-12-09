@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
@@ -78,6 +79,8 @@ type cardSideParam struct {
 	Side string  `json:"side"`
 	Set  string  `json:"set,omitempty"`
 	Size float64 `json:"size,omitempty"`
+	// Shown is the state that core.card.sidebar.show names; it stays raw, so a value that is no boolean is refused by its own text.
+	Shown json.RawMessage `json:"shown,omitempty"`
 }
 
 // cardSide is a side that a card shows.
@@ -365,6 +368,43 @@ func (s *Shell) registerCardSidebars() {
 		}
 		s.operate(id, value.Side)
 		return layout.ToggleSidebar(id, data, value.Side, s.sidebarSizes(), s.linkedSide(data, value.Side), shown.Collapsed, s.sidebars.holdsSet)
+	})
+	// core.card.sidebar.show sets the requested fold of the side to the state that shown names and stores it as the toggle does; a side
+	// whose requested state already holds changes nothing (docs/spec/example-model.md#example-model).
+	act(s, "core.card.sidebar.show", func(value cardSideParam) error {
+		if err := s.paneCard(value.Card); err != nil {
+			return err
+		}
+		data, err := s.cardData(value.Card)
+		if err != nil {
+			return err
+		}
+		rect, _ := s.planes.Rect(value.Card) // silent: paneCard found the card.
+		presented, err := s.presentCard(value.Card, data, rect)
+		if err != nil {
+			return err
+		}
+		side, ok := presented[value.Side]
+		if !ok {
+			return fmt.Errorf("card %s has no %s sidebar", value.Card, value.Side)
+		}
+		var shown bool
+		if err := json.Unmarshal(value.Shown, &shown); err != nil {
+			return fmt.Errorf("shown must be true or false")
+		}
+		if side.RequestedCollapsed == !shown {
+			return nil
+		}
+		s.operate(value.Card, value.Side)
+		// The toggle stores the fold opposite to the state it is given, so the state given is the fold that shown leaves.
+		if err := layout.ToggleSidebar(value.Card, data, value.Side, s.sidebarSizes(), s.linkedSide(data, value.Side), shown, s.sidebars.holdsSet); err != nil {
+			return err
+		}
+		if err := s.storeCard(value.Card, data); err != nil {
+			return err
+		}
+		s.settle()
+		return nil
 	})
 	change("core.card.sidebar.size", func(id string, data *layout.CardData, value cardSideParam) error {
 		s.operate(id, value.Side)

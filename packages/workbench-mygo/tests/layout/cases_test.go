@@ -362,6 +362,11 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		arg(t, s, 2, &node)
 		arg(t, s, 3, &init)
 		return nil, false, g.Group(id, side, &node, init)
+	case "wrap":
+		var init layout.GroupInit
+		arg(t, s, 0, &id)
+		arg(t, s, 1, &init)
+		return nil, false, g.Wrap(id, init)
 	case "unwrap":
 		arg(t, s, 0, &id)
 		return nil, false, g.Unwrap(id)

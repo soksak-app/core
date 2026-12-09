@@ -24,6 +24,7 @@ func TestGroupCloseMenuCases(t *testing.T) {
 			Name       string                     `json:"name"`
 			Group      string                     `json:"group"`
 			Fullscreen *string                    `json:"fullscreen"`
+			Owner      *string                    `json:"owner"`
 			Returns    workbench.GroupCloseMenuOf `json:"returns"`
 		} `json:"cases"`
 	}
@@ -42,7 +43,12 @@ func TestGroupCloseMenuCases(t *testing.T) {
 			if kase.Fullscreen != nil {
 				fullscreen = *kase.Fullscreen
 			}
-			if got := workbench.GroupCloseMenu(declared.CardTools, kase.Group, fullscreen); !reflect.DeepEqual(got, kase.Returns) {
+			// default: a case without owner is a group of the person (docs/spec/groups.md#owned-groups).
+			owner := ""
+			if kase.Owner != nil {
+				owner = *kase.Owner
+			}
+			if got := workbench.GroupCloseMenu(declared.CardTools, kase.Group, fullscreen, owner); !reflect.DeepEqual(got, kase.Returns) {
 				t.Fatalf("the menu is %+v, want %+v", got, kase.Returns)
 			}
 		})
