@@ -2752,51 +2752,19 @@ pub struct KeyPair {
     pub label: SharedString,
 }
 
-/// key_line draws a line of keys that wraps, set-keys-gap-x and set-keys-gap-y apart and u-4 under the box above it: each key is in
-/// a key box with the edge line and the set-r-in corner, at set-text-kbd in fg2, padded by u-2 at each side, and its label follows
-/// it at set-text-help in fg3. The parts of after, such as the project badge and the reset button of a list, follow the keys in the same
-/// line. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
+/// key_line draws the key line of the spec (controlsKeyLine) of its keys: each key is an item of its key box and its label, and the parts
+/// of after, such as the project badge and the reset button of a list, follow the keys in the same line. It is the shortcut line of the
+/// workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
 pub fn key_line(
     pane: &SettingsPane,
     keys: Vec<KeyPair>,
     after: Vec<AnyElement>,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .w_full()
-        .items_center()
-        .gap_x(pane.keys_gap_x)
-        .gap_y(pane.keys_gap_y)
-        .mt(pane.space2)
+    controls::ControlsKeyLine::new(pane.parts)
         .children(keys.into_iter().map(|pair| {
-            let label = SharedString::from(format!(" {}", pair.label));
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .px(pane.space1)
-                        .rounded(pane.kbd_r)
-                        .border(pane.border)
-                        .border_color(pane.edge)
-                        .stack_font(&mono_font())
-                        .text_size(pane.text_kbd)
-                        .text_color(pane.fg2)
-                        .child(pair.key.clone())
-                        .test_text(pair.key),
-                )
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(pane.text_help)
-                        .text_color(pane.fg3)
-                        .child(label.clone())
-                        .test_text(label),
-                )
+            controls::ControlsKeyItem::new(pane.parts)
+                .part(controls::ControlsKeyBox::new(pair.key, pane.parts))
+                .part(controls::ControlsKeyText::new(format!(" {}", pair.label), pane.parts))
         }))
         .children(after)
 }

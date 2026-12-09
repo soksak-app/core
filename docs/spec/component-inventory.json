@@ -5225,7 +5225,7 @@
       "name": "controlsButton",
       "family": "controls",
       "summary": "Button of the component set: label with optional icon, variants secondary/primary/ghost/danger, sizes md 28 and sm 24, disabled",
-      "spec": null,
+      "spec": "controlsButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6586,7 +6586,7 @@
       "name": "controlsKeyLine",
       "family": "controls",
       "summary": "Wrapping line of key boxes each followed by its label (shortcut caption under a box)",
-      "spec": null,
+      "spec": "controlsKeyLine",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6611,40 +6611,24 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsKeyLineElement"
+        },
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-keys"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-keys kbd"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formKeyLine"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "keyLine"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawKeyPair"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsGroup"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsKeyLine"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "key_line"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "KeyPair"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsKeyLine"
         }
       ]
     },
@@ -6750,7 +6734,7 @@
       "name": "controlsChoiceRow",
       "family": "controls",
       "summary": "One choice of a list in a box: text (weight 550) with an optional help caption, and a small Button at the end, primary for the current choice",
-      "spec": null,
+      "spec": "controlsChoiceRow",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6775,28 +6759,12 @@
       ],
       "page": [
         {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsChoiceRowElement"
+        },
+        {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-choice"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-choice"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-choice__body"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-choice__text"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formChoice"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "choiceRow"
         }
       ],
       "mygo": [],
@@ -6986,32 +6954,28 @@
       "name": "controlsFolder",
       "family": "controls",
       "summary": "Folder control: the folder path (wraps) and a small Browse button after it in the control column",
-      "spec": null,
+      "spec": "controlsFolder",
       "design": [],
       "page": [
         {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "controlsFolderElement"
+        },
+        {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-folder"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderBox"
-        },
-        {
-          "file": "packages/workbench/components-pages.js",
-          "symbol": "folderPath"
+          "symbol": ".set-folder-box"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsFolder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Folder"
+          "symbol": "ControlsFolder"
         }
       ]
     },

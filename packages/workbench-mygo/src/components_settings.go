@@ -365,8 +365,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			s.controlsCaption(c, control.Label, control.helpText, false)
 		})
 	case controlFolder:
-		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		// The folder control is controlsFolder of the spec: the path controlsPath, which wraps anywhere, and the browse button
+		// core.settings-tab.choose-folder after it.
+		s.controlsFolder(c, control.Label, func() {
 			s.controlsPath(c, control.Label, false)
 			s.drawControl(c, control.browse, pane)
 		})
@@ -1366,9 +1367,9 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		// The line under the box of a side list is the design's .lay-cap: the shortcuts of the workspace group, then the badge of the
 		// project order and its reset, in one wrapping line (docs/spec/settings.md#order-rows).
 		if len(group.keys) > 0 || len(group.caption) > 0 {
-			ui.Row(c).FillWidth().Wrap().GapX(pane.keysGapX).GapY(pane.keysGapY).AlignItems(ui.Center).Margin(pane.keysTop, 0, 0, 0).Children(func() {
+			s.controlsKeyLine(c, func() {
 				for _, pair := range group.keys {
-					s.drawKeyPair(c, pair, pane)
+					s.drawKeyPair(c, pair)
 				}
 				for _, control := range group.caption {
 					s.drawControl(c, control, pane)
@@ -2205,14 +2206,12 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 	})
 }
 
-// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
-// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding u-2, then a space and the label at
-// set-text-help in fg3, as the design's .lay-cap.
-func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
-	ui.Row(c).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, pair.key).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(pane.lineHeight).
-			Padding(0, pane.kbdPadX, 0, pane.kbdPadX).Radius(pane.kbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
-		ui.Text(c, " "+pair.label).NoWrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): controlsKeyItem of the spec, which holds the key
+// box controlsKeyBox and its label controlsKeyText.
+func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair) {
+	s.controlsKeyItem(c, func() {
+		s.controlsKeyBox(c, pair.key)
+		s.controlsKeyText(c, " "+pair.label)
 	})
 }
 

@@ -136,6 +136,30 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsChipRemove"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsChipRemove(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
 	}
+	kinds["controlsKeyBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsKeyBox(c, specText(n, "text"))
+	}
+	kinds["controlsKeyText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsKeyText(c, specText(n, "text"))
+	}
+	kinds["controlsKeyItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsKeyItem(c, children)
+	}
+	kinds["controlsKeyLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsKeyLine(c, children)
+	}
+	kinds["controlsChoiceText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsChoiceText(c, specText(n, "text"))
+	}
+	kinds["controlsChoiceBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsChoiceBody(c, children)
+	}
+	kinds["controlsChoiceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsChoiceRow(c, specLengthOr(n, "topLine", s.palette.BorderWidth), children)
+	}
+	kinds["controlsFolder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsFolder(c, specText(n, "label"), children)
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -674,6 +698,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["controlsChip"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["controlsChipText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsChipRemove"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["controlsKeyBox"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsKeyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsChoiceText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

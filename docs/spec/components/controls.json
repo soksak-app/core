@@ -2075,6 +2075,275 @@
       "files": {
         "page": "components-form.js"
       }
+    },
+    {
+      "name": "controlsKeyBox",
+      "family": "controls",
+      "summary": "the key of a shortcut line: its text in the mono font in a small edged box, in fg2",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-kbd",
+        "wrap": "none",
+        "color": "fg2",
+        "padding": [
+          "u-0",
+          "u-2"
+        ],
+        "radius": "set-r-in",
+        "border": "edge"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys__key",
+          "tag": "kbd"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyText",
+      "family": "controls",
+      "summary": "the label after the key of a shortcut line, in the help size in muted",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text-help",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys__label"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyItem",
+      "family": "controls",
+      "summary": "one key of a shortcut line: the key box and its label, in a row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys__item"
+        }
+      }
+    },
+    {
+      "name": "controlsKeyLine",
+      "family": "controls",
+      "summary": "a wrapping line of key items, each key box followed by its label, then the controls",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "wrap": true,
+        "margin": [
+          "u-4",
+          "u-0",
+          "u-0",
+          "u-0"
+        ],
+        "gap": "set-keys-gap-x",
+        "gapY": "set-keys-gap-y",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-keys"
+        }
+      }
+    },
+    {
+      "name": "controlsChoiceText",
+      "family": "controls",
+      "summary": "the text of a choice, in the row label weight, which wraps between words and inside a long word",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text",
+        "weight": "weight-medium",
+        "wrap": "anywhere",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-choice__text"
+        }
+      }
+    },
+    {
+      "name": "controlsChoiceBody",
+      "family": "controls",
+      "summary": "the body of a choice: its text and the help caption under it, in a column that takes the rest of the row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-2",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-choice__body"
+        }
+      }
+    },
+    {
+      "name": "controlsChoiceRow",
+      "family": "controls",
+      "summary": "one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "topLine",
+          "kind": "length",
+          "default": "bw"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-row-gap",
+        "minHeight": "set-row-h",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
+        "borderTop": {
+          "width": "topLine",
+          "color": "rule",
+          "skipFirst": true
+        },
+        "width": "fill"
+      },
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-choice"
+        }
+      },
+      "states": []
+    },
+    {
+      "name": "controlsFolder",
+      "family": "controls",
+      "summary": "the folder control: the folder path, which wraps, and the small Browse button after it",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "wrap": true,
+        "align": "center",
+        "width": "fill",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-folder-box"
+        }
+      }
     }
   ]
 }

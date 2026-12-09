@@ -506,6 +506,81 @@ func (s *Shell) controlsChipRemove(c *ui.Context, name, command, item, label, ic
 }
 
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyText draws the label after the key of a shortcut line, in the help size in muted, showing text in the color muted. It is no
+// element.
+func (s *Shell) controlsKeyText(c *ui.Context, text string) {
+	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyItem draws one key of a shortcut line: the key box and its label, in a row: a row of no element name, and children draws its
+// items.
+func (s *Shell) controlsKeyItem(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).Children(children)
+}
+
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyLine draws a wrapping line of key items, each key box followed by its label, then the controls: a row of no element name, and
+// children draws its items.
+func (s *Shell) controlsKeyLine(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).Margin(s.step("u-4"), 0, 0, 0).FillWidth().GapX(s.metrics.setKeysGapX).GapY(s.metrics.setKeysGapY).Children(children)
+}
+
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChoiceText draws the text of a choice, in the row label weight, which wraps between words and inside a long word, showing text in
+// the color fg. It is no element.
+func (s *Shell) controlsChoiceText(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-medium")).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChoiceBody draws the body of a choice: its text and the help caption under it, in a column that takes the rest of the row: a row
+// of no element name, and children draws its items.
+func (s *Shell) controlsChoiceBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsChoiceRow draws one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the
+// end, primary for the current choice: a row of no element name, and children draws its items.
+func (s *Shell) controlsChoiceRow(c *ui.Context, topLine float32, children func()) {
+	ui.Row(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsFolder draws the folder control: the folder path, which wraps, and the small Browse button after it: a row of no element name,
+// and children draws its items.
+func (s *Shell) controlsFolder(c *ui.Context, label string, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end controlsFolder
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsKeyBox draws the key of a shortcut line: its text in the mono font in a small edged box, in fg2, showing text in the color fg2.
+// It is no element.
+func (s *Shell) controlsKeyBox(c *ui.Context, text string) {
+	pad := [4]float32{0, s.step("u-2"), 0, s.step("u-2")}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRIn).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextKbd).TextColor(s.palette.Fg2)
+	})
+}
+
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 

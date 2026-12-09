@@ -322,12 +322,13 @@ export function formToast(doc, { text, actions = [] }) {
   return el;
 }
 
-/** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls. */
+/** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls: the parts
+ * controlsKeyLine, controlsKeyItem, controlsKeyBox and controlsKeyText of the spec compose it. */
 export function formKeyLine(doc, pairs, controls = []) {
-  const line = part(doc, "div", "set-keys");
+  const line = controlsKeyLineElement(doc.createElement("div"));
   for (const [key, label] of pairs) {
-    const item = part(doc, "span", "");
-    item.append(part(doc, "kbd", "", key), doc.createTextNode(` ${label}`));
+    const item = controlsKeyItemElement(doc.createElement("span"));
+    item.append(controlsKeyBoxElement(doc, { text: key }), controlsKeyTextElement(doc, { text: ` ${label}` }));
     line.append(item);
   }
   line.append(...controls);
@@ -337,13 +338,13 @@ export function formKeyLine(doc, pairs, controls = []) {
 /**
  * Choice: one choice of a list in a box of rows, the text in the weight of a row label, which wraps between words and inside a long word
  * and is never cut, an optional description under it as a help caption, and the small Button label at the end of the row, primary for
- * the current choice and secondary for another. Returns {el, button}: button is the Button that chooses it.
+ * the current choice and secondary for another. Returns {el, button}: button is the Button that chooses it. The parts controlsChoiceRow,
+ * controlsChoiceBody and controlsChoiceText of the spec compose the row.
  */
 export function formChoice(doc, { text, current, label, description = null }) {
-  const el = part(doc, "div", "set-choice");
-  el.dataset.current = String(current);
-  const body = part(doc, "div", "set-choice__body");
-  body.append(part(doc, "span", "set-choice__text", text));
+  const el = controlsChoiceRowElement(doc.createElement("div"));
+  const body = controlsChoiceBodyElement(doc.createElement("div"));
+  body.append(controlsChoiceTextElement(doc, { text }));
   if (description !== null) body.append(formCaption(doc, { text: description, help: true }));
   const button = formButton(doc, { label, variant: current ? "primary" : "secondary", size: "sm" });
   el.append(body, button);
@@ -440,6 +441,72 @@ export function controlsChipRemoveElement(doc, { name, item = "", label, icon, i
   return el;
 }
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the label after the key of a shortcut line, in the help size in muted in the document doc, showing text. */
+export function controlsKeyTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-keys__label";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to one key of a shortcut line: the key box and its label, in a row and returns root. */
+export function controlsKeyItemElement(root) {
+  root.className = "set-keys__item";
+  return root;
+}
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to a wrapping line of key items, each key box followed by its label, then the controls and returns root. */
+export function controlsKeyLineElement(root) {
+  root.className = "set-keys";
+  return root;
+}
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of a choice, in the row label weight, which wraps between words and inside a long word in the document doc, showing text. */
+export function controlsChoiceTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-choice__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the body of a choice: its text and the help caption under it, in a column that takes the rest of the row and returns root. */
+export function controlsChoiceBodyElement(root) {
+  root.className = "set-choice__body";
+  return root;
+}
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice and returns root. */
+export function controlsChoiceRowElement(root) {
+  root.className = "set-choice";
+  return root;
+}
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the folder control: the folder path, which wraps, and the small Browse button after it, a group named label, and returns root. */
+export function controlsFolderElement(root, { label = "" } = {}) {
+  root.className = "set-folder-box";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end controlsFolder
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the key of a shortcut line: its text in the mono font in a small edged box, in fg2 in the document doc, showing text. */
+export function controlsKeyBoxElement(doc, { text } = {}) {
+  const el = doc.createElement("kbd");
+  el.className = "set-keys__key";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Sets the class of root to the box of a number stepper: − [number unit] + in one field-high frame, a group labelled by label and returns root. */

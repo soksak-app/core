@@ -302,6 +302,90 @@ declare global {
   }
 }
 // generated:end controlsChipRemove
+// generated:begin controlsKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-text>: the label after the key of a shortcut line, in the help size in muted. */
+export interface SokControlsKeyTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-text": SokControlsKeyTextElement;
+  }
+}
+// generated:end controlsKeyText
+// generated:begin controlsKeyItem by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-item>: one key of a shortcut line: the key box and its label, in a row. */
+export interface SokControlsKeyItemElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-item": SokControlsKeyItemElement;
+  }
+}
+// generated:end controlsKeyItem
+// generated:begin controlsKeyLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-line>: a wrapping line of key items, each key box followed by its label, then the controls. */
+export interface SokControlsKeyLineElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-line": SokControlsKeyLineElement;
+  }
+}
+// generated:end controlsKeyLine
+// generated:begin controlsChoiceText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-text>: the text of a choice, in the row label weight, which wraps between words and inside a long word. */
+export interface SokControlsChoiceTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-choice-text": SokControlsChoiceTextElement;
+  }
+}
+// generated:end controlsChoiceText
+// generated:begin controlsChoiceBody by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-body>: the body of a choice: its text and the help caption under it, in a column that takes the rest of the row. */
+export interface SokControlsChoiceBodyElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-choice-body": SokControlsChoiceBodyElement;
+  }
+}
+// generated:end controlsChoiceBody
+// generated:begin controlsChoiceRow by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-choice-row>: one choice of a list in a box: its body with the text and an optional help caption, and the small Button at the end, primary for the current choice. */
+export interface SokControlsChoiceRowElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-choice-row": SokControlsChoiceRowElement;
+  }
+}
+// generated:end controlsChoiceRow
+// generated:begin controlsFolder by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-folder>: the folder control: the folder path, which wraps, and the small Browse button after it. */
+export interface SokControlsFolderElement extends HTMLElement {
+  label: string | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-folder": SokControlsFolderElement;
+  }
+}
+// generated:end controlsFolder
+// generated:begin controlsKeyBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-key-box>: the key of a shortcut line: its text in the mono font in a small edged box, in fg2. */
+export interface SokControlsKeyBoxElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-key-box": SokControlsKeyBoxElement;
+  }
+}
+// generated:end controlsKeyBox
 
 // generated:begin controlsNumber by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-number>: the box of a number stepper: − [number unit] + in one field-high frame. */
