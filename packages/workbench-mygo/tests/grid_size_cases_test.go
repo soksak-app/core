@@ -63,6 +63,11 @@ func (f *tabShell) storedSizes(t *testing.T) map[string]any {
 			}
 			return
 		}
+		// A visible window sidebar is a card of its side in the stored tree (docs/spec/external-sidebars.md), and its size is
+		// kept in windowSidebars, so it is no card of the space.
+		if card := node["card"].(string); card == "left" || card == "right" || card == "top" || card == "bottom" {
+			return
+		}
 		sizes[node["card"].(string)] = map[string]any{"width": node["width"], "height": node["height"]}
 	}
 	visit(root)
