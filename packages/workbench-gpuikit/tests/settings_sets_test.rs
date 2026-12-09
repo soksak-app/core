@@ -614,7 +614,7 @@ fn a_plugin_page_draws_the_sections_of_its_plugin_as_chips() {
     let drawn: Vec<String> = binder
         .tree()
         .into_iter()
-        .map(|element| element.name)
+        .map(|element| element.name.to_string())
         .collect();
     assert_eq!(chips, ["Tree", "Log"], "the frame drew {drawn:?}");
 }
