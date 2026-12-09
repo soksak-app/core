@@ -565,3 +565,74 @@ test("gpuikit draws the sizes of each modifier from the steps of the frame look,
   assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
   assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(fg).text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
 });
+
+// ---- the indent of a depth ------------------------------------------------------------------------------------------------------------
+
+// An item of a picker stands one indent further in for each group that holds it: the look indent is a space step that the start side of
+// the padding grows by for each level of the depth parameter, 0 when the caller gives none. The page writes the start side by the writing
+// direction; mygo and gpuikit have none, so their start side is the left side.
+const DEPTH = { name: "depth", kind: "depth" };
+const indented = (look = {}, params = [DEPTH], extra = {}) => ({
+  name: "sampleItem",
+  family: "settings",
+  summary: "a sample item",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, ...params],
+  parts: { kind: "button", text: "label" },
+  look: { wrap: "none", color: "fg", padding: ["u-3", "u-4"], indent: "u-6", ...look },
+  states: [],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-item" } },
+  ...extra,
+});
+/** The look of indented without the field key. */
+const without = (key) => {
+  const component = indented();
+  delete component.look[key];
+  return component;
+};
+
+test("an indent is a space step that a depth parameter reads, on a padded text or button part only", () => {
+  assert.equal(read(indented()).look.indent, "u-6");
+  assert.equal(read(text({ padding: ["u-2"], indent: "u-6", color: "fg" }, { params: [...text({}).params, DEPTH] })).look.indent, "u-6");
+  refused(indented({ indent: "r-1" }), /the look indent r-1 is no step u- of the scale/);
+  refused(indented({ indent: "picker-indent" }), /the look indent picker-indent is no step u- of the scale/);
+  refused(without("padding"), /the look indent needs a padding/);
+  refused(indented({}, []), /the look indent needs a parameter of the kind depth/);
+  refused(without("indent"), /the depth parameter depth is read by no indent/);
+  refused(indented({}, [DEPTH, { name: "level", kind: "depth" }]), /has the two depth parameters depth and level/);
+  refused(indented({}, [{ ...DEPTH, default: 1 }]), /the parameter depth has the unknown field default/);
+  refused({ ...row({ padding: ["u-2"], indent: "u-6" }), params: [...row({}).params, DEPTH] }, /the look has the unknown field indent/);
+  refused(text({ padding: ["u-2"], indent: "u-6", fill: "bg4", radius: "r-1", color: "fg" }, { params: [...text({}).params, DEPTH] }),
+    /a part of an indent draws no box/);
+  refused(indented({}, [DEPTH, SMALL], { modifiers: [{ modifier: "sm", look: { padding: ["u-0"] } }] }), /an indent takes no modifier that draws a padding/);
+  refused(indented({}, [DEPTH], { family: "controls", targets: { page: { class: "sample-item", kit: "sampleItem" } } }),
+    /a kit factory takes no depth parameter/);
+});
+
+test("the page sets --depth on the element and grows the start side of the padding by the indent for each level", () => {
+  const factory = page(read(indented()));
+  assert.ok(factory.includes("export function sampleItemElement(doc, label, name, depth = 0) {"), factory);
+  assert.ok(factory.includes('  el.style.setProperty("--depth", String(depth));'), factory);
+  assert.ok(css(read(indented())).includes("padding:var(--u-3) var(--u-4);padding-inline-start:calc(var(--u-4) + var(--depth) * var(--u-6))"),
+    css(read(indented())));
+  assert.ok(css(read(indented({ padding: ["u-2", "u-0"] }))).includes("padding-inline-start:calc(var(--depth) * var(--u-6))"),
+    css(read(indented({ padding: ["u-2", "u-0"] }))));
+});
+
+test("mygo takes the depth as an int and grows the left side of the padding by the indent for each level", () => {
+  const drawn = go(read(indented()));
+  assert.ok(drawn.includes("func (s *Shell) sampleItem(c *ui.Context, name, command, label string, depth int) {"), drawn);
+  assert.ok(drawn.includes('.Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")+float32(depth)*s.step("u-6"))'), drawn);
+  assert.ok(go(read(indented({ padding: ["u-2", "u-0"] }))).includes('.Padding(s.step("u-2"), 0, s.step("u-2"), float32(depth)*s.step("u-6"))'));
+});
+
+test("gpuikit keeps the depth and grows the left side of the padding by the indent for each level", () => {
+  const drawn = squeezed(rust(read(indented())));
+  assert.ok(drawn.includes("depth:u32,look:FrameLook,"), drawn);
+  assert.ok(drawn.includes("label:implInto<SharedString>,depth:u32,look:FrameLook"), drawn);
+  assert.ok(drawn.includes("depth,look,"), drawn);
+  assert.ok(drawn.includes('.pl(self.look.step("u-4")+self.look.step("u-6")*self.depthasf32)'), drawn);
+  assert.ok(squeezed(rust(read(indented({ padding: ["u-2", "u-0"] })))).includes('.pl(self.look.step("u-6")*self.depthasf32)'));
+});
