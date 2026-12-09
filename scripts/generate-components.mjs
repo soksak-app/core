@@ -1625,7 +1625,7 @@ export function readSpec(spec, declaration) {
     }
     if (value.level !== undefined) {
       if (!Object.hasOwn(LAYERS, value.level)) refuse(name, `the look level ${value.level} is not one of ${Object.keys(LAYERS).join(", ")}`);
-      if (value.place === undefined && value.stage === undefined) refuse(name, "the look level needs place or stage, as only a placed or staged part has an order");
+      if (value.place === undefined && value.stage === undefined && component.place?.position === undefined) refuse(name, "the look level needs place or stage, as only a placed or staged part has an order");
     }
     };
     let placed;
@@ -10931,12 +10931,15 @@ function rustRow(component) {
   const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
   const pressedRow = component.behaviors.includes("press");
   const into = look.scrollInto === undefined ? undefined : rustSnake(look.scrollInto);
+  // A column of scroll of no scroll parameter may take the scroll handle of its caller, which a row of scrollInto inside it scrolls
+  // (F1987-42.07).
+  const scrollable = look.scroll === true && paramsOf(component, "scroll").length === 0;
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // A pressed row keeps its press, and a row of scrollInto the scroll handle of the scroller that holds it (F1987-42.03).
-    ...(pressedRow ? ["press: Option<Press>"] : []), ...(into === undefined ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
+    ...(pressedRow ? ["press: Option<Press>", "commands: crate::settings_controls::Gestures"] : []), ...(into === undefined && !scrollable ? [] : ["scroll: Option<gpui_kit::ScrollHandle>"]),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
@@ -10945,7 +10948,7 @@ function rustRow(component) {
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
-    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...(pressedRow ? ["press: None"] : []), ...(into === undefined ? [] : ["scroll: None"]),
+    "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...(pressedRow ? ["press: None", "commands: crate::settings_controls::Gestures::default()"] : []), ...(into === undefined && !scrollable ? [] : ["scroll: None"]),
     ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   // A row reads each chrome length through its look, so a look that a modifier scales, as a toast behind the front one of the deck, scales
@@ -10990,6 +10993,7 @@ function rustRow(component) {
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
   if (look.scroll === true && scrolls.length === 0) {
     calls.unshift(...(bare && label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
+    calls.push(".when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))");
   }
   if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
@@ -11223,7 +11227,8 @@ function rustRow(component) {
   // (F1987-8.64). The basis of a row that wraps at a basis reads the look in the render too (F1987-7.15).
   const render = [
       `impl RenderOnce for ${type} {`,
-      focused || pressedRow || into !== undefined || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+      pressedRow ? "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+        : focused || into !== undefined || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
         // A dialog card reads the height of the window (F1987-8.66).
         : (look.maxHeight !== undefined && windowShare(look.maxHeight)) || (component.modifiers ?? []).some((modifier) => modifier.look.maxHeight?.margin !== undefined)
           ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
@@ -11236,6 +11241,9 @@ function rustRow(component) {
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
         "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
       // A pressed row is a focus stop of the keys of its own id (F1987-42.03).
+      // A pressed row makes its press from its command when its caller gives none (F2083).
+      ...(pressedRow ? ["        if self.press.is_none() {", "            self.press = self", "                .commands", "                .press()",
+        "                .and_then(|command| self.binder.press(command));", "        }"] : []),
       ...(pressedRow && !focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);",
         "        let ring = crate::components::part_focus(&self.look);", "        let press = self.press.clone();"] : []),
       // The row scrolls into view once each time its flag is set, which a state of the window under its id keeps (F1987-42.03).
@@ -11296,8 +11304,18 @@ function rustRow(component) {
     "        self",
     "    }",
     ...(pressedRow ? ["", "    /// on_press makes press the press of the row, which a click and the binder run.", "    pub fn on_press(mut self, press: Press) -> Self {",
-      "        self.press = Some(press);", "        self", "    }"] : []),
-    ...(into === undefined ? [] : ["", "    /// scrolled_by gives the row the scroll handle of the scroller that holds it, which it scrolls to its box while it is revealed.",
+      "        self.press = Some(press);", "        self", "    }", "",
+      "    /// command makes the part run command, whose press the part makes from the command when it draws.",
+      "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {", "        self.commands = self", "            .commands",
+      "            .on(crate::settings_controls::Gesture::Press, command);", "        self", "    }", "",
+      "    /// controls returns the control that the part shows for the status walk of the settings tab.",
+      "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        let mut control =",
+      `            crate::settings_controls::Control::new(self.${element}.clone(), self.${label === undefined ? element : rustSnake(label)}.clone());`,
+      "        control.command = self.commands.press().cloned();", "        control.disabled = self.press.is_none() && self.commands.press().is_none();",
+      "        vec![control]", "    }"] : []),
+    ...(!scrollable ? [] : ["", "    /// scrolled_by makes the row scroll by the scroll handle scroll of its caller, which the rows inside it scroll into view.",
+      "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }"]),
+    ...(into === undefined || scrollable ? [] : ["", "    /// scrolled_by gives the row the scroll handle of the scroller that holds it, which it scrolls to its box while it is revealed.",
       "    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {", "        self.scroll = Some(scroll.clone());", "        self", "    }"]),
     ...slots.flatMap((slot) => ["", `    /// ${slot} adds part as the next part of the ${slot} of the row.`, `    pub fn ${slot}(mut self, part: impl IntoElement) -> Self {`,
       `        self.${slot}.push(part.into_any_element());`, "        self", "    }"]),
@@ -13206,11 +13224,12 @@ function pageSpecKinds(components) {
 // A column of a scroll parameter keeps its position in a state that its caller holds across frames, which a spec node has none of, so no
 // spec surface draws it either (F1987-8.81).
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
+// A pressed row runs the steps of commands that its caller gives, which no prop of a spec node carries (F1987-42.07).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
   && component.parts.kind !== "corners" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
-  && !(component.family === "generic" && component.kind === undefined);
+  && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.family === "generic" && component.kind === undefined);
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme
