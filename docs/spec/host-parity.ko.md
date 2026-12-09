@@ -158,14 +158,16 @@ component의 모든 값의 기준은 canvas, design 파일, page가 아니라 �
 | 모서리 `r-0` … `r-4` | 모서리에서 `k`단위를 뺀 값이고 0 아래로 가지 않는다. 부품 안의 부품은 바깥 모서리에서 inset을 뺀다 | 10, 8, 6, 4, 2 |
 | 글자 `size-caption` … `size-heading` | 글자 크기 × 1.08의 -3, -2, -1, 0, 1, 2, 4제곱(caption, small, control, base, lead, title, heading)을 반 픽셀로 반올림 | 10.5, 11, 12, 13, 14, 15, 17.5 |
 | 줄 `line-<글자>` | 글자 단계 × 줄 비율 1.45(chrome metric `line-height`)를 단위로 올림 | 16, 16, 18, 20, 22, 22, 26 |
-| 느슨한 줄 `line-loose-<글자>` | 글자 단계 × 느슨한 비율 1.5(scale의 `loose`), design의 body line height이며 올림하지 않으므로 글자 크기를 정확히 따름. design 줄이 글자의 1.5인 part, 예를 들어 섹션 caption이 이름함 | 15.75, 16.5, 18, 19.5, 21, 22.5, 26.25 |
+| 느슨한 줄 `line-loose-<글자>` | 글자 단계 × 느슨한 비율 1.5(scale의 `loose`), design의 body line height이며 가장 가까운 정수 픽셀로 반올림함(절반은 올림). design 줄이 글자의 1.5인 part, 예를 들어 섹션 caption이 이름함 | 16, 17, 18, 20, 21, 23, 26 |
 | 높이 | `heightOf`: 글자 단계의 줄 + 간격 단계 두 배, 또는 줄만(`u-0`) | status bar와 작은 button 24(`small`, `u-2`), field 28(`base`, `u-2`), settings row 36(`base`, `u-4`) |
-| 아이콘 상자 | `iconBoxOf`: 아이콘 크기(글자 단계) + 간격 단계 두 배, 또는 아이콘만(`u-0`). 아이콘에는 줄이 없다 | 접기 button 18(`lead`, `u-1`), card button 22(`lead`, `u-2`) |
+| 아이콘 상자 | `iconBoxOf`: 아이콘 크기(글자 단계) + 간격 단계 두 배, 또는 아이콘만(`u-0`)이며 가장 가까운 정수 픽셀로 반올림한다(절반은 올림). 아이콘에는 줄이 없다 | 접기 button 18(`lead`, `u-1`), card button 22(`lead`, `u-2`) |
 | mix `mix-1` … `mix-5` | 테마 색 둘의 `color-mix` 퍼센트 | 8, 15, 25, 40, 55 |
 | alpha `alpha-1` … `alpha-6` | 아래에 겹치는 테마 색의 alpha, 그리고 disabled field의 opacity(`alpha-5`) | .08, .15, .25, .45, .5, .7 |
 | 굵기 `weight-regular`, `weight-strong` | 글자 굵기 | 400, 600 |
 | 비율 `ratio-<이름>` | 길이가 아닌 이름 있는 비율(sidebar 가장자리의 위치 등). scale의 `ratio`가 이름마다 선언한다 | — |
 | 폭 `w-<역할>`, 경계 `bp-<역할>` | 간격이 아닌 역할의 길이: menu, control, 읽기 폭의 너비와 layout이 바뀌는 container 너비. scale의 `width`와 `breakpoint`가 역할마다 선언하고, 각각 `roleStep`(4)단위인 8px의 배수이며 다른 값은 거부한다. 글자 크기를 따르지 않는다 | 묶음이 선언한다 |
+
+레이아웃의 길이인 단계는 모두 정수 픽셀에 놓인다. 그래야 글자나 상자가 반 픽셀에 서지 않고 host끼리 어긋나지 않는다: 규칙이 소수를 내는 단계(느슨한 줄과 아이콘 상자)는 page(`round(nearest, …, 1px)`), mygo, gpuikit에서 같은 방식으로 가장 가까운 정수 픽셀로 반올림한다(절반은 올림). 간격, 모서리, 줄, 폭, 경계 단계는 규칙상 정수다. 글자 크기는 레이아웃의 자리가 아니라 글리프의 크기이므로 반 픽셀을 유지하고, 그것으로 만든 길이는 반올림한다.
 
 `workbench.json`의 아이콘은 SVG element `svg`, 그 좌표 상자 `box`(view box의 숫자 네 개), 모양 `shape`를 선언한다. 모양은 현재 색의 선인 `stroke`, 현재 색으로 채운 도형인 `fill`, 자기 색을 가진 그림인 `image` 중 하나다. 상자와 모양은 아이콘 좌표의 성질이라서 아이콘을 그리는 곳은 이것을 적지 않는다. reader는 이것이 없는 아이콘을 거부한다. 선 굵기는 아이콘을 그리는 크기에 따라 달라지므로 그리는 곳의 성질이다. `workbench.json`의 `iconStrokes`는 각 굵기에 이름을 붙이고(title bar 스위치의 `act`, 카드 head·사이드바 head·알림 버튼의 `icon`, `activity`, `home`, 설정 design 아이콘의 `design`, select 화살표의 `select`), 그리는 곳은 그중 하나를 이름으로 고른다. 한 아이콘을 두 굵기로 그리기 때문이다. page는 각 굵기를 root 속성 `--icon-stroke-<name>`으로 두고 그리는 곳의 규칙이 이것을 읽는다. mygo와 gpuikit은 이것을 아이콘 문서의 stroke width로 적는다. 그려진 선 굵기는 굵기 곱하기 그린 크기 나누기 상자 너비다.
 
