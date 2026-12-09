@@ -423,6 +423,36 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1987-17.07",
+    implementation: [
+      { file: "docs/spec/components/settings.json", symbol: '"name": "settingsSideList"' },
+      { file: "packages/workbench/settings-sides.js", symbol: "label: PLUGIN_SIDE_SECTIONS[kind].label" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsSideList(c, label, func() {" },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsSideList::new(label, look.unframed()).children(rows)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-spec-parts.test.mjs", id: "the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border" },
+      { file: "scripts/test/settings-spec-parts.test.mjs", id: "the side list of a sidebar group is the list settingsSideList in mygo and gpuikit, named by its label, with no border" },
+    ],
+    expected: "The side list of a sidebar group is written from the components spec on the page, mygo and gpuikit, with its label from the section.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-17.06",
+    implementation: [
+      { file: "packages/workbench/settings-components.js", symbol: 'const list = settingsSideListElement(element("ol", ""), { label });' },
+      { file: "packages/workbench/settings.css", symbol: ".set-side-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)}" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsSideList(c, label, func() {" },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "SettingsSideList::new(label, look.unframed()).children(rows)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-spec-parts.test.mjs", id: "the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border" },
+      { file: "scripts/test/settings-spec-parts.test.mjs", id: "the side list of a sidebar group is the list settingsSideList in mygo and gpuikit, named by its label, with no border" },
+    ],
+    expected: "The side list of a sidebar group is a list named by its label with no border, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F2110",
     implementation: [
       { file: "scripts/check-parity.mjs", symbol: "export function auditMembers(facts, members) {" },
