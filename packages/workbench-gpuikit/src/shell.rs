@@ -4834,6 +4834,25 @@ impl Shell {
         let surface = surface.to_string();
         self.view_requests
             .insert((surface.clone(), id), (generation, Box::new(done)));
+        // A view registers its commands through runtime.command.register, which keeps its plugin; a registration that the window
+        // holds otherwise belongs to a held tab, whose plugin names the view.
+        let plugin = self
+            .model
+            .processes
+            .plugin_of(&surface)
+            .map(str::to_string)
+            .or_else(|| {
+                self.model
+                    .held_tabs()
+                    .iter()
+                    .find(|tab| tab["id"] == surface.as_str())
+                    .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
+            });
+        if let Some(plugin) = plugin {
+            self.model
+                .processes
+                .open_call(&surface, id, &plugin, now_ms());
+        }
         let argument = view_commands::argument(&surface, generation, id, request);
         self.then_in_order(
             view_calls::ORDER,
@@ -4847,8 +4866,9 @@ impl Shell {
                     }),
                 };
                 if let Some(refusal) = refusal
-                    && let Some((_, done)) = shell.view_requests.remove(&(surface, id))
+                    && let Some((_, done)) = shell.view_requests.remove(&(surface.clone(), id))
                 {
+                    shell.model.processes.close_call(&surface, id);
                     done(shell, Err(refusal), cx);
                 }
             },
@@ -4859,16 +4879,29 @@ impl Shell {
     /// view_reply takes payload, the event `view-reply` of a view, and gives the answer of the view to the request that it answers;
     /// a reply of another form or to no waiting request shows its error at the place `view reply`.
     pub fn view_reply(&mut self, payload: &Value, cx: &mut Context<Self>) {
-        let reply = view_commands::reply(payload).and_then(|reply| {
-            self.view_requests
-                .remove(&(reply.surface.clone(), reply.id))
-                .map(|(_, done)| (reply.answer, done))
-                .ok_or_else(|| format!("view-reply {payload} answers no waiting request"))
-        });
-        match reply {
-            Ok((answer, done)) => done(self, answer, cx),
+        let reply = match view_commands::reply(payload) {
+            Ok(reply) => reply,
             Err(error) => {
                 self.model.fail("view reply", error);
+                cx.notify();
+                return;
+            }
+        };
+        match self
+            .view_requests
+            .remove(&(reply.surface.clone(), reply.id))
+        {
+            Some((_, done)) => {
+                self.model.processes.close_call(&reply.surface, reply.id);
+                done(self, reply.answer, cx);
+            }
+            // A reply to a request that ended is late, a loss of its plugin ([plugin processes](crate::plugin_processes)).
+            None if self.model.processes.late_reply(&reply.surface, reply.id) => cx.notify(),
+            None => {
+                self.model.fail(
+                    "view reply",
+                    format!("view-reply {payload} answers no waiting request"),
+                );
                 cx.notify();
             }
         }
@@ -4893,8 +4926,14 @@ impl Shell {
             cx.notify();
             return;
         };
-        // silent: the shape of the event; the window records no responsiveness yet.
-        let _ = (surface, plugin, generation, responsive);
+        let stale = self
+            .model
+            .registrations
+            .iter()
+            .any(|entry| entry.surface == surface && entry.generation > generation);
+        if !stale {
+            self.model.processes.responsive(surface, plugin, responsive);
+        }
         cx.notify();
     }
 
@@ -4910,14 +4949,27 @@ impl Shell {
             cx.notify();
             return;
         };
-        // silent: the shape of the event; the window counts no abandoned wait yet.
-        let _ = surface;
+        let plugin = self
+            .model
+            .held_tabs()
+            .iter()
+            .find(|tab| tab["id"] == surface)
+            .and_then(|tab| tab["plugin"].as_str().map(str::to_string));
+        if let Some(plugin) = plugin {
+            self.model.processes.abandoned(&plugin);
+        }
         cx.notify();
     }
 
     /// end_view_requests ends each request of a view that waits for a reply and for which ended returns true, with the refusal of a
-    /// view that ended.
-    fn end_view_requests(&mut self, ended: impl Fn(&str, u64) -> bool, cx: &mut Context<Self>) {
+    /// view that ended. A request whose surface closed is a lost peer of its plugin in `core.plugin.losses`, and a request whose view
+    /// process ended is not ([plugin processes](crate::plugin_processes)).
+    fn end_view_requests(
+        &mut self,
+        ended: impl Fn(&str, u64) -> bool,
+        closed: bool,
+        cx: &mut Context<Self>,
+    ) {
         let keys: Vec<(String, u64)> = self
             .view_requests
             .iter()
@@ -4926,6 +4978,11 @@ impl Shell {
             .collect();
         for (surface, id) in keys {
             if let Some((_, done)) = self.view_requests.remove(&(surface.clone(), id)) {
+                if closed {
+                    self.model.processes.peer_lost(&surface, id);
+                } else {
+                    self.model.processes.close_call(&surface, id);
+                }
                 done(self, Err(view_commands::ended(&surface, id)), cx);
             }
         }
@@ -4943,6 +5000,9 @@ impl Shell {
         let registration =
             view_commands::registration(call, &plugin.exposes, &self.model.registrations)?;
         self.model.registrations.push(registration);
+        self.model
+            .processes
+            .view_plugin(&call.surface, &call.plugin);
         Ok(())
     }
 
@@ -4970,7 +5030,7 @@ impl Shell {
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
-        self.end_view_requests(|held, at| held == surface && at <= generation, cx);
+        self.end_view_requests(|held, at| held == surface && at <= generation, false, cx);
         cx.notify();
     }
 
@@ -5126,11 +5186,14 @@ impl Shell {
         self.status_watches.keep(|surface| placed.contains(surface));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
+        self.model
+            .processes
+            .keep_views(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
         // The protection keep:busy ends when the surface is disposed.
         self.model.forget_busy(|surface| placed.contains(surface));
         let placed: HashSet<String> = placed.into_iter().map(str::to_string).collect();
-        self.end_view_requests(|surface, _| !placed.contains(surface), cx);
+        self.end_view_requests(|surface, _| !placed.contains(surface), true, cx);
     }
 
     /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the
@@ -7615,6 +7678,14 @@ fn send_placement(
     .map(drop)
 }
 
+/// now_ms returns the time of the wall clock in milliseconds since the epoch, the start of an open command of a view.
+fn now_ms() -> u64 {
+    // default: a wall clock before the epoch gives 0, which no command starts at.
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+}
+
 /// focus_handle_of returns the focus handle of the element of `core.focus.set {name, index}` in the tree of the last frame of
 /// binder: the element of the name at the index, the first without one. It refuses a name that the declaration does not hold, an
 /// index that no element of the name has and an element that takes no keyboard focus
@@ -7658,6 +7729,9 @@ fn read_status(
         "core.sidebars" => Some(model.sidebars_status(binder, plane)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.plugin-categories" => Some(Ok(model.plugin_categories())),
+        "core.plugin.open-calls" => Some(Ok(model.processes.open_calls())),
+        "core.plugin.losses" => Some(Ok(model.processes.losses())),
+        "core.plugin.views" => Some(Ok(model.processes.views())),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),
