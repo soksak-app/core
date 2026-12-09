@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -506,7 +506,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageBox(look) {" },
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
-      { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, text, name = null) {" },
+      { file: "packages/workbench/components-notice.js", symbol: "export function noticeSourceElement(doc, { name = null, text } = {}) {" },
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) fontStack(id string) string {" },
       { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "impl RenderOnce for NoticeTime {" },
     ],
@@ -613,7 +613,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [
@@ -644,7 +644,7 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageTextFactory(component, kit = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [
@@ -666,8 +666,12 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-dot.test.mjs", id: "a dot of mygo is a box of its diameter that the tone fills and that the caller places" },
       { file: "scripts/test/generate-dot.test.mjs", id: "a dot of gpuikit is a rounded div of its diameter that a match on the tone fills" },
       { file: "scripts/test/generate-dot.test.mjs", id: "the four dots of state are dots of the spec at the diameter u-3" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "the reader takes a dot that is an element of the role image with a label and an item, and refuses the rest" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "a dot of an element is exposed by the element name, the item and the label in each writer" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "the dot of the settings menu is a dot of an element of the role image with a label and an item" },
+      { file: "scripts/test/generate-binding.test.mjs", id: "the element of a dot of an element draws the dot factory with every parameter in the order of the spec" },
     ],
-    expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts.",
+    expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts; a dot may be an exposed element of the role image with a label and an item, as the dot of the settings menu.",
     levels: ["unit"],
   },
   {
@@ -6379,7 +6383,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
       { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics)," },
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := m.cardHeadDot + m.cardHeadGap + m.cardButton" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := s.step(\"u-3\") + m.cardHeadGap + m.cardButton" },
     ],
     tests: [
       { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold edges follow the declared chrome metrics in a table" },

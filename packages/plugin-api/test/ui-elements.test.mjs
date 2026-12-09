@@ -34,6 +34,15 @@ const radio = {
   states: [{ state: "checked", look: { color: "fg" } }],
   targets: { page: { class: "sample-radio" } },
 };
+const link = {
+  ...button,
+  name: "sampleLink",
+  role: "link",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "url", kind: "text", into: ["href", "title"] }],
+  parts: { kind: "text", text: "label" },
+  look: { color: "rail", underline: true, wrap: "anywhere" },
+  targets: { page: { class: "sample-link", tag: "a" } },
+};
 
 /**
  * A jsdom window whose shadow roots keep the list of adopted stylesheets that WebKit has, and the elements of the fixture components:
@@ -47,7 +56,7 @@ async function fixture() {
     get() { return sheets.get(this) ?? []; },
     set(value) { sheets.set(this, [...value]); },
   });
-  const components = readSpec({ components: [button, radio] }, DECLARATION);
+  const components = readSpec({ components: [button, radio, link] }, DECLARATION);
   const shapes = await import(`data:text/javascript,${encodeURIComponent(components.map(writer("page")).join("\n"))}`);
   const elements = new Map();
   for (const component of components) new Function("ELEMENTS", "shapes", "room", writer("plugin")(component))(elements, shapes, {});
@@ -68,7 +77,7 @@ test("an element draws the shape of its page factory in an open shadow root with
   document.body.append(host);
   assert.equal(host.shadowRoot?.mode, "open");
   const [part] = host.shadowRoot.children;
-  assert.deepEqual(described(part), described(shapes.sampleRadioElement(document, "전체", "room.filter.all", true)));
+  assert.deepEqual(described(part), described(shapes.sampleRadioElement(document, { name: "room.filter.all", label: "전체", checked: true })));
   // The binder of a view reads the elements of the open shadow roots, so the element name is exposed as on the page.
   assert.ok(documentRoots(document).includes(host.shadowRoot));
   host.checked = false;
@@ -102,6 +111,26 @@ test("a press of the drawn button is the event press of the element, which leave
   assert.deepEqual(pressed, [{ target: host, custom: true }]);
 });
 
+// A link of a plugin opens its address with core.url.open, which the plugin runs on the press; the anchor does not navigate the document.
+test("a press of the drawn link is the event press of the element, and the anchor does not navigate", async () => {
+  const { document, shapes } = await fixture();
+  const host = document.createElement("sok-sample-link");
+  host.setAttribute("name", "sample.docs");
+  host.setAttribute("label", "문서");
+  host.setAttribute("url", "https://example.test/docs");
+  document.body.append(host);
+  const [part] = host.shadowRoot.children;
+  assert.deepEqual(described(part), described(shapes.sampleLinkElement(document, { name: "sample.docs", label: "문서", url: "https://example.test/docs" })));
+  assert.equal(part.href, "https://example.test/docs");
+  assert.equal(part.title, "https://example.test/docs");
+  const pressed = [];
+  document.body.addEventListener("press", (event) => pressed.push(event.target));
+  const click = new document.defaultView.MouseEvent("click", { bubbles: true, cancelable: true });
+  part.dispatchEvent(click);
+  assert.deepEqual(pressed, [host]);
+  assert.equal(click.defaultPrevented, true);
+});
+
 test("an element without its required element name draws nothing, and a second define of the same names is no error", async () => {
   const { window, document, shapes } = await fixture();
   const host = document.createElement("sok-sample-button");
@@ -109,7 +138,7 @@ test("an element without its required element name draws nothing, and a second d
   document.body.append(host);
   assert.equal(host.shadowRoot.children.length, 0);
   host.setAttribute("name", "sample.open");
-  assert.deepEqual(described(host.shadowRoot.children[0]), described(shapes.sampleButtonElement(document, "열기", "sample.open")));
+  assert.deepEqual(described(host.shadowRoot.children[0]), described(shapes.sampleButtonElement(document, { name: "sample.open", label: "열기" })));
   const elements = new Map();
   new Function("ELEMENTS", "shapes", "room", writer("plugin")(readSpec({ components: [button] }, DECLARATION)[0]))(elements, shapes, {});
   assert.doesNotThrow(() => defineElements(window, elements));

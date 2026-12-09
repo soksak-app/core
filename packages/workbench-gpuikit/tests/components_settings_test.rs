@@ -475,7 +475,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
     let place = dot.bounds.expect("the dot in the layout");
     assert_eq!(
         (dot.role, place.size.width, place.size.height),
-        (Some("img"), px(metric("set-dot")), px(metric("set-dot")))
+        (Some("img"), px(metric("u-3")), px(metric("u-3")))
     );
     let plugin = items[2].bounds.expect("an item in the layout");
     assert_eq!(
@@ -819,7 +819,7 @@ fn the_look_preview_is_a_group_named_by_the_label_of_its_section(app: &mut TestA
 }
 
 /// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
-/// the box pads them by the line width, and the head of a card holds the dot of card-head-dot and the name card-head-gap after it
+/// the box pads them by the line width, and the head of a card holds the dot CardHeadDot of u-3 and the name card-head-gap after it
 /// (docs/spec/settings.md#look).
 #[test]
 fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
@@ -868,8 +868,7 @@ fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
     );
     assert_eq!(
         first.origin.x,
-        border * 3.
-            + px(metric("card-head-pad") + metric("card-head-dot") + metric("card-head-gap"))
+        border * 3. + px(metric("card-head-pad") + metric("u-3") + metric("card-head-gap"))
     );
     assert_eq!(first.origin.y, second.origin.y);
     assert!(

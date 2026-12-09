@@ -84,3 +84,30 @@ func (p PlainControls) ringColor(c *ui.Context) ui.Color {
 func (p PlainControls) textWidth(c *ui.Context, text string) float32 {
 	return textWidth(c, text, p.Size, p.Font)
 }
+
+// generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsLink draws the link of a web address, showing text in the color rail. It opens url with core.url.open under the element name
+// name.
+func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
+	link := s.binder.Press(c, name, "core.url.open", "", map[string]any{"url": url}).Role(ui.RoleLink).Label(text).Tooltip(url)
+	s.partFocus(link, link.FocusVisible(), 0)
+	link.Children(func() {
+		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Underline().TextColor(s.palette.Rail)
+	})
+}
+
+// generated:end controlsLink
+
+// generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsValue draws a read-only value of a row, showing text in the color fg. It is the element name.
+func (s *Shell) controlsValue(c *ui.Context, name, text string, mono bool) {
+	font, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText
+	if mono {
+		font, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm
+	}
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).TextColor(s.palette.Fg).Tooltip(text)
+}
+
+// generated:end controlsValue

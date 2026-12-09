@@ -793,7 +793,7 @@ impl Declarations {
 
     /// card_minimum_width returns the minimum width of a content card in points, the width at which the head keeps the grab width of
     /// its active tab in the menu stage ([minimum size](../../../docs/spec/groups.md#minimum-size)): two borders of the widest card
-    /// border of the declared themes, two head paddings `card-head-pad`, the lead of the head (the accent dot `card-head-dot`, the head
+    /// border of the declared themes, two head paddings `card-head-pad`, the lead of the head (the accent dot of `u-3`, the head
     /// gap after it and ≡ of `card-button`), two head gaps `card-head-gap`, ⋯ of `card-button` and `tab-grab-w`, as `minimumCardWidth`
     /// of the page sums them.
     pub fn card_minimum_width(&self) -> Result<f64, String> {
@@ -812,7 +812,7 @@ impl Declarations {
             })?
             .ok_or("workbench.json declares no theme, so no card border width")?;
         let length = |name: &str| f64::from(self.number(name));
-        let lead = length("card-head-dot") + length("card-head-gap") + length("card-button");
+        let lead = length("u-3") + length("card-head-gap") + length("card-button");
         Ok(2. * f64::from(border)
             + 2. * length("card-head-pad")
             + lead

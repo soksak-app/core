@@ -283,10 +283,10 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	buttons := float32(len(s.headTools(id)) + len(sides.shown))
 	group := buttons*m.cardButton + (buttons-1)*m.cardActsGap + 2*m.cardActsPad + 2*s.palette.BorderWidth + s.pairWidth(s.headTools(id))
 	kept := keptTools(s.headTools(id))
-	// The lead of the head is the accent dot, the head gap after it and the leading button, as cardHeader draws them. The fold counts the
+	// The lead of the head is the accent dot of the step u-3 (cardHeadDot), the head gap after it and the leading button, as cardHeader draws them. The fold counts the
 	// toggles of the overlays of the shown tab with the lead, with the head gap after them, and folds them into ⋯ before the tab drops
 	// (docs/spec/plugins.md#tab-overlays).
-	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
+	lead := s.step("u-3") + m.cardHeadGap + m.cardButton
 	var overlays []tabOverlayStatus
 	if active != nil && s.units[active.Plugin] != nil {
 		overlays = s.tabOverlays(*active)

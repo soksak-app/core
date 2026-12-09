@@ -285,6 +285,15 @@ impl FrameLook {
         px(scale_step(self.size, f32::from(self.palette.r), name) * self.frame)
     }
 
+    /// look returns the look of the palette at the text size times the frame factor, the look of the tooltip of a component of the frame
+    /// look.
+    pub fn look(&self) -> Look {
+        Look {
+            palette: self.palette,
+            size: self.size * self.frame,
+        }
+    }
+
     /// mix returns `color-mix(in srgb, color, base)` at the percent of the mix step name of the scale, as the page draws a color of a mix
     /// step.
     pub fn mix(&self, color: Rgba, name: &str, base: Rgba) -> Rgba {

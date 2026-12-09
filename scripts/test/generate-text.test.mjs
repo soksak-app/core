@@ -53,7 +53,7 @@ test("a button of mygo states the size and the weight of its look on the element
 test("a radio draws its checked state from its flag parameter on the page", async () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const factory = writerOf("page", 0)(component);
-  assert.ok(factory.includes("export function sampleRadioElement(doc, label, name, checked) {"), factory);
+  assert.ok(factory.includes("export function sampleRadioElement(doc, { name, label, checked = false } = {}) {"), factory);
   assert.ok(factory.includes('el.setAttribute("role", "radio");'), factory);
   assert.ok(factory.includes('el.setAttribute("aria-checked", String(checked));'), factory);
   const rules = writerOf("page", 1)(component).split("\n");
@@ -133,7 +133,7 @@ test("the reader takes the wrap ellipsis of a text and refuses it on a box", () 
   const read = (component) => readSpec({ components: [component] }, DECLARATION);
   assert.equal(read(elided()).length, 1);
   assert.throws(() => read(elided({ fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
-  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis/);
+  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or anywhere or ellipsis/);
 });
 
 // F1987-6.7: a text that elides its start shows the end of its text after an ellipsis, as the Path of the settings form keeps the file
@@ -162,5 +162,5 @@ test("the reader takes the wrap elide-start of a text and refuses it on a box", 
   const read = (component) => readSpec({ components: [component] }, DECLARATION);
   assert.equal(read(elided({ wrap: "elide-start" })).length, 1);
   assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
-  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis or elide-start/);
+  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or anywhere or ellipsis or elide-start/);
 });

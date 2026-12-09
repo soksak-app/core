@@ -112,12 +112,10 @@
   border-bottom: var(--bw) solid var(--rule);
 }
 
-.set-link {
-  color: var(--rail);
-  text-decoration: underline;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
+/* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
+.set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsLink */
 
 .set-back {
   display: flex;
@@ -772,14 +770,6 @@
   color: var(--fg2);
 }
 
-.set-preview__head::before {
-  content: "";
-  width: var(--card-head-dot);
-  height: var(--card-head-dot);
-  border-radius: var(--circle);
-  background: var(--rail);
-}
-
 .set-preview__body b {
   color: var(--fg);
   font-weight: 600;
@@ -886,23 +876,10 @@
   overflow-wrap: anywhere;
 }
 
-/* A value is the read-only value of a row: one line in the text color at the size of the rows, which ends in an ellipsis where its place
-   ends; a mono value is code, in the UI mono font at set-text-sm as a mono Text (docs/spec/settings.md#controls). */
-.set-value {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--fg);
-  font-family: var(--ui-font);
-  font-size: var(--set-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.set-value--mono {
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-sm);
-}
+/* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-value{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
+/* generated:end controlsValue */
 
 /* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
    .set-caption, so the folder caption takes its size. */
