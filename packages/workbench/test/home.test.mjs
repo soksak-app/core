@@ -7,9 +7,11 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
 import { platformKey } from "./support/platform-keys.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const wire = selectPageWire("project-home");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The host answers a folder check with the root of the asked folder and the identity of that folder: one identity for each folder.
 const identities = new Map();
 wire.declareReply("projectFolder", (sent) => {

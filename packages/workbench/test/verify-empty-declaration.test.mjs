@@ -5,10 +5,12 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { openVerifyPlane, rect } from "./support/verify-plane.mjs";
+let openVerifyPlane, rect;
 
 // The host module reads the wire when it is imported, so the case of the first test is selected before the page opens.
 const firstWire = selectPageWire("verify-empty-declaration-no-area");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ openVerifyPlane, rect } = await import("./support/verify-plane.mjs"));
 // The host places the invisible surface with no area, which it reports as invisible at the empty slot.
 firstWire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: false, x: 0, y: 0, w: 0, h: 0 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
 const page = await openVerifyPlane();

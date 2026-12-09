@@ -6,11 +6,13 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 test("a failed file drop is reported with its reason and every drop is logged", { timeout: 5000 }, async () => {
   // The case selects the host of the page before the host module is imported, because the page reads the host when it is imported.
   const wire = selectPageWire("file-drop-records");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,

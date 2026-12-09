@@ -5,13 +5,15 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const SESSION = "fixture-session";
 const SIDECAR = "@scope/fixture-sidecar";
 const OWNER = "tab-aaaaa1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-open");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The cells of the rows "$ ls" and "README.md" of a screen reply of the sidecar, in the form of the rows of screen.rows: the dim text of the
 // second row is a suggestion that the program draws.
 const readCell = (ch, dim) => ({ ...(ch === "" ? {} : { ch }), width: 1, bold: false, italic: false, underline: false, inverse: false, dim });

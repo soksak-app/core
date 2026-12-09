@@ -7,11 +7,13 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 // contract: service.reload
 test("core.service.reload restarts the service of its plugin through the host and refuses a plugin without one", { timeout: 5000 }, async (t) => {
   const wire = selectPageWire("service-reload-command");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   wire.declareReply("notificationState", { result: { authorization: "denied", error: null } });
   wire.declareReply("viewReload", { result: null });
   const dom = new JSDOM(pageMarkup(), { url: "http://localhost/" });

@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { openVerifyPlane } from "./support/verify-plane.mjs";
+let openVerifyPlane;
 
 // The host module reads the wire when it is imported, so the case of the test is selected before the page opens.
 const wire = selectPageWire("verify-fullscreen-hidden-retained");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ openVerifyPlane } = await import("./support/verify-plane.mjs"));
 // The host retains the native frame of the hidden surface at its last place, then shows the surface at the frame that it retained.
 wire.declareReply("syncSurfaces", [
   { result: { ticket: 1, placements: [{ id: "probe", visible: false, x: 10, y: 10, w: 80, h: 80 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
