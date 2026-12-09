@@ -10,11 +10,14 @@ use gpui_kit::{px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    layers::Frame,
     placement::Held,
     shell::{Model, Project},
-    spec_host::{SpecHost, SpecMount, spec_ui_of},
-    spec_surface::SpecReply,
+    spec_host::{SpecHost, SpecLayer, SpecMount, spec_request, spec_ui_of},
+    spec_surface::{SpecCall, SpecReply},
+    view_commands,
     view_exposure::surfaces_status,
+    window_snapshot::spec_group,
 };
 
 /// SPEC is the surface spec main of boxprobe: a status text of the title of the state.
@@ -189,5 +192,76 @@ fn a_modal_of_a_spec_surface_is_refused() {
     assert_eq!(
         refused.unwrap_err(),
         "plugin boxprobe draws its surface from a spec, and a modal is a view"
+    );
+}
+
+/// layered is model whose space holds the layers without a home tab-layer, shown at a frame, and tab-closed, closed.
+fn layered() -> Model {
+    let mut model = model(None);
+    let layer = |id: &str, shown: bool| {
+        json!({"id": id, "plugin": "boxprobe", "title": id, "origin": {"directory": null},
+        "layer": {"frame": {"x": 80, "y": 90, "width": 300, "height": 200}, "shown": shown}})
+    };
+    model.projects[0].record["spaces"][0]["layout"]["layers"] =
+        json!([layer("tab-layer", true), layer("tab-closed", false)]);
+    model
+}
+
+#[test]
+fn the_window_draws_a_shown_layer_of_a_spec_tab_at_its_frame() {
+    let model = layered();
+    assert_eq!(
+        model.spec_layers(),
+        vec![SpecLayer {
+            surface: "tab-layer".to_string(),
+            frame: Frame {
+                x: 80.,
+                y: 90.,
+                width: 300.,
+                height: 200.
+            },
+            raise: model.layer_raise("tab-layer"),
+        }],
+        "the shown layer of the spec tab is drawn by the window, the closed one is not"
+    );
+}
+
+#[test]
+fn a_press_of_a_spec_element_runs_on_the_service_with_the_drawn_revision() {
+    let call = SpecCall {
+        command: "boxprobe.open".to_string(),
+        params: json!({"title": "hello"}).as_object().cloned().unwrap(),
+        revision: 3,
+    };
+    let request = spec_request("tab-one", call, Some("b".to_string()));
+    assert_eq!(
+        view_commands::argument("boxprobe:service", 1, 7, request),
+        json!({"surface": "boxprobe:service", "generation": 1, "id": 7, "command": "boxprobe.open",
+            "params": {"title": "hello", "value": "b"}, "caller": {"kind": "surface", "surface": "tab-one"},
+            "ui": {"surface": "tab-one", "revision": 3}})
+    );
+}
+
+#[test]
+fn an_element_of_an_inert_spec_surface_refuses_an_act_and_snapshots_inert() {
+    let model = model(None);
+    let mut host = SpecHost::default();
+    host.sync(model.spec_mounts(&[]), read(&model));
+    assert_eq!(host.inert_refusal("boxprobe.title"), None);
+    assert_eq!(host.inert_refusal("core.none"), None);
+    host.service_ended("boxprobe");
+    assert_eq!(
+        host.inert_refusal("boxprobe.title").as_deref(),
+        Some(
+            "element boxprobe.title of tab-layer is inert: the service of boxprobe is not running"
+        )
+    );
+    let head = json!({"owner": "surface", "surface": "tab-one", "plugin": "boxprobe", "kind": "tab", "state": "loaded",
+        "visible": true, "status": [], "commands": [], "element": []});
+    let item = json!({"index": 0, "role": "text", "inert": false});
+    let group = spec_group(head, vec![("boxprobe.title".to_string(), vec![item])], true);
+    assert_eq!(
+        group["element"],
+        json!([{"name": "boxprobe.title", "items": [{"index": 0, "role": "text", "inert": true}]}])
     );
 }
