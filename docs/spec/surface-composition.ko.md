@@ -45,7 +45,7 @@ view 표면에서 입력과 시각의 소유 순서는 위에서부터 view의 D
 }
 ```
 
-`view` 합성은 페이지를 선언하며, 네이티브 영역과 오버레이가 있으면 `plugin.json`이 그것을 모두 선언한다. 그 페이지는 합성을 만들지 않으며, workbench가 view를 mount할 때 합성을 선언한다([view 표면](plugins.ko.md#view-표면)). view 합성은 페이지를 불러오기 전에 모든 네이티브 영역과 DOM 오버레이를 선언한다. `dom`과 `hybrid` 종류는 제거되었다. reader는 두 종류를 모두 거부한다.
+`view` 합성은 페이지를 선언하며, 네이티브 영역과 오버레이가 있으면 `plugin.json`이 그것을 모두 선언한다. 그 페이지는 합성을 만들지 않으며, workbench가 view를 mount할 때 합성을 선언한다([view 표면](plugins.ko.md#view-표면)). view 합성은 페이지를 불러오기 전에 모든 네이티브 영역과 DOM 오버레이를 선언한다. `dom`과 `hybrid` 종류는 제거되었다. reader는 두 종류를 모두 거부한다. `spec` 합성 `{kind: "spec", ui}`는 페이지, 영역, 오버레이를 선언하지 않는다: 코어가 plugin의 service가 보내는 spec 트리로 그 표면을 그리며, 그 트리 안의 영역은 트리의 노드다([plugin UI](plugin-ui.ko.md#선언)).
 
 ```json
 {

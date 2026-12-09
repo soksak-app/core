@@ -7,9 +7,11 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, NOT_ROUTED, Native, Registration, Route, changed, directory, menu_point,
-        modified, native, native_on, not_served, read, registration, reply, route, title,
+        Call, Incoming, NOT_ROUTED, Native, Registration, Route, changed, changed_surface,
+        directory, menu_point, modified, native, native_on, not_served, read, registration, reply,
+        route, spec_tab_call, status_surface, title,
     },
+    view_exposure::forward_served,
 };
 
 /// VIEW_ANSWER is the router of the view calls of the page workbench, whose cases name each view call that a view sends.
@@ -593,4 +595,141 @@ fn the_title_of_a_tab_is_a_short_text_without_control_characters_or_null() {
         assert_eq!(title(&value), refused, "{value}");
     }
     assert_eq!(title(&json!("x".repeat(256))), Ok(Some("x".repeat(256))));
+}
+
+/// A service reads and writes the tab state and replaces the params of a spec surface of its plugin, as the calls of that surface,
+/// and registers a status of its plugin on it; another surface is refused, and a tab call without `surface` stays the call of the
+/// service ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.serves-its-spec-surfaces
+#[test]
+fn a_service_serves_the_spec_surfaces_of_its_plugin() {
+    let spec = |surface: &str| surface == "tab-spec1";
+    let service = |command: &str, params: Value| {
+        let mut call = call(command, params);
+        call.surface = "service/main/notes".to_string();
+        call
+    };
+    for (command, params, surface, own) in [
+        (
+            "tab.state.read",
+            json!({"surface": "tab-spec1"}),
+            "tab-spec1",
+            Value::Null,
+        ),
+        (
+            "tab.state.write",
+            json!({"surface": "tab-spec1", "state": {"open": 2}}),
+            "tab-spec1",
+            json!({"open": 2}),
+        ),
+        (
+            "tab.params",
+            json!({"surface": "tab-spec1", "params": {"room": "a"}}),
+            "tab-spec1",
+            json!({"params": {"room": "a"}}),
+        ),
+    ] {
+        let target = spec_tab_call(&service(command, params), spec)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (target.surface.as_str(), &target.params),
+            (surface, &own),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        spec_tab_call(&service("tab.state.read", Value::Null), spec),
+        Ok(None)
+    );
+    assert_eq!(
+        spec_tab_call(&service("tab.title", json!({"surface": "tab-spec1"})), spec),
+        Ok(None)
+    );
+    for (command, params, error) in [
+        (
+            "tab.state.read",
+            json!({"surface": "tab-view1"}),
+            "ui tab-view1: not a mounted spec surface of notes",
+        ),
+        (
+            "tab.params",
+            json!({"surface": "tab-view1", "params": null}),
+            "ui tab-view1: not a mounted spec surface of notes",
+        ),
+        (
+            "tab.state.write",
+            json!({"surface": "tab-spec1"}),
+            "view call tab.state.write takes only surface and state",
+        ),
+    ] {
+        assert_eq!(
+            spec_tab_call(&service(command, params), spec),
+            Err(error.to_string()),
+            "{command}"
+        );
+    }
+    let status = |surface: &str| {
+        service(
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "status", "name": "notes.state", "surface": surface}}),
+        )
+    };
+    assert_eq!(
+        status_surface(&status("tab-spec1"), SurfaceKind::Service, spec),
+        Ok(Some("tab-spec1".to_string()))
+    );
+    assert_eq!(
+        status_surface(&status("tab-view1"), SurfaceKind::Service, spec),
+        Err("view call registered status notes.state surface tab-view1 is not a spec surface of notes".to_string())
+    );
+}
+
+/// A service sends a value of a status of a spec surface of its plugin with that surface, which names the watches of the spec
+/// surface; another surface is refused, and a value without `surface` stays the value of the service. A request that names the spec
+/// surface is forwarded to the service with `served`
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.records-spec-statuses-with-the-service
+#[test]
+fn a_service_answers_the_statuses_of_its_spec_surfaces() {
+    let spec = |surface: &str| surface == "tab-spec1";
+    let service = |payload: Value| {
+        let mut call = call(
+            "runtime.native.call",
+            json!({"name": "changed", "payload": payload}),
+        );
+        call.surface = "service/main/notes".to_string();
+        call
+    };
+    let value = json!({"name": "notes.rows", "value": [1], "version": 1});
+    let mut named = value.clone();
+    named["surface"] = json!("tab-spec1");
+    assert_eq!(
+        changed_surface(&service(named), SurfaceKind::Service, spec),
+        Ok("tab-spec1".to_string())
+    );
+    assert_eq!(
+        changed_surface(&service(value.clone()), SurfaceKind::Service, spec),
+        Ok("service/main/notes".to_string())
+    );
+    let mut other = value;
+    other["surface"] = json!("tab-view1");
+    assert_eq!(
+        changed_surface(&service(other), SurfaceKind::Service, spec),
+        Err(
+            "view call changed status notes.rows surface tab-view1 is not a spec surface of notes"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        forward_served(
+            "service/main/notes",
+            "tab-spec1",
+            7,
+            "status.watch",
+            &json!({"name": "notes.rows"})
+        ),
+        json!({"surface": "service/main/notes", "served": "tab-spec1", "method": "status.watch",
+            "params": {"name": "notes.rows"}, "origin": 7})
+    );
 }

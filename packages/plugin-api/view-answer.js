@@ -216,7 +216,33 @@ export const isOverlaySurface = (surface) => typeof surface === "string" && surf
 // served the calls of a tab, its menu and its dialogs either (docs/spec/plugins.md#tab-overlays).
 const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
 
-async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+// The members of the tab calls that a service makes for a spec surface of its plugin, beside surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+const SPEC_TAB_CALLS = new Map([["tab.state.read", []], ["tab.state.write", ["state"]], ["tab.params", ["params"]]]);
+
+/**
+ * The call of a service that names a spec surface of its plugin, `tab.state.read {surface}`, `tab.state.write {surface, state}` or
+ * `tab.params {surface, params}`, as the call of that surface: its surface, its tab and its params; null for any other call.
+ * specTab(surface) returns the tab of a spec surface of the plugin that the window holds, and null for any other surface.
+ */
+function specTabCall(command, params, plugin, specTab) {
+  const members = SPEC_TAB_CALLS.get(command);
+  if (!members || params === null || typeof params !== "object" || Array.isArray(params) || !Object.hasOwn(params, "surface")) return null;
+  const keys = Object.keys(params);
+  if (typeof params.surface !== "string" || params.surface === "" || keys.length !== members.length + 1
+    || !members.every((member) => Object.hasOwn(params, member))) {
+    throw new TypeError(`view call ${command} takes only ${["surface", ...members].join(" and ")}`);
+  }
+  const tab = typeof specTab === "function" ? specTab(params.surface) : null;
+  if (!tab) throw new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`);
+  const own = command === "tab.state.write" ? params.state : command === "tab.params" ? { params: params.params } : null;
+  return { surface: params.surface, tab, params: own };
+}
+
+async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal, specTab }) {
+  // A service reads and writes the tab state and the params of a spec surface of its plugin, which has no view of its own to call them
+  // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+  const spec = isServiceSurface(surface) ? specTabCall(command, params, plugin, specTab) : null;
+  if (spec) ({ surface, tab, params } = spec);
   if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
   if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
@@ -249,6 +275,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         if (payload.kind === "element" && isServiceSurface(surface)) {
           throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
         }
+        // A service registers a status that its plugin keeps per spec surface on that surface
+        // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        if (payload.kind === "status" && isServiceSurface(surface) && Object.hasOwn(payload, "surface")
+          && !(typeof payload.surface === "string" && payload.surface !== "" && typeof specTab === "function" && specTab(payload.surface))) {
+          throw new Error(`view call ${fields.name} status ${payload.name} surface ${payload.surface} is not a spec surface of ${plugin}`);
+        }
         if (payload.kind === "command" && !surfaceDocumentEntry(payload.name, "command")) {
           throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
         }
@@ -260,6 +292,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         if (typeof payload.name !== "string" || payload.name === "" || !("value" in payload)
           || !Number.isSafeInteger(payload.version) || payload.version < 1) {
           throw new TypeError(`view call ${fields.name} requires a non-empty name, a value and a positive integer version`);
+        }
+        // A service sends the value of a status of a spec surface of its plugin with that surface
+        // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        if (Object.hasOwn(payload, "surface") && !(isServiceSurface(surface) && typeof payload.surface === "string" && payload.surface !== ""
+          && typeof specTab === "function" && specTab(payload.surface))) {
+          throw new Error(`view call ${fields.name} status ${payload.name} surface ${payload.surface} is not a spec surface of ${plugin}`);
         }
         return runtime.exposure.changed(payload);
       }

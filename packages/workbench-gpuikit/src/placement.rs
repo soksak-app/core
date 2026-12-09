@@ -122,6 +122,23 @@ impl Model {
         }
     }
 
+    /// is_spec_surface returns whether a space of the window holds the tab id of plugin and plugin declares the spec composition
+    /// `{kind: "spec", ui}` for its surface ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub fn is_spec_surface(&self, plugin: &str, id: &str) -> bool {
+        self.surface_kind(id) == SurfaceKind::Tab
+            && self
+                .held_tabs()
+                .iter()
+                .any(|tab| tab["id"] == id && tab["plugin"] == plugin)
+            && self.plugins.iter().any(|loaded| {
+                loaded.id == plugin
+                    && loaded
+                        .composition
+                        .as_ref()
+                        .is_some_and(|composition| composition["kind"] == "spec")
+            })
+    }
+
     /// overlay_parts returns the tab id and the overlay name of the surface id of a tab overlay, None for a surface of another kind,
     /// a tab whose id has the form of an overlay id included.
     pub fn overlay_parts<'a>(&self, id: &'a str) -> Option<(&'a str, &'a str)> {

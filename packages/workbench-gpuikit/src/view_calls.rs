@@ -285,6 +285,80 @@ pub fn not_served(kind: SurfaceKind, command: &str) -> Option<String> {
     }
 }
 
+/// spec_tab_call returns the call of a service that names a spec surface of its plugin, `tab.state.read {surface}`,
+/// `tab.state.write {surface, state}` or `tab.params {surface, params}`, as the call of that surface with the params of a tab view,
+/// and None for any other call; is_spec tells whether the window holds a surface as a spec surface of the plugin of the call. A spec
+/// surface has no view of its own to call them ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Option<Call>, String> {
+    let members: &[&str] = match call.command.as_str() {
+        "tab.state.read" => &[],
+        "tab.state.write" => &["state"],
+        "tab.params" => &["params"],
+        _ => return Ok(None),
+    };
+    let Some(fields) = call.params.as_object() else {
+        return Ok(None);
+    };
+    let Some(named) = fields.get("surface") else {
+        return Ok(None);
+    };
+    let surface = named.as_str().unwrap_or_default();
+    if surface.is_empty()
+        || fields.len() != members.len() + 1
+        || !members.iter().all(|member| fields.contains_key(*member))
+    {
+        let mut names = vec!["surface"];
+        names.extend_from_slice(members);
+        return Err(format!(
+            "view call {} takes only {}",
+            call.command,
+            names.join(" and ")
+        ));
+    }
+    if !is_spec(surface) {
+        return Err(format!(
+            "ui {surface}: not a mounted spec surface of {}",
+            call.plugin
+        ));
+    }
+    let mut target = call.clone();
+    target.surface = surface.to_string();
+    target.params = match call.command.as_str() {
+        "tab.state.write" => fields["state"].clone(),
+        "tab.params" => json!({"params": fields["params"]}),
+        _ => Value::Null,
+    };
+    Ok(Some(target))
+}
+
+/// status_surface returns the spec surface that the registration `{kind: "status", name, surface}` of the service call names, None
+/// for a registration without `surface` or of another surface kind, and refuses a surface that is_spec does not hold as a spec
+/// surface of the plugin ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn status_surface(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    is_spec: impl Fn(&str) -> bool,
+) -> Result<Option<String>, String> {
+    let payload = &call.params["payload"];
+    let Some(named) = payload.get("surface") else {
+        return Ok(None);
+    };
+    if payload["kind"] != "status" || kind_of_surface != SurfaceKind::Service {
+        return Ok(None);
+    }
+    match named.as_str() {
+        Some(surface) if !surface.is_empty() && is_spec(surface) => Ok(Some(surface.to_string())),
+        _ => Err(format!(
+            "view call registered status {} surface {} is not a spec surface of {}",
+            payload["name"].as_str().unwrap_or_default(),
+            named
+                .as_str()
+                .map_or_else(|| named.to_string(), str::to_string),
+            call.plugin
+        )),
+    }
+}
+
 /// directory reads the params of the view call `tab.directory`, an absolute path, which the surface of the tab reports as its working
 /// directory, or null, which removes it, as the surface context entry `tab.directory(path)` takes its value, and refuses any other
 /// value with the text of that entry ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
@@ -375,6 +449,38 @@ pub fn native(call: &Call) -> Result<Native, String> {
         }
         _ => Err(format!(
             "view call runtime.native.call {name} is not implemented in the gpuikit workbench"
+        )),
+    }
+}
+
+/// changed_surface returns the surface whose watches take the value of the view call `changed` of call: the spec surface that a
+/// service names with `surface`, which is_spec holds as a spec surface of its plugin, and the surface of the call otherwise; a named
+/// surface of any other view or of another surface is refused
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn changed_surface(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    is_spec: impl Fn(&str) -> bool,
+) -> Result<String, String> {
+    let payload = &call.params["payload"];
+    let Some(named) = payload.get("surface") else {
+        return Ok(call.surface.clone());
+    };
+    match named.as_str() {
+        Some(surface)
+            if kind_of_surface == SurfaceKind::Service
+                && !surface.is_empty()
+                && is_spec(surface) =>
+        {
+            Ok(surface.to_string())
+        }
+        _ => Err(format!(
+            "view call changed status {} surface {} is not a spec surface of {}",
+            payload["name"].as_str().unwrap_or_default(),
+            named
+                .as_str()
+                .map_or_else(|| named.to_string(), str::to_string),
+            call.plugin
         )),
     }
 }

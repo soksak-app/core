@@ -22,6 +22,7 @@ Plugin view의 WebContent process는 `soksak://plugin/<plugin id>` 표시 이름
 - `process`가 `view`인 view는 자기 process를 시작한다.
 - 설정을 바꿔도 열린 view는 옮겨지지 않는다. 열린 view는 닫힐 때까지 자기 process를 유지하고, 설정은 그 뒤 host가 만드는 view마다 적용된다. 새 탭이나 section, 메모리 절약이 다시 여는 탭, process가 끝난 뒤 host가 다시 만드는 view, 그리고 애플리케이션을 다음에 시작할 때의 모든 view다.
 - process는 마지막 view가 닫힐 때 끝난다. 함께 쓰는 process가 끝나면 그 안의 모든 view가 끝나고, host는 규칙 5에 따라 그때의 설정으로 각 view를 다시 만든다.
+- [스펙 surface](plugin-ui.ko.md)에는 view process가 없다. 그 로직은 플러그인의 서비스 process에서 돌고, `viewProcess`는 HTML view와 region의 process를 정하듯 그 서비스 process의 묶음을 정한다. `plugin`이면 서비스 process 하나가 창에 있는 그 플러그인의 모든 스펙 surface를 서비스하고, `view`이면 스펙 surface마다 자기 서비스 process가 서비스한다. 서비스 process가 끝나면 그것이 서비스하던 스펙 surface만 정확히 inert가 된다([서비스 종료](plugin-ui.ko.md#서비스-종료)). `plugin`이면 그 플러그인의 모든 스펙 surface, `view`이면 그 surface 하나다. 코어 그리기의 상한은 surface마다 적용하고, `core.ui.load`는 로직 부하를 서비스 process마다 보고한다. 리비전과 요소 등록은 surface마다 하므로, 두 값에서 surface는 똑같이 그리고 똑같이 답한다.
 - 다른 plugin의 view는 process를 함께 쓰지 않는다. process 하나는 표시 이름이 하나이기 때문이다([운영체제 표시 이름](#운영체제-표시-이름)). document region은 언제나 자기 process를 시작한다.
 
 한 plugin의 process 수는 이 규칙에서 나온다.

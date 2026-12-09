@@ -39,6 +39,13 @@ pub fn forward(surface: &str, id: u64, method: &str, params: &Value) -> Value {
     json!({"surface": surface, "method": method, "params": params, "origin": id})
 }
 
+/// forward_served returns the argument of the host call `exposureForward` that forwards the request id of a status of the spec
+/// surface served to the view of service, the service that registered the status there, which reads the spec surface from `served`
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn forward_served(service: &str, served: &str, id: u64, method: &str, params: &Value) -> Value {
+    json!({"surface": service, "served": served, "method": method, "params": params, "origin": id})
+}
+
 /// start returns the argument of the host call `exposureForward` that sends a request of the window itself with method and params to
 /// the view of surface: no request of the exposure is its origin, so the forward ends with the reply of the view.
 pub fn start(surface: &str, method: &str, params: &Value) -> Value {

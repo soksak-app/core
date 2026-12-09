@@ -1401,6 +1401,23 @@ pub struct Register {
     surface: String,
     kind: String,
     name: String,
+    /// The spec surface of the plugin of a service on which the service registers a status; the registration stays with the
+    /// service (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+    #[serde(default)]
+    served: Option<String>,
+}
+
+/// Verifies the served surface of a registration: only a service registers a status on a served surface
+/// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+pub fn check_served_registration(
+    surface: &str,
+    kind: &str,
+    served: Option<&str>,
+) -> Result<(), String> {
+    if served.is_some() && (kind != "status" || !surface.starts_with("service/")) {
+        return Err("only a service registers a status on a served surface".to_string());
+    }
+    Ok(())
 }
 
 /// Verifies a registration caller: either the page view of the surface itself (surface_label is the label of that
@@ -1476,6 +1493,7 @@ fn register_from(window: &Window, caller: &str, request: Register) -> Result<(),
         has_view,
     )?;
     check_registration_kind(&request.kind)?;
+    check_served_registration(&request.surface, &request.kind, request.served.as_deref())?;
     // The only core names that a surface registers are core.surface.* (docs/spec/exposure.md).
     let name = &request.name;
     let core = name.starts_with("core.") && !name.starts_with("core.surface.");
@@ -1486,6 +1504,7 @@ fn register_from(window: &Window, caller: &str, request: Register) -> Result<(),
         request.surface.clone(),
         request.kind.clone(),
         request.name.clone(),
+        request.served.clone(),
     );
     {
         let data = window_data(&window)?;
@@ -1502,9 +1521,23 @@ fn register_from(window: &Window, caller: &str, request: Register) -> Result<(),
     window
         .emit(
             "exposure-registered",
-            json!({"surface": request.surface, "kind": request.kind, "name": request.name}),
+            registered_event(
+                &request.surface,
+                &request.kind,
+                &request.name,
+                request.served.as_deref(),
+            ),
         )
         .map_err(|error| error.to_string())
+}
+
+/// The event exposure-registered of a registration, with served only when the registration has it.
+fn registered_event(surface: &str, kind: &str, name: &str, served: Option<&str>) -> Value {
+    let mut event = json!({"surface": surface, "kind": kind, "name": name});
+    if let Some(served) = served {
+        event["served"] = json!(served);
+    }
+    event
 }
 
 /// Notifies the reloaded main page again of the registrations of the surface pages. A surface remains when the main
@@ -1520,10 +1553,10 @@ pub(crate) fn replay_registrations(window: &Window) {
         // panic hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
         .clone();
-    for (surface, kind, name) in registrations {
+    for (surface, kind, name, served) in registrations {
         if let Err(error) = window.emit(
             "exposure-registered",
-            json!({"surface": surface, "kind": kind, "name": name}),
+            registered_event(&surface, &kind, &name, served.as_deref()),
         ) {
             log_error("exposure-registered", error);
         }
@@ -1574,7 +1607,7 @@ fn remove_surface_registrations(data: Result<Arc<WindowData>, String>, surface: 
         // default: a lock that a panicking thread poisoned still holds the registrations, and the registrations of the
         // surface are removed from them; the panic hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
-        .retain(|(owner, _, _)| owner != surface);
+        .retain(|(owner, _, _, _)| owner != surface);
 }
 
 #[cfg(test)]

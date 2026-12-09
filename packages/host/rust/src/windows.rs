@@ -84,7 +84,7 @@ pub struct WindowData {
     pub close_asked: AtomicBool,
     /// The items (surface, kind, name) that surface pages registered. When the main page is reloaded, the new page is
     /// notified again.
-    pub registrations: Mutex<Vec<(String, String, String)>>,
+    pub registrations: Mutex<Vec<(String, String, String, Option<String>)>>,
     /// The document regions of surface pages.
     pub documents: crate::documents::Documents,
     /// The open runs of the declared programs of the surfaces of the window (docs/spec/native-surfaces.md#program-runs).
