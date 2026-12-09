@@ -333,10 +333,10 @@ export function mountNoticeView(document, store) {
     body.append(noticeEntryTitleElement(document, { text: entry.title }));
     if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));
     if (entry.kind === "progress") body.append(noticeProgressBarElement(document, entry.progress));
-    const meta = noticeMetaElement(document.createElement("div"));
+    const meta = noticeMetaElement(document);
     meta.append(noticeSourceElement(document, { text: sourceChip(entry.source) }));
     body.append(meta);
-    const actions = noticeEntryActionsElement(document.createElement("div"));
+    const actions = noticeEntryActionsElement(document);
     // default: an action without parameters runs its command with none.
     for (const action of entry.actions) {
       const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
@@ -345,7 +345,7 @@ export function mountNoticeView(document, store) {
     }
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
-    const side = noticeSideElement(document.createElement("div"));
+    const side = noticeSideElement(document);
     side.append(noticeTimeElement(document, { text: new Date(entry.at).toTimeString().slice(0, 5) }));
     if (entry.kind !== "progress") {
       const remove = noticeButton(document, "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });

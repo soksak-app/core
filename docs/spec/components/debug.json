@@ -258,7 +258,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "dbg-row__acts"
+          "class": "dbg-row__acts",
+          "tag": "span"
         }
       }
     },
@@ -535,7 +536,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "dbg-card__pick"
+          "class": "dbg-card__pick",
+          "tag": "div"
         }
       }
     },

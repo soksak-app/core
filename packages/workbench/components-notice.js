@@ -485,22 +485,25 @@ export function toastMoreElement(doc, { name, text, tone = null } = {}) {
 }
 // generated:end toastMore
 // generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Sets the class of root to meta row of an entry under its text: the source chip (gpuikit also the actions) and returns root. */
-export function noticeMetaElement(root) {
+/** Creates the div of meta row of an entry under its text: the source chip (gpuikit also the actions) in the document doc, sets its class and returns it. */
+export function noticeMetaElement(doc) {
+  const root = doc.createElement("div");
   root.className = "notice-center__meta";
   return root;
 }
 // generated:end noticeMeta
 // generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Sets the class of root to row of the action buttons of an entry and returns root. */
-export function noticeEntryActionsElement(root) {
+/** Creates the div of row of the action buttons of an entry in the document doc, sets its class and returns it. */
+export function noticeEntryActionsElement(doc) {
+  const root = doc.createElement("div");
   root.className = "notice-center__actions";
   return root;
 }
 // generated:end noticeEntryActions
 // generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Sets the class of root to side column of an entry: time above the close control and returns root. */
-export function noticeSideElement(root) {
+/** Creates the div of side column of an entry: time above the close control in the document doc, sets its class and returns it. */
+export function noticeSideElement(doc) {
+  const root = doc.createElement("div");
   root.className = "notice-center__side";
   return root;
 }

@@ -934,7 +934,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.45",
     implementation: [
-      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(root) {" },
+      { file: "packages/workbench/components-debug.js", symbol: "export function debugFileActionsElement(doc) {" },
     ],
     tests: [
       { file: "scripts/test/component-parts-moved.test.mjs", id: "the action columns of a debug file row and their empty column are written from the spec" },
