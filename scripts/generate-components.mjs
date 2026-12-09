@@ -5123,6 +5123,7 @@ function rustRow(component) {
     "}",
     "",
     `impl ${type} {`,
+    ...rustLayerConst(look),
     bare ? `    /// new returns ${component.summary}.` : `    /// new returns ${component.summary} of the element name ${element}.`,
     ...rustSignature(args),
     "        Self {",
@@ -5222,12 +5223,24 @@ function rustOuter(outer, lines) {
 }
 
 /**
+ * The lines of the constant LAYER of a part of a layer: GPUI paints the children of a div in their order, so the holder adds the
+ * siblings in the order of their LAYER, as the page and mygo order them by their z-index inside the parent (F1987-14.10).
+ */
+function rustLayerConst(look) {
+  if (look.layer === undefined) return [];
+  return ["    /// LAYER is the level of the layer of the part: its holder adds the siblings in the order of their LAYER.",
+    `    pub const LAYER: u8 = ${LAYERS[look.layer]};`, ""];
+}
+
+/**
  * The lines of the render of a row of a layer above base, whose value is bound to layered and stands in a deferred element of the
  * priority of its level (LAYERS).
  */
 function rustLayer(look, lines) {
   const level = look.layer === undefined ? 0 : LAYERS[look.layer];
-  if (level === 0) return lines;
+  // A level inside the parent stays in the parent, under its clip, as mygo keeps a ZIndex among the siblings inside their parent; only a
+  // level over the window floats (F1987-14.10).
+  if (level < LAYERS.drop) return lines;
   return [...rustBind("layered", lines), `        gpui_kit::deferred(layered).with_priority(${level})`];
 }
 

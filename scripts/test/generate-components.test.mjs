@@ -1316,8 +1316,8 @@ test("a row of layer stands in its named level over its siblings and the window,
   assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "focus", "toast", "notice", "modal"]);
   assert.match(writerOf("page", 1)(rail), /^\.sample-tools\{display:flex;position:absolute;inset:0;z-index:3\}$/m);
   assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
-  // GPUI has no z-index: a level above base paints after the tree in the order of its priority.
-  assert.match(rustTokens(writerOf("gpuikit")(rail)), /letlayered=div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\);gpui_kit::deferred\(layered\)\.with_priority\(3\)/);
+  // GPUI has no z-index: a level inside the parent stays there in the order its holder gives (F1987-14.10).
+  assert.match(rustTokens(writerOf("gpuikit")(rail)), /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
   const [modal] = readSpec({ components: [bareRow({ place: { anchor: "center", over: "window" }, layer: "modal" })] }, DECLARATION);
   assert.match(writerOf("page", 1)(modal), /position:fixed;top:50%;left:50%;transform:translate\(-50%,-50%\);z-index:200/);
   assert.match(writerOf("mygo")(modal), /\.TranslatePercent\(-50, -50\)\.ZIndex\(200\)/);
