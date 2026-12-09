@@ -79,5 +79,11 @@ test("a nested row of an account is a row child of its key that holds the parts 
   const head = component.parts.children.find((child) => child.kind === "row" && child.key === "head");
   assert.deepEqual(head, { kind: "row", key: "head", look: { wrap: true, align: "center", gap: "u-2" }, children: [{ kind: "slot", children: "head" }] });
   assert.ok(component.params.some((param) => param.name === "head" && param.kind === "children"));
-  assert.deepEqual(todo.filter((item) => ["nested parts", "nested row", "readSpec"].includes(item.what)), []);
+  assert.deepEqual(todo.filter((item) => ["nested parts", "nested row"].includes(item.what)), []);
+  // The generator reads the nested parts; the role that a row of an element needs is the one refusal left.
+  assert.deepEqual(todo.filter((item) => item.what === "readSpec" && /row holds|child|nested|slot/.test(item.why)), []);
+  // The list of the sets is a row of one nested row, the line of its new button, and its draft has nothing left to do.
+  const sets = convertPart("settingsSetList");
+  assert.deepEqual(sets.component.parts.children, [{ kind: "row", key: "new", look: {}, children: [{ kind: "slot", children: "new" }] }, { kind: "slot", children: "children" }]);
+  assert.deepEqual(sets.todo, []);
 });
