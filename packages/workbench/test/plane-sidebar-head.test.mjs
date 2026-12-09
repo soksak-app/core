@@ -130,6 +130,19 @@ test("the section caption draws the design caption size, weight, font and color"
   assert.match(name, /text-overflow:ellipsis/, "a long name ends in an ellipsis");
 });
 
+// The caption head takes its margins from the chrome metrics sidebar-section-mt and -mb, and its height is the line of its caption, the
+// size times sidebar-section-line, with the two margins (F1290-14-4n).
+test("the section caption head takes its margins and its height from the chrome metrics", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const head = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(head, /padding:var\(--sidebar-section-mt\) var\(--u-4\) var\(--sidebar-section-mb\) var\(--u-4\)/, "the head pads by the margins mt and mb");
+  const height = css.match(/--sidebar-section-header-height:([^}]*)\}/)?.[1] ?? "";
+  assert.match(height, /var\(--sidebar-section-mt\)/, "the height counts the top margin");
+  assert.match(height, /var\(--sidebar-section-mb\)/, "the height counts the bottom margin");
+  assert.match(height, /var\(--sidebar-section-at-base\)/, "the height of the line is the size of the caption");
+  assert.match(height, /var\(--sidebar-section-line\)/, "the height of the line is the metric line");
+});
+
 // A window sidebar is a card, so its head is the head of a card: head-h high with no space below it, and its items are the design
 // sidebar-head-gap apart (docs/spec/external-sidebars.md#sidebar-head-and-edge). The grid row of the sidebar card is the card head row.
 test("the window head is the height of a card head, with the design gap between its items", () => {
