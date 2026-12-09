@@ -180,6 +180,21 @@
         {"run":"core.project.pin","params":{"id":"x","pinned":"yes"},"code":-32602,"error":"invalid params for core.project.pin"},
         {"run":"core.project.rename","params":{"id":"x","title":7},"code":-32602,"error":"invalid params for core.project.rename"}
       ]
+    },
+    {
+      "name": "setup.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.setup.change","params":{"part":"path","enabled":"yes"},"code":-32602,"error":"invalid params for core.setup.change"},
+        {"run":"core.setup.install","params":{"parts":"skill"},"code":-32602,"error":"invalid params for core.setup.install"}
+      ]
+    },
+    {
+      "name": "setup.check.refuses-an-unknown-member",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.setup.check","params":{"force":true},"code":-32602,"error":"command core.setup.check: unknown parameter force"}
+      ]
     }
   ]
 }
