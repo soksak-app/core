@@ -187,3 +187,26 @@ func TestADocumentRegionLoadsWebAndFileAddressesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A RECT argument follows the calling convention of the architecture: x64 passes the address of a copy, arm64 passes the 16 bytes in
+// two registers (left and top, then right and bottom), and x86 passes the four fields on the stack.
+func TestARectangleArgumentFollowsTheCallingConventionOfItsArchitecture(t *testing.T) {
+	bounds := rect{left: 1, top: -2, right: 3, bottom: 4}
+	if values, byValue := rectArguments("amd64", bounds); byValue || values != nil {
+		t.Fatalf("amd64 passes a RECT by address, got values %v by value %v", values, byValue)
+	}
+	values, byValue := rectArguments("386", bounds)
+	if !byValue || len(values) != 4 || int32(values[0]) != 1 || int32(values[1]) != -2 || int32(values[2]) != 3 || int32(values[3]) != 4 {
+		t.Fatalf("386 passes the four fields, got %v by value %v", values, byValue)
+	}
+	if unsafe.Sizeof(uintptr(0)) < 8 {
+		return
+	}
+	values, byValue = rectArguments("arm64", bounds)
+	if !byValue || len(values) != 2 || uint64(values[0]) != 0xFFFFFFFE_00000001 || uint64(values[1]) != 0x00000004_00000003 {
+		t.Fatalf("arm64 passes two registers, got %#x by value %v", values, byValue)
+	}
+	if _, byValue := rectArguments("riscv64", bounds); byValue {
+		t.Fatal("an architecture without a WebView2 runtime passes no RECT by value")
+	}
+}
