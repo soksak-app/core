@@ -1778,11 +1778,16 @@ function rustTextComponent(component) {
       if (look.line !== undefined) calls.push(`.line_height(self.look.line(${step(each.look.size)}))`);
     }
     const height = each.look.height;
-    if (height !== undefined) calls.push(`.h(${step(`line-${height.text}`)}${height.space === "u-0" ? "" : ` + ${step(height.space)} * 2.`})`);
+    // A height of a chrome metric reads the metric of the shell, at the frame factor for a part of the frame, and fill takes the width of
+    // the container.
+    const metric = (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`);
+    if (typeof height === "string") calls.push(`.h(${metric(height)})`);
+    else if (height !== undefined) calls.push(`.h(${step(`line-${height.text}`)}${height.space === "u-0" ? "" : ` + ${step(height.space)} * 2.`})`);
     if (each.look.padding !== undefined) {
       paddingSides(each.look.padding).forEach((side, at) => calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${side === "u-0" ? "gpui_kit::px(0.)" : step(side)})`));
     }
-    if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
+    if (each.look.width === "fill") calls.push(".w_full()");
+    else if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
