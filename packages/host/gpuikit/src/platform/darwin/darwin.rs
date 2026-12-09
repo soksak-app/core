@@ -22,6 +22,8 @@ use super::{MainPage, Platform, WindowListener};
 
 #[path = "menu.rs"]
 mod menu;
+#[path = "top_layer.rs"]
+mod top_layer;
 pub use menu::key_equivalent;
 
 /// The macOS implementation of the platform interface.
@@ -65,6 +67,17 @@ fn window_pointer(view: &objc2_app_kit::NSView) -> Result<*mut c_void, String> {
 #[cfg(feature = "test-seam")]
 pub fn window_pointer_for_test(view: &objc2_app_kit::NSView) -> Result<*mut c_void, String> {
     window_pointer(view)
+}
+
+/// The content view of the GPUI window window, the NSView that GPUI draws in, which the top layer moves into the window of the layer
+/// ([top layer](top_layer.rs)).
+fn ns_view_of(window: &gpui::Window) -> Result<*mut c_void, String> {
+    let handle = HasWindowHandle::window_handle(window)
+        .map_err(|error| format!("the GPUI window has no raw handle: {error}"))?;
+    match handle.as_raw() {
+        RawWindowHandle::AppKit(handle) => Ok(handle.ns_view.as_ptr()),
+        _ => Err("the window is not an AppKit window".to_string()),
+    }
 }
 
 unsafe extern "C" {
@@ -279,6 +292,9 @@ impl Platform for Darwin {
     fn application(&self) -> Result<gpui::Application, String> {
         let application = gpui::application();
         receive_deep_links(&application);
+        // The second GPUI view of each window is its top layer ([top layer](top_layer.rs)).
+        // default: a second application of the same process, as in a test, keeps the provider that the first gave.
+        let _ = soksak_host::top_layer::provide(&top_layer::DarwinTopLayer);
         Ok(application)
     }
 
