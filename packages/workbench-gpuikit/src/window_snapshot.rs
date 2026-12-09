@@ -460,15 +460,17 @@ pub fn view_part(
                         "exposure.snapshot answered element {name} without items"
                     ))
                 })?;
-                for item in items {
+                for (index, item) in items.iter_mut().enumerate() {
                     let rect = &mut item["rect"];
                     let (Some(x), Some(y)) = (rect["x"].as_f64(), rect["y"].as_f64()) else {
                         return Err(failed(format!(
                             "exposure.snapshot answered an item of element {name} without a rect origin"
                         )));
                     };
-                    rect["x"] = json!(x + origin.0);
-                    rect["y"] = json!(y + origin.1);
+                    // A sum that JSON cannot carry is refused with its path in the answer of the view.
+                    let path = format!("element {name} items[{index}].rect");
+                    rect["x"] = json_number(&format!("{path}.x"), x + origin.0).map_err(&failed)?;
+                    rect["y"] = json_number(&format!("{path}.y"), y + origin.1).map_err(&failed)?;
                     if let Some(rect) = rect.as_object_mut() {
                         rect.remove("document");
                     }

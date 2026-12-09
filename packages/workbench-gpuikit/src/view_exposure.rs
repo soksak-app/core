@@ -5,6 +5,7 @@
 //! view.
 
 use serde_json::{Value, json};
+use soksak_sok::json_write::json_number;
 
 use crate::{
     layout::{card_data::active_tab, state::read_state},
@@ -136,7 +137,7 @@ pub fn applied_origin(held: &Held, surface: &str) -> Result<(f64, f64), String> 
 /// in_window returns rect, the answer of the view of a surface to `element.rect` in the coordinates of its document, in window
 /// points: origin, the applied origin of the view, is added once to `x` and `y`, and the `document` origin is `{x: 0, y: 0}`, as a
 /// main page answers the rectangle of a view in the coordinates of its own page ([methods](../../../docs/spec/exposure.md#methods)).
-/// A rect without a finite `x` and `y` is refused with what it holds.
+/// A rect without a finite `x` and `y` is refused with what it holds, and a sum that JSON cannot carry with its member.
 pub fn in_window(rect: Value, origin: (f64, f64)) -> Result<Value, String> {
     let (Some(x), Some(y)) = (rect["x"].as_f64(), rect["y"].as_f64()) else {
         return Err(format!(
@@ -144,8 +145,8 @@ pub fn in_window(rect: Value, origin: (f64, f64)) -> Result<Value, String> {
         ));
     };
     let mut rect = rect;
-    rect["x"] = json!(x + origin.0);
-    rect["y"] = json!(y + origin.1);
+    rect["x"] = json_number("x", x + origin.0)?;
+    rect["y"] = json_number("y", y + origin.1)?;
     rect["document"] = json!({"x": 0, "y": 0});
     Ok(rect)
 }
