@@ -357,6 +357,48 @@ fn drawn(binder: &Binder, name: &str) -> Vec<soksak_workbench_gpuikit::binder::E
         .collect()
 }
 
+/// The sides of a card stand in the workbench order top, bottom, left and right whatever order they were shown in: their grips in
+/// the element tree and their entries in core.sidebars (docs/spec/example-model.md#example-model).
+// contract: layout.card-sidebar.sides-keep-their-order
+#[test]
+fn the_sides_of_a_card_keep_their_order_whatever_order_they_were_shown_in() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, binder) = open_bound(&mut app);
+    for side in ["left", "right", "bottom", "top"] {
+        run(
+            &shell,
+            cx,
+            "core.card.sidebar.set",
+            json!({"card": "main", "side": side, "set": SET}),
+        )
+        .expect("the set of the side");
+    }
+    let order = ["top", "bottom", "left", "right"];
+    let grips: Vec<Value> = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == "core.card.sidebar.grip")
+        .map(|element| element.facts.params.unwrap_or(Value::Null)["side"].clone())
+        .collect();
+    assert_eq!(
+        grips,
+        order.map(|side| json!(side)),
+        "the grips in the element tree"
+    );
+    let reported: Vec<Value> = read(&shell, cx, "core.sidebars")
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|sidebar| sidebar["sidebar"].clone())
+        .collect();
+    assert_eq!(
+        reported,
+        order.map(|side| json!(format!("main:{side}"))),
+        "core.sidebars"
+    );
+}
+
 /// A card draws each side that it shows: a sidebar control in its head for each side, in the order top, bottom, left, right,
 /// pressed while the side is open; a grip on the inner edge of each side; the status line `<side> 사이드바 · <set>` of each open
 /// side; and a folded side keeps only the divider width (docs/spec/example-model.md#example-model).

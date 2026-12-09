@@ -1376,6 +1376,16 @@ test("core.card.sidebar.show sets the requested fold of a side and changes nothi
   assert.equal(plane.storedLayoutText(), stored, "a refused show changed the stored layout");
 });
 
+// contract: layout.card-sidebar.sides-keep-their-order
+test("the sides of a card keep the order top, bottom, left, right whatever order they were shown in", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", PLAIN)]);
+  for (const side of ["left", "right", "bottom", "top"]) await run("core.card.sidebar.set", { card: "main", side, set: SIDEBAR_SET });
+  const order = ["top", "bottom", "left", "right"];
+  const grips = [...document.querySelectorAll('[data-expose="core.card.sidebar.grip"]')].map((grip) => grip.dataset.sideOf);
+  assert.deepEqual(grips, order, "the grips in document order");
+  assert.deepEqual((await drawnSidebars()).map(({ sidebar }) => sidebar), order.map((side) => `main:${side}`), "core.sidebars");
+});
+
 /** The drawn sidebars as core.sidebars reports them. */
 async function drawnSidebars() {
   return (await registry.handle({ id: 1, method: "status.get", params: { name: "core.sidebars" } })).result;

@@ -725,6 +725,45 @@ func TestSizeStoresTheSizeWithAnOpenChoiceAndRefusesASizeOutsideTheBounds(t *tes
 	f.refusedUnchanged("core.card.sidebar.size", map[string]any{"card": card, "side": "left", "size": 20}, "sidebar size must be 120 to 480 points")
 }
 
+// contract: layout.card-sidebar.sides-keep-their-order
+func TestTheSidesOfACardKeepTheirOrderWhateverOrderTheyWereShownIn(t *testing.T) {
+	f := sidebarShell(t)
+	f.tester.SetSize(1200, 760)
+	card := f.tabbedCards()[0]
+	for _, side := range []string{"left", "right", "bottom", "top"} {
+		f.run("core.card.sidebar.set", map[string]string{"card": card, "side": side, "set": "set-install"})
+	}
+	f.settle()
+	var grips []string
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if exposed, ok := node.Key.(workbench.Exposed); ok && exposed.Name == "core.card.sidebar.grip" {
+				grips = append(grips, exposed.Item)
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	want := []string{card + ":top", card + ":bottom", card + ":left", card + ":right"}
+	if !slices.Equal(grips, want) {
+		t.Fatalf("the grips stand in the order %v, want %v", grips, want)
+	}
+	var reported []string
+	for _, sidebar := range f.drawnSidebars() {
+		// default: core.sidebars reports each sidebar as an object with its id.
+		entry, _ := sidebar.(map[string]any)
+		id, _ := entry["sidebar"].(string)
+		// The window sidebars stand outside the card, so the case reads the sides of the card.
+		if entry["placement"] == "card" {
+			reported = append(reported, id)
+		}
+	}
+	if !slices.Equal(reported, want) {
+		t.Fatalf("core.sidebars reports the sidebars %v, want %v", reported, want)
+	}
+}
+
 // contract: layout.card-sidebar.show
 func TestShowSetsTheRequestedFoldOfASideAndChangesNothingWhenItHolds(t *testing.T) {
 	f, card := cardSidebar(t, "left")
