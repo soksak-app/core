@@ -8,12 +8,12 @@ import { standIn } from "./compositor.js";
 import { debug, native, overlay } from "./host.js";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, commandOf, delegate, mark, run } from "./commands.js";
-import { formSelect } from "./components-form.js";
+import { formField, formSelect } from "./components-form.js";
 import { MODAL_KEY } from "./card.js";
 import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugPick, debugRow, debugPathElement, debugRowActions, debugScrim, debugSpacer } from "./components-debug.js";
+import { debugButton, debugCard, debugLine, debugNoteElement, debugPick, debugRow, debugPathElement, debugRowActions, debugScrim, debugSpacer } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -262,11 +262,9 @@ function filterControl(el, name, expose, label) {
   return el;
 }
 
-/** A text field for a filter member of the timeline. */
+/** A text field for a filter member of the timeline, the field of controlsTextInput (docs/spec/components/controls.json). */
 function filterField(name, expose, label) {
-  const el = debugFilterInput();
-  el.placeholder = label;
-  return filterControl(el, name, expose, label);
+  return filterControl(formField(document, { placeholder: label, label }), name, expose, label);
 }
 
 /** The selects of the timeline filter: the member that each sets, its element name, its label and its values. */
@@ -356,12 +354,11 @@ function makeCard() {
     debugButton("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
     debugButton("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),
     debugButton("timeline-older", "core.debug.timeline.older", "이전 행", "core.debug.timeline.older", {}));
-  const text = debugFilterInput();
-  text.placeholder = "찾을 글자";
+  const text = filterField("text", "core.debug.timeline.text", "찾을 글자");
   el.querySelector(".dbg-card__filters").append(
     // default: a select drawn before the timeline shows the first value; drawTimeline shows the value of the filter.
     ...FILTER_SELECTS.map(([member, expose, label, values]) => filterSelect(member, expose, label, values, undefined)),
-    filterControl(text, "text", "core.debug.timeline.text", "찾을 글자"),
+    text,
     filterField("class", "core.debug.timeline.class", "class"),
     filterField("event", "core.debug.timeline.event", "event 이름"),
     filterField("event_prefix", "core.debug.timeline.event-prefix", "event 이름의 앞부분"),

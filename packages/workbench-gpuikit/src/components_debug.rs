@@ -5,8 +5,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, BoxShadow, Div, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
-    IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
+    App, BoxShadow, Div, ElementId, FontWeight, Hsla, Image, ImageFormat, ImageSource,
+    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{Dialog, Progress, Scrollbar, TestTextExt},
     div, img, point,
@@ -18,7 +18,7 @@ use crate::{
     binder::{Binder, Press, Text},
     components::{FrameLook, Look, Palette},
     components_binder::Bound,
-    components_controls::{FieldState, Text as Field, WorkbenchButton},
+    components_controls::{ControlsTextInput, FieldState, WorkbenchButton, field_events},
     components_notice::notice_progress,
     declarations::declarations,
 };
@@ -710,19 +710,30 @@ pub fn debug_choice_row(style: &DebugStyle, choice: impl IntoElement) -> impl In
         .child(choice)
 }
 
-/// debug_filter_field draws a text field of the filter of the timeline, the field of the element name over the state field, at the
-/// width dbg-act-w of two actions; Enter and the loss of the focus run submit with its text.
+/// debug_filter_field draws a text field of the filter of the timeline, ControlsTextInput of docs/spec/components/controls.json of the
+/// element name over the state field, filling its line of the wrapping filter row; Enter and the loss of the focus run submit with its
+/// text.
 pub fn debug_filter_field(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     name: &'static str,
     field: &FieldState,
     submit: Text,
+    window: &mut Window,
+    cx: &mut App,
 ) -> impl IntoElement {
-    div()
-        .w(style.act_w * 2.)
-        .flex_shrink_0()
-        .child(Field::new(binder, name, field.state(), style.look).on_submit(submit))
+    let events = field_events(ElementId::Name(name.into()), field.state(), window, cx);
+    *events.read(cx).submit.borrow_mut() = Some(submit);
+    ControlsTextInput::new(
+        binder,
+        name,
+        field.state(),
+        false,
+        false,
+        false,
+        false,
+        style.look.unframed(),
+    )
 }
 
 /// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with

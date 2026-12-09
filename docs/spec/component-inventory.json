@@ -5805,10 +5805,6 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "settingsInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
         }
       ],
       "gpuikit": [
@@ -6728,34 +6724,6 @@
           "symbol": "Folder"
         }
       ]
-    },
-    {
-      "name": "controlsPlainField",
-      "family": "controls",
-      "summary": "Plain text input without a class of its own, drawn as WebKit draws an input in the page color scheme (debug view filter)",
-      "spec": null,
-      "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "ring"
-        }
-      ],
-      "gpuikit": []
     },
     {
       "name": "settingsTab",
@@ -11633,29 +11601,25 @@
     {
       "name": "debugFilterField",
       "family": "debug",
-      "summary": "text field of a timeline filter member (text, class, event, surface, session, cid, run, from, to); runs on submit or blur",
-      "spec": null,
+      "summary": "text field of a timeline filter member (text, class, event, surface, session, cid, run, from, to), controlsTextInput filling its line of the filter row; runs on submit or blur (F1987-7.13)",
+      "spec": "controlsTextInput",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters .set-text"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterField"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_field"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
         }
       ]
     },

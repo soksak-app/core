@@ -1,6 +1,6 @@
 // The text fields of the timeline filter (F1987-7.13, docs/spec/debug.md): each field, the text of the rows and the filter members, is
-// controlsTextInput of docs/spec/components/controls.json in every workbench, labelled and hinted by the name of its member, growing in
-// the wrapping row of the filter; the plain input of the page and the plain field of mygo are gone.
+// controlsTextInput of docs/spec/components/controls.json in every workbench, labelled and hinted by the name of its member, filling its
+// line of the wrapping filter row as the selects of the filter do; the plain input of the page and the plain field of mygo are gone.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,12 +17,12 @@ test("the page draws the filter fields with formField, the field of controlsText
   assert.doesNotMatch(read("packages/workbench/components-debug.js"), /export function debugFilterInput/, "debugFilterInput stays");
   const css = read("packages/workbench/app.css");
   assert.doesNotMatch(css, /\.dbg-card__filters \.set-text\{/, "app.css keeps the rule of the plain input");
-  assert.match(css, /\.dbg-card__filters \.set-input\{flex:1 1 auto;width:auto;min-width:0\}/, "the field grows in the filter row");
+  assert.doesNotMatch(css, /\.dbg-card__filters \.set-input/, "a hand rule sizes the field");
 });
 
 test("mygo draws the filter fields with controlsTextInput", () => {
   const go = read("packages/workbench-mygo/src/components_debug.go");
-  assert.match(go, /field := s\.controlsTextInput\(c, "core\.debug\.timeline\."\+name, &text, label, label, false, false, false, false, 0, 0\)\.Grow\(1\)/);
+  assert.match(go, /field := s\.controlsTextInput\(c, "core\.debug\.timeline\."\+name, &text, label, label, false, false, false, false, 0, 0\)\n/);
   assert.doesNotMatch(go, /st\.Plain\.field\(/, "mygo keeps the plain field");
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_controls.go"), /func \(p PlainControls\) field\(/, "PlainControls.field stays");
 });
@@ -34,7 +34,6 @@ test("gpuikit draws the filter fields with ControlsTextInput and runs submit on 
   const body = rust.slice(at, rust.indexOf("\n}\n", at));
   assert.match(body, /ControlsTextInput::new\(/, "gpuikit draws no ControlsTextInput");
   assert.match(body, /field_events\(/, "the field runs no submit");
-  assert.match(body, /\.flex_1\(\)/, "the field does not grow in the filter row");
   assert.doesNotMatch(body, /Field::new\(|act_w \* 2\./, "gpuikit keeps the hand field");
 });
 

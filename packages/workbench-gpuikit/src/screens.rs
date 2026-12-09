@@ -466,7 +466,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             let Some(timeline) = shown.timeline.as_ref() else {
                 unreachable!("the arm holds a shown timeline");
             };
-            let (bar, body) = timeline_pane(draw, &style, timeline);
+            let (bar, body) = timeline_pane(draw, &style, timeline, window, cx);
             (Some(bar.into_any_element()), body.into_any_element())
         }
         (None, Some(state)) => {
@@ -640,6 +640,8 @@ fn timeline_pane(
     draw: &Draw,
     style: &DebugStyle,
     timeline: &Timeline,
+    window: &mut Window,
+    cx: &mut App,
 ) -> (impl IntoElement, impl IntoElement) {
     let binder = draw.binder;
     let follow = match timeline.following {
@@ -716,8 +718,9 @@ fn timeline_pane(
                     }
                 },
             );
-            debug_filter_field(binder, style, name, field, submit).into_any_element()
-        });
+            debug_filter_field(binder, style, name, field, submit, window, cx).into_any_element()
+        })
+        .collect::<Vec<_>>();
     let filter = debug_filter_row(style, selects.chain(fields));
     let save = debug_save_row(
         binder,

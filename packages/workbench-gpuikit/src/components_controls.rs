@@ -1043,7 +1043,7 @@ pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
 /// FieldEvents is the subscription of a field component to the events of its input, kept in the element state of the field, with
 /// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value.
 pub(crate) struct FieldEvents {
-    submit: Slot<SharedString>,
+    pub(crate) submit: Slot<SharedString>,
     pub(crate) change: Slot<SharedString>,
     pub(crate) sent: Rc<RefCell<SharedString>>,
     _subscription: Subscription,

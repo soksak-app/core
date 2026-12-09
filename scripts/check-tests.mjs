@@ -904,6 +904,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.13",
+    implementation: [
+      { file: "packages/workbench/debug-ui.js", symbol: "function filterField(name, expose, label) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "the page draws the filter fields with formField, the field of controlsTextInput" },
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "mygo draws the filter fields with controlsTextInput" },
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "gpuikit draws the filter fields with ControlsTextInput and runs submit on Enter and blur" },
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "the inventory names controlsTextInput for the filter field and drops the plain field" },
+    ],
+    expected: "The text fields of the timeline filter are controlsTextInput of controls.json in the page, mygo and gpuikit, each on a line of its own, and Enter or the loss of the focus runs the filter.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.12",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
@@ -3406,7 +3420,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-15",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (p PlainControls) field(" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (s *Shell) plainControls() PlainControls {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },

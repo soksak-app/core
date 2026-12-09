@@ -219,7 +219,9 @@ func (s *Shell) drawDebugFilterField(c *ui.Context, st DebugStyle, timeline Debu
 		text = value
 	}
 	run := s.binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-	field := st.Plain.field(c, s.binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).Grow(1)
+	// The field is controlsTextInput of docs/spec/components/controls.json, hinted and labelled by its member, filling its line of the
+	// wrapping filter row.
+	field := s.controlsTextInput(c, "core.debug.timeline."+name, &text, label, label, false, false, false, false, 0, 0)
 	if field.Changed() {
 		timeline.Drafts[member] = text
 		drafted = true
@@ -246,6 +248,5 @@ type DebugStyle struct {
 	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
 	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
 	LineHeight, TextControl, TextSmall                           float32
-	Plain                                                        PlainControls
 	Close                                                        func(c *ui.Context, button ui.Element, title string)
 }

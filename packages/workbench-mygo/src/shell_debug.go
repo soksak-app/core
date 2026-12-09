@@ -1223,7 +1223,7 @@ func (s *Shell) debugStyle() DebugStyle {
 		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), ActW: metric("dbg-act-w"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
 		ActionsGap: metric("set-actions-gap"), ActionsMargin: metric("set-actions-margin"), FieldPadY: metric("field-pad-y"),
 		Space1: metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
-		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
+		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(),
 		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
 }
 

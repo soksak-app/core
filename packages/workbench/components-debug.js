@@ -51,14 +51,6 @@ export function debugLine(expose) {
   return el;
 }
 
-/** A text field of the view. */
-export function debugFilterInput() {
-  const el = document.createElement("input");
-  el.type = "text";
-  el.className = "set-text";
-  return el;
-}
-
 /** The scrim that holds the card of the view. */
 export function debugScrim() {
   const el = document.createElement("div");
