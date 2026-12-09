@@ -2939,7 +2939,6 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
     let head = PageHead::plugin(
         BackLink {
             label: label.into(),
-            icon: "icons/settings-left.svg".into(),
             press: draw.press("core.settings-tab.back", json!({})),
         },
         page.title.clone(),
