@@ -160,7 +160,7 @@ func (s *Shell) registerOwnedSessions() {
 			return
 		}
 		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.open requires the surface of its caller"))
+			answer(nil, Refuse(InvalidParams, "core.session.open requires the surface of its caller"))
 			return
 		}
 		s.owned.Open(surface, value.Plugin, value.Params, value.Size, value.Env, value.Deferred, value.Input, func(session string, err error) {
@@ -181,7 +181,7 @@ func (s *Shell) registerOwnedSessions() {
 			return
 		}
 		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.start requires the surface of its caller"))
+			answer(nil, Refuse(InvalidParams, "core.session.start requires the surface of its caller"))
 			return
 		}
 		s.owned.Start(surface, value.Session, func(err error) {
@@ -226,7 +226,7 @@ func (s *Shell) registerOwnedSessions() {
 			return
 		}
 		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.input requires the surface of its caller"))
+			answer(nil, Refuse(InvalidParams, "core.session.input requires the surface of its caller"))
 			return
 		}
 		if value.Text == nil {
@@ -251,7 +251,7 @@ func (s *Shell) registerOwnedSessions() {
 				return
 			}
 			if surface == "" {
-				answer(nil, fmt.Errorf("%s requires the surface of its caller", name))
+				answer(nil, Refuse(InvalidParams, "%s requires the surface of its caller", name))
 				return
 			}
 			if value.Text == nil {
@@ -281,7 +281,7 @@ func (s *Shell) registerOwnedSessions() {
 			return
 		}
 		if surface == "" {
-			answer(nil, fmt.Errorf("core.session.read requires the surface of its caller"))
+			answer(nil, Refuse(InvalidParams, "core.session.read requires the surface of its caller"))
 			return
 		}
 		s.owned.Read(surface, value.Session, value.From, value.Count, func(screen json.RawMessage, err error) {
