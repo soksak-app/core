@@ -1104,8 +1104,10 @@ impl Grid {
         self.arena.to_node(self.root)
     }
 
-    pub fn to_json(&self) -> Value {
-        json!({"root": self.to_node().to_json()})
+    /// The stored form `{root}`; refuses a share that JSON cannot carry with its path, such as `root.kids[0].share`.
+    pub fn to_json(&self) -> Result<Value, String> {
+        let root = self.to_node().to_json().map_err(|error| format!("root.{error}"))?;
+        Ok(json!({"root": root}))
     }
 
     /// Replaces the arrangement while keeping the plane and the options; a state that is no canonical tree is refused.

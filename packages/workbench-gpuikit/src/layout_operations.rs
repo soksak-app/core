@@ -368,12 +368,12 @@ impl Model {
                 card
             }
             _ if source.len() == 1 => {
-                let before = tree.stored();
+                let before = tree.stored()?;
                 // default: a move without a side puts the tab in the centre of the card.
                 tree.move_card(&from, std::slice::from_ref(&card), side.unwrap_or("centre"))
                     .map_err(refused)?;
                 // A card that already stands where the move puts it, such as its vacated slot, stays and nothing is stored.
-                if tree.stored() != before {
+                if tree.stored()? != before {
                     self.store_layout(&tree, &[])?;
                 }
                 from

@@ -110,7 +110,7 @@ fn a_card_size_json_cannot_carry_is_refused_and_a_finite_one_is_written_as_it_is
     }
     assert!(grid.set_size("a", Some(Axis::X), Some(120.0)));
     assert_eq!(grid.cards()[0].size(Axis::X), Some(120.0));
-    let stored = grid.to_json().to_string();
+    let stored = grid.to_json().expect("a finite tree").to_string();
     assert!(
         stored.contains(r#""width":120.0"#),
         "the stored tree writes the size: {stored}"

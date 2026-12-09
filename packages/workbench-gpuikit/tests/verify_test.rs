@@ -97,7 +97,7 @@ fn input<'a>(
         })
         .collect();
     let trip = GroupTree::read(
-        &tree.stored(),
+        &tree.stored().expect("a finite tree"),
         &json!({"gap": 8, "minWidth": 100, "width": 800, "height": 600}),
         GroupOptions {
             head: 28.,

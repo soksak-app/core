@@ -444,8 +444,10 @@ impl GroupTree {
 
     /// The stored form of the layout: the tree of the grid with the group cards as boxes, the leader of the root
     /// level, or null, and `lastCard`.
-    pub fn stored(&self) -> Value {
-        json!({"state": self.grid.to_json(), "leader": self.leader, "lastCard": self.last})
+    /// Refuses a share of the tree that JSON cannot carry with its path, such as `state.root.kids[0].share`.
+    pub fn stored(&self) -> Result<Value, String> {
+        let state = self.grid.to_json().map_err(|error| format!("state.{error}"))?;
+        Ok(json!({"state": state, "leader": self.leader, "lastCard": self.last}))
     }
 
     // ---- the tree ---------------------------------------------------------------------------------------------
@@ -790,7 +792,7 @@ impl GroupTree {
             "width": Finite::at("fullscreen.width", area.w)?,
             "height": Finite::at("fullscreen.height", area.h)?,
         });
-        let mut plane = match Grid::new(Some(&json!({"root": whole.to_json()})), &options) {
+        let mut plane = match Grid::new(Some(&json!({"root": whole.to_json()?})), &options) {
             Ok(plane) => plane,
             Err(error) => unreachable!("the box of the group card {id}: {error}"),
         };

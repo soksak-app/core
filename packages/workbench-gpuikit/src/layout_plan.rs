@@ -965,7 +965,7 @@ impl Model {
             .into_iter()
             .find(|id| built.cards.contains(id));
         let layout = self.shown_layout_mut()?;
-        let stored = built.tree.stored();
+        let stored = built.tree.stored()?;
         for key in ["state", "leader", "lastCard"] {
             layout[key] = stored[key].clone();
         }
@@ -1795,7 +1795,7 @@ fn build(
         .or(first.cloned())
         .or_else(|| members.iter().find(|id| !is_place(id)).cloned());
     let mut layout = space.layout.clone();
-    layout["state"] = json!({"root": root.to_json()});
+    layout["state"] = json!({"root": root.to_json()?});
     layout["leader"] = json!(leader);
     let highest = cards
         .iter()

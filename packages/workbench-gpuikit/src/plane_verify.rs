@@ -233,7 +233,7 @@ fn rows(
         None => return Ok(Vec::new()),
         Some(tree) => tree.map_err(|error| format!("{}: {error}", project.title))?,
     };
-    let trip = cards::layout_tree(&tree.stored(), applied.gap, size);
+    let trip = cards::layout_tree(&tree.stored()?, applied.gap, size);
     let palette = applied.palette()?;
     let scale = f64::from(model.window_view.scale);
     let origin = points(plane);

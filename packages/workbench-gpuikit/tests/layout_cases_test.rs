@@ -592,7 +592,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
             }
             Ok(None)
         }
-        "toJSON" => some(grid.to_json()),
+        "toJSON" => some(grid.to_json()?),
         "resize" => {
             grid.resize(line_of(&arg(0)), line_of(&arg(1)))?;
             Ok(None)
@@ -704,7 +704,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
                 &grid::node_of(&arg(2))?,
             )
             .map(|id| Some(json!(id))),
-        "withdraw" => grid.withdraw(&id(0)).map(|node| Some(node.to_json())),
+        "withdraw" => grid.withdraw(&id(0)).and_then(|node| Ok(Some(node.to_json()?))),
         "exchange" => grid.exchange(&id(0), &id(1)).map(|_| None),
         "group" => {
             let init = arg(3);
@@ -930,7 +930,7 @@ fn group_call(
                 "id": card.id, "c0": card.c0, "c1": card.c1, "r0": card.r0, "r1": card.r1, "fixed": card.fixed,
             })).collect::<Vec<_>>(),
         })),
-        "stored" => some(tree.stored()),
+        "stored" => some(tree.stored()?),
         "rect" => Ok(tree.rect(word(args, "card")?).map(rect_json)),
         "path" => Ok(tree.path(word(args, "card")?)),
         "level" => Ok(tree.level(word(args, "card")?).map(|level| json!(level))),
@@ -1279,10 +1279,10 @@ impl Seed<'_> {
         change: &mut dyn FnMut(&mut Grid) -> Result<(), String>,
         check: &mut dyn FnMut(&mut Seed, &Value, &Rects),
     ) -> bool {
-        let state = self.grid.to_json();
+        let state = self.grid.to_json().expect("a finite tree");
         let rects = rects_of(&self.grid);
         if let Err(error) = change(&mut self.grid) {
-            if self.grid.to_json() != state {
+            if self.grid.to_json().expect("a finite tree") != state {
                 self.fail(
                     "I2",
                     step,
@@ -1320,7 +1320,7 @@ impl Seed<'_> {
             "y"
         };
         let before = tree_of(state);
-        let after = tree_of(&self.grid.to_json());
+        let after = tree_of(&self.grid.to_json().expect("a finite tree"));
         let was = holder_of(&before, &[target.to_string()]);
         let along = was.is_some_and(|was| was.axis.as_deref() == Some(axis));
         let Some(now) = holder_of(&after, &[id.to_string()]) else {
@@ -1424,7 +1424,7 @@ impl Seed<'_> {
         // I10: the withdraw of the card just added restores the stored tree of an even cut and of a wrap, and with it
         // the rectangles.
         if !along || was.is_some_and(even_cut) {
-            let mut copy = match Grid::new(Some(&self.grid.to_json()), self.options) {
+            let mut copy = match Grid::new(Some(&self.grid.to_json().expect("a finite tree")), self.options) {
                 Ok(copy) => copy,
                 Err(error) => {
                     return self.fail(
@@ -1436,7 +1436,7 @@ impl Seed<'_> {
             };
             match copy.withdraw(id) {
                 Ok(_) => {
-                    if !same_tree(&copy.to_json()["root"], &state["root"]) {
+                    if !same_tree(&copy.to_json().expect("a finite tree")["root"], &state["root"]) {
                         self.fail(
                             "I10",
                             step,
@@ -1464,7 +1464,7 @@ impl Seed<'_> {
     /// The checks of a withdraw of `id`, on the tree that the withdraw reads.
     fn withdrawn(&mut self, step: usize, id: &str, state: &Value, rects: &Rects) {
         let before = tree_of(state);
-        let after = tree_of(&self.grid.to_json());
+        let after = tree_of(&self.grid.to_json().expect("a finite tree"));
         let Some(was) = holder_of(&before, &[id.to_string()]) else {
             return;
         };
@@ -1514,7 +1514,7 @@ impl Seed<'_> {
             node.kids.iter().for_each(|kid| visit(kid, uneven));
         }
         let mut uneven = Vec::new();
-        visit(&tree_of(&self.grid.to_json()), &mut uneven);
+        visit(&tree_of(&self.grid.to_json().expect("a finite tree")), &mut uneven);
         if !uneven.is_empty() {
             self.fail(
                 "I7",
@@ -1580,7 +1580,7 @@ fn run_seed(shared: &Map<String, Value>, seed: u32) -> Result<Vec<String>, Strin
             let target = pick(&run.grid, &mut random);
             let to = side(&mut random);
             if count > 1 && target != id {
-                let start = run.grid.to_json();
+                let start = run.grid.to_json().expect("a finite tree");
                 let mut left = None;
                 let out = run.judge(
                     step,

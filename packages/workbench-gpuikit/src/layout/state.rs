@@ -100,8 +100,9 @@ impl Node {
         }
     }
 
-    /// The node in the stored form.
-    pub fn to_json(&self) -> Value {
+    /// The node in the stored form; refuses a share of a cut that JSON cannot carry with its path below the node, such as
+    /// `kids[1].share`, instead of writing it as null ([rules](../../../../docs/spec/hosts.md#rules)).
+    pub fn to_json(&self) -> Result<Value, String> {
         match self {
             Node::Card(card) => {
                 let mut node = Map::new();
@@ -116,7 +117,7 @@ impl Node {
                 if let Some(height) = card.height {
                     node.insert("height".into(), json!(height));
                 }
-                Value::Object(node)
+                Ok(Value::Object(node))
             }
             Node::Box { id, data, inner } => {
                 let mut node = Map::new();
@@ -124,13 +125,25 @@ impl Node {
                 if let Some(data) = data {
                     node.insert("data".into(), data.clone());
                 }
-                node.insert("inner".into(), inner.to_json());
-                Value::Object(node)
+                node.insert(
+                    "inner".into(),
+                    inner.to_json().map_err(|error| format!("inner.{error}"))?,
+                );
+                Ok(Value::Object(node))
             }
-            Node::Cut { axis, kids } => json!({
-                "cut": axis.name(),
-                "kids": kids.iter().map(|(share, kid)| json!({"share": share, "node": kid.to_json()})).collect::<Vec<_>>(),
-            }),
+            Node::Cut { axis, kids } => {
+                let kids = kids
+                    .iter()
+                    .enumerate()
+                    .map(|(index, (share, kid))| {
+                        Ok(json!({
+                            "share": Finite::at(&format!("kids[{index}].share"), *share)?,
+                            "node": kid.to_json().map_err(|error| format!("kids[{index}].node.{error}"))?,
+                        }))
+                    })
+                    .collect::<Result<Vec<Value>, String>>()?;
+                Ok(json!({"cut": axis.name(), "kids": kids}))
+            }
         }
     }
 }

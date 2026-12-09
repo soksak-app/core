@@ -83,11 +83,11 @@ impl Model {
             .and_then(Axis::parse)
             .ok_or_else(refused)?;
         let size = params["size"].as_f64().ok_or_else(refused)?;
-        let before = tree.stored();
+        let before = tree.stored()?;
         if !tree.set_size(card, Some(axis), Some(size)) {
             return Err(refused());
         }
-        if tree.stored() != before {
+        if tree.stored()? != before {
             self.store_layout(&tree, &[])?;
         }
         Ok(Value::Null)
@@ -121,9 +121,9 @@ impl Model {
         let exchange = side == "centre"
             && !tree.is_group(&target[0])
             && !tree.grid().vacates(&card, &target, side);
-        let before = tree.stored();
+        let before = tree.stored()?;
         tree.move_card(&card, &target, side)?;
-        if tree.stored() != before {
+        if tree.stored()? != before {
             self.store_layout(&tree, &[])?;
             self.focus_card(Some((&tree, &card)))?;
         }
@@ -281,10 +281,10 @@ impl Model {
         };
         let holder = match source.len() {
             1 => {
-                let before = tree.stored();
+                let before = tree.stored()?;
                 tree.move_card(&from, &target, zone).map_err(refused)?;
                 // A card that already stands where the move puts it, such as its vacated slot, stays and nothing is stored.
-                if tree.stored() != before {
+                if tree.stored()? != before {
                     self.store_layout(&tree, &[])?;
                 }
                 // The only tab of a card moves its card, whose id stays: a layer tab ends its layer and the card selects it.
@@ -466,7 +466,7 @@ impl Model {
             };
             return Err(format!("no {name} boundary at line {line}"));
         }
-        let before = tree.stored();
+        let before = tree.stored()?;
         let position = match command {
             "core.boundary.move" => {
                 let position = params["position"]
@@ -476,7 +476,7 @@ impl Model {
             }
             _ => tree.center_boundary(axis, line),
         };
-        if tree.stored() != before {
+        if tree.stored()? != before {
             self.store_layout(&tree, &[])?;
         }
         Ok(json!({"position": position}))

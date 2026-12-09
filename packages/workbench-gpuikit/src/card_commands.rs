@@ -648,7 +648,7 @@ impl Model {
             return Ok(Value::Null);
         }
         let mut order = Vec::new();
-        sliced(&tree.stored()["state"]["root"], 0, &mut order);
+        sliced(&tree.stored()?["state"]["root"], 0, &mut order);
         let grid = tree.grid();
         let rects: Vec<(f64, f64, f64, f64)> = order
             .iter()
@@ -1111,7 +1111,7 @@ impl Model {
         tree: &GroupTree,
         closed: &[String],
     ) -> Result<(), String> {
-        let stored = tree.stored();
+        let stored = tree.stored()?;
         let layout = self.shown_layout_mut()?;
         for key in ["state", "leader", "lastCard"] {
             layout[key] = stored[key].clone();
