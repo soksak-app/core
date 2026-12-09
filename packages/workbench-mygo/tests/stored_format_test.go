@@ -261,3 +261,15 @@ func TestAReadWithEntryOfTheDataOfADependencyOrNotABooleanIsRefused(t *testing.T
 		t.Errorf("runtime.data.get with entry 1 answered %q, want %q", got, want)
 	}
 }
+
+// Only the plugin of a key knows its forms, so a read of the stored entry of a dependency is refused before the store is read
+// (docs/spec/plugins.md#older-stored-formats).
+func TestADependencyReadWithEntryIsRefused(t *testing.T) {
+	f, stored := surfaceShellOf(t, dependencyDocument())
+	surface := terminalSurface(t, stored)
+	storeBoxNote(f, stored, `"from box"`)
+	reply := viewCall(t, f, stored, surface, "runtime.data.get", map[string]any{"key": "note", "plugin": "boxprobe", "entry": true})
+	if got := failure(t, reply); got != "view call runtime.data.get boxprobe: only boxprobe migrates its data" {
+		t.Fatalf("the read of the stored entry of the dependency is refused with %q", got)
+	}
+}

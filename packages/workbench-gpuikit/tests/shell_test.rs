@@ -1248,6 +1248,26 @@ fn a_view_that_follows_the_project_data_receives_each_stored_key() {
     }
 }
 
+/// Only the plugin of a key knows its forms, so a read of the stored entry of a dependency is refused before the store is read
+/// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+#[test]
+fn a_dependency_read_with_entry_is_refused() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = dependency_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.data.get",
+            json!({"key": "mode", "plugin": "agents", "entry": true})
+        ),
+        Err("view call runtime.data.get agents: only agents migrates its data".to_string())
+    );
+}
+
 /// A view reads the project data of a plugin that its plugin lists in `dependencies` by the plugin id of that package, the stored
 /// value or the default, and a view that follows it receives the event `data:<plugin>` `{key}` after a write of that plugin is stored;
 /// a loaded plugin that the plugin does not list is no dependency ([project data](../../../docs/spec/plugins.md#project-data)).
