@@ -958,6 +958,8 @@ function pageTextRules(component) {
   const edged = drawsOver(component, "border");
   // A button part keeps the padding of its look; a part of a height of a modifier counts its border and its padding in the height.
   if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", ...(component.look.padding === undefined ? ["padding:0"] : []));
+  // A button part takes the corner of its look, a radius step or a chrome metric.
+  if (component.parts.kind === "button" && component.look.radius !== undefined) declarations.push(`border-radius:${pageLength(component.look.radius)}`);
   if (boxed(component)) declarations.push("box-sizing:border-box");
   const color = pageColor(component, component.look.color);
   if (color !== null) declarations.push(`color:${color}`);
