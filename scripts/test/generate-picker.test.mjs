@@ -282,8 +282,8 @@ test("gpuikit tracks the focus handle of the caller, draws the highlighted state
     "            self.look.step(\"size-lead\")",
     "                    .w(slot)",
   ]) assert.ok(component.includes(line), `${JSON.stringify(line)}\n${component}`);
-  assert.ok(/\.when\(self\.active, \|button\| \{\n\s+button\.hover\(move \|style\| style\.bg\(hover_background\)\.bg\(active_hover_background\)\)\n\s+\}\)/.test(component)
-    || component.includes(".when(self.active, |button| button.hover(move |style| style.bg(hover_background).bg(active_hover_background)))"), component);
+  assert.ok(/\.when\(self\.active, \|button\| \{\n\s+button\.hover\(move \|style\| style\.bg\(active_hover_background\)\)\n\s+\}\)/.test(component)
+    || component.includes(".when(self.active, |button| button.hover(move |style| style.bg(active_hover_background)))"), component);
   assert.ok(!component.includes("focus_visible"), component);
   assert.ok(!component.includes("let ring"), component);
 });

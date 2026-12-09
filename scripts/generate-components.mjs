@@ -4957,8 +4957,14 @@ function rustTextComponent(component) {
   }
   if (rest.background !== undefined) lines.push(`            .bg(${rustColor(component, rest.background)})`);
   // A chosen modifier gives the part the hover of the part with its own colors after it, as the hover of a part is one style.
-  const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
-    ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
+  // The calls of the hover by the key that each draws, so a later state of the same key takes the place of the call (F1987-7.72).
+  const hoverCalls = hover === undefined ? [] : [...(hoverColor !== undefined ? [["color", `.text_color(${rustField(hoverColor)})`]] : []),
+    ...(hover.look.underline === true ? [["underline", ".underline()"]] : []), ...(hover.look.background !== undefined ? [["background", ".bg(hover_background)"]] : []),
+    ...(hover.look.border !== undefined ? [["border", ".border_color(hover_border)"]] : [])];
+  const baseHover = hoverCalls.map(([, call]) => call);
+  // The hover under a state: the calls of the hover of the keys that the state leaves, then the calls of the state, one call for each key.
+  const overHoverCalls = (keys, call) => [...hoverCalls.filter(([key]) => !keys.includes(key)).map(([, each]) => each), ...keys.map(call)];
+  const HOVER_CALLS = Object.freeze({ color: "text_color", background: "bg", border: "border_color" });
   // A disabled part draws no hover, as the design draws its hover by :hover:not(:disabled), so it takes its hover while its flag is not
   // set (F1987-6.15).
   const off = flagStates(component).some((state) => state.state === "disabled") ? `self.${flagOf(component, "disabled").name}` : undefined;
@@ -4977,13 +4983,11 @@ function rustTextComponent(component) {
   };
   if (hover !== undefined) lines.push(...hoverOf(off === undefined ? undefined : `!${off}`, baseHover));
   for (const { state, id } of overHover) {
-    const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
-      .filter(([key]) => state.look[key] !== undefined).map(([key, call]) => `.${call}(${id}_hover_${key})`)];
+    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => state.look[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${id}_hover_${key})`);
     lines.push(...hoverOf(off === undefined ? `self.${id}` : `self.${id} && !${off}`, calls));
   }
   for (const each of hovers) {
-    const calls = [...baseHover, ...[["color", "text_color"], ["background", "bg"], ["border", "border_color"]]
-      .filter(([key]) => each.hover[key] !== undefined).map(([key, call]) => `.${call}(${each.id}_hover_${key})`)];
+    const calls = overHoverCalls(Object.keys(HOVER_CALLS).filter((key) => each.hover[key] !== undefined), (key) => `.${HOVER_CALLS[key]}(${each.id}_hover_${key})`);
     lines.push(...hoverOf(off === undefined ? each.rust : `${each.rust} && !${off}`, calls));
   }
   // Each modifier, then each state of a flag, draws over the look while the caller chooses it.

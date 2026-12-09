@@ -2211,7 +2211,6 @@ impl RenderOnce for ControlsOverlayToggle {
             .when(self.pressed, |button| {
                 button.hover(move |style| {
                     style
-                        .border_color(hover_border)
                         .bg(pressed_hover_background)
                         .border_color(pressed_hover_border)
                 })

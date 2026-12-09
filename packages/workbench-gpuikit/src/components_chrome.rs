@@ -1406,11 +1406,10 @@ impl RenderOnce for PickerItem {
             .rounded(self.look.step("r-2"))
             .hover(move |style| style.bg(hover_background))
             .when(self.highlighted, |button| {
-                button
-                    .hover(move |style| style.bg(hover_background).bg(highlighted_hover_background))
+                button.hover(move |style| style.bg(highlighted_hover_background))
             })
             .when(self.active, |button| {
-                button.hover(move |style| style.bg(hover_background).bg(active_hover_background))
+                button.hover(move |style| style.bg(active_hover_background))
             })
             .when(self.highlighted, |button| button.bg(self.look.palette.bg4))
             .when(self.active, |button| button.bg(self.look.palette.acc_soft))
