@@ -162,15 +162,17 @@ impl RenderOnce for LayerKeys {
 }
 
 /// picker_head draws the question of the layer over its items with the padding `picker-head-pad-top`, `picker-head-pad-x` and
-/// `picker-head-pad-bottom`, in the caption size and the muted color. GPUI 0.3.15 sets no letter spacing of a text, so the question
-/// has no tracking of a section (`section-tracking`).
+/// `picker-head-pad-bottom`, in the caption size and the muted color, with the tracking of a section (`section-tracking`, a share of
+/// the caption size) after every character, as CSS `letter-spacing` adds it.
 pub fn picker_head(look: &Look, title: impl Into<SharedString>) -> impl IntoElement {
+    let text = look.text("text-caption-at-base");
     div()
         .flex_shrink_0()
         .pt(metric("head-pad-top"))
         .px(metric("head-pad-x"))
         .pb(metric("head-pad-bottom"))
-        .text_size(look.text("text-caption-at-base"))
+        .text_size(text)
+        .letter_spacing(text * declarations().unit("section-tracking", "em"))
         .text_color(look.palette.muted)
         .child(title.into())
 }
