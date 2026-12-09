@@ -953,6 +953,7 @@ test("the page draws the look of a field, its placeholder, its hover under its m
   ]);
 });
 
+// A field is no box of a text: its border is the frame of its input, and mygo draws its padding inside that border (F1987-9.02).
 test("mygo draws a field as a text input of the value that the caller keeps and returns it", () => {
   assert.equal(go(read(field())), [
     "// sampleField draws a sample field, a text input of value in the color fg. It is the element name; the caller keeps value and reads the",
@@ -960,9 +961,13 @@ test("mygo draws a field as a text input of the value that the caller keeps and 
     "func (s *Shell) sampleField(c *ui.Context, name string, value *string, hint string, disabled, invalid bool) ui.Element {",
     "\tfield := s.binder.Bound(ui.TextInputBase(c, value), name)",
     "\tcolor, edge, opacity := s.palette.Fg, s.palette.Edge, float32(1)",
+    "\tring := s.palette.AccSoft",
     "\t// The hover draws the border in fg mixed with edge at mix-3 while no focus, no modifier and no state of a flag holds.",
     "\tif field.Hovered() && !field.Focused() && !invalid && !disabled {",
     '\t\tedge = s.mix(s.palette.Fg, "mix-3", s.palette.Edge)',
+    "\t}",
+    "\tif field.Focused() {",
+    "\t\tedge = s.palette.Rail",
     "\t}",
     "\tif invalid {",
     "\t\tedge = s.palette.No",
@@ -973,7 +978,7 @@ test("mygo draws a field as a text input of the value that the caller keeps and 
     '\tfield.Height(s.step("line-base")+2*s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).FontSize(s.step("size-control"))'
       + '.TextColor(color).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.step("r-2"))'
       + ".Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)",
-    '\ts.partFocus(field, field.Focused(), s.step("r-2"))',
+    '\ts.edgeFocus(field, field.Focused(), s.step("r-2"), ring)',
     "\treturn field",
     "}",
   ].join("\n"));
@@ -988,7 +993,8 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            state: state.clone(),",
     "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
     "        let focused = focus.is_focused(window);",
-    "        let ring = crate::components::part_focus(&self.look);",
+    "        let ring = self.look.palette.acc_soft;",
+    '        let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));',
     "        let mut color = self.look.palette.fg;",
     "        if self.disabled {",
     "            color = self.look.palette.muted;",
@@ -1032,6 +1038,9 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            .disabled(self.disabled)",
   ]) assert.ok(drawn.split("\n").includes(line), `${line}\n---\n${drawn}`);
   assert.ok(!drawn.includes("hint") && !drawn.includes("value") && !drawn.includes(".hover("), drawn);
+  // The frame draws its border, its radius and its height once, from the look of the field, and no box of a text (F1987-9.02).
+  for (const call of [".border(self.look.palette.bw)", '.rounded(self.look.step("r-2"))', ".h("]) assert.equal(drawn.split(call).length - 1, 1, `${call}\n---\n${drawn}`);
+  assert.ok(!drawn.includes(".line_height("), drawn);
 });
 
 // The frame of a field keeps whether the pointer is over it (hovered of components.rs), so the render sets the color of the editor of the
