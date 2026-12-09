@@ -231,6 +231,18 @@ pub fn part_focus(look: &FrameLook) -> Vec<BoxShadow> {
         .collect()
 }
 
+/// edge_ring returns a line of the color color as wide as width around a box, drawn as a shadow, as the page draws
+/// `box-shadow: 0 0 0 width color`: the line around the thumb of a generated range.
+pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: color.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: width,
+        inset: false,
+    }]
+}
+
 /// part_focus_handle returns the focus handle of the generated part of the id id, which the window keeps while it draws the part in
 /// consecutive frames, so the part holds the keyboard focus from frame to frame; the keys stop at the part while stop holds.
 pub fn part_focus_handle(

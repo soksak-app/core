@@ -708,8 +708,7 @@ function pageFactory(component) {
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
-  // The writers draw no range yet (F1987-6.10).
-  if (component.parts.kind === "range") return "";
+  if (component.parts.kind === "range") return pageRangeFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
 }
@@ -800,7 +799,7 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags and its choices
  * in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => ["element", "text", "flag", "choice"].includes(param.kind));
+const pageOptions = (component) => component.params.filter((param) => ["element", "text", "flag", "choice", "number"].includes(param.kind));
 
 /**
  * The factory of a text or a button on the page: doc and one object of its options (pageOptions), all of which may be absent; or, for
@@ -950,6 +949,54 @@ function pageFieldFactory(component) {
   return lines.join("\n");
 }
 
+/**
+ * The factory of a range on the page: an input of the type range of its bounds, its step, its value and its label, with its marks, whose
+ * fill runs to the custom property --fill-to, which the factory sets from the value and at each input (F1987-6.10).
+ */
+function pageRangeFactory(component) {
+  const element = component.params.find((param) => param.name === component.element);
+  const { value, min, max, step, label } = component.parts;
+  const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.kind === "flag" ? `${param.name} = false` : param.name);
+  const numbers = [["min", min], ["max", max], ...(step === undefined ? [] : [["step", step]]), ["value", value]];
+  return [
+    `/** Creates ${component.summary} in the document doc, showing ${value} from ${min} to ${max}, exposed as the element ${element.name}. */`,
+    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
+    '  const el = doc.createElement("input");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    '  el.type = "range";',
+    ...pageMarks(component),
+    `  el.dataset.expose = ${element.name};`,
+    `  el.setAttribute("aria-label", ${label});`,
+    // The bounds go first, so the input keeps a value between them.
+    `  Object.assign(el, { ${numbers.map(([key, name]) => `${key}: String(${name})`).join(", ")} });`,
+    "  // The fill runs to the share of the value in the range, at each input too.",
+    `  const fill = () => el.style.setProperty("--fill-to", \`\${((Number(el.value) - ${min}) / (${max} - ${min})) * 100}%\`);`,
+    "  fill();",
+    '  el.addEventListener("input", fill);',
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a range on the page: the track of its look, which takes the free width of its row, with the fill as a background up to
+ * --fill-to; the thumb; the state disabled; and the focus of a part while the keys focus it.
+ */
+function pageRangeRules(component) {
+  const selector = `input.${component.targets.page.class}`;
+  const { height, radius, minWidth, cursor, track, fill, thumb } = component.look;
+  const rule = ["flex:1 1 auto", ...(minWidth === undefined ? [] : [`min-width:var(--${minWidth})`]), `height:var(--${height})`, "margin:0",
+    `border-radius:var(--${radius})`, `background-color:${pageColor(component, track)}`, `background-image:linear-gradient(${pageColor(component, fill)}, ${pageColor(component, fill)})`,
+    "background-repeat:no-repeat", "background-size:var(--fill-to) 100%", ...(cursor === undefined ? [] : [`cursor:${cursor}`]), "appearance:none"];
+  const knob = [`width:var(--${thumb.diameter})`, `height:var(--${thumb.diameter})`, `border:var(--${thumb.ring}) solid ${pageColor(component, thumb.ringColor)}`,
+    "border-radius:var(--circle)", `background:${pageColor(component, thumb.color)}`, ...(thumb.edge === undefined ? [] : [`box-shadow:0 0 0 var(--bw) ${pageColor(component, thumb.edge)}`]),
+    "-webkit-appearance:none"];
+  const rules = [`${selector}{${rule.join(";")}}`, `${selector}::-webkit-slider-thumb{${knob.join(";")}}`];
+  for (const each of overLooks(component)) rules.push(`${selector}${each.page}{${pageOver(component, each.look)}}`);
+  rules.push(pageFocus(`${selector}:focus-visible`));
+  return rules.join("\n");
+}
+
 /** The declarations that a state or a modifier draws over the look of a part. */
 function pageOver(component, look) {
   const out = [];
@@ -998,7 +1045,7 @@ function pageRules(component) {
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
-  if (component.parts.kind === "range") return "";
+  if (component.parts.kind === "range") return pageRangeRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
@@ -1299,13 +1346,60 @@ function goField(component) {
   return lines.join("\n");
 }
 
+/**
+ * The draw method of a range: a SliderBase of the value that the caller keeps, the element of its name, as tall as its track and padded by
+ * half the thumb, which paints the track, the fill and the thumb and which it returns so the caller reads its events. A disabled range
+ * keeps its opacity, which only its state draws, and draws the focus of a part while the keys focus it (F1987-6.10).
+ */
+function goRange(component) {
+  const element = component.params.find((param) => param.name === component.element);
+  const { value, min, max, step, label } = component.parts;
+  const { height, radius, minWidth, cursor, track, fill, thumb } = component.look;
+  const numbers = component.params.filter((param) => param.kind === "number" && param.name !== value).map((param) => param.name);
+  const flag = flagOf(component, "disabled");
+  const disabled = flagStates(component).find((state) => state.state === "disabled");
+  const params = [`${element.name} string`, `${value} *float64`, `${numbers.join(", ")} float64`, `${label} string`, ...(flag === undefined ? [] : [`${flag.name} bool`])];
+  let chain = `s.binder.Bound(ui.SliderBase(c, ${value}, ${min}, ${max}), ${element.name})${step === undefined ? "" : `.Step(${step})`}.Label(${label}).Grow(1)`;
+  if (minWidth !== undefined) chain += `.MinWidth(${goLength(minWidth)})`;
+  chain += ".Height(height).HitOutset(reach).PaddingX(thumb / 2)";
+  if (cursor === "pointer") chain += ".Cursor(ui.CursorPointer)";
+  if (flag !== undefined) chain += `.Disabled(${flag.name}).DimDisabled(false)`;
+  const lines = [
+    ...commentLines("//", `${component.name} draws ${component.summary}, a range of ${value} from ${min} to ${max} on a track in ${colorWords(track)} filled in ${colorWords(fill)} up to the value, with a thumb in ${colorWords(thumb.color)}. It is the element ${element.name}; the caller keeps ${value} and reads the range that it returns.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${params.join(", ")}) ui.Element {`,
+    `\theight, radius, thumb, ring := ${goLength(height)}, ${goLength(radius)}, ${goLength(thumb.diameter)}, ${goLength(thumb.ring)}`,
+    "\t// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.",
+    "\treach := (thumb - height) / 2",
+    `\tslider := ${chain}`,
+    `\tshare := float32((*${value} - ${min}) / (${max} - ${min}))`,
+    "\tslider.Draw(func(p *ui.Painter, r ui.Rect) {",
+    "\t\t// The track, and its part up to the value.",
+    `\t\tp.Fill(r, ${goColor(component, track)}, radius)`,
+    `\t\tp.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, ${goColor(component, fill)}, radius)`,
+    "\t\t// The thumb moves inside the track: its center runs from half its diameter after the start to half its diameter before the end.",
+    "\t\tcx, cy := r.X+(r.W-thumb)*share+thumb/2, r.Y+r.H/2",
+    "\t\tcircle := func(d float32, color ui.Color) {",
+    "\t\t\tp.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)",
+    "\t\t}",
+    ...(thumb.edge === undefined ? [] : [`\t\tcircle(thumb+2*s.palette.BorderWidth, ${goColor(component, thumb.edge)})`]),
+    `\t\tcircle(thumb, ${goColor(component, thumb.ringColor)})`,
+    `\t\tcircle(thumb-2*ring, ${goColor(component, thumb.color)})`,
+    "\t})",
+  ];
+  // The state disabled draws its opacity and its cursor while its flag is set.
+  const over = `${disabled?.look.opacity === undefined ? "" : `.Opacity(${goLength(disabled.look.opacity)})`}${disabled?.look.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`;
+  if (over !== "") lines.push(`\tif ${flag.name} {`, `\t\tslider${over}`, "\t}");
+  lines.push("\ts.partFocus(slider, slider.FocusVisible(), radius)", "\treturn slider", "}");
+  return lines.join("\n");
+}
+
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
   if (component.parts.kind === "field") return goField(component);
-  if (component.parts.kind === "range") return "";
+  if (component.parts.kind === "range") return goRange(component);
   return goTextMethod(component);
 }
 
@@ -1793,13 +1887,113 @@ function rustFieldComponent(component) {
   return lines.join("\n");
 }
 
+/**
+ * The component of a range: the Slider of gpui-base of the state that the caller keeps, which holds the bounds, the step and the value,
+ * with a track, a div of the fill and a thumb in an indicator, as the Slider of the settings draws them; the slider draws the focus of a
+ * part while the keys focus it (F1987-6.10).
+ */
+function rustRange(component) {
+  const type = rustType(component.name);
+  const element = component.params.find((param) => param.name === component.element);
+  const { label } = component.parts;
+  const { height, radius, minWidth, cursor, track, fill, thumb } = component.look;
+  const flag = flagOf(component, "disabled");
+  const disabled = flagStates(component).find((state) => state.state === "disabled");
+  const slider = "gpui_kit::base::slider";
+  const off = flag === undefined ? null : `self.${flag.name}`;
+  const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: gpui_kit::Entity<${slider}::SliderState>`, `${label}: SharedString`,
+    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
+  const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &gpui_kit::Entity<${slider}::SliderState>`, `${label}: impl Into<SharedString>`,
+    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
+  const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", `${label}: ${label}.into()`,
+    ...(flag === undefined ? [] : [flag.name]), "look"];
+  const color = (value) => rustColor(component, value);
+  // The calls of a chain at indent, each as the formatter writes it.
+  const at = (indent, calls) => calls.flatMap((call) => rustCallLines(call, indent));
+  // The last line of an argument takes its comma.
+  const argument = (chain) => [...chain.slice(0, -1), `${chain.at(-1)},`];
+  const edge = thumb.edge === undefined ? [] : (() => {
+    const call = `.shadow(crate::components::edge_ring(${color(thumb.edge)}, self.look.palette.bw))`;
+    const indent = " ".repeat(36);
+    return `${indent}${call}`.length <= 100 ? [`${indent}${call}`]
+      : [`${indent}.shadow(crate::components::edge_ring(`, `${indent}    ${color(thumb.edge)},`, `${indent}    self.look.palette.bw,`, `${indent}))`];
+  })();
+  const over = [...(disabled?.look.opacity === undefined ? [] : [`.opacity(self.look.opacity(${JSON.stringify(disabled.look.opacity)}))`]),
+    ...(disabled?.look.cursor === undefined ? [] : [".cursor_not_allowed()"])];
+  const lines = [
+    ...rustDoc("", `${type} is ${component.summary}, a range of the state that the caller keeps, which holds the bounds, the step and the value, on a track in ${colorWords(track)} filled in ${colorWords(fill)} up to the value, with a thumb in ${colorWords(thumb.color)}. It is the element of its ${element.name} with the role slider.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map((field) => `    ${field},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(args),
+    "        Self {",
+    ...values.map((value) => `            ${value},`),
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    `        let id = gpui_kit::ElementId::Name(self.${element.name}.clone());`,
+    `        let focus = crate::components::part_focus_handle(id, ${off === null ? "true" : `!${off}`}, window, cx);`,
+    "        let ringed = focus.is_focused(window) && window.last_input_was_keyboard();",
+    "        let ring = crate::components::part_focus(&self.look);",
+    "        let share = self.state.read(cx).percentage().end;",
+    `        let height = self.look.step(${JSON.stringify(height)});`,
+    `        let radius = self.look.step(${JSON.stringify(radius)});`,
+    `        let thumb = self.look.step(${JSON.stringify(thumb.diameter)});`,
+    "        // The thumb moves inside the track: its center runs from half its diameter after the start to half its diameter before the end.",
+    `        let range = ${slider}::Slider::new(&self.state)`,
+    ...(off === null ? ["            .track_focus(&focus)"] : [`            .disabled(${off})`, ...rustWhen(`!${off}`, "range", [".track_focus(&focus)"])]),
+    `            .accessibility_label(self.${label}.clone())`,
+    "            .flex_1()",
+    ...(minWidth === undefined ? [] : [`            .min_w(self.look.step(${JSON.stringify(minWidth)}))`]),
+    "            .h(height)",
+    "            .rounded(radius)",
+    ...(cursor === "pointer" ? ["            .cursor_pointer()"] : []),
+    // The state disabled draws its opacity and its cursor while its flag is set.
+    ...(over.length === 0 ? [] : rustWhen(off, "range", over)),
+    ...rustWhen("ringed", "range", [".shadow(ring)"]),
+    "            .child(",
+    `                ${slider}::SliderTrack::new(&self.state)`,
+    ...(off === null ? [] : [`                    .disabled(${off})`]),
+    ...at("                    ", [".relative()", ".size_full()", ".px(thumb / 2.)", ".rounded(radius)", `.bg(${color(track)})`]),
+    "                    .child(",
+    "                        div()",
+    ...argument(at("                            ", [".absolute()", ".left_0()", ".top_0()", ".h_full()", ".w(gpui_kit::relative(share))", ".rounded(radius)", `.bg(${color(fill)})`])),
+    "                    )",
+    "                    .child(",
+    `                        ${slider}::SliderIndicator::new(&self.state)`,
+    "                            .relative()",
+    "                            .size_full()",
+    "                            .child(",
+    `                                ${slider}::SliderThumb::new(&self.state)`,
+    ...(off === null ? [] : [`                                    .disabled(${off})`]),
+    ...argument([...at("                                    ", [".absolute()", ".left(gpui_kit::relative(share))", ".ml(-thumb / 2.)", ".top((height - thumb) / 2.)",
+      ".size(thumb)", ".rounded_full()", `.border(self.look.step(${JSON.stringify(thumb.ring)}))`, `.border_color(${color(thumb.ringColor)})`, `.bg(${color(thumb.color)})`]), ...edge]),
+    "                            ),",
+    "                    ),",
+    "            );",
+    `        Bound::new(self.binder, self.${element.name}, range)`,
+    '            .role("slider")',
+    "            .focus(&focus)",
+    ...(off === null ? [] : [`            .disabled(${off})`]),
+    "    }",
+    "}",
+  ];
+  return lines.join("\n");
+}
+
 /** The component of gpuikit, by its part. */
 function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
-  if (component.parts.kind === "range") return "";
+  if (component.parts.kind === "range") return rustRange(component);
   return rustTextComponent(component);
 }
 
@@ -2248,8 +2442,8 @@ function everyElementHas(name) {
 }
 
 /**
- * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts, the flags,
- * the tones and the choices.
+ * The parameters of a component that its element takes as attributes, each by its kebab name: the element name, the texts, the numbers,
+ * the flags, the tones and the choices.
  * A size or a length is no attribute, since the element takes the size of its box. A color parameter is refused until the binding names
  * how its attribute names a theme token.
  */
@@ -2260,7 +2454,7 @@ function pluginParams(component) {
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
   }
-  return component.params.filter((param) => ["element", "text", "flag", "tone", "choice"].includes(param.kind));
+  return component.params.filter((param) => ["element", "text", "flag", "tone", "choice", "number"].includes(param.kind));
 }
 
 /** The property of a parameter on the element: its getter and setter over the attribute of the same name. */
@@ -2268,6 +2462,11 @@ function pluginProperty(param) {
   const attr = JSON.stringify(kebab(param.name));
   if (param.kind === "flag") {
     return `  get ${param.name}() { return this.hasAttribute(${attr}); }\n  set ${param.name}(value) { this.toggleAttribute(${attr}, Boolean(value)); }`;
+  }
+  // A number is the number of its attribute, and its default, or 0, without one.
+  if (param.kind === "number") {
+    return `  get ${param.name}() { const value = this.getAttribute(${attr}); return value === null ? ${param.default ?? 0} : Number(value); }\n`
+      + `  set ${param.name}(value) { this.setAttribute(${attr}, String(value)); }`;
   }
   // An element name, a tone and an optional text are null without their attribute; a dot without its tone keeps its default fill.
   if (param.kind === "element" || param.kind === "tone" || param.optional) {
@@ -2291,7 +2490,8 @@ function pluginDraw(component) {
   // A dot passes every parameter in the order of the spec, as its page factory takes them: a tone, or an element name, a label and an
   // item.
   if (component.parts.kind === "dot") return [`    return ${factory}(${["doc", ...component.params.map((param) => `this.${param.name}`)].join(", ")});`];
-  if (component.parts.kind === "field") return pluginFieldDraw(component);
+  // A range draws the page factory of its options, as a field does.
+  if (component.parts.kind === "field" || component.parts.kind === "range") return pluginFieldDraw(component);
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
@@ -2315,7 +2515,6 @@ function pluginDraw(component) {
  * file defines under the element name. The element draws its part with the page factory, so the plugin draws the shape of the page.
  */
 function pluginElement(component) {
-  if (component.parts.kind === "range") return "";
   const params = pluginParams(component);
   const list = (names) => `[${names.map((name) => JSON.stringify(name)).join(", ")}]`;
   const required = params.filter((param) => param.kind === "element" && !param.optional);
@@ -2334,11 +2533,11 @@ function pluginElement(component) {
 
 /** The TypeScript declarations of the element of a component: its properties, its events and its entry of the tag names. */
 function pluginTypes(component) {
-  if (component.parts.kind === "range") return "";
   const type = elementType(component);
   const tag = elementTag(component);
   const typeOf = (param) => {
     if (param.kind === "flag") return "boolean";
+    if (param.kind === "number") return "number";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
     if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
     return param.kind === "element" || param.optional ? "string | null" : "string";

@@ -675,6 +675,28 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.10",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRangeFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRangeRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRange(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRange(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pluginProperty(param) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-range.test.mjs", id: "the reader takes a range of number parameters with a label, the role slider and the look of a range" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the page draws a range as an input of the type range with its bounds, its step, its value, its label and its fill" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the page draws the track, the fill and the thumb of a range, its disabled state and the focus of a part by the keys" },
+      { file: "scripts/test/generate-range.test.mjs", id: "mygo draws a range as a slider of the value that the caller keeps, painted as the track, the fill and the thumb" },
+      { file: "scripts/test/generate-range.test.mjs", id: "gpuikit draws a range as the slider of the state that the caller keeps, with a track, a fill and a thumb" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the custom element of a range draws the page factory of the range with its numbers" },
+    ],
+    expected: "A range is a number between two bounds of the role slider with a label, whose look names steps of the scale and theme tokens: the page draws an input of the type range with a fill up to --fill-to and the thumb of the design, mygo a SliderBase of the value that the caller keeps painted as the track, the fill and the thumb, gpuikit the Slider of gpui-base of the state that the caller keeps; the disabled state draws its opacity and its cursor, and the focus of a part shows by the keys.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
