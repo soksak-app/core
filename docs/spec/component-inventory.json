@@ -4187,7 +4187,7 @@
     {
       "name": "sidebarMissingNote",
       "family": "sidebar",
-      "summary": "the warning note at the top of a sidebar for a plugin whose sections cannot be shown, with an install button",
+      "summary": "the warning of a plugin whose sections a sidebar cannot show, which is a warning notice of the sidebar (docs/spec/plugins.md#missing-plugins), so no workbench draws a note of its own",
       "spec": null,
       "design": [
         {
@@ -4216,16 +4216,7 @@
           "selector": "missingNote"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/missing-plugins.js",
-          "symbol": "missingText"
-        },
-        {
-          "file": "packages/workbench/missing-plugins.js",
-          "symbol": "missingGroups"
-        }
-      ],
+      "page": [],
       "mygo": [],
       "gpuikit": []
     },
