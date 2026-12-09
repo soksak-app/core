@@ -1739,3 +1739,49 @@ impl RenderOnce for SidebarLineHold {
 }
 
 // generated:end sidebarLineHold
+
+// generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarTabsBox is the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarTabsBox {
+    size: (Pixels, Pixels),
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarTabsBox {
+    /// new returns the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip.
+    pub fn new(size: (Pixels, Pixels), _look: FrameLook) -> Self {
+        Self {
+            size,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarTabsBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarTabsBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w(self.size.0)
+            .h(self.size.1)
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarTabsBox

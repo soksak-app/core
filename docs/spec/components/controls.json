@@ -1013,7 +1013,8 @@
       ],
       "targets": {
         "page": {
-          "class": "set-stepper"
+          "class": "set-stepper",
+          "tag": "span"
         }
       }
     },
@@ -1109,7 +1110,8 @@
       "states": [],
       "targets": {
         "page": {
-          "class": "set-step-rule"
+          "class": "set-step-rule",
+          "tag": "span"
         }
       }
     },
@@ -1200,7 +1202,8 @@
       "states": [],
       "targets": {
         "page": {
-          "class": "set-unit-in"
+          "class": "set-unit-in",
+          "tag": "span"
         }
       }
     },
@@ -1599,7 +1602,8 @@
       "states": [],
       "targets": {
         "page": {
-          "class": "set-kbd"
+          "class": "set-kbd",
+          "tag": "span"
         }
       }
     },
@@ -1992,7 +1996,8 @@
       ],
       "targets": {
         "page": {
-          "class": "set-chip"
+          "class": "set-chip",
+          "tag": "span"
         }
       }
     },

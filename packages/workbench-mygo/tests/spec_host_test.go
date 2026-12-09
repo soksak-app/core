@@ -26,7 +26,7 @@ func specHostDocument(t *testing.T, dir string) string {
 	t.Helper()
 	document := specServiceDocument(t)
 	for _, change := range []struct{ from, to string }{
-		{`"composition": {"kind": "spec", "ui": "main"}}`, `"composition": {"kind": "spec", "ui": "main"}}, "ui": {"surfaces": {"main": {"spec": "ui/main.json"}}}`},
+		{`"composition": {"kind": "spec", "ui": "main"}}`, `"composition": {"kind": "spec", "ui": "main"}}, "ui": {"vocabulary": "1.0", "surfaces": {"main": {"spec": "ui/main.json"}}}`},
 		{`"package": "@scope/plugin-boxprobe", "version": "1.0.0", "folder": "/installed/plugin"`,
 			`"package": "@scope/plugin-boxprobe", "version": "1.0.0", "folder": ` + jsonText(dir)},
 	} {

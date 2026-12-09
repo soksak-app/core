@@ -1140,6 +1140,14 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-list__scroll{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;overflow:auto}
 /* generated:end genericListScroll */
+/* generated:begin genericListSpace by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-list__space{display:flex;flex:0 0 auto}
+/* generated:end genericListSpace */
+/* generated:begin genericCaretMirror by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-caret-mirror{position:fixed;display:flex;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;height:auto;display:block}
+.spec-caret-mirror__text{color:var(--fg)}
+.spec-caret-mirror__mark{color:var(--fg)}
+/* generated:end genericCaretMirror */
 
 /* generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-suggest{position:fixed;z-index:1000;box-sizing:border-box;max-height:var(--set-pop-max-h);overflow:auto;padding:var(--u-2);border:var(--bw) solid var(--edge);border-radius:var(--set-pop-r);background:var(--card);box-shadow:0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity));font-family:var(--ui-font);font-size:var(--set-text)}
@@ -1212,3 +1220,18 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin sidebarLineHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar__line-hold{display:flex;flex:1 1 0;min-width:0;min-height:0}
 /* generated:end sidebarLineHold */
+/* generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.top-layer__copy{position:absolute;box-sizing:border-box;margin:0}
+/* generated:end topLayerCopy */
+/* generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+
+/* generated:end topLayerSheet */
+/* generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.spec-surface{display:flex;flex-direction:column}
+/* generated:end cardSpecSurface */
+/* generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-suggest-anchor{position:fixed;display:flex}
+/* generated:end genericSuggestAnchor */
+/* generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-tabs-box{display:flex;flex-direction:column}
+/* generated:end sidebarTabsBox */

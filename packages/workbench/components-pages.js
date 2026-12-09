@@ -24,7 +24,7 @@ export function themeGridOf(themes, { mode, now, scope }) {
 
 /** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). */
 export function folderBox(children) {
-  const wrap = controlsFolderElement(document.createElement("div"));
+  const wrap = controlsFolderElement(document);
   wrap.append(...children);
   return wrap;
 }
@@ -92,7 +92,7 @@ export function setupControl(children) {
 
 /** The buttons of the agent page below its rows (docs/spec/settings.md#agents). */
 export function setupActions(children) {
-  const actions = setupSummaryElement(document.createElement("div"));
+  const actions = setupSummaryElement(document);
   actions.append(...children);
   return actions;
 }

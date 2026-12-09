@@ -5,6 +5,7 @@
 // of a label.
 import { SpecDispatcher, SpecSurface, specElapsedLabel, specLoadOf } from "./spec-surface.js";
 import { generatedSpecKinds } from "./spec-kinds.js";
+import { cardSpecSurfaceElement } from "./components-card.js";
 
 /** The view calls of the protocol that a service makes. */
 export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply", "ui.scroll"]);
@@ -213,8 +214,7 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI, l
     mount(slot, { surfaceId, pluginId, ui, spec, start = null, maxBytes }) {
       if (surfaces.has(surfaceId)) return surfaces.get(surfaceId).root;
       const surface = new SpecSurface(pluginId, surfaceId, spec, { maxBytes, events: { emit } });
-      const root = slot.ownerDocument.createElement("div");
-      root.className = "spec-surface";
+      const root = cardSpecSurfaceElement(slot.ownerDocument);
       root.dataset.surface = surfaceId;
       slot.append(root);
       // next is the earliest next change of its elapsed labels; lists holds the kept scroll of each drawn list {row, top, atEnd}, and placed the work of each list of the draw under way.
