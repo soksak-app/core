@@ -115,16 +115,16 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 	// The settings tab in front shows no tool, and its settings entry is the chip beside the project tabs. The bell is drawn on every screen.
 	if !s.settingsTabInFront() {
-		s.drawTools(c, browsing)
+		s.drawChromeTools(c, browsing)
 	}
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell), chromeBell of
 	// docs/spec/components/menu.json, pressed while the notice center is open.
 	s.chromeBell(c, "core.chrome.notices", "core.notices.toggle", s.bellTitle(), "bell", nil, s.errors.noticeOpen, s.bellCount(c))
 }
 
-// drawTools draws the tools of the work screen or the project home: the side switches and their separator on the work screen, then the
+// drawChromeTools draws the tools of the work screen or the project home: the side switches and their separator on the work screen, then the
 // settings button.
-func (s *Shell) drawTools(c *ui.Context, browsing bool) {
+func (s *Shell) drawChromeTools(c *ui.Context, browsing bool) {
 	if !browsing {
 		// The switch of each side shows or hides its window sidebar, in the order left, right, top, bottom. It shows the applied value of
 		// its side and writes the negated value to the scope that the applied value comes from.
