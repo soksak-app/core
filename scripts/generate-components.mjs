@@ -329,7 +329,7 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["span", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
+const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -1684,6 +1684,17 @@ export function readSpec(spec, declaration) {
         onlyKeys(name, "the look borderTop", value.borderTop, ["width", "color"]);
         if (params.get(value.borderTop.width)?.kind !== "length") refuse(name, `the top line width ${value.borderTop.width} is no length parameter`);
         color("the look borderTop", value.borderTop.color);
+      }
+      // branch: a line from the line above the row down to its middle that turns toward the row at x, width wide, in a corner of radius,
+      // as the sub row of a box draws it (F1987-25.21).
+      if (value.branch !== undefined) {
+        onlyKeys(name, "the look branch", value.branch, ["x", "width", "radius", "color"]);
+        for (const key of ["x", "width", "radius"]) {
+          const metricName = value.branch[key];
+          if (typeof metricName !== "string" || steps.has(metricName) || !Object.hasOwn(chrome, metricName)) refuse(name, `the look branch ${key} ${metricName} is no chrome metric`);
+        }
+        color("the look branch", value.branch.color);
+        if (value.place !== undefined || value.stage !== undefined) refuse(name, "a row of a branch places its line itself, so it has no place or stage");
       }
       if (value.text !== undefined) look("the look text", value.text);
       // Each breakpoint of a row names a container width bp- of the scale, narrower than the one before it, so a narrower one draws over
@@ -6231,6 +6242,7 @@ function pagePartRules(component) {
     // A sticky row stays at the top of its scrolling pane, above the rows that scroll under it (F1987-7.16).
     if (look.sticky === true) out.push("position:sticky", "top:0", "z-index:1");
     if (look.span === "all") out.push("grid-column:1/-1");
+    if (look.branch !== undefined) out.push("position:relative");
     if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
     const padded = paddedHeight(look);
     // The page lays a row of a measured height out itself, so its rule names no height (F1987-25.17).
@@ -6336,7 +6348,9 @@ function pagePartRules(component) {
     const hover = rowHover === undefined ? [] : [`${selector}:hover${disabled}{border-color:${cssColor(rowHover.look.border)}}`];
     // Each item of a row that wraps at a basis starts at the basis and grows into the rest of its line (F1987-7.15).
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified].join("\n");
+    const { branch } = look;
+    const branchRule = branch === undefined ? [] : [`${selector}::before{content:"";position:absolute;left:var(--${branch.x});top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--${branch.width});border-left:var(--bw) solid ${cssColor(branch.color)};border-bottom:var(--bw) solid ${cssColor(branch.color)};border-bottom-left-radius:var(--${branch.radius});pointer-events:none}`];
+    return [...root, `${selector}{${out.join(";")}}`, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified].join("\n");
   }
   return pageTextRules(component);
 }
@@ -7389,7 +7403,9 @@ function goRow(component) {
     chain += `\n\tif ${modifier.modifier} {\n\t\trow${calls.join("")}\n\t}`;
   }
   // Each item of a row that wraps at a basis is a box that starts at the basis and grows into the rest of its line (F1987-7.15).
-  const children = look.wrap?.basis === undefined ? component.parts.children
+  const branchLine = look.branch === undefined ? undefined
+    : `ui.Box(c).Absolute().Left(${goLength(look.branch.x)}).Top(-s.palette.BorderWidth).BottomPercent(50).Width(${goLength(look.branch.width)}).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(${goColor(component, look.branch.color)}).Radius(0, 0, 0, ${goLength(look.branch.radius)})`;
+  const children = branchLine !== undefined ? `func() {\n\t\t${branchLine}\n\t\t${component.parts.children}()\n\t}` : look.wrap?.basis === undefined ? component.parts.children
     : `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n\t\tfor _, item := range ${component.parts.children} {\n\t\t\tui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)\n\t\t}\n\t}`;
   // A row that its caller places returns its element, which the caller sizes, reads the hover of and moves.
   const placed = component.parts.placed === true;
@@ -10008,7 +10024,13 @@ function rustRow(component) {
     // gpuikit draws the line between two items on the top of a cell around each item after the first, a column that stretches its item.
     calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    div()", "        .flex()", "        .flex_col()",
       `        .when(at > 0, |cell| cell.border_t(p.bw).border_color(${rustColor(component, look.between, "p")}))`, "        .child(child)", "}));");
-  } else calls.push(".children(self.children);");
+  } else {
+    // A row of a branch draws its line before its items, placed in the row (F1987-25.21).
+    if (look.branch !== undefined) {
+      calls.push(".relative()", `.child(div().absolute().left(${rowLength(look.branch.x)}).top(-self.look.palette.bw).bottom(gpui_kit::relative(0.5)).w(${rowLength(look.branch.width)}).border_l(self.look.palette.bw).border_b(self.look.palette.bw).border_color(${rustColor(component, look.branch.color, "p")}).rounded_bl(${rowLength(look.branch.radius)}))`);
+    }
+    calls.push(".children(self.children);");
+  }
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare && bareLabel === null) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
