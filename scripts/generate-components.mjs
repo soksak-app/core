@@ -161,7 +161,9 @@ const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "activ
 const FLAG_STATES = Object.freeze({
   checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: (flag) => `.Checked(${flag})`, button: true },
   expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: (flag) => `.Expanded(${flag})`, button: true },
-  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true, field: true, range: true },
+  // mygo draws a disabled element at half its opacity unless DimDisabled(false) (ui/paint.go:314 of the mygo fork), so only the opacity of
+  // a state dims a part, as on the page.
+  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag}).DimDisabled(false)`, button: true, field: true, range: true },
   active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: () => "", button: false },
   highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: () => "", button: false },
 });
@@ -1584,6 +1586,11 @@ function goTextMethod(component) {
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}`);
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
     lines.push(`\ts.partFocus(${local}, ${local}.FocusVisible(), 0)`);
+    // A state of a flag draws its opacity and its cursor on the pressed element while its flag is set.
+    for (const each of overs.filter((item) => item.state !== undefined)) {
+      const calls = `${each.look.opacity === undefined ? "" : `.Opacity(${goLength(each.look.opacity)})`}${each.look.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`;
+      if (calls !== "") lines.push(`\tif ${each.go} {`, `\t\t${local}${calls}`, "\t}");
+    }
     // The box of each modifier: its height, its width and a square box, which takes its height as its width.
     for (const each of overs.filter((item) => item.state === undefined)) {
       const calls = [];
@@ -2344,6 +2351,8 @@ function rustTextComponent(component) {
     }
     if (each.look.width !== undefined) calls.push(`.w(${step(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
+    if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.
     lines.push(...rustWhen(each.rust, local, calls));
