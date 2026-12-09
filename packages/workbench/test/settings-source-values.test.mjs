@@ -26,9 +26,11 @@ test("a Status row of core.setup draws each part with its state, its file and it
   }));
   const section = sectionOf([{ component: "Status", source: "test.values.parts", label: "연동", commands: ["core.setup.install"] }]);
   const rows = [...section.querySelectorAll(".set-status__row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-status__l").textContent), ["명령 경로", "스킬", "MCP 등록"]);
+  // The row is the generated settingsStatusRow: its accessible name and its title part name the part, its path part shows the file.
+  assert.deepEqual(rows.map((row) => row.getAttribute("aria-label")), ["명령 경로", "스킬", "MCP 등록"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-status__row__title").textContent), ["명령 경로", "스킬", "MCP 등록"]);
   assert.deepEqual(rows.map((row) => row.querySelector(".set-badge").textContent), ["설치됨", "다름", "없음"]);
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-status__p").textContent), [
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-status__row__path").textContent), [
     "/usr/local/bin/sok", "~/.claude/skills/soksak", "~/.claude/settings.json",
   ]);
   assert.equal(rows[0].querySelector("button"), null, "an ok part has no action");
