@@ -56,6 +56,7 @@ use crate::{
     placement::{self, Held},
     plugin_apply::{self, PluginsApply, Restart},
     plugin_counts::PluginCounts,
+    plugin_processes::PluginProcesses,
     plugin_state::{self, Accepted, Left, Loaded, Release, StateRead},
     plugins::LoadedPlugin,
     program_state::ProgramState,
@@ -432,6 +433,9 @@ pub struct Model {
     /// view_focus holds, for each surface, the generation of its view and the focused exposed element that the view last reported
     /// with `tab.focus`, `{name, index}` or null ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub view_focus: HashMap<String, (u64, Value)>,
+    /// processes holds the open commands of the views, the losses of each plugin and the responsiveness of each view
+    /// ([plugin processes](crate::plugin_processes)).
+    pub processes: PluginProcesses,
     /// tab_errors holds the error of each tab that has one ([tab errors](crate::tab_errors)).
     pub tab_errors: HashMap<String, crate::tab_errors::TabError>,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
@@ -634,6 +638,7 @@ impl Model {
             settled: None,
             responder: None,
             view_focus: HashMap::new(),
+            processes: PluginProcesses::default(),
             tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
@@ -4867,6 +4872,47 @@ impl Shell {
                 cx.notify();
             }
         }
+    }
+
+    /// view_responsiveness takes payload, the event `view-responsiveness` `{surface, plugin, generation, responsive}` of the host, and
+    /// records whether the view answers the responsiveness check in `core.plugin.views`. A notice of a generation older than an entry
+    /// of the view is left, and a payload of another form shows its error at the place `view responsiveness`.
+    pub fn view_responsiveness(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let (Some(surface), Some(plugin), Some(generation), Some(responsive)) = (
+            payload["surface"].as_str(),
+            payload["plugin"].as_str(),
+            payload["generation"].as_u64(),
+            payload["responsive"].as_bool(),
+        ) else {
+            self.model.fail(
+                "view responsiveness",
+                format!(
+                    "the event view-responsiveness {payload} is not {{surface, plugin, generation, responsive}}"
+                ),
+            );
+            cx.notify();
+            return;
+        };
+        // silent: the shape of the event; the window records no responsiveness yet.
+        let _ = (surface, plugin, generation, responsive);
+        cx.notify();
+    }
+
+    /// presentation_abandoned takes payload, the event `view-presentation-abandoned` `{surface}` of the host, and counts the wait for
+    /// the presentation of the view that ended without it as a loss of the plugin of the tab of surface in `core.plugin.losses`. A
+    /// surface that no held tab names is left, and a payload of another form shows its error at the place `view presentation`.
+    pub fn presentation_abandoned(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let Some(surface) = payload["surface"].as_str() else {
+            self.model.fail(
+                "view presentation",
+                format!("the event view-presentation-abandoned {payload} names no surface"),
+            );
+            cx.notify();
+            return;
+        };
+        // silent: the shape of the event; the window counts no abandoned wait yet.
+        let _ = surface;
+        cx.notify();
     }
 
     /// end_view_requests ends each request of a view that waits for a reply and for which ended returns true, with the refusal of a

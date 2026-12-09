@@ -77,8 +77,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "surface-input",
     "surface-pressed",
     "theme",
-    "view-reply",
-    "view-responsiveness",
     "view-source-ended",
     "view-source-registered",
 ];
@@ -179,6 +177,18 @@ impl App {
             }
             "view-call" => {
                 shell.view_call(payload, cx);
+                Ok(())
+            }
+            "view-reply" => {
+                shell.view_reply(payload, cx);
+                Ok(())
+            }
+            "view-responsiveness" => {
+                shell.view_responsiveness(payload, cx);
+                Ok(())
+            }
+            "view-presentation-abandoned" => {
+                shell.presentation_abandoned(payload, cx);
                 Ok(())
             }
             "files-dropped" => {

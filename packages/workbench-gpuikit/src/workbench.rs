@@ -59,6 +59,7 @@ pub mod plane_drag;
 pub mod platform;
 pub mod plugin_apply;
 pub mod plugin_counts;
+pub mod plugin_processes;
 pub mod plugin_state;
 pub mod plugins;
 pub mod program_state;
