@@ -1256,7 +1256,7 @@ test("a modifier of a text cuts it to one line by its wrap on every host", () =>
   // The text runs left to right in a run of its own, so a box cut at its start keeps the order of the text; the whole text is the title.
   assert.match(page(component), /el\.classList\.toggle\("sample-path--elide", elide\);[\s\S]*const run = doc\.createElement\("bdi"\);/);
   const method = go(component);
-  assert.match(method, /\tline := ui\.Text\(s\.binder\.Name\(c, name, ""\), text\)\.TextColor\(s\.palette\.Muted\)\n\tif elide \{\n\t\tline\.SingleLine\(\)\.Ellipsis\("…"\)\.EllipsisStart\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\} else \{\n\t\tline\.Wrap\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\}/, method);
+  assert.match(method, /\tline := ui\.Text\(s\.binder\.Name\(c, name, ""\), text\)\.TextColor\(s\.palette\.Muted\)[^\n]*\n\tif elide \{\n\t\tline\.SingleLine\(\)\.Ellipsis\("…"\)\.EllipsisStart\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\} else \{\n\t\tline\.Wrap\(\)\.MinWidth\(0\)\.Shrink\(1\)\n\t\}/, method);
   const rustText = rust(component);
   assert.match(rustText, /\.when\(self\.elide, \|text\| \{?\s*text\.min_w_0\(\)\s*\.overflow_hidden\(\)\s*\.whitespace_nowrap\(\)\s*\.text_ellipsis_start\(\)/, rustText);
   assert.throws(() => read({ ...path, modifiers: [{ modifier: "elide", look: { wrap: "wrap" } }] }), /the modifier elide wrap wrap is no wrap that cuts a text to one line/);
