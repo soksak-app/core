@@ -950,6 +950,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.62",
+    implementation: [
+      { file: "packages/workbench/components-notice.js", symbol: "export function noticeClearButtonElement(doc, { name, text } = {}) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the clear buttons of the notice center are noticeClearButton and noticeClearAllButton of the spec in every host" },
+    ],
+    expected: "The clear buttons of the notice center are components of the spec in every host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.61",
     implementation: [
       { file: "packages/workbench/components-notice.js", symbol: "export function noticeHeadElement(root) {" },

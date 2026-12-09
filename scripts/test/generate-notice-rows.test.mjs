@@ -71,3 +71,20 @@ test("the rows of the notice center are components of the spec in every host, an
     assert.ok(!rustParts.includes(hand), `gpuikit keeps ${hand}`);
   }
 });
+
+// F1987-7.62: the button 지우기 of a group and the button 모두 지우기 of the foot are noticeClearButton and noticeClearAllButton of the spec
+// in every host; no host draws them as a text button of its own.
+test("the clear buttons of the notice center are noticeClearButton and noticeClearAllButton of the spec in every host", () => {
+  const names = JSON.parse(read("docs/spec/components/notice.json")).components.map((component) => component.name);
+  for (const name of ["noticeClearButton", "noticeClearAllButton"]) assert.ok(names.includes(name), `notice.json has no ${name}`);
+  const css = read("packages/workbench/app.css");
+  for (const rule of [".notice-center__label button {", ".notice-center__foot button {"]) assert.ok(!css.includes(rule), `app.css keeps ${rule}`);
+  const page = read("packages/workbench/notice-view.js");
+  assert.ok(page.includes("noticeClearButtonElement(") && page.includes("noticeClearAllButtonElement("), "the page draws its own clear buttons");
+  const go = read("packages/workbench-mygo/src/notice_center_draw.go");
+  assert.ok(go.includes("s.noticeClearButton(c,") && go.includes("s.noticeClearAllButton(c,"), "mygo draws its own clear buttons");
+  assert.ok(!read("packages/workbench-mygo/src/components_notice.go").includes("func noticeTextButton("), "mygo keeps noticeTextButton");
+  const rust = read("packages/workbench-gpuikit/src/screens.rs");
+  assert.ok(rust.includes("NoticeClearButton::new(") && rust.includes("NoticeClearAllButton::new("), "gpuikit draws its own clear buttons");
+  assert.ok(!read("packages/workbench-gpuikit/src/components_notice.rs").includes("pub fn notice_text_button("), "gpuikit keeps notice_text_button");
+});
