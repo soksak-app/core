@@ -364,6 +364,11 @@ func Functions() abi.NativeFunctions {
 		SurfaceWatchMouse: func(a0 uintptr, a1 uintptr) uintptr {
 			return uintptr(C.surfaceWatchMouse(C.uintptr_t(a0), C.uintptr_t(a1)))
 		},
+		TopLayerViewAdopt:  func(a0 uintptr, a1 unsafe.Pointer) int32 { return int32(C.topLayerViewAdopt(C.uintptr_t(a0), a1)) },
+		TopLayerViewRemove: func(a0 unsafe.Pointer) { C.topLayerViewRemove(a0) },
+		TopLayerViewSetItems: func(a0 unsafe.Pointer, a1 *float64, a2 uint64) {
+			C.topLayerViewSetItems(a0, (*C.double)(unsafe.Pointer(a1)), C.size_t(a2))
+		},
 		UiEnqueue:      func(a0 uintptr) { C.uiEnqueue(C.uintptr_t(a0)) },
 		WatchButtons:   func() bool { return bool(C.watchButtons()) },
 		WindowFileDrop: func(a0 unsafe.Pointer, a1 uintptr) bool { return bool(C.windowFileDrop(a0, C.uintptr_t(a1))) },

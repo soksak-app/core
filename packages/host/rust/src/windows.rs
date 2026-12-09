@@ -42,6 +42,8 @@ pub struct WindowData {
     pub(crate) shapes: Shapes,
     /// The top layer of the window above its surface hosts (docs/spec/native-surfaces.md#top-layer).
     pub(crate) top_layer: crate::top_layer::Layer,
+    /// The layer document of the top layer of this page host (top_layer_page.rs).
+    pub(crate) page_layer: crate::top_layer_page::Page,
     pub(crate) theme: CurrentTheme,
     pub(crate) motion: CurrentMotion,
     pub(crate) views: Views,
@@ -2117,6 +2119,8 @@ pub(crate) fn page_started(window: &Window) -> Result<(), String> {
         data.overlay.end_dialog();
         reload_surface_documents(window).map_err(|error| format!("page reload: {error}"))?;
         crate::modals::discard(window, &data.overlay)?;
+        // The copies of the top layer belonged to the previous page; the new page draws its own.
+        crate::top_layer_page::clear(window)?;
         // The regions that remain lose the blur of the ended dialogs.
         crate::documents::set_background(window, data.overlay.dialog());
         Ok(())
@@ -2188,6 +2192,10 @@ pub fn window_ready(window: &Window) -> Result<(), String> {
     end_reloads(&data, Ok(()));
     crate::exposure::rewatch(window);
     crate::deep_link::ready(window.app_handle());
+    // The page sends its top layer only to a host that draws it (docs/spec/native-surfaces.md#top-layer).
+    if let Err(error) = crate::top_layer_page::ready(window) {
+        log_error("top-layer-ready", error);
+    }
     emit_window(window, "page-ready", ()).map_err(|e| e.to_string())
 }
 

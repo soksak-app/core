@@ -94,6 +94,21 @@ func TestTopLayerHits(t *testing.T) {
 	}
 }
 
+// host.hit of a point that goes to the top layer answers the workbench of the top layer, and every other point answers as without
+// the top layer.
+// contract: surfaces.top-layer.hit-names-the-layer
+func TestTopLayerOwner(t *testing.T) {
+	for _, c := range readTopLayerCases(t).Hits {
+		got := topLayerOwner(c.Items, c.Point.X, c.Point.Y)
+		switch {
+		case c.Top && (got["kind"] != "workbench" || got["topLayer"] != true || len(got) != 2):
+			t.Errorf("%s: the point (%v, %v) answers %v, want {kind: workbench, topLayer: true}", c.Name, c.Point.X, c.Point.Y, got)
+		case !c.Top && got != nil:
+			t.Errorf("%s: the point (%v, %v) answers %v, want the answer without the top layer", c.Name, c.Point.X, c.Point.Y, got)
+		}
+	}
+}
+
 // The first request that holds an item creates the top layer, and every later request keeps it.
 // contract: surfaces.top-layer.created-once-and-kept
 func TestTopLayerLifecycles(t *testing.T) {

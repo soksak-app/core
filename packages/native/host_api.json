@@ -192,6 +192,9 @@
     "surfaceRaise",
     "surfaceUnwatchMouse",
     "surfaceWatchMouse",
+    "topLayerViewAdopt",
+    "topLayerViewRemove",
+    "topLayerViewSetItems",
     "uiEnqueue",
     "watchButtons",
     "windowFileDrop"

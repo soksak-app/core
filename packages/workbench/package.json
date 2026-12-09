@@ -10,6 +10,7 @@
   "files": [
     "index.html",
     "overlay.html",
+    "top-layer.html",
     "background.js",
     "background-read.js",
     "diagnostic-fixture.js",
@@ -69,6 +70,8 @@
     "modal-order.js",
     "scroll-keep.js",
     "overlay-content.js",
+    "top-layer.js",
+    "top-layer-document.js",
     "environment.js",
     "app-update.js",
     "report-record.js",

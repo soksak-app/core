@@ -338,6 +338,11 @@ func (h *Host) WindowReady(ctx context.Context) error {
 	// The ready page receives the record of the project activities, so a new window starts with the projects of the other windows.
 	s.windowEvent("project-activity", h.activities.Record())
 	s.first.Do(func() { s.Emit("page-ready") })
+	// The page sends its top layer only to a host that draws it, so a host without the layer logs no refused call at each frame
+	// (docs/spec/native-surfaces.md#top-layer).
+	if system.DrawsPageTopLayer() {
+		s.Emit("top-layer-ready")
+	}
 	s.imageDetachPageReady()
 	s.responderWorkbenchReady()
 	s.replayRegistrations()
@@ -1045,6 +1050,7 @@ func (s *Surfaces) close() {
 			shape.destroy()
 		}
 		s.closeTopLayer()
+		s.closePageLayer()
 	})
 	routine.Go("sidecars-close-owner", func() { s.sidecars.CloseOwner(s) })
 	// The window closed, so the producer of every watch of it ended (docs/spec/exposure.md#methods), and the dialogs that it

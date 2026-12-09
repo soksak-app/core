@@ -770,6 +770,9 @@ type Surfaces struct {
 	// topLayer is the top layer of the window and topLayerHandle its native layer once it exists. Only the UI thread uses them.
 	topLayer       topLayerState
 	topLayerHandle unsafe.Pointer
+	// pageLayer is the layer document of the top layer of a page host: its web view and its last content, under mu
+	// (top_layer_page.go).
+	pageLayer pageTopLayer
 	// documents are the document regions that the surface pages attached.
 	documents *Documents
 	// sourceOrigins assigns generations to view incarnations and exposes their current window snapshot.

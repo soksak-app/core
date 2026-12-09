@@ -1,7 +1,7 @@
 //! The top layer of a window ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)), by the cases of
 //! `docs/spec/cases/top-layer.json` that the Go host reads too.
 
-use super::{Layer, State, TopLayerItem, apply, check, close, hit, platform_of, status};
+use super::{Layer, State, TopLayerItem, apply, check, close, hit, owner, platform_of, status};
 use crate::platform::{Handle, TopLayerPlatform};
 use crate::surfaces::Rect;
 use serde_json::Value;
@@ -112,6 +112,78 @@ fn the_top_layer_hits() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+// host.hit of a point that goes to the top layer answers the workbench of the top layer, and every other point answers as
+// without the top layer.
+// contract: surfaces.top-layer.hit-names-the-layer
+#[test]
+fn the_hit_names_the_top_layer() {
+    let platform = Calls::new(true, false);
+    let mut failures = Vec::new();
+    for case in cases()["hits"].as_array().expect("hits") {
+        let name = case["name"].as_str().expect("a name");
+        let (x, y) = (
+            case["point"]["x"].as_f64().expect("x"),
+            case["point"]["y"].as_f64().expect("y"),
+        );
+        let layer = Layer::default();
+        apply(&layer, &platform, 7, &items(&case["items"])).expect("the request applies");
+        let want = case["top"]
+            .as_bool()
+            .expect("top")
+            .then(|| serde_json::json!({"kind": "workbench", "topLayer": true}));
+        let got = owner(&layer, &platform, x, y);
+        if got != want {
+            failures.push(format!("{name}: ({x}, {y}) answers {got:?}, want {want:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// A platform whose layer draws its items from the origin (0, 24) of the window, as the Linux layer below the menu bar does.
+struct Shifted(Calls);
+
+impl TopLayerPlatform for Shifted {
+    fn create_top_layer(&self, window: Handle) -> Result<Handle, String> {
+        self.0.create_top_layer(window)
+    }
+    fn set_top_layer_items(&self, layer: Handle, items: &[TopLayerItem]) -> Result<(), String> {
+        self.0.set_top_layer_items(layer, items)
+    }
+    fn top_layer_blended(&self, layer: Handle) -> bool {
+        self.0.top_layer_blended(layer)
+    }
+    fn destroy_top_layer(&self, layer: Handle) -> Result<(), String> {
+        self.0.destroy_top_layer(layer)
+    }
+    fn top_layer_origin(&self, _layer: Handle) -> (f64, f64) {
+        (0.0, 24.0)
+    }
+}
+
+// host.hit takes its point in window coordinates and the layer draws its items from the origin that the platform names, so the
+// hit reads the items from that origin: a point at the bottom of an item that the layer draws 24 points lower goes to it, and
+// a point above the drawn item passes.
+// contract: surfaces.top-layer.hit-names-the-layer
+#[test]
+fn the_hit_reads_the_items_from_the_origin_of_the_layer() {
+    let platform = Shifted(Calls::new(true, false));
+    let layer = Layer::default();
+    let card = TopLayerItem {
+        id: "card".into(),
+        rect: Rect {
+            x: 100.0,
+            y: 0.0,
+            w: 200.0,
+            h: 40.0,
+        },
+        radius: 0.0,
+    };
+    apply(&layer, &platform, 7, &[card]).expect("the request applies");
+    let top = Some(serde_json::json!({"kind": "workbench", "topLayer": true}));
+    assert_eq!(owner(&layer, &platform, 150.0, 60.0), top, "the bottom of the drawn item");
+    assert_eq!(owner(&layer, &platform, 150.0, 10.0), None, "above the drawn item");
 }
 
 // The first request that holds an item creates the top layer, and every later request keeps it.

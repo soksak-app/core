@@ -2,6 +2,7 @@
 // docs/spec/native-surfaces.md#top-layer). The content view of a window of the check stands for the view of GPUI, and a second
 // flipped view stands for the content view of the GPUI window of the layer. The windows are not put on screen.
 #import <Cocoa/Cocoa.h>
+#import <objc/runtime.h>
 #include <stdlib.h>
 #import "composition_view.h"
 #import "top_view.h"
@@ -83,9 +84,106 @@ static void checkTopView(void) {
     [window release];
 }
 
+// The view of the layer is the content view of the GPUI window of the layer, which is never shown: GPUI draws the view only while
+// that window states the occlusion Visible, and reads the size, the screen, the scale and the pointer of the view from that window.
+// Once adopted, the window of the layer states those of the window that holds the view, and the view needs display, so GPUI draws its
+// first frame there and starts its display link.
+static void checkLayerWindow(void) {
+    SPGpuiView *gpui = [[[SPGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 300) styleMask:NSWindowStyleMaskTitled
+        backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    window.contentView = gpui;
+    NSWindow *own = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 10, 10) styleMask:NSWindowStyleMaskBorderless
+        backing:NSBackingStoreBuffered defer:NO];
+    own.releasedWhenClosed = NO;
+    SPLayerView *layer = [[[SPLayerView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)] autorelease];
+    own.contentView = layer;
+    char *error = NULL;
+    check(sp_top_view_adopt(window, layer, &error) == 1, @"the content view of the window of the layer is adopted");
+    free(error);
+    check(layer.window == window, @"the view of the layer lies in the window");
+    check(own.contentView == layer, @"the window of the layer states the adopted view as its content view");
+    check(NSEqualSizes(own.contentView.frame.size, gpui.bounds.size), @"the window of the layer states the size of the content view");
+    check(own.occlusionState == window.occlusionState, @"the window of the layer states the occlusion of the window");
+    check(own.screen == window.screen, @"the window of the layer states the screen of the window");
+    check(own.backingScaleFactor == window.backingScaleFactor, @"the window of the layer states the scale of the window");
+    NSPoint ownPointer = own.mouseLocationOutsideOfEventStream, pointer = window.mouseLocationOutsideOfEventStream;
+    check(NSEqualPoints(ownPointer, pointer), @"the window of the layer states the pointer in the window");
+    check(layer.needsDisplay, @"the adoption asks the view of the layer for a frame");
+    sp_top_view_remove(layer);
+    check(own.contentView != layer, @"after the removal the window of the layer states its own content view");
+    [own close];
+    [own release];
+    [window close];
+    [window release];
+}
+
+// An observer of the title of a window, which counts the changes it hears.
+@interface SPTitleObserver : NSObject
+@property NSUInteger heard;
+@end
+
+@implementation SPTitleObserver
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    self.heard += 1;
+}
+@end
+
+// A window of the layer that key-value observing already subclassed: the adoption keeps the notifications and the forwarding, and the
+// removal leaves the runtime class of each window and view as it found it.
+static void checkObservedLayerWindow(void) {
+    SPGpuiView *gpui = [[[SPGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 300) styleMask:NSWindowStyleMaskTitled
+        backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    window.contentView = gpui;
+    NSWindow *own = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 10, 10) styleMask:NSWindowStyleMaskBorderless
+        backing:NSBackingStoreBuffered defer:NO];
+    own.releasedWhenClosed = NO;
+    SPLayerView *layer = [[[SPLayerView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)] autorelease];
+    own.contentView = layer;
+    SPTitleObserver *observer = [[[SPTitleObserver alloc] init] autorelease];
+    [own addObserver:observer forKeyPath:@"title" options:0 context:NULL];
+    Class observed = object_getClass(own), viewClass = object_getClass(layer);
+    check(observed != own.class, @"key-value observing gives the window of the layer its own runtime class");
+    char *error = NULL;
+    check(sp_top_view_adopt(window, layer, &error) == 1, @"the observed window of the layer is adopted");
+    free(error);
+    check(own.contentView == layer, @"the observed window of the layer states the adopted view as its content view");
+    check(own.occlusionState == window.occlusionState, @"the observed window of the layer states the occlusion of the window");
+    own.title = @"changed";
+    check(observer.heard == 1, @"the observed window of the layer still notifies its observer");
+    sp_top_view_remove(layer);
+    check(own.contentView != layer, @"after the removal the observed window states its own content view");
+    own.title = @"again";
+    check(observer.heard == 2, @"after the removal the observed window still notifies its observer");
+    [own removeObserver:observer forKeyPath:@"title"];
+    check(object_getClass(layer) == viewClass, @"the removal gives the view of the layer back its runtime class");
+    NSWindow *plain = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 10, 10) styleMask:NSWindowStyleMaskBorderless
+        backing:NSBackingStoreBuffered defer:NO];
+    plain.releasedWhenClosed = NO;
+    SPLayerView *second = [[[SPLayerView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)] autorelease];
+    plain.contentView = second;
+    Class plainClass = object_getClass(plain);
+    check(sp_top_view_adopt(window, second, &error) == 1, @"the plain window of the layer is adopted");
+    free(error);
+    check(object_getClass(plain) != plainClass, @"the adoption gives the plain window of the layer the forwarding class");
+    sp_top_view_remove(second);
+    check(object_getClass(plain) == plainClass, @"the removal gives the plain window of the layer back its runtime class");
+    [plain close];
+    [plain release];
+    [own close];
+    [own release];
+    [window close];
+    [window release];
+}
+
 int main(void) { @autoreleasepool {
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     checkTopView();
+    checkLayerWindow();
+    checkObservedLayerWindow();
     return failures == 0 ? 0 : 1;
 } }

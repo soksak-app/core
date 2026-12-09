@@ -308,6 +308,9 @@ type NativeFunctions struct {
 	SurfaceRaise                           func(unsafe.Pointer)
 	SurfaceUnwatchMouse                    func(uintptr)
 	SurfaceWatchMouse                      func(uintptr, uintptr) uintptr
+	TopLayerViewAdopt                      func(uintptr, unsafe.Pointer) int32
+	TopLayerViewRemove                     func(unsafe.Pointer)
+	TopLayerViewSetItems                   func(unsafe.Pointer, *float64, uint64)
 	UiEnqueue                              func(uintptr)
 	WatchButtons                           func() bool
 	WindowFileDrop                         func(unsafe.Pointer, uintptr) bool
@@ -889,6 +892,15 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SurfaceWatchMouse == nil {
 		return fmt.Errorf("native API function is missing: surfaceWatchMouse")
+	}
+	if functions.TopLayerViewAdopt == nil {
+		return fmt.Errorf("native API function is missing: topLayerViewAdopt")
+	}
+	if functions.TopLayerViewRemove == nil {
+		return fmt.Errorf("native API function is missing: topLayerViewRemove")
+	}
+	if functions.TopLayerViewSetItems == nil {
+		return fmt.Errorf("native API function is missing: topLayerViewSetItems")
 	}
 	if functions.UiEnqueue == nil {
 		return fmt.Errorf("native API function is missing: uiEnqueue")

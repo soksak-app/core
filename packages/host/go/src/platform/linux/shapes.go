@@ -18,6 +18,10 @@ var (
 	shapeSetStyle func(shape unsafe.Pointer, radius, lineWidth, fr, fg, fb, fa, lr, lg, lb, la float64)
 	surfaceRaise  func(shape unsafe.Pointer)
 	shapeDestroy  func(shape unsafe.Pointer)
+
+	topLayerViewAdopt    func(window uintptr, view unsafe.Pointer) int32
+	topLayerViewSetItems func(view unsafe.Pointer, items *float64, count uint64)
+	topLayerViewRemove   func(view unsafe.Pointer)
 )
 
 func init() {
@@ -26,6 +30,9 @@ func init() {
 	bind("shapeSetStyle", &shapeSetStyle)
 	bind("surfaceRaise", &surfaceRaise)
 	bind("shapeDestroy", &shapeDestroy)
+	bind("topLayerViewAdopt", &topLayerViewAdopt)
+	bind("topLayerViewSetItems", &topLayerViewSetItems)
+	bind("topLayerViewRemove", &topLayerViewRemove)
 }
 
 // CreateShape adds a shape to the window composition of window. The library writes the reason of a refusal to the application
@@ -54,15 +61,41 @@ func (implementation) RaiseShape(shape unsafe.Pointer) { surfaceRaise(shape) }
 // DestroyShape removes shape.
 func (implementation) DestroyShape(shape unsafe.Pointer) { shapeDestroy(shape) }
 
-// CreateTopLayer refuses: the native top layer of this platform comes with the core web view of the top layer
-// (docs/spec/native-surfaces.md#top-layer), so a workbench sends no topLayer here yet.
+// CreateTopLayer refuses: the top layer of a page host is its layer web view, which AdoptTopLayer takes
+// (docs/spec/native-surfaces.md#top-layer).
 func (implementation) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
 	return nil, platform.ErrNoTopLayer
 }
 
-// SetTopLayerItems, TopLayerBlended and DestroyTopLayer take only a layer that CreateTopLayer returned, which it returns none of.
-func (implementation) SetTopLayerItems(unsafe.Pointer, []platform.TopLayerItem) {}
+// DrawsPageTopLayer answers true: the layer web view lies in the window composition above the surface hosts, and its input
+// region is the region of its items.
+func (implementation) DrawsPageTopLayer() bool { return true }
 
-func (implementation) TopLayerBlended(unsafe.Pointer) bool { return false }
+// AdoptTopLayer raises the layer web view above the views of the composition and gives it an empty input region; the view is the
+// handle of the layer.
+func (implementation) AdoptTopLayer(window platform.Window, view unsafe.Pointer) (unsafe.Pointer, error) {
+	if topLayerViewAdopt(uintptr(window), view) == 0 {
+		return nil, errors.New("the window refused the view of the top layer; the application log holds the reason")
+	}
+	return view, nil
+}
 
-func (implementation) DestroyTopLayer(unsafe.Pointer) {}
+// SetTopLayerItems sets the input region of the view to its items.
+func (implementation) SetTopLayerItems(layer unsafe.Pointer, items []platform.TopLayerItem) {
+	values := make([]float64, 0, 5*len(items))
+	for _, item := range items {
+		values = append(values, item.X, item.Y, item.W, item.H, item.Radius)
+	}
+	var data *float64
+	if len(values) > 0 {
+		data = &values[0]
+	}
+	topLayerViewSetItems(layer, data, uint64(len(items)))
+}
+
+// TopLayerBlended answers true: the windows of a native web view have a transparent background (viewRealized of
+// webview_geometry.c), so GDK composites the view over the views below it.
+func (implementation) TopLayerBlended(unsafe.Pointer) bool { return true }
+
+// DestroyTopLayer takes the input region away before the host closes the view.
+func (implementation) DestroyTopLayer(layer unsafe.Pointer) { topLayerViewRemove(layer) }

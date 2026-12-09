@@ -3,7 +3,11 @@
 //! the window above its composition (`sp_top_view_adopt` of `top_view.h`). The view keeps its GPUI window, which draws it and
 //! takes its input; its hit test takes only the points of its items, so a press outside them goes to the composition or to the
 //! view of GPUI below. The view follows the size of the content view, so the layer needs no observation of the window, and Core
-//! Animation blends it over the composition. The adapter gives it to the host library through `soksak_host::top_layer::provide`.
+//! Animation blends it over the composition. GPUI draws a view only while its NSWindow states the occlusion Visible and measures it
+//! in that NSWindow (gpui-pre-macos 0.3.15 window.rs), which a window opened unshown never does, and a window shown and then ordered
+//! out stops its display link at once; so the adoption makes the unshown window state the view and the occlusion, screen, scale and
+//! pointer of the window that holds it, and asks the view for display, whose frame starts the display link. The adapter gives the
+//! layer to the host library through `soksak_host::top_layer::provide`.
 
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};

@@ -18,6 +18,7 @@ import { errorToasts } from "./shown-errors.js";
 import { pageIdentity } from "./page-identity.js";
 import { surfaceSyncRequestDifference, surfaceSyncRequestWithDeclarationTable } from "./surface-sync-request.js";
 import { programsOfSurface } from "./program-runs.js";
+import { createTopLayer, elementAt, partDrawings, topLayerParts, topLayerRequest } from "./top-layer.js";
 // The readers of the dialog of the window, which the dialog module gives at its load (useDialogs). The dialog module reads the modules
 // of the surfaces, which read this module, so this module imports none of it; without the dialog module no dialog is open.
 let dialogs = { surface: () => null, state: () => null, refusal: () => null };
@@ -151,6 +152,38 @@ export function toastCuts() {
     .map((node) => node.getBoundingClientRect())
     .filter((rect) => rect.width > 0 && rect.height > 0)
     .map((rect) => ({ x: rect.left, y: rect.top, w: rect.width, h: rect.height, cut: true }));
+}
+
+/**
+ * The top layer of the page hosts (docs/spec/native-surfaces.md#top-layer): the host states with top-layer-ready that it draws the
+ * layer, the layer document reports each drawn revision with top-layer-drawn, which lays the window out again so the drawn parts
+ * become items, and relays a click in a copy with top-layer-pick, which clicks the same element of the real part.
+ */
+let topLayerReady = false;
+const pageTopLayer = createTopLayer((argument) => tellInTurn("topLayerDraw", argument));
+let topLayerDrawn = () => {};
+
+/** Registers the function that lays the window out again when the layer document drew a revision. */
+export function onTopLayerDrawn(fn) {
+  topLayerDrawn = fn;
+}
+
+// The style sheets text of the copies, read as a modal reads it (drawing()).
+const topLayerCss = () => [...document.styleSheets]
+  .filter((sheet) => !document.adoptedStyleSheets.includes(sheet))
+  .map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join("\n"))
+  .join("\n");
+
+/** The {items, cuts} of the toasts and the notice center for the placement being built. */
+function topLayerOfPlacement() {
+  return topLayerRequest({
+    ready: topLayerReady,
+    held: Boolean(shown),
+    drawings: partDrawings(topLayerParts(document)),
+    layer: pageTopLayer,
+    css: topLayerCss,
+    viewport: { w: innerWidth, h: innerHeight },
+  });
 }
 
 /**
@@ -943,6 +976,8 @@ export const surfaces = native ? {
           fill: rgba(shape.fill),
           line: rgba(shape.line),
         }));
+        // The toasts and the notice center go to the top layer of a host that draws it, else they are cut out of the container.
+        const topLayer = topLayerOfPlacement();
         const fullRequest = {
           // Every placement waits for the matching app DOM and required rasters;
           // settled distinguishes the final update from a continuing gesture.
@@ -954,9 +989,12 @@ export const surfaces = native ? {
           overlays: [
             ...windowOverlays(),
             ...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : []),
-            ...toastCuts(),
+            ...topLayer.cuts,
           ],
           ...(shapes.length ? { shapes } : {}),
+          // The drawn copies of the top layer (docs/spec/native-surfaces.md#top-layer); a host that keeps the layer of a window
+          // gives it the items of every request, so the member is absent only while the window has no item.
+          ...(topLayer.items.length ? { topLayer: topLayer.items } : {}),
           surfaces: requestedSurfaces,
           // The height (pt) of the first row that the next drawing will show. The host sets the window title bar to this height in the transaction of this preparation.
           titlebar: record.titlebar,
@@ -1260,6 +1298,27 @@ if (native) {
   bridge.on("memory-pressure", (report) => onPressure(report));
   bridge.on("document-state", (event) => onDocumentStateChange(event));
   bridge.on("surface-input", (step) => onInput(step));
+  bridge.on("top-layer-ready", () => {
+    if (topLayerReady) return;
+    topLayerReady = true;
+    topLayerDrawn();
+  });
+  bridge.on("top-layer-drawn", ({ revision }) => {
+    pageTopLayer.drawn(revision);
+    topLayerDrawn();
+  });
+  // A click in a copy clicks the same element of the real part, so its command runs once, here; a pick of a copy that a later
+  // drawing replaced is dropped.
+  bridge.on("top-layer-pick", (event) => {
+    const picked = pageTopLayer.pick(event);
+    const part = picked && topLayerParts(document).find(({ id }) => id === picked.part);
+    const target = part && elementAt(part.element, picked.path);
+    if (!target) {
+      emitEvent("info", "workbench.top-layer.dropped", { revision: event?.revision ?? 0, part: String(event?.part ?? "") });
+      return;
+    }
+    target.click();
+  });
   // A modal replies several times, so the subscription is not released here but in hide.
   // The reply carries the modal it belongs to. It is used to filter out the last reply of a closed modal so that it
   // does not reach the receiver of the next modal.

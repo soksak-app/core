@@ -113,11 +113,22 @@ type WindowTopLayer struct {
 // empty list included. A refused creation is the error of the transaction and leaves no top layer.
 func (s *Surfaces) applyTopLayer(window platform.Window, items []TopLayerItem) error {
 	if !s.topLayer.exists && len(items) > 0 {
-		layer, err := system.CreateTopLayer(window)
-		if err != nil {
-			return fmt.Errorf("top layer: %w", err)
+		s.mu.Lock()
+		page := s.pageLayer.layer
+		s.mu.Unlock()
+		switch {
+		case page != nil:
+			// The layer of a page host is its layer web view, which the platform adopted at its creation.
+			s.topLayerHandle = page
+		case system.DrawsPageTopLayer():
+			return fmt.Errorf("top layer: the top layer document is not drawn")
+		default:
+			layer, err := system.CreateTopLayer(window)
+			if err != nil {
+				return fmt.Errorf("top layer: %w", err)
+			}
+			s.topLayerHandle = layer
 		}
-		s.topLayerHandle = layer
 	}
 	s.topLayer.apply(items)
 	if s.topLayer.exists {
@@ -162,4 +173,13 @@ func platformTopLayerItems(items []TopLayerItem) []platform.TopLayerItem {
 		out = append(out, platform.TopLayerItem{X: item.Rect.X, Y: item.Rect.Y, W: item.Rect.W, H: item.Rect.H, Radius: item.Radius})
 	}
 	return out
+}
+
+// topLayerOwner is the answer of host.hit for the point (x, y) of a window whose top layer holds items: the workbench of the top
+// layer for a point that goes to it, and nil for every other point, which answers as without the top layer.
+func topLayerOwner(items []TopLayerItem, x, y float64) map[string]any {
+	if !topLayerHit(items, x, y) {
+		return nil
+	}
+	return map[string]any{"kind": "workbench", "topLayer": true}
 }

@@ -21,7 +21,9 @@ use crate::{
     components::{drawn_icon, plane_map, plugin_icon},
     components_cards::CARD_TOOLS,
     components_controls::controls_overlay_toggle_title,
-    components_picker::{PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu},
+    components_picker::{
+        PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_relay,
+    },
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
     memory_saver::{KEEP_ITEM, NEVER},
@@ -1776,6 +1778,21 @@ pub fn layer(
         picker.title.clone(),
         rows,
         top,
+    ))
+}
+
+/// layer_relay returns the element of the base window that takes the keys of the open selection layer and closes it for a press in
+/// the base window while the layer lies in the window of the top layer ([picker_relay]), or None while no layer is open: Enter and
+/// Space run `core.picker.pick` with the item that holds the keyboard focus of the layer.
+pub fn layer_relay(draw: &Draw) -> Option<impl IntoElement> {
+    let picker = draw.model.picker.as_ref()?;
+    let pick = picker
+        .focused()
+        .map(|index| draw.press("core.picker.pick", json!({ "index": index })));
+    Some(picker_relay(
+        draw.press("core.picker.close", json!({})),
+        layer_keys(draw),
+        pick,
     ))
 }
 

@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -75,7 +76,7 @@ type Frontend struct {
 
 // noteTopLayer keeps the covers of the placements of a frame as the items of the top layer of the window, in the order of the
 // elements and of their covers. The top layer exists from the first frame that gives a cover. Call it on the main thread.
-func (f *Frontend) noteTopLayer(views []mygo.NativePlacement) {
+func (f *Frontend) noteTopLayer(views []mygo.NativePlacement, blended bool) {
 	items := []host.TopLayerItem{}
 	for i, view := range views {
 		for j, cover := range view.Covers {
@@ -88,8 +89,17 @@ func (f *Frontend) noteTopLayer(views []mygo.NativePlacement) {
 	if f.topLayer == nil && len(items) == 0 {
 		return
 	}
-	// The surface blends what it paints after a hole over the native view.
-	f.topLayer = &host.WindowTopLayer{Items: items, Blended: true}
+	f.topLayer = &host.WindowTopLayer{Items: items, Blended: blended}
+}
+
+// drawnInMemory tells whether the framework draws the frames of the window in memory; a frontend without content draws none.
+func (f *Frontend) drawnInMemory() bool { return f.content != nil && f.content.DrawnInMemory() }
+
+// topLayerBlended tells whether the surface on system blends what it paints after a hole over the native view.
+// Only a Linux surface whose frames are drawn in memory shapes the window of its drawing area, so its covers show opaque; the
+// frames of the GPU renderer, also in software, go through its surface and blend (docs/spec/native-surfaces.md#top-layer).
+func topLayerBlended(system string, inMemory bool) bool {
+	return !(system == "linux" && inMemory)
 }
 
 // TopLayer is the top layer of the window that the status states. Call it on the main thread.
@@ -129,7 +139,7 @@ func (f *Frontend) placeNativeView() {
 // and gives it back when the surface shows. surface gives the surface host of the element that a view names.
 func (f *Frontend) placeSurfaces(system platform.Platform, surface func(view uintptr) (unsafe.Pointer, bool), views []mygo.NativePlacement) {
 	f.frames.SetNativeViews(int64(len(views)))
-	f.noteTopLayer(views)
+	f.noteTopLayer(views, topLayerBlended(runtime.GOOS, f.drawnInMemory()))
 	placed := make(map[uintptr]placedSurface, len(views))
 	for _, view := range views {
 		last, shown := f.placed[view.View]

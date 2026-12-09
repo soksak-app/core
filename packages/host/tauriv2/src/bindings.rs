@@ -56,6 +56,9 @@ pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "overlay_content",
     "overlay_ready",
     "overlay_pick",
+    "top_layer_content",
+    "top_layer_drawn",
+    "top_layer_pick",
 ];
 
 /// The commands of the layout transaction whose reply leaves from the main thread (docs/spec/native-surfaces.md#layout-replies).
@@ -426,6 +429,40 @@ fn overlay_pick(
     let Argument(key) = key;
     let Argument(value) = value;
     modals::pick(&window, id, instance, key, value)
+}
+
+/// Gives the layer document of the window the drawing of the top layer (docs/spec/native-surfaces.md#top-layer).
+#[tauri::command]
+fn top_layer_draw(window: Window, request: Argument<soksak_host::top_layer_page::DrawRequest>) -> Result<(), String> {
+    let Argument(request) = request;
+    soksak_host::top_layer_page::draw(&window, request)
+}
+
+/// Returns the whole content of the layer document to the layer document.
+#[tauri::command]
+fn top_layer_content(webview: Webview) -> Result<soksak_host::top_layer_page::Content, String> {
+    soksak_host::top_layer_page::content(&webview)
+}
+
+/// Relays a revision that the layer document drew to the main page.
+#[tauri::command]
+fn top_layer_drawn(webview: Webview, revision: Argument<u64>) -> Result<(), String> {
+    let Argument(revision) = revision;
+    soksak_host::top_layer_page::drawn(&webview, revision)
+}
+
+/// Relays a click in a copy of the layer document to the main page.
+#[tauri::command]
+fn top_layer_pick(
+    webview: Webview,
+    revision: Argument<u64>,
+    part: Argument<String>,
+    path: Argument<Vec<u64>>,
+) -> Result<(), String> {
+    let Argument(revision) = revision;
+    let Argument(part) = part;
+    let Argument(path) = path;
+    soksak_host::top_layer_page::pick(&webview, revision, part, path)
 }
 
 /// Returns the area that the window buttons occupy.
