@@ -5926,6 +5926,9 @@ impl Shell {
         }
     }
 
+    /// sidecar_failure takes payload, the value of the event `sidecar-failure` `{sidecar, surface, reason}`, which the window leaves.
+    pub fn sidecar_failure(&mut self, _payload: &Value, _cx: &mut Context<Self>) {}
+
     /// drag_to resolves the drag of a group header at the point x, y of the plane that the last frame drew; an error of the layout
     /// shows at `core.drag` ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
     pub fn drag_to(&mut self, x: f64, y: f64, cx: &mut Context<Self>) {
