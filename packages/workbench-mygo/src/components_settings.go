@@ -1914,3 +1914,25 @@ func (s *Shell) settingsMenuDot(c *ui.Context, name, label, item string) ui.Elem
 }
 
 // generated:end settingsMenuDot
+
+// groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
+// none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
+// padding, and the padding between the segments. The header fit counts it with the elements that lead the name
+// (docs/spec/groups.md#owned-groups). The measure belongs to the Segmented that draws the choices, so it is a function of this file.
+func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
+	choices, stored := storedChoices(s.planes.Owned()[id])
+	if choices == nil {
+		return 0
+	}
+	size, family := s.settingsText("set-text-sm"), s.settingsFont()
+	// The metrics are those that controlsSegmented draws the box and its segments with.
+	width := 2*s.palette.BorderWidth + 2*s.metrics.setSegPad + float32(len(choices)-1)*s.metrics.setSegPad
+	for _, choice := range choices {
+		span := ui.Span{Text: choice, Size: size, Font: family}
+		if choice == stored {
+			span.Weight = 600
+		}
+		width += spanWidth(c, span) + 2*s.metrics.setSegBPad
+	}
+	return width
+}

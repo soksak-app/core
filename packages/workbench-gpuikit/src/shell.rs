@@ -1122,7 +1122,10 @@ impl Model {
         // no card minimum folds.
         // silent: the reader of the project refused a space whose state does not read and showed that error, so the layout holds no
         // card to tell.
-        let nominal = gpui_kit::size(px(100_000.), px(100_000.));
+        let nominal = Size {
+            width: px(100_000.),
+            height: px(100_000.),
+        };
         let tree = cards::layout_tree(&space["layout"], 0., nominal).ok()?;
         let fullscreen = self.shown_fullscreen(&tree);
         let ids = match fullscreen.as_deref() {
