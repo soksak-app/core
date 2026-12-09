@@ -2464,8 +2464,8 @@ impl ControlsLink {
     }
 }
 
-impl RenderOnce for ControlsLink {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ControlsLink {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if let Some(press) = &self.press {
             let opens = self.binder.pressed_command(press);
             assert!(
@@ -2501,6 +2501,13 @@ impl RenderOnce for ControlsLink {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ControlsLink {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -2547,8 +2554,8 @@ impl ControlsOverlayToggle {
     }
 }
 
-impl RenderOnce for ControlsOverlayToggle {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ControlsOverlayToggle {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -2602,6 +2609,13 @@ impl RenderOnce for ControlsOverlayToggle {
     }
 }
 
+impl RenderOnce for ControlsOverlayToggle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
 /// The title of the toggle of a tab overlay in a card head and in the head of a layer, pressed while its overlay is shown, its tooltip.
 pub fn controls_overlay_toggle_title(label: &str, pressed: bool) -> String {
     if pressed {
@@ -2643,8 +2657,8 @@ impl ControlsValue {
     }
 }
 
-impl RenderOnce for ControlsValue {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ControlsValue {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
             .id(ElementId::Name(self.name.clone()))
@@ -2662,6 +2676,13 @@ impl RenderOnce for ControlsValue {
             })
             .child(self.text.clone());
         Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+impl RenderOnce for ControlsValue {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 

@@ -114,8 +114,8 @@ impl StatusText {
     }
 }
 
-impl RenderOnce for StatusText {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl StatusText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -129,6 +129,13 @@ impl RenderOnce for StatusText {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for StatusText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -172,8 +179,8 @@ impl StatusButton {
     }
 }
 
-impl RenderOnce for StatusButton {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl StatusButton {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -201,6 +208,13 @@ impl RenderOnce for StatusButton {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for StatusButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 

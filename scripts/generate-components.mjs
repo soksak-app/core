@@ -4908,6 +4908,13 @@ function rustTextComponent(component) {
     }
   }
   lines.push("    }", "}");
+  // Every text part records its text for the text queries of the tests (gpui-base TestTextExt, which a build without test-support
+  // leaves out): render draws the part through drawn and records the text of the part, the same way for every generated text part.
+  const renderAt = lines.indexOf(`impl RenderOnce for ${type} {`);
+  lines[renderAt] = `impl ${type} {`;
+  lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
+  lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
   return lines.join("\n");
 }
 

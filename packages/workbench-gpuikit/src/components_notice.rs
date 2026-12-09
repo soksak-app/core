@@ -285,8 +285,8 @@ impl NoticeHeading {
     }
 }
 
-impl RenderOnce for NoticeHeading {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeHeading {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -300,6 +300,13 @@ impl RenderOnce for NoticeHeading {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeHeading {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -332,8 +339,8 @@ impl NoticeGroupName {
     }
 }
 
-impl RenderOnce for NoticeGroupName {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeGroupName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -347,6 +354,13 @@ impl RenderOnce for NoticeGroupName {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeGroupName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -379,8 +393,8 @@ impl NoticeEntryTitle {
     }
 }
 
-impl RenderOnce for NoticeEntryTitle {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeEntryTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
             .font_weight(self.look.weight("weight-strong"))
@@ -392,6 +406,13 @@ impl RenderOnce for NoticeEntryTitle {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeEntryTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -424,8 +445,8 @@ impl NoticeEntryText {
     }
 }
 
-impl RenderOnce for NoticeEntryText {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeEntryText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
             .text_color(self.look.palette.fg2)
@@ -436,6 +457,13 @@ impl RenderOnce for NoticeEntryText {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeEntryText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -468,8 +496,8 @@ impl NoticeTime {
     }
 }
 
-impl RenderOnce for NoticeTime {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeTime {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -485,6 +513,13 @@ impl RenderOnce for NoticeTime {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeTime {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -517,8 +552,8 @@ impl NoticeSource {
     }
 }
 
-impl RenderOnce for NoticeSource {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeSource {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -538,6 +573,13 @@ impl RenderOnce for NoticeSource {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeSource {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -570,8 +612,8 @@ impl NoticeFootText {
     }
 }
 
-impl RenderOnce for NoticeFootText {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeFootText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-caption-at-base"))
             .text_color(self.look.palette.muted)
@@ -582,6 +624,13 @@ impl RenderOnce for NoticeFootText {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeFootText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -614,8 +663,8 @@ impl NoticeEmptyText {
     }
 }
 
-impl RenderOnce for NoticeEmptyText {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeEmptyText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -628,6 +677,13 @@ impl RenderOnce for NoticeEmptyText {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeEmptyText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -660,8 +716,8 @@ impl NoticeQuietLabel {
     }
 }
 
-impl RenderOnce for NoticeQuietLabel {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl NoticeQuietLabel {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -674,6 +730,13 @@ impl RenderOnce for NoticeQuietLabel {
                 .into_any_element(),
             None => text.into_any_element(),
         }
+    }
+}
+
+impl RenderOnce for NoticeQuietLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 

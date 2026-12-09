@@ -917,8 +917,8 @@ impl ChromeBellCount {
     }
 }
 
-impl RenderOnce for ChromeBellCount {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+impl ChromeBellCount {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let fill = match self.tone.as_ref() {
             "problem" => self.look.palette.no,
             _ => self.look.palette.focus,
@@ -938,6 +938,13 @@ impl RenderOnce for ChromeBellCount {
             .rounded(self.look.length("notice-badge-radius"))
             .bg(fill)
             .child(self.text)
+    }
+}
+
+impl RenderOnce for ChromeBellCount {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -1035,8 +1042,8 @@ impl ChromeSettingsChipOpen {
     }
 }
 
-impl RenderOnce for ChromeSettingsChipOpen {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ChromeSettingsChipOpen {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1089,6 +1096,13 @@ impl RenderOnce for ChromeSettingsChipOpen {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipOpen {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
@@ -1219,8 +1233,8 @@ impl ChromeBarAdd {
     }
 }
 
-impl RenderOnce for ChromeBarAdd {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ChromeBarAdd {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
@@ -1266,6 +1280,13 @@ impl RenderOnce for ChromeBarAdd {
             Some(press) => bound.on_press(press),
             None => bound,
         }
+    }
+}
+
+impl RenderOnce for ChromeBarAdd {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
     }
 }
 
