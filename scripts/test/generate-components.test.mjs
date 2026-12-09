@@ -1302,3 +1302,13 @@ test("the settings buttons draw through controlsButton", () => {
   assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.reopen"/);
   assert.equal(source.match(/s\.drawButton\(c,/g)?.length, 1);
 });
+
+// The secret set button submits the typed text of its field at the press, so drawControl draws every button through settingsButton, and
+// drawButton is gone. The press reads a parameter function at the click (docs/spec/settings.md#secret-settings, F1987-7.128).
+test("the secret set button submits the draft through settingsButton", () => {
+  const source = read("packages/workbench-mygo/src/components_settings.go");
+  assert.doesNotMatch(source, /func \(s \*Shell\) drawButton\(/);
+  assert.match(source, /case controlButton:\n\t\ts\.settingsButton\(c, control\)/);
+  assert.match(source, /if control\.draftValue \{\n\t\tparams = func\(\) map\[string\]any \{ return s\.draftParams\(control\) \}/);
+  assert.match(read("packages/workbench-mygo/src/binder.go"), /params\.\(func\(\) map\[string\]any\)/);
+});
