@@ -279,6 +279,12 @@ fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
 }
 
 impl FrameLook {
+    /// unframed returns this look at the frame factor 1: a part without the frame draws each step at no frame factor, whatever look
+    /// its caller passes ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook { frame: 1., ..*self }
+    }
+
     /// step returns the length name of the scale ([the scale](../../../docs/spec/host-parity.md#the-scale)) at the text size and the
     /// radius of the theme, times the frame factor, by which every length of the frame chrome grows (length).
     pub fn step(&self, name: &str) -> Pixels {
