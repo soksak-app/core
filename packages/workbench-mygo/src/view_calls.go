@@ -648,12 +648,20 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			return err
 		}
 		answer(id, nil)
-	case "tab.progress":
+	// The notice calls of a page give its plugin a notice and run the path of core.notices.add {plugin}
+	// (docs/spec/notifications.md#plugin-notices).
+	case "page.notify":
+		id, err := s.pageNotify(call.Plugin, call.Params)
+		if err != nil {
+			return err
+		}
+		answer(id, nil)
+	case "tab.progress", "page.progress":
 		if _, err := s.noticeProgress(call.Params); err != nil {
 			return err
 		}
 		done()
-	case "tab.done":
+	case "tab.done", "page.done":
 		if _, err := s.noticeDone(call.Params); err != nil {
 			return err
 		}

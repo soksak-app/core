@@ -97,7 +97,18 @@ func (s *Shell) deniedTip(text string, tabs []string) string {
 // pageNotify gives the plugin of a view a notice with the fields of page.notify and returns its id, as core.notices.add {plugin} does
 // (docs/spec/notifications.md#plugin-notices).
 func (s *Shell) pageNotify(plugin string, raw json.RawMessage) (any, error) {
-	return nil, nil
+	object, err := plainObject(raw, noticeFieldNames, "a notice")
+	if err != nil {
+		return nil, err
+	}
+	if object["plugin"], err = json.Marshal(plugin); err != nil {
+		return nil, err
+	}
+	params, err := json.Marshal(object)
+	if err != nil {
+		return nil, err
+	}
+	return s.noticeAdd(params)
 }
 
 // noticeBody is the body of the system notification of a notice: its text, or its title when it has no text. The host refuses a line
