@@ -104,3 +104,12 @@ test("the group name above a row of a search result is the line settingsSearchCr
   assert.equal(search.match(/settingsSearchCrumbElement\(document, \{ text: /g)?.length, 2);
   assert.ok(!search.includes("set-search__group"), "the page keeps the caption set-search__group");
 });
+
+test("the side of the page head is the column settingsHeadScope on the page", () => {
+  generated("settingsHeadScope", ".set-head__scope");
+  assert.equal(parts.settingsHeadScopeElement(document.createElement("div")).className, "set-head__scope");
+  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column\}/);
+  const components = read("packages/workbench/settings-components.js");
+  assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\.createElement\("div"\)\);/);
+  assert.ok(!handOf(components).includes('element("div", "set-head__scope")'), "the page keeps a hand side of the head");
+});

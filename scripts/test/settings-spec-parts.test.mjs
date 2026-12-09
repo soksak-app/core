@@ -136,3 +136,9 @@ test("the group name above a row of a search result is settingsSearchCrumb in my
   assert.match(search, /row\.crumb = rows\.pageName\(page\) \+ " · " \+ name/);
   assert.match(handOf(RUST), /SettingsSearchCrumb::new\(shown\(group\), pane\.parts\)/);
 });
+
+test("the side of the page head is settingsHeadScope in mygo and gpuikit", () => {
+  hosts("settingsHeadScope");
+  assert.match(handOf(GO), /s\.settingsHeadScope\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsHeadScope::new\(pane\.parts\)/);
+});
