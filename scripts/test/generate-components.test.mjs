@@ -1125,3 +1125,12 @@ test("gpuikit draws every add button of the strips and of the column through Chr
   assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
   for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
+
+// Each option of a select is an element of the spec's item element (controls.json, item.element option), named with the value of the
+// option, so the debug view's options are the elements core.debug.option that docs/spec/debug.md names (F1987-7.06).
+test("mygo names each option of controlsSelect with the element of its item", () => {
+  const go = read("packages/workbench-mygo/src/components_controls.go");
+  const start = go.indexOf("func (s *Shell) controlsSelect(");
+  const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
+  assert.match(block, /s\.binder\.Name\(c, option, choice\.Value\)\n\t+row := selector\.Item\(choice\.Value\)/);
+});

@@ -3629,7 +3629,7 @@ function goSelect(component) {
   const shadow = listLook.shadow;
   const [top, , bottom] = paddingSides(listLook.padding);
   const lines = [
-    ...commentLines("//", `${component.name} draws ${component.summary}: the box of the role combobox under the element name ${component.element} that shows the chosen choice of ${options} and its list of an option per choice (ui.SelectBase), ${item.element} naming no option, as Item builds its row in the context of the select; item tells the selects of one name apart, and press gives the params of the command of a choice of a new value. A ${now} that is no value and an empty list are reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.`),
+    ...commentLines("//", `${component.name} draws ${component.summary}: the box of the role combobox under the element name ${component.element} that shows the chosen choice of ${options} and its list of an option per choice (ui.SelectBase), ${item.element} names each option by its value, as Item builds its row in the context of the select; item tells the selects of one name apart, and press gives the params of the command of a choice of a new value. A ${now} that is no value and an empty list are reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${goParams(args)}) ui.Element {`,
     "\tknown := false",
     `\tfor _, choice := range ${options} {`,
@@ -3696,6 +3696,8 @@ function goSelect(component) {
     "\t\t// The options past the most height of the list scroll.",
     `\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(listLook.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
     `\t\t\tfor index, choice := range ${options} {`,
+    // The key of the next element built in the context names the row that Item builds first, as Item builds no other element before it.
+    `\t\t\t\ts.binder.Name(c, ${item.element}, choice.Value)`,
     `\t\t\t\trow := selector.Item(choice.Value).Height(${goLength(item.look.height)}).Padding(${sides(item.look.padding)})${item.look.gap === undefined ? "" : `.Gap(${goLength(item.look.gap)})`}${item.look.radius === undefined ? "" : `.Radius(${goLength(item.look.radius)})`}.AlignItems(ui.Center).Cursor(ui.CursorPointer)`,
     "\t\t\t\tif row.Highlighted() {",
     "\t\t\t\t\t*at = index",

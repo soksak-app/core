@@ -936,7 +936,6 @@ impl RenderOnce for NoticeProgressBar {
             .bg(self.look.palette.line2)
             .child(
                 div()
-                    // default: a bar without a share has no width.
                     .w(relative(share.unwrap_or(0.)))
                     .h_full()
                     .rounded(radius)

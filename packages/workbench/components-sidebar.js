@@ -32,7 +32,7 @@ export function sidebarHeadTitleElement(doc, { text = "" } = {}) {
 // generated:end sidebarHeadTitle
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line in the document doc, showing text, exposed when name is a string. */
+/** Creates the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line in the document doc, showing text, exposed when name is a string. */
 export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
   const el = doc.createElement("span");
   el.className = "sidebar-head__layout";
