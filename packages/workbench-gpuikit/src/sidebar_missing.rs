@@ -97,7 +97,23 @@ impl Model {
     /// where the name is that of the plugin row of `core.plugins`, or the id when no row lists the plugin
     /// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
     pub fn missing_tip(&self, plugin: &str) -> String {
-        format!("{plugin}({plugin}) 플러그인 필요")
+        let rows = plugin_state::rows(
+            self.plugin_state.as_ref(),
+            &Loaded {
+                plugins: &self.plugins,
+                releases: &self.releases,
+                left: &self.left,
+            },
+        );
+        let name = rows
+            .iter()
+            .flatten()
+            .find(|row| row["id"] == plugin)
+            .and_then(|row| row["name"].as_str().map(str::to_string))
+            // default: a plugin that no row lists, or whose rows the window cannot read, is named by its id; the error of the rows
+            // shows where the window reads them for `core.plugins`.
+            .unwrap_or_else(|| plugin.to_string());
+        format!("{name}({plugin}) 플러그인 필요")
     }
 
     /// reconcile_missing shows the warning of each missing plugin of each sidebar that the shown space draws on the plane of the size

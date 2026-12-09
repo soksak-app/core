@@ -1143,7 +1143,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
 }
 
 /// set_sections returns the chip of each section of set: the name of a section of a loaded plugin, and the id of a section of a plugin
-/// that is not loaded with the tip `<name>(<id>)` plugin required, where the name is the plugin id
+/// that is not loaded with the tip `<name>(<id>)` plugin required, where the name is that of the plugin row ([Model::missing_tip])
 /// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
 fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)> {
     set["sections"]
@@ -1152,7 +1152,10 @@ fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)>
         .flatten()
         .filter_map(Value::as_str)
         .map(|section| {
-            let plugin = section.split_once('.').map_or("", |(plugin, _)| plugin);
+            // silent: a section id is `<plugin id>.<name>`, and an id without a dot names its own plugin, as the sidebar warnings do.
+            let plugin = section
+                .split_once('.')
+                .map_or(section, |(plugin, _)| plugin);
             let declared = draw
                 .model
                 .plugins
@@ -1163,7 +1166,7 @@ fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)>
                 Some(declared) => (declared.name.clone(), None),
                 None => (
                     section.to_string(),
-                    Some(format!("{plugin}({plugin}) 플러그인 필요").into()),
+                    Some(draw.model.missing_tip(plugin).into()),
                 ),
             }
         })
