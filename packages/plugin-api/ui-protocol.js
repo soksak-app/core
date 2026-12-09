@@ -127,7 +127,7 @@ function checkBytes(surface, name, maxBytes) {
   if (bytes > maxBytes) throw refuse("stateBytes", `ui ${name}: state of ${bytes} bytes exceeds ${maxBytes}`);
 }
 
-function applyState(surface, params, caps, maxBytes) {
+function applyState(surface, params, caps, maxBytes, kept) {
   if (!hasExactly(params, ["surface", "revision", "state"], ["lists"]) || typeof params.surface !== "string"
     || params.surface === "" || !isCount(params.revision) || !isObject(params.state)
     || (params.lists !== undefined && !isObject(params.lists))) {
@@ -148,6 +148,7 @@ function applyState(surface, params, caps, maxBytes) {
     next.lists[list] = { length: window.length, from: window.from, rows: window.rows.map((row) => ({ key: row.key, value: row.value })) };
   }
   checkBytes(next, name, maxBytes);
+  kept.push({ kind: "surface", saved: { revision: surface.revision, state: surface.state, lists: surface.lists, inert: surface.inert } });
   Object.assign(surface, next);
   return { outcome: "applied", current: surface.revision };
 }
@@ -334,11 +335,13 @@ function runOp(surface, op, caps, log) {
 function undo(surface, log) {
   for (const entry of log.reverse()) {
     if (entry.kind === "list") Object.assign(entry.window, entry.saved);
+    else if (entry.kind === "surface") Object.assign(surface, entry.saved);
+    else if (entry.kind === "revision") surface.revision = entry.saved;
     else undoState(surface.state, entry);
   }
 }
 
-function applyPatch(surface, params, caps, maxBytes) {
+function applyPatch(surface, params, caps, maxBytes, kept) {
   if (!hasExactly(params, ["surface", "base", "revision", "ops"]) || typeof params.surface !== "string"
     || params.surface === "" || !isCount(params.base) || !isCount(params.revision) || !Array.isArray(params.ops)) {
     throw refuse("shape", PATCH_PARAMS);
@@ -366,11 +369,13 @@ function applyPatch(surface, params, caps, maxBytes) {
     undo(surface, log);
     throw error;
   }
+  log.push({ kind: "revision", saved: surface.revision });
+  kept.push(...log);
   surface.revision = params.revision;
   return { outcome: "applied", current: surface.revision };
 }
 
-function applyRows(surface, params, caps, maxBytes) {
+function applyRows(surface, params, caps, maxBytes, kept) {
   if (!hasExactly(params, ["surface", "list", "revision", "from", "rows"]) || typeof params.surface !== "string"
     || params.surface === "" || typeof params.list !== "string" || !isCount(params.revision) || !isCount(params.from)
     || !Array.isArray(params.rows)) {
@@ -390,7 +395,7 @@ function applyRows(surface, params, caps, maxBytes) {
   const twice = firstTwice(params.rows);
   if (twice !== null) throw refuse("shape", `ui ${name}: list ${list} holds the key ${twice} twice`);
   if (params.rows.length > caps.windowRows) throw refuse("windowRows", `ui ${name}: rows reply of ${params.rows.length} exceeds ${caps.windowRows}`);
-  const saved = { from: window.from, rows: window.rows };
+  const saved = { length: window.length, from: window.from, rows: window.rows };
   window.from = params.from;
   window.rows = params.rows.map((row) => ({ key: row.key, value: row.value }));
   try {
@@ -399,21 +404,32 @@ function applyRows(surface, params, caps, maxBytes) {
     Object.assign(window, saved);
     throw error;
   }
+  kept.push({ kind: "list", window, saved });
   return { outcome: "applied", current: surface.revision };
 }
 
 /**
- * Applies one message of a service to the surface state `surface` of core and returns the reply {outcome, current}.
+ * Applies one message of a service to the surface state `surface` of core and returns {reply, undo}: `reply` is
+ * {outcome, current}, and `undo()` restores the surface state of before the message, so a renderer that refuses the
+ * tree of a frame (the cap `nodes`) undoes the messages of that frame in reverse order without copying the state.
  * `options.caps` are the caps (default UI_CAPS) and `options.maxBytes` the declared `maxBytes` of the surface.
- * A refusal throws with the text of the spec and changes nothing.
+ * A refusal throws a UiRefusal with the text of the spec and changes nothing.
  */
-export function applyUiMessage(surface, command, params, options = {}) {
+export function applyUiMessageUndoable(surface, command, params, options = {}) {
   const caps = options.caps ?? UI_CAPS;
   const maxBytes = options.maxBytes ?? caps.stateBytes;
-  if (command === "ui.state") return applyState(surface, params, caps, maxBytes);
-  if (command === "ui.patch") return applyPatch(surface, params, caps, maxBytes);
-  if (command === "ui.rows.reply") return applyRows(surface, params, caps, maxBytes);
-  throw refuse("shape", `view call ${command} is not a message of the plugin UI protocol`);
+  const kept = [];
+  let reply;
+  if (command === "ui.state") reply = applyState(surface, params, caps, maxBytes, kept);
+  else if (command === "ui.patch") reply = applyPatch(surface, params, caps, maxBytes, kept);
+  else if (command === "ui.rows.reply") reply = applyRows(surface, params, caps, maxBytes, kept);
+  else throw refuse("shape", `view call ${command} is not a message of the plugin UI protocol`);
+  return { reply, undo: () => undo(surface, kept) };
+}
+
+/** Applies one message as applyUiMessageUndoable does and returns its reply. */
+export function applyUiMessage(surface, command, params, options = {}) {
+  return applyUiMessageUndoable(surface, command, params, options).reply;
 }
 
 /** Makes the surface inert after the end of its service (plugin-ui.md "Service end"). */
