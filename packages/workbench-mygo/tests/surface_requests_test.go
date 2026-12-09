@@ -182,6 +182,37 @@ func TestARegistrationThatTheDeclarationRefusesIsAnError(t *testing.T) {
 	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`, workbench.Unregistered, "command textprobe.input is not registered")
 }
 
+// A tab is a tab whatever its id holds: a request without a surface for a name that the view of the tab alone registered goes to
+// it, and a tab whose id has the form of a service id is no service that answers before the preferred tab
+// (docs/spec/exposure.md#surface-ids).
+// contract: exposure.surface-id-is-opaque
+func TestARequestWithoutASurfaceTellsATabByWhatTheWindowHolds(t *testing.T) {
+	input := `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`
+	for _, id := range []string{"tab/a", "spc-aaaaaa/left/textprobe.tree", "overlay/tab-a/textprobe.lens", "dialog/main/textprobe/ask",
+		"service/main/textprobe"} {
+		f := newSurfaceRequests(t)
+		f.plugins[id] = "textprobe"
+		f.register(id, "command", "textprobe.input")
+		if reply := f.ask("command.run", input); reply["result"] != "done" {
+			t.Fatalf("the request without a surface for the command of the tab %s answered %v", id, reply)
+		}
+		if got := f.last()["surface"]; got != id {
+			t.Fatalf("the request without a surface went to %v, want the tab %s", got, id)
+		}
+	}
+	f := newSurfaceRequests(t)
+	f.plugins["service/main/textprobe"] = "textprobe"
+	f.register("service/main/textprobe", "command", "textprobe.input")
+	f.register("tab-a", "command", "textprobe.input")
+	f.preferred = []string{"tab-a"}
+	if reply := f.ask("command.run", input); reply["result"] != "done" {
+		t.Fatalf("the reply is %v", reply)
+	}
+	if got := f.last()["surface"]; got != "tab-a" {
+		t.Fatalf("the request without a surface went to %v, want the preferred tab tab-a before the tab service/main/textprobe", got)
+	}
+}
+
 func TestARequestChoosesTheSurfaceOfItsName(t *testing.T) {
 	f := newSurfaceRequests(t)
 	input := `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {"data": "x"}}`

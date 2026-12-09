@@ -18,6 +18,7 @@ globalThis.document = dom.window.document;
 const imports = selectPageWire("exposure-none-exposure");
 const { createRegistry, installExposure, isSectionSurface, markViewSurface, registry, registerSurfacePort, dispatchSurfaceRequest } = await import("../exposure.js");
 const { setTraceEnabled } = await import("../performance.js");
+const { surfaceKindOf } = await import("../surface-listing.js");
 const { flushEvents } = await import("../page-log.js");
 const { logGate } = await import("../log-gate.js");
 await imports.finish();
@@ -111,8 +112,18 @@ function open(name) {
 /** The host calls of the registry as [name, arg]. */
 const calls = () => wire.calls.map(({ name, payload }) => [name, payload]);
 
+// The surfaces of the fixtures that the window holds as no tab, by kind: the window and not the form of an id tells the kind
+// (docs/spec/exposure.md#surface-ids).
+const fixtureKinds = {
+  "spc-aaaaaa/left/probe.tree": "section", "spc-aaaaaa/left/probe.other": "section", "spc-aaaaaa/right/probe.dom": "section",
+  "spc-aaaaaa/right/probe.list": "section", "service/main/probe": "service",
+};
+// default: a fixture surface that fixtureKinds does not name is a tab.
+const fixtureKind = (surface) => fixtureKinds[surface] ?? "tab";
+
 function coreRegistry(host, report = (error) => { throw error; }) {
   const made = createRegistry(host ? { call: host.call, report } : {});
+  made.configure({ surfaceKind: fixtureKind });
   made.declare("core", coreExposes());
   made.declare("probe", probeExposes());
   return made;
@@ -1011,6 +1022,28 @@ test("the service of the owner answers a command without surface before its tabs
     "a view of another plugin takes the service before the tabs and the sections of the owner");
   assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-a"), "tab-a", "a view of the owner runs the command that it registered");
   assert.equal(await made.runOwned("probe.send", {}, "probe", [], "tab-a", "tab-x"), "tab-a", "a named surface takes that surface");
+  await wire.finish();
+});
+
+// contract: exposure.surface-id-is-opaque
+test("a tab is a tab whatever its id holds: a request without surface reaches it, and a service form makes it no service", async () => {
+  const host = open("exposure-registry-opaque-ids");
+  const ids = ["a/b", "spc-aaaaaa/left/probe.tree", "overlay/tab-a/probe.lens", "dialog/main/probe/ask", "service/main/probe"];
+  wire.declareReply("exposureForward", [...ids, "tab-a"].map((id) => ({ result: { result: id } })));
+  for (const id of ids) {
+    const made = coreRegistry(host);
+    made.configure({ surfacePlugin: () => "probe", surfaceKind: () => "tab", preferred: () => [] });
+    made.registered({ surface: id, kind: "command", name: "probe.send" });
+    // A refusal is the answer that the request got, so it is compared as its text.
+    assert.equal(await made.run("probe.send", {}).catch((error) => error.message), id, `a request without surface reaches the tab ${id}`);
+    assert.equal(surfaceKindOf({ surfaceId: id, pluginId: "probe" }).kind, "tab", `core.surfaces reports the tab ${id} as a tab`);
+  }
+  const made = coreRegistry(host);
+  made.configure({ surfacePlugin: () => "probe", surfaceKind: () => "tab", preferred: () => ["tab-a"] });
+  made.registered({ surface: "service/main/probe", kind: "command", name: "probe.send" });
+  made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
+  assert.equal(await made.run("probe.send", {}).catch((error) => error.message), "tab-a",
+    "the tab service/main/probe is no service that answers before the preferred tab");
   await wire.finish();
 });
 

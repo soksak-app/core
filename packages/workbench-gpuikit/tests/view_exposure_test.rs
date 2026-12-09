@@ -4,11 +4,11 @@
 
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
-    placement::Held,
+    placement::{Held, SurfaceKind},
     registry::{FAILED, Refusal, UNREGISTERED},
     requests::{change, reply},
     shell::{Model, Project},
-    view_calls::Registration,
+    view_calls::{Registration, not_served},
     view_exposure::{applied_origin, forward, forwarded, in_window, kind_of, surfaces_status},
 };
 
@@ -16,6 +16,11 @@ use soksak_workbench_gpuikit::{
 /// the card b with the tab b1, the focused card focused, and whose views registered entries; the plugin notes declares the
 /// status notes.state and the element notes.editor.
 fn model(focused: Option<&str>, entries: &[(&str, &str, &str)]) -> Model {
+    model_of(&["a1", "a2"], focused, entries)
+}
+
+/// model_of returns the window of [model] whose card a holds the tabs a_tabs, the first active.
+fn model_of(a_tabs: &[&str], focused: Option<&str>, entries: &[(&str, &str, &str)]) -> Model {
     let notes = json!({
         "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
         "surface": {"composition": {"kind": "view", "page": "index.html"}},
@@ -30,7 +35,7 @@ fn model(focused: Option<&str>, entries: &[(&str, &str, &str)]) -> Model {
             .collect::<Vec<Value>>()}})
     };
     let state = json!({"root": {"cut": "x", "kids": [
-        {"share": 0.5, "node": card("a", &["a1", "a2"])},
+        {"share": 0.5, "node": card("a", a_tabs)},
         {"share": 0.5, "node": card("b", &["b1"])},
     ]}});
     model.projects = vec![Project {
@@ -286,6 +291,50 @@ fn held() -> Held {
         .into_iter()
         .collect(),
         ..Held::default()
+    }
+}
+
+/// A tab is a tab whatever its id holds: the window tells its kind from the tabs that it holds, so a request without surface for a
+/// name that its view alone registered goes to it, `core.surfaces` reports it with `kind` `tab`, and its view is served `tab.*`
+/// ([surface ids](../../../docs/spec/exposure.md#surface-ids)).
+// contract: exposure.surface-id-is-opaque
+#[test]
+fn a_tab_is_a_tab_whatever_its_id_holds() {
+    for id in [
+        "a/1",
+        "s1/left/notes.tree",
+        "service/main/notes",
+        "overlay/b1/notes.lens",
+        "dialog/main/notes/ask",
+    ] {
+        let window = model_of(&[id], None, &[(id, "status", "notes.state")]);
+        assert_eq!(
+            window.surface_kind(id),
+            SurfaceKind::Tab,
+            "the kind of {id}"
+        );
+        assert_eq!(
+            not_served(window.surface_kind(id), "tab.title"),
+            None,
+            "tab.title of {id}"
+        );
+        assert_eq!(
+            window.forward_target("status.get", &json!({"name": "notes.state"}), &[]),
+            Ok(Some(id.to_string())),
+            "a request without surface for the status of {id}"
+        );
+        let held = Held {
+            surfaces: vec![
+                json!({"id": id, "x": 0., "y": 40., "w": 300., "h": 200., "visible": true, "dim": false,
+                "plugin": "notes", "composition": {"kind": "view", "page": "index.html"}, "programs": []}),
+            ],
+            ..Held::default()
+        };
+        assert_eq!(
+            surfaces_status(&window, &held)[0]["kind"],
+            "tab",
+            "core.surfaces of {id}"
+        );
     }
 }
 

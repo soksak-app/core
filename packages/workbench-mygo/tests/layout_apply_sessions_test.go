@@ -323,6 +323,56 @@ func TestATabWhoseIdHoldsASlashReplacesItsParams(t *testing.T) {
 	}
 }
 
+// A tab is a tab whatever its id holds: core.surfaces reports it with kind tab and its view replaces the params of its tab
+// (docs/spec/exposure.md#surface-ids).
+// contract: exposure.surface-id-is-opaque
+func TestATabIsATabWhateverItsIDHolds(t *testing.T) {
+	for _, id := range []string{"tab/follow", "spc-aaaaaa/left/follow.tree", "service/" + windowName + "/follow", "overlay/tab-x/follow.lens",
+		"dialog/" + windowName + "/follow/ask"} {
+		t.Run(strings.ReplaceAll(id, "/", "_"), func(t *testing.T) {
+			var mu sync.Mutex
+			var replies []map[string]any
+			calls := map[string]workbench.HostCall{"viewReply": func(_ context.Context, argument json.RawMessage) (any, error) {
+				var reply map[string]any
+				if err := json.Unmarshal(argument, &reply); err != nil {
+					return nil, err
+				}
+				mu.Lock()
+				replies = append(replies, reply)
+				mu.Unlock()
+				return nil, nil
+			}}
+			f := newTabShell(t, &storedHost{installed: followPlugins, extra: calls,
+				projects: []map[string]any{gridProject(oneCard(tab(id, "follow")))}})
+			f.open(t)
+			var rows []map[string]any
+			if err := json.Unmarshal([]byte(f.status("core.surfaces")), &rows); err != nil {
+				t.Fatal(err)
+			}
+			var kind any
+			for _, row := range rows {
+				if row["surface"] == id {
+					kind = row["kind"]
+				}
+			}
+			if kind != "tab" {
+				t.Fatalf("core.surfaces reports the tab %s with kind %v in %v, want tab", id, kind, rows)
+			}
+			f.shell.Event("view-call", []any{map[string]any{"surface": id, "plugin": "follow", "generation": 1, "id": 5, "command": "tab.params",
+				"params": map[string]any{"params": map[string]any{"tab": "tab-bbbbb1"}}}})
+			f.settle()
+			mu.Lock()
+			defer mu.Unlock()
+			if len(replies) == 0 {
+				t.Fatal("the view call tab.params has no reply")
+			}
+			if reply := replies[len(replies)-1]; reply["error"] != nil {
+				t.Fatalf("tab.params of the tab %s failed: %v", id, reply["error"])
+			}
+		})
+	}
+}
+
 // The view call tab.params replaces the params of the tab of the view: core.grid and the stored layout hold them, core.layout.open matches
 // them, and the refusals are those of the open of a tab (docs/spec/plugins.md#pluginjson).
 // contract: tab-params.replaces-the-params-of-the-tab
