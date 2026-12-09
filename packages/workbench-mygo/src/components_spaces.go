@@ -10,13 +10,14 @@ import (
 
 // drawSpaces draws the row of the spaces of the project, a band of the card color with its edge under it.
 func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32) {
-	m := s.metrics
-	ui.Row(c).Size(width, s.spaceRowHeight()).Padding(s.frameLength(m.spaceStripPadY), s.frameLength(m.spaceStripPad)).AlignItems(ui.Center).Gap(s.frameLength(m.spaceGap)).
-		Background(s.palette.Bg1).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).ObserveInput(s.placeInput(FrameScope())).Children(func() {
-		for _, space := range project.Spaces {
-			s.drawSpaceTab(c, project, space)
-		}
-		s.chromeBarAdd(c, "core.space-tab.add", "core.space.add", "+", nil, "space")
+	// The column stretches the row to the width of the work area and gives its input the scope of the frame.
+	ui.Column(c).Width(width).AlignItems(ui.Stretch).ObserveInput(s.placeInput(FrameScope())).Children(func() {
+		s.spaceRow(c, func() {
+			for _, space := range project.Spaces {
+				s.drawSpaceTab(c, project, space)
+			}
+			s.chromeBarAdd(c, "core.space-tab.add", "core.space.add", "+", nil, "space")
+		})
 	})
 }
 

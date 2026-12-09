@@ -2,7 +2,7 @@
 
 import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
-import { cardButtonElement, cardHeadDotElement, cardLineHoldElement, cardOverlayRowElement, cardStatusTextElement, cardTabCloseElement, cardToolPairElement, cardToolRowElement, workEmptyStateElement, workPlaceholderElement } from "./components-card.js";
+import { cardButtonElement, cardHeadButtonElement, cardHeadDotElement, cardLineHoldElement, cardOverlayRowElement, cardStatusElement, cardStatusTextElement, cardTabCloseElement, cardToolPairElement, cardToolRowElement, groupHeadElement, spaceRowElement, workEmptyStateElement, workPlaceholderElement } from "./components-card.js";
 import { debugActionsElement, debugBarElement, debugCaptionElement, debugCardElement, debugChoiceRowElement, debugFileActionsElement, debugFileRowElement, debugFileSpaceElement, debugFileTextElement, debugFilterRowElement, debugHeadElement, debugNoteElement, debugPathElement, debugRowsElement, debugSaveRowElement, debugScrimElement, debugTimelineRowElement, debugTitleElement } from "./components-debug.js";
 import { controlsAppliedMarkElement, controlsBadgeElement, controlsBoxElement, controlsButtonElement, controlsChipElement, controlsChipRemoveElement, controlsChipTextElement, controlsChoiceBodyElement, controlsChoiceRowElement, controlsChoiceTextElement, controlsFolderElement, controlsHelpIconElement, controlsHelpLineElement, controlsHelpTextElement, controlsKeyBoxElement, controlsKeyItemElement, controlsKeyLineElement, controlsKeyTextElement, controlsNumberElement, controlsRowDescriptionElement, controlsRowNameElement, controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, controlsSectionDescriptionElement, controlsSectionTitleElement, controlsSliderElement, controlsSliderRangeElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement, controlsStepUnitTextElement, controlsStepValueElement, controlsTextBoxElement, controlsToggleElement, formCaption, formField, formLink, formOverlayToggle, formPath, formSegmented, formSelect, formValue, toastUndoElement, toastUndoTextElement } from "./components-form.js";
 import { genericAvatarElement, genericBadgeElement, genericButtonElement, genericCardElement, genericChipElement, genericChoiceGroupElement, genericColumnElement, genericDividerElement, genericDotElement, genericElapsedTextElement, genericListElement, genericListRowElement, genericProgressElement, genericRichTextElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
@@ -22,11 +22,15 @@ import { specBlocks, specChoices, specChosen, specContext, specCount, specDepth,
  */
 export const generatedSpecKinds = () => ({
   "cardHeadDot": (doc, n, children, ctx) => cardHeadDotElement(doc),
+  "cardStatus": (doc, n, children, ctx) => specParent(cardStatusElement(specRoot(doc, n)), children),
   "cardStatusText": (doc, n, children, ctx) => cardStatusTextElement(doc, { text: specText(n, "text") }),
   "cardButton": (doc, n, children, ctx) => cardButtonElement(doc, { name: n.expose, label: specText(n, "label"), item: n.item, title: specNow(n, "title"), accessible: specNow(n, "accessible"), disabled: specFlag(n, "disabled"), fill: specFlag(n, "fill") }),
   "cardToolRow": (doc, n, children, ctx) => specParent(cardToolRowElement(specRoot(doc, n)), children),
+  "spaceRow": (doc, n, children, ctx) => specParent(spaceRowElement(specRoot(doc, n)), children),
+  "cardHeadButton": (doc, n, children, ctx) => cardHeadButtonElement(doc, { name: n.expose, label: specText(n, "label"), tip: specNow(n, "tip"), icon: specText(n, "icon"), item: n.item, pressed: specFlag(n, "pressed"), disabled: specFlag(n, "disabled") }),
   "cardToolPair": (doc, n, children, ctx) => specParent(cardToolPairElement(doc, { label: specText(n, "label") }), children),
   "cardOverlayRow": (doc, n, children, ctx) => specParent(cardOverlayRowElement(specRoot(doc, n)), children),
+  "groupHead": (doc, n, children, ctx) => specParent(groupHeadElement(specRoot(doc, n)), children),
   "cardTabClose": (doc, n, children, ctx) => cardTabCloseElement(doc, { name: n.expose, label: specTextOr(n, "label", "✕"), item: n.item, title: specTextOr(n, "title", "닫기"), accessible: specTextOr(n, "accessible", "닫기") }),
   "cardLineHold": (doc, n, children, ctx) => specParent(cardLineHoldElement(specRoot(doc, n)), children),
   "controlsLink": (doc, n, children, ctx) => formLink(doc, { text: specText(n, "text"), url: specText(n, "url") }),

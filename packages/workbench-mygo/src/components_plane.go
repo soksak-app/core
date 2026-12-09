@@ -34,7 +34,8 @@ func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect, inset float32) {
 	}
 	for _, group := range s.railGroups() {
 		path := outlinePath(group.Outline, at)
-		p.StrokePath(&path, s.palette.BorderWidth, s.palette.Rail)
+		// The line is planeRail of the spec.
+		s.planeRail(p, &path)
 	}
 	mark := s.focusMark()
 	if mark == nil {

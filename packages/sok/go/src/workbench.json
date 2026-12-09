@@ -1414,6 +1414,7 @@
     "set-card-shadow-opacity": ".42",
     "dialog-layer-z": "200",
     "dialog-cover-z": "100",
+    "rail-z": "3",
     "closed-hint-shadow-y": "8px",
     "closed-hint-shadow-blur": "24px",
     "closed-hint-shadow-opacity": ".25",

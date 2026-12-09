@@ -2272,6 +2272,10 @@
         {
           "file": "packages/workbench-mygo/src/cards.go",
           "symbol": "drawToolRow"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "cardLine"
         }
       ],
       "gpuikit": [
@@ -2336,7 +2340,7 @@
       "name": "cardHeadButton",
       "family": "card",
       "summary": "an icon button of a card or group head: ≡ tab list, space apps, ⋯ tools, and each card tool (split, group, fullscreen, side, leader...)",
-      "spec": null,
+      "spec": "cardHeadButton",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2347,83 +2351,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".chrome__act"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__ham"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__apps"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__more"
+          "symbol": "button.chrome__act"
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeHam"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "chromeApps"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "chromeMore"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sideToggle"
-        },
-        {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardToolElement"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "groupToolButton"
+          "symbol": "cardHeadButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "dressHeadButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headButtonLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "headIconColor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "iconMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawTabList"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawSpaceApps"
+          "symbol": "cardHeadButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "HeadButton"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "HeadTool"
+          "symbol": "CardHeadButton"
         }
       ]
     },
@@ -2547,7 +2491,7 @@
       "name": "cardTabStrip",
       "family": "card",
       "summary": "the horizontally scrolling strip of the tabs of a card head",
-      "spec": null,
+      "spec": "cardTabStrip",
       "design": [],
       "page": [
         {
@@ -2556,23 +2500,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeTabs"
+          "symbol": "cardTabStripElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabStrip"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabRow"
+          "symbol": "cardTabStrip"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_tabs"
+          "symbol": "CardTabStrip"
         }
       ]
     },
@@ -2733,7 +2673,7 @@
       "name": "cardStatus",
       "family": "card",
       "summary": "the status line (foot) of a content card: surface state, then the status text (the notice line inside it is the notice family's)",
-      "spec": null,
+      "spec": "cardStatus",
       "design": [],
       "page": [
         {
@@ -2741,44 +2681,20 @@
           "symbol": ".status"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-seam=line] .status"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardStatus"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "paintFoot"
+          "symbol": "cardStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardStatusColumn"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardLine"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawStatus"
+          "symbol": "cardStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status"
+          "symbol": "CardStatus"
         }
       ]
     },
@@ -2926,6 +2842,10 @@
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "frameColor"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "groupHeadBox"
         }
       ],
       "gpuikit": [
@@ -2955,7 +2875,7 @@
       "name": "groupHead",
       "family": "card",
       "summary": "the header band of a group card: activity icon, name, tool row or ⋯; drag handle of the group",
-      "spec": null,
+      "spec": "groupHead",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2969,26 +2889,14 @@
           "symbol": ".group__head"
         },
         {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "drawGroupHead"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "fitGroupHead"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupHeader"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupHeadBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/group_cards.go",
-          "symbol": "drawGroupHead"
+          "symbol": "groupHead"
         }
       ],
       "gpuikit": [
@@ -3076,7 +2984,7 @@
       "name": "spaceRow",
       "family": "card",
       "summary": "the row of the space tabs above the plane",
-      "spec": null,
+      "spec": "spaceRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3095,28 +3003,20 @@
           "symbol": ".tabs--space"
         },
         {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "createBarTabs"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_spaces.go",
-          "symbol": "drawSpaces"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceRow"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_spaces.rs",
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "SpaceRow"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_spaces.rs",
-          "symbol": "space_row_height"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "spaces"
         }
       ]
     },
@@ -3369,7 +3269,7 @@
       "name": "planeRail",
       "family": "card",
       "summary": "the rail outline that joins the focused card with its window sidebars",
-      "spec": null,
+      "spec": "planeRail",
       "design": [],
       "page": [
         {
@@ -3381,21 +3281,22 @@
           "symbol": ".rail path"
         },
         {
-          "file": "packages/workbench/plane.js",
-          "symbol": "drawRail"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeRailElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRail"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "outlinePath"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeRail"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneRail"
+        }
+      ]
     },
     {
       "name": "planeFocusMark",

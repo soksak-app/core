@@ -5,6 +5,7 @@ package workbench
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -78,10 +79,10 @@ func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset flo
 }
 
 // groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the
-// card; children draw the header in it.
+// card; children draw the header in it, across its width.
 func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {
 	radius := s.palette.CardRadius()
-	ui.Box(c).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
+	ui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
 		Children(children)
 }
 
@@ -91,15 +92,6 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 	line := s.palette.BorderWidth
 	ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
 		Border(line, s.frameColor(id)).PassThrough()
-}
-
-// groupHeader draws the header row of the group card id, a band of width and height with the look of the group head, and the padding
-// pad at its sides; children draw its content.
-func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32, children func()) {
-	m := s.metrics
-	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
-	ui.Row(s.binder.Name(c, "core.group.header", id)).Size(width, height).PaddingX(pad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
 
 // stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
@@ -154,24 +146,9 @@ func growRow(c *ui.Context, children func()) {
 	ui.Row(c).Grow(1).Children(children)
 }
 
-// tabStrip draws the horizontal strip of the card tabs in its size, which keeps the scroll state of the card and holds its tabs.
-func tabStrip(c *ui.Context, id string, width, height float32, state *ui.ScrollState, children func()) {
-	ui.ScrollHorizontal(c.Key("strip-"+id)).Size(width, height).Scrollbars(false).TrackScroll(state).Children(children)
-}
-
-// tabRow draws the row of the tabs of a card head, with the gap between the tabs.
-func tabRow(c *ui.Context, gap float32, children func()) {
-	ui.Row(c).FillHeight().AlignItems(ui.Center).Gap(gap).Children(children)
-}
-
 // nameSlot draws the zero-size element of a card part, such as its header or status, that names it in the element tree at no size.
 func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
-}
-
-// iconMark draws the icon of a card head button or a card part in color, at the icon size of the metrics.
-func (s *Shell) iconMark(c *ui.Context, icon *ui.SVG, color ui.Color) {
-	ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
 // tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
@@ -246,12 +223,15 @@ func (s *Shell) captionMuted(c *ui.Context, text string) {
 	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
-// cardStatusRow draws the status line of the card id at height, which holds the state and the text of its active tab.
-func (s *Shell) cardStatusRow(c *ui.Context, id string, height float32, children func()) {
-	ui.Row(s.binder.Name(c, "core.card.status", id)).FillWidth().Height(height).Clip().PaddingX(s.metrics.chromeGap).AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.cardLine()).
-		Role(ui.RoleStatus).Label("core.card.status").Children(children)
+// generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardStatus draws the status line of a content card under its top line in edge, rule at the seam as the element name, which is also its
+// label of the item item: a row, and children draws its items.
+func (s *Shell) cardStatus(c *ui.Context, name, item string, height float32, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(height).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.SeamColor(s.palette.Edge, s.palette.Rule)).Clip().Role(ui.RoleStatus).Label(name).Children(children)
 }
 
+// generated:end cardStatus
 // generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardStatusText draws the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
@@ -261,31 +241,6 @@ func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
 }
 
 // generated:end cardStatusText
-
-// headButtonStyle is the look of a button of a card head: its corner radius, and its fill, the faded Fg of the inset mix, when the
-// pointer is over the button. A button at rest has no fill.
-type headButtonStyle struct {
-	fill   ui.Color
-	filled bool
-	radius float32
-}
-
-// headButtonLook returns the look of a button of a card head, hovered or at rest, with the inset mix and the radius of a small control.
-func headButtonLook(palette Palette, hovered bool, insetMix, radius float32) headButtonStyle {
-	if !hovered {
-		return headButtonStyle{radius: radius}
-	}
-	return headButtonStyle{fill: faded(palette.Fg, insetMix), filled: true, radius: radius}
-}
-
-// headButton applies the look of a button of a card head to its element el: the radius, and the fill when the button is hovered.
-func headButton(el ui.Element, look headButtonStyle) ui.Element {
-	el.Radius(look.radius)
-	if look.filled {
-		el.Background(look.fill)
-	}
-	return el
-}
 
 // cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
 // (.chrome and .status of packages/workbench/app.css).
@@ -302,48 +257,6 @@ func (s *Shell) cardTabColor(on bool) ui.Color {
 		return s.palette.Fg
 	}
 	return s.palette.Fg2
-}
-
-// headButton draws a button of a card head with an icon. A pressed switch is drawn in the focus color, also under the pointer
-// (.chrome__act[aria-pressed=true] of packages/workbench/app.css).
-func (s *Shell) headButton(c *ui.Context, name, command, item string, params any, title string, icon *ui.SVG, enabled, pressed bool) ui.Element {
-	button := s.binder.Press(c, name, command, item, params)
-	s.anchored(name+"/"+item, button)
-	s.dressHeadButton(button, title, !enabled)
-	color := s.headIconColor(button)
-	if pressed {
-		color = s.palette.Focus
-	}
-	button.Children(func() {
-		s.iconMark(c, icon, color)
-	})
-	return button
-}
-
-// dressHeadButton gives a button its size, its title and its hover, or the look of a button that waits.
-func (s *Shell) dressHeadButton(button ui.Element, title string, disabled bool) {
-	button.Size(s.metrics.cardButton, s.metrics.cardButton).Center().Label(title).Tooltip(title)
-	if disabled {
-		headButton(button, headButtonLook(s.palette, false, s.metrics.insetMix, s.radiusSmall()))
-		button.Disabled(true).Opacity(s.metrics.disabledOpacity).Cursor(ui.CursorNotAllowed)
-		return
-	}
-	button.Cursor(ui.CursorPointer)
-	headButton(button, headButtonLook(s.palette, button.Hovered(), s.metrics.insetMix, s.radiusSmall()))
-}
-
-// headIconColor is the color of the icon of a button of a head.
-func (s *Shell) headIconColor(button ui.Element) ui.Color {
-	if button.Hovered() {
-		return s.palette.Fg
-	}
-	return s.palette.Muted
-}
-
-// headIcon returns the declared icon name as a button of a card head draws it: in the box and the shape of its declaration, its lines at
-// the named stroke icon and the half of a split icon filled.
-func (s *Shell) headIcon(name string) *ui.SVG {
-	return s.parsedIcon(s.iconDocument(name, "icon", s.headIconElements(name)))
 }
 
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.
@@ -379,6 +292,13 @@ func iconDocument(declared *Declarations, name, stroke, elements string) string 
 // declaredIcon returns the declared icon name in the box and the shape of its declaration at the named stroke stroke of iconStrokes.
 func (s *Shell) declaredIcon(name, stroke string) *ui.SVG {
 	return s.parsedIcon(s.iconDocument(name, stroke, s.options.Declared.Icons[name].SVG))
+}
+
+// halfIcon returns the declared icon name at the named stroke stroke of iconStrokes, with the half of a split icon (its elements of the
+// class half) filled in the current color at the chrome ratio half, as a button of a card head draws its tool (F1987-32.05).
+func (s *Shell) halfIcon(name, stroke, half string) *ui.SVG {
+	fill := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.options.Declared.ChromeNumber(half, ""))
+	return s.parsedIcon(s.iconDocument(name, stroke, strings.ReplaceAll(s.options.Declared.Icons[name].SVG, `class="half"`, fill)))
 }
 
 // svgIcon returns the icon of the SVG elements elements of a plugin in the view box box, lines in the current color at the width of the
@@ -509,6 +429,15 @@ func (s *Shell) cardOverlayRow(c *ui.Context, children func()) {
 
 // generated:end cardOverlayRow
 
+// generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeRail paints the rail outline that joins the focused card with its window sidebars with p: the path of its caller in a line of the
+// theme border width in the color rail.
+func (s *Shell) planeRail(p *ui.Painter, path *ui.Path) {
+	p.StrokePath(path, s.palette.BorderWidth, s.palette.Rail)
+}
+
+// generated:end planeRail
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeFocusMark paints the focus mark at the four corners of the focused card body around rect with p: at each corner an arm along the top
@@ -609,6 +538,15 @@ func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
 
 // generated:end planeStage
 
+// generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// groupHead draws the header band of a group card in the head color of its group with the line under it as the element name, which is also
+// its label of the item item: a row, and children draws its items.
+func (s *Shell) groupHead(c *ui.Context, name, item string, height float32, head, line ui.Color, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(height).Shrink(0).Padding(0, s.metrics.cardHeadPad+s.palette.CardBorder(), 0, s.metrics.cardHeadPad+s.palette.CardBorder()).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).Background(head).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(line).Clip().Role(ui.RoleGroup).Label(name).Children(children)
+}
+
+// generated:end groupHead
 // generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // groupName draws the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
@@ -645,6 +583,71 @@ func (s *Shell) cardToolRow(c *ui.Context, children func()) {
 }
 
 // generated:end cardToolRow
+
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardTabStrip draws the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line
+// with no bar: a row of no element name, and children draws its items.
+func (s *Shell) cardTabStrip(c *ui.Context, children func(), strip *ui.ScrollState) {
+	ui.ScrollHorizontal(c).Scrollbars(false).TrackScroll(strip).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.cardTabsGap).FillHeight().Children(children)
+	})
+}
+
+// generated:end cardTabStrip
+
+// generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// spaceRow draws the row of the space tabs above the plane, a band of bg1 with the line under it: a row of no element name, and children
+// draws its items.
+func (s *Shell) spaceRow(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Padding(s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))), s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-x", "px"))), s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))), s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-x", "px")))).Height(s.spaceRowHeight()).AlignItems(ui.Center).Gap(s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-gap", "px")))).Background(s.palette.Bg1).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Clip().Children(children)
+}
+
+// spaceRowHeight is the height of the row of the space tabs above the plane, a band of bg1 with the line under it: the chrome height
+// space-tab-h and the line bw between the top and the bottom side of its padding, which a layout reads.
+func (s *Shell) spaceRowHeight() float32 {
+	return s.frameLength(s.metrics.spaceTabH) + s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))) + s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))) + s.palette.BorderWidth
+}
+
+// generated:end spaceRow
+
+// generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeadButton draws a button of a card or group head, the declared icon in the box of card-button: the declared icon icon at the named
+// stroke icon in the color muted, and label is its name and its tooltip. It presses the command command with params under the element name
+// name.
+func (s *Shell) cardHeadButton(c *ui.Context, name, command, label, tip, icon, item string, params any, pressed, disabled bool) ui.Element {
+	tooltip := label
+	if tip != "" {
+		tooltip = tip
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(tooltip).Cursor(ui.CursorPointer).Checked(pressed).Disabled(disabled).DimDisabled(false)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.cardButton, s.metrics.cardButton).Shrink(0).Center().Radius(s.step("r-2"))
+	color := s.palette.Muted
+	if disabled {
+		button.Opacity(float32(s.options.Declared.ChromeNumber("disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+	}
+	if pressed {
+		color = s.palette.Focus
+	}
+	// The hover draws the icon in the token fg and the background in inset.
+	if button.Hovered() && !disabled {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	if pressed {
+		color = s.palette.Focus
+	}
+	button.Children(func() {
+		size := s.metrics.cardIcon
+		ui.Icon(c, s.halfIcon(icon, "icon", "card-act-half-opacity")).Size(size, size).TextColor(color)
+	})
+	return button
+}
+
+// generated:end cardHeadButton
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 

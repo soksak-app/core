@@ -342,23 +342,18 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
 			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
-			tabStrip(c, id, strip, height, state, func() {
-				// The tabs that the head does not show stand in the flow, which keeps their order, so a head of one tab has no gap.
-				gap := m.cardTabsGap
-				if fit.Fit != "strip" {
-					gap = 0
-				}
-				tabRow(c, gap, func() {
-					for _, tab := range tabs {
-						on := active != nil && tab.ID == active.ID
-						if fit.Fit == "strip" || on {
-							s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
-						} else {
-							s.drawAbsentTabs(c, []layout.Tab{tab})
-						}
+			s.cardTabStrip(c, func() {
+				// The tabs that the head does not show stand out of the flow in their order, where the gap of the strip does not
+				// reach them, as the page hides them.
+				for _, tab := range tabs {
+					on := active != nil && tab.ID == active.ID
+					if fit.Fit == "strip" || on {
+						s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
+					} else {
+						absentSlots(c, func() { s.drawAbsentTabs(c, []layout.Tab{tab}) })
 					}
-				})
-			})
+				}
+			}, state)
 		}
 		if active != nil && fit.Overlays == "bar" {
 			s.drawOverlayToggles(c, *active, overlays)
@@ -372,7 +367,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			return
 		}
 		s.drawKeptTools(c, id, kept)
-		s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
+		s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 	})
 }
 
@@ -421,7 +416,7 @@ func (s *Shell) keptWidth(kept []headTool) float32 {
 // drawKeptTools draws the kept tools of the header of id before its tool menu button, while the other tools stand in the menu.
 func (s *Shell) drawKeptTools(c *ui.Context, id string, kept []headTool) {
 	for _, tool := range kept {
-		s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon), tool.Enabled, tool.Pressed).Checked(tool.Pressed)
+		s.anchored(tool.Name+"/"+id, s.cardHeadButton(c, tool.Name, tool.Command, tool.Title, "", tool.Icon, id, tool.Params, tool.Pressed, !tool.Enabled))
 	}
 }
 
@@ -476,31 +471,19 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 
 // drawSpaceApps draws the button at the start of the head of a fullscreen card, which lists the tabs of the space.
 func (s *Shell) drawSpaceApps(c *ui.Context, id string) {
-	apps := s.binder.Press(c, "core.card.space-apps", "core.space.apps", id, cardParam{Card: id})
-	s.anchored("core.card.space-apps/"+id, apps)
-	s.dressHeadButton(apps, "스페이스 앱", false)
-	color := s.headIconColor(apps)
-	apps.Label("스페이스 앱").Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs"), color)
-	})
+	s.anchored("core.card.space-apps/"+id, s.cardHeadButton(c, "core.card.space-apps", "core.space.apps", "스페이스 앱", "", "card-tabs", id, cardParam{Card: id}, false, false))
 }
 
 // drawTabList draws the button at the start of a head, which lists the tabs of the card.
 func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
-	list := s.binder.Press(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
-	s.anchored("core.card.tab-list/"+id, list)
-	s.dressHeadButton(list, "탭 목록", false)
 	// While the permission is denied, the tooltip of the button of a card with a kept system notice ends with the denied line
 	// (docs/spec/plugins.md#tab-reports).
 	ids := make([]string, 0, len(tabs))
 	for _, tab := range tabs {
 		ids = append(ids, tab.ID)
 	}
-	list.Tooltip(s.tabListTip(ids, "탭 목록"))
-	color := s.headIconColor(list)
-	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs"), color)
-	})
+	list := s.cardHeadButton(c, "core.card.tab-list", "core.card.tab-list", fmt.Sprintf("탭 %d개", len(tabs)), s.tabListTip(ids, "탭 목록"), "card-tabs", id, cardParam{Card: id}, false, false)
+	s.anchored("core.card.tab-list/"+id, list)
 }
 
 // stripState returns the scroll of the tab strip of a card. It centres the active tab when the tab or the place of its centre changes,
@@ -893,10 +876,7 @@ func (s *Shell) drawTools(c *ui.Context, id string) {
 // drawToolRow draws the head buttons tools of the card or group card id in their order, the two group split buttons inside one frame.
 func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	draw := func(tool headTool) {
-		button := s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon), tool.Enabled, tool.Pressed)
-		if tool.Do == "fullscreen" || tool.Do == "leader" {
-			button.Checked(tool.Pressed)
-		}
+		s.anchored(tool.Name+"/"+id, s.cardHeadButton(c, tool.Name, tool.Command, tool.Title, "", tool.Icon, id, tool.Params, tool.Pressed, !tool.Enabled))
 	}
 	for k := 0; k < len(tools); k++ {
 		if tools[k].Do == "gx" && k+1 < len(tools) && tools[k+1].Do == "gy" {
@@ -988,18 +968,15 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		s.statusLabel(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
-			retry := s.binder.Press(c, "core.tab.reload", "core.tab.reload", tab, tabParam{Tab: tab})
-			s.dressHeadButton(retry, "다시 불러오기", false)
-			retry.Label("다시 불러오기").Children(func() {
-				s.captionMuted(c, "다시 불러오기")
-			})
+			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false)
 		}
 	})
 }
 
 // drawStatus draws the status line of a card at height, with the text of the sides folded for lack of space when there is one.
 func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold string, height float32) {
-	s.cardStatusRow(c, id, height, func() {
+	// The status line is cardStatus of the spec, named by its card.
+	s.cardStatus(c, "core.card.status", id, height, func() {
 		if active := data.ActiveTab(); active != nil {
 			s.drawSurfaceStatus(c, id, active.ID)
 		}
