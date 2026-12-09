@@ -133,10 +133,8 @@ func TestAWebViewIsNoMainWebViewBeforeItsRegistration(t *testing.T) {
 }
 
 // procSendMessageW is declared by termination_test.go of the same package.
-var (
-	procSetParent = user32.NewProc("SetParent")
-	procGetParent = user32.NewProc("GetParent")
-)
+// procGetParent is declared by document.go of the same package.
+var procSetParent = user32.NewProc("SetParent")
 
 // topLevelWindow is a hidden top-level window of the test (testWindow).
 func topLevelWindow(t *testing.T) platform.Window { return platform.Window(testWindow(t)) }

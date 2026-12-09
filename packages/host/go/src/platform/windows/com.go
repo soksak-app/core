@@ -184,3 +184,18 @@ func newHandler(vtable *[4]uintptr, invoke func(result, value uintptr)) uintptr 
 	handlersMu.Unlock()
 	return address
 }
+
+// The vtable slots of the document regions (WebView2.h).
+const (
+	// ICoreWebView2Environment.
+	environmentCreateController = 3
+
+	// ICoreWebView2Controller.
+	controllerPutIsVisible    = 4
+	controllerPutBounds       = 6
+	controllerClose           = 24
+	controllerGetCoreWebView2 = 25
+
+	// ICoreWebView2.
+	webviewNavigate = 5
+)
