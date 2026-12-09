@@ -475,20 +475,11 @@ fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
 pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
     let heads = tree.head_rects();
     let mut stretches = Vec::new();
-    for line in tree.grid().rules() {
-        if line["virtual"] == true {
+    for rule in tree.grid().rule_list() {
+        if !rule.solid {
             continue;
         }
-        // default: a member that the line does not report is 0.
-        let number = |key: &str| line[key].as_f64().unwrap_or_default();
-        let whole = Rect {
-            x: number("x"),
-            y: number("y"),
-            w: number("w"),
-            h: number("h"),
-        };
-        // A rule no wider than it is high is the rule of a line of the axis x.
-        let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
+        let (whole, axis) = (rule.rect, rule.axis);
         for (from, to) in clear_of_heads(axis, whole, &heads) {
             stretches.push(match axis {
                 Axis::X => Rect {
@@ -640,10 +631,13 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             "h": Finite::at("plane.h", f32::from(bounds.size.height))?,
         }),
     };
-    let lines = |axis| {
+    let lines = |axis: Axis| {
         (0..grid.lines(axis).len())
-            .map(|line| grid.boundary_pos(axis, line as f64))
-            .collect::<Vec<_>>()
+            .map(|line| {
+                let path = format!("lines.{}[{line}]", axis.name());
+                Finite::at(&path, grid.boundary_pos(axis, line as f64))
+            })
+            .collect::<Result<Vec<_>, _>>()
     };
     let level = |id: &str| {
         let parent = tree.parent(id);
@@ -781,12 +775,15 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .collect::<Vec<_>>();
     Ok(json!({
         "fullscreen": fullscreen,
-        "width": grid.width(),
-        "height": grid.height(),
-        "gap": grid.gap(),
-        "minimum": {"width": grid.min_width(), "height": grid.min_height()},
+        "width": Finite::at("width", grid.width())?,
+        "height": Finite::at("height", grid.height())?,
+        "gap": Finite::at("gap", grid.gap())?,
+        "minimum": {
+            "width": Finite::at("minimum.width", grid.min_width())?,
+            "height": Finite::at("minimum.height", grid.min_height())?,
+        },
         "plane": plane,
-        "lines": {"x": lines(Axis::X), "y": lines(Axis::Y)},
+        "lines": {"x": lines(Axis::X)?, "y": lines(Axis::Y)?},
         "cards": cards,
         "groups": groups,
         "layers": layers,

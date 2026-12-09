@@ -727,11 +727,11 @@ pub fn build(
             .ok_or_else(|| format!("surface {id}: plugin {} is not loaded", dialog.plugin))?;
         let at = |member: &str, value: f64| Finite::at(&format!("surfaces.{id}.{member}"), value);
         let length = |value: Pixels| f64::from(f32::from(value));
-        let top = length(placement.row);
+        let row = length(placement.row);
         let (top, w, h) = (
-            at("y", top)?,
+            at("y", row)?,
             at("w", length(placement.viewport.width))?,
-            at("h", (length(placement.viewport.height) - top).max(0.))?,
+            at("h", (length(placement.viewport.height) - row).max(0.))?,
         );
         let mut entry = json!({
             "id": id, "layer": DIALOG_LAYER, "x": 0., "y": top, "w": w, "h": h, "visible": true, "dim": false,

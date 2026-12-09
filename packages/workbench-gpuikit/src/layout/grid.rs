@@ -1197,8 +1197,14 @@ impl Grid {
             .collect()
     }
 
-    pub fn rules(&self) -> Vec<Value> {
+    /// rules returns the rules of the plane as a reader receives them, or the refusal of a number JSON cannot carry with its path.
+    pub fn rules(&self) -> Result<Vec<Value>, String> {
         geometry::rules(&self.plane())
+    }
+
+    /// rule_list returns the rules of the plane to draw, each with its rectangle in plane points.
+    pub fn rule_list(&self) -> Vec<geometry::Rule> {
+        geometry::rule_list(&self.plane())
     }
 
     pub fn dividers(&self) -> Result<Vec<Value>, String> {

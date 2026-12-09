@@ -430,9 +430,20 @@ fn interior(along: &[f64]) -> impl Iterator<Item = (usize, f64)> + '_ {
         .take(along.len().saturating_sub(2))
 }
 
+/// A rule to draw on an interior line of axis: virtual, one across the whole plane, or solid, a stretch where cards break on the
+/// line, with its key, its line and its rectangle in plane points, one point wide across the line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rule {
+    pub key: String,
+    pub axis: Axis,
+    pub line: usize,
+    pub solid: bool,
+    pub rect: Rect,
+}
+
 /// The rules to draw: one virtual rule across the plane for each interior line, and one solid rule for each
 /// stretch of it where cards break on it.
-pub fn rules(plane: &Plane) -> Vec<Value> {
+pub fn rule_list(plane: &Plane) -> Vec<Rule> {
     let mut out = Vec::new();
     let frame = frame_of(plane);
     for axis in AXES {
@@ -444,25 +455,75 @@ pub fn rules(plane: &Plane) -> Vec<Value> {
         let down = other(axis);
         let half = half_corridor(plane, down);
         let hold = |v: f64| v.max(0.0).min(across);
-        let name = axis.name();
+        let (tag, mark) = match axis {
+            Axis::X => ("vx", "sx"),
+            Axis::Y => ("vy", "sy"),
+        };
+        // The rectangle of a rule at the place at on its line, from start for length across it.
+        let rect = |at: f64, start: f64, length: f64| match axis {
+            Axis::X => Rect {
+                x: at,
+                y: start,
+                w: 1.,
+                h: length,
+            },
+            Axis::Y => Rect {
+                x: start,
+                y: at,
+                w: length,
+                h: 1.,
+            },
+        };
         for (line, place) in interior(along) {
             let at = place - 0.5;
-            out.push(match axis {
-                Axis::X => json!({"key": format!("vx:{line}"), "axis": name, "line": line, "virtual": true, "x": at, "y": 0, "w": 1, "h": across}),
-                Axis::Y => json!({"key": format!("vy:{line}"), "axis": name, "line": line, "virtual": true, "x": 0, "y": at, "w": across, "h": 1}),
+            out.push(Rule {
+                key: format!("{tag}:{line}"),
+                axis,
+                line,
+                solid: false,
+                rect: rect(at, 0., across),
             });
             let cross = &frame.axles[ix(down)];
             for (from, to) in boundary_spans(plane, axis, line) {
                 let start = hold(cross.at[from] + cross.lo[from] - half);
                 let end = hold(cross.at[to] - cross.hi[to] + half);
-                out.push(match axis {
-                    Axis::X => json!({"key": format!("sx:{line}:{from}"), "axis": name, "line": line, "virtual": false, "x": at, "y": start, "w": 1, "h": end - start}),
-                    Axis::Y => json!({"key": format!("sy:{line}:{from}"), "axis": name, "line": line, "virtual": false, "x": start, "y": at, "w": end - start, "h": 1}),
+                out.push(Rule {
+                    key: format!("{mark}:{line}:{from}"),
+                    axis,
+                    line,
+                    solid: true,
+                    rect: rect(at, start, end - start),
                 });
             }
         }
     }
     out
+}
+
+/// The rules to draw as a reader of the grid receives them, `{key, axis, line, virtual, x, y, w, h}`, the width of a rule across
+/// its line 1 and the start of a virtual rule 0, as integers. A number that JSON cannot carry is refused with its path,
+/// `rules[<index>].<member>`.
+pub fn rules(plane: &Plane) -> Result<Vec<Value>, String> {
+    rule_list(plane)
+        .into_iter()
+        .enumerate()
+        .map(|(index, rule)| {
+            let at = |member: &str, value: f64| -> Result<Value, String> {
+                Ok(json!(Finite::at(&format!("rules[{index}].{member}"), value)?))
+            };
+            let Rect { x, y, w, h } = rule.rect;
+            let (x, y, w, h) = match (rule.axis, rule.solid) {
+                (Axis::X, false) => (at("x", x)?, json!(0), json!(1), at("h", h)?),
+                (Axis::X, true) => (at("x", x)?, at("y", y)?, json!(1), at("h", h)?),
+                (Axis::Y, false) => (json!(0), at("y", y)?, at("w", w)?, json!(1)),
+                (Axis::Y, true) => (at("x", x)?, at("y", y)?, at("w", w)?, json!(1)),
+            };
+            Ok(json!({
+                "key": rule.key, "axis": rule.axis.name(), "line": rule.line, "virtual": !rule.solid,
+                "x": x, "y": y, "w": w, "h": h,
+            }))
+        })
+        .collect()
 }
 
 /// The grab areas of the boundaries: one for each stretch where cards break on a line, as wide as the larger of

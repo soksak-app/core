@@ -14,6 +14,7 @@ use gpui_kit::{
     relative,
 };
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     binder::{Amount, Binder, Press},
@@ -1404,15 +1405,27 @@ pub fn card_place(
     (ring, mark, card): (bool, Option<Bounds<Pixels>>, impl IntoElement),
 ) -> impl IntoElement {
     let key: SharedString = key.into();
-    let number = |pixels: Pixels| f64::from(f32::from(pixels));
-    let mark = mark.map(|mark| {
-        json!({
-            "x": number(mark.origin.x),
-            "y": number(mark.origin.y),
-            "w": number(mark.size.width),
-            "h": number(mark.size.height),
+    let at = |member: &str, pixels: Pixels| {
+        Finite::at(&format!("core.card.{key}.mark.{member}"), f32::from(pixels))
+    };
+    let mark = mark
+        .map(|mark| -> Result<Value, String> {
+            Ok(json!({
+                "x": at("x", mark.origin.x)?,
+                "y": at("y", mark.origin.y)?,
+                "w": at("w", mark.size.width)?,
+                "h": at("h", mark.size.height)?,
+            }))
         })
-    });
+        .transpose();
+    // A mark JSON cannot carry is the error of the card with its path, which the window shows and records; the card reports no mark.
+    let mark = match mark {
+        Ok(mark) => mark,
+        Err(refusal) => {
+            binder.fail("core.card", refusal);
+            None
+        }
+    };
     let click = press.clone();
     div()
         .absolute()
