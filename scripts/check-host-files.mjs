@@ -2023,8 +2023,6 @@ export const PENDING_FINDINGS = [
     feature: "F1798-10-2-2",
     reason: "The Windows modules of the host libraries get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
     findings: [
-      "packages/host/go/tests/platform/windows/system/file_watch_test: no counterpart in packages/host/rust",
-      "packages/host/go/tests/platform/windows/system/file_watch_test.go: runs the contract case platform.windows.watch.change-creation-removal-is-delivered, which packages/host/rust runs in no file",
       "packages/host/go/src/platform/windows/capture_diagnostics.go: no test file capture_diagnostics_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/capture_diagnostics/",
       "packages/host/go/src/platform/windows/com.go: no test file com_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/com/",
       "packages/host/go/src/platform/windows/foreground_wait_windows.go: no test file foreground_wait_windows_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/foreground_wait_windows/",
@@ -2045,7 +2043,6 @@ export const PENDING_FINDINGS = [
     reason: "The Windows modules of sok get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
     findings: [
       "packages/sok/rust/tests/platform/windows/access_list: no counterpart in packages/sok/go",
-      "packages/sok/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
       "packages/sok/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
       "packages/sok/rust/tests/platform/windows/private_files_test.rs: runs the contract case platform.private.creates-owner-only-directories, which packages/sok/go runs in no file",
     ],
@@ -2163,6 +2160,93 @@ export const PENDING_FINDINGS = [
       "packages/host/gpuikit/src/platform/windows/menu.rs: no test file menu_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/menu/",
       "packages/host/gpuikit/src/platform/windows/menu_bar.rs: no test file menu_bar_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/menu_bar/",
       "packages/host/gpuikit/src/platform/windows/panels.rs: no test file panels_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/panels/",
+    ],
+  },
+  {
+    feature: "F1798-90-8-3-9",
+    reason: "The Rust host creates no document region on Windows yet; the Rust modules of the background, the viewport marker and the covered drawing of a region, the test files of the module names in both languages, and the Rust tests of the region cases come with the Rust regions of Windows.",
+    findings: [
+      "packages/host/go/src/platform/windows/document_background: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_draw_covered: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_draw_covered_test: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_viewport_marker: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_viewport_marker_test: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_background.go: no test file document_background_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/document_background/",
+      "packages/host/go/src/platform/windows/document_draw_covered_test.go: runs the contract case platform.windows.document-region.diagnostic-covered-drawing, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_viewport_marker_test.go: runs the contract case platform.windows.document-region.diagnostic-viewport-marker, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.created-in-an-open-apartment, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.webview2-in-its-surface-host, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.view-page.import-map-insertion, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.answers-its-local-host, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.answers-its-query-and-boxes, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.blurred-still-while-a-dialog-is-open, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.tests-share-one-browser-process, which packages/host/rust runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-90-8-4-8",
+    reason: "The Rust host delivers no channel of a document region on Windows yet; the Rust module of the binary store, the test files of the module name in both languages, and the Rust tests of the message, event, stream, binary and restore cases come with the Rust channel of the regions of Windows.",
+    findings: [
+      "packages/host/go/src/platform/windows/document_binary: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_binary.go: no test file document_binary_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/document_binary/",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.messages-and-posts, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.press-is-a-click-event, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.streams, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.binary-store, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.restores-only-an-empty-state, which packages/host/rust runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-90-8-4",
+    reason: "The view channel and the document scripts of a region view of the Rust host on Windows come with the channel of the Rust regions of Windows; the Rust module of the view channel, the test files of the module name in both languages and the Rust tests of the two cases come with it.",
+    findings: [
+      "packages/host/go/src/platform/windows/document_view: no counterpart in packages/host/rust",
+      "packages/host/go/src/platform/windows/document_view.go: no test file document_view_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/document_view/",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.view-channel, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.document-scripts, which packages/host/rust runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-90-8-1-11",
+    reason: "The Rust host keeps no surface host through its close on Windows yet: retain_view and release_view of its Windows platform answer that the view retain and the view release are not implemented, so no Rust test runs the case.",
+    findings: [
+      "packages/host/go/src/platform/windows/surface_test.go: runs the contract case platform.windows.surface-host.retained-host-outlives-its-close, which packages/host/rust runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-90-2-117-7",
+    reason: "The Rust host sets the overlay mask of a surface host on Windows, and its Windows test of the native mask values, the counterpart of the Go test, is not written yet.",
+    findings: [
+      "packages/host/go/src/platform/windows/webview_overlay_test: no counterpart in packages/host/rust",
+    ],
+  },
+  {
+    feature: "F1798-10-2-3",
+    reason: "The hook entries of each system and the user variable Path of Windows that the Windows work added to sok in both languages get test files of their module names; the commands that use them are tested through hook_test and user_path_test.",
+    findings: [
+      "packages/sok/go/src/platform/darwin/hook.go: no test file hook_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/hook/",
+      "packages/sok/go/src/platform/linux/hook.go: no test file hook_test.go in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/hook/",
+      "packages/sok/go/src/platform/windows/hook.go: no test file hook_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/hook/",
+      "packages/sok/go/src/user_path_variable.go: no test file user_path_variable_test.go in src/, tests/ or tests/user_path_variable/",
+      "packages/sok/rust/src/platform/darwin/hook.rs: no test file hook_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/hook/",
+      "packages/sok/rust/src/platform/linux/hook.rs: no test file hook_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/hook/",
+      "packages/sok/rust/src/platform/windows/hook.rs: no test file hook_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/hook/",
+      "packages/sok/rust/src/user_path_variable.rs: no test file user_path_variable_test.rs in src/, tests/ or tests/user_path_variable/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-8",
+    reason: "The ended watch of the Go watch library answers false on macOS and Windows, and those modules get test files of their names with the other modules of the watch libraries; the Linux module has its test.",
+    findings: [
+      "packages/watch/go/src/platform/darwin/ended.go: no test file ended_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/ended/",
+      "packages/watch/go/src/platform/windows/ended.go: no test file ended_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/ended/",
+    ],
+  },
+  {
+    feature: "F1798-90-2-35",
+    reason: "The Rust sok creates no symbolic link on Windows yet, so its Windows platform keeps the operation that is not implemented, which the Go sok has no file for.",
+    findings: [
+      "packages/sok/rust/src/platform/windows/unsupported: no counterpart in packages/sok/go",
     ],
   },
 ];

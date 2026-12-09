@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-135: Windows stack에서 `node scripts/check-host-files.mjs`가 통과한다. 이전에는 117개의 finding으로 1을 반환했다. host의 Go Windows file mode는 Rust module처럼 test 파일 하나를 가진 module `file_mode.go` 하나이고, Go sok의 user PATH 검사는 support package 대신 Rust test의 짝인 `tests/platform/unix/user_path_test.go`에 있으며, 끝난 watch의 Go Linux test는 `ended_test.go`다. host 명세의 허용 차이 행은 새 행 H172부터 H177까지와 W4와 함께 두 언어의 test platform과 test support의 Windows 파일을 밝히고, Windows 파일이 대신한 `_other`와 `unsupported.rs` 파일을 바꾼다. `PENDING_FINDINGS`는 audit가 더는 보고하지 않는 항목 두 개를 빼고, 짝을 쓰는 항목 아래 39개의 finding을 둔다: Windows의 Rust document region과 그 channel, Rust의 유지되는 surface host(F1798-90-8-1-11, 새 항목), Rust Windows overlay mask test, sok hook과 user variable module의 test 파일, macOS와 Windows의 끝난 watch의 test 파일, Windows의 Rust symbolic link.
 - F1798-90-2-134-10-5: 시스템 입력을 보내거나 화면을 읽는 Rust Windows test는 `hold_input_desktop`으로 desktop lock을 쥐고 찾은 input desktop으로 먼저 실패한다. 이전에는 activity test가 cursor 위치에서 0x80070005로 실패했다.
 - F1798-90-2-134-10-4: `host-test`의 Rust host clippy 실행은 test support의 Windows surface drawing을 가진 merge된 stack에서 Windows의 `surfaces_sync_close_test`를 build한다.
 - F1798-90-2-134-10-6: Windows에서 Go와 Rust host는 input source observer가 TSF thread manager를 만들기 전에 UI thread의 COM apartment에 들어가므로, framework가 그 apartment 전에 시작한 host도 observer를 등록한다. 이전에는 start가 0x800401F0의 `native.observe.failed`를 저장했다.
