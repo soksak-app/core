@@ -27,12 +27,16 @@ const head = {
 
 const FILES = {
   "docs/spec/component-inventory.json": JSON.stringify({ parts: [{ name: "sampleLabel", family: "debug", summary: "a sample label",
-    page: [{ file: "packages/workbench/app.css", symbol: ".sample-label" }] }] }),
+    page: [{ file: "packages/workbench/app.css", symbol: ".sample-label" }] },
+  { name: "otherBox", family: "debug", summary: "a box drawn by hand", page: [{ file: "packages/workbench/app.css", symbol: ".other-box" }] }] }),
   "packages/workbench/app.css": [
     ".sample-label{font-size:var(--size-base);color:var(--fg2)}",
     ".sample-head[data-active] > .sample-label{color:var(--fg);font-weight:600}",
     ".sample-head .sample-label{flex:1}",
     ".other-box .sample-label{color:var(--fg)}",
+    ".other-box[data-kind=error] .sample-label{color:var(--no)}",
+    ".sample-head:hover > .sample-label{background:var(--bg)}",
+    ".stray-box .sample-label{color:var(--fg)}",
     ".sample-label[data-on] .sample-inner{color:var(--fg)}",
     ".sample-label svg{width:var(--fill)}",
   ].join("\n"),
@@ -46,15 +50,20 @@ const read = (path) => {
 
 test("a rule of a holder of the spec in its condition becomes a holder entry of the draft", () => {
   const { component, todo } = convertPart("sampleLabel", read);
-  assert.deepEqual(component.holders, [{ holder: "sampleHead", flag: "active", direct: true, look: { color: "fg", weight: "weight-strong" } }]);
+  assert.deepEqual(component.holders, [
+    { holder: "sampleHead", flag: "active", direct: true, look: { color: "fg", weight: "weight-strong" } },
+    { holder: "otherBox", page: "other-box", look: { color: "fg" } },
+    { holder: "otherBox", page: "other-box", flag: "kind", value: "error", look: { color: "no" } },
+    { holder: "sampleHead", flag: "hover", direct: true, look: { background: "bg" } },
+  ]);
   assert.ok(!todo.some((item) => item.what === "readSpec"), JSON.stringify(todo));
   assert.ok(!todo.some((item) => item.kind === "conditional" && item.where.includes("[data-active]")), JSON.stringify(todo));
 });
 
-test("a declaration that no over-look field holds and a holder without a spec stay todo", () => {
+test("a declaration that no over-look field holds and a holder that the inventory does not list stay todo", () => {
   const { todo } = convertPart("sampleLabel", read);
   assert.ok(todo.some((item) => item.kind === "conditional" && item.where.endsWith(".sample-head .sample-label") && item.what === "flex: 1"), JSON.stringify(todo));
-  assert.ok(todo.some((item) => item.kind === "source" && item.where.endsWith(".other-box .sample-label") && /no spec component/.test(item.why)), JSON.stringify(todo));
+  assert.ok(todo.some((item) => item.kind === "source" && item.where.endsWith(".stray-box .sample-label") && /no part of the inventory/.test(item.why)), JSON.stringify(todo));
 });
 
 test("a rule that the part holds over an inner class or a tag is a look of that inner part, not a holder rule of the part", () => {
