@@ -583,6 +583,7 @@ impl RenderOnce for HomeNoResults {
             .pr(declarations().length("home-empty-pad-x"))
             .pb(declarations().length("home-empty-pad-y"))
             .pl(declarations().length("home-empty-pad-x"))
+            .w_full()
             .child(self.text.clone());
         match self.named {
             Some((binder, name)) => Bound::new(binder, name, text)
@@ -639,6 +640,7 @@ impl RenderOnce for HomeEntry {
             .pr(declarations().length("home-empty-pad-x"))
             .pb(declarations().length("home-empty-pad-y"))
             .pl(declarations().length("home-empty-pad-x"))
+            .w_full()
             .children(self.children)
     }
 }
@@ -753,6 +755,7 @@ impl RenderOnce for HomeCloneProgress {
             .pr(declarations().length("home-empty-pad-x"))
             .pb(declarations().length("home-empty-pad-y"))
             .pl(declarations().length("home-empty-pad-x"))
+            .w_full()
             .child(self.text.clone());
         match self.named {
             Some((binder, name)) => Bound::new(binder, name, text)

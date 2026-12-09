@@ -107,7 +107,8 @@
         "padding": [
           "home-empty-pad-y",
           "home-empty-pad-x"
-        ]
+        ],
+        "width": "fill"
       },
       "states": [],
       "behaviors": [],
@@ -208,7 +209,8 @@
         "padding": [
           "home-empty-pad-y",
           "home-empty-pad-x"
-        ]
+        ],
+        "width": "fill"
       },
       "states": [],
       "behaviors": [],
@@ -249,7 +251,8 @@
         "padding": [
           "home-empty-pad-y",
           "home-empty-pad-x"
-        ]
+        ],
+        "width": "fill"
       },
       "states": [],
       "behaviors": [],

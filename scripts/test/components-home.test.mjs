@@ -342,7 +342,7 @@ test("the page draws the path row and the git row from the spec, and homePath an
 });
 
 test("mygo and gpuikit draw the path row and the git row from the spec, and their hand-drawn rows are gone", () => {
-  assert.match(blockOf(MYGO, "homeEntry"), /ui\.Row\(c\)\.Padding\(s\.metrics\.homeEmptyPadY, s\.metrics\.homeEmptyPadX, s\.metrics\.homeEmptyPadY, s\.metrics\.homeEmptyPadX\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.homeEmptyGap\)\.Children\(items\)/);
+  assert.match(blockOf(MYGO, "homeEntry"), /ui\.Row\(c\)\.Padding\(s\.metrics\.homeEmptyPadY, s\.metrics\.homeEmptyPadX, s\.metrics\.homeEmptyPadY, s\.metrics\.homeEmptyPadX\)\.FillWidth\(\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.homeEmptyGap\)\.Children\(items\)/);
   const go = read(MYGO);
   assert.equal(go.includes("func (s *Shell) drawHomeGitRow("), false, "mygo keeps drawHomeGitRow");
   assert.equal(go.includes("Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge)"), false, "mygo draws the line of the path row by hand");
