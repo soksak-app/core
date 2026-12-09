@@ -132,3 +132,11 @@ test("the layout grid of a List wraps its rows into lines on every host", () => 
   assert.match(go, /\tif layout == "grid" \{\n\t\trow = ui\.Row\(c\)\.Wrap\(\)\n\t\}/);
   assert.match(rust, /\.when\(&\*self\.layout == "grid", \|row\| row\.flex_row\(\)\.flex_wrap\(\)\)/);
 });
+
+test("the gpuikit suggest keys are intercepted before the field's actions", () => {
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  // gpui dispatches key bindings before any key_down listener, the capture phase too,
+  // so only an intercepted keystroke keeps Enter and the arrows from the InputState actions.
+  assert.match(rust, /intercept_keystrokes/);
+  assert.doesNotMatch(rust, /capture_key_down/);
+});
