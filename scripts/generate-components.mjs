@@ -144,6 +144,13 @@ const goCursor = (value) => (value === "default" ? "ui.CursorDefault" : "ui.Curs
 const rustCursor = (value) => (value === "default" ? ".cursor(gpui_kit::CursorStyle::Arrow)" : ".cursor_not_allowed()");
 // The icon parameter of an icon child is optional, so the child draws its icon only while the icon has a value (F1987-7.102).
 const optionalIcon = (component, child) => component.params.find((param) => param.name === child.icon)?.optional === true;
+// The flag of the modifier that draws no text child: a modifier with textAs label hides the text of a button of children (F1987-7.104).
+const textAsFlag = (component) => (component.modifiers ?? []).find((modifier) => modifier.textAs !== undefined)?.modifier;
+const hiddenText = (component, lines, indent) => {
+  const flag = textAsFlag(component);
+  if (flag === undefined) return lines;
+  return lines.flatMap((line) => (line.startsWith(`${indent}ui.Text(`) ? [`${indent}if !${flag} {`, `${indent}\t${line.slice(indent.length)}`, `${indent}}`] : [line]));
+};
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 // The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
 // iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
@@ -1170,7 +1177,10 @@ export function readSpec(spec, declaration) {
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
-      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", "textAs"]);
+      if (modifier.textAs !== undefined && (modifier.textAs !== "label" || !(childrenOf(component) ?? []).some((child) => child.kind === "text"))) {
+        refuse(name, `${where} textAs ${modifier.textAs} is no label of a button with a text child`);
+      }
       // The children of a button draw their own weight, so a modifier of such a button draws no weight; its size reaches the text children (F1987-7.100).
       for (const key of ["weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -1987,9 +1997,10 @@ function pageTextFactory(component, kit = false) {
       } else lines.push(`  const ${node(child)} = doc.createElement("span");`, `  ${node(child)}.className = ${JSON.stringify(childClass(component, child))};`);
       if (child.name !== undefined) lines.push(`  ${node(child)}.dataset.expose = ${JSON.stringify(child.name)};`);
       lines.push(child.kind === "svg" ? `  ${node(child)}.innerHTML = ${child.svg};` : `  ${node(child)}.textContent = ${child.text};`);
-      if (icons) lines.push(`  el.append(${node(child)});`);
+      if (icons) lines.push(textAsFlag(component) !== undefined && child.kind === "text" ? `  if (!${textAsFlag(component)}) el.append(${node(child)});` : `  el.append(${node(child)});`);
     }
     if (!icons) lines.push(`  el.append(${childrenOf(component).map(node).join(", ")});`);
+    if (textAsFlag(component) !== undefined) lines.push(`  if (${textAsFlag(component)}) {`, `    el.setAttribute("aria-label", ${component.parts.text});`, `    el.title = ${component.parts.text};`, "  }");
   } else lines.push(`  el.textContent = ${text.name};`);
   lines.push("  return el;", "}");
   return lines.join("\n");
@@ -3366,10 +3377,11 @@ function goTextMethod(component) {
       `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
       `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
   };
-  const bodyLines = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => (child.kind === "icon" ? (optionalIcon(component, child) ? [`${indent}if ${child.icon} != "" {`, iconLine(child, `${indent}\t`), `${indent}}`] : [iconLine(child, indent)])
+  const bodyLinesPlain = (indent = "\t\t") => (childrenOf(component) === undefined ? [`${indent}${textLine("c")}`] : childrenOf(component).flatMap((child) => (child.kind === "icon" ? (optionalIcon(component, child) ? [`${indent}if ${child.icon} != "" {`, iconLine(child, `${indent}\t`), `${indent}}`] : [iconLine(child, indent)])
     : child.kind === "svg" ? svgLines(child, indent) : [`${indent}ui.Text(${childAt(child)}, ${child.text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, undefined, sized ? "size" : undefined, undefined, framed)}`
     + `.TextColor(${child.look.color === undefined ? colorValue : goColor(component, child.look.color)})`])));
+  const bodyLines = (indent = "\t\t") => hiddenText(component, bodyLinesPlain(indent), indent);
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook, framed, depths[0])}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined, framed)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     // A clickable element of mygo without a cursor of its own shows the default cursor (ui/runtime.go:1638 and :1655 of the mygo fork),
@@ -5485,6 +5497,11 @@ function rustTextComponent(component) {
         return;
       }
       const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, "").map((call) => (sizeVariable && call.startsWith(".text_size(") ? ".text_size(text_size)" : call)), `.child(self.${child.text}.clone())`];
+      const textAs = textAsFlag(component);
+      if (textAs !== undefined && child.kind === "text" && child.name === undefined) {
+        lines.push(`            .when(!self.${textAs}, |button| button.child(div()${calls.join("")}))${end}`);
+        return;
+      }
       if (child.name !== undefined) {
         // A named text child is bound by its name with its text.
         lines.push("            .child(", "                Bound::new(", "                    self.binder.clone(),", `                    ${JSON.stringify(child.name)},`,
