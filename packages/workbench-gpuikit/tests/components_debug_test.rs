@@ -5,8 +5,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, Render, ScrollHandle, SharedString, Style,
-    Styled, TestAppContext, VisualTestContext, Window, base::test_support, div, px, size,
+    IntoElement, LayoutId, ParentElement, Pixels, Render, ScrollHandle, Style, Styled,
+    TestAppContext, VisualTestContext, Window, base::test_support, div, px, size,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts, Press},
@@ -87,7 +87,7 @@ impl Element for Control {
     ) {
         self.binder.record(
             self.name.into(),
-            SharedString::default(),
+            "".into(),
             Some(bounds),
             None,
             None,

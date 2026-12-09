@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, SharedString, point, px, size};
+use gpui_kit::{Bounds, point, px, size};
 use serde_json::json;
 use soksak_workbench_gpuikit::binder::{Binder, Facts, Press, Value};
 
@@ -13,7 +13,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
     binder.begin();
     binder.record(
         "core.card.tab".into(),
-        SharedString::default(),
+        "".into(),
         None,
         Some("button"),
         None,
@@ -24,7 +24,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
     );
     binder.record(
         "core.debug.save-all".into(),
-        SharedString::default(),
+        "".into(),
         None,
         Some("button"),
         None,
@@ -35,7 +35,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
     );
     binder.record(
         "core.card.tab".into(),
-        SharedString::default(),
+        "".into(),
         Some(Bounds::new(point(px(1.), px(2.)), size(px(3.), px(4.)))),
         None,
         None,
@@ -66,7 +66,7 @@ fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
     binder.begin();
     binder.record(
         "core.card.tab".into(),
-        SharedString::default(),
+        "".into(),
         None,
         None,
         None,
@@ -79,7 +79,7 @@ fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
     binder.begin();
     binder.record(
         "core.debug.save-all".into(),
-        SharedString::default(),
+        "".into(),
         None,
         None,
         None,
@@ -115,7 +115,7 @@ fn the_focused_element_is_the_element_recorded_as_focused_in_the_last_frame() {
     let tab = |focused: bool| {
         binder.record(
             "core.card.tab".into(),
-            SharedString::default(),
+            "".into(),
             None,
             None,
             None,
@@ -149,7 +149,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
         binder.begin();
         binder.record(
             "core.card.tab".into(),
-            SharedString::default(),
+            "".into(),
             laid,
             None,
             None,
@@ -160,7 +160,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
         );
         binder.record(
             "core.debug.card".into(),
-            SharedString::default(),
+            "".into(),
             dialog,
             Some("dialog"),
             None,
@@ -172,7 +172,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
         binder.open_dialog();
         binder.record(
             "core.debug.close".into(),
-            SharedString::default(),
+            "".into(),
             laid,
             None,
             None,
@@ -184,7 +184,7 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
         binder.close_dialog();
         binder.record(
             "core.debug.scrim".into(),
-            SharedString::default(),
+            "".into(),
             laid,
             None,
             None,
@@ -238,7 +238,7 @@ fn an_element_keeps_the_facts_that_its_component_states() {
     };
     binder.record(
         "core.card.tab".into(),
-        SharedString::default(),
+        "".into(),
         None,
         None,
         None,
@@ -249,7 +249,7 @@ fn an_element_keeps_the_facts_that_its_component_states() {
     );
     binder.record(
         "core.debug.save-all".into(),
-        SharedString::default(),
+        "".into(),
         None,
         None,
         None,
@@ -291,7 +291,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     // A press without a command is unbound, its text cut to its first 40 characters.
     binder.record(
         "core.card.tab".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         Some("button"),
         None,
@@ -303,7 +303,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     // A press with its command is bound.
     binder.record(
         "core.tab.close".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         Some("button"),
         Some("core.tab.close".into()),
@@ -315,7 +315,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     // An element without a handler is no control.
     binder.record(
         "core.card".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         None,
         None,
@@ -327,7 +327,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     // A value input without a command and without a role or a text.
     binder.record(
         "core.settings.value".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         None,
         None,
@@ -350,7 +350,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     binder.begin();
     binder.record(
         "core.card.tab".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         Some("button"),
         None,
@@ -361,7 +361,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     );
     binder.record(
         "core.debug.card".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         Some("dialog"),
         None,
@@ -373,7 +373,7 @@ fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_p
     binder.open_dialog();
     binder.record(
         "core.debug.close".into(),
-        SharedString::default(),
+        "".into(),
         laid,
         Some("button"),
         None,

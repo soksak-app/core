@@ -9859,12 +9859,14 @@ function rustComponent(component) {
  * holds several blocks needs no import of its own for them (the same as the `use` of AnimationExt in a block).
  */
 function rustNamedUses(text) {
+  // Only the code of a block names a trait: a line of a comment that mentions a method does not need its import.
+  const code = text.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n");
   const uses = [
     [/\.stack_font\(/, "use crate::components::StackFont as _;"],
     [/\.test_text\(/, "use gpui_kit::base::TestTextExt as _;"],
     [/\.map_press\(/, "use crate::components_controls::MapPress as _;"],
     [/\.on_prepaint\(/, "use gpui_kit::base::ElementExt as _;"],
-  ].filter(([pattern]) => pattern.test(text)).map(([, line]) => line).sort();
+  ].filter(([pattern]) => pattern.test(code)).map(([, line]) => line).sort();
   // FontStack keeps its short name, which the import of each file names, so the lines keep the widths that the writer measured.
   return uses.length === 0 ? text : `${uses.join("\n")}\n${text}`;
 }

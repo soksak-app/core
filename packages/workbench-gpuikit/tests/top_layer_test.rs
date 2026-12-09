@@ -6,14 +6,14 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Context, IntoElement, ParentElement, Render, ScrollHandle, Styled, TestAppContext, Window, div,
-    px,
+    Bounds, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div,
+    point, px, size,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{FrameLook, Look, Palette},
     components_binder::Root,
-    components_errors::{ToastBox, ToastLine, ToastMore, ToastStack},
+    components_errors::{ToastBox, ToastLine, ToastMore},
     declarations::declarations,
     surfaces::SurfaceSlots,
     top_layer::Part,
@@ -37,31 +37,31 @@ impl Render for Toasts {
         let (binder, top) = (&self.binder, Some(&self.slots));
         let width = declarations().length("toast-width");
         let press: Press = Rc::new(|_, _| {});
+        // The toast stack is no longer a wrapper component: the stack is a column at the right end of its box.
         Root::new(binder.clone()).child(
-            ToastStack::new(
-                "card",
-                false,
-                px(800.),
-                px(500.),
-                px(400.),
-                ScrollHandle::new(),
-                look(),
-            )
-            .part(
-                ToastMore::new(binder, "core.toasts.more", "+2", "", look())
-                    .on_press(press)
-                    .top(top, "toasts.more"),
-            )
-            .part(
-                ToastBox::new(look())
-                    .top(top, "toast e1")
-                    .part(div().w(width).h(px(40.))),
-            )
-            .part(
-                ToastLine::new(look())
-                    .top(top, "toast e2")
-                    .part(div().w(px(80.))),
-            ),
+            div()
+                .absolute()
+                .left(px(20.))
+                .top(px(100.))
+                .w(width)
+                .h(px(400.))
+                .flex()
+                .flex_col()
+                .items_end()
+                .children([
+                    ToastMore::new(binder, "core.toasts.more", "+2", "", look())
+                        .on_press(press)
+                        .top(top, "toasts.more")
+                        .into_any_element(),
+                    ToastBox::new(look())
+                        .top(top, "toast e1")
+                        .part(div().w(width).h(px(40.)))
+                        .into_any_element(),
+                    ToastLine::new(look())
+                        .top(top, "toast e2")
+                        .part(div().w(px(80.)))
+                        .into_any_element(),
+                ]),
         )
     }
 }

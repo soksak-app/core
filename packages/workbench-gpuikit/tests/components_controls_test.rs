@@ -16,7 +16,7 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, Palette, mono_font, read_font_families},
+    components::{FrameLook, Look, Palette, mono_font, read_font_families},
     components_binder::Root,
     components_cards::CardButton,
     components_controls::{
@@ -748,7 +748,14 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
     // The icon stands the border and u-4 inside the edge of the box, and the text u-3 after the icon, where the design pads the text
     // of its input inside the border; the box lays the hint after the field, so it keeps no end padding for it.
-    let (bw, step) = (look().palette.bw, |name: &str| look().step(name));
+    let (bw, step) = (look().palette.bw, |name: &str| {
+        FrameLook {
+            palette: look().palette,
+            size: look().size,
+            frame: 1.,
+        }
+        .step(name)
+    });
     assert_eq!(bw + step("u-4"), px(sheet("Search", "icon-left")));
     assert_eq!(
         step("u-4") + d.length("set-menu-icon") + step("u-3"),

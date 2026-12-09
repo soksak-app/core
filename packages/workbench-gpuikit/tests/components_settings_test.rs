@@ -93,6 +93,7 @@ impl Element for Control {
     ) {
         self.binder.record(
             self.name.clone().into(),
+            "".into(),
             Some(bounds),
             None,
             None,
@@ -3137,11 +3138,12 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         )
     };
     let row = || div().h(px(20.));
+    let press = |_: &Command| none();
     let menu = menu(
         binder,
         &pane,
         look(),
-        &|_| none(),
+        &press,
         div(),
         vec![MenuGroup {
             label: "일반".into(),
@@ -3466,7 +3468,7 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
                     "installed".to_string(),
                     "설치됨".to_string(),
                     "settings-look",
-                    Rc::new(|_, _| {}),
+                    Command::new("core.test.noop", serde_json::json!({})),
                 )
                 .count("3"),
             ],
@@ -3480,7 +3482,14 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
         div()
             .size_full()
             .flex()
-            .child(menu(binder, &drawn_pane, search, groups))
+            .child(menu(
+                binder,
+                &drawn_pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
+                search,
+                groups,
+            ))
             .child(SettingsMenuCount::new("4", drawn_pane.parts))
             .into_any_element()
     });
@@ -3673,7 +3682,7 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
                     format!("page-{at}"),
                     format!("페이지 {at}"),
                     "chevron",
-                    Rc::new(|_, _| {}),
+                    Command::new("core.test.noop", serde_json::json!({})),
                 )
             })
             .collect();
@@ -3683,6 +3692,8 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
             .child(menu(
                 binder,
                 &pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
                 search,
                 vec![MenuGroup {
                     label: "설정".into(),
@@ -3713,7 +3724,7 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
             "plugin:probe",
             "프로브",
             "chevron",
-            Rc::new(|_, _| {}),
+            Command::new("core.test.noop", serde_json::json!({})),
         )
         .selected(true)
         .dot();
@@ -3723,6 +3734,8 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
             .child(menu(
                 binder,
                 &pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
                 search,
                 vec![MenuGroup {
                     label: "플러그인".into(),

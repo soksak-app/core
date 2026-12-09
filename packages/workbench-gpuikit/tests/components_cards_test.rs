@@ -314,7 +314,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
             });
             vec![
                 stage(
-                    PlaneStage::new(px(0.), look().unframed()),
+                    PlaneStage::new(px(0.), look.unframed()),
                     px(0.),
                     px(300.),
                     px(200.),
@@ -1210,10 +1210,16 @@ fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
     let p = look().palette;
     for (gap, radius, share) in [(px(8.), p.r + px(4.), px(0.)), (px(0.), px(0.), p.bw)] {
         let (_, _, cx) = draw_page(app, (0, 400.), move |_, _| {
-            let edge = PlaneStage::new(gap, look().unframed());
             vec![
                 div().h(px(BAR)).into_any_element(),
-                stage(edge, share, px(300.), px(200.), [div()]).into_any_element(),
+                stage(
+                    PlaneStage::new(gap, look().unframed()),
+                    share,
+                    px(300.),
+                    px(200.),
+                    [div()],
+                )
+                .into_any_element(),
             ]
         });
         let (scale, quads) = cx.update(|window, _| (window.scale_factor(), window.painted_quads()));

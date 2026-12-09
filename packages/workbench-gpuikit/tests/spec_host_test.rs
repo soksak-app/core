@@ -10,13 +10,14 @@ use gpui_kit::{
     Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px, size,
 };
 use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::spec_host::SpecInput;
 use soksak_workbench_gpuikit::{
     binder::Binder,
     layers::Frame,
     placement::Held,
     shell::{Model, Project},
     spec_host::{
-        SPEC_CALLS, SpecHost, SpecInput, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of,
+        SPEC_CALLS, SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of,
     },
     spec_surface::{SpecCall, SpecReply},
     surfaces::SurfaceSlots,
@@ -232,7 +233,7 @@ fn a_modal_of_a_spec_surface_is_refused() {
     let refused = model.layout_command(
         "core.layout.open",
         &json!({"card": "a", "plugin": "boxprobe", "presentation": "modal"}),
-        &Value::Null,
+        &json!({"kind": "outside"}),
         &Binder::default(),
         Some(size(px(1200.), px(800.))),
     );
