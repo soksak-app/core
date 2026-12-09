@@ -2180,6 +2180,7 @@ export const PENDING_FINDINGS = [
       "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.answers-its-local-host, which packages/host/rust runs in no file",
       "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.answers-its-query-and-boxes, which packages/host/rust runs in no file",
       "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.blurred-still-while-a-dialog-is-open, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/document_test.go: runs the contract case platform.windows.document-region.tests-share-one-browser-process, which packages/host/rust runs in no file",
     ],
   },
   {
