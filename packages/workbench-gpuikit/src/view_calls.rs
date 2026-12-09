@@ -97,6 +97,8 @@ pub enum Route {
     NativeOn,
     State,
     SurfaceMenu,
+    TextSizeRead,
+    TextSizeOn,
     Refused(String),
 }
 
@@ -109,7 +111,8 @@ pub enum Route {
 /// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
 /// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
-/// opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// opens the context menu of the surface of the view, and `runtime.textSize.read` and `runtime.textSize.on` read and follow the text
+/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)). `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
@@ -132,6 +135,8 @@ pub fn route(command: &str) -> Route {
             Route::State
         }
         "surface.menu" => Route::SurfaceMenu,
+        "runtime.textSize.read" => Route::TextSizeRead,
+        "runtime.textSize.on" => Route::TextSizeOn,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }

@@ -2366,6 +2366,9 @@ pub struct Shell {
     /// status_follows holds, by surface, the last forward of `status.watch` or `status.unwatch` that the window sent to the view of
     /// the surface for the status watches of the views, so the forwards to one view arrive in the order that the window sent them.
     status_follows: HashMap<String, Task<()>>,
+    /// view_scales holds the text scale that each view read last and whether it follows its changes
+    /// ([rendering](../../../docs/spec/text-size.md#rendering)).
+    view_scales: text_size::ViewScales,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2458,6 +2461,7 @@ impl Shell {
             request_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
+            view_scales: text_size::ViewScales::default(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3392,6 +3396,7 @@ impl Shell {
         );
         self.send_changes(cx);
         self.follow_statuses(cx);
+        self.follow_text_sizes(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {
             self.send_view_reply(&call, &answer, cx);
         }
@@ -4657,6 +4662,14 @@ impl Shell {
                     Value::Bool(opened)
                 })
                 .map_err(view_calls::failed),
+            Route::TextSizeRead => self
+                .view_text_size(&call, false)
+                .map(|scale| json!(scale))
+                .map_err(view_calls::failed),
+            Route::TextSizeOn => self
+                .view_text_size(&call, true)
+                .map(|_| Value::Null)
+                .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
@@ -5105,6 +5118,9 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        self.view_scales
+            .views
+            .retain(|held, view| held != surface || view.generation > generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
         cx.notify();
@@ -5260,6 +5276,9 @@ impl Shell {
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
+        self.view_scales
+            .views
+            .retain(|surface, _| placed.contains(surface.as_str()));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
@@ -5303,6 +5322,96 @@ impl Shell {
             failed: None,
         });
         Ok(())
+    }
+
+    /// view_text_size answers the view call `runtime.textSize.read` or, with follows, `runtime.textSize.on` of call with the text
+    /// scale of its view ([rendering](../../../docs/spec/text-size.md#rendering)): the scale of its surface in the shown space; for a
+    /// view of a space off the screen the scale that it read last, or before it has read one the scale of its stored card; and
+    /// `surface <surface> is not in the layout` for a surface that no space of the window holds. The window keeps the scale, from
+    /// which a following view receives each change.
+    fn view_text_size(&mut self, call: &Call, follows: bool) -> Result<f64, String> {
+        let sections = self.section_surfaces();
+        let kept = self
+            .view_scales
+            .views
+            .get(&call.surface)
+            .filter(|view| view.generation == call.generation)
+            .cloned();
+        let scale = match self.model.surface_text_size(&call.surface, &sections)? {
+            Some(scale) => scale,
+            None => match &kept {
+                Some(view) => view.scale,
+                None => self
+                    .model
+                    .stored_text_size(&call.surface)?
+                    .ok_or_else(|| format!("surface {} is not in the layout", call.surface))?,
+            },
+        };
+        self.view_scales.views.insert(
+            call.surface.clone(),
+            text_size::ViewScale {
+                generation: call.generation,
+                scale,
+                follows: follows || kept.is_some_and(|view| view.follows),
+            },
+        );
+        Ok(scale)
+    }
+
+    /// section_surfaces returns the section surfaces of the sidebars that the plane draws.
+    fn section_surfaces(&self) -> Vec<String> {
+        self.model
+            .drawn_sidebars(self.plane)
+            // silent: sidebars that do not read hold no section, and the placement of the frame shows their error.
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(|sidebar| sidebar.sections.into_iter().map(|drawn| drawn.surface_id))
+            .collect()
+    }
+
+    /// follow_text_sizes sends the event `textSize` with the new scale through `viewEvent` to each view that follows its text scale
+    /// and whose scale in the shown space differs from the scale that it received last; a view that the shown space does not hold
+    /// keeps its scale ([rendering](../../../docs/spec/text-size.md#rendering)). A read that fails shows once and sends nothing.
+    fn follow_text_sizes(&mut self, cx: &mut Context<Self>) {
+        if !self.view_scales.views.values().any(|view| view.follows) {
+            return;
+        }
+        let sections = self.section_surfaces();
+        let mut events = Vec::new();
+        let mut failed = None;
+        for (surface, view) in self
+            .view_scales
+            .views
+            .iter_mut()
+            .filter(|(_, view)| view.follows)
+        {
+            match self.model.surface_text_size(surface, &sections) {
+                Ok(Some(scale)) if scale != view.scale => {
+                    view.scale = scale;
+                    events.push(json!({"surface": surface, "generation": view.generation, "event": "textSize", "data": scale}));
+                }
+                Ok(_) => {}
+                Err(error) => failed = Some(error),
+            }
+        }
+        match &failed {
+            Some(error) if failed != self.view_scales.failed => {
+                self.model.fail("text size", error.clone());
+                cx.notify();
+            }
+            _ => {}
+        }
+        self.view_scales.failed = failed;
+        events.sort_by(|one, other| one["surface"].as_str().cmp(&other["surface"].as_str()));
+        for event in events {
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
     }
 
     /// status_unwatch ends the status watch of the view call `runtime.status.unwatch {name, surface?}` of call. The surface is not
