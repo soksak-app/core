@@ -1657,7 +1657,7 @@ test("a row modifier fades, strikes through and shortens the end padding, on eve
   assert.match(go, /if missing \{\n\t\trow\.BorderStyle\(ui\.BorderDashed\)\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("set-miss-opacity", ""\)\)\)\.Strikethrough\(\)\.DecorationColor\([^\n]*\)\n\t\}/);
   assert.match(go, /if removable \{\n\t\trow\.PaddingEnd\(s\.metrics\.setChipRmPad\)\n\t\}/);
   const rust = rustTokens(writerOf("gpuikit")(row));
-  assert.match(rust, /\.when\(self\.missing,\|row\|\{?row\.border_dashed\(\)\.opacity\(d\.number\("set-miss-opacity"\)\)\.line_through\(\)\.text_decoration_color\([^)]*\)+\}?\)/);
+  assert.match(rust, /\.when\(self\.missing,\|row\|\{?row\.border_dashed\(\)\.opacity\(d\.number\("set-miss-opacity"\)\)\.line_through\(\)\.text_decoration_color\(crate::components::mix\(p\.fg,/);
   assert.match(rust, /\.when\(self\.removable,\|row\|row\.pr\(d\.length\("set-chip-rm-pad"\)\)\)/);
   assert.throws(() => readSpec({ components: [{ ...chip, modifiers: [{ modifier: "missing", look: { opacity: "nowhere" } }] }] }, DECLARATION), /opacity nowhere/);
 });
