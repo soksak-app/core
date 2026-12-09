@@ -222,6 +222,7 @@ soksak은 confirmation을 surface의 직렬화 안에서, 차례가 왔을 때�
 - fingerprint이 현재 fingerprint과 같고 상태가 `ready`이면: 아무것도 바꾸지 않으며 답은 성공이다;
 - fingerprint이 현재 fingerprint과 다르면, 즉 이전 파일의 fingerprint이면: 재시도 없이 `stale fingerprint: read the role file again at <path>`로 거부한다. 오류는 `stale fingerprint: read the role file again at <path>`이며 현재 role 파일의 경로를 적는다. fingerprint은 적지 않는다. 상태는 `pending`에 두고, 다음 바쁘지 않음 보고가 현재 경로와 fingerprint을 적은 reread request을 보내므로 잘못된 fingerprint도 요청을 되풀이한다;
 - role이 없는 tab이거나 tab이 없는 surface이면: `surface "<value>" has no tab`, 또는 role이 없는 tab이면 `tab <tab> has no role`로 거부한다.
+- 호출자가 surface가 아닌 실행, 예를 들어 프로세스의 surface 없이 endpoint에서 온 요청은 page, mygo, gpuikit에서 직렬화와 모든 host 호출보다 먼저 invalid-params 오류(-32602) `core.tab.role.confirm requires the surface of its caller`로 거부한다. 명령이 tab을 이름하지 않으므로 surface 없는 호출자는 잘못된 호출이기 때문이다.
 
 ### Requests
 

@@ -284,7 +284,7 @@ func (r *Registry) RunLaterOn(name string, params json.RawMessage, surface strin
 	if onSurface != nil {
 		// A command that runs on the surface of its caller has no tab of its own, so a run without a surface is refused.
 		if surface == "" {
-			answer(nil, Refuse(InvalidParams, "command %s requires a surface", name))
+			answer(nil, Refuse(InvalidParams, "%s requires the surface of its caller", name))
 			return
 		}
 		onSurface(params, surface, answer)
@@ -401,7 +401,7 @@ func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage
 			}
 			surface := ""
 			if held, has := fields["surface"]; !has || json.Unmarshal(held, &surface) != nil || surface == "" {
-				answer(nil, Refuse(InvalidParams, "command.run for %s requires a surface", name))
+				answer(nil, Refuse(InvalidParams, "%s requires the surface of its caller", name))
 				return
 			}
 			onSurface(fields["params"], surface, answer)

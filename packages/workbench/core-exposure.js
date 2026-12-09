@@ -1155,7 +1155,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     }
   });
   registry.command("core.tab.role.confirm", ({ fingerprint }, { surface }) => {
-    if (surface === undefined) throw new Error("core.tab.role.confirm requires the surface of its caller");
+    // A caller without a surface makes a malformed confirmation (docs/spec/agent-roles.md#confirmation).
+    if (surface === undefined) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "core.tab.role.confirm requires the surface of its caller");
     return projects.roleConfirm(surface, fingerprint);
   });
   registry.command("core.tab.close", ({ tab }) => closeTabById(tab));

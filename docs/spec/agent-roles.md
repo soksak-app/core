@@ -222,6 +222,7 @@ soksak judges a confirmation inside the serialization of the surface, against th
 - the fingerprint equals the current one, in state `ready`: nothing changes, and the answer is a success;
 - the fingerprint differs from the current one, because it belongs to an earlier file: refused as stale with `stale fingerprint: read the role file again at <path>`, without a retry. The error is `stale fingerprint: read the role file again at <path>`, which names the path of the current role file. It names no fingerprint. The state stays `pending`; the next not-busy report sends a reread request with the current path and fingerprint, so a wrong fingerprint repeats the request;
 - a tab without a role, or a surface without a tab: refused with `surface "<value>" has no tab`, or, for a tab without a role, with `tab <tab> has no role`.
+- a run whose caller is no surface, such as a request of the endpoint without the surface of a process: refused as an invalid-params error (-32602) with `core.tab.role.confirm requires the surface of its caller` before the serialization and before any host call, on the page, on mygo and on gpuikit, because the command names no tab and a caller without a surface makes a malformed call.
 
 ### Requests
 
