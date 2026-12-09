@@ -151,11 +151,12 @@ Origin은 탭이 자기 스페이스의 저장된 레이아웃을 떠날 때만 
 
 ### 소유 member
 
-`projects.json` 형식 5는 plugin이 소유한 group과 layer의 tab을 위한 선택 member를 더한다. 형식 4 파일은 그 중 아무것도 가지지 않으며 형식 5로 읽힌다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)). box의 member는 [group 저장](groups.ko.md#저장)이 적는다.
+`projects.json` 형식 5는 plugin이 소유한 group, layer의 tab, home 없는 space의 레이어를 위한 선택 member를 더한다. 형식 4 파일은 그 중 아무것도 가지지 않으며 형식 5로 읽힌다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)). box의 member는 [group 저장](groups.ko.md#저장)이 적는다.
 
 - content card의 tab은 `true`만 값으로 가지는 `closable`을 가질 수 있다. 그 group의 소유자가 사람이 tab을 닫거나 끌 수 있다고 선언한 것이다. 이 member가 없는 tab은 선언하지 않은 것이다. 다른 값은 `tab <tab> member closable is invalid`로 거부된다.
 - tab은 돌아갈 card의 식별자인 `home`을 가질 수 있으며, 한 글자 이상의 텍스트다. layout의 어떤 card도 이름하지 않는 home은 저장된 그대로 유지된다. 다른 값은 `tab <tab> member home is invalid`로 거부된다.
-- content card의 tab은 `layer` `{frame, shown}`을 가질 수 있다. 그 tab은 자기 card를 `home`으로 하는 [레이어](plugins.ko.md#layers)의 탭이다. `frame`은 `{x, y, width, height}`로 `width`가 200 이상이고 `height`가 120 이상인 유한한 수 네 개, 곧 `core.layer.place`가 받는 틀이고, `shown`은 boolean이다. 다른 값은 `tab <tab> member layer is invalid`로 거부된다. 레이어는 하나의 모델에서 자기 card의 탭으로 남으므로 space는 레이어의 다른 목록을 가지지 않는다. project를 여는 창은 저장된 layout의 각 레이어를 그 틀에 닫힌 채로 보이고, 같은 창에서 다시 보이는 space는 레이어를 있던 그대로 보인다. plugin을 불러오지 않았거나 그 plugin이 presentation layer를 선언하지 않은 레이어 탭은 표시 없이 그 card의 탭으로 열리고, 다음 쓰기는 표시 없이 저장한다.
+- content card의 tab은 `layer` `{frame, shown}`을 가질 수 있다. 그 tab은 자기 card를 `home`으로 하는 [레이어](plugins.ko.md#layers)의 탭이다. `frame`은 `{x, y, width, height}`로 `width`가 200 이상이고 `height`가 120 이상인 유한한 수 네 개, 곧 `core.layer.place`가 받는 틀이고, `shown`은 boolean이다. 다른 값은 `tab <tab> member layer is invalid`로 거부된다. 레이어는 하나의 모델에서 자기 card의 탭으로 남으므로 space의 어떤 목록도 그것을 가지지 않는다. project를 여는 창은 저장된 layout의 각 레이어를 그 틀에 닫힌 채로 보이고, 같은 창에서 다시 보이는 space는 레이어를 있던 그대로 보인다. plugin을 불러오지 않았거나 그 plugin이 presentation layer를 선언하지 않은 레이어 탭은 표시 없이 그 card의 탭으로 열리고, 다음 쓰기는 표시 없이 저장한다.
+- space의 저장된 layout은 탭의 목록인 `layers`를 가질 수 있다. space의 home 없는 [레이어](plugins.ko.md#layers)의 탭을 그 순서로 담는다. 각 항목은 content card의 탭의 member와 `layer`를 위의 값과 거부대로 가지며, 항목이 없는 목록은 저장하지 않는다. 목록이 아닌 값은 `layout member layers is invalid`로, `layer`가 없는 항목은 `tab <tab> of layers holds no layer`로, id가 layout의 다른 탭의 id인 항목은 `tab <tab> is held twice`로 거부된다. 어느 card도 목록의 탭을 가지지 않으므로 목록은 card가 가진 탭을 가지지 않는다. project를 여는 창은 home이 있는 레이어처럼 각각을 그 틀에 닫힌 채로 보인다. plugin을 불러오지 않았거나 presentation layer를 선언하지 않은 목록의 탭은 들어갈 card가 없으므로 닫힌 채 목록에 남고, 다음 쓰기는 그대로 저장한다.
 
 ## 인수 기준
 
