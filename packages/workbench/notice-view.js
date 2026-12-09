@@ -46,7 +46,7 @@ export function createBell(document, store) {
   // replaces the last at each refresh, hidden while every notice is read.
   let count = null;
   button.refresh = () => {
-    const status = store.status();
+    const status = store.summary();
     const { unread, problems } = status;
     const next = chromeBellCountElement(document, { tone: problems ? "problem" : null, text: String(unread) });
     next.hidden = unread === 0;

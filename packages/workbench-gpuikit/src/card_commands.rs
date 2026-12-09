@@ -607,10 +607,7 @@ impl Model {
                 key: tab["id"].as_str().unwrap_or_default().to_string(),
                 name: card_data::tab_name(
                     tab,
-                    tab["id"]
-                        .as_str()
-                        .and_then(|id| self.labels.get(id))
-                        .map(String::as_str),
+                    tab["id"].as_str().and_then(|id| self.tab_label(id)),
                     tab["id"]
                         .as_str()
                         .is_some_and(|id| self.modified.contains(id)),
@@ -680,11 +677,7 @@ impl Model {
                 let tab_id = tab["id"].as_str().unwrap_or_default();
                 items.push(LayerItem {
                     key: format!("{card}/{tab_id}"),
-                    name: card_data::tab_name(
-                        &tab,
-                        self.labels.get(tab_id).map(String::as_str),
-                        false,
-                    ),
+                    name: card_data::tab_name(&tab, self.tab_label(tab_id), false),
                     icon: self.tab_icon(&tab),
                     mark: String::new(),
                     active: card == id && active.as_ref() == Some(&tab["id"]),
@@ -800,9 +793,8 @@ impl Model {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
             self.directories.remove(&tab);
-            self.labels.remove(&tab);
-            self.footers.remove(&tab);
             self.tab_errors.remove(&tab);
+            self.forget_tab_texts(&tab);
             self.closed_tabs.insert(tab);
         }
         Ok(json!({"closed": true}))
@@ -829,7 +821,7 @@ impl Model {
         self.picker = Some(Picker {
             title: format!(
                 "{} {UNSAVED_ASK}",
-                card_data::tab_name(tab, self.labels.get(&id).map(String::as_str), false)
+                card_data::tab_name(tab, self.tab_label(&id), false)
             ),
             items: match then {
                 Unsaved::Apply => APPLY_ANSWERS,
@@ -933,9 +925,8 @@ impl Model {
         self.overlays_open.remove(tab);
         self.modified.remove(tab);
         self.directories.remove(tab);
-        self.labels.remove(tab);
-        self.footers.remove(tab);
         self.tab_errors.remove(tab);
+        self.forget_tab_texts(tab);
         self.closed_tabs.insert(tab.to_string());
         self.withdraw_tab_notices(tab);
         if empty && self.shown_fullscreen(&tree).is_none() {
