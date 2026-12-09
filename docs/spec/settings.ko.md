@@ -23,7 +23,7 @@
 
 메뉴는 탭의 왼쪽에 있다. 메뉴의 위쪽에는 검색칸이 있다.
 
-메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 강한 굵기(`weight-strong`, 600)의 작은 muted 글자로 된 paragraph이며, components spec의 `settingsMenuLabel`이다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
+메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 강한 굵기(`weight-strong`, 600)의 작은 muted 글자로 된 paragraph이며, components spec의 `settingsMenuLabel`이다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 색조 없는 count는 element가 아닌 글 하나로 `set-text-help`, muted 색, 한 줄로 그리며 디자인의 설명 글(`.c-desc`)이고, components spec의 `settingsMenuCount`다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
 
 | 요소 | 텍스트 | 명령 |
 | --- | --- | --- |
@@ -133,7 +133,7 @@
 
 설정 탭은 모든 페이지를 선언에서 그리며, [컴포넌트 집합](#컨트롤)으로만 구성한다. 어떤 페이지도 자체 마크업이나 코드 경로를 갖지 않는다. 핵심 페이지는 `packages/workbench/workbench.json`에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다([선언](#선언)). 메뉴는 `settingsMenu`다: 그 group을 순서대로, 각 group의 label과 page를 순서대로 보인다. 어느 host도 group, page, label의 목록을 따로 두지 않는다. `settingsPages` 항목에 icon이 있는 핵심 페이지는 메뉴 항목(label과 icon)과 페이지를 그 항목에서 얻는다. icon이 없는 핵심 페이지는 icon을 선언할 때까지 메뉴 항목을 `rows.pages`에서 얻는다. 진단 페이지는 섹션을 `settingsPages`에서 그린다. 페이지, 섹션, 항목의 글은 선언된 글이며 사람에게 그대로 보인다.
 
-설정 탭은 글을 UI 글꼴인 chrome metric `ui-font`로 그리고, 코드 값(주소, 경로, 키)은 mono 글꼴인 chrome metric `ui-mono-font`로 그린다. 섹션은 라벨과 설명을 테두리와 둥근 모서리가 있는 상자 위에 보이고, 상자는 섹션의 행을 담으며 두 행 사이에 선 하나를 둔다. 행 라벨은 글자 색이고 굵기 550이다.
+설정 탭은 글을 UI 글꼴인 chrome metric `ui-font`로 그리고, 코드 값(주소, 경로, 키)은 mono 글꼴인 chrome metric `ui-mono-font`로 그린다. 섹션은 라벨과 설명을 테두리와 둥근 모서리가 있는 상자 위에 보이고, 상자는 섹션의 행을 담으며 두 행 사이에 선 하나를 둔다. 행 라벨은 글자 색, `set-text`, 굵기 `set-row-name-weight`(550)이며, element가 아닌 글 하나로 말줄임으로 끝나는 한 줄이다: [`components/controls.json`](components/controls.json)의 `controlsRowName`이다.
 
 
 페이지는 메뉴의 순서를 따른다. 큰따옴표 안의 글은 사람이 보는 라벨이다.
@@ -534,7 +534,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 Number와 Slider 상자의 입력은 입력한 그대로 `core.settings.change`에 보낸다. 저장소는 범위 안의 정수가 아닌 값을 거부하고, 거부 문구를 탭의 오류로 보여 준다. 상자는 값을 범위 안으로 옮기지 않는다.
 
-plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, plugin이 선언하고 그 surface나 state module이 보내는 status를 읽는다. 아무것도 status를 보내지 않으면 컴포넌트는 값을 그리지 않고, 값이 올 때마다 다시 그린다. 형식은 다음과 같다. Badge는 `[{label, tone}]`, `source`가 있는 Chip은 `[{value, label}]`이며 value는 text나 숫자다. Status는 text로 된 `[{id, label, path, state}]`이고, `state`는 `ok`, `diff`, `missing`, `error` 중 하나이며 배지 `설치됨`(ok), `다름`, `없음`, `오류`(warn)로 그린다. state가 `ok`가 아닌 Status 행은 버튼 `고치기`를 가지며, 이 버튼은 item `commands`의 첫 명령을 `{id}`로 실행한다. 각 Status 행은 key가 `<source>:<id>`인 element `core.settings-tab.status-row`다. 형식이 이름 짓지 않은 member를 가진 항목은 형식 밖이다. 형식 밖의 값은 오류 `plugin <id> status <name>: the <component> reads <form>, it has <value>`를 오류 표시 경로로 보이고 값 없음으로 그리며, 형식에 맞는 값이 오면 오류를 거둔다. 두 host는 `<form>`을 같은 text로 쓴다. Badge는 `[{label, tone}] with a tone of ok, warn, err, acc or neutral`, Chip은 `[{value, label}] with a text or number value and a text label`, Status는 `[{id, label, path, state}] of texts with a state of ok, diff, missing or error`다. `<value>`는 보낸 값에 JSON.stringify가 주는 text다. member는 surface가 보낸 순서를 지키고, 공백이 없으며, JSON.stringify가 쓰는 것 외의 escape가 없고, 숫자마다 가장 짧은 text를 쓴다. 두 host는 `docs/spec/cases/source-refusals.json`의 case를 실행한다. control이 보이거나, element의 key로 쓰거나, 선택지의 이름으로 쓰는 숫자는 JavaScript의 String이 쓰는 text로 쓴다. 예를 들어 `1e+21`, `1e-7`, `-0`의 `0`이다. 두 host는 `docs/spec/cases/number-texts.json`의 case를 실행한다.
+plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, plugin이 선언하고 그 surface나 state module이 보내는 status를 읽는다. 아무것도 status를 보내지 않으면 컴포넌트는 값을 그리지 않고, 값이 올 때마다 다시 그린다. 형식은 다음과 같다. Badge는 `[{label, tone}]`, `source`가 있는 Chip은 `[{value, label}]`이며 value는 text나 숫자다. Status는 text로 된 `[{id, label, path, state}]`이고, `state`는 `ok`, `diff`, `missing`, `error` 중 하나이며 배지 `설치됨`(ok), `다름`, `없음`, `오류`(warn)로 그린다. state가 `ok`가 아닌 Status 행은 버튼 `고치기`를 가지며, 이 버튼은 item `commands`의 첫 명령을 `{id}`로 실행한다. 각 Status 행은 key가 `<source>:<id>`인 element `core.settings-tab.status-row`이고, 행들은 item label로 이름 지은 list 하나, 곧 components spec의 상자 `settingsStatusList` 안에 서며 상자가 두 행 사이에 rule 선을 그린다. 형식이 이름 짓지 않은 member를 가진 항목은 형식 밖이다. 형식 밖의 값은 오류 `plugin <id> status <name>: the <component> reads <form>, it has <value>`를 오류 표시 경로로 보이고 값 없음으로 그리며, 형식에 맞는 값이 오면 오류를 거둔다. 두 host는 `<form>`을 같은 text로 쓴다. Badge는 `[{label, tone}] with a tone of ok, warn, err, acc or neutral`, Chip은 `[{value, label}] with a text or number value and a text label`, Status는 `[{id, label, path, state}] of texts with a state of ok, diff, missing or error`다. `<value>`는 보낸 값에 JSON.stringify가 주는 text다. member는 surface가 보낸 순서를 지키고, 공백이 없으며, JSON.stringify가 쓰는 것 외의 escape가 없고, 숫자마다 가장 짧은 text를 쓴다. 두 host는 `docs/spec/cases/source-refusals.json`의 case를 실행한다. control이 보이거나, element의 key로 쓰거나, 선택지의 이름으로 쓰는 숫자는 JavaScript의 String이 쓰는 text로 쓴다. 예를 들어 `1e+21`, `1e-7`, `-0`의 `0`이다. 두 host는 `docs/spec/cases/number-texts.json`의 case를 실행한다.
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다. Status 행들의 상자는 모든 host에서 role list와 그 항목의 라벨을 가지므로, 읽기 프로그램은 행들을 이름 있는 한 목록으로 읽는다.
 
@@ -644,7 +644,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - 버튼 `다시 확인`(refresh 아이콘, sm)은 `core.settings-tab.setup-check`를 실행하며, 이는 `core.setup.check`를 실행한다.
 - 버튼 `모두 설치`(primary, sm, 요소 `core.settings-tab.setup-install-all`)는 상태가 `ok`가 아닌 part가 있는 종류 `skill`과 `mcp`로 `core.setup.install {parts}`를 실행한다. 그런 part가 없으면 비활성이다.
 
-part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.settings-tab.setup`). 행은 이름, 파일, 상태를 보인다.
+part마다 행이 하나이며 part 순서를 따른다(요소 이름은 Status의 모든 행처럼 `core.settings-tab.status-row`). 행은 이름, 파일, 상태를 보인다.
 
 | Part | 이름 | 파일 | 동작 |
 | --- | --- | --- | --- |

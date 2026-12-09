@@ -1524,16 +1524,14 @@ impl RenderOnce for GenericRichText {
 #[derive(IntoElement)]
 pub struct GenericList {
     layout: SharedString,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericList {
     /// new returns the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid.
-    pub fn new(layout: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(layout: impl Into<SharedString>) -> Self {
         Self {
             layout: layout.into(),
-            look: look.unframed(),
             children: Vec::new(),
         }
     }

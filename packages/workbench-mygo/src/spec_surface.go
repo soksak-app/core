@@ -74,7 +74,9 @@ type SpecFrame struct {
 // SpecDrawn is a resolved node: its kind, its place in the spec, its resolved props, its element name, the key of its row, its events,
 // its children, whether it is the empty row of a row not held, whether its surface is inert and the draft of its text widget.
 type SpecDrawn struct {
-	Kind     string
+	Kind string
+	// Surface names the surface that draws the node, which the dispatcher sets as it draws it, and Path its place in the tree.
+	Surface  string
 	Path     string
 	Props    map[string]any
 	Expose   string
@@ -1379,6 +1381,7 @@ func (d *SpecDispatcher) Draw(s *Shell, c *ui.Context, surface string, nodes []S
 		if !ok {
 			continue
 		}
+		node.Surface = surface
 		children := node.Children
 		draw(s, c, node, func() { d.Draw(s, c, surface, children) })
 	}

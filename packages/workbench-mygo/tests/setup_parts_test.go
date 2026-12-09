@@ -202,7 +202,7 @@ func TestTheAgentGroupShowsAndInstallsTheSetupParts(t *testing.T) {
 		t.Fatalf("showing the group read the parts %d times", host.count())
 	}
 	modal := f.modal()
-	if labels, want := modal.labels("core.settings-tab.setup"), []string{
+	if labels, want := modal.labels("core.settings-tab.status-row"), []string{
 		"명령 경로없음/Users/person/.local/bin/sok끄기",
 		"스킬다름/Users/person/.claude/skills/soksak/SKILL.md",
 		"MCP 등록없음/Users/person/.claude.json",
@@ -292,8 +292,8 @@ func TestTheSetupFailuresAreShownAndKeepTheParts(t *testing.T) {
 	}
 	f.run("core.settings.close", map[string]any{})
 	f.click("core.chrome.settings", "")
-	if modal := f.modal(); len(modal.labels("core.settings-tab.setup")) != 0 || !setupInstallDisabled(f) || !f.has("core.settings-tab.setup-check", "") {
-		t.Fatalf("a machine without parts shows %v", modal.labels("core.settings-tab.setup"))
+	if modal := f.modal(); len(modal.labels("core.settings-tab.status-row")) != 0 || !setupInstallDisabled(f) || !f.has("core.settings-tab.setup-check", "") {
+		t.Fatalf("a machine without parts shows %v", modal.labels("core.settings-tab.status-row"))
 	}
 	if !slices.Contains(f.tester.Texts(), "이 컴퓨터에서 설정할 에이전트 항목이 없습니다.") {
 		t.Fatalf("a machine without parts does not say so: %q", f.tester.Texts())

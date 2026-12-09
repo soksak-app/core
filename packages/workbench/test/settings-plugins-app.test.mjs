@@ -24,7 +24,7 @@ test("the Installed page shows the core update row with its release and its upda
   assert.ok(app, "the core update row is not drawn");
   // The row is a plugin row: the lead with the name, the badge and the meta line, and the actions (docs/spec/settings.md#plugins).
   assert.equal(app.querySelector(".set-plugin-meta")?.textContent, "core · v0.0.8", "the meta line does not show the running core");
-  assert.equal(app.querySelector(".set-plugin-row__name")?.textContent, "core", "the name of the row is not core");
+  assert.equal(app.querySelector(".set-plugin-row__lab .set-row__name")?.textContent, "core", "the name of the row is not core");
   const badges = [...app.querySelectorAll(".set-badge")].map((el) => [el.textContent, el.dataset.tone ?? el.className]);
   assert.ok(badges.some(([text]) => text === "업데이트 0.0.9"), "the badge does not show the available core");
   assert.ok(app.querySelector(".set-plugin-row__lead") && app.querySelector(".set-plugin-row__actions"), "the row has no lead or no actions");

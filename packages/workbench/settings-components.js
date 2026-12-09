@@ -179,14 +179,9 @@ export function link({ text, url, target = null, expose = "core.settings-tab.lin
   return el;
 }
 
-/** Back link: the link above the title of a plugin page, the design .vs-link.bl-back: the icon settings-left and the label in the accent
- * color. It runs command with params (docs/spec/settings.md#plugin-page). */
+/** The back link above the title of a plugin page, settingsBackLink of the spec; its press runs command with params. */
 export function backLink({ label, command, params = {}, expose = "core.settings-tab.back" }) {
-  const el = element("button", "set-back");
-  el.type = "button";
-  el.dataset.expose = expose;
-  el.insertAdjacentHTML("afterbegin", designIcon("settings-left"));
-  el.append(label);
+  const el = settingsBackLinkElement(document, { name: expose, label });
   mark(el, command, params);
   return el;
 }
@@ -706,18 +701,29 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
   return grid;
 }
 
+// generated:begin settingsStatusList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them, a list named label, and returns root. */
+export function settingsStatusListElement(root, { label = "" } = {}) {
+  root.className = "set-status";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsStatusList
+
 /**
- * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
- * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}. The box is a list named by label,
- * the label of the item, in every host (docs/spec/settings.md#controls).
+ * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list
+ * named label. A row is {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
  */
-export function status({ rows, label, expose = "core.settings-tab.setup" }) {
-  const list = element("div", "set-status");
-  list.setAttribute("role", "list");
-  list.setAttribute("aria-label", label);
+export function status({ rows, label = "" }) {
+  // The box is settingsStatusList of the spec, a list named by the label of its item, which draws the line between two rows; each row is
+  // the element core.settings-tab.status-row (F1987-8.83).
+  const list = settingsStatusListElement(document.createElement("div"), { label });
   for (const part of rows) {
     const row = element("div", "set-status__row");
-    row.dataset.expose = expose;
+    row.dataset.expose = "core.settings-tab.status-row";
     row.dataset.key = part.key;
     const body = element("div", "");
     const path = element("div", "set-status__p", part.path);
@@ -921,41 +927,81 @@ function folderCaption(path) {
   return caption;
 }
 
-/** The menu: its search field and its groups in order (docs/spec/settings.md#menu). */
+/** The menu: settingsMenu of the spec in the nav of the settings menu, the search field, then each group of menuGroup. */
 export function menu(search, groups) {
-  const nav = element("nav", "set-menu");
+  const nav = settingsMenuElement(document.createElement("nav"));
   nav.setAttribute("aria-label", "설정 메뉴");
-  nav.append(search, ...groups);
+  nav.append(search, ...groups.flat());
   return nav;
 }
 
-/** A menu group: its label, settingsMenuLabel of the spec, and its items. */
+/** A menu group: its label, settingsMenuLabel of the spec, and its items, which stand in the column of the menu. */
 export function menuGroup(label, items) {
-  const group = element("div", "set-menu__group");
-  group.append(settingsMenuLabelElement(document, { text: label }), ...items);
-  return group;
+  return [settingsMenuLabelElement(document, { text: label }), ...items];
 }
 
 /**
- * A menu item of the nav variant: its declared icon before its label, and the trailing elements after it. selected marks the item that
- * the tab shows; its press runs command with params.
+ * A menu item, settingsMenuItem of the spec: its declared icon before its label, and the trailing elements at its end. selected marks
+ * the item that the tab shows; its press runs command with params.
  */
 export function navButton({ label, iconName, expose, command, params = {}, key, selected, trailing = [] }) {
-  const item = element("button", "set-button--nav", label);
-  item.type = "button";
-  item.dataset.expose = expose;
+  const item = settingsMenuItemElement(document, { name: expose, label, icon: iconName, selected, end: trailing });
   item.dataset.key = key;
-  item.dataset.on = String(selected);
-  item.insertAdjacentHTML("afterbegin", designIcon(iconName));
   mark(item, command, params);
-  item.append(...trailing);
   return item;
 }
 
-/** The count at the end of a menu item. */
-export function menuCount(text) {
-  return element("span", "set-count", text);
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc) in the document doc, showing text. */
+export function settingsMenuCountElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-count";
+  el.textContent = text;
+  return el;
 }
+// generated:end settingsMenuCount
+// generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back) in the document doc, showing label, exposed as the element name. */
+export function settingsBackLinkElement(doc, { name, label, icon = "settings-left" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-back";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-back__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end settingsBackLink
+// generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls and returns root. */
+export function settingsMenuElement(root) {
+  root.className = "set-menu";
+  return root;
+}
+// generated:end settingsMenu
+// generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in fg under the pointer and bold in fg on acc-soft while it is the shown page in the document doc, showing label, exposed as the element name. */
+export function settingsMenuItemElement(doc, { name, label, icon, selected = false, end = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-menu-item";
+  el.type = "button";
+  el.dataset.on = String(selected);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-menu-item__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  const endEl = doc.createElement("span");
+  endEl.className = "set-menu-item__end";
+  endEl.append(...end);
+  el.append(endEl);
+  return el;
+}
+// generated:end settingsMenuItem
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {
@@ -971,7 +1017,7 @@ export function foot(saved, toast = null) {
 
 /** The pane: the page or the search result, which the tab scrolls back to the top when scrollKey changes. */
 export function pane(scrollKey, children) {
-  const el = element("div", "set-pane");
+  const el = settingsBodyElement(document.createElement("div"));
   el.dataset.expose = "core.settings-tab.pane";
   el.dataset.scrollKey = scrollKey;
   el.append(...children);
@@ -980,11 +1026,40 @@ export function pane(scrollKey, children) {
 
 /** The main column: the page head when the search is not shown, the pane and the foot (docs/spec/settings.md#page-head). */
 export function mainColumn(head, pane, foot) {
-  const main = element("div", "set-main");
+  const main = settingsMainElement(document.createElement("div"));
   if (head !== null) main.append(head);
   main.append(pane, foot);
   return main;
 }
+
+// generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark and returns root. */
+export function settingsPluginHeadElement(root) {
+  root.className = "set-plugin-row__head";
+  return root;
+}
+// generated:end settingsPluginHead
+// generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the name line of a plugin row (.c-lab): the name and the badges on lines that wrap and returns root. */
+export function settingsPluginLabElement(root) {
+  root.className = "set-plugin-row__lab";
+  return root;
+}
+// generated:end settingsPluginLab
+// generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab and returns root. */
+export function settingsMainElement(root) {
+  root.className = "set-main";
+  return root;
+}
+// generated:end settingsMain
+// generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the room between the head and the foot and scrolls them and returns root. */
+export function settingsBodyElement(root) {
+  root.className = "set-pane";
+  return root;
+}
+// generated:end settingsBody
 
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the ok dot at the end of a menu item of an enabled plugin in the document doc, exposed as the element name of the item item and labelled by label. */

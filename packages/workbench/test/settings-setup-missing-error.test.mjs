@@ -26,7 +26,7 @@ await settled();
 await settled();
 
 test("a missing setup part is drawn with the error badge 없음, and a differing part keeps its warning badge", async () => {
-  const badges = [...ctx.document.querySelectorAll('[data-expose="core.settings-tab.setup"] .set-badge')].map((badge) => [badge.textContent, badge.dataset.tone]);
+  const badges = [...ctx.document.querySelectorAll('[data-expose="core.settings-tab.status-row"] .set-badge')].map((badge) => [badge.textContent, badge.dataset.tone]);
   assert.deepEqual(badges, [["없음", "err"], ["다름", "warn"], ["없음", "err"], ["없음", "err"]], "the missing parts have the error tone and the differing skill keeps the warning tone");
 });
 

@@ -27,7 +27,7 @@ body[data-screen=home] #projectBar{display:none}
 .home__list{display:flex;flex-direction:column;position:relative;overflow:hidden;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card)}
 /* generated:end homeList */
 /* generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-.home__hint{display:flex;flex-wrap:wrap;align-items:center;gap:var(--home-foot-gap);padding:var(--home-foot-pad-y) var(--home-foot-pad-x)}
+.home__hint{display:flex;align-items:center;gap:var(--home-foot-gap);flex-wrap:wrap;padding:var(--home-foot-pad-y) var(--home-foot-pad-x)}
 /* generated:end homeFoot */
 /* generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home__hint-pair{display:flex;align-items:center;gap:var(--home-kbd-gap)}

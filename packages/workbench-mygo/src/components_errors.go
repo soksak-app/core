@@ -32,7 +32,7 @@ func (s *Shell) toastLine(c *ui.Context, children func()) ui.Element {
 // toastBody draws the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name, and children
 // draws its items.
 func (s *Shell) toastBody(c *ui.Context, children func()) {
-	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(children)
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
 }
 
 // generated:end toastBody

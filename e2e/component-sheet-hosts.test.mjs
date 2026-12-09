@@ -23,7 +23,7 @@ const NAMES = [
   "core.settings-tab.choice", "core.settings-tab.segmented", "core.settings-tab.select-value", "core.settings-tab.text",
   "core.settings-tab.stepper", "core.settings-tab.number-value", "core.settings-tab.step", "core.settings-tab.set",
   "core.settings-tab.badge", "core.settings-tab.chip", "core.settings-tab.value-chip", "core.settings-tab.order",
-  "core.settings-tab.theme", "core.settings-tab.setup", "core.settings-tab.item-search", "core.settings-tab.button",
+  "core.settings-tab.theme", "core.settings-tab.status-row", "core.settings-tab.item-search", "core.settings-tab.button",
 ];
 // The requests in flight at once while a state is read, and the most elements that one name may have.
 const AT_ONCE = 12;

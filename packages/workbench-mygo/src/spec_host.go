@@ -53,6 +53,10 @@ type specHost struct {
 	// drew since the last specFrame, whose others forget their view.
 	lists      map[string]*specListKept
 	listsDrawn map[string]bool
+	// scrolls holds the position of each drawn column of scroll by surface and drawn path, and scrollsDrawn the columns that a frame
+	// drew since the last specFrame, whose others forget their position (F1987-8.81).
+	scrolls      map[string]*ui.ScrollState
+	scrollsDrawn map[string]bool
 }
 
 // specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
@@ -110,6 +114,23 @@ func (s *Shell) specClock(n SpecDrawn) string {
 		s.spec.ticker.want(next, now)
 	}
 	return text
+}
+
+// specScroll is the position of the column of scroll of the drawn node n, which the host keeps under its surface and its drawn path
+// across frames; a shell of no spec host keeps none.
+func (s *Shell) specScroll(n SpecDrawn) *ui.ScrollState {
+	if s.spec == nil {
+		return &ui.ScrollState{}
+	}
+	if s.spec.scrolls == nil {
+		s.spec.scrolls, s.spec.scrollsDrawn = map[string]*ui.ScrollState{}, map[string]bool{}
+	}
+	key := n.Surface + "\x00" + n.Path
+	s.spec.scrollsDrawn[key] = true
+	if s.spec.scrolls[key] == nil {
+		s.spec.scrolls[key] = &ui.ScrollState{}
+	}
+	return s.spec.scrolls[key]
 }
 
 // specCalls are the view calls of the protocol that a service makes.
@@ -327,6 +348,13 @@ func (s *Shell) specFrame() {
 		}
 	}
 	clear(s.spec.listsDrawn)
+	// A column of scroll that the last frame did not draw forgets its position.
+	for key := range s.spec.scrolls {
+		if !s.spec.scrollsDrawn[key] {
+			delete(s.spec.scrolls, key)
+		}
+	}
+	clear(s.spec.scrollsDrawn)
 	for _, surface := range s.spec.surfaces {
 		frame := surface.Frame()
 		for _, scrolled := range frame.Scrolled {

@@ -738,7 +738,7 @@ button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 .toast-line{display:flex;align-items:center;gap:var(--toast-gap);position:relative;overflow:hidden;height:var(--toast-line-h);padding:0 var(--toast-pad-right) 0 var(--toast-pad-x);border:var(--bw) solid var(--fg);border-radius:var(--toast-line-h);background:var(--fg);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--bg)}
 /* generated:end toastLine */
 /* generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
-.toast__body{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+.toast__body{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0}
 /* generated:end toastBody */
 /* generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__actions{display:flex;gap:var(--toast-gap);padding:var(--toast-gap) 0 0 0}

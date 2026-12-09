@@ -2433,6 +2433,19 @@ impl SpecClock {
     }
 }
 
+/// spec_scroll is the scroll handle of the column of scroll of the drawn node n, which the window keeps under the drawn path of the node
+/// across frames (F1987-8.81).
+pub fn spec_scroll(n: &SpecDrawn, window: &mut Window, cx: &mut App) -> ScrollHandle {
+    window
+        .use_keyed_state(
+            ElementId::Name(format!("spec-scroll/{}", n.path).into()),
+            cx,
+            |_, _| ScrollHandle::new(),
+        )
+        .read(cx)
+        .clone()
+}
+
 /// spec_clock is the text of the ElapsedText node n at the clock of the system, and arms the one timer of the app at the next change
 /// of its label, which draws the windows again.
 pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {

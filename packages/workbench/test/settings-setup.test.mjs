@@ -39,7 +39,7 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   installSetupExposure({ showError: (text) => shown.push(text), changed: () => ctx.core.redrawSettings() });
   const { document } = ctx;
   await openSettingsTab(ctx);
-  const rows = () => [...document.querySelectorAll('[data-expose="core.settings-tab.setup"]')].map((row) => [
+  const rows = () => [...document.querySelectorAll('[data-expose="core.settings-tab.status-row"]')].map((row) => [
     row.querySelector(".set-row__name").textContent,
     row.querySelector(".set-badge").textContent,
     row.querySelector(".set-caption").textContent,
@@ -100,7 +100,7 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   // The title of the error is its place and the text its reason (docs/spec/notifications.md#notices).
   const error = "read /Users/person/.claude/skills/soksak/SKILL.md";
   assert.deepEqual(rows(), [["스킬", "오류", "/Users/person/.claude/skills/soksak/SKILL.md"]], "the row of the failed part keeps its state label");
-  assert.equal(document.querySelector('[data-expose="core.settings-tab.setup"] .set-badge').dataset.tone, "err", "the error badge of a part is tone err, from the state table of docs/spec/settings.md#agents");
+  assert.equal(document.querySelector('[data-expose="core.settings-tab.status-row"] .set-badge').dataset.tone, "err", "the error badge of a part is tone err, from the state table of docs/spec/settings.md#agents");
   const toast = document.querySelector(".toast__title");
   assert.equal(toast?.textContent, error, "the error of a part shows in the error toast");
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.setup-install"]').length, 0, "설치 is not shown for a skill part in error");

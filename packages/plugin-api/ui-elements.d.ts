@@ -147,3 +147,38 @@ declare global {
   }
 }
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-row-name>: the name line of a Row of the component set at the top of its label, one line of the row label of the design (.c-lab) that ends in an ellipsis. */
+export interface SokControlsRowNameElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-row-name": SokControlsRowNameElement;
+  }
+}
+// generated:end controlsRowName
+
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-row-description>: the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column. */
+export interface SokControlsRowDescriptionElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-row-description": SokControlsRowDescriptionElement;
+  }
+}
+// generated:end controlsRowDescription
+// generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-box>: the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card fill, which its rows lay out by. */
+export interface SokControlsBoxElement extends HTMLElement {
+  label: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-box": SokControlsBoxElement;
+  }
+}
+// generated:end controlsBox
