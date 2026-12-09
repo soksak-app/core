@@ -153,6 +153,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
+  lane("gpuikit layer order", "js-ts", ["scripts/check-layer-order.mjs"], ["scripts/test/check-layer-order.test.mjs"]),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs", "scripts/test/platform/linux/system/main-thread-calls.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { sharedTests: true }),
