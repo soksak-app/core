@@ -1249,3 +1249,12 @@ test("a flag of a gpuikit part has a snake_case identifier", () => {
 test("the import-free controls page calls no designIcon", () => {
   assert.doesNotMatch(read("packages/workbench/components-form.js"), /\bdesignIcon\(/);
 });
+
+// The plugin copy of the controls button hands its icon to the page factory as markup, which the element draws with iconOf of the plugin,
+// since the page file imports nothing (F1987-7.114).
+test("the plugin Button passes its icon as markup from iconOf", () => {
+  const block = read("packages/plugin-api/ui-elements.js");
+  const start = block.indexOf("generated:begin controlsButton");
+  const end = block.indexOf("generated:end controlsButton");
+  assert.match(block.slice(start, end), /icon: this\.icon === null \? null : this\.iconOf\(this\.icon, "design"\)/);
+});
