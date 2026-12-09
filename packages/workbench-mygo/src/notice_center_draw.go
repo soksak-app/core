@@ -321,7 +321,13 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
-	head := title
+	s.drawNoticeLine(c, card, title, toast)
+}
+
+// drawNoticeLine draws the notice line of toast keyed by item, the card or the sidebar whose status line shows it: the generated
+// noticeCardLine with the mark of its kind, head, the text, the first action and the close control (docs/spec/notifications.md#card-status-line).
+func (s *Shell) drawNoticeLine(c *ui.Context, item, head string, toast *errorToast) {
+	title := head
 	if toast.text != "" {
 		title += " · " + toast.text
 	}
@@ -329,7 +335,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	if toast.kind == "warning" || toast.kind == "error" {
 		tone = toast.kind
 	}
-	line := s.noticeCardLine(c, "core.card.notice", card, title, func() {
+	line := s.noticeCardLine(c, "core.card.notice", item, title, func() {
 		s.noticeCardMark(c, toast.kind)
 		s.noticeCardTitle(c, head)
 		// The text of the line follows its title after the middot of the page (.notice-line__text).

@@ -414,7 +414,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 	}
 	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
 		if frame.Notice != nil {
-			sidebarNoticeLine(c, binder, frame.Sidebar, frame.Notice, metrics, s.step("u-3"))
+			s.drawNoticeLine(c, frame.Sidebar, frame.Notice.title, frame.Notice)
 			return
 		}
 		s.cardStatusText(c, frame.Status, s.palette.Muted)

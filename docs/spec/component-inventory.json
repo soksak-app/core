@@ -1489,32 +1489,28 @@
       "name": "noticeSidebarLine",
       "family": "notice",
       "summary": "notice shown in place of the status text in a sidebar status line",
-      "spec": null,
+      "spec": "noticeCardLine",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "cardNoticeLine"
+          "file": "packages/workbench/app.css",
+          "symbol": ".notice-line"
         },
         {
-          "file": "packages/workbench/sidebar-sections.js",
-          "symbol": "paintFooter"
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeCardLineElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarNoticeLine"
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeCardLine"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_notice_line"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "SidebarNotice"
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeCardLine"
         }
       ]
     },
