@@ -133,6 +133,7 @@ func (s *Shell) verifyPlane() ([]VerifyRow, error) {
 			}
 			return len(data.TabList())
 		},
+		CanClose:   s.planes.CanClose,
 		Scale:      window.Scale,
 		CardRadius: float64(s.palette.Radius),
 		Latest:     s.surfaces.latest,

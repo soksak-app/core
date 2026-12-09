@@ -102,8 +102,8 @@ impl Verifying {
     }
 
     /// placing records the placement that starts for slots, the lines of a frame, with held, what the host holds after the request:
-    /// each slot of the request with its declared frame, its visibility and its dimming. A slot that the request leaves out, as the
-    /// view of a tab whose origin is refused, is no surface of the record.
+    /// each slot of the request with the rectangle that the request carried for it, its visibility and its dimming. A slot that the
+    /// request leaves out, as the view of a tab whose origin is refused, is no surface of the record.
     pub fn placing(&mut self, slots: &[Slot], held: &Held) {
         self.sequence += 1;
         let surfaces = slots
@@ -113,7 +113,8 @@ impl Verifying {
                 let entry = held.surfaces.iter().find(|entry| entry["id"] == id)?;
                 Some(VerifySurface {
                     id: id.to_string(),
-                    declared: held.frames.get(id).and_then(rect_of)?,
+                    // The declared rectangle is the one that the request carried, which the host fits.
+                    declared: rect_of(entry)?,
                     applied: Rect::default(),
                     visible: entry["visible"] == true,
                     dim: entry["dim"] == true,

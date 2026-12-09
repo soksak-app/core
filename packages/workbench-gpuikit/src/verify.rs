@@ -152,16 +152,22 @@ fn grid_beyond(a: Rect, b: Rect, scale: f64) -> f64 {
         / scale
 }
 
-/// device_pixels returns r with each edge at the nearest device pixel of scale, where GPUI paints an edge and the host stands the
-/// view of a surface whose slot is r.
-pub fn device_pixels(r: Rect, scale: f64) -> Rect {
-    let edge = |value: f64| (value * scale).round() / scale;
-    let (left, top) = (edge(r.x), edge(r.y));
+/// fitted_inward returns r fitted inward to the device pixels of scale, as the host fits the rectangle of a surface
+/// ([native surfaces](../../../docs/spec/native-surfaces.md)): the left and top edges move to the next device pixel and the right and
+/// bottom edges to the previous one, and each side stays at least one device pixel. An edge on a device pixel stays there: the frame
+/// requests a slot on the device pixels of the window, and its plane points carry the remainders of the subtraction of the plane
+/// origin, which are no part of a device pixel.
+pub fn fitted_inward(r: Rect, scale: f64) -> Rect {
+    const REMAINDER: f64 = 1e-6;
+    let step = 1. / scale;
+    let next = |value: f64| (value * scale - REMAINDER).ceil() / scale;
+    let previous = |value: f64| (value * scale + REMAINDER).floor() / scale;
+    let (left, top) = (next(r.x), next(r.y));
     Rect {
         x: left,
         y: top,
-        w: edge(r.x + r.w) - left,
-        h: edge(r.y + r.h) - top,
+        w: (previous(r.x + r.w) - left).max(step),
+        h: (previous(r.y + r.h) - top).max(step),
     }
 }
 
@@ -581,8 +587,9 @@ pub fn verify(input: &VerifyInput) -> Result<Vec<Row>, String> {
         "이 창은 자리를 미리 게시하지 않는다",
     );
 
-    // V7b: the host stands a surface on the device pixels nearest its declared rectangle, so the applied rectangle is compared with
-    // exactly those. Each rectangle is judged on the grid of the scale that the host seated it on, in whole device pixels, and a seat
+    // V7b: the host fits the rectangle that the request carried inward to the device pixels of the scale that seats it, so the applied
+    // rectangle is compared with exactly that fit. The frame requests each slot on the device pixels nearest its edges, so the fit
+    // changes a request only on a seat of another scale. Each rectangle is judged on the grid of the scale that the host seated it on, in whole device pixels, and a seat
     // of a scale other than that of the window is named: it is off the device pixels of the window until the next placement.
     let (mut land, mut escaped, mut landed, mut landed_at) = (0f64, 0f64, 0usize, String::new());
     let (mut elsewhere, mut unseated) = (Vec::new(), Vec::new());
@@ -598,7 +605,7 @@ pub fn verify(input: &VerifyInput) -> Result<Vec<Row>, String> {
                 unseated.push(surface.id.clone());
                 continue;
             }
-            let standing = device_pixels(surface.declared, seat);
+            let standing = fitted_inward(surface.declared, seat);
             let delta = grid_delta(standing, surface.applied, seat);
             if delta > land {
                 landed_at = format!(
