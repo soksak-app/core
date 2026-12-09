@@ -319,6 +319,39 @@ impl ViewSidecars {
         }
     }
 
+    /// rewatch returns, for body, the connection notice `{event: "connection", connected: true}` of the sidecar to the surface owner,
+    /// the watch request with enabled true of each session that owner owns and a view watches, in the order of the open sessions,
+    /// because the new connection holds no registration
+    /// ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)). Another body returns None, and a
+    /// notice of a failed connection, `connected` false, returns no request.
+    pub fn rewatch(
+        &self,
+        model: &Model,
+        owner: &str,
+        body: &Value,
+    ) -> Option<Result<Vec<Screen>, String>> {
+        if body["event"] != "connection" {
+            return None;
+        }
+        if body["connected"] != true {
+            return Some(Ok(Vec::new()));
+        }
+        Some(
+            model
+                .sessions
+                .open
+                .iter()
+                .filter(|open| open.owner == owner)
+                .filter(|open| {
+                    self.screens
+                        .get(&open.session)
+                        .is_some_and(|views| !views.is_empty())
+                })
+                .map(|open| screen(model, &open.session, true))
+                .collect(),
+        )
+    }
+
     /// screened returns the views that watch the screen of session.
     pub fn screened(&self, session: &str) -> Vec<View> {
         self.screens

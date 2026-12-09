@@ -6153,8 +6153,9 @@ impl Shell {
 
     /// sidecar_message takes payload, the value of the event `sidecar-message` `{sidecar, surface, body}` that the host sent for a pair
     /// of a sidecar and a surface that the window listens to: the events `session.program` and `session.ended` of an owner change its
-    /// owned sessions ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)). An event without a
-    /// surface shows its error.
+    /// owned sessions ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)), and the connection
+    /// notice of a reconnection sends the watch request again for each session of the owner that a view watches
+    /// ([ViewSidecars::rewatch](view_sidecars::ViewSidecars::rewatch)). An event without a surface shows its error.
     pub fn sidecar_message(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let Some(surface) = payload["surface"].as_str() else {
             self.model.fail(
@@ -6164,6 +6165,24 @@ impl Shell {
             cx.notify();
             return;
         };
+        // The connection notice of a reconnection registers the watched screens of the owner again at the new connection.
+        match self
+            .view_sidecars
+            .rewatch(&self.model, surface, &payload["body"])
+        {
+            Some(Ok(screens)) => {
+                for screen in screens {
+                    self.send_screen(screen, None, cx);
+                }
+                return;
+            }
+            Some(Err(error)) => {
+                self.model.fail("runtime.session.watch", error);
+                cx.notify();
+                return;
+            }
+            None => {}
+        }
         match view_sidecars::screen_event(&self.model, surface, &payload["body"]) {
             Some(Ok(session)) => {
                 for view in self.view_sidecars.screened(&session) {
