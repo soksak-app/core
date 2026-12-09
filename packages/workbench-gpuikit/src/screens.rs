@@ -29,11 +29,11 @@ use crate::{
     },
     components_notice::{
         NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyMark, NoticeEmptyText,
-        NoticeEntryActions, NoticeEntryText, NoticeEntryTitle, NoticeFilterGroup, NoticeFilters,
-        NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeadButton,
-        NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeRemove,
-        NoticeSettingsButton, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
-        notice_column, notice_entry, notice_entry_parts, notice_icon, notice_panel, notice_ring,
+        NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle, NoticeFilterGroup,
+        NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
+        NoticeHeadButton, NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel,
+        NoticeRemove, NoticeSettingsButton, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime,
+        NoticeUnreadDot, notice_column, notice_entry, notice_entry_parts, notice_panel, notice_ring,
         notice_scroll,
     },
     debug::{Content, megabytes, size_text},
@@ -466,19 +466,19 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
 /// and the side column with its time and the close control while the window shows the notice. A press on the entry focuses the card
 /// of a card entry whose card exists and else marks the entry read; an unread entry has its dot, in the error color for an error.
 fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoElement {
-    let p = draw.palette();
-    let glyph = declarations().length("notice-glyph");
-    let mark = match entry.kind.as_str() {
-        "progress" => notice_ring(draw.binder, &draw.look, &entry.id).into_any_element(),
-        kind => {
-            let color = match kind {
-                "success" => p.ok,
-                "warning" => p.warn,
-                "error" => p.no,
-                _ => p.rail,
-            };
-            notice_icon(&format!("notice-{kind}"), glyph, color).into_any_element()
-        }
+    // The mark is NoticeEntryMark of the spec in the tone of the kind, turning while the entry is in progress; the mark of a progress
+    // entry is the element core.notices.ring.
+    let progress = entry.kind == "progress";
+    let mark = NoticeEntryMark::new(
+        format!("notice-{}", entry.kind),
+        entry.kind.clone(),
+        progress,
+        draw.frame,
+    );
+    let mark = if progress {
+        notice_ring(draw.binder, mark).into_any_element()
+    } else {
+        mark.into_any_element()
     };
     let title = match entry.count {
         1 => entry.title.clone(),

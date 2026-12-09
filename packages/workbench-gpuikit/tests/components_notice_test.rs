@@ -14,10 +14,10 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle, NoticeFilterGroup,
-        NoticeHead, NoticeHeadButton, NoticeHeading, NoticeLine, NoticeMeta, NoticeSettingsButton,
-        NoticeSource, NoticeUnreadDot, notice_card_line, notice_column, notice_entry, notice_icon,
-        notice_panel, notice_ring, notice_scroll,
+        NoticeButton, NoticeButtonLook, NoticeClearButton, NoticeEntryMark, NoticeEntryTitle,
+        NoticeFilterGroup, NoticeHead, NoticeHeadButton, NoticeHeading, NoticeLine, NoticeMeta,
+        NoticeSettingsButton, NoticeSource, NoticeUnreadDot, notice_card_line, notice_column,
+        notice_entry, notice_icon, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -231,7 +231,10 @@ impl Render for Bar {
                 )
                 .on_press(press("settings")),
             )
-            .child(notice_ring(binder, &look, "n1"))
+            .child(notice_ring(
+                binder,
+                NoticeEntryMark::new("notice-progress", "progress", true, frame(&look)),
+            ))
             .child(NoticeMeta::new(frame(&look)).part(NoticeSource::new("build", frame(&look))))
     }
 }

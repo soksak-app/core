@@ -290,13 +290,6 @@ export function noticeCenterEntry(document) {
   return node;
 }
 
-/** The kind mark of an entry of the notice center, which carries the icon of its kind. */
-export function noticeCenterMark(document) {
-  const node = document.createElement("span");
-  node.className = "notice-center__mark";
-  return node;
-}
-
 /** The body of an entry of the notice center: its title, its text, its progress, its meta line and its actions. */
 export function noticeCenterBody(document) {
   const node = document.createElement("div");
@@ -517,6 +510,18 @@ export function noticeRemoveElement(doc, { name, text, icon = "close" } = {}) {
   return el;
 }
 // generated:end noticeRemove
+
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the mark of the kind of an entry of the notice center, in the column before its body in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set. */
+export function noticeEntryMarkElement(doc, { icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeEntryMark
 
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {

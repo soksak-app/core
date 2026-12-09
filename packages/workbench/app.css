@@ -734,11 +734,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__actions{display:flex;gap:var(--toast-gap);padding:var(--toast-gap) 0 0 0}
 /* generated:end toastActionRow */
-.notice-center__mark svg, .notice-line__dot svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
-.notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: surface-status-spin var(--spinner-turn) linear infinite; }
-/* The root attribute holds the effective reduced motion: the override of the application, else the platform value (host.js watchReduceMotion). */
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; } }
-:root[data-reduce-motion="true"] .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; }
+.notice-line__dot svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 /* generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__head{display:flex;align-items:flex-start;gap:var(--toast-gap)}
 /* generated:end toastHead */
@@ -825,10 +821,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .notice-center__entry[data-shown="true"] { background: var(--bg); }
 /* The unread dot (noticeUnreadDot) stands at notice-dot-left and notice-dot-top of its entry; the spec has no field of a place yet. */
 .notice-center__entry > .notice-center__dot { position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); }
-.notice-center__entry[data-kind="error"] .notice-center__mark { color: var(--no); }
-.notice-center__entry[data-kind="warning"] .notice-center__mark { color: var(--warn); }
-.notice-center__entry[data-kind="success"] .notice-center__mark { color: var(--ok); }
-.notice-center__mark { width: var(--notice-glyph); height: var(--notice-glyph); color: var(--rail); }
 /* generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__title{font-size:var(--text-small);font-weight:var(--weight-strong);color:var(--fg)}
 /* generated:end noticeEntryTitle */
@@ -927,6 +919,17 @@ button.notice-center__remove > svg{width:var(--notice-glyph);height:var(--notice
 button.notice-center__remove:hover{color:var(--fg)}
 button.notice-center__remove:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeRemove */
+
+/* generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__mark{display:inline-grid;place-items:center;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--focus)}
+.notice-center__mark > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
+.notice-center__mark[data-kind="success"]{color:var(--ok)}
+.notice-center__mark[data-kind="warning"]{color:var(--warn)}
+.notice-center__mark[data-kind="error"]{color:var(--no)}
+.notice-center__mark[data-turning] > svg{animation:surface-status-spin var(--spinner-turn) linear infinite}
+@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .notice-center__mark[data-turning] > svg{animation:none}}
+:root[data-reduce-motion="true"] .notice-center__mark[data-turning] > svg{animation:none}
+/* generated:end noticeEntryMark */
 /* The status line of a card notice in the content foot (docs/spec/notifications.md#card-status-line). */
 .notice-line { display: flex; align-items: center; gap: var(--notice-line-gap); height: var(--notice-line-h); min-width: 0; padding: 0 var(--notice-line-gap);
   font-size: var(--text-small); white-space: nowrap; overflow: hidden; }

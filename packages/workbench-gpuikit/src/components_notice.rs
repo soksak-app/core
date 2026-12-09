@@ -1674,6 +1674,64 @@ impl RenderOnce for NoticeRemove {
 
 // generated:end noticeRemove
 
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryMark is the mark of the kind of an entry of the notice center, in the column before its body, drawing the declared icon icon
+/// in the tone of kind, which turns while turning is set.
+#[derive(IntoElement)]
+pub struct NoticeEntryMark {
+    icon: SharedString,
+    kind: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl NoticeEntryMark {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        turning: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            kind: kind.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeEntryMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let color = match self.kind.as_ref() {
+            "success" => self.look.palette.ok,
+            "warning" => self.look.palette.warn,
+            "error" => self.look.palette.no,
+            _ => self.look.palette.focus,
+        };
+        let size = declarations().length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        if !self.turning || crate::components::reduce_motion(window, cx) {
+            return div().flex_none().child(icon).into_any_element();
+        }
+        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+        svg()
+            .path(icon.path())
+            .flex_none()
+            .size(size)
+            .text_color(color)
+            .with_animation(
+                ElementId::Name(format!("noticeEntryMark/{}", self.icon).into()),
+                Animation::new(turn).repeat(),
+                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),
+            )
+            .into_any_element()
+    }
+}
+
+// generated:end noticeEntryMark
+
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
 /// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while
 /// the entry is shown. While the entry is unread, dot is its unread dot, NoticeUnreadDot, which stands at `notice-dot-left` and
@@ -1858,27 +1916,13 @@ pub fn notice_card_line(
         .text(title)
 }
 
-/// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size
-/// `notice-glyph` in the focus color, which turns once in each `spinner-turn` while the entry runs. It runs no command.
-pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoElement {
-    let declared = declarations();
-    let size = declared.length("notice-glyph");
-    let turn = Duration::from_secs_f32(declared.unit("spinner-turn", "s"));
-    let path = notice_icon("notice-progress", size, look.palette.focus).path();
-    let ring = svg()
-        .path(path)
-        .flex_none()
-        .size(size)
-        .text_color(look.palette.focus)
-        .with_animation(
-            ElementId::Name(format!("core.notices.ring:{id}").into()),
-            Animation::new(turn).repeat(),
-            |ring, delta| ring.with_transformation(Transformation::rotate(percentage(delta))),
-        );
+/// notice_ring names mark, the NoticeEntryMark of a progress entry, as the element `core.notices.ring` with the role `img`, which the
+/// check of the turning ring samples. It runs no command.
+pub fn notice_ring(binder: &Rc<Binder>, mark: impl IntoElement) -> impl IntoElement {
     Bound::new(
         binder.clone(),
         "core.notices.ring",
-        div().flex_none().child(ring),
+        div().flex_none().child(mark),
     )
     .role("img")
 }

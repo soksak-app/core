@@ -467,6 +467,30 @@ func (s *Shell) noticeRemove(c *ui.Context, name, command, text, icon, item stri
 
 // generated:end noticeRemove
 
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryMark draws the mark of the kind of an entry of the notice center, in the column before its body, drawing the declared icon
+// icon in the tone of kind, which turns while turning is set and the motion is not reduced, and returns it.
+func (s *Shell) noticeEntryMark(c *ui.Context, icon, kind string, turning bool) ui.Element {
+	color := s.palette.Focus
+	switch kind {
+	case "success":
+		color = s.palette.Ok
+	case "warning":
+		color = s.palette.Warn
+	case "error":
+		color = s.palette.No
+	}
+	size := s.metrics.noticeGlyph
+	mark := ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).Shrink(0).TextColor(color)
+	if turning && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		mark.Rotate(mark.Loop("noticeEntryMark-turn", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return mark
+}
+
+// generated:end noticeEntryMark
+
 // noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
 // tone over the card (noticeToneMix); the other lines have no background.
 func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, toned bool) ui.Element {
