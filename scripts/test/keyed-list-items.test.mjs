@@ -130,3 +130,25 @@ test("the rows of the debug timeline and state and the parts of a sidebar are ke
   assert.match(parts, /strip\.dataset\.expose = "core\.sidebar\.tabs";\n\s*strip\.dataset\.key = /);
   assert.match(parts, /sidebarSectionNameElement\(document, \{ name: "core\.sidebar\.section\.name", text: name \}\);\n\s*sectionName\.dataset\.key = /);
 });
+
+test("a generic choice group and a generic select key their radios, box, value and options on every host", () => {
+  const generic = gpuikit("components_generic.rs");
+  const radios = block(generic, "genericChoiceGroup");
+  keyedIn(radios, "self.name", "gpuikit genericChoiceGroup");
+  keyedIn(radios, "self.choice.clone()", "gpuikit genericChoiceGroup");
+  assert.match(radios, /\.item\(format!\("\{\}:\{\}", self\.item, option\.value\)\)/);
+  const select = block(generic, "genericSelect");
+  keyedIn(select, "self.name.clone()", "gpuikit genericSelect");
+  keyedIn(select, "self.current.clone()", "gpuikit genericSelect");
+  keyedIn(select, "self.option.clone()", "gpuikit genericSelect");
+  // mygo keys the group and the select by item and each radio by item:value.
+  const go = mygo("components_generic.go");
+  assert.match(go, /ui\.RadioGroup\(s\.binder\.Name\(c, name, item\)/);
+  assert.match(go, /s\.binder\.Press\(c, choice, command, item\+":"\+option\.Value/);
+  assert.match(go, /ui\.Text\(s\.binder\.Name\(c, current, item\), shown\)/);
+  // The page keys a radio by the item of its node and its value, and the box and the shown value of a select by the item of its node.
+  const surface = page("spec-surface.js");
+  assert.match(surface, /el\.dataset\.key = `\$\{n\.item\}:\$\{value\}`;/);
+  assert.match(surface, /box\.dataset\.key = n\.item;/);
+  assert.match(surface, /shown\.dataset\.key = n\.item;/);
+});
