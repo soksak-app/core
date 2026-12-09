@@ -181,3 +181,67 @@ test("mygo writes a select on ui.SelectBase with the look, the keys and the plac
   ]) assert.ok(go.includes(part), `the mygo writer does not write ${part}\n${go}`);
   assert.doesNotMatch(go, /panic\(/);
 });
+
+/** The text without its white space and with no comma before a closing bracket, so a part reads the same however rustfmt breaks it. */
+const flat = (text) => text.replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
+
+// gpuikit draws a select on the Select of gpui-base (src/select.rs of gpui-base 0.12.0): the box of the role combobox, which opens on
+// Down and Up and chooses on Enter and Space by on_confirm; the writer moves the highlight round at the ends, closes on Tab and on a press
+// outside, places the list by Positioner::side with the gap and the edge, draws the focus of a part on the focus of the keyboard, and
+// reports a value of no option through Binder::fail (F1987-6.23).
+test("gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking", () => {
+  const rust = writtenBy("gpuikit");
+  const written = flat(rust);
+  for (const part of [
+    "pub struct SampleSelect {",
+    "options: Vec<SelectOption>,",
+    "now: Option<SharedString>,",
+    "pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {",
+    'Some("sampleSelect: the options are empty".to_string())',
+    'format!("sampleSelect: now {now} is no value of the options")',
+    'self.binder.fail("workbench", error);',
+    "let off = self.disabled || failed;",
+    "crate::components::SelectState {",
+    "SelectBase::new(",
+    ".open(open)",
+    ".disabled(off)",
+    ".focus_handle(&focus)",
+    ".on_confirm(",
+    "move |_: &SelectUp, _, cx|",
+    "highlight((at + count - 1) % count, cx)",
+    "move |_: &SelectDown, _, cx|",
+    "highlight((at + 1) % count, cx)",
+    'if open && event.keystroke.key == "tab" {',
+    "on_mouse_down_out(",
+    "Positioner::side(trigger)",
+    ".placement(Placement::Bottom)",
+    '.offset(d.length("set-pop-gap"))',
+    '.margin(d.length("set-pop-edge"))',
+    '.max_h(d.length("set-pop-max-h"))',
+    '.rounded(d.length("set-pop-r"))',
+    "gpui_kit::black().opacity(d.number(\"set-pop-shadow-opacity\"))",
+    'offset: point(px(0.), d.length("set-pop-shadow-y"))',
+    'blur_radius: d.length("set-pop-shadow-blur")',
+    'crate::components::mix(p.fg, declarations().share("set-hover-edge-mix"), p.edge)',
+    "let edge = if open { p.rail } else { p.edge };",
+    'spread_radius: d.length("set-focus-ring")',
+    "color: p.acc_soft.into()",
+    "focus.is_focused(window) && window.last_input_was_keyboard()",
+    "crate::components::part_focus(&self.look)",
+    'face.opacity(d.number("set-input-disabled-opacity")).cursor_not_allowed()',
+    ".when(index == at, |row| row.bg(p.acc_soft))",
+    'Icon::new("settings-check", d.length("set-menu-icon"), p.rail).drawn("select")',
+    'Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("select")',
+    'stack_font(&FontStack::declared(d.token("ui-mono-font")))',
+    '.pl(d.length("set-opt-hint-gap"))',
+    '.text_size(d.length("set-text-xs"))',
+    '.role("combobox")',
+    ".expanded(open)",
+    '.role("option")',
+    ".checked(on)",
+    'format!("sampleSelect: value {value} is no value of the options")',
+    // A choice of now presses nothing.
+    ".filter(|_| !off && checked != Some(index))",
+  ]) assert.ok(written.includes(flat(part)), `the gpuikit writer does not write ${part}\n${rust}`);
+  assert.doesNotMatch(rust, /panic!|unwrap\(\)|expect\(/);
+});
