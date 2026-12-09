@@ -99,6 +99,11 @@ impl Model {
         self.record("error", "workbench.record.error", place, text);
     }
 
+    /// record_info queues the record `workbench.record.info` of the text text at the place place, a state without a failure.
+    pub fn record_info(&mut self, place: &str, text: &str) {
+        self.record("info", "workbench.record.info", place, text);
+    }
+
     /// record_notice queues the record `workbench.record.info` of a notice of the kind kind, other than `error`, with the title title
     /// that appeared at the place place: its text is the log line `notice <kind>: <where>: <title>`
     /// ([notices](../../../docs/spec/notifications.md#notices)).

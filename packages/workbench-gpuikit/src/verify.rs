@@ -838,6 +838,28 @@ pub fn verify(input: &VerifyInput) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+/// line returns the text of the record of a verification whose `core.verify` value is value, which follows the place `verify`
+/// ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)), and whether it failed: `<n> pass`, or
+/// `<n> fail — <name> (<note>) · …` with each failed row in order. None for a value without its rows, which status never makes.
+pub fn line(value: &Value) -> Option<(bool, String)> {
+    let rows = value.get("rows")?.as_array()?;
+    let mut failed = Vec::new();
+    for row in rows {
+        if row.get("ok")?.as_bool()? {
+            continue;
+        }
+        let (name, note) = (row.get("name")?.as_str()?, row.get("note")?.as_str()?);
+        failed.push(format!("{name} ({note})"));
+    }
+    Some(match failed.is_empty() {
+        true => (false, format!("{} pass", rows.len())),
+        false => (
+            true,
+            format!("{} fail — {}", failed.len(), failed.join(" · ")),
+        ),
+    })
+}
+
 /// status returns the value of `core.verify` `{failed, rows, skipped}` and the error of a verification that could not run. rows runs
 /// the verification of the drawn plane and runs only when drawn is true: without a drawn plane nothing is verified, so no stale row
 /// stays. failure is the error of the last placement that failed, whose row `Surface presentation` is added in both cases. A

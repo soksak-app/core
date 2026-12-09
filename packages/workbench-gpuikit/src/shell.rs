@@ -3480,9 +3480,23 @@ impl Shell {
             &self.held,
             &self.verifying,
         );
-        self.statuses.answer(method, params, changed, &|name| {
+        let answer = self.statuses.answer(method, params, changed, &|name| {
             read_status(model, binder, plane, held, verifying, name)
-        })
+        });
+        self.record_verification();
+        answer
+    }
+
+    /// record_verification writes the record of each line that the reads of `core.verify` said since the last call, at the place
+    /// `verify`: a failure at level `error` and a pass at level `info`
+    /// ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)).
+    fn record_verification(&mut self) {
+        for (failed, text) in self.verifying.take_lines() {
+            match failed {
+                true => self.model.record_error("verify", &text),
+                false => self.model.record_info("verify", &text),
+            }
+        }
     }
 
     /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, arranges the window
@@ -3543,6 +3557,7 @@ impl Shell {
                 .into_iter()
                 .map(|error| ("surface layout".to_string(), error)),
         );
+        self.record_verification();
         self.send_changes(cx);
         self.follow_statuses(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {

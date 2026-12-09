@@ -4,7 +4,7 @@
 //! that the binder kept and the placement of the lines of that frame with the answer of the host
 //! ([native views](../../../docs/spec/hosts.md#native-views)).
 
-use std::{collections::HashMap, rc::Rc, time::Instant};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Instant};
 
 use gpui_kit::{Bounds, Pixels, Size};
 use serde_json::Value;
@@ -21,7 +21,8 @@ use crate::{
 
 /// Verifying is what the window keeps for its verification: the slots of its frames, the record of the latest placement and the
 /// record that the host answered, both in window points, when the running placement began, None while none runs, the area of the
-/// window buttons that the last preparation answered, and the failure of the last placement that failed.
+/// window buttons that the last preparation answered, the failure of the last placement that failed, and the lines that the reads
+/// of the verification said.
 pub struct Verifying {
     pub slots: Rc<SurfaceSlots>,
     pub latest: Option<VerifyRecord>,
@@ -30,6 +31,15 @@ pub struct Verifying {
     pub controls: Option<Rect>,
     pub failure: Option<String>,
     sequence: u64,
+    said: RefCell<Said>,
+}
+
+/// Said is the text of the last line that a verification of the drawn plane said and the lines that wait for their record, each
+/// with whether it failed ([failure behavior](../../../docs/spec/surface-composition.md#failure-behavior)).
+#[derive(Default)]
+struct Said {
+    last: String,
+    waiting: Vec<(bool, String)>,
 }
 
 /// rect_of returns the rectangle `{x, y, w, h}` of value, None for a value of another form.
@@ -72,7 +82,23 @@ impl Verifying {
             controls: None,
             failure: None,
             sequence: 0,
+            said: RefCell::default(),
         }
+    }
+
+    /// say keeps line, the text of a verification of the drawn plane with whether it failed, for its record when it differs from the
+    /// last line said: an unchanged line is written once.
+    fn say(&self, line: (bool, String)) {
+        let mut said = self.said.borrow_mut();
+        if said.last != line.1 {
+            said.last.clone_from(&line.1);
+            said.waiting.push(line);
+        }
+    }
+
+    /// take_lines returns the lines that the reads said since the last call, in order, each with whether it failed.
+    pub fn take_lines(&self) -> Vec<(bool, String)> {
+        std::mem::take(&mut self.said.borrow_mut().waiting)
     }
 
     /// placing records the placement that starts for slots, the lines of a frame, with held, what the host holds after the request:
@@ -178,6 +204,13 @@ pub fn verify_status(model: &Model, binder: &Binder, verifying: &Verifying) -> V
         },
         verifying.failure.as_deref(),
     );
+    // A read that verified the drawn plane says its line; a state without a drawn plane says nothing and keeps the last line.
+    // silent: status always makes the rows that line reads.
+    if plane.is_some()
+        && let Some(line) = verify::line(&value)
+    {
+        verifying.say(line);
+    }
     value
 }
 
