@@ -282,6 +282,16 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 
 // generated:end sidebarHeadLayout
 
+// generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarNoSet draws the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing
+// text in the color fg3. It is no element.
+func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Wrap().Font(s.fontStack("mono-system")).FontSize(s.step("size-small")).TextColor(s.palette.Fg3)
+}
+
+// generated:end sidebarNoSet
+
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
 	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)

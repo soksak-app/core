@@ -24,8 +24,8 @@ use crate::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, card_surface,
-        head_fold_absent, head_spacer, set_header, sidebar_set,
+        SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
+        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -431,6 +431,9 @@ fn window_sidebar(
     .into_any_element()
 }
 
+/// NO_SET is the text of a window sidebar of no set, which names where a set is chosen.
+const NO_SET: &str = "세트 없음 — 설정 › 작업 공간에서 고른다";
+
 /// section_set draws the set of the sections of sidebar in a set area of (width, room) with the native views of its section
 /// surfaces and the presses that select its tabs ([sections](../../../docs/spec/plugins.md#sections)).
 fn section_set(
@@ -448,6 +451,7 @@ fn section_set(
             json!({"sidebar": sidebar.sidebar, "section": section}),
         )
     };
+    let empty = || SidebarNoSet::new(NO_SET, draw.frame).into_any_element();
     sidebar_set(
         draw.binder,
         look,
@@ -457,6 +461,7 @@ fn section_set(
         SetCalls {
             seat: &seat,
             select: &select,
+            empty: &empty,
         },
     )
 }

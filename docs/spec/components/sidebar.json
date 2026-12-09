@@ -110,6 +110,42 @@
           "class": "sidebar-head__layout"
         }
       }
+    },
+    {
+      "name": "sidebarNoSet",
+      "family": "sidebar",
+      "summary": "the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-small",
+        "mono": true,
+        "wrap": "wrap",
+        "color": "fg3",
+        "padding": [
+          "u-3",
+          "u-4"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-none",
+          "tag": "div"
+        }
+      }
     }
   ]
 }

@@ -42,6 +42,16 @@ export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
 }
 // generated:end sidebarHeadLayout
 
+// generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen in the document doc, showing text. */
+export function sidebarNoSetElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("div");
+  el.className = "sidebar-none";
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarNoSet
+
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
   const chip = element("span", "set-chip set-chip--missing", sectionId, doc);

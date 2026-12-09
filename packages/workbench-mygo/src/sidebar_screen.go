@@ -208,6 +208,9 @@ func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float
 	return 0, metrics.FootH
 }
 
+// noSetText is the text of a window sidebar of no set, which names where a set is chosen.
+const noSetText = "세트 없음 — 설정 › 작업 공간에서 고른다"
+
 // DrawSidebar draws the sidebar of the frame in a box of width and height. seat runs in the body of an open section, where the
 // native view of the section surface stands, and at the end for each section that is not visible. The shell draws it, so its
 // parts read the steps of the scale of the shell (docs/spec/host-parity.md#the-scale).
@@ -248,6 +251,10 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 		}
 		set.Children(func() {
 			switch {
+			// A window sidebar of no set shows where a set is chosen in place of its sections
+			// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+			case window && !named:
+				s.sidebarNoSet(c, noSetText)
 			case frame.Layout == "tabs":
 				drawSectionTabs(c, binder, frame, metrics, setWidth, setRoom, body)
 			case frame.Orientation == "horizontal":

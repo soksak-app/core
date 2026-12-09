@@ -940,6 +940,43 @@ impl RenderOnce for SidebarHeadLayout {
 
 // generated:end sidebarHeadLayout
 
+// generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarNoSet is the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing text
+/// in the color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct SidebarNoSet {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SidebarNoSet {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SidebarNoSet {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.step("size-small"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg3)
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .child(self.text)
+    }
+}
+
+// generated:end sidebarNoSet
+
 /// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
 pub fn head_spacer() -> impl IntoElement {
     div().flex_grow_1()
@@ -1112,6 +1149,9 @@ pub fn section_heights(sections: &[DrawnSection], look: &SidebarLook, room: f32)
 pub struct SetCalls<'a> {
     pub seat: &'a dyn Fn(&str) -> AnyElement,
     pub select: &'a dyn Fn(&str) -> Press,
+    /// empty draws what a window sidebar of no set shows in place of its sections
+    /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
+    pub empty: &'a dyn Fn() -> AnyElement,
 }
 
 /// section_caption draws the caption of section in a list set when it declares one, its name as the design text line `.sb-sec`.
@@ -1156,7 +1196,11 @@ pub fn sidebar_set(
                 binder.clone(),
                 SET_RECT,
                 sidebar.sidebar.clone(),
-                sidebar_plain_set(width.max(0.), room.max(0.), Vec::<AnyElement>::new()),
+                sidebar_plain_set(
+                    width.max(0.),
+                    room.max(0.),
+                    sidebar.window.then(|| (calls.empty)()),
+                ),
             )
             .into_any_element()
         });

@@ -4358,8 +4358,8 @@
     {
       "name": "sidebarNoSet",
       "family": "sidebar",
-      "summary": "the placeholder text of a sidebar that has no set chosen",
-      "spec": null,
+      "summary": "the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen",
+      "spec": "sidebarNoSet",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4367,9 +4367,28 @@
           "selector": ".sb-none"
         }
       ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": []
+      "page": [
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarNoSetElement"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".sidebar-none"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_sidebar.go",
+          "symbol": "sidebarNoSet"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarNoSet"
+        }
+      ]
     },
     {
       "name": "chromeBar",
