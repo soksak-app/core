@@ -80,3 +80,7 @@ test("the warning of a missing plugin of a sidebar is a notice, so no workbench 
 test("the head row of a window sidebar is written from the spec", () => {
   fromSpec("sidebarHead");
 });
+
+test("the fold control of the head of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarFold");
+});

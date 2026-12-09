@@ -99,3 +99,25 @@ test("a row of reveal of no group shows by its flags only, on every host", () =>
   assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|row\.hidden\(\)\)/);
   assert.doesNotMatch(rust, /group_hover/);
 });
+
+/** A row that leaves, shown by the hover of the group sample-card alone or by the keyboard focus inside it, as the fold of a sidebar head. */
+const fold = () => actions({}, {
+  params: [{ name: "items", kind: "children" }],
+  look: { fixed: true, reveal: { hover: "sample-card", focus: true, leave: true } },
+});
+
+test("a row of reveal may show by the hover of its group alone, and by the focus inside the group", () => {
+  assert.deepEqual(read(fold()).look.reveal, { hover: "sample-card", focus: true, leave: true });
+  refused(actions({ flags: undefined, hover: undefined }), /the look reveal needs flags/);
+  refused(actions({ focus: true, hover: undefined }), /the look reveal focus is true beside a hover/);
+  refused(actions({ focus: "yes" }), /the look reveal focus is true beside a hover/);
+  const rules = writerOf("page", 1)(read(fold()));
+  assert.ok(rules.includes(".sample-card:hover .sample-actions,.sample-card:focus-within .sample-actions{display:flex}"), rules);
+  const go = writerOf("mygo")(read(fold()));
+  assert.ok(go.includes("func (s *Shell) sampleActions(c *ui.Context, items func(), hovered bool) {"), go);
+  assert.ok(go.includes("\tif !(hovered) {\n\t\trow.Hidden(true)\n\t}"), go);
+  const rust = writerOf("gpuikit")(read(fold()));
+  assert.ok(rust.includes("pub fn new(focused: bool, _look: FrameLook) -> Self {"), rust);
+  assert.ok(rust.includes(".when(!(self.focused), |row| {"), rust);
+  assert.ok(rust.includes('group_hover("sample-card", |style| style.flex())'), rust);
+});
