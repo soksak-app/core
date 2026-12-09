@@ -860,7 +860,7 @@ impl SettingsPageDescription {
     pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             named: None,
-            text: text.into(),
+            text: crate::components::kept_lines(text.into()),
             look: look.unframed(),
         }
     }

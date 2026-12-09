@@ -13,7 +13,7 @@ import (
 // whose line breaks stay inside it, at set-text-sm (12) (docs/spec/settings.md#page-head, F1987-7.27).
 func TestTheDescriptionOfAPluginPageIsOneParagraphThatKeepsItsLineBreaks(t *testing.T) {
 	stored := acme()
-	stored.installed = strings.Replace(acmeDocument, `"description":"the files"`, `"description":"the files\nand the folders"`, 1)
+	stored.installed = strings.Replace(acmeDocument, `"description":"the files"`, `"description":"the files\n\n  and the folders"`, 1)
 	stored.pluginHost().plugins = map[string]map[string]any{"acme": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}
 	f := startedShell(t, stored)
 	f.runQuiet("core.settings.open", nil)

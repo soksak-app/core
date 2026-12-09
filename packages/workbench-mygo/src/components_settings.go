@@ -633,7 +633,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription

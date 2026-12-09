@@ -519,7 +519,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
                 width: 160.,
                 height: 28.,
             };
-            let head = PageHead::plugin(back, "프로브", "첫 줄\n둘째 줄")
+            let head = PageHead::plugin(back, "프로브", "첫 줄\n\n  둘째 줄 \n")
                 .scope(scope)
                 .folder("~/project");
             div()

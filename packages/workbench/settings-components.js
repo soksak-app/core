@@ -858,7 +858,7 @@ export function settingsPageDescriptionElement(doc, { name = null, text } = {}) 
   const el = doc.createElement("p");
   el.className = "set-head__desc";
   if (name !== null) el.dataset.expose = name;
-  el.textContent = text;
+  el.textContent = text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line !== "").join("\n");
   return el;
 }
 // generated:end settingsPageDescription

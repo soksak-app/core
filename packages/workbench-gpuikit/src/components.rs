@@ -282,6 +282,18 @@ pub fn toggled(on: bool) -> Toggled {
     if on { Toggled::True } else { Toggled::False }
 }
 
+/// kept_lines returns the text of a generated text that keeps its breaks, one paragraph, which holds no blank line: each line without the
+/// space at its ends and with one space between words, and no empty line, so a run of newlines is one break
+/// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn kept_lines(text: SharedString) -> SharedString {
+    text.split('\n')
+        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+        .into()
+}
+
 /// SelectState is the state of a generated select between frames ([host parity](../../../docs/spec/host-parity.md)): whether its list is
 /// open, the highlighted option, the bounds of its box, under which the list opens, and the focus of its box.
 pub struct SelectState {

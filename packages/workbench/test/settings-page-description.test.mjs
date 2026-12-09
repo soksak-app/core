@@ -14,7 +14,7 @@ const { pageHead } = await import("../settings-components.js");
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").split("\n");
 
 test("the description of a plugin page is one paragraph core.settings-tab.plugins.about that keeps its line breaks", () => {
-  const head = pageHead({ title: "프로브", description: "첫 줄\n둘째 줄", descriptionExpose: "core.settings-tab.plugins.about" });
+  const head = pageHead({ title: "프로브", description: "첫 줄\n\n  둘째 줄 \n", descriptionExpose: "core.settings-tab.plugins.about" });
   const about = head.querySelectorAll("[data-expose='core.settings-tab.plugins.about']");
   assert.equal(about.length, 1, "the head holds one description element");
   assert.equal(about[0].tagName, "P");
