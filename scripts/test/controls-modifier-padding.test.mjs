@@ -16,3 +16,16 @@ test("the small ControlsButton reads its chrome padding as a length in gpuikit, 
   assert.match(rust, /\.pr\((?:declarations\(\)|self\.look)\.length\("set-btn-sm-pad"\)\)/);
   assert.match(rust, /\.pl\((?:declarations\(\)|self\.look)\.length\("set-btn-sm-pad"\)\)/);
 });
+
+// The disabled opacity of a button is the chrome number set-disabled-opacity, which the scale does not hold, so gpuikit reads it as a number
+// (F1987-29.05); an icon-only button draws no text, as the page does not draw its label, which is its title and its accessible name.
+test("a disabled ControlsButton reads its chrome opacity as a number in gpuikit", () => {
+  const rust = read("packages/workbench-gpuikit/src/components_controls.rs");
+  assert.doesNotMatch(rust, /self\.look\.opacity\("set-disabled-opacity"\)/);
+  assert.match(rust, /\.opacity\(declarations\(\)\.number\("set-disabled-opacity"\)\)/);
+});
+
+test("an icon-only ControlsButton draws no text in gpuikit", () => {
+  const rust = read("packages/workbench-gpuikit/src/components_controls.rs");
+  assert.match(rust, /\.text\(if self\.icon_only \{ SharedString::default\(\) \} else \{ self\.label\.clone\(\) \}\)/);
+});
