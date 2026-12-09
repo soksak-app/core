@@ -504,6 +504,7 @@ fn a_forwarded_request_of_a_registered_command_reaches_the_view_as_a_view_reques
 /// `core.plugin.open-calls` counts a request that the view has not answered with the start of the oldest one, a reply ends it, a
 /// reply after the end of its view process is a late reply of `core.plugin.losses` that shows no error, a presentation wait that
 /// ended without the presentation is an abandoned one, and `core.plugin.views` holds the responsiveness that the host reported.
+// contract: exposure.status.plugin-views-rows
 #[test]
 fn the_plugin_process_statuses_follow_the_commands_of_the_views() {
     let run = |id: u64| json!({"id": id, "method": "command.run", "params": {"name": "probeclose.save", "params": {}, "caller": {"kind": "core"}}});

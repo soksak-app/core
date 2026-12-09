@@ -94,6 +94,7 @@ test("a view whose presentation wait ends without presentation counts losses.aba
   assert.deepEqual(losses().find((entry) => entry.plugin === "abandon-probe"), { plugin: "abandon-probe", abandoned: 2, lateReplies: 0, peerLost: 0 }, "each notice counts one abandoned presentation of the plugin");
 });
 
+// contract: exposure.status.plugin-views-rows
 test("a view responsiveness notice is the state of its surface until the surface is disposed", async () => {
   const { forgetView, views, viewResponsiveness } = await import("../plugin-processes.js");
   viewResponsiveness("probe", "responsive-probe-surface", false);
