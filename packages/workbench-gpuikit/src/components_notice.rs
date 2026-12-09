@@ -1516,6 +1516,7 @@ impl RenderOnce for NoticeProgressBar {
             .bg(self.look.palette.line2)
             .child(
                 div()
+                    // default: a bar without a known share is empty, its fill at no width.
                     .w(relative(share.unwrap_or(0.)))
                     .h_full()
                     .rounded(radius)
@@ -1962,6 +1963,7 @@ pub fn notice_ring(
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
+    // default: without an override of the application the platform value decides, as on mygo and the page.
     override_motion.unwrap_or(platform)
 }
 

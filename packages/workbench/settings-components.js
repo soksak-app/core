@@ -560,6 +560,7 @@ export function keyLine(pairs, controls = []) {
 export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
   const wrap = controlsSearchBoxElement(document.createElement("div"), { label: placeholder });
   wrap.dataset.expose = "core.settings-tab.search-box";
+  // default: a search box without its own key is keyed by its element name, unique on the settings tab.
   wrap.dataset.key = key ?? expose;
   // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
   const input = controlsSearchFieldElement(document, { name: expose, now, placeholder, label: placeholder });
@@ -941,7 +942,7 @@ export function settingsBrowseHeadElement(root) {
 // generated:end settingsBrowseHead
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them and returns root. */
+/** Sets the class of root to the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them and returns root. */
 export function settingsHeadScopeElement(root) {
   root.className = "set-head__scope";
   return root;
@@ -996,7 +997,7 @@ export function settingsBrowseTextElement(root) {
 // generated:end settingsBrowseText
 
 // generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the text of the warning of the row 필요, at set-text-help in the warn color, which wraps in the document doc, showing text. */
+/** Creates the text of the warning of the row Requires, at set-text-help in the warn color, which wraps in the document doc, showing text. */
 export function settingsPluginWarnTextElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-plugin-warn__text";
@@ -1006,7 +1007,7 @@ export function settingsPluginWarnTextElement(doc, { text } = {}) {
 // generated:end settingsPluginWarnText
 
 // generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
+/** Creates the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
 export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
   const el = doc.createElement("span");
   el.className = "set-plugin-warn__mark";
@@ -1016,7 +1017,7 @@ export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
 // generated:end settingsPluginWarnMark
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line and returns root. */
+/** Sets the class of root to the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line and returns root. */
 export function settingsPluginWarnElement(root) {
   root.className = "set-plugin-warn";
   return root;
@@ -1117,7 +1118,7 @@ export function settingsThemeGridElement(root) {
 // generated:end settingsThemeGrid
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line and returns root. */
+/** Sets the class of root to the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line and returns root. */
 export function settingsPluginRemovalElement(root) {
   root.className = "set-removal";
   return root;
@@ -1125,7 +1126,7 @@ export function settingsPluginRemovalElement(root) {
 // generated:end settingsPluginRemoval
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the name of a required plugin in the row 필요, or the text 없음, at set-text-sm in the document doc, showing text. */
+/** Creates the name of a required plugin in the row Requires, or the text None, at set-text-sm in the document doc, showing text. */
 export function settingsPluginNeedNameElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-need__name";
@@ -1135,7 +1136,7 @@ export function settingsPluginNeedNameElement(doc, { text } = {}) {
 // generated:end settingsPluginNeedName
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to one required plugin of the row 필요, its name and after it its badge u-2 apart on one line and returns root. */
+/** Sets the class of root to one required plugin of the row Requires, its name and after it its badge u-2 apart on one line and returns root. */
 export function settingsPluginNeedElement(root) {
   root.className = "set-need";
   return root;
@@ -1143,7 +1144,7 @@ export function settingsPluginNeedElement(root) {
 // generated:end settingsPluginNeed
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies and returns root. */
+/** Sets the class of root to the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies and returns root. */
 export function settingsPluginNeedsElement(root) {
   root.className = "set-needs";
   return root;

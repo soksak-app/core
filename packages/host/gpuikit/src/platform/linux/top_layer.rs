@@ -28,6 +28,7 @@ fn insets() -> std::sync::MutexGuard<'static, HashMap<u32, f64>> {
 
 /// The top inset of the composition of the GPUI window gpui, 0 before the composition reported one.
 fn inset_of(gpui: u32) -> f64 {
+    // default: a window whose composition has not reported its inset yet has the top inset 0.
     insets().get(&gpui).copied().unwrap_or(0.)
 }
 
@@ -159,8 +160,10 @@ impl TopLayerPlatform for LinuxTopLayer {
                         .update(cx, |_, window, _| {
                             super::parent_window(window).map(|parent| Some(parent.0) == held.top)
                         })
+                        // silent: a window that closed during the walk is not the parent of the layer.
                         .ok()
                         .and_then(Result::ok)
+                        // default: a window that cannot be read is not the parent of the layer, so it keeps its layer.
                         .unwrap_or(false);
                     if ours {
                         // default: a layer that already ended needs no removal.

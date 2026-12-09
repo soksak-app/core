@@ -77,6 +77,7 @@ export function formSection(doc, { label = null, titleName = null, description =
     if (typeof fold.folded !== "boolean") throw new Error(`the folded Section ${label} shows ${String(fold.folded)}, which is not a boolean`);
     const title = part(doc, "h3", "set-group__name set-group__name--fold");
     // The head is the generated settingsFold element that the caller passes (F1987-8.100); a caller without one draws it here.
+    // default: a fold that brings no head of its own gets the drawn head of its label.
     head = fold.head ?? foldHead(doc, label, fold);
     head.setAttribute("aria-controls", fold.id);
     title.append(head);
@@ -232,6 +233,7 @@ export function formBadge(doc, { text, tone = "neutral", icon = null, title = nu
 export function formChip(doc, { text, missing = null, remove = null }) {
   // The chip and its remove button are controlsChip and controlsChipRemove of the spec (docs/spec/components/controls.json); the caller
   // gives the button its element name and its command.
+  // default: a chip that misses nothing shows no tip, the empty text.
   const el = controlsChipElement(doc.createElement("span"), { label: text, tip: missing ?? "", missing: missing !== null, removable: remove !== null });
   el.append(controlsChipTextElement(doc, { text }));
   let x = null;

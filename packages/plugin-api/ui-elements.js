@@ -149,8 +149,10 @@ ELEMENTS.set("sok-controls-link", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
+  // default: an element without its url attribute takes the declared default of the parameter.
   get url() { return this.getAttribute("url") ?? ""; }
   set url(value) { this.setAttribute("url", value); }
   draw(doc) {
@@ -168,6 +170,7 @@ ELEMENTS.set("sok-controls-overlay-toggle", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   get pressed() { return this.hasAttribute("pressed"); }
@@ -187,6 +190,7 @@ ELEMENTS.set("sok-controls-value", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   get mono() { return this.hasAttribute("mono"); }
@@ -210,6 +214,7 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   set choice(value) { if (value === null) this.removeAttribute("choice"); else this.setAttribute("choice", value); }
   get label() { return this.getAttribute("label"); }
   set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  // default: an element without its options attribute has no options, the empty list.
   get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
   set options(value) { this.setAttribute("options", JSON.stringify(value)); }
   get now() { return this.getAttribute("now"); }
@@ -251,6 +256,7 @@ ELEMENTS.set("sok-controls-select", (Base) => class extends Base {
   set current(value) { if (value === null) this.removeAttribute("current"); else this.setAttribute("current", value); }
   get label() { return this.getAttribute("label"); }
   set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  // default: an element without its options attribute has no options, the empty list.
   get options() { return JSON.parse(this.getAttribute("options") ?? "[]"); }
   set options(value) { this.setAttribute("options", JSON.stringify(value)); }
   get now() { return this.getAttribute("now"); }
@@ -285,6 +291,7 @@ ELEMENTS.set("sok-controls-section-title", (Base) => class extends Base {
   static required = [];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -298,6 +305,7 @@ ELEMENTS.set("sok-controls-section-title", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -311,6 +319,7 @@ ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-row-name", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -324,6 +333,7 @@ ELEMENTS.set("sok-controls-row-name", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-row-description", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -336,6 +346,7 @@ ELEMENTS.set("sok-controls-row-description", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-box", (Base) => class extends Base {
   static observedAttributes = ["label"];
   static required = [];
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
@@ -353,6 +364,7 @@ ELEMENTS.set("sok-toast-undo", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -368,6 +380,7 @@ ELEMENTS.set("sok-toast-undo", (Base) => class extends Base {
 ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -381,6 +394,7 @@ ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-caption", (Base) => class extends Base {
   static observedAttributes = ["text", "help", "regular"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   get help() { return this.hasAttribute("help"); }
@@ -399,6 +413,7 @@ ELEMENTS.set("sok-controls-caption", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-path", (Base) => class extends Base {
   static observedAttributes = ["text", "elide"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   get elide() { return this.hasAttribute("elide"); }
@@ -417,6 +432,7 @@ ELEMENTS.set("sok-controls-text-input", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its now attribute takes the declared default of the parameter.
   get now() { return this.getAttribute("now") ?? ""; }
   set now(value) { this.setAttribute("now", value); }
   get secret() { return this.hasAttribute("secret"); }
@@ -450,6 +466,7 @@ ELEMENTS.set("sok-controls-chip", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   get tip() { return this.getAttribute("tip"); }
@@ -471,6 +488,7 @@ ELEMENTS.set("sok-controls-chip", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-chip-text", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -486,6 +504,7 @@ ELEMENTS.set("sok-controls-chip-remove", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
@@ -503,6 +522,7 @@ ELEMENTS.set("sok-controls-number", (Base) => class extends Base {
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
   get disabled() { return this.hasAttribute("disabled"); }
   set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
@@ -520,6 +540,7 @@ ELEMENTS.set("sok-controls-step-button", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   get disabled() { return this.hasAttribute("disabled"); }
@@ -550,6 +571,7 @@ ELEMENTS.set("sok-controls-step-value", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its value attribute takes the declared default of the parameter.
   get value() { return this.getAttribute("value") ?? ""; }
   set value(value) { this.setAttribute("value", value); }
   get label() { return this.getAttribute("label"); }
@@ -580,6 +602,7 @@ ELEMENTS.set("sok-controls-step-unit", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-step-unit-text", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -597,6 +620,7 @@ ELEMENTS.set("sok-controls-slider-value-box", (Base) => class extends Base {
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
   get disabled() { return this.hasAttribute("disabled"); }
   set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
@@ -614,6 +638,7 @@ ELEMENTS.set("sok-controls-slider-value", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its value attribute takes the declared default of the parameter.
   get value() { return this.getAttribute("value") ?? ""; }
   set value(value) { this.setAttribute("value", value); }
   get label() { return this.getAttribute("label"); }
@@ -631,6 +656,7 @@ ELEMENTS.set("sok-controls-slider-value", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-slider-unit", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -646,6 +672,7 @@ ELEMENTS.set("sok-controls-search-box", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
@@ -674,6 +701,7 @@ ELEMENTS.set("sok-controls-search-field", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its now attribute takes the declared default of the parameter.
   get now() { return this.getAttribute("now") ?? ""; }
   set now(value) { this.setAttribute("now", value); }
   get placeholder() { return this.getAttribute("placeholder"); }
@@ -704,6 +732,7 @@ ELEMENTS.set("sok-controls-search-key", (Base) => class extends Base {
 ELEMENTS.set("sok-controls-search-key-text", (Base) => class extends Base {
   static observedAttributes = ["text"];
   static required = [];
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
@@ -728,10 +757,13 @@ ELEMENTS.set("sok-controls-button", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
+  // default: an element without its variant attribute takes the declared default of the parameter.
   get variant() { return this.getAttribute("variant") ?? "secondary"; }
   set variant(value) { this.setAttribute("variant", value); }
+  // default: an element without its size attribute takes the declared default of the parameter.
   get size() { return this.getAttribute("size") ?? "md"; }
   set size(value) { this.setAttribute("size", value); }
   get iconOnly() { return this.hasAttribute("icon-only"); }
@@ -752,6 +784,7 @@ ELEMENTS.set("sok-controls-toggle", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   get now() { return this.getAttribute("now"); }

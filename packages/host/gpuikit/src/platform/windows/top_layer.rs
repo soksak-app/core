@@ -105,8 +105,10 @@ impl TopLayerPlatform for WindowsTopLayer {
                     .update(cx, |_, window, _| {
                         super::parent_window(window).map(|parent| parent.window() as usize == top)
                     })
+                    // silent: a window that closed during the walk is not the parent of the layer.
                     .ok()
                     .and_then(Result::ok)
+                    // default: a window that cannot be read is not the parent of the layer, so it keeps its layer.
                     .unwrap_or(false);
                 if ours {
                     // default: a layer that already ended needs no removal.

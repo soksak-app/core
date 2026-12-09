@@ -479,6 +479,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             ToastAction::new(
                 draw.binder,
                 "core.notices.action",
+                // default: a notice action without a label shows an empty button text, as on the other hosts.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 entry.id.clone(),
                 draw.frame,
@@ -586,7 +587,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             let bar = DebugBar::new(style.look.unframed())
                 .part(list)
                 .part(DebugPath::new(state.path.clone(), style.look.unframed()));
-            // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
+            // The choice of the compared state file is the select of the component set; No comparison is the empty value, which ends
             // the comparison.
             let options = std::iter::once(SelectOption {
                 value: SharedString::default(),

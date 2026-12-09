@@ -1315,6 +1315,7 @@ if (native) {
     const part = picked && topLayerParts(document).find(({ id }) => id === picked.part);
     const target = part && elementAt(part.element, picked.path);
     if (!target) {
+      // default: a drop notice without revision or part records revision 0 and no part.
       emitEvent("info", "workbench.top-layer.dropped", { revision: event?.revision ?? 0, part: String(event?.part ?? "") });
       return;
     }

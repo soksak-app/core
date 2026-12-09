@@ -212,7 +212,7 @@ test("gpuikit gives, times, toasts and holds sidebar notices as page and mygo do
   const toasts = gpuikit("toasts.rs");
   assert.match(toasts, /self\.notices\.sidebar_lines\.iter\(\)\.filter_map\(\|line\| \{/);
   assert.match(toasts, /self\.notices\.sidebar_lines\.retain\(\|shown\| shown\.id != id\)/);
-  // Toast: a card sidebar's toast carries its card, which gives it 카드로 가기 (core.card.focus).
+  // Toast: a card sidebar's toast carries its card, which gives it Go to card (core.card.focus).
   assert.match(toasts, /card: line\.card\.clone\(\),\n\s*\};\n\s*\(line\.after, 1, self\.arrival\(&line\.id\), toast\)/);
   // Hold: the sidebar notice line is held by line_holder, and the shell tracks the pointer and focus of each sidebar line.
   assert.match(gpuikit("cards.rs"), /draw\.line_holder\(&entry\.id\)[\s\S]{0,200}sidebar_notice_line\(/);

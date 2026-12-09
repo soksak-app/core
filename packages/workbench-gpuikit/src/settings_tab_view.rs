@@ -88,6 +88,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .settings
         .plugin
         .as_deref()
+        // default: a plugin state that does not read shows no page before installation; its error shows in the head.
         .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
     {
         let column = catalog_column(draw, &look, page);
@@ -2764,10 +2765,10 @@ fn tone(name: &str) -> Tone {
     }
 }
 
-/// plugin_info returns the rows 사용 and 필요 of the info card of the installed plugin id, above its row 제거: 사용 with the meta line
-/// `<categories> · <package or id> · 설치 <version> · 배포 <latest>` or `· 최신`, `사이드카 <sidecars>` and `<point> <n> · <state>` of
-/// each contribution, and in one line the badge 개발 빌드 of an installed version newer than the release, the switch, the button
-/// `<latest>로 업데이트` and the action of a held operation; then one row 필요 for each missing required plugin with its install
+/// plugin_info returns the rows Uses and Requires of the info card of the installed plugin id, above its row Remove: Uses with the meta line
+/// `<categories> · <package or id> · Install <version> · Release <latest>` or `· Latest`, `Sidecar <sidecars>` and `<point> <n> · <state>` of
+/// each contribution, and in one line the badge Development build of an installed version newer than the release, the switch, the button
+/// `Update to <latest>` and the action of a held operation; then one row Requires for each missing required plugin with its install
 /// button. While a plugin operation runs, every action is disabled ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_kit::AnyElement)> {
     let rows = draw.model.plugin_rows();
@@ -2778,6 +2779,7 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
     let version = text(&installed["version"]);
     let latest = row["latest"].as_str();
     // The read of the plugin state refuses a version that is not x.y.z, so both versions compare.
+    // default: both versions are x.y.z after the read of the plugin state, so the compare never fails.
     let newer = |a: &str, b: &str| plugin_state::newer(a, b).unwrap_or(false);
     let update = latest.filter(|latest| newer(latest, version));
     let developing = latest.is_some_and(|latest| newer(version, latest));
@@ -2902,7 +2904,7 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, gpui_ki
 }
 
 /// plugin_removal draws the removal control of the installed plugin, the line SettingsPluginRemoval of the spec: the danger button
-/// 제거… that asks, and while the removal of the plugin is asked the ghost button 취소 and the danger button 제거, each small and running
+/// Remove… that asks, and while the removal of the plugin is asked the ghost button Cancel and the danger button Remove, each small and running
 /// `core.settings-tab.confirm` with its answer ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn plugin_removal(draw: &Draw, look: &SettingsPane, plugin: &str) -> SettingsPluginRemoval {
     let asked = matches!(&draw.model.settings.confirm, Some(Confirm::Plugin(id)) if id == plugin);
@@ -2944,8 +2946,8 @@ fn plugin_removal(draw: &Draw, look: &SettingsPane, plugin: &str) -> SettingsPlu
 }
 
 /// catalog_column draws the page before installation of a catalog plugin: the head with the back link, the name and the description
-/// of the registry entry; the box with the card row (the Mark, the name, the badge 공식, the meta line and the install button that names
-/// the required plugins that install with it), the info rows and the row 필요 with a badge for each dependency; and the note
+/// of the registry entry; the box with the card row (the Mark, the name, the badge Official, the meta line and the install button that names
+/// the required plugins that install with it), the info rows and the row Requires with a badge for each dependency; and the note
 /// settingsSectionNote under the box ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl IntoElement {
     let label = match draw.model.settings.back.as_str() {
@@ -2991,9 +2993,9 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
                 .into_any_element(),
         ));
     }
-    // The row 필요 is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
-    // The row 필요 is the line SettingsPluginNeeds of the spec: each required plugin is SettingsPluginNeed, its name and its badge, and a
-    // plugin without dependencies shows the name 없음.
+    // The row Requires is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
+    // The row Requires is the line SettingsPluginNeeds of the spec: each required plugin is SettingsPluginNeed, its name and its badge, and a
+    // plugin without dependencies shows the name None.
     let needs = match &page.needs {
         Some(needs) => needs.iter().fold(
             SettingsPluginNeeds::new(look.parts),
