@@ -7426,7 +7426,12 @@ function goRow(component) {
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
+  // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
+  const basisBox = "ui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0)";
   const items = list === undefined ? children
+    : look.wrap?.basis !== undefined ? `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n${list.flatMap((child) => (child.kind === "slot"
+      ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
+      : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
     : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
   if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
@@ -10161,7 +10166,7 @@ function rustRow(component) {
   const fill = fillTrackOf(look);
   // A grid or a row of lines between its items that holds nested parts gathers them and the parts of its caller in a list of items, which
   // the grid or the cells take in the order of the spec (F1987-18.04).
-  const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined);
+  const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined || look.wrap?.basis !== undefined);
   // The ids of the nested rows of a role, which the render binds first (F1987-18.04).
   const ids = [];
   const source = gathered ? "items" : "self.children";
