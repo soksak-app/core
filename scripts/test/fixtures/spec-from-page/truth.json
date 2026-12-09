@@ -138,6 +138,7 @@
             "set-toast-pad-l"
           ],
           "background": "bg4",
+          "color": "fg",
           "border": {
             "sides": [
               "top",

@@ -124,6 +124,8 @@ function lookOf(decls, kind, where, consumed = {}) {
   const look = {};
   const todo = [];
   const values = Object.fromEntries(decls);
+  // The axes of a least size of zero: shrink width, height or both (F1987-13.05).
+  const shrinks = new Set();
   const unconverted = (property, value, why = "no look field holds it") =>
     todo.push({ kind: "generator", where, what: `${property}: ${value}`, why });
   for (const [property, value] of decls) {
@@ -176,9 +178,8 @@ function lookOf(decls, kind, where, consumed = {}) {
         else if (value !== "transparent" && value !== "none") unconverted(property, value);
         break;
       case "color":
-        // A row holds no color of its own: the color that its box sets passes to the texts in it, which name their colors.
-        if (kind === "row") todo.push({ kind: "generator", where, what: `${property}: ${value}`, why: "a row has no color field; its texts name their own" });
-        else if (name) look.color = name;
+        // The color of a row passes to the texts in it; the generator takes it as a theme token only, and its reader refuses another.
+        if (name) look.color = name;
         else unconverted(property, value);
         break;
       case "height":
@@ -188,7 +189,7 @@ function lookOf(decls, kind, where, consumed = {}) {
       case "width":
       case "min-width":
       case "max-width":
-        if (property === "min-width" && value === "0") todo.push({ kind: "generator", where, what: "min-width: 0", why: "no look field lets a part shrink below its content" });
+        if (property === "min-width" && value === "0") shrinks.add("width");
         else if (name) look[camel(property)] = name;
         else unconverted(property, value);
         break;
@@ -233,7 +234,7 @@ function lookOf(decls, kind, where, consumed = {}) {
       case "min-height":
         if (name) look.minHeight = name;
         else if (value !== "0") unconverted(property, value);
-        else todo.push({ kind: "generator", where, what: "min-height: 0", why: "no look field lets a part shrink below its content" });
+        else shrinks.add("height");
         break;
       case "overflow-y":
         if (value === "auto" && kind === "row") look.scroll = true;
@@ -298,6 +299,8 @@ function lookOf(decls, kind, where, consumed = {}) {
     else if (kind === "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.padX = tokens[1];
     else look.padding = tokens;
   }
+  // A row of grow has the least size zero in both axes already, so its shrink adds nothing.
+  if (shrinks.size > 0 && look.grow !== true) look.shrink = shrinks.size === 2 ? "both" : [...shrinks][0];
   return { look, todo };
 }
 
