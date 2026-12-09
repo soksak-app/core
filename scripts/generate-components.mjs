@@ -203,7 +203,12 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head"]);
+// A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
+const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
+// A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
+// group and the focus mark that fades by the levels up to the focused card (F1987-32.32).
+const GROUP_LOOK_KEYS = Object.freeze(["head", "line", "body", "frame", "owned", "focus", "focusFade"]);
 // A tab is one tab of a card head: its activity icon, its name cut with an ellipsis and its close mark, its fill in front, and the focus
 // ring of the active tab of the focused card (F1987-32.30).
 const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "padX", "gap", "radius", "maxWidth", "text", "dragging"]);
@@ -920,7 +925,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1227,6 +1232,13 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "head") {
+      onlyKeys(name, "the part", component.parts, ["kind", "dot"]);
+      if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a head has no element name, no role and no parameter: it is the element core.card.header");
+      if (typeof component.parts.dot !== "string") refuse(name, "the part of a head names the component of its dot");
+    } else if (kind === "group") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a group has no element name, no role and no parameter: it is the element core.group");
     } else if (kind === "tab") {
       onlyKeys(name, "the part", component.parts, ["kind", "close"]);
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a tab has no element name, no role and no parameter: it is the element core.card.tab");
@@ -2325,6 +2337,26 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "head") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, HEAD_LOOK_KEYS);
+      if (!tokens.has(value.line)) refuse(name, `the look line ${value.line} is no theme token`);
+      for (const key of ["pad", "gap"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
+      if (typeof component.targets?.page?.card !== "string") refuse(name, "the page target of a head names the class of its card");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a head has no state and no modifier");
+    } else if (kind === "group") {
+      const value = component.look;
+      onlyKeys(name, "the look", value, GROUP_LOOK_KEYS);
+      onlyKeys(name, "the look line", value.line ?? {}, ["gap", "seam"]);
+      onlyKeys(name, "the look body", value.body ?? {}, ["of", "into", "fade"]);
+      const group = ["bg", "card", "edge", "rule", "rail"];
+      for (const token of [value.head, value.line?.gap, value.line?.seam, value.body?.of, value.body?.into, value.frame, value.owned]) {
+        if (!group.includes(token)) refuse(name, `the look color ${token} of a group is none of the group tokens ${group.join(", ")}`);
+      }
+      if (!tokens.has(value.focus)) refuse(name, `the look focus ${value.focus} is no theme token`);
+      for (const metric of [value.body?.fade, value.focusFade]) if (!Object.hasOwn(chrome, metric)) refuse(name, `the fade ${metric} of a group is no chrome metric`);
+      if (typeof component.targets?.page?.focus !== "string") refuse(name, "the page target of a group names the property of the share of its focus");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a group has no state and no modifier");
     } else if (kind === "tab") {
       const value = component.look;
       onlyKeys(name, "the look", value, TAB_LOOK_KEYS);
@@ -3028,7 +3060,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -3558,6 +3590,8 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "gutter") return pageGutterFactory(component);
   if (component.parts.kind === "frame") return pageFrameFactory(component);
   if (component.parts.kind === "tab") return pageTabFactory(component);
+  if (component.parts.kind === "group") return pageGroupFactory(component);
+  if (component.parts.kind === "head") return pageHeadFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
@@ -5646,6 +5680,376 @@ function rustBody(component) {
   ].join("\n");
 }
 
+// ---- head (F1987-32.34) -------------------------------------------------------------------------------------------------------------------
+
+/** Sets the class of root, the head row of a content card, puts its dot first, and returns root. */
+function pageHeadFactory(component) {
+  return [
+    `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
+    `export function ${component.name}Apply(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  root.append(${component.parts.dot}Element(root.ownerDocument));`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of the head row of a content card on the page: the row, its line, and the stages of its fold. */
+function pageHeadRules(component) {
+  const { look } = component;
+  const { page } = component.targets;
+  const h = `.${page.class}`;
+  const card = `.${page.card}`;
+  return [
+    `${h}{display:flex;align-items:center;gap:var(--${look.gap});padding:0 var(--${look.pad});overflow:hidden;border-bottom:var(--bw) solid ${cssColor(look.line)}}`,
+    `${card} > ${h}{grid-row:1}`,
+    `${h}[data-fit=one] ${h}__tabs .tab:not([data-active=true]){display:none}`,
+    `${h}[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}`,
+    `${h}[data-fit=ham] ${h}__tabs{display:none}`,
+    `${h} > ${h}__apps{display:none}`,
+    `${card}[data-fullscreen=true] > ${h} > ${h}__apps{display:inline-flex}`,
+    `${card}[data-fullscreen=true] > ${h} > ${h}__ham{display:none}`,
+    `${h} > ${h}__ham{position:relative}`,
+    `${h}[data-overlays=menu] > ${h}__overlays{display:none}`,
+  ].join("\n");
+}
+
+/** The head row of a content card in mygo. */
+function goHead(component) {
+  const { name, look } = component;
+  return [
+    ...commentLines("//", `${name}er draws ${component.summary} of the card id, a band of width and height at the top of the card: the element core.card.header, a row with the padding ${look.pad} and the gap ${look.gap}, clipped, with its line under it in ${look.line}, and the dot ${component.parts.dot} first; children draw its buttons and tabs.`),
+    `func (s *Shell) ${name}er(c *ui.Context, id string, width, height float32, children func()) {`,
+    `\tui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(${goLength(look.pad)}).AlignItems(ui.Center).Gap(${goLength(look.gap)}).Clip().`,
+    `\t\tRole(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(${goColor(component, look.line)}).Children(func() {`,
+    `\t\ts.${component.parts.dot}(c)`,
+    "\t\tchildren()",
+    "\t})",
+    "}",
+  ].join("\n");
+}
+
+/** The head row of a content card in gpuikit, card_head_row. */
+function rustHead(component) {
+  const { look } = component;
+  return [
+    ...rustDoc("", `card_head_row returns ${component.summary} of width by height in the colors of look: a row with the padding ${look.pad} and the gap ${look.gap}, clipped, with its line under it in line, the ${look.line} of its seam, and the dot ${rustType(component.parts.dot)} first; CardHead adds its buttons and tabs.`),
+    "pub fn card_head_row(look: Look, width: Pixels, height: Pixels, line: Rgba) -> Div {",
+    "    let d = declarations();",
+    "    div()",
+    "        .w(width)",
+    "        .h(height)",
+    "        .flex_shrink_0()",
+    "        .flex()",
+    "        .flex_row()",
+    "        .items_center()",
+    `        .px(d.length(${JSON.stringify(look.pad)}))`,
+    `        .gap(d.length(${JSON.stringify(look.gap)}))`,
+    "        .overflow_hidden()",
+    "        .border_b(look.palette.bw)",
+    "        .border_color(line)",
+    `        .child(${rustType(component.parts.dot)}::new(head_dot_look(look)))`,
+    "}",
+  ].join("\n");
+}
+
+// ---- group (F1987-32.32) ------------------------------------------------------------------------------------------------------------------
+
+/** The page functions of a group card: its colors, its frame class, its place and fill, and the share of the fade of its focus mark. */
+function pageGroupFactory(component) {
+  const { look } = component;
+  const { page } = component.targets;
+  return [
+    `/**`,
+    ` * The colors of ${component.summary} whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share`,
+    ` * one line (seam) and the chrome value ${look.body.fade} (fade): head is ${look.head}; line is ${look.line.gap} with a gap and ${look.line.seam} at the seam;`,
+    ` * body is ${look.body.of} mixed into ${look.body.into} by fade to the power of level, each channel rounded; frame is ${look.owned} for a group`,
+    ` * that a plugin owns (owned) and ${look.frame} otherwise (docs/spec/cases/group-look.json).`,
+    ` */`,
+    "export function groupLook(colors, level, { seam, fade, owned }) {",
+    "  const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));",
+    `  const [a, b] = [rgb(colors[${JSON.stringify(look.body.of)}]), rgb(colors[${JSON.stringify(look.body.into)}])];`,
+    "  const share = fade ** level;",
+    "  return {",
+    `    head: colors[${JSON.stringify(look.head)}],`,
+    `    line: seam ? colors[${JSON.stringify(look.line.seam)}] : colors[${JSON.stringify(look.line.gap)}],`,
+    "    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, \"0\")).join(\"\")}`,",
+    `    frame: owned ? colors[${JSON.stringify(look.owned)}] : colors[${JSON.stringify(look.frame)}],`,
+    "  };",
+    "}",
+    "",
+    `/** Sets the class of root to ${component.summary}, and returns root; its caller binds it and adds its header. */`,
+    `export function ${component.name}Apply(root) {`,
+    `  root.className = ${JSON.stringify(page.class)};`,
+    "  return root;",
+    "}",
+    "",
+    `/** Places the group card el at its rectangle rect in the plane with the fill background, the body color of groupLook, as --${page.class}-body. */`,
+    "export function placeGroupCard(el, rect, background) {",
+    "  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });",
+    `  if (el.style.getPropertyValue("--${page.class}-body") !== background) el.style.setProperty("--${page.class}-body", background);`,
+    "}",
+    "",
+    `/** Sets the share of the focus fade of a group card, ${look.focusFade} to the power of the levels up to the focused card, or removes it for null. */`,
+    "export function drawGroupFocus(el, share) {",
+    "  if (share === null) {",
+    `    if (el.style.getPropertyValue("--${page.focus}") !== "") el.style.removeProperty("--${page.focus}");`,
+    "    return;",
+    "  }",
+    `  if (el.style.getPropertyValue("--${page.focus}") !== share) el.style.setProperty("--${page.focus}", share);`,
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a group card on the page: its frame, the line over its header, the focus mark, the owned frame and the seam. */
+function pageGroupRules(component) {
+  const { look } = component;
+  const { page } = component.targets;
+  const g = `.${page.class}`;
+  const mark = `color-mix(in srgb,${cssColor(look.focus)} var(--${page.focus}),${cssColor(look.frame)})`;
+  return [
+    `${g}{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--${page.class}-body)}`,
+    `${g}::after{content:"";position:absolute;inset:0;border:var(--bw) solid ${cssColor(look.frame)};border-radius:inherit;pointer-events:none}`,
+    `${g}[hidden]{display:none}`,
+    `:root[data-focus-ind=border] ${g}[data-focus]:not([data-owned=true])::after{border-color:${mark}}`,
+    `${g}[data-owned=true]::after{border-color:${cssColor(look.owned)}}`,
+    `:root[data-seam=line] ${g}{border-radius:0}`,
+    `:root[data-seam=line] ${g}::after{border-width:0}`,
+    `:root[data-seam=line] ${g}[data-owned=true]{outline:var(--bw) solid ${cssColor(look.owned)}}`,
+    `:root[data-seam=line][data-focus-ind=border] ${g}[data-focus]:not([data-owned=true]){outline-width:var(--bw);outline-style:solid;outline-color:${mark}}`,
+  ].join("\n");
+}
+
+/** The functions of a group card in mygo: the look of its body, its frame color, its frame, its header box, its seam line and the card. */
+function goGroup(component) {
+  const { name, look } = component;
+  const color = (token) => goColor(component, token);
+  return [
+    "// groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.",
+    "type groupBodyStyle struct {",
+    "\tfill   ui.Color",
+    "\tradius float32",
+    "}",
+    "",
+    `// groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook (${look.body.of} mixed into ${look.body.into}) and the card radius.`,
+    "func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {",
+    "\treturn groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}",
+    "}",
+    "",
+    "// groupBody applies the look of a group card body to its element el.",
+    "func groupBody(el ui.Element, look groupBodyStyle) ui.Element {",
+    "\treturn el.Background(look.fill).Radius(look.radius)",
+    "}",
+    "",
+    ...commentLines("//", `frameColor is the color of the frame line of the group card id: ${look.owned} for an owned group, which the mark of the focus does not color; otherwise ${look.focus} mixed into ${look.frame} by ${look.focusFade} to the power of the levels up to the focused card while id holds it and focusInd is border, and the frame of GroupLook otherwise (docs/spec/groups.md#focus).`),
+    "func (s *Shell) frameColor(id string) ui.Color {",
+    "\towned := s.groupOwned(id)",
+    `\tframe := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.${goName(look.body.fade)}, owned).Frame`,
+    "\td := s.groupFocus(id)",
+    "\tif owned || d == nil || s.settings.Value(\"focusInd\") == \"corner\" {",
+    "\t\treturn frame",
+    "\t}",
+    `\treturn mixed(${color(look.focus)}, ${color(look.frame)}, float32(math.Pow(float64(${goLength(look.focusFade)}), float64(*d))))`,
+    "}",
+    "",
+    "// groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the",
+    "// header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).",
+    "func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {",
+    "\tui.Box(c).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).",
+    "\t\tBorder(s.palette.CardBorder(), s.frameColor(id)).Radius(s.palette.CardRadius()).PassThrough()",
+    "}",
+    "",
+    "// groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the",
+    "// card; children draw the header in it, across its width.",
+    "func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {",
+    "\tradius := s.palette.CardRadius()",
+    "\tui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().",
+    "\t\tChildren(children)",
+    "}",
+    "",
+    "// groupSeamFrame draws the line of the group card id at the seam, where the frame has no border of its own: the mark of its focus colors",
+    "// that line (docs/spec/groups.md#drawing).",
+    "func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {",
+    "\tline := s.palette.BorderWidth",
+    "\tui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).",
+    "\t\tBorder(line, s.frameColor(id)).PassThrough()",
+    "}",
+    "",
+    ...commentLines("//", `${name}Frame draws ${component.summary} id on its drawn rectangle rect: the element core.group, whose press clears the focus and which lets the pointer through to the plane, with its body in the fill of its level, its header in the header box, and its frame over them. At the seam the frame has no border, and the mark of the focus colors the line of the plane around it; a nested group card and the focused card draw later, so the innermost mark owns a line that several marked boxes end on (docs/spec/groups.md#drawing).`),
+    `func (s *Shell) ${name}Frame(c *ui.Context, id string, rect layout.Rect, inset float32) {`,
+    "\trecord, _ := s.planes.Group(id) // silent: drawWork draws a group card of the tree.",
+    "\thead, _ := s.groupHeadRect(id)  // silent: a group card has a header.",
+    "\tcard := s.binder.Press(c, \"core.group\", \"core.card.focus\", id, focusParam{})",
+    "\ts.anchored(\"core.group/\"+id, card)",
+    "\tgroupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).",
+    `\t\tSize(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.${goName(look.body.fade)})).PassThrough()`,
+    "\ts.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })",
+    "\ts.groupFrame(c, id, rect, inset)",
+    `\tif s.palette.Seam() && s.frameColor(id) != ${color(look.frame)} {`,
+    "\t\ts.groupSeamFrame(c, id, rect, inset)",
+    "\t}",
+    "}",
+  ].join("\n");
+}
+
+/** The colors and the drawing of a group card in gpuikit: GroupTokens, GroupColors, group_focus_color, group_card and group_frame. */
+function rustGroup(component) {
+  const { look } = component;
+  const q = JSON.stringify;
+  const f = (token) => rustField(token);
+  return [
+    "/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule",
+    "/// and the rail.",
+    "#[derive(Clone, Copy, Debug)]",
+    "pub struct GroupTokens {",
+    "    pub bg: Rgba,",
+    "    pub card: Rgba,",
+    "    pub edge: Rgba,",
+    "    pub rule: Rgba,",
+    "    pub rail: Rgba,",
+    "}",
+    "",
+    "/// GroupColors are the colors of a group card at its level (`groupLook` of the page): its header, the line under its header, its body",
+    "/// and the line of its frame.",
+    "#[derive(Clone, Copy, Debug, PartialEq)]",
+    "pub struct GroupColors {",
+    "    pub head: Rgba,",
+    "    pub line: Rgba,",
+    "    pub body: Rgba,",
+    "    pub frame: Rgba,",
+    "}",
+    "",
+    "impl GroupColors {",
+    ...rustDoc("    ", `of returns the colors of ${component.summary} whose members stand on level, from tokens, whether the cards share one line (seam) and the chrome value ${look.body.fade} (fade): the header in ${look.head}; the line under it in ${look.line.gap} with a gap and in ${look.line.seam} at the seam; the body ${look.body.of} mixed into ${look.body.into} by fade to the power of level, each channel of eight bits rounded, as the shared cases of \`docs/spec/cases/group-look.json\` state; the frame in ${look.owned} for a group that a plugin owns (owned) and in ${look.frame} otherwise.`),
+    "    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {",
+    "        let share = fade.powi(level);",
+    "        let eight = |channel: f32| (f64::from(channel) * 255.).round();",
+    "        let channel =",
+    "            |a: f32, b: f32| ((eight(a) * share + eight(b) * (1. - share)).round() / 255.) as f32;",
+    `        let (bg, card) = (tokens.${f(look.body.of)}, tokens.${f(look.body.into)});`,
+    "        GroupColors {",
+    `            head: tokens.${f(look.head)},`,
+    `            line: if seam { tokens.${f(look.line.seam)} } else { tokens.${f(look.line.gap)} },`,
+    "            body: Rgba {",
+    "                r: channel(bg.r, card.r),",
+    "                g: channel(bg.g, card.g),",
+    "                b: channel(bg.b, card.b),",
+    "                a: 1.,",
+    "            },",
+    `            frame: if owned { tokens.${f(look.owned)} } else { tokens.${f(look.frame)} },`,
+    "        }",
+    "    }",
+    "",
+    `    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with`,
+    `    /// the chrome value ${look.body.fade}.`,
+    "    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {",
+    "        let p = look.palette;",
+    "        let tokens = GroupTokens {",
+    "            bg: p.bg,",
+    "            card: p.card,",
+    "            edge: p.edge,",
+    "            rule: p.rule,",
+    "            rail: p.rail,",
+    "        };",
+    "        GroupColors::of(",
+    "            tokens,",
+    "            level,",
+    "            seam,",
+    `            f64::from(declarations().number(${q(look.body.fade)})),`,
+    "            owned,",
+    "        )",
+    "    }",
+    "}",
+    "",
+    ...rustDoc("", `group_focus_color returns the color of the frame line of a group card that holds the focused card depth levels below it, 1 for the group card that holds the card directly: ${look.focus} mixed into ${look.frame} by the chrome value ${look.focusFade} to the power of depth.`),
+    "pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {",
+    `    let fade = declarations().number(${q(look.focusFade)});`,
+    "    // default: a depth beyond i32 fades as the deepest depth.",
+    "    let depth = i32::try_from(depth).unwrap_or(i32::MAX);",
+    `    mix(palette.${f(look.focus)}, fade.powi(depth), palette.${f(look.frame)})`,
+    "}",
+    "",
+    ...rustDoc("", `group_card draws ${component.summary} key at its rectangle rect in the stage, the element \`core.group\` with the role \`group\`, which runs press when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its header at its top, and its frame over the body. At the seam it draws no frame of its own, except the mark of the focus, which colors the line of the plane around it. The element reports for key \`focus\`, the number of levels from the focused card up to the group card, or null.`),
+    "pub fn group_card(",
+    "    binder: &Rc<Binder>,",
+    "    look: &Look,",
+    "    (key, rect): (SharedString, Bounds<Pixels>),",
+    "    press: Press,",
+    "    (colors, frame): (GroupColors, Frame),",
+    "    focus: Option<usize>,",
+    "    header: impl IntoElement,",
+    ") -> impl IntoElement {",
+    "    let (width, height) = (rect.size.width, rect.size.height);",
+    `    let framed = frame.border > Pixels::ZERO || frame.color != look.palette.${f(look.frame)};`,
+    "    div()",
+    "        .absolute()",
+    "        .left(rect.origin.x)",
+    "        .top(rect.origin.y)",
+    "        .w(width)",
+    "        .h(height)",
+    "        .child(",
+    "            Bound::new(",
+    "                binder.clone(),",
+    "                \"core.group\",",
+    "                div()",
+    "                    .relative()",
+    "                    .size_full()",
+    "                    .child(",
+    "                        div()",
+    "                            .size_full()",
+    "                            .rounded(frame.radius)",
+    "                            .overflow_hidden()",
+    "                            .bg(colors.body)",
+    "                            .child(header),",
+    "                    )",
+    "                    .when(framed, |card| {",
+    "                        card.child(group_frame(look, frame, px(0.), px(0.), width, height))",
+    "                    }),",
+    "            )",
+    "            .role(\"group\")",
+    "            .on_press(press)",
+    "            .report(key, json!({ \"focus\": focus })),",
+    "        )",
+    "}",
+    "",
+    "/// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs",
+    "/// around the whole card. With a border, frame draws the border and the radius of a card; at the seam the card has no border of its",
+    "/// own, and the frame draws the line of the theme border width one line outside the rectangle, square, so the mark of the focus",
+    "/// colors that line.",
+    "pub fn group_frame(",
+    "    look: &Look,",
+    "    frame: Frame,",
+    "    left: Pixels,",
+    "    top: Pixels,",
+    "    width: Pixels,",
+    "    height: Pixels,",
+    ") -> impl IntoElement {",
+    "    let line = look.palette.bw;",
+    "    let seam = frame.border == Pixels::ZERO;",
+    "    div()",
+    "        .absolute()",
+    "        .when(seam, |outline| {",
+    "            outline",
+    "                .left(left - line)",
+    "                .top(top - line)",
+    "                .w(width + line * 2.)",
+    "                .h(height + line * 2.)",
+    "                .border(line)",
+    "        })",
+    "        .when(!seam, |outline| {",
+    "            outline",
+    "                .left(left)",
+    "                .top(top)",
+    "                .w(width)",
+    "                .h(height)",
+    "                .border(frame.border)",
+    "                .rounded(frame.radius)",
+    "        })",
+    "        .border_color(frame.color)",
+    "}",
+  ].join("\n");
+}
+
 // ---- tab (F1987-32.30) --------------------------------------------------------------------------------------------------------------------
 
 /** Creates a card tab in the document doc: a span of its class with its name, cut with an ellipsis, and its close mark. */
@@ -6042,7 +6446,7 @@ function rustTab(component) {
 function pageFrameFactory(component) {
   return [
     `/** Sets the class of root to ${component.summary}, and returns root; its caller sets data-${component.targets.page.focused} while the card has the focus. */`,
-    `export function ${component.name}Element(root) {`,
+    `export function ${component.name}Apply(root) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     "  return root;",
     "}",
@@ -8277,6 +8681,8 @@ function pagePartRules(component) {
   if (component.parts.kind === "gutter") return pageGutterRules(component);
   if (component.parts.kind === "frame") return pageFrameRules(component);
   if (component.parts.kind === "tab") return pageTabRules(component);
+  if (component.parts.kind === "group") return pageGroupRules(component);
+  if (component.parts.kind === "head") return pageHeadRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
@@ -9386,6 +9792,8 @@ function goMethodOf(component) {
   if (component.parts.kind === "gutter") return goGutter(component);
   if (component.parts.kind === "frame") return goFrame(component);
   if (component.parts.kind === "tab") return goTab(component);
+  if (component.parts.kind === "group") return goGroup(component);
+  if (component.parts.kind === "head") return goHead(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
   if (component.parts.kind === "seam") return goSeam(component);
@@ -12125,6 +12533,8 @@ function rustComponentOf(component) {
   if (component.parts.kind === "gutter") return rustGutter(component);
   if (component.parts.kind === "frame") return rustFrame(component);
   if (component.parts.kind === "tab") return rustTab(component);
+  if (component.parts.kind === "group") return rustGroup(component);
+  if (component.parts.kind === "head") return rustHead(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
   if (component.parts.kind === "seam") return rustSeam(component);
@@ -12510,8 +12920,8 @@ function rustRow(component) {
   const look = component.look;
   const element = component.element;
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
-  // A color parameter is a color of the caller, which follows the lengths (F1987-32.07).
-  const colors = paramsOf(component, "color").map((param) => rustSnake(param.name));
+  // A color parameter of no default is a color of the caller, which the row draws per instance and which follows the lengths (F1987-32.07, F1987-40.01).
+  const colors = rowColors(component).map((param) => rustSnake(param.name));
   // A padding of the border of a card reads whether the card stands at the seam, which its caller tells, as a plate does.
   const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined ? ["seam"] : [];
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
@@ -14798,8 +15208,8 @@ export function pageSpecArg(component, name) {
   if (param.kind === "options") return `specChoices(n, ${prop})`;
   if (param.kind === "value") return `specChosen(n, ${prop})`;
   if (param.kind === "fraction") return `specFraction(n, ${prop})`;
-  // A color of a row is the custom property that the node may name, none by default (F1987-40.01).
-  if (param.kind === "color") return `specTextOr(n, ${prop}, "")`;
+  // A color of the caller is the theme token that the node names, which the page draws as its custom property (F1987-34.25).
+  if (param.kind === "color") return `\`var(--\${${param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`}})\``;
   if (param.kind === "number") return `specCount(n, ${prop})`;
   if (param.kind === "choice") return param.default === undefined ? `specText(n, ${prop})` : `specTextOr(n, ${prop}, ${JSON.stringify(param.default)})`;
   // A text of the clock is the label that the renderer draws from its frame clock (F1987-6.98).
@@ -14898,7 +15308,7 @@ function pageSpecKinds(components) {
 // An image shows the decoded picture that its host holds (F1987-8.62), which no prop of a spec node carries, so no spec surface draws it.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
-  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
+  && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border"
   && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
   && !(component.family === "generic" && component.kind === undefined);
 

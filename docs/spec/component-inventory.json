@@ -2045,7 +2045,7 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardFrameElement"
+          "symbol": "cardFrameApply"
         }
       ],
       "mygo": [
@@ -2077,7 +2077,7 @@
       "name": "cardHead",
       "family": "card",
       "summary": "the head row of a content card: accent dot, tab-list/space-apps button, tab strip, overlay toggles, tool row or ⋯; folds strip/one/ham by width",
-      "spec": null,
+      "spec": "cardHead",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2096,48 +2096,20 @@
           "symbol": ".chrome"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card > .chrome"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "cardHead"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "fitChrome"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "createCardTools"
-        },
-        {
-          "file": "packages/workbench/card-tools.js",
-          "symbol": "updateCardTools"
+          "symbol": "cardHeadApply"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "cardHeader"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawHead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawToolRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardLine"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "CardHead"
+          "symbol": "card_head_row"
         }
       ]
     },
@@ -2596,7 +2568,7 @@
       "name": "groupCard",
       "family": "card",
       "summary": "the frame and body of a group card: body fill by level, frame line over the header, focus tint by depth",
-      "spec": null,
+      "spec": "groupCard",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2610,34 +2582,26 @@
           "symbol": ".group"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".group::after"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupCardApply"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "groupCardElement"
-        },
-        {
-          "file": "packages/workbench/components-cards.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "placeGroupCard"
         },
         {
-          "file": "packages/workbench/components-cards.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "drawGroupFocus"
         },
         {
-          "file": "packages/workbench/group-look.js",
+          "file": "packages/workbench/components-card.js",
           "symbol": "groupLook"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/group_cards.go",
-          "symbol": "drawGroupCard"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "groupCardFrame"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
@@ -2680,10 +2644,6 @@
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "group_focus_color"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "group"
         }
       ]
     },

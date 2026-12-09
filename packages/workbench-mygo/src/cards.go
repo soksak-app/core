@@ -107,7 +107,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 						absentSlots(c, func() { s.binder.Absent(c, "core.group", "core.card.focus", card.ID, focusParam{}) })
 						continue
 					}
-					s.drawGroupCard(c, card.ID, rect, inset)
+					s.groupCardFrame(c, card.ID, rect, inset)
 					continue
 				}
 				data, err := s.readCard(card)

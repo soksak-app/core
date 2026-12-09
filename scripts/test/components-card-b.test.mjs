@@ -352,7 +352,7 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
-  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\.createElement\("header"\)\)/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupHeadApply\(document\.createElement\("header"\)\)/);
   const css = read("packages/workbench/app.css");
   assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
   assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
@@ -453,4 +453,20 @@ test("a tab of a card head is the generated cardTab with its focus ring in the t
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench-mygo/src/cards.go"), /^func \(s \*Shell\) drawTab\(/m);
   assert.match(read("packages/workbench/components-card.js"), /cardTabElement\(document, \{ name, title: name \}\)/);
+});
+
+test("the frame and the body of a group card are the generated groupCard with its focus mark in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("groupCard");
+  assert.equal(component.parts.kind, "group");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/group_cards.go"), /^func \(s \*Shell\) drawGroupCard\(/m);
+  assert.match(read("packages/workbench/components-cards.js"), /groupCardApply\(document\.createElement\("section"\)\)/);
+});
+
+test("the head row of a content card is the generated cardHead with its line and its fold stages in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardHead");
+  assert.equal(component.parts.kind, "head");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func \(s \*Shell\) cardLine\(/m);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /let row = card_head_row\(/);
 });

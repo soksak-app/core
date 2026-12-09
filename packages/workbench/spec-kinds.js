@@ -32,7 +32,7 @@ export const generatedSpecKinds = () => ({
   "cardHeadButton": (doc, n, children, ctx) => cardHeadButtonElement(doc, { name: n.expose, label: specText(n, "label"), tip: specNow(n, "tip"), icon: specText(n, "icon"), item: n.item, pressed: specFlag(n, "pressed"), disabled: specFlag(n, "disabled") }),
   "cardToolPair": (doc, n, children, ctx) => specParent(cardToolPairElement(doc, { label: specText(n, "label") }), children),
   "cardOverlayRow": (doc, n, children, ctx) => specParent(cardOverlayRowElement(doc), children),
-  "groupHead": (doc, n, children, ctx) => specParent(groupHeadElement(doc, { head: specTextOr(n, "head", ""), line: specTextOr(n, "line", "") }), children),
+  "groupHead": (doc, n, children, ctx) => specParent(groupHeadElement(doc, { head: `var(--${specText(n, "head")})`, line: `var(--${specText(n, "line")})` }), children),
   "cardTabClose": (doc, n, children, ctx) => cardTabCloseElement(doc, { name: n.expose, label: specTextOr(n, "label", "✕"), item: n.item, title: specTextOr(n, "title", "닫기"), accessible: specTextOr(n, "accessible", "닫기") }),
   "cardLineHold": (doc, n, children, ctx) => specParent(cardLineHoldElement(doc), children),
   "cardSpecSurface": (doc, n, children, ctx) => specParent(cardSpecSurfaceElement(doc), children),
