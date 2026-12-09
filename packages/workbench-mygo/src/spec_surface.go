@@ -1057,6 +1057,12 @@ func specNow(n SpecDrawn, prop string) *string {
 	return &text
 }
 
+// specFloat is the number prop of n, 0 when it is no number.
+func specFloat(n SpecDrawn, prop string) float64 {
+	number, _ := specNumber(n.Props[prop])
+	return number
+}
+
 // specFraction is the fraction prop of n, none when it is no number.
 func specFraction(n SpecDrawn, prop string) *float64 {
 	fraction, ok := specNumber(n.Props[prop])

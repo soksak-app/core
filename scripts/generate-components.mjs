@@ -4143,8 +4143,6 @@ function goRow(component) {
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
-  // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
-  else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
@@ -5974,8 +5972,6 @@ function rustRow(component) {
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
-  else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look, undefined, depths[0]));
@@ -7071,6 +7067,8 @@ export function goSpecArg(component, name, type) {
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
   if (type === "float32" && (name === "width" || name === "height")) return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
+  // A number param is a plain number of the node, 0 when the node gives none, as the time of a countdown bar.
+  if (type === "float64" && specParam(component, name)?.kind === "number") return `specFloat(n, ${prop})`;
   if (type === "float32") return `specLength(n, ${prop}, ${specLengthDefault(component, name, "mygo")})`;
   if (type === "ui.Color") return `specColor(s, n, ${prop}, ${specColorDefault(component, name)})`;
   if (type === "func(value string) map[string]any") return "specSelect(n)";
@@ -7121,6 +7119,7 @@ export function rustSpecArg(component, name, type) {
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
+  if (type === "f32" && specParam(component, rustCamel(name))?.kind === "number") return `spec_float(n, ${prop})`;
   if (type === "Pixels") return `spec_length(n, ${prop}, ${specLengthDefault(component, rustCamel(name), "gpuikit")})`;
   if (type === "Rgba") return `spec_color(&look, n, ${prop}, ${specColorDefault(component, rustCamel(name))})`;
   throw new Error(`${component.name}: the gpuikit parameter ${name} of type ${type} has no reading from a spec node`);
@@ -7136,6 +7135,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "focus" && type === "FocusHandle") return null;
   const param = component.params.find((each) => each.name === rustCamel(name));
   if (param?.kind === "value") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
+  // A children param that a builder takes as one element draws the children of the node in one box, as the count of a bell.
+  if (param?.kind === "children" && type === "impl IntoElement") return { call: `.${method}(gpui_kit::div().children(children))` };
   if (type === "impl Into<SharedString>" || type === "bool") return { call: `.${method}(${rustSpecArg(component, name, type)})` };
   throw new Error(`${component.name}: the gpuikit builder ${method} has no reading from a spec node`);
 }
@@ -7167,7 +7168,10 @@ function rustSpecCall(component) {
   return `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
 }
 
-const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null;
+// A stack is the layer of a window that holds its toasts over the cards, with the scroll state of the window; a spec surface draws the
+// parts of a page inside a card, so no spec node draws a stack.
+const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
+  && component.parts.kind !== "stack";
 
 /** The two files of the drawers of the spec kinds for components: path → text. */
 export function specKindFiles(components) {

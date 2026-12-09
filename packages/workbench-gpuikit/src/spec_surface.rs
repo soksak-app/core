@@ -1254,6 +1254,11 @@ pub fn spec_now(n: &SpecDrawn, prop: &str) -> Option<String> {
         .and_then(word)
 }
 
+/// spec_float is the number prop of n, 0 when it is no number.
+pub fn spec_float(n: &SpecDrawn, prop: &str) -> f32 {
+    n.props.get(prop).and_then(Value::as_f64).unwrap_or(0.) as f32
+}
+
 /// spec_fraction is the fraction prop of n, none when it is no number.
 pub fn spec_fraction(n: &SpecDrawn, prop: &str) -> Option<f32> {
     n.props
