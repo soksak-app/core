@@ -6,6 +6,7 @@ import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
+import { controlsButtonElement } from "./components-form.js";
 import { letterMark, shortcutText } from "./settings-components.js";
 import { dayLabel } from "./day-label.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
@@ -250,12 +251,14 @@ export function createHome(root) {
     const query = search.value.trim();
     if (!shown.length && query) {
       if (/^[/~]/.test(query)) {
-        const open = parts.homeButton('열기', { tone: 'primary', expose: 'core.home.path', command: 'core.home.open-path', params: { path: query } });
+        const open = controlsButtonElement(document, { name: 'core.home.path', label: '열기', variant: 'primary' });
+        mark(open, 'core.home.open-path', { path: query });
         const row = parts.homeEntryElement(document.createElement('div'));
         row.append(parts.homeEntryHintElement(document, { text: '이 경로를 프로젝트로 연다:' }), parts.homeEntryValueElement(document, { text: query }), open);
         wanted.push(row);
       } else if (isGitAddress(query)) {
-        const clone = parts.homeButton('git 저장소 가져오기', { tone: 'primary sm', expose: 'core.home.clone', command: 'core.home.clone', params: { address: query } });
+        const clone = controlsButtonElement(document, { name: 'core.home.clone', label: 'git 저장소 가져오기', variant: 'primary' });
+        mark(clone, 'core.home.clone', { address: query });
         const row = parts.homeEntryElement(document.createElement('div'));
         row.append(parts.homeEntryValueElement(document, { text: query }), clone);
         wanted.push(row);
@@ -279,10 +282,12 @@ export function createHome(root) {
   /** The actions row: the new project button and the open folder button. */
   function renderActions() {
     if (actionsRow.children.length) return;
-    const add = parts.homeButton('새 프로젝트', { tone: 'primary', icon: 'plus', expose: 'core.home.add', command: 'core.home.add' });
-    const open = parts.homeButton('폴더 열기', { icon: 'folder', expose: 'core.home.open-folder', command: 'core.home.open-folder' });
-    const clone = parts.homeButton('git 저장소 가져오기', { icon: 'refresh', expose: 'core.home.import', command: 'core.home.import' });
-    actionsRow.append(add, open, clone);
+    for (const [name, label, icon, primary] of [['core.home.add', '새 프로젝트', 'plus', true], ['core.home.open-folder', '폴더 열기', 'folder', false],
+      ['core.home.import', 'git 저장소 가져오기', 'refresh', false]]) {
+      const button = parts.homeActionButtonElement(document, { name, label, icon, primary });
+      mark(button, name);
+      actionsRow.append(button);
+    }
   }
 
   /** Whether the search text is a git address: a URL with a scheme, an scp-like address, or a path that ends with .git. */

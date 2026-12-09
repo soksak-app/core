@@ -96,6 +96,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("homeLogo".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeLogo::new(spec_text(n, "icon"), spec_text(n, "label"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeQuestion".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeQuestion::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeActions".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeActions::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("homeActionButton".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeActionButton::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_text(n, "icon"), spec_flag(n, "primary"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("homeList".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeList::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("homeGroupTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeGroupTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeEntry".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeEntry::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -291,6 +292,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("Progress", vec![SpecProp { name: "fraction", kind: "fraction", required: true }]);
     props.insert("homeLogo", vec![SpecProp { name: "icon", kind: "icon", required: true }, SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeQuestion", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("homeActionButton", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("homeList", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeGroupTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeEntryHint", vec![SpecProp { name: "text", kind: "text", required: true }]);

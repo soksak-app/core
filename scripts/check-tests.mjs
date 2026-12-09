@@ -3168,8 +3168,8 @@ const FEATURE_LINKS = [
     id: "F1701",
     expected: "A button of the home action row centres its icon and its label vertically, and the primary button is filled with the accent.",
     implementation: [
-      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}" },
-      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}" },
+      { file: "docs/spec/components/home.json", symbol: "\"name\": \"homeActionButton\"" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeActionButtonElement(" },
     ],
     tests: [
       { file: "packages/workbench/test/home-button-look.test.mjs", id: "a button of the home action row centres its icon and its label vertically" },
@@ -6700,7 +6700,7 @@ const FEATURE_LINKS = [
   {
     id: "F1145",
     implementation: [
-      { file: "packages/workbench/home.js", symbol: "expose: 'core.home.add', command: 'core.home.add'" },
+      { file: "packages/workbench/home.js", symbol: "['core.home.add', '새 프로젝트', 'plus', true]" },
     ],
     tests: [
       { file: "packages/workbench/test/home.test.mjs", id: "each pressable element of the project home carries the parameters that its command requires" },

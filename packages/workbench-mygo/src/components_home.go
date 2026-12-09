@@ -72,9 +72,9 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 // drawHomeButtons draws the primary button core.home.add, the button core.home.open-folder and the button core.home.import (docs/spec/projects.md#project-home).
 func (s *Shell) drawHomeButtons(c *ui.Context) {
 	s.homeActions(c, func() {
-		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.add", "", nil).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.open-folder", "", nil).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.import", "", nil).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "git 저장소 가져오기", false)
+		s.homeActionButton(c, "core.home.add", "core.home.add", "새 프로젝트", "plus", nil, true)
+		s.homeActionButton(c, "core.home.open-folder", "core.home.open-folder", "폴더 열기", "folder", nil, false)
+		s.homeActionButton(c, "core.home.import", "core.home.import", "git 저장소 가져오기", "refresh", nil, false)
 	})
 }
 
@@ -87,6 +87,37 @@ func (s *Shell) homeActions(c *ui.Context, buttons func()) {
 }
 
 // generated:end homeActions
+
+// generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeActionButton draws a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its
+// label, primary when it is the first action, showing label in the color fg. It presses the command command with params under the element
+// name name.
+func (s *Shell) homeActionButton(c *ui.Context, name, command, label, icon string, params any, primary bool) ui.Element {
+	color, background, edge := s.palette.Fg, s.palette.Card, s.palette.Edge
+	if primary {
+		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
+	}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad).Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.homeActsH)
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+		if primary {
+			background = s.palette.Rail
+		}
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "home")).Size(s.metrics.actIcon, s.metrics.actIcon).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(int(s.options.Declared.ChromeNumber("set-btn-weight", ""))).TextColor(color)
+	})
+	return button
+}
+
+// generated:end homeActionButton
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -119,7 +150,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			// The git address that matches no project, with the button that clones it (docs/spec/projects.md#project-folder).
 			s.homeEntry(c, func() {
 				s.homeEntryValue(c, query)
-				s.uiButton(c, s.binder.Press(c, "core.home.clone", "core.home.clone", query, map[string]any{"address": query}), "git 저장소 가져오기", true)
+				s.controlsButton(c, "core.home.clone", "core.home.clone", "git 저장소 가져오기", query, "", map[string]any{"address": query}, false, false, false, "primary", "md")
 			})
 			return
 		}
@@ -130,7 +161,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	s.homeEntry(c, func() {
 		s.homeEntryHint(c, "이 경로를 프로젝트로 연다:")
 		s.homeEntryValue(c, query)
-		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", "", map[string]any{"path": query}), "열기", true)
+		s.controlsButton(c, "core.home.path", "core.home.open-path", "열기", "", "", map[string]any{"path": query}, false, false, false, "primary", "md")
 	})
 }
 
@@ -214,8 +245,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		}
 		confirm.Children(func() {
 			ui.Text(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.").SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg).FillWidth()
-			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID, confirmParam{project.ID, "no"}), "취소", false)
-			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID+":yes", confirmParam{project.ID, "yes"}), "빼기", true)
+			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
+			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
 		})
 		return
 	}
@@ -446,42 +477,6 @@ func (s *Shell) homeFootLabel(c *ui.Context, text string) {
 }
 
 // generated:end homeFootLabel
-
-// uiButton gives a pressable element the look of .ui-button, and the primary look of the home buttons with primary.
-func (s *Shell) uiButton(c *ui.Context, button ui.Element, label string, primary bool) {
-	s.uiIconButton(c, button, nil, label, primary)
-}
-
-// uiIconButton is uiButton with an icon before the label, when icon is not nil. The icon has the size act-icon, and the label
-// starts after the gap home-acts-gap (docs/design/settings-projects-plugins.html, .ln-acts .c-btn with its icon).
-func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, label string, primary bool) {
-	m := s.metrics
-	edge := s.palette.Edge
-	if button.Hovered() || primary {
-		edge = s.palette.Rail
-	}
-	fill, ink := s.palette.Bg, s.palette.Fg
-	if primary {
-		// The primary look of .c-btn.primary: the accent in full, and the text on the accent (acc-fg).
-		fill, ink = s.palette.Rail, s.palette.AccFg
-	}
-	button.Padding(m.fieldPadY, m.space3, m.fieldPadY, m.space3).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).
-		Label(label).Children(func() {
-		if icon == nil {
-			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(ink)
-			return
-		}
-		ui.Row(c).Gap(m.homeActsGap).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, icon).Size(m.actIcon, m.actIcon).Shrink(0).TextColor(ink)
-			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(ink)
-		})
-	})
-}
-
-// homeIcon is the declared icon name of the home, drawn in the stroke of the design (docs/design/settings-projects-plugins.html, .ico).
-func (s *Shell) homeIcon(name string) *ui.SVG {
-	return s.declaredIcon(name, "home")
-}
 
 // generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

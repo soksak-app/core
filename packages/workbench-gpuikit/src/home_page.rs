@@ -8,10 +8,11 @@ use serde_json::{Value, json};
 use crate::{
     components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
-        HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue,
-        HomeFoot, HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList,
-        HomeLogo, HomeLook, HomeNoResults, HomeProject, HomeQuestion, HomeRowPress, HomeRowState,
-        HomeSearch, home_confirm_row, home_frame, home_key_bindings, home_row, is_git_address,
+        HomeActionButton, HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint,
+        HomeEntryValue, HomeFoot, HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle,
+        HomeKeys, HomeList, HomeLogo, HomeLook, HomeNoResults, HomeProject, HomeQuestion,
+        HomeRowPress, HomeRowState, HomeSearch, home_confirm_row, home_frame, home_key_bindings,
+        home_row, is_git_address,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -57,18 +58,13 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
-        ControlsButton::new(
+        HomeActionButton::new(
             binder,
             name,
             label.to_string(),
-            "",
-            Some(icon.to_string().into()),
-            false,
-            false,
-            false,
-            if primary { "primary" } else { "secondary" },
-            "md",
-            draw.look.unframed(),
+            icon.to_string(),
+            primary,
+            look.frame,
         )
         .on_press(draw.press(name, json!({})))
     };

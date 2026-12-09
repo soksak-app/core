@@ -224,6 +224,100 @@
       }
     },
     {
+      "name": "homeActionButton",
+      "family": "home",
+      "summary": "a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label, primary when it is the first action",
+      "element": "name",
+      "role": "button",
+      "behaviors": [
+        "press"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "primary",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "act-icon",
+              "stroke": "home"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text",
+              "weight": "set-btn-weight",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "home-acts-h",
+        "padding": [
+          "u-0",
+          "set-btn-pad"
+        ],
+        "gap": "u-3",
+        "radius": "set-r",
+        "edge": true,
+        "border": "edge",
+        "background": "card",
+        "color": "fg",
+        "fixed": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "primary",
+          "look": {
+            "border": "rail",
+            "background": "rail",
+            "color": "acc-fg"
+          },
+          "hover": {
+            "background": "rail"
+          },
+          "design": "docs/design/settings-projects-plugins.html:177 .c-btn.primary"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "home-action"
+        }
+      }
+    },
+    {
       "name": "homeList",
       "family": "home",
       "summary": "the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows",

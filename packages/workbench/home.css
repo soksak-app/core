@@ -41,9 +41,15 @@ input.home__search-input:focus{outline:none}
 /* generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
 /* generated:end homeActions */
-.home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}
-.home__actions .ui-button svg{width:var(--act-icon);height:var(--act-icon);flex:0 0 auto}
-.home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}
+/* generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+button.home-action{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--home-acts-h);box-sizing:border-box;color:var(--fg);cursor:pointer}
+button.home-action > svg{width:var(--act-icon);height:var(--act-icon);flex:none}
+.home-action__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--set-btn-weight);flex:none;white-space:nowrap}
+button.home-action.home-action--primary{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
+button.home-action:hover{background:var(--bg4)}
+button.home-action.home-action--primary:hover{background:var(--rail)}
+button.home-action:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end homeActionButton */
 /* generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home__list{display:flex;flex-direction:column;position:relative;overflow:hidden;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card)}
 /* generated:end homeList */

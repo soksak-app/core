@@ -2,7 +2,7 @@
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
 import { cardButtonElement } from "./components-card.js";
-import { controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
+import { controlsButtonElement, controlsSearchKeyElement, controlsSearchKeyTextElement } from "./components-form.js";
 import { designIcon, homeIcon, iconMarkup } from "./icons.js";
 import { badge, shortcutText } from "./settings-components.js";
 
@@ -176,15 +176,22 @@ export function homeActionsElement(root) {
   return root;
 }
 // generated:end homeActions
-
-/** A button of the launcher: the workbench button with an optional tone class, its expose name and its declared command. */
-export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {
-  const button = cardButtonElement(document, { name: expose, label });
-  if (tone !== null) button.classList.add(...tone.split(" "));
-  if (icon !== null) button.insertAdjacentHTML("afterbegin", homeIcon(icon));
-  bindCommand(button, command, params);
-  return button;
+// generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label, primary when it is the first action in the document doc, showing label, exposed as the element name. */
+export function homeActionButtonElement(doc, { name, label, icon, primary = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "home-action";
+  el.type = "button";
+  el.classList.toggle("home-action--primary", primary);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "home"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "home-action__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
 }
+// generated:end homeActionButton
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Sets the class of root to the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows, the list box of the element name and the label and returns root. */
@@ -282,8 +289,10 @@ export function homeRowConfirmText(title) {
 /** The answer buttons of the removal confirmation of a row: cancel (no) and remove (yes). */
 export function homeRowConfirmButtons(projectId) {
   const buttons = element("div", "home-row__buttons");
-  const cancel = homeButton("취소", { expose: "core.home.confirm", command: "core.home.confirm", params: { project: projectId, answer: "no" } });
-  const yes = homeButton("빼기", { tone: "danger", expose: "core.home.confirm", command: "core.home.confirm", params: { project: projectId, answer: "yes" } });
+  const cancel = controlsButtonElement(document, { name: "core.home.confirm", label: "취소" });
+  bindCommand(cancel, "core.home.confirm", { project: projectId, answer: "no" });
+  const yes = controlsButtonElement(document, { name: "core.home.confirm", label: "빼기", variant: "danger" });
+  bindCommand(yes, "core.home.confirm", { project: projectId, answer: "yes" });
   buttons.append(cancel, yes);
   return buttons;
 }
@@ -297,7 +306,8 @@ export function homeRowMain(children) {
 
 /** The name button of a row: opens the project by its command. The open badge shows when the project is open. */
 export function homeRowName({ title, projectId, open }) {
-  const name = homeButton(title, { expose: "core.home.open", command: "core.home.open", params: { project: projectId } });
+  const name = cardButtonElement(document, { name: "core.home.open", label: title });
+  bindCommand(name, "core.home.open", { project: projectId });
   name.className = "home-row__name";
   if (open) name.append(homeRowBadge());
   return name;
