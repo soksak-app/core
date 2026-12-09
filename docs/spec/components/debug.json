@@ -227,6 +227,56 @@
           "class": "dbg-card__rows"
         }
       }
+    },
+    {
+      "name": "debugFileActions",
+      "family": "debug",
+      "summary": "the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "actions",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "actions"
+      },
+      "look": {
+        "columns": ["dbg-act-w", "dbg-act-w", "dbg-act-w"],
+        "gap": "u-4",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-row__acts"
+        }
+      }
+    },
+    {
+      "name": "debugFileSpace",
+      "family": "debug",
+      "summary": "the empty column of the state action of a file row without a state file",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-row__space"
+        }
+      }
     }
   ]
 }

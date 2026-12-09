@@ -128,6 +128,23 @@ func (s *Shell) debugRows(c *ui.Context, name, label string, lines func()) {
 }
 
 // generated:end debugRows
+// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileActions draws the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state
+// file: a row of no element name, and actions draws its items.
+func (s *Shell) debugFileActions(c *ui.Context, actions func()) {
+	ui.Grid(c).ColumnTracks(ui.Fixed(s.metrics.dbgActW), ui.Fixed(s.metrics.dbgActW), ui.Fixed(s.metrics.dbgActW)).Shrink(0).Gap(s.step("u-4")).Children(actions)
+}
+
+// generated:end debugFileActions
+// generated:begin debugFileSpace by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileSpace draws the empty column of the state action of a file row without a state file.
+func debugFileSpace(c *ui.Context) {
+	ui.Row(c).Grow(1).Children(func() {})
+}
+
+// generated:end debugFileSpace
 
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
@@ -142,27 +159,17 @@ func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, 
 	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
 		s.debugPath(c, file.Path)
 		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
-		s.drawDebugFileActions(c, st, file.Path, hasState)
+		params := map[string]any{"path": file.Path}
+		s.debugFileActions(c, func() {
+			if hasState {
+				s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", file.Path, "상태", "", params, false, st.ActW)
+			} else {
+				debugFileSpace(c)
+			}
+			s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", file.Path, "보기", "", params, false, st.ActW)
+			s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", file.Path, "저장", "", params, false, st.ActW)
+		})
 	})
-}
-
-// drawDebugFileActions draws the three columns of actions of a file. The columns stay in place on a row without the state of a file.
-func (s *Shell) drawDebugFileActions(c *ui.Context, st DebugStyle, path string, hasState bool) {
-	params := map[string]any{"path": path}
-	ui.Row(c).Gap(st.Space2).Shrink(0).Children(func() {
-		if hasState {
-			s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", path, "상태", "", params, false, st.ActW)
-		} else {
-			s.drawDebugSpacer(c, st)
-		}
-		s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", path, "보기", "", params, false, st.ActW)
-		s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", path, "저장", "", params, false, st.ActW)
-	})
-}
-
-// drawDebugSpacer draws the empty column that keeps the place of the state action.
-func (s *Shell) drawDebugSpacer(c *ui.Context, st DebugStyle) {
-	ui.Box(c).Width(st.ActW)
 }
 
 // drawDebugImage draws an image file of the view.

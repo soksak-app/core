@@ -670,7 +670,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 .dbg-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h)}
-.dbg-row__acts{display:grid;grid-template-columns:repeat(3,var(--dbg-act-w));gap:var(--u-4)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 .dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
@@ -701,6 +700,12 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__rows{display:flex;flex-direction:column;width:var(--fill);font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 /* generated:end debugRows */
+/* generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-row__acts{display:grid;grid-template-columns:var(--dbg-act-w) var(--dbg-act-w) var(--dbg-act-w);gap:var(--u-4);flex:0 0 auto}
+/* generated:end debugFileActions */
+/* generated:begin debugFileSpace by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-row__space{flex:1 1 auto}
+/* generated:end debugFileSpace */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);

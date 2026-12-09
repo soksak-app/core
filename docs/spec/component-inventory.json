@@ -11392,7 +11392,7 @@
       "name": "debugFileActions",
       "family": "debug",
       "summary": "the three fixed action columns of a file row: state (or an empty spacer), view, save",
-      "spec": null,
+      "spec": "debugFileActions",
       "design": [],
       "page": [
         {
@@ -11401,27 +11401,48 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugRowActions"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugSpacer"
+          "symbol": "debugFileActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileActions"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugSpacer"
+          "symbol": "debugFileActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_row"
+          "symbol": "DebugFileActions"
+        }
+      ]
+    },
+    {
+      "name": "debugFileSpace",
+      "family": "debug",
+      "summary": "the empty column of the state action of a file row without a state file",
+      "spec": "debugFileSpace",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-row__space"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFileSpaceElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugFileSpace"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_debug.rs",
+          "symbol": "DebugFileSpace"
         }
       ]
     },

@@ -20,18 +20,6 @@ export function debugRow() {
   return el;
 }
 
-/** The column of the actions of a file row. */
-export function debugRowActions() {
-  const el = document.createElement("span");
-  el.className = "dbg-row__acts";
-  return el;
-}
-
-/** The empty place of the state action in a file row without a state file. */
-export function debugSpacer() {
-  return document.createElement("span");
-}
-
 /** The selection cell of a timeline row. */
 export function debugPick(selected) {
   const el = document.createElement("div");
@@ -180,3 +168,18 @@ export function debugRowsElement(root) {
   return root;
 }
 // generated:end debugRows
+// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file and returns root. */
+export function debugFileActionsElement(root) {
+  root.className = "dbg-row__acts";
+  return root;
+}
+// generated:end debugFileActions
+// generated:begin debugFileSpace by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the empty column of the state action of a file row without a state file in the document doc. */
+export function debugFileSpaceElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "dbg-row__space";
+  return el;
+}
+// generated:end debugFileSpace

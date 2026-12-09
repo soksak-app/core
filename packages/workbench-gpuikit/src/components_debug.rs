@@ -677,6 +677,70 @@ impl RenderOnce for DebugRows {
 }
 
 // generated:end debugRows
+// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugFileActions is the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file:
+/// a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugFileActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugFileActions {
+    /// new returns the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state file.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugFileActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugFileActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                match at {
+                    0 => div().flex_none().w(declarations().length("dbg-act-w")),
+                    1 => div().flex_none().w(declarations().length("dbg-act-w")),
+                    _ => div().flex_none().w(declarations().length("dbg-act-w")),
+                }
+                .child(child)
+            }))
+    }
+}
+
+// generated:end debugFileActions
+// generated:begin debugFileSpace by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugFileSpace is the empty column of the state action of a file row without a state file.
+#[derive(IntoElement)]
+pub struct DebugFileSpace;
+
+impl RenderOnce for DebugFileSpace {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex_1()
+    }
+}
+
+// generated:end debugFileSpace
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
@@ -738,14 +802,10 @@ pub fn debug_file_row(
             .child(DebugPath::new(file, style.look.unframed()))
             .child(DebugNote::new(facts, style.look.unframed()))
             .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .flex_shrink_0()
-                    .gap(style.space2)
+                DebugFileActions::new(style.look.unframed())
                     .child(match state {
                         Some(state) => debug_button(binder, style, state, width).into_any_element(),
-                        None => div().w(style.act_w).flex_shrink_0().into_any_element(),
+                        None => DebugFileSpace.into_any_element(),
                     })
                     .child(debug_button(binder, style, view, width))
                     .child(debug_button(binder, style, save, width)),

@@ -58,6 +58,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugRows"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugRows(c, n.Expose, specText(n, "label"), children)
 	}
+	kinds["debugFileActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFileActions(c, children)
+	}
+	kinds["debugFileSpace"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		debugFileSpace(c)
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}
