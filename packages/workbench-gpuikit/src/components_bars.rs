@@ -43,7 +43,7 @@ impl StatusBar {
             name: name.into(),
             size,
             top_line,
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -66,7 +66,8 @@ impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let row = div()
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
             .flex()
             .items_center()
             .flex_none()
@@ -102,7 +103,7 @@ impl StatusText {
             named: None,
             text: text.into(),
             color,
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -160,7 +161,7 @@ impl StatusButton {
             name: name.into(),
             label: label.into(),
             color,
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -172,23 +173,27 @@ impl StatusButton {
 }
 
 impl RenderOnce for StatusButton {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
-        let button = div()
-            .id(ElementId::Name(
-                format!("{}/{}", self.name, self.label).into(),
-            ))
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
             .line_height(self.look.line(declarations().length("statusbar-text")))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
+            .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
             .role("button")
             .text(self.label)
             .disabled(self.press.is_none());
@@ -214,3 +219,35 @@ impl RenderOnce for StatusSpacer {
 }
 
 // generated:end statusSpacer
+
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusDot is the round run-state dot of a member or a work item, in the tone of state.
+#[derive(IntoElement)]
+pub struct StatusDot {
+    state: SharedString,
+    look: FrameLook,
+}
+
+impl StatusDot {
+    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            state: state.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for StatusDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.state.as_ref() {
+            "work" => self.look.palette.rail,
+            "wait" => self.look.palette.warn,
+            _ => self.look.palette.edge,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end statusDot

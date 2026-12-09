@@ -235,7 +235,8 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
 	})
 	if !toast.read {
-		noticeDot(c, s, color)
+		// The spec has no field of a place yet, so the entry places its unread dot by hand.
+		s.noticeUnreadDot(c, toast.kind).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop)
 	}
 }
 
@@ -254,17 +255,7 @@ func sourceChip(source NoticeSource) string {
 
 // drawNoticeProgress draws the bar of a progress entry; a progress that is not known yet draws an empty bar.
 func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
-	bar := noticeProgressBar(c, s)
-	fraction := float32(0)
-	if toast.progress != nil {
-		fraction = float32(min(max(*toast.progress, 0), 1))
-	}
-	bar.Children(func() {
-		if fraction > 0 {
-			noticeProgressFill(c, s, fraction)
-		}
-		noticeProgressRest(c, fraction)
-	})
+	s.noticeProgressBar(c, toast.progress)
 }
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
@@ -300,18 +291,12 @@ func (e *ShownErrors) sidebarNotice(sidebar string) *errorToast {
 }
 
 // noticeGlyphName is the key of the declared icon of a notice kind. The kinds are a closed set, so a kind without a declared icon is an error.
-func noticeGlyphName(kind string, icons map[string]string) (string, error) {
+func noticeGlyphName[Icon any](kind string, icons map[string]Icon) (string, error) {
 	name := "notice-" + kind
 	if _, ok := icons[name]; !ok {
 		return "", fmt.Errorf("no icon for notice kind %s", kind)
 	}
 	return name, nil
-}
-
-// noticeIconPaint is the paint of the notice icons on their 24 point viewBox: strokes of the declared chrome metric icon-stroke, as the
-// page workbench draws the icons of the notices.
-func (s *Shell) noticeIconPaint() string {
-	return fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
 }
 
 // noticeTurns reports whether the icon of a notice kind turns: only the progress ring turns, and only while the desktop allows motion.

@@ -753,8 +753,8 @@ func TestTheGridReportsTheFocusedCard(t *testing.T) {
 // contract: grid.minimum.holds-the-minimum-card-width
 func TestTheGridKeepsEachCardAtLeastTheMinimumCardWidth(t *testing.T) {
 	f := layoutShell(t, columnSpace(0.5))
-	if minimum := f.read("core.grid")["minimum"]; !reflect.DeepEqual(minimum, map[string]any{"width": 127.0, "height": 96.0}) {
-		t.Fatalf("core.grid reports the minimum %v, not 127x96", minimum)
+	if minimum := f.read("core.grid")["minimum"]; !reflect.DeepEqual(minimum, map[string]any{"width": 126.0, "height": 96.0}) {
+		t.Fatalf("core.grid reports the minimum %v, not 126x96", minimum)
 	}
 	split := `{"card": "card-2", "side": "right", "plugin": "notes"}`
 	// Each split toward right adds a card to the row of card-2, so the cards of the row narrow until a split is refused.
@@ -762,7 +762,7 @@ func TestTheGridKeepsEachCardAtLeastTheMinimumCardWidth(t *testing.T) {
 	for step := 0; step < 20 && refusal == nil; step++ {
 		_, refusal = f.apply("core.card.split", split)
 	}
-	if refusal == nil || !strings.HasSuffix(refusal.Error(), "below its minimum 127x96") {
+	if refusal == nil || !strings.HasSuffix(refusal.Error(), "below its minimum 126x96") {
 		t.Fatalf("the split of card-2 is refused with %v, not the minimum card width", refusal)
 	}
 	before := f.storedText()

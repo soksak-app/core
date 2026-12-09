@@ -277,7 +277,7 @@
       "name": "statusDot",
       "family": "status",
       "summary": "canvas only: the round run-state dot of a member or work item: working (rail), waiting for confirmation (warn), idle (edge)",
-      "spec": null,
+      "spec": "statusDot",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -290,9 +290,28 @@
           "selector": ".d-work"
         }
       ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": []
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".status-dot"
+        },
+        {
+          "file": "packages/workbench/components-bars.js",
+          "symbol": "statusDotElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_bars.go",
+          "symbol": "statusDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_bars.rs",
+          "symbol": "StatusDot"
+        }
+      ]
     },
     {
       "name": "activityIcon",
@@ -905,24 +924,28 @@
       "name": "noticeUnreadDot",
       "family": "notice",
       "summary": "unread dot at the left of an unread entry",
-      "spec": null,
+      "spec": "noticeUnreadDot",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__entry[data-read=\"false\"]::before"
+          "symbol": ".notice-center__dot"
+        },
+        {
+          "file": "packages/workbench/components-notice.js",
+          "symbol": "noticeUnreadDotElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeDot"
+          "symbol": "noticeUnreadDot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_entry"
+          "symbol": "NoticeUnreadDot"
         }
       ]
     },
@@ -985,11 +1008,17 @@
       ]
     },
     {
-      "name": "noticeProgress",
+      "name": "noticeProgressBar",
       "family": "notice",
       "summary": "progress bar of a progress entry",
-      "spec": null,
-      "design": [],
+      "spec": "noticeProgressBar",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 392,
+          "selector": ".vs-prog"
+        }
+      ],
       "page": [
         {
           "file": "packages/workbench/app.css",
@@ -997,27 +1026,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterProgress"
+          "symbol": "noticeProgressBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
           "symbol": "noticeProgressBar"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeProgressFill"
-        },
-        {
-          "file": "packages/workbench-mygo/src/notice_center_draw.go",
-          "symbol": "drawNoticeProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_progress"
+          "symbol": "NoticeProgressBar"
         }
       ]
     },
@@ -2240,7 +2261,7 @@
       "name": "cardHeadDot",
       "family": "card",
       "summary": "the accent dot at the start of a card head",
-      "spec": null,
+      "spec": "cardHeadDot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -2252,18 +2273,22 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".chrome__dot"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardHeadDotElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardHeader"
+          "symbol": "cardHeadDot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "CardHead"
+          "symbol": "CardHeadDot"
         }
       ]
     },
@@ -2485,36 +2510,28 @@
       "name": "cardOverlayToggle",
       "family": "card",
       "summary": "a text toggle of a tab overlay in the card head (workbench button look at card-button height)",
-      "spec": null,
+      "spec": "controlsOverlayToggle",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".chrome__overlays > .chrome__overlay"
+          "file": "packages/workbench/settings.css",
+          "symbol": "button.set-overlay-toggle"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".ui-button"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "overlayToggle"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formOverlayToggle"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "overlayToggle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "overlayToggleLook"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsOverlayToggle"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "OverlayToggle"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsOverlayToggle"
         }
       ]
     },
@@ -4383,12 +4400,24 @@
         {
           "file": "packages/workbench/components-shell.js",
           "symbol": "chromeBar"
+        },
+        {
+          "file": "packages/workbench/title-tools.js",
+          "symbol": "titleTools"
+        },
+        {
+          "file": "packages/workbench/index.html",
+          "symbol": "drawBars"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "drawChrome"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "drawChromeActs"
         }
       ],
       "gpuikit": [
@@ -4406,7 +4435,7 @@
       "name": "chromeBrand",
       "family": "menu",
       "summary": "The soksak logo at the start of the title bar; a press runs core.projects.browse.",
-      "spec": null,
+      "spec": "chromeBrand",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4427,43 +4456,89 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".brand"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".brand__logo"
+          "symbol": "button.brand"
         },
         {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "drawBrandLogo"
+          "symbol": "chromeBrandElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBrand"
+          "symbol": "chromeBrand"
         },
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawLogoAt"
+          "symbol": "drawImageIcon"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Brand"
+          "symbol": "ChromeBrand"
         },
         {
           "file": "packages/workbench-gpuikit/src/components.rs",
-          "symbol": "Logo"
+          "symbol": "ImageIcon"
         }
       ]
     },
     {
       "name": "chromeAct",
       "family": "menu",
-      "summary": "An icon switch of the title bar (the four side switches and the settings button); its text variant shows a word instead of an icon.",
-      "spec": null,
+      "summary": "The settings button of the title bar, an icon button that is no toggle (F1987-6.9).",
+      "spec": "chromeAct",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 180,
+          "selector": ".c-btn.ghost"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 181,
+          "selector": ".c-btn.ghost:hover:not(:disabled)"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 184,
+          "selector": ".c-btn.sm"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 185,
+          "selector": ".c-btn.icon"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": "button.chrome-act"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeActElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "chromeAct"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "ChromeAct"
+        }
+      ]
+    },
+    {
+      "name": "chromeSwitch",
+      "family": "menu",
+      "summary": "The four side switches of the title bar, pressed while their window sidebar shows (F1987-6.9).",
+      "spec": "chromeSwitch",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4494,59 +4569,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".act"
+          "symbol": "button.tb-tg"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".act--text"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".act.tb-tg"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".act svg"
-        },
-        {
-          "file": "packages/workbench/index.html",
-          "symbol": "act"
-        },
-        {
-          "file": "packages/workbench/window-sidebars.js",
-          "symbol": "chromeSwitches"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSwitchElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawAct"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "chromeAct"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "chromeTextAct"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "actColor"
+          "symbol": "chromeSwitch"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Act"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "TextAct"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "act_color"
+          "symbol": "ChromeSwitch"
         }
       ]
     },
@@ -4554,7 +4593,7 @@
       "name": "chromeTools",
       "family": "menu",
       "summary": "The group of tools at the end of the title bar: side switches, separator, settings button and bell, by the screen in front.",
-      "spec": null,
+      "spec": "chromeTools",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4568,24 +4607,20 @@
           "symbol": ".chrome-bar__acts"
         },
         {
-          "file": "packages/workbench/title-tools.js",
-          "symbol": "titleTools"
-        },
-        {
-          "file": "packages/workbench/index.html",
-          "symbol": "drawBars"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeToolsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChromeActs"
+          "symbol": "chromeTools"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "ChromeBar"
+          "symbol": "ChromeTools"
         }
       ]
     },
@@ -4667,7 +4702,7 @@
       "name": "chromeBellCount",
       "family": "menu",
       "summary": "The unread count badge over the bell corner, in focus, or in the error color while a warning or error is unread.",
-      "spec": null,
+      "spec": "chromeBellCount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4681,28 +4716,68 @@
           "symbol": ".notice-bell__count"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".notice-bell[data-tone=\"problem\"] .notice-bell__count"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBellCountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBell"
+          "symbol": "chromeBellCount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Bell"
+          "symbol": "ChromeBellCount"
         }
       ]
     },
     {
       "name": "chromeSettingsChip",
       "family": "menu",
-      "summary": "The chip of the open settings tab beside the project tabs: gear and label 설정, framed as one group with its close control while the tab is in front.",
-      "spec": null,
+      "summary": "The group of the open settings tab chip beside the project tabs, framed as one with its close control while the tab is in front.",
+      "spec": "chromeSettingsChip",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 48,
+          "selector": ".tgroup"
+        },
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 49,
+          "selector": ".tgroup.on"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".settings-chip"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSettingsChipElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "chromeSettingsChip"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "ChromeSettingsChip"
+        }
+      ]
+    },
+    {
+      "name": "chromeSettingsChipOpen",
+      "family": "menu",
+      "summary": "The open button of the settings tab chip: gear and label 설정, in fg while the tab is in front.",
+      "spec": "chromeSettingsChipOpen",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4713,16 +4788,6 @@
           "file": "docs/design/settings-projects-plugins.html",
           "line": 47,
           "selector": ".tchip.on"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 48,
-          "selector": ".tgroup"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 49,
-          "selector": ".tgroup.on"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4737,40 +4802,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.settings-chip__open"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip__open"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip[data-on=true]"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "chipOpen"
-        },
-        {
-          "file": "packages/workbench/settings-chip.js",
-          "symbol": "createSettingsChip"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSettingsChipOpenElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawSettingsChip"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "settingsChipColor"
+          "symbol": "chromeSettingsChipOpen"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "SettingsChip"
+          "symbol": "ChromeSettingsChipOpen"
         }
       ]
     },
@@ -4778,7 +4827,7 @@
       "name": "chromeSettingsChipClose",
       "family": "menu",
       "summary": "The x control of the settings tab chip that runs core.settings.close.",
-      "spec": null,
+      "spec": "chromeSettingsChipClose",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4793,61 +4842,59 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip__close"
+          "file": "packages/workbench/app.css",
+          "symbol": "button.settings-chip__close"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".settings-chip__close:hover"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "chipClose"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeSettingsChipCloseElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawSettingsChip"
+          "symbol": "chromeSettingsChipClose"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "SettingsChip"
+          "symbol": "ChromeSettingsChipClose"
         }
       ]
     },
     {
       "name": "chromeBarAdd",
       "family": "menu",
-      "summary": "The + button at the end of the project tab strip (and of the space tab strip) that adds a tab; no chip until hovered.",
-      "spec": null,
-      "design": [],
+      "summary": "The + button at the end of the project tab strip, of the space tab strip and of the column of the projects that adds a tab; no chip until hovered.",
+      "spec": "chromeBarAdd",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 64,
+          "selector": ".ptab"
+        }
+      ],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab--add"
+          "symbol": "button.bar-tab-add"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab--add:hover"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barAddButton"
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeBarAddElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBarAdd"
+          "symbol": "chromeBarAdd"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "BarAdd"
+          "symbol": "ChromeBarAdd"
         }
       ]
     },
@@ -5159,52 +5206,6 @@
       "gpuikit": []
     },
     {
-      "name": "quickPick",
-      "family": "menu",
-      "summary": "Design-only quick open palette of the VSCode-style home: a floating box with an input, a group line and highlighted rows.",
-      "spec": null,
-      "design": [
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 395,
-          "selector": ".vs-qp"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 396,
-          "selector": ".vs-qp-l"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 397,
-          "selector": ".vs-qp-g"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 399,
-          "selector": ".vs-qp-i"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 400,
-          "selector": ".vs-qp-i.hi"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 401,
-          "selector": ".vs-qp-i em"
-        },
-        {
-          "file": "docs/design/settings-projects-plugins.html",
-          "line": 402,
-          "selector": ".vs-qp-i .x"
-        }
-      ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": []
-    },
-    {
       "name": "controlsButton",
       "family": "controls",
       "summary": "Button of the component set: label with optional icon, variants secondary/primary/ghost/danger, sizes md 28 and sm 24, disabled",
@@ -5445,7 +5446,7 @@
       "name": "controlsSegmented",
       "family": "controls",
       "summary": "Segmented control box: two or more segments side by side in one field-high box on the page color",
-      "spec": null,
+      "spec": "controlsSegmented",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5466,34 +5467,18 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "formSegmented"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "segmented"
-        },
-        {
-          "file": "packages/workbench/settings-controls.js",
-          "symbol": "choice"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "segmentBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSegment"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSegmented"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Segmented"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Choice"
+          "symbol": "ControlsSegmented"
         }
       ]
     },
@@ -5501,7 +5486,7 @@
       "name": "controlsSegmentedButton",
       "family": "controls",
       "summary": "One segment of a Segmented: label (optional icon) in fg2, the chosen one filled acc-soft with a rail inset ring and weight 600",
-      "spec": null,
+      "spec": "controlsSegmented",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5527,7 +5512,7 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-segmented__b"
+          "symbol": ".set-segmented__b[aria-checked=\"true\"]"
         },
         {
           "file": "packages/workbench/components-form.js",
@@ -5536,22 +5521,14 @@
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "segmentChoice"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsSegmented"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Segmented"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "segment_ink"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "segment_fill"
+          "symbol": "ControlsSegmented"
         }
       ]
     },
@@ -7002,7 +6979,7 @@
       "name": "settingsMenuDot",
       "family": "settings",
       "summary": "the ok dot at the end of a menu item of an enabled plugin",
-      "spec": null,
+      "spec": "settingsMenuDot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7017,19 +6994,19 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "menuDot"
+          "symbol": "settingsMenuDotElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsNavItem"
+          "symbol": "settingsMenuDot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "menu_item"
+          "symbol": "SettingsMenuDot"
         }
       ]
     },
@@ -9753,7 +9730,7 @@
     {
       "name": "homeScreen",
       "family": "home",
-      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand space-3 apart",
+      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand u-6 apart",
       "spec": null,
       "design": [
         {

@@ -56,7 +56,7 @@ test("a plugin row holds its lead and then its actions, the two columns of the g
 const ownRule = (selector) => css.match(new RegExp(`(?:\\}|\\*/)\\s*${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`))?.[1];
 
 // The lead holds the letter icon and the head set-plugin-lead-gap apart; the name line holds the name at set-text in weight 550 and the
-// badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high; the actions stand at the start of their column, space-2 apart
+// badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high; the actions stand at the start of their column, u-4 apart
 // (docs/spec/settings.md#installed).
 test("the lead, the name line and the actions of a plugin row take the gaps and the weight of the design", () => {
   assert.match(ownRule(".set-plugin-row__lead") ?? "", /gap:\s*var\(--set-plugin-lead-gap\)\s*;/, "the lead is not set-plugin-lead-gap apart");
@@ -67,7 +67,7 @@ test("the lead, the name line and the actions of a plugin row take the gaps and 
   assert.match(name, /font-weight:\s*550\s*;/, "the name is not in weight 550");
   assert.match(name, /font-size:\s*var\(--set-text\)\s*;/, "the name is not at set-text");
   const actions = ownRule(".set-plugin-row__actions") ?? "";
-  assert.match(actions, /gap:\s*var\(--space-2\)\s*;/, "the actions are not space-2 apart");
+  assert.match(actions, /gap:\s*var\(--u-4\)\s*;/, "the actions are not u-4 apart");
   assert.match(actions, /justify-content:\s*flex-start\s*;/, "the actions do not stand at the start of their column");
   assert.equal(declared.chrome["set-plugin-lead-gap"], "10px");
   assert.equal(declared.chrome["set-plugin-lab-gap"], "6px");

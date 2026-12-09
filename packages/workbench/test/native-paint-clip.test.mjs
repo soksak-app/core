@@ -11,7 +11,7 @@ const seatedAt = (placement) => (placement.visible === true ? { ...placement, sc
 
 async function fixture(name) {
   const wire = selectPageWire(`native-paint-clip-${name}`);
-  const dom = new JSDOM('<div class="app-background"></div><div id="plane"><div data-card-id="card"><div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div></div></div>');
+  const dom = new JSDOM('<div class="app-background"></div><div id="plane"><div data-card-id="card"><div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="10"></div></div></div>');
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   const callbacks = [];

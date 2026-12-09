@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,8 +41,11 @@ type Declarations struct {
 	Statuses, Commands, Elements map[string]bool
 	// Shortcuts is the shortcut table.
 	Shortcuts []Shortcut
-	// Icons are the SVG elements of the icons of a card head.
-	Icons map[string]string
+	// Icons are the declared icons by name: the SVG elements, the box of their coordinates and their shape (F1987-6.9).
+	Icons map[string]DeclaredIcon
+	// IconStrokes are the named stroke widths of iconStrokes of workbench.json: a place that draws an icon picks one by name, since the
+	// width of its lines depends on the size at which the place draws the icon (F1987-6.9).
+	IconStrokes map[string]string
 	// CardTools are the names of the card tools and the reasons of their refusals (docs/spec/example-model.md#card-tools).
 	CardTools map[string]string
 	// ActivityNames are the names of the activities, which their icons carry (docs/spec/activity.md#drawing).
@@ -88,7 +92,8 @@ func (d *Declarations) CardMinimumWidth() (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	dot, err := metric("card-head-dot")
+	// The accent dot of a head is cardHeadDot of the components spec, of the step u-3.
+	dot, err := metric("u-3")
 	if err != nil {
 		return 0, err
 	}
@@ -169,6 +174,25 @@ func (d *Declarations) ChromeValue(name string) string {
 		panic(fmt.Sprintf("the chrome value %s is not declared", name))
 	}
 	return value
+}
+
+// IconStroke returns the declared stroke width name of iconStrokes as it is declared, which a place writes as the stroke-width of an
+// icon. A draw reads a stroke that the build declares, so a name that it does not hold is refused.
+func (d *Declarations) IconStroke(name string) string {
+	value, ok := d.IconStrokes[name]
+	if !ok {
+		panic(fmt.Sprintf("the icon stroke %s is not declared", name))
+	}
+	return value
+}
+
+// WithIconStroke returns a copy of the declarations whose stroke width name of iconStrokes is value, as a build whose workbench.json
+// declares that value reads it.
+func (d *Declarations) WithIconStroke(name, value string) *Declarations {
+	out := *d
+	out.IconStrokes = maps.Clone(d.IconStrokes)
+	out.IconStrokes[name] = value
+	return &out
 }
 
 // WithChrome returns a copy of the declarations whose chrome value name is value, as a build whose workbench.json declares that value
@@ -301,6 +325,21 @@ func shapeNumber(theme CatalogTheme, name string) (float64, error) {
 	return number, nil
 }
 
+// DeclaredIcon is a declared icon of workbench.json: its SVG elements, the box of their coordinates and its shape, which belong to the
+// coordinates of the icon and not to a place that draws it (F1987-6.9).
+type DeclaredIcon struct {
+	// SVG holds the SVG elements of the icon.
+	SVG string `json:"svg"`
+	// Box is the view box of the coordinates of the elements, four numbers.
+	Box string `json:"box"`
+	// Shape is how the elements are drawn: one of IconShapes.
+	Shape string `json:"shape"`
+}
+
+// IconShapes are the shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image
+// of its own colors.
+var IconShapes = []string{"stroke", "fill", "image"}
+
 // Declared returns the declarations of the embedded copies.
 var Declared = sync.OnceValues(ReadDeclarations)
 
@@ -318,20 +357,58 @@ func ReadDeclarations() (*Declarations, error) {
 		return nil, fmt.Errorf("shortcuts.json: %w", err)
 	}
 	var values struct {
-		Icons       map[string]string `json:"icons"`
-		CardTools   map[string]string `json:"cardTools"`
-		Activities  map[string]string `json:"activities"`
-		Chrome      map[string]string `json:"chrome"`
-		Plain       map[string]string `json:"plainControls"`
-		Themes      []CatalogTheme    `json:"themes"`
-		ThemeTokens []string          `json:"themeTokens"`
-		Scale       ScaleRules        `json:"scale"`
+		Icons       map[string]DeclaredIcon `json:"icons"`
+		IconStrokes map[string]string       `json:"iconStrokes"`
+		CardTools   map[string]string       `json:"cardTools"`
+		Activities  map[string]string       `json:"activities"`
+		Chrome      map[string]string       `json:"chrome"`
+		Plain       map[string]string       `json:"plainControls"`
+		Themes      []CatalogTheme          `json:"themes"`
+		ThemeTokens []string                `json:"themeTokens"`
+		Scale       ScaleRules              `json:"scale"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
+	// Each declared icon holds its elements, a box of four numbers and one of the shapes; another declaration is refused.
+	icons := values.Icons
+	for name, icon := range icons {
+		if icon.SVG == "" || len(strings.Fields(icon.Box)) != 4 || !slices.Contains(IconShapes, icon.Shape) {
+			return nil, fmt.Errorf("workbench.json: the icon %s is no svg, box of four numbers and shape of %s", name, strings.Join(IconShapes, ", "))
+		}
+		for _, number := range strings.Fields(icon.Box) {
+			if _, err := strconv.ParseFloat(number, 64); err != nil {
+				return nil, fmt.Errorf("workbench.json: the box %q of the icon %s: %w", icon.Box, name, err)
+			}
+		}
+	}
+	// Each named stroke of an icon is a positive number; another declaration is refused.
+	if len(values.IconStrokes) == 0 {
+		return nil, fmt.Errorf("workbench.json declares no iconStrokes")
+	}
+	for name, stroke := range values.IconStrokes {
+		if number, err := strconv.ParseFloat(stroke, 64); err != nil || number <= 0 {
+			return nil, fmt.Errorf("workbench.json: the icon stroke %s is %q, not a positive number", name, stroke)
+		}
+	}
 	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
 		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")
+	}
+	if err := values.Scale.Check(); err != nil {
+		return nil, err
+	}
+	// A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
+	// (docs/spec/host-parity.md#the-scale).
+	for _, k := range values.Scale.Space {
+		values.Chrome[fmt.Sprintf("u-%d", k)] = strconv.FormatFloat(float64(k)*values.Scale.Unit, 'f', -1, 64) + "px"
+	}
+	// A mix step and an alpha step do not follow the text size or the radius either: a mix is a percent and an alpha a share of one, so a
+	// reader of a chrome share reads a mix by its name and a reader of a chrome number an alpha by its name.
+	for at, value := range values.Scale.Mix {
+		values.Chrome[fmt.Sprintf("mix-%d", at+1)] = strconv.FormatFloat(value, 'f', -1, 64) + "%"
+	}
+	for at, value := range values.Scale.Alpha {
+		values.Chrome[fmt.Sprintf("alpha-%d", at+1)] = strconv.FormatFloat(value, 'f', -1, 64)
 	}
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
@@ -342,7 +419,7 @@ func ReadDeclarations() (*Declarations, error) {
 		}
 	}
 	for _, activity := range Activities {
-		if values.Activities[activity] == "" || values.Icons["activity-"+activity] == "" {
+		if values.Activities[activity] == "" || icons["activity-"+activity].SVG == "" {
 			return nil, fmt.Errorf("workbench.json: activities or icons declare no %s", activity)
 		}
 	}
@@ -377,7 +454,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
+		Icons: icons, IconStrokes: values.IconStrokes, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
 	}, nil
 }
 

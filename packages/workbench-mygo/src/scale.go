@@ -1,8 +1,11 @@
 package workbench
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"sort"
+	"strconv"
 )
 
 // ScaleRules are the rules of the scale of workbench.json, from which every step of space, radius, text, line, mix, alpha, weight and
@@ -22,6 +25,37 @@ type ScaleRules struct {
 	Alpha  []float64          `json:"alpha"`
 	Weight map[string]float64 `json:"weight"`
 	Ratio  map[string]float64 `json:"ratio"`
+	// RoleStep is the step in units of which a width and a breakpoint are a multiple.
+	RoleStep   int                `json:"roleStep"`
+	Width      map[string]float64 `json:"width"`
+	Breakpoint map[string]float64 `json:"breakpoint"`
+}
+
+// roleLengths calls each with the step name and the length of each width (w-<role>) and each breakpoint (bp-<role>) of the rules.
+func (r ScaleRules) roleLengths(each func(kind, role, name string, value float64)) {
+	for role, value := range r.Width {
+		each("width", role, "w-"+role, value)
+	}
+	for role, value := range r.Breakpoint {
+		each("breakpoint", role, "bp-"+role, value)
+	}
+}
+
+// Check refuses a width or a breakpoint that is no multiple of the role step, the message of scaleOf of packages/workbench/scale.js.
+// The first refusal in the order of the names is returned, so the same rules give the same error.
+func (r ScaleRules) Check() error {
+	step := float64(r.RoleStep) * r.Unit
+	var refused []string
+	r.roleLengths(func(kind, role, _ string, value float64) {
+		if value <= 0 || math.Mod(value, step) != 0 {
+			refused = append(refused, fmt.Sprintf("workbench.json: scale %s %s %s is no multiple of %s", kind, role, strconv.FormatFloat(value, 'f', -1, 64), strconv.FormatFloat(step, 'f', -1, 64)))
+		}
+	})
+	if len(refused) == 0 {
+		return nil
+	}
+	sort.Strings(refused)
+	return errors.New(refused[0])
 }
 
 // roundTo rounds value to a multiple of step with round, after an error of the floating point below 1e-9 is dropped.
@@ -30,14 +64,14 @@ func roundTo(value, step float64, round func(float64) float64) float64 {
 }
 
 // Steps are the steps of the scale at the text size and the radius in points, by the names of scaleOf: u-k, r-k, size-<text>,
-// line-<text>, mix-k, alpha-k, weight-<name> and ratio-<name>.
+// line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and bp-<role>.
 func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	steps := map[string]float64{}
 	for _, k := range r.Space {
 		steps[fmt.Sprintf("u-%d", k)] = float64(k) * r.Unit
 	}
 	for _, k := range r.Inset {
-		steps[fmt.Sprintf("r-%d", k)] = math.Max(0, radius-float64(k)*r.Unit)
+		steps[fmt.Sprintf("r-%d", k)] = r.Radius(k, radius)
 	}
 	for name, n := range r.Text.Steps {
 		text := roundTo(size*math.Pow(r.Text.Ratio, float64(n)), r.Text.Round, math.Round)
@@ -56,7 +90,13 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	for name, value := range r.Ratio {
 		steps["ratio-"+name] = value
 	}
+	r.roleLengths(func(_, _, name string, value float64) { steps[name] = value })
 	return steps
+}
+
+// Radius is the radius step r-k at the radius in points: the radius less k units, not below zero, as Steps names it.
+func (r ScaleRules) Radius(k int, radius float64) float64 {
+	return math.Max(0, radius-float64(k)*r.Unit)
 }
 
 // scaleSteps keeps the steps of the scale for the text size and the radius that it computed them for, so a frame reads a step without
@@ -74,11 +114,15 @@ func (c *scaleSteps) of(rules ScaleRules, size, radius float64) map[string]float
 	return c.steps
 }
 
+// steps returns the steps of the scale at the text size and the radius settings, computed once for each of them.
+func (s *Shell) steps() map[string]float64 {
+	return s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
+}
+
 // step returns the step name of the scale at the text size and the radius settings. A generated component names only a step that the
 // build declares, so an unknown name is a defect of the build.
 func (s *Shell) step(name string) float32 {
-	steps := s.scaleSteps.of(s.options.Declared.Scale, s.settings.Value("size").(float64), s.settings.Value("radius").(float64))
-	value, ok := steps[name]
+	value, ok := s.steps()[name]
 	if !ok {
 		panic(fmt.Sprintf("the scale has no step %s", name))
 	}

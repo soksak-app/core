@@ -112,7 +112,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
@@ -135,7 +135,7 @@ type metrics struct {
 	homeSearchKeyTop, homeSearchKeyEnd                                                                                 float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                float32
-	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                                 float32
+	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH                                                 float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
@@ -144,26 +144,29 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
+	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
+	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
+	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
+	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
+	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
+	// padding, the gap before the label and the icon of a segment.
+	setSegPad, fieldH, setR, setRIn, setSegBPad, setSegBGap, setMenuIcon float32
 
-	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
-	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
-	titleChipH, titleChipPad, titleChipGap, titleGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
-	// The close control of the settings chip (.tchip-x): its side, its space before the end of the group, its radius and its icon size.
-	titleChipX, titleChipXEnd, titleChipXRadius, titleChipXIcon float32
+	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
+	// The close control of the settings chip (.tchip-x): its radius and its icon size. Its lengths are steps of the scale.
+	setRIn, setMenuIcon float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
-	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                                       float32
-	cardTabFont                                                                                                                                                                                                                                                                                                                                                                         string
-	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                            float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                              string
+	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
-	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
-	// (notice-entry-dot-size, notice-prog-h and notice-prog-radius).
-	noticeEntryDot, noticeProgH, noticeProgRadius float32
+	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -173,10 +176,9 @@ type metrics struct {
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
 	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
 	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
-	// The texts of the center: the size of its title and of the time and source of an entry, and the padding and radius of the source chip
-	// (notice-title-size, notice-src-size, notice-chip-pad and notice-radius-xs).
+	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
+	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
-	noticeChipPad                                  [4]float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -217,7 +219,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 			panic(fmt.Sprintf("readMetrics takes no target of type %T for %s", into, name))
 		}
 	}
-	for name, into := range map[string]*float32{"space-1": &m.space1, "space-2": &m.space2, "space-3": &m.space3, "space-4": &m.space4,
+	for name, into := range map[string]*float32{"u-2": &m.space1, "u-4": &m.space2, "u-6": &m.space3, "u-8": &m.space4,
 		"field-pad-y": &m.fieldPadY} {
 		read(name, into)
 	}
@@ -239,8 +241,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("drop-band-margin", &m.dropBandMargin)
 	read("group-focus-fade", &m.groupFocusFade)
 	read("tab-dragging-opacity", &m.tabDraggingOpacity)
-	read("act-stroke", &m.actStroke)
-	read("brand-gap", &m.brandGap)
 	read("brand-logo-at-base", &m.brandLogoAtBase)
 	read("chrome-h", &m.chromeH)
 	read("chrome-row-h", &m.chromeRowH)
@@ -258,13 +258,11 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("space-tabs-pad-x", &m.spaceStripPad)
 	read("space-tabs-pad-y", &m.spaceStripPadY)
 	read("space-tab-pad", &m.spaceTabPad)
-	read("space-3", &m.spacePad)
-	read("space-2", &m.chromeGap)
+	read("u-6", &m.spacePad)
+	read("u-4", &m.chromeGap)
 	read("bar-tab-gap", &m.barGap)
 	read("bar-tab-x-pad", &m.barXPad)
 	read("bar-tab-x-opacity", &m.barXOpacity)
-	read("bar-tab-add-text", &m.barAddText)
-	read("bar-tab-add-pad", &m.barAddPad)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
 	read("order-badge-at-base", &m.orderBadgeAtBase)
@@ -331,9 +329,20 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-kbd-pad-x", &m.homeKbdPadX)
 	read("home-kbd-gap", &m.homeKbdGap)
 	read("home-acts-h", &m.homeActsH)
-	read("home-icon-stroke", &m.homeIconStroke)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-range-h", &m.setRangeH)
+	read("set-range-r", &m.setRangeR)
+	read("set-range-min-w", &m.setRangeMinW)
+	read("set-range-thumb", &m.setRangeThumb)
+	read("set-range-thumb-ring", &m.setRangeThumbRing)
+	read("set-seg-pad", &m.setSegPad)
+	read("field-h", &m.fieldH)
+	read("set-r", &m.setR)
+	read("set-r-in", &m.setRIn)
+	read("set-seg-b-pad", &m.setSegBPad)
+	read("set-seg-b-gap", &m.setSegBGap)
+	read("set-menu-icon", &m.setMenuIcon)
 	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
@@ -348,22 +357,11 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	}
 	readEm("activity-icon-em", &m.activityIconEm)
 	readEm("activity-gap-em", &m.activityGapEm)
-	read("activity-stroke", &m.activityStroke)
 	read("act-h", &m.actH)
 	read("button-sm-h", &m.buttonSmH)
 	read("act-icon", &m.actIcon)
-	read("title-bar-chip-h", &m.titleChipH)
-	read("title-bar-chip-pad", &m.titleChipPad)
-	read("title-bar-chip-gap", &m.titleChipGap)
-	read("title-bar-chip-x", &m.titleChipX)
-	read("title-bar-chip-x-end", &m.titleChipXEnd)
-	read("set-r-in", &m.titleChipXRadius)
-	read("set-menu-icon", &m.titleChipXIcon)
-	read("title-bar-gap", &m.titleGap)
-	read("title-bar-tools-gap", &m.titleToolsGap)
-	read("title-bar-sep-h", &m.titleSepH)
-	read("title-bar-sep-mx", &m.titleSepMx)
-	read("title-bar-pad-r", &m.titlePadR)
+	read("set-r-in", &m.setRIn)
+	read("set-menu-icon", &m.setMenuIcon)
 	read("tabs-gap", &m.tabsGap)
 	read("tabs-pad", &m.tabsPad)
 	read("bar-tab-gap", &m.barTabGap)
@@ -373,7 +371,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-min-w", &m.tabMinW)
 	read("tab-grab-w", &m.tabGrabW)
 	read("card-head-gap", &m.cardHeadGap)
-	read("card-head-dot", &m.cardHeadDot)
 	read("card-tab-at-base", &m.cardTabAtBase)
 	m.cardTabFont = declared.ChromeValue("card-tab-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -395,7 +392,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-pad-x", &m.tabPadX)
 	read("tab-x-pad", &m.tabXPad)
 	read("tab-x-opacity", &m.tabXOpacity)
-	read("icon-stroke", &m.iconStroke)
 	read("card-group-frame-pad", &m.groupFramePad)
 	read("card-group-frame-radius", &m.groupFrameRadius)
 	read("toast-bottom", &m.toastBottom)
@@ -415,9 +411,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
-	read("notice-entry-dot-size", &m.noticeEntryDot)
-	read("notice-prog-h", &m.noticeProgH)
-	read("notice-prog-radius", &m.noticeProgRadius)
+	read("notice-badge-min", &m.noticeBadgeMin)
+	read("notice-badge-radius", &m.noticeBadgeRadius)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)
@@ -442,10 +437,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
-	read("notice-chip-pad", &m.noticeChipPad)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
-	read("r-xs-ratio", &m.radiusSmallRatio)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)
 	read("card-tab-at-base", &m.previewHeadAtBase)
@@ -457,15 +450,18 @@ func readMetrics(declared *Declarations) (metrics, error) {
 		}
 		*into = float32(value)
 	}
-	mix("chip-sel-mix", &m.chipSelMix)
 	mix("rename-selection-mix", &m.renameSelectionMix)
 	mix("drop-mix", &m.dropMix)
-	mix("chip-mix", &m.chipMix)
-	mix("chip-hover-mix", &m.chipHoverMix)
 	mix("mark-saturation", &m.markSaturation)
 	mix("mark-lightness", &m.markLightness)
-	mix("chip-on-mix", &m.chipOnMix)
 	mix("home-confirm-mix", &m.homeConfirmMix)
+	// The chip colors are a theme color over transparent at an alpha step of the scale: the chip alpha-1, a hovered and a selected chip
+	// alpha-2 and a chosen choice alpha-3 (docs/spec/host-parity.md#the-scale).
+	alpha := func(name string, into *float32) { *into = float32(declared.ChromeNumber(name, "")) }
+	alpha("alpha-1", &m.chipMix)
+	alpha("alpha-2", &m.chipHoverMix)
+	alpha("alpha-2", &m.chipSelMix)
+	alpha("alpha-3", &m.chipOnMix)
 	mix("project-tab-mix", &m.projectTabMix)
 	mix("inset-mix", &m.insetMix)
 	mix("notice-tone-mix", &m.noticeToneMix)
@@ -557,6 +553,8 @@ func (record *projectRecord) take(members map[string]any) error {
 
 // Shell is the workbench of one window.
 type Shell struct {
+	// partErrors holds each error text that a part reported through partError, which reports a text once, as a part draws each frame.
+	partErrors map[string]bool
 	// scaleSteps keeps the steps of the scale for the last text size and radius, which s.step reads (scale.go).
 	scaleSteps scaleSteps
 	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).
@@ -644,6 +642,9 @@ type Shell struct {
 	columnsChanged bool
 	// fullscreen is the card that covers the plane, or "" while the cards stand in their arrangement.
 	fullscreen string
+	// badges holds the badge that the owner of a group put on the head of each member card; the window stores none
+	// (docs/spec/groups.md#owned-groups).
+	badges map[string]cardBadge
 	// strips holds the scroll of the tab strip of each card.
 	strips map[string]*stripPlace
 	// heads holds the fit of the head that the last frame drew for each card.
@@ -677,12 +678,28 @@ type Shell struct {
 	modals       []*modalEntry
 	modalCount   int
 	modalsOpened map[string]bool
-	debugView    debugViewState
+	// adoptedSpaces holds the keys of the spaces whose stored layout the plane adopted, so a space shown again keeps its layers shown
+	// (docs/spec/projects.md#owned-members).
+	adoptedSpaces map[string]bool
+	// looseLayers are the tab records of the layers without a home of the shown space in their order, each with the mark layer
+	// {frame, shown}: the list of the space that holds the tabs that no card holds (docs/spec/plugins.md#layers).
+	looseLayers []layout.Tab
+	// layerOrder is the order of the layers of the window by the id of their tab, state of the window and not of the stored layout
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	layerOrder map[string]layerTurn
+	// layerTurns is the last number that a place, a first seat or a raise of a layer of the window took.
+	layerTurns int
+	// layerDrag is the drag of the chip of the head of a layer, or nil.
+	layerDrag *layerDragging
+	debugView debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
 	menuLanguage        string
-	plugins             []LoadedPlugin
+	// theme is the theme of the views that the shell sent last, the setTheme calls that the host has not answered and the refusal
+	// of the latest answered one (docs/spec/native-surfaces.md#view-surfaces).
+	theme   viewTheme
+	plugins []LoadedPlugin
 	// refused holds the ids of the installed plugins whose manifest the window refused.
 	refused map[string]bool
 	// requirers holds the category that each enabled plugin requires and no loaded plugin serves, by plugin id; such a plugin is not loaded
@@ -1401,6 +1418,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.drawClosedSettingsHint(c)
 		s.drawStatusBar(c, width)
 	})
+	s.drawLayerSeats(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

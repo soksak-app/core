@@ -1,7 +1,7 @@
 // The spaces of a stored project record (docs/spec/projects.md#persistence): the functions that read and change the spaces, the
 // active space and the space counter of one record. They do not touch the plane or the store; projects.js checks and keeps the
 // layouts around them. The Go layout model of packages/workbench-mygo meets the same cases (docs/spec/cases/layout/spaces.json).
-import { stateCards } from "./layout-tree.js";
+import { layoutTabs } from "./layout-tree.js";
 
 /** The space id of project. An id that is not a space of project is an error. */
 export function spaceIn(project, id) {
@@ -44,8 +44,8 @@ export function renameSpace(project, id, title) {
   spaceIn(project, id).title = title;
 }
 
-/** The tab ids of the layouts of all spaces of project, in the order of the spaces, their cards and their tabs. */
+/** The tab ids of the layouts of all spaces of project, in the order of the spaces, their cards and their tabs, and their layers without a home. */
 export function spaceTabIds(project) {
-  // default: a seat card has null data, so it has no tabs.
-  return project.spaces.flatMap((space) => stateCards(space.layout.state).flatMap((card) => (card.data?.tabs ?? []).map((tab) => tab.id)));
+  // The tabs of the cards of each space, then its layers without a home (docs/spec/plugins.md#layers).
+  return project.spaces.flatMap((space) => layoutTabs(space.layout).map((tab) => tab.id));
 }

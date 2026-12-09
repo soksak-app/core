@@ -3,11 +3,12 @@
 
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
+    placement::SurfaceKind,
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
         Call, Incoming, Native, Registration, Route, changed, directory, menu_point, modified,
-        native, native_on, not_served, read, registration, reply, route,
+        native, native_on, not_served, read, registration, reply, route, title,
     },
 };
 
@@ -68,6 +69,7 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("core.layout.open"), Route::Command);
     assert_eq!(route("tab.params"), Route::TabParams);
     assert_eq!(route("tab.modified"), Route::TabModified);
+    assert_eq!(route("tab.title"), Route::TabTitle);
     assert_eq!(route("tab.focus"), Route::TabFocus);
     assert_eq!(route("tab.directory"), Route::TabDirectory);
     assert_eq!(
@@ -159,6 +161,7 @@ fn a_registration_names_a_declared_entry_of_its_view_and_other_native_calls_are_
                 "runtime.native.call",
                 json!({"name": "registered", "payload": payload}),
             ),
+            SurfaceKind::Tab,
             &declarations,
         )
     };
@@ -264,18 +267,22 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
         "runtime.dialog.open",
     ] {
         assert_eq!(
-            not_served("service/main/notes", command),
+            not_served(SurfaceKind::Service, command),
             Some(format!("view call {command} is not served to a service")),
             "{command}"
         );
-        assert_eq!(not_served("a1", command), None, "{command} of a tab");
+        assert_eq!(
+            not_served(SurfaceKind::Tab, command),
+            None,
+            "{command} of a tab"
+        );
     }
     for command in [
         "core.layout.open",
         "runtime.data.get",
         "runtime.native.call",
     ] {
-        assert_eq!(not_served("service/main/notes", command), None, "{command}");
+        assert_eq!(not_served(SurfaceKind::Service, command), None, "{command}");
     }
     let declarations = json!({
         "status": [{"name": "notes.state"}],
@@ -288,13 +295,13 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
     );
     service.surface = "service/main/notes".to_string();
     assert_eq!(
-        registration(&service, &declarations),
+        registration(&service, SurfaceKind::Service, &declarations),
         Err("view call registered element notes.editor is not served to a service".to_string())
     );
     for (kind, name) in [("status", "notes.state"), ("command", "core.surface.hit")] {
         service.params = json!({"name": "registered", "payload": {"kind": kind, "name": name}});
         assert_eq!(
-            registration(&service, &declarations),
+            registration(&service, SurfaceKind::Service, &declarations),
             Ok(Registration {
                 surface: "service/main/notes".to_string(),
                 generation: 3,
@@ -319,7 +326,7 @@ fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_eleme
         "runtime.dialog.open",
     ] {
         assert_eq!(
-            not_served(overlay, command),
+            not_served(SurfaceKind::Overlay, command),
             Some(format!(
                 "view call {command} is not served to a tab overlay"
             )),
@@ -331,7 +338,7 @@ fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_eleme
         "runtime.native.call",
         "overlay.state.read",
     ] {
-        assert_eq!(not_served(overlay, command), None, "{command}");
+        assert_eq!(not_served(SurfaceKind::Overlay, command), None, "{command}");
     }
     let declarations = json!({"status": [], "commands": [], "element": [{"name": "lens.view"}]});
     let mut element = call(
@@ -340,7 +347,7 @@ fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_eleme
     );
     element.surface = overlay.to_string();
     assert_eq!(
-        registration(&element, &declarations),
+        registration(&element, SurfaceKind::Overlay, &declarations),
         Ok(Registration {
             surface: overlay.to_string(),
             generation: 3,
@@ -525,4 +532,26 @@ fn tab_params_replaces_the_params_of_the_tab_of_the_view_with_the_checks_of_a_ta
         model.replace_tab_params("z9", &json!({"params": null})),
         Err("tab z9 is not in the layout of window main".to_string())
     );
+}
+
+/// `tab.title` takes a text of 1 to 256 characters without control characters, which the tab shows in place of its name, or null,
+/// which removes it, and refuses any other value with the text of the page ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn the_title_of_a_tab_is_a_short_text_without_control_characters_or_null() {
+    assert_eq!(
+        title(&json!("계약 검토")),
+        Ok(Some("계약 검토".to_string()))
+    );
+    assert_eq!(title(&Value::Null), Ok(None));
+    let refused =
+        Err("a tab title must be 1 to 256 characters without control characters".to_string());
+    for value in [
+        json!(""),
+        json!("a\u{7}b"),
+        json!("x".repeat(257)),
+        json!(7),
+    ] {
+        assert_eq!(title(&value), refused, "{value}");
+    }
+    assert_eq!(title(&json!("x".repeat(256))), Ok(Some("x".repeat(256))));
 }

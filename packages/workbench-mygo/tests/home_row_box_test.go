@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A row of the project home is the design's .ln-row (docs/design/settings-projects-plugins.html): the padding 7 8 7 12 (home-row-pad-y, space-2, space-3)
+// A row of the project home is the design's .ln-row (docs/design/settings-projects-plugins.html): the padding 7 8 7 12 (home-row-pad-y, u-4, u-6)
 // and at least 48 points high (home-row-min-h), with the meta lines unwrapped (.ln-meta, white-space:nowrap).
 func TestAHomeRowHasTheDesignBox(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)

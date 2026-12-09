@@ -82,7 +82,7 @@ if (!defaultTheme) throw new Error(`the default theme ${declaration.settings.def
  *   fullRule         where the boundary line of the section that a card crosses is drawn. over = over the surface, under = under the card,
  *                    none = not drawn
  *   gap, radius, font, size
- *                    the distance (px) between two adjacent cards (0 = the cards share one line), the corner radius (px) of a card (--r-sm and --r-xs are
+ *                    the distance (px) between two adjacent cards (0 = the cards share one line), the corner radius (px) of a card (--r-sm and --r-2 are
  *                    derived from it), the font (an id of FONTS) and the font size (px). They start at the shape of the default theme, and
  *                    from then on the value the user specified is used. Choosing the theme again returns them to the values of that theme
  *   textSize         the scale of the text size applied to the frame chrome and every card: a value of TEXT_STEPS (docs/spec/text-size.md)

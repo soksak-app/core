@@ -265,7 +265,7 @@ func (s *viewSession) layout(t *testing.T, surfaces ...host.Surface) []host.Plac
 
 // viewSurface is a view surface of the installed plugin, in the box of the card.
 func viewSurface(id string, visible bool) host.Surface {
-	return host.Surface{ID: id, Visible: visible, Plugin: "probe", Rect: host.Rect(box),
+	return host.Surface{ID: id, Layer: 10, Visible: visible, Plugin: "probe", Rect: host.Rect(box),
 		Composition: host.SurfaceComposition{Kind: "view", Page: "ui/page.html"}}
 }
 

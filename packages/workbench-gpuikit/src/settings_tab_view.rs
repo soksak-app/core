@@ -13,8 +13,8 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption,
-        Slider, Text, Toggle, Tone, Variant,
+        Badge, Button, Caption, Choice, ControlsSegmented, Folder, Number, Search, Select,
+        SelectOption, Slider, Text, Toggle, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
@@ -233,7 +233,7 @@ fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
         })
         .collect();
     head.scope(
-        Segmented::new(
+        ControlsSegmented::new(
             draw.binder,
             "core.settings-tab.segmented",
             "core.settings-tab.scope",
@@ -249,12 +249,12 @@ fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
                     icon: None,
                 },
             ],
-            draw.model.settings_scope(),
-            draw.look,
+            draw.look.unframed(),
         )
-        .key("scope")
+        .item("scope")
+        .now(draw.model.settings_scope())
         .label("설정 범위")
-        .on_choose(choose(presses)),
+        .on_choose(choosing(choose(presses))),
     )
 }
 
@@ -642,7 +642,7 @@ fn item_row(
             .on_change(Rc::new(move |_, window, cx| press(window, cx)))
             .into_any_element()
         }
-        "Segmented" if chosen => Segmented::new(
+        "Segmented" if chosen => ControlsSegmented::new(
             draw.binder,
             "core.settings-tab.segmented",
             "core.settings-tab.choice",
@@ -654,13 +654,13 @@ fn item_row(
                     icon: None,
                 })
                 .collect(),
-            now,
-            draw.look,
+            draw.look.unframed(),
         )
-        .key(key.clone())
+        .item(key.clone())
+        .now(now)
         .label(name.to_string())
         .disabled(disabled)
-        .on_choose(choose(presses()))
+        .on_choose(choosing(choose(presses())))
         .into_any_element(),
         "Select" if chosen => Select::new(
             draw.binder,

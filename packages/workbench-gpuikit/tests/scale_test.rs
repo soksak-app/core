@@ -4,7 +4,7 @@
 use gpui_kit::{FontWeight, px};
 use soksak_workbench_gpuikit::{
     components::{FrameLook, Palette},
-    declarations::declarations,
+    declarations::{Declarations, declarations},
 };
 
 #[test]
@@ -19,6 +19,8 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("u-8", 16.),
         ("u-12", 24.),
         ("u-16", 32.),
+        ("u-24", 48.),
+        ("u-32", 64.),
         ("r-0", 10.),
         ("r-1", 8.),
         ("r-2", 6.),
@@ -43,14 +45,39 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("mix-3", 25.),
         ("mix-4", 40.),
         ("mix-5", 55.),
-        ("alpha-1", 0.25),
-        ("alpha-2", 0.45),
-        ("alpha-3", 0.7),
+        ("alpha-1", 0.08),
+        ("alpha-2", 0.15),
+        ("alpha-3", 0.25),
+        ("alpha-4", 0.45),
+        ("alpha-5", 0.5),
+        ("alpha-6", 0.7),
         ("weight-regular", 400.),
         ("weight-strong", 600.),
         ("ratio-sidebar-edge", 0.3),
         ("ratio-activity-icon", 1.2),
         ("ratio-activity-gap", 0.5),
+        ("w-action", 56.),
+        ("w-control", 264.),
+        ("w-debug-card", 640.),
+        ("w-launcher", 664.),
+        ("w-project-column", 64.),
+        ("w-menu", 208.),
+        ("w-picker-min", 168.),
+        ("w-picker", 264.),
+        ("w-picker-grouped", 304.),
+        ("w-search", 208.),
+        ("w-reading", 600.),
+        ("w-search-min", 200.),
+        ("w-sort", 152.),
+        ("w-order-select", 200.),
+        ("w-account-kind", 112.),
+        ("w-status-badge", 80.),
+        ("w-swatch-min", 80.),
+        ("w-label", 72.),
+        ("w-side-name", 56.),
+        ("bp-row-narrow", 480.),
+        ("bp-row-stack", 320.),
+        ("ratio-row-label", 0.45),
     ];
     assert_eq!(steps.len(), want.len(), "{steps:?}");
     for (name, value) in want {
@@ -89,4 +116,73 @@ fn the_frame_look_reads_a_step_at_its_frame_factor_and_a_weight_of_the_scale() {
     let twice = FrameLook { frame: 2., ..look };
     assert_eq!(twice.step("u-2"), px(8.));
     assert_eq!(twice.step("line-small"), px(32.));
+}
+
+/// A space step of the scale does not follow the text size or the radius, so the declarations read it by its name wherever a chrome
+/// length is read.
+#[test]
+fn the_declarations_read_a_space_step_as_a_chrome_length() {
+    assert_eq!(declarations().length("u-2"), px(4.));
+    assert_eq!(declarations().number("u-6"), 12.);
+}
+
+/// A width and a breakpoint are lengths named by their role, w-<role> and bp-<role>, each a multiple of the role step of units, and the
+/// rules refuse another ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+#[test]
+fn a_role_length_of_the_scale_is_a_multiple_of_the_role_step() {
+    let scale = |width: &str, breakpoint: &str| {
+        let text = format!(
+            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"breakpoint":{breakpoint}}}"#
+        );
+        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).unwrap()
+    };
+    let steps =
+        Declarations::steps_of_scale(&scale(r#"{"menu":208}"#, r#"{"narrow":320}"#), 16., 4.)
+            .unwrap();
+    assert_eq!(steps.get("w-menu"), Some(&208.));
+    assert_eq!(steps.get("bp-narrow"), Some(&320.));
+    assert_eq!(
+        Declarations::steps_of_scale(&scale(r#"{"menu":204}"#, "{}"), 13., 10.).unwrap_err(),
+        "workbench.json: scale width menu 204 is no multiple of 8"
+    );
+    assert_eq!(
+        Declarations::steps_of_scale(&scale("{}", r#"{"wide":482}"#), 13., 10.).unwrap_err(),
+        "workbench.json: scale breakpoint wide 482 is no multiple of 8"
+    );
+}
+
+/// A color of a look at a mix step is color-mix of two theme colors at the percent of the step, and at an alpha step the theme color at
+/// the opacity of the step, as the page draws them ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+#[test]
+fn a_color_at_a_mix_step_or_an_alpha_step_is_the_mix_of_the_page() {
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 2.,
+    };
+    let white = gpui_kit::rgba(0xffffffff);
+    let black = gpui_kit::rgba(0x000000ff);
+    let mixed = look.mix(white, "mix-2", black);
+    assert!(
+        (mixed.r - 0.15).abs() < 1e-6 && (mixed.a - 1.).abs() < 1e-6,
+        "{mixed:?}"
+    );
+    let faded = look.alpha(white, "alpha-3");
+    assert!(
+        (faded.r - 1.).abs() < 1e-6 && (faded.a - 0.25).abs() < 1e-6,
+        "{faded:?}"
+    );
+}
+
+/// A named ratio of the scale is a number that no frame factor multiplies: the length that it scales has the factor already.
+#[test]
+fn the_frame_look_reads_a_ratio_of_the_scale_without_the_frame_factor() {
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 2.,
+    };
+    assert_eq!(look.ratio("ratio-activity-icon"), 1.2);
+    let icon = f32::from(look.step("size-base") * look.ratio("ratio-activity-icon"));
+    assert!((icon - 31.2).abs() < 1e-4, "{icon}");
 }

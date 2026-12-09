@@ -1,0 +1,186 @@
+{
+  "name": "exposure-registry-opaque-ids",
+  "description": "The page forwards a command that a tab alone registered to that tab when the request names no surface, whatever the id of the tab holds: a slash, the form of a section id or the start of a tab overlay, dialog or service id; a tab with the form of a service id answers after the preferred tab.",
+  "replay": false,
+  "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "steps": [
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "a/b",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "caller": {
+              "kind": "core"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "a/b"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "spc-aaaaaa/left/probe.tree",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "caller": {
+              "kind": "core"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "spc-aaaaaa/left/probe.tree"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "overlay/tab-a/probe.lens",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "caller": {
+              "kind": "core"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "overlay/tab-a/probe.lens"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "dialog/main/probe/ask",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "caller": {
+              "kind": "core"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "dialog/main/probe/ask"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "service/main/probe",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "caller": {
+              "kind": "core"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "service/main/probe"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "caller": {
+              "kind": "core"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "4b72aad0-e521-40f1-a175-dbefc314af0b",
+      "source": "page"
+    }
+  }
+}

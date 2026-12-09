@@ -7,8 +7,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, SharedString, Styled, Window,
+    AnyElement, App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement,
+    IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
+    Styled, Window,
     base::{Button, Tab, Tabs},
     div, point, px,
 };
@@ -16,8 +17,9 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::{FontStack, FrameLook, StackFont},
-    components_binder::Bound,
+    components_binder::{Bound, Measured},
     declarations::declarations,
+    sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},
 };
 
 /// faded is color with its alpha multiplied by share, as the workbench mixes a color into transparency.
@@ -70,6 +72,8 @@ pub struct SidebarLook {
     /// section_head_gap and section_head_pad are the gap and the side padding of a section header (`section-head-*`).
     pub section_head_gap: f32,
     pub section_head_pad: f32,
+    /// section_min_h is the least height of the body of a fill section (`section-min-h`).
+    pub section_min_h: f32,
     /// The chips of a tabs set (`sidebar-tab-*`, `tab-gap`, `sidebar-tabs-mb`): the text size and font, the padding, the radius, the
     /// background, the gap, the margin below the strip and the opacity of the chip of a missing section.
     pub tab_text: f32,
@@ -106,7 +110,7 @@ pub struct SidebarLook {
     pub fold_icon: f32,
     pub fold_radius: f32,
     pub fold_hover_mix: f32,
-    /// edge_gap is the gap and the padding of the button at the edge of a hidden side (`space-2`), edge_radius its radius and
+    /// edge_gap is the gap and the padding of the button at the edge of a hidden side (`u-4`), edge_radius its radius and
     /// edge_icon the size of its icon.
     pub edge_gap: f32,
     pub edge_radius: f32,
@@ -161,32 +165,33 @@ impl SidebarLook {
             section_cap_color: palette.fg3.into(),
             section_head_gap: length("section-head-gap"),
             section_head_pad: length("section-head-pad"),
+            section_min_h: length("section-min-h"),
             tab_text: length("sidebar-tab-text"),
             tab_font: mono,
             tab_pad_y: length("sidebar-tab-pad-y"),
             tab_pad_x: length("sidebar-tab-pad-x"),
             tab_radius: length("sidebar-tab-r"),
             tab_bg: palette.bg4.into(),
-            tab_gap: length("space-1"),
+            tab_gap: length("u-2"),
             tabs_mb: length("sidebar-tabs-mb"),
             tab_miss_opacity: declared.number("sidebar-tab-miss-opacity"),
             tab_ring_w: length("set-tab-ring-w"),
             tab_ring_mix: declared.share("set-tab-ring-mix"),
-            chip_on_mix: declared.share("chip-on-mix"),
+            chip_on_mix: declared.number("alpha-3"),
             section_head_hover_mix: declared.share("section-head-hover-mix"),
             section_head_line: declared.number("line-height"),
             section_head_weight: declared.number("section-head-weight"),
             section_tab_text: palette.fg2.into(),
             foot_h: length("foot-h"),
             status_gap: length("sidebar-status-gap"),
-            status_pad: length("space-2"),
+            status_pad: length("u-4"),
             border_width: f32::from(palette.bw),
             status_text: text("text-caption-at-base"),
             fold_button: length("fold-button"),
             fold_icon: length("card-icon"),
             fold_radius: radius_small,
             fold_hover_mix: declared.share("inset-mix"),
-            edge_gap: f32::from(look.length("space-2")),
+            edge_gap: f32::from(look.length("u-4")),
             edge_radius: radius_small,
             edge_icon: length("card-icon"),
             edge_text: f32::from(look.text("text-caption-at-base")),
@@ -290,7 +295,7 @@ pub fn sidebar_named_set(
     room: f32,
     inset: SetInsets,
     children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
+) -> Bound {
     Bound::new(
         binder.clone(),
         "core.sidebar",
@@ -359,20 +364,28 @@ pub fn hidden_section_header(binder: &Rc<Binder>) -> impl IntoElement {
     Bound::absent(binder.clone(), "core.sidebar.section.header").role("listitem")
 }
 
-/// hidden_section_tab is the chip of a section of a folded tabs set without a place (element `core.sidebar.section.tab`).
-pub fn hidden_section_tab(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
+/// hidden_section_tab is the chip of the section name of a folded tabs set without a place (element `core.sidebar.section.tab`).
+pub fn hidden_section_tab(
+    binder: &Rc<Binder>,
+    name: impl Into<SharedString>,
+    press: Press,
+) -> impl IntoElement {
+    let name: SharedString = name.into();
     Bound::absent(binder.clone(), "core.sidebar.section.tab")
         .role("tab")
+        .text(name)
         .on_press(press)
 }
 
-/// section_header draws the caption row of a section, the design text line `.sb-sec`: its margins around one line, with no band and
-/// no rule (element `core.sidebar.section.header`).
+/// section_header draws the caption row of the section name, the design text line `.sb-sec`: its margins around one line, with no
+/// band and no rule (element `core.sidebar.section.header`, a list item named by the section).
 pub fn section_header(
     binder: &Rc<Binder>,
+    name: impl Into<SharedString>,
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let name: SharedString = name.into();
     Bound::new(
         binder.clone(),
         "core.sidebar.section.header",
@@ -390,11 +403,20 @@ pub fn section_header(
             .children(children),
     )
     .role("listitem")
+    .text(name)
+}
+
+/// line_box returns the height of a line of the text size size at the line height multiple: its whole points, as a line box of the
+/// page takes them ([settings](../../../docs/spec/settings.md)).
+pub fn line_box(size: f32, multiple: f32) -> f32 {
+    (size * multiple + 1e-3).floor()
 }
 
 /// section_cap_h is the height of the caption row of a section: its line and its margins.
 pub fn section_cap_h(look: &SidebarLook) -> f32 {
-    look.section_cap_top + look.section_cap_text * look.section_cap_line + look.section_cap_bottom
+    look.section_cap_top
+        + line_box(look.section_cap_text, look.section_cap_line)
+        + look.section_cap_bottom
 }
 
 /// section_title draws the name of a section in its header on one line (element `core.sidebar.section.name`).
@@ -411,7 +433,7 @@ pub fn section_title(
             .min_w_0()
             .truncate()
             .text_size(px(look.section_cap_text))
-            .line_height(px(look.section_cap_text * look.section_cap_line))
+            .line_height(px(line_box(look.section_cap_text, look.section_cap_line)))
             .stack_font(&look.section_cap_font)
             .font_weight(FontWeight(look.section_cap_weight))
             .text_color(look.section_cap_color)
@@ -429,24 +451,37 @@ pub fn seat_box(
     div().w(px(width)).h(px(height)).children(children)
 }
 
-/// list_column draws the column of the sections of a vertical list at its width.
+/// list_column draws the column of the sections of a vertical list at its width in a box of the height room, which scrolls the whole
+/// set when the sections do not fit in it ([sections](../../../docs/spec/plugins.md#sections)). id names the scroll state.
 pub fn list_column(
+    id: impl Into<ElementId>,
     width: f32,
+    room: f32,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    div().flex().flex_col().w(px(width)).children(children)
+    div()
+        .id(id)
+        .w(px(width))
+        .h(px(room))
+        .overflow_y_scroll()
+        .child(div().flex().flex_col().w(px(width)).children(children))
 }
 
-/// section_column draws the column of a section in a vertical list, which fills the width (element `core.sidebar.section`).
+/// section_column draws the column of the section name in a vertical list, which fills the width (element `core.sidebar.section`,
+/// a group named by the section).
 pub fn section_column(
     binder: &Rc<Binder>,
+    name: impl Into<SharedString>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let name: SharedString = name.into();
     Bound::new(
         binder.clone(),
         "core.sidebar.section",
         div().flex().flex_col().w_full().children(children),
     )
+    .role("group")
+    .text(name)
 }
 
 /// section_row draws the row of the sections of a horizontal list in its size.
@@ -463,13 +498,15 @@ pub fn section_row(
         .children(children)
 }
 
-/// section_column_wide draws the column of a section in a horizontal list at its width, which fills the height (element
-/// `core.sidebar.section`).
+/// section_column_wide draws the column of the section name in a horizontal list at its width, which fills the height (element
+/// `core.sidebar.section`, a group named by the section).
 pub fn section_column_wide(
     binder: &Rc<Binder>,
+    name: impl Into<SharedString>,
     wide: f32,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let name: SharedString = name.into();
     Bound::new(
         binder.clone(),
         "core.sidebar.section",
@@ -480,6 +517,8 @@ pub fn section_column_wide(
             .h_full()
             .children(children),
     )
+    .role("group")
+    .text(name)
 }
 
 /// set_tabs draws the column that holds the tab strip and the body of the selected section.
@@ -497,13 +536,12 @@ pub fn set_tabs(
 }
 
 /// set_tab_strip draws the strip of the section chips of a tabs set, the design `.sb-tabs`: the chips wrap at the width, the tab gap
-/// apart, and the strip is height high with the tab margin below it (element `core.sidebar.tabs`). `gpui_base::Tabs` moves the focus
+/// apart, and the strip is as high as its rows of chips with the tab margin below it (element `core.sidebar.tabs`). `gpui_base::Tabs` moves the focus
 /// between its chips with the arrow keys, Home and End.
 pub fn set_tab_strip(
     binder: &Rc<Binder>,
     id: impl Into<ElementId>,
     width: f32,
-    height: f32,
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
@@ -516,7 +554,6 @@ pub fn set_tab_strip(
             .flex_wrap()
             .items_start()
             .w(px(width))
-            .h(px(height))
             .mb(px(look.tabs_mb))
             .gap(px(look.tab_gap))
             .children(children),
@@ -595,23 +632,35 @@ pub fn set_tab_missing(
                 .whitespace_nowrap()
                 .line_through()
                 .text_size(px(look.tab_text))
-                .line_height(px(look.tab_text * look.section_head_line))
+                .line_height(px(line_box(look.tab_text, look.section_head_line)))
                 .stack_font(&look.tab_font)
                 .text_color(color)
                 .child(id.into()),
         )
 }
 
-/// set_section draws the column of the selected section of a tabs set, in which its body is drawn (element `core.sidebar.section`).
+/// set_section draws the column of the selected section name of a tabs set, in which its body is drawn (element
+/// `core.sidebar.section`, a group named by the section): below the strip, a fill section takes the rest of the set and a section of
+/// a height has that height, or the rest of the set when it is shorter ([sections](../../../docs/spec/plugins.md#sections)).
 pub fn set_section(
     binder: &Rc<Binder>,
+    name: impl Into<SharedString>,
+    height: Option<f32>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let name: SharedString = name.into();
+    let column = div().flex().flex_col().w_full().min_h(px(0.));
+    let column = match height {
+        Some(height) => column.h(px(height)).flex_shrink(1.),
+        None => column.flex_grow(1.),
+    };
     Bound::new(
         binder.clone(),
         "core.sidebar.section",
-        div().flex().flex_col().children(children),
+        column.children(children),
     )
+    .role("group")
+    .text(name)
 }
 
 /// set_tab_label draws the name of a section chip in color and weight, one line of the text of the chip.
@@ -624,7 +673,7 @@ pub fn set_tab_label(
     div()
         .whitespace_nowrap()
         .text_size(px(look.tab_text))
-        .line_height(px(look.tab_text * look.section_head_line))
+        .line_height(px(line_box(look.tab_text, look.section_head_line)))
         .stack_font(&look.tab_font)
         .font_weight(FontWeight(weight))
         .text_color(color)
@@ -839,7 +888,7 @@ impl SidebarHeadLayout {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -985,4 +1034,260 @@ pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElemen
     Bound::absent(binder.clone(), "core.sidebar.edge")
         .role("button")
         .on_press(press)
+}
+
+/// caption_h is the height of the caption of section in a list set: the caption row when the section declares it and none otherwise.
+pub fn caption_h(section: &DrawnSection, look: &SidebarLook) -> f32 {
+    if section.section.caption {
+        section_cap_h(look)
+    } else {
+        0.
+    }
+}
+
+/// section_heights returns the height of the body of each section of a vertical list in a set of the height room: a section with a
+/// height has it, fill sections share what the other sections leave, each keeping its caption and the least height `section-min-h`,
+/// and the sections with a height give way together when the set is shorter, because a section view is a native view that no
+/// overflow clips ([sections](../../../docs/spec/plugins.md#sections)). The set scrolls what still does not fit.
+pub fn section_heights(sections: &[DrawnSection], look: &SidebarLook, room: f32) -> Vec<f32> {
+    let (mut fixed, mut fill_caps, mut fills) = (0., 0., 0usize);
+    for section in sections {
+        let caption = caption_h(section, look);
+        match height_of(&section.section) {
+            Some(points) => fixed += caption + points,
+            None => {
+                fills += 1;
+                fill_caps += caption;
+            }
+        }
+    }
+    let least = look.section_min_h;
+    let share = match fills {
+        0 => least,
+        _ => least.max((room - fixed - fill_caps) / fills as f32),
+    };
+    let over = if fills > 0 && share > least {
+        0.
+    } else {
+        fixed + fill_caps + fills as f32 * least - room
+    };
+    let scale = if over > 0. && fixed > 0. {
+        (1. - over / fixed).max(0.)
+    } else {
+        1.
+    };
+    sections
+        .iter()
+        .map(|section| {
+            let caption = caption_h(section, look);
+            match height_of(&section.section) {
+                Some(points) => ((caption + points) * scale - caption).max(0.),
+                None => share,
+            }
+        })
+        .collect()
+}
+
+/// SetCalls are what the set of a sidebar asks of its window: seat returns the native view element of a section surface id, which
+/// fills the body of its section and records its slot, and select returns the press that selects a section id of a tabs set with
+/// `core.sidebar.section.select`.
+pub struct SetCalls<'a> {
+    pub seat: &'a dyn Fn(&str) -> AnyElement,
+    pub select: &'a dyn Fn(&str) -> Press,
+}
+
+/// section_caption draws the caption of section in a list set when it declares one, its name as the design text line `.sb-sec`.
+fn section_caption(
+    binder: &Rc<Binder>,
+    section: &DrawnSection,
+    look: &SidebarLook,
+) -> Option<AnyElement> {
+    let name = section.section.name.clone();
+    section.section.caption.then(|| {
+        section_header(
+            binder,
+            name.clone(),
+            look,
+            [section_title(binder, name, look)],
+        )
+        .into_any_element()
+    })
+}
+
+/// sidebar_set draws the set of the sections of sidebar, the one set component of a window sidebar and of a side of a content card,
+/// in a set area width wide and room high ([sections](../../../docs/spec/plugins.md#sections)): a vertical list stacks its sections
+/// at their heights and scrolls, a horizontal list shares the width among its sections, and a tabs set draws the strip of its chips
+/// in the order of the set, a missing section struck through, and the body of the selected section below it. The body of each shown
+/// section holds the native view of its section surface, whose slot is its seat
+/// ([section seats](../../../docs/spec/native-surfaces.md#section-seats)). The set (element `core.sidebar`) reports the rectangle
+/// that it draws in under the sidebar id ([SET_RECT]). A folded side draws its set without a place. An open sidebar without a set draws
+/// no element and an empty set area, whose rectangle it reports under the same name, as the page reports the box of its empty set
+/// ([external sidebars](../../../docs/spec/external-sidebars.md)). rail
+/// is the accent of the chip of the selected section.
+pub fn sidebar_set(
+    binder: &Rc<Binder>,
+    look: &SidebarLook,
+    sidebar: &DrawnSidebar,
+    (width, room): (f32, f32),
+    rail: Hsla,
+    calls: SetCalls,
+) -> Option<AnyElement> {
+    if sidebar.set.is_none() {
+        return sidebar.open.then(|| {
+            Measured::new(
+                binder.clone(),
+                SET_RECT,
+                sidebar.sidebar.clone(),
+                sidebar_plain_set(width.max(0.), room.max(0.), Vec::<AnyElement>::new()),
+            )
+            .into_any_element()
+        });
+    }
+    if !sidebar.open {
+        return Some(folded_set(binder, sidebar, calls.select).into_any_element());
+    }
+    let (width, room) = (width.max(0.), room.max(0.));
+    let content =
+        match (sidebar.tabs(), sidebar.orientation()) {
+            (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
+            (false, "horizontal") => {
+                let share = match sidebar.sections.len() {
+                    0 => 0.,
+                    count => width / count as f32,
+                };
+                section_row(
+                    width,
+                    room,
+                    sidebar.sections.iter().map(|section| {
+                        let body = room - caption_h(section, look);
+                        section_column_wide(
+                            binder,
+                            section.section.name.clone(),
+                            share,
+                            section_caption(binder, section, look)
+                                .into_iter()
+                                .chain([seat_box(
+                                    share,
+                                    body.max(0.),
+                                    [(calls.seat)(&section.surface_id)],
+                                )
+                                .into_any_element()]),
+                        )
+                    }),
+                )
+                .into_any_element()
+            }
+            (false, _) => {
+                let heights = section_heights(&sidebar.sections, look, room);
+                list_column(
+                    SharedString::from(format!("core.sidebar/{}", sidebar.sidebar)),
+                    width,
+                    room,
+                    sidebar
+                        .sections
+                        .iter()
+                        .zip(heights)
+                        .map(|(section, height)| {
+                            section_column(
+                                binder,
+                                section.section.name.clone(),
+                                section_caption(binder, section, look).into_iter().chain([
+                                    seat_box(width, height, [(calls.seat)(&section.surface_id)])
+                                        .into_any_element(),
+                                ]),
+                            )
+                        }),
+                )
+                .into_any_element()
+            }
+        };
+    Some(
+        sidebar_named_set(binder, width, room, SetInsets::default(), [content])
+            .measure(sidebar.sidebar.clone())
+            .into_any_element(),
+    )
+}
+
+/// tabs_set draws the strip of the chips of a tabs set and the body of its selected section; every other section stays without a
+/// place.
+fn tabs_set(
+    binder: &Rc<Binder>,
+    look: &SidebarLook,
+    sidebar: &DrawnSidebar,
+    (width, room): (f32, f32),
+    rail: Hsla,
+    calls: &SetCalls,
+) -> AnyElement {
+    let loaded = |id: &str| {
+        sidebar
+            .sections
+            .iter()
+            .find(|section| section.section.id == id)
+    };
+    let chips = sidebar.order.iter().map(|id| match loaded(id) {
+        Some(section) => section_tab(
+            binder,
+            SharedString::from(format!("{}/{id}", sidebar.sidebar)),
+            section.section.name.clone(),
+            sidebar.tab.as_deref() == Some(id.as_str()),
+            rail,
+            look,
+            (calls.select)(id),
+        )
+        .into_any_element(),
+        // A tab of a missing section is dimmed and its name struck through; it selects nothing
+        // ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+        None => set_tab_missing(id.clone(), look, look.text_muted).into_any_element(),
+    });
+    let strip = set_tab_strip(
+        binder,
+        SharedString::from(format!("core.sidebar.tabs/{}", sidebar.sidebar)),
+        width,
+        look,
+        chips,
+    )
+    .into_any_element();
+    let sections = sidebar.sections.iter().map(|section| {
+        if sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
+            return absent_section(binder).into_any_element();
+        }
+        set_section(
+            binder,
+            section.section.name.clone(),
+            height_of(&section.section),
+            [(calls.seat)(&section.surface_id)],
+        )
+        .into_any_element()
+    });
+    set_tabs(width, room, [strip].into_iter().chain(sections)).into_any_element()
+}
+
+/// folded_set draws the set of a folded side as the page keeps it under `display: none`: the set, the strip and the chips of a tabs
+/// set, and each section with the caption of a list section that declares one, all without a place, so the elements of each name
+/// keep the order of the sidebars. No section body is drawn, so the placement keeps every seat of the side hidden.
+fn folded_set(
+    binder: &Rc<Binder>,
+    sidebar: &DrawnSidebar,
+    select: &dyn Fn(&str) -> Press,
+) -> impl IntoElement {
+    let mut parts: Vec<AnyElement> = Vec::new();
+    if sidebar.tabs() {
+        parts.push(hidden_tab_list(binder).into_any_element());
+        parts.extend(sidebar.sections.iter().map(|section| {
+            hidden_section_tab(
+                binder,
+                section.section.name.clone(),
+                select(&section.section.id),
+            )
+            .into_any_element()
+        }));
+    }
+    for section in &sidebar.sections {
+        parts.push(absent_section(binder).into_any_element());
+        if !sidebar.tabs() && section.section.caption {
+            parts.push(hidden_section_header(binder).into_any_element());
+            parts.push(hidden_section_name(binder).into_any_element());
+        }
+    }
+    hidden_set(binder, parts)
 }

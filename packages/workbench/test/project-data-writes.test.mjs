@@ -17,7 +17,7 @@ const VALUES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project
 
 const wire = selectPageWire("project-data-writes-session");
 // A recording answers from the stored project, and the store refuses the one patch that a test declares before its write.
-wire.seedWorkspace({ projects: { format: 4, projects: structuredClone(stored) }, open: [] });
+wire.seedWorkspace({ projects: { format: 5, projects: structuredClone(stored) }, open: [] });
 // Every patch of this file waits for its release: a test declares the hold of each patch before the write that sends it.
 const holdPatch = () => wire.holdNext("workspace:patch");
 const refuseNextPatch = () => { holdPatch(); wire.declareReply("workspace:patch", [{ error: "the disk is full" }]); };

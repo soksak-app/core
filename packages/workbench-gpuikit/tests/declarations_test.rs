@@ -3,7 +3,43 @@
 
 use gpui_kit::px;
 use serde_json::{Value, json};
-use soksak_workbench_gpuikit::declarations::{Declarations, declarations, rgba};
+use soksak_workbench_gpuikit::declarations::{Declarations, ICON_SHAPES, declarations, rgba};
+
+/// A declared icon holds its SVG elements, the box of their coordinates and its shape, which belong to the coordinates of the icon and
+/// not to a place that draws it (F1987-6.9): the Lucide icons of the chrome are on the box 24, the design icons on 16, the arrows of a
+/// select on 7.5 by 10 and the logo on its own box, and the tool menu of a card head fills its dots.
+#[test]
+fn each_declared_icon_names_its_elements_its_box_and_its_shape() {
+    let declared = declarations();
+    for (name, view_box, shape) in [
+        ("panel-left", "0 0 24 24", "stroke"),
+        ("settings", "0 0 24 24", "stroke"),
+        ("settings-look", "0 0 16 16", "stroke"),
+        ("activity-running", "0 0 16 16", "stroke"),
+        ("card-more", "0 0 16 16", "fill"),
+        ("control-select-arrows", "0 0 7.5 10", "stroke"),
+        ("brand-logo", "0 0 323 80", "image"),
+    ] {
+        let icon = declared.declared_icon(name);
+        assert_eq!((icon.view_box, icon.shape), (view_box, shape), "{name}");
+        assert_eq!(icon.svg, declared.icon(name), "{name}");
+        assert!(icon.svg.starts_with('<'), "{name}");
+    }
+    for name in declared.icon_names() {
+        let icon = declared.declared_icon(name);
+        let numbers: Vec<f32> = icon
+            .view_box
+            .split(' ')
+            .filter_map(|number| number.parse().ok())
+            .collect();
+        assert_eq!(numbers.len(), 4, "the box of {name} is {:?}", icon.view_box);
+        assert!(
+            ICON_SHAPES.contains(&icon.shape),
+            "the shape of {name} is {:?}",
+            icon.shape
+        );
+    }
+}
 
 /// The declarations name the entries of the workbench, the first row of the shortcut table and the chrome metrics.
 #[test]

@@ -554,6 +554,30 @@ grid.even();                      // every cut even
 grid.visits;                      // the nodes that even visited
 ```
 
+### Weights
+
+`weigh(weights)` gives the kids of one cut fractions in the ratio of their
+weights: `weights` is `{id: weight}` of two or more ids of cards or boxes, each
+held by another kid of one cut, the lowest cut above them, and each weight a
+finite number above 0. Those kids share the fractions that they had, so every
+other kid of the cut and every other cut keep their fractions; a repeat changes
+nothing, and `even` makes the cut even again. A kid names itself by any id that
+it holds, so the weight of a card inside a cut across names that cut.
+
+```js
+grid.weigh({ room: 660, work: 532 }); // room and work share their fractions 660 : 532
+```
+
+It refuses fewer than two ids with `soksak: weigh takes two or more ids`, a
+weight that is no finite number above 0 with `soksak: the weight of card <id>
+is <value>; use a finite number above 0` (the ids in sorted order, a number as
+JavaScript writes it and another value as JSON), an id that the layout does not
+hold with `card <id> is not a member of the layout`, ids that no one cut holds
+in distinct kids with `cards <ids> are not kids of one cut`, a kid that keeps
+its size on the axis of the cut with `card <id> keeps its size and takes no
+weight`, and a result below a minimum as every operation does; a refusal changes
+nothing.
+
 ### Add and remove
 
 `withdraw(id)` takes the node `id`, a card or a box, out of its cut; the
@@ -619,6 +643,12 @@ inner node is a new cut of two halves along the axis of `side` that holds
 the result is judged once with the head and the frames of the new box, so a
 refusal names the deepest node that the group would draw below its minimum at
 the size of its content under the head. Ids that the layout holds are refused.
+`wrap(target, {box, data?, head})` puts a box with the id `box`, the payload
+`data` and a head of `head` px in the place of the card or box `target`, with
+its fraction, around `target` alone, as a workbench holds one card in a group
+card of an owner. The head joins the heads of `setHeads`, and the result is
+judged once with the head, so a refusal names the deepest node that the box
+would draw below its minimum. An id that the layout holds is refused.
 `unwrap(id)` is the inverse: the inner node of the box `id` takes its place and
 its head leaves with it, and a cut along the axis of the cut that holds the box
 joins that cut with every kid drawn at the size it had. `close(id)` of a box
@@ -821,17 +851,19 @@ as JSON. An option that is absent, `undefined` or `null` takes its default.
 | `dividers()`, `rules()` | grab areas, and boundaries to draw |
 | `boundaryPos`, `boundaryRange`, `hasBoundary(axis, line)`, `moveBoundary(axis, line, px, allowSnap?)`, `centerBoundary` | drag a boundary |
 | `even()`, `setHeads(heads)`, `visits` | give every kid of every cut that takes a fraction one fraction; the heads of the boxes; the nodes that the last operation visited ([cuts](#cuts)) |
+| `weigh(weights)` | give the kids of one cut that hold the ids of `{id: weight}` their fractions in the ratio of the weights ([weights](#weights)) |
 | `withdraw(id)` | take a card or a box out of its cut; the fractions of the others scale by one factor ([add and remove](#add-and-remove)) |
 | `insert(target, side, node)` | add a card beside a target: 1/(k+1) of an even cut, half of the target in an uneven cut, a wrap of two halves across ([add and remove](#add-and-remove)) |
 | `group(target, side, node, {box, data?, head})` | put a box with its head in the place of a target and add the node inside it beside the target, judged once ([add and remove](#add-and-remove)) |
+| `wrap(target, {box, data?, head})` | put a box with its head in the place of a target around the target alone, judged once ([add and remove](#add-and-remove)) |
 | `crossings(card)`, `cardsCrossing(axis, line)` | the lines a card crosses, and the cards that cross a line |
 | `lines(axis)`, `toJSON()`, `Soksak.from(state, options?)`, `checkState(state)`, `replace(state)` | inspection and state |
 | `gap`, `minWidth`, `minHeight`, `grabSize`, `snapDistance`, `snap`, `frames` | the options, readable and writable after construction |
 
 Every method taking an axis refuses one that is not `"x"` or `"y"`; every method
 taking a side refuses one that is not `left`, `right`, `top` or `bottom`. A
-refusal changes nothing: `split`, `splitToward`, `insert`, `withdraw`, `group`
-and `unwrap` throw it with its text, and every other method returns `null`,
+refusal changes nothing: `split`, `splitToward`, `insert`, `withdraw`, `group`,
+`wrap` and `unwrap` throw it with its text, and every other method returns `null`,
 `false` or an empty answer.
 
 `toJSON()` returns `{root}`, and a grid rebuilt from it closes cards the same way,

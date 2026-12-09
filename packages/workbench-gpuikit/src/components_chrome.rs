@@ -13,9 +13,8 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Logo, StackFont, hovered, mix, transparent},
+    components::{FontStack, FrameLook, Icon, StackFont, Tipped, hovered, mix, transparent},
     components_binder::Bound,
-    components_tabs::TabKind,
     declarations::declarations,
 };
 
@@ -68,7 +67,7 @@ fn bound(
     }
 }
 
-/// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h,
+/// Act is an icon switch of the title bar: the declared icon in its box at the named stroke act in a button of act-w by act-h,
 /// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
 /// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
 /// its `data-on`; the on state keeps the color of [`act_color`].
@@ -158,79 +157,13 @@ impl RenderOnce for Act {
             .on_hover(on_hover)
             .on_click(pressed(self.press.clone()))
             .child(
-                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover))
-                    .drawn("24", "act-stroke"),
+                Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover)).drawn("act"),
             );
         let (act, text) = match self.badge {
             Some((badge, text)) => (act.child(badge), text),
             None => (act, SharedString::default()),
         };
         bound(self.binder, self.name, act, text, self.press)
-    }
-}
-
-/// TextAct is a switch of the title bar that shows a text in the size of a control, act-h high.
-#[derive(IntoElement)]
-pub struct TextAct {
-    binder: Rc<Binder>,
-    name: SharedString,
-    title: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-}
-
-impl TextAct {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        title: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            title: title.into(),
-            look,
-            press: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for TextAct {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("{}/hover", self.name).into()),
-            window,
-            cx,
-        );
-        let act = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(look.length("act-h"))
-            .px(look.length("space-2"))
-            .rounded(look.radius_small())
-            .whitespace_nowrap()
-            .text_size(look.text("text-control-at-base"))
-            .text_color(act_color(&look, hover))
-            .when(hover, |act| {
-                act.bg(mix(
-                    look.palette.fg,
-                    declarations().share("inset-mix"),
-                    transparent(),
-                ))
-            })
-            .on_hover(on_hover)
-            .on_click(pressed(self.press.clone()))
-            .child(self.title.clone());
-        bound(self.binder, self.name, act, self.title, self.press)
     }
 }
 
@@ -283,7 +216,6 @@ impl Bell {
 impl RenderOnce for Bell {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let look = self.look;
-        let p = look.palette;
         let title = match self.unread {
             0 => "알림 센터".to_string(),
             unread => format!("알림 센터, 읽지 않음 {unread}개"),
@@ -298,30 +230,24 @@ impl RenderOnce for Bell {
         if self.unread == 0 {
             return act;
         }
-        let high = look.length("notice-glyph");
+        // The count is the badge ChromeBellCount of the spec, in the tone problem while an unread notice is a warning or an error; its
+        // place over the corner of the bell stays here.
         let count = SharedString::from(self.unread.to_string());
+        let tone = if self.problems { "problem" } else { "" };
         act.badge(
             div()
                 .absolute()
                 .top_0()
                 .right_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .min_w(high)
-                .h(high)
-                .px(look.length("toast-more-pad-x"))
-                .rounded(high / 2.)
-                .bg(if self.problems { p.no } else { p.focus })
-                .text_color(p.card)
-                .child(count.clone()),
+                .child(ChromeBellCount::new(tone, count.clone(), look)),
             count,
         )
     }
 }
 
-/// SettingsChip is the chip of the settings tab beside the project tabs: the gear and the label, whose press brings the tab to the
-/// front, and the close control. In front, the chip and its close control stand in one group of bg4 with the border line2.
+/// SettingsChip is the chip of the settings tab beside the project tabs: the group ChromeSettingsChip of the open button, the gear and
+/// the label, whose press brings the tab to the front, and the close control (docs/spec/components/menu.json). In front, the group and the
+/// open button take the state active.
 #[derive(IntoElement)]
 pub struct SettingsChip {
     binder: Rc<Binder>,
@@ -368,191 +294,37 @@ impl SettingsChip {
 }
 
 impl RenderOnce for SettingsChip {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let p = look.palette;
-        let ink = if self.front { p.fg } else { p.fg2 };
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let (open_name, close_name) = self.names;
-        let chip = div()
-            .id(ElementId::Name(open_name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(look.length("title-bar-chip-h"))
-            .px(look.length("title-bar-chip-pad"))
-            .gap(look.length("title-bar-chip-gap"))
-            .rounded(look.radius_small())
-            .border(p.bw)
-            .border_color(transparent())
-            .on_click(pressed(self.open.clone()))
-            .child(Icon::new("settings", look.length("act-icon"), ink).drawn("24", "act-stroke"))
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(look.text("text-control-at-base"))
-                    .text_color(ink)
-                    .child(self.label.clone()),
-            );
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("{close_name}/hover").into()),
-            window,
-            cx,
+        let open = ChromeSettingsChipOpen::new(
+            &self.binder,
+            open_name,
+            self.label,
+            "settings",
+            self.front,
+            self.look,
         );
-        let side = look.length("title-bar-chip-x");
-        let closing = div()
-            .id(ElementId::Name(close_name.clone()))
-            .flex()
-            .items_center()
-            .justify_center()
-            .flex_none()
-            .size(side)
-            .mr(look.length("title-bar-chip-x-end"))
-            .aria_label(self.close_label.clone())
-            .rounded(look.length("set-r-in"))
-            .when(hover, |closing| closing.bg(p.line2))
-            .on_hover(on_hover)
-            .on_click(pressed(self.close.clone()))
-            .child(Icon::new(
-                "settings-close",
-                look.length("set-menu-icon"),
-                if hover { p.fg } else { p.fg3 },
-            ));
-        div()
-            .flex()
-            .items_center()
-            .flex_none()
-            .ml(look.length("space-2"))
-            .when(self.front, |group| {
-                group
-                    .bg(p.bg4)
-                    .border(p.bw)
-                    .border_color(p.line2)
-                    .rounded(look.radius_small())
+        let close = ChromeSettingsChipClose::new(
+            &self.binder,
+            close_name,
+            self.close_label,
+            "settings-close",
+            self.look,
+        );
+        ChromeSettingsChip::new(self.front, self.look)
+            .part(match self.open {
+                Some(press) => open.on_press(press),
+                None => open,
             })
-            .child(bound(
-                self.binder.clone(),
-                open_name,
-                chip,
-                self.label,
-                self.open,
-            ))
-            .child(bound(self.binder, close_name, closing, "", self.close))
-    }
-}
-
-/// BarAdd is the button that adds a tab of a bar, which has no chip until the pointer stands on it: as high as a tab of its bar, with
-/// the mark + in the muted color.
-#[derive(IntoElement)]
-pub struct BarAdd {
-    binder: Rc<Binder>,
-    name: SharedString,
-    kind: TabKind,
-    look: FrameLook,
-    press: Option<Press>,
-}
-
-impl BarAdd {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        kind: TabKind,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            kind,
-            look,
-            press: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for BarAdd {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let p = look.palette;
-        let high = match self.kind {
-            TabKind::Project => look.length("project-chip-h"),
-            TabKind::Space => look.length("space-tab-h"),
-        };
-        let add = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(high)
-            .px(look.length("bar-tab-add-pad"))
-            .rounded(look.radius_small())
-            .text_size(look.length("bar-tab-add-text"))
-            .text_color(p.muted)
-            .hover(move |style| {
-                style.bg(mix(
-                    p.fg,
-                    declarations().share("chip-hover-mix"),
-                    transparent(),
-                ))
+            .part(match self.close {
+                Some(press) => close.on_press(press),
+                None => close,
             })
-            .on_click(pressed(self.press.clone()))
-            .child("+");
-        bound(self.binder, self.name, add, "+", self.press)
     }
 }
 
-/// Brand is the logo of the workbench as the first element of the title bar, a button whose press shows the projects. The logo is
-/// as high as the chrome number brand-logo-at-base at the text size and the frame factor.
-#[derive(IntoElement)]
-pub struct Brand {
-    binder: Rc<Binder>,
-    name: SharedString,
-    mode: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-}
-
-impl Brand {
-    /// new returns the brand of the element name name in the mode mode, dark or light.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        mode: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            mode: mode.into(),
-            look,
-            press: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for Brand {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let brand = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex_none()
-            .mr(look.length("brand-gap"))
-            .on_click(pressed(self.press.clone()))
-            .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
-        bound(self.binder, self.name, brand, "", self.press)
-    }
-}
-
-/// ToolSeparator is the separator of the tools of the title bar: one point wide, title-bar-sep-h high in line2, with
-/// title-bar-sep-mx on both sides.
+/// ToolSeparator is the separator of the tools of the title bar: one point wide, the step u-8 high in line2, with u-2 on both
+/// sides.
 #[derive(IntoElement)]
 pub struct ToolSeparator {
     look: FrameLook,
@@ -570,8 +342,8 @@ impl RenderOnce for ToolSeparator {
         div()
             .flex_none()
             .w(px(look.frame))
-            .h(look.length("title-bar-sep-h"))
-            .mx(look.length("title-bar-sep-mx"))
+            .h(look.step("u-8"))
+            .mx(look.step("u-2"))
             .bg(look.palette.line2)
     }
 }
@@ -645,14 +417,18 @@ impl RenderOnce for ChromeBar {
             .flex_none()
             .w(self.width)
             .h(chrome_height(&look))
-            .pl(d.length("space-3") + self.controls_width)
-            .pr(d.length("title-bar-pad-r"))
-            .gap(d.length("title-bar-gap"))
+            .pl(d.length("u-6") + self.controls_width)
+            .pr(d.length("u-4"))
+            .gap(d.length("u-6"))
             .bg(p.card)
             .border_b(p.bw)
             .border_color(p.edge)
             .window_control_area(WindowControlArea::Drag)
-            .children(self.brand)
+            // The brand is ChromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
+            .children(
+                self.brand
+                    .map(|brand| div().flex_none().mr(look.step("u-1")).child(brand)),
+            )
             .child(
                 div()
                     .flex()
@@ -664,14 +440,7 @@ impl RenderOnce for ChromeBar {
                     .children(self.tabs),
             )
             .children(self.chip)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .flex_none()
-                    .gap(look.length("title-bar-tools-gap"))
-                    .children(self.tools),
-            );
+            .child(ChromeTools::new(look).children(self.tools));
         Bound::new(self.binder, self.name, bar).role("group")
     }
 }
@@ -802,3 +571,700 @@ impl RenderOnce for WindowRoot {
             .children(self.children)
     }
 }
+
+// generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBrand is the logo of the workbench at the start of the title bar: the declared icon icon, an image of its own colors, at the text
+/// size brand-logo-at-base in the mode color brand-text. It is the element of its name with the role button, and label is its name and its
+/// tooltip.
+#[derive(IntoElement)]
+pub struct ChromeBrand {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeBrand {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeBrand {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let icon = match crate::components::ImageIcon::new(
+            self.icon,
+            format!("brand-text-{}", self.look.palette.mode),
+            self.look.text("brand-logo-at-base"),
+        ) {
+            Ok(icon) => Some(icon),
+            Err(error) => {
+                self.binder.fail("workbench", error);
+                None
+            }
+        };
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .tipped(self.label.clone(), self.look.look())
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .children(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeBrand
+
+// generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeAct is an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
+/// which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is its name and
+/// its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeAct {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeAct {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeAct {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeAct
+
+// generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSwitch is a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
+/// in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label
+/// is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeSwitch {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeSwitch {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            pressed,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeSwitch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeSwitch
+
+// generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeTools is the group of tools at the end of the title bar: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeTools {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeTools {
+    /// new returns the group of tools at the end of the title bar.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ChromeTools {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeTools {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-1"))
+            .children(self.children)
+    }
+}
+
+// generated:end chromeTools
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBellCount is the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an
+/// error is unread, showing text in the color bg, in the tone of tone. It is no element.
+#[derive(IntoElement)]
+pub struct ChromeBellCount {
+    tone: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ChromeBellCount {
+    pub fn new(
+        tone: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            tone: tone.into(),
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for ChromeBellCount {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.tone.as_ref() {
+            "problem" => self.look.palette.no,
+            _ => self.look.palette.focus,
+        };
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.bg)
+            .pr(self.look.length("toast-more-pad-x"))
+            .pl(self.look.length("toast-more-pad-x"))
+            .min_w(self.look.length("notice-badge-min"))
+            .h(self.look.length("notice-badge-min"))
+            .line_height(self.look.length("notice-badge-min"))
+            .flex()
+            .justify_center()
+            .rounded(self.look.length("notice-badge-radius"))
+            .bg(fill)
+            .child(self.text)
+    }
+}
+
+// generated:end chromeBellCount
+// generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSettingsChip is the group of the settings tab chip beside the project tabs, framed while the settings tab is in front: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeSettingsChip {
+    active: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeSettingsChip {
+    /// new returns the group of the settings tab chip beside the project tabs, framed while the settings tab is in front.
+    pub fn new(active: bool, look: FrameLook) -> Self {
+        Self {
+            active,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ChromeSettingsChip {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeSettingsChip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .pr(self.look.step("u-1"))
+            .rounded(self.look.step("r-2"))
+            .when(self.active, |row| {
+                row.bg(p.bg4).border(p.bw).border_color(p.line2)
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end chromeSettingsChip
+// generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
+/// label in the color fg2. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ChromeSettingsChipOpen {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    active: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeSettingsChipOpen {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        active: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            active,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipOpen {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let mut color = self.look.palette.fg2;
+        if self.active {
+            color = self.look.palette.fg;
+        }
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-6"))
+            .pl(self.look.step("u-6"))
+            .rounded(self.look.step("r-2"))
+            .h(self.look.step("line-base") + self.look.step("u-1") * 2.)
+            .border(self.look.palette.bw)
+            .border_color(crate::components::transparent())
+            .when(self.active, |button| {
+                button.text_color(self.look.palette.fg)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    self.look.length("act-icon"),
+                    color,
+                )
+                .drawn("act"),
+            )
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.step("size-control"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeSettingsChipOpen
+// generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSettingsChipClose is the close button of the settings tab chip: the declared icon icon at the named stroke design in the color
+/// fg3, which the hover draws in fg and the background in line2. It is the element of its name with the role button, and label is its name
+/// and its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeSettingsChipClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeSettingsChipClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeSettingsChipClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg3
+        };
+        let background = self.look.palette.line2;
+        let size = self.look.length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.step("size-control") + self.look.step("u-2") * 2.)
+            .h(self.look.step("size-control") + self.look.step("u-2") * 2.)
+            .rounded(self.look.length("set-r-in"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeSettingsChipClose
+// generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
+/// hover draws the background in fg at alpha-2. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ChromeBarAdd {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    place: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeBarAdd {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        place: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            place: place.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeBarAdd {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
+        let hover_background = self.look.alpha(p.fg, "alpha-2");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-title"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.muted)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.length("bar-tab-radius"))
+            .flex()
+            .items_center()
+            .justify_center()
+            .hover(move |style| style.bg(hover_background))
+            .when(&*self.place == "project", |button| {
+                button.h(self.look.length("project-chip-h"))
+            })
+            .when(&*self.place == "space", |button| {
+                button.h(self.look.length("space-tab-h"))
+            })
+            .when(&*self.place == "column", |button| {
+                button.h(self.look.length("project-tab-add-h")).w_full()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeBarAdd

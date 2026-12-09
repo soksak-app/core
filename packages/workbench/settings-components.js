@@ -9,6 +9,7 @@ import { formBadge, formButton, formCaption, formChip, formChoice, formField, fo
   formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
+import { showError } from "./shown-errors.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 
 /** Creates an element with a class and a text. */
@@ -72,27 +73,6 @@ export function toast({ text }) {
   const undo = button({ label: "되돌리기", variant: "ghost", size: "sm", command: "core.settings-tab.undo", params: {}, expose: "core.settings-tab.undo" });
   const el = formToast(document, { text, actions: [undo] });
   el.dataset.expose = "core.settings-tab.toast";
-  return el;
-}
-
-/** The chip button of the settings tab: the gear and the settings label, which runs core.settings.open (docs/spec/settings.md#opening-and-closing). */
-export function chipOpen() {
-  const el = element("button", "settings-chip__open");
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.chip";
-  el.insertAdjacentHTML("afterbegin", icon("settings"));
-  el.append("설정");
-  return el;
-}
-
-/** The close control of the chip, the design .tchip-x with the icon settings-close, which runs core.settings.close
- * (docs/spec/settings.md#opening-and-closing). */
-export function chipClose() {
-  const el = element("button", "settings-chip__close");
-  el.insertAdjacentHTML("afterbegin", designIcon("settings-close"));
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.close";
-  el.setAttribute("aria-label", "설정 탭 닫기");
   return el;
 }
 
@@ -224,13 +204,11 @@ export function toggle({ key, now, label, disabled = false, command = "core.sett
 /** Segmented: segments in one box of the field height. A segment runs command with params(value) and has the element expose. */
 export function segmented({ key, options, now, icons = {}, disabled = false, command = "core.settings.change", scope = "common",
   params = (value) => ({ key, value, scope }), expose = "core.settings-tab.choice", label = null }) {
-  // A declared Segmented has two or three values, which the declaration check holds; another segment of the page, such as the
-  // filter core.settings-tab.filter of the page installed, has more.
-  if (options.length < 2) throw new Error(`Segmented takes at least 2 values, and ${key} has ${options.length}`);
-  if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
-  const shapeIcons = Object.fromEntries(Object.entries(icons).map(([value, name]) => [value, designIcon(name)]));
-  // A segment of a number value keys its icon by the text of the value, as an object keys it.
-  const { box, segments } = formSegmented(document, { options, now, icons: shapeIcons, disabled, label });
+  // A choice of the radios is {value, text, icon?}, the icon as the markup of its design icon; a segment of a number value keys its
+  // icon by the text of the value, as an object keys it. A now that is no value and an empty list are shown as an error of the
+  // workbench, and the group is drawn disabled (docs/spec/host-parity.md).
+  const choices = options.map(([value, text]) => ({ value, text, ...(Object.hasOwn(icons, value) ? { icon: designIcon(icons[value]) } : {}) }));
+  const { box, segments } = formSegmented(document, { label, options: choices, now, disabled, report: (text) => showError(document, "workbench", text) });
   box.dataset.expose = "core.settings-tab.segmented";
   box.dataset.key = key;
   for (const { value, el } of segments) {
@@ -926,15 +904,6 @@ export function navButton({ label, iconName, expose, command, params = {}, key, 
   return item;
 }
 
-/** The dot that an enabled plugin shows at the end of its menu item. */
-export function menuDot(title, key) {
-  const dot = element("span", "set-dot");
-  dot.dataset.expose = "core.settings-tab.dot";
-  dot.dataset.key = key;
-  dot.title = title;
-  return dot;
-}
-
 /** The count at the end of a menu item. */
 export function menuCount(text) {
   return element("span", "set-count", text);
@@ -968,3 +937,17 @@ export function mainColumn(head, pane, foot) {
   main.append(pane, foot);
   return main;
 }
+
+// generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the ok dot at the end of a menu item of an enabled plugin in the document doc, exposed as the element name of the item item and labelled by label. */
+export function settingsMenuDotElement(doc, { name, label, item } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-dot";
+  el.setAttribute("role", "img");
+  el.dataset.expose = name;
+  el.dataset.key = item;
+  el.setAttribute("aria-label", label);
+  el.title = label;
+  return el;
+}
+// generated:end settingsMenuDot

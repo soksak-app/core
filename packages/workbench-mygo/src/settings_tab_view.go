@@ -263,7 +263,7 @@ type settingsGroup struct {
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
 	// (docs/spec/settings.md#plugin-page).
 	caption []*SettingsControl
-	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, space-2 apart, as
+	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, u-4 apart, as
 	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
 	bare bool
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
@@ -546,7 +546,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	model.scopeBox = b.element("core.settings-tab.segmented", "scope", "")
 	for _, scope := range scopes {
-		model.scopes = append(model.scopes, b.pressedButton("pick:scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
+		model.scopes = append(model.scopes, b.pressedButton("scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
 			map[string]any{"scope": scope[0]}, scope[0] == w.scope))
 	}
 	if w.scope == "project" {
@@ -1561,10 +1561,27 @@ func (s *Shell) tellTheme() {
 		s.fail(fmt.Errorf("window backdrop: %w", err))
 		return
 	}
-	// A view reads the theme when it starts, so the theme keeps its place among the placements of the surfaces.
+	s.sendTheme(theme)
+}
+
+// viewTheme is the theme of the views that the shell sent last with setTheme, the number of its setTheme calls that the host has not
+// answered, and the refusal of the latest answered call, which a placement with a view reads (docs/spec/native-surfaces.md#view-surfaces).
+type viewTheme struct {
+	values  map[string]any
+	pending int
+	refused error
+}
+
+// sendTheme sends theme to the host with setTheme. A view reads the theme when it starts, so the theme keeps its place among the
+// placements of the surfaces. A refused theme is not held: the shell shows the refusal, and the next placement with a view sends it again.
+func (s *Shell) sendTheme(theme map[string]any) {
+	s.theme.values = theme
+	s.theme.pending++
 	s.calls.CallInOrder(surfaceOrder, "setTheme", theme, func(_ any, err error) {
+		s.theme.pending--
+		s.theme.refused = err
 		if err != nil {
-			s.fail(err)
+			s.fail(fmt.Errorf("setTheme: %w", err))
 		}
 	})
 }

@@ -7,19 +7,19 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, GlobalElementId,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton, ParentElement,
-    Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style, Styled, Toggled,
-    Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
+    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
+    GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
+    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Style,
+    Styled, Toggled, Window, base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
 };
 use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
+    components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::WorkbenchButton,
+    components_controls::{Badge, ControlsOverlayToggle, Tone, WorkbenchButton},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -82,15 +82,24 @@ pub fn card_frame(
         })
 }
 
-/// radius_xs returns the small radius of the controls of a card head, the radius of the theme times `r-xs-ratio` in whole points
-/// (`--r-xs`).
+/// radius_xs returns the small radius of the controls of a card head, the radius step r-2 of the radius of the theme (`--r-2`).
 fn radius_xs(look: &Look) -> Pixels {
-    px((f32::from(look.palette.r) * declarations().number("r-xs-ratio")).round())
+    look.radius_small()
 }
 
 /// points returns the chrome length name as a number of points, the unit of the head fold.
 fn points(name: &str) -> f64 {
     f64::from(f32::from(declarations().length(name)))
+}
+
+/// head_dot_look returns the look of the accent dot of a card head, CardHeadDot: the palette and the size of look at the frame factor 1,
+/// as the head of a card draws its lengths without a factor ([rendering](../../../docs/spec/text-size.md#rendering)).
+fn head_dot_look(look: Look) -> FrameLook {
+    FrameLook {
+        palette: look.palette,
+        size: look.size,
+        frame: 1.,
+    }
 }
 
 /// HeadTool is a tool of the head of a content card ([card tools](../../../docs/spec/example-model.md#card-tools)): its element name,
@@ -117,9 +126,9 @@ impl HeadTool {
 }
 
 /// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
-/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-xs that draws its icon at `card-icon` with the
-/// stroke `icon-stroke` and the half of a split icon filled at `card-act-half-opacity`, or filled without a stroke for the tool menu
-/// button, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
+/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-2 that draws its icon at `card-icon` with the
+/// named stroke `icon` and the half of a split icon filled at `card-act-half-opacity`, or filled by its shape, as the tool menu
+/// `card-more`, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
 /// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
 /// name and its Tooltip, which a disabled button shows too. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
 #[derive(IntoElement)]
@@ -133,7 +142,6 @@ pub struct HeadButton {
     enabled: bool,
     pressed: Option<bool>,
     shown: bool,
-    filled: bool,
     look: Look,
     press: Press,
 }
@@ -159,7 +167,6 @@ impl HeadButton {
             enabled: true,
             pressed: None,
             shown: true,
-            filled: false,
             look,
             press,
         }
@@ -184,12 +191,6 @@ impl HeadButton {
                 tool.press,
             )
         }
-    }
-
-    /// filled draws the icon of the button filled without a stroke, as the tool menu button `.chrome__more` draws `card-more`.
-    pub fn filled(mut self) -> Self {
-        self.filled = true;
-        self
     }
 
     /// shown keeps the button in the layout when shown is true and out of it otherwise.
@@ -252,14 +253,7 @@ impl RenderOnce for HeadButton {
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
-            .child({
-                let icon = Icon::new(self.icon, d.length("card-icon"), color);
-                if self.filled {
-                    icon.head_filled()
-                } else {
-                    icon.head("icon-stroke")
-                }
-            });
+            .child(Icon::new(self.icon, d.length("card-icon"), color).head("icon"));
         let bound = Bound::new(self.binder, self.name, button)
             .role("button")
             .text("")
@@ -281,7 +275,7 @@ pub struct HeadPresses {
 
 /// CardHead is the head of a content card, the `.card-h` of the design: a band of width and height named `core.card.header` with the
 /// role `group`, with the side padding `card-head-pad`, the gap `card-head-gap` and the line of the theme border width in line under
-/// it (edge, and rule at the seam). It draws the accent dot of `card-head-dot` in the rail color, ≡ (`core.card.tab-list`), the tabs
+/// it (edge, and rule at the seam). It draws the accent dot CardHeadDot in the rail color, ≡ (`core.card.tab-list`), the tabs
 /// of the card, the toggles of the overlays of its shown tab and its tools, and folds them through the head fold by the widths that
 /// it draws: the widths of its tabs and of its toggles as they lay out, and the tool row, the kept tools and ⋯ of `card-button`
 /// ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the stage `bar` the tools stand in their row, the two group split
@@ -302,6 +296,8 @@ pub struct CardHead {
     overlays: Vec<OverlayToggle>,
     tools: Vec<HeadTool>,
     fullscreen: bool,
+    badge: Option<(SharedString, Tone)>,
+    sides: Vec<(SharedString, HeadTool)>,
 }
 
 impl CardHead {
@@ -326,7 +322,24 @@ impl CardHead {
             overlays: Vec::new(),
             tools: Vec::new(),
             fullscreen: false,
+            badge: None,
+            sides: Vec::new(),
         }
+    }
+
+    /// sides sets the sidebar controls of the card, `core.card.sidebar.fold`, each with its key `<card>:<side>`: one for each side
+    /// that the card shows in the order top, bottom, left, right, before the tools, pressed while the side is open
+    /// ([example model](../../../docs/spec/example-model.md#example-model)).
+    pub fn sides(mut self, sides: Vec<(SharedString, HeadTool)>) -> Self {
+        self.sides = sides;
+        self
+    }
+
+    /// badge sets the badge that the owner of the group of the card put on its head, which stands at the end of the head, after the
+    /// tabs and the toggles and before the tools ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+    pub fn badge(mut self, badge: Option<(SharedString, Tone)>) -> Self {
+        self.badge = badge;
+        self
     }
 
     /// overlays sets the toggles of the overlays of the shown tab of the card in their order
@@ -365,7 +378,16 @@ impl CardHead {
             width: f64::from(f32::from(self.size.0)),
             padding_left: points("card-head-pad"),
             padding_right: points("card-head-pad"),
-            lead: points("card-head-dot") + gap + button,
+            // The badge stands in every stage, so it takes its width and the head gap from the room of the tabs.
+            // The sidebar controls stand in every stage, so they take their widths and the head gaps from the room of the tabs.
+            lead: points("u-3")
+                + gap
+                + button
+                + self.sides.len() as f64 * (button + gap)
+                + self
+                    .badge
+                    .as_ref()
+                    .map_or(0., |(text, _)| badge_width(text, window) + gap),
             overlays_width: overlays_width(&self.overlays, window),
             gap,
             tools_width: tools_width(&self.look, &self.tools),
@@ -408,8 +430,12 @@ impl RenderOnce for CardHead {
         let button = |names, icon, title: &'static str, press: Press| {
             HeadButton::new(&binder, names, key.clone(), (icon, title), look, press)
         };
+        let sides: Vec<HeadButton> = self
+            .sides
+            .into_iter()
+            .map(|(side_key, tool)| HeadButton::tool(&binder, side_key, tool, look))
+            .collect();
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
-        let dot = d.length("card-head-dot");
         let row = div()
             .w(self.size.0)
             .h(self.size.1)
@@ -422,13 +448,7 @@ impl RenderOnce for CardHead {
             .overflow_hidden()
             .border_b(look.palette.bw)
             .border_color(self.line)
-            .child(
-                div()
-                    .size(dot)
-                    .flex_shrink_0()
-                    .rounded(dot / 2.)
-                    .bg(look.palette.rail),
-            )
+            .child(CardHeadDot::new(head_dot_look(look)))
             .child(
                 button(
                     ("core.card.space-apps", "core.space.apps"),
@@ -452,6 +472,10 @@ impl RenderOnce for CardHead {
                 OverlaysFit::Bar if !toggles.is_empty() => row.child(toggle_row(toggles)),
                 _ => row.children(toggles),
             })
+            .when_some(self.badge, |row, (text, tone)| {
+                row.child(Badge::new(text, tone, look))
+            })
+            .children(sides)
             .children(tools)
             .child(
                 button(
@@ -460,7 +484,6 @@ impl RenderOnce for CardHead {
                     CARD_TOOLS,
                     self.presses.tools,
                 )
-                .filled()
                 .shown(tools_fit != ToolsFit::Bar),
             );
         Bound::new(binder, "core.card.header", row)
@@ -579,6 +602,19 @@ fn toggle_row(toggles: Vec<OverlayToggle>) -> impl IntoElement {
         .children(toggles)
 }
 
+/// badge_width returns the width in points of the Badge with text as it lays out in window: the text at `set-text-xs` in the semibold
+/// weight and `set-badge-pad` at each side.
+fn badge_width(text: &str, window: &Window) -> f64 {
+    let mut run = window.text_style().to_run(text.len());
+    run.font.weight = FontWeight::SEMIBOLD;
+    let line =
+        window
+            .text_system()
+            .layout_line(text, declarations().length("set-text-xs"), &[run], None);
+    // A text element lays out at the whole points above the width of its line.
+    f64::from(f32::from(line.width.ceil())) + 2. * points("set-badge-pad")
+}
+
 /// overlays_width returns the width in points that the toggles of overlays lay out in window with `card-acts-gap` between them, 0
 /// without one.
 fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
@@ -592,23 +628,10 @@ fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
         .sum::<f64>()
 }
 
-/// overlay_tip returns the tooltip of the toggle of the overlay with the label label: Close `<label>` and show the tab while shown is true and
-/// Show `<label>` otherwise. The ⋯ menu of a head that folds the toggles lists each under it
-/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-pub fn overlay_tip(label: &str, shown: bool) -> String {
-    match shown {
-        true => format!("{label} 닫고 탭 보기"),
-        false => format!("{label} 보기"),
-    }
-}
-
-/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
-/// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
-/// `card-button`, with its label in fg at the small text size inside the padding `space-2` on each side. While its overlay is shown
-/// it is pressed and takes the fill rail mixed with bg at `chip-on-mix` and the border rail. It runs `core.tab.overlay` with its
-/// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
-/// it is shown, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of the layout with its press
-/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head: the part `controlsOverlayToggle` of
+/// docs/spec/components/controls.json ([ControlsOverlayToggle]), keyed by `<tab id>/<overlay>` and pressed while its overlay is
+/// shown. It runs `core.tab.overlay` with its press, and its title names what a press shows. A toggle that the head folds into ⋯
+/// is recorded out of the layout with its press ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[derive(IntoElement)]
 pub struct OverlayToggle {
     binder: Rc<Binder>,
@@ -649,7 +672,7 @@ impl OverlayToggle {
     }
 
     /// width returns the width in points that the toggle lays out in window: its label at the small text size, the padding
-    /// `space-2` and the border on each side. The label takes the font of the text style of window, which the head reads where it
+    /// `u-4` and the border on each side. The label takes the font of the text style of window, which the head reads where it
     /// draws the toggle.
     fn width(&self, window: &Window) -> f64 {
         let size = self.look.text("text-small-at-base");
@@ -659,66 +682,37 @@ impl OverlayToggle {
             .layout_line(&self.label, size, &[run], None);
         // A text element lays out at the whole points above the width of its line.
         f64::from(f32::from(line.width.ceil()))
-            + 2. * points("space-2")
+            + 2. * points("u-4")
             + 2. * f64::from(f32::from(self.look.palette.bw))
     }
 }
 
 impl RenderOnce for OverlayToggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let bound = if self.in_head {
-            let d = declarations();
-            let p = self.look.palette;
-            let size = self.look.text("text-small-at-base");
-            let (fill, border) = if self.shown {
-                (mix(p.rail, d.share("chip-on-mix"), p.bg), p.rail)
-            } else {
-                (p.bg, p.edge)
-            };
-            let press = self.press.clone();
-            let tip = overlay_tip(&self.label, self.shown);
-            let button = ButtonBase::new(ElementId::Name(
-                format!("core.tab.overlay/{}", self.key).into(),
-            ))
-            .accessibility_label(self.label.clone())
-            .aria_toggled(if self.shown {
-                Toggled::True
-            } else {
-                Toggled::False
-            })
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .h(d.length("card-button"))
-            .px(d.length("space-2"))
-            .border(p.bw)
-            .border_color(border)
-            .hover(move |style| style.border_color(p.rail))
-            .rounded(radius_xs(&self.look))
-            .bg(fill)
-            .text_size(size)
-            .line_height(px(f32::from(size) * d.number("line-height-tight")))
-            .text_color(p.fg)
-            .whitespace_nowrap()
-            .tipped(tip, self.look)
-            .on_click(move |_, window, cx| press(window, cx))
-            .child(self.label.clone());
-            Bound::new(self.binder, "core.tab.overlay", button)
-        } else {
-            Bound::absent(self.binder, "core.tab.overlay")
-        };
-        bound
+        if self.in_head {
+            return ControlsOverlayToggle::new(
+                &self.binder,
+                "core.tab.overlay",
+                self.label,
+                self.key,
+                self.shown,
+                self.look.unframed(),
+            )
+            .on_press(self.press)
+            .into_any_element();
+        }
+        Bound::absent(self.binder, "core.tab.overlay")
             .role("button")
             .text(self.label)
             .disabled(false)
             .command("core.tab.overlay")
             .on_press(self.press)
+            .into_any_element()
     }
 }
 
 /// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
-/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-xs.
+/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-2.
 fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     let d = declarations();
     div()
@@ -753,7 +747,7 @@ fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
 }
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
-/// the side padding `space-2` and the line of the theme border width in line above it, which holds the state and the text of its
+/// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
 /// active tab.
 pub fn card_status_row(
     binder: &Rc<Binder>,
@@ -772,7 +766,7 @@ pub fn card_status_row(
             .flex()
             .flex_row()
             .items_center()
-            .px(declarations().length("space-2"))
+            .px(declarations().length("u-4"))
             .overflow_hidden()
             .border_t(look.palette.bw)
             .border_color(line)
@@ -810,7 +804,7 @@ pub fn card_status(
             .flex()
             .flex_row()
             .items_center()
-            .gap(declarations().length("space-2"))
+            .gap(declarations().length("u-4"))
             .child(status_note(look, "표면 오류", color))
             .child(
                 WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
@@ -823,7 +817,7 @@ pub fn card_status(
         .flex_row()
         .items_center()
         .min_w_0()
-        .gap(declarations().length("space-2"))
+        .gap(declarations().length("u-4"))
         .children(failure)
         .child(status_note(look, status, color))
 }
@@ -1147,7 +1141,6 @@ impl RenderOnce for GroupHead {
             look,
             self.presses.tools,
         )
-        .filled()
         .shown(tools_fit != ToolsFit::Bar);
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         let drag = self.drag.map(|begin| (begin, self.key.to_string()));
@@ -1439,7 +1432,7 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
 /// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
 /// `core.card.tab-close` after the name. The tab shows its whole name as its Tooltip, also where `tab-max-w` cuts it, and the close
-/// control shows Close. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// control shows Close. The tab in front takes fg at the alpha step `alpha-2` as its fill and fg as its text; a tab behind
 /// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
 /// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
@@ -1626,7 +1619,7 @@ impl RenderOnce for CardTab {
             .px(d.length("tab-pad-x"))
             .rounded(radius)
             .when(self.on, |tab| {
-                tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
+                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
             })
             .on_hover(on_hover)
             .tipped(self.title.clone(), self.look)
@@ -1675,4 +1668,367 @@ impl RenderOnce for CardTab {
             None => bound,
         }
     }
+}
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardHeadDot is the accent dot at the start of a card head.
+#[derive(IntoElement)]
+pub struct CardHeadDot {
+    look: FrameLook,
+}
+
+impl CardHeadDot {
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for CardHeadDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.rail;
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end cardHeadDot
+
+// ---- the sidebars of a card ([example model](../../../docs/spec/example-model.md#example-model)) ------------------------------
+//
+// The room below the card header holds the left and the right sidebar, which run to the bottom edge of the card, and between them
+// the content column of the top sidebar, the content, the bottom sidebar and the content footer. An open side draws its set area
+// and its status line `core.card.sidebar.status`, and every side draws its grip `core.card.sidebar.grip` on its inner edge, which a
+// press folds or opens and a drag sizes; a folded side keeps only the divider width and draws three dots at its centre. The measures
+// and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
+// packages/workbench/app.css).
+
+/// Amount takes a size in points, such as the size of a side that a drag of its grip gives.
+pub type Amount = Rc<dyn Fn(f64, &mut Window, &mut App)>;
+
+/// GripDrag is the value that GPUI carries while the grip of the side `key`, `<card>:<side>`, is dragged.
+#[derive(Clone, Debug)]
+pub struct GripDrag {
+    pub key: String,
+}
+
+/// SideColumn is one side of a content card as it draws: the card and the side, whether it is folded and whether for lack of space,
+/// its extent in the card, the text of its status line, the press that folds or opens it, the handler that sizes it and the minimum
+/// and maximum size of a side, and the set of the sections that it shows.
+#[derive(IntoElement)]
+pub struct SideColumn {
+    binder: Rc<Binder>,
+    look: Look,
+    card: SharedString,
+    side: &'static str,
+    folded: bool,
+    auto: bool,
+    extent: Pixels,
+    status: SharedString,
+    toggle: Press,
+    size: Amount,
+    limits: (f64, f64),
+    set: Option<AnyElement>,
+}
+
+impl SideColumn {
+    /// new returns the side side of the card card, folded or open at the extent extent in points, whose status line shows status,
+    /// whose press runs toggle and whose drag runs size with a size within limits.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        look: Look,
+        (card, side): (impl Into<SharedString>, &'static str),
+        (folded, auto): (bool, bool),
+        extent: f64,
+        status: impl Into<SharedString>,
+        (toggle, size): (Press, Amount),
+        limits: (f64, f64),
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            look,
+            card: card.into(),
+            side,
+            folded,
+            auto,
+            extent: px(extent as f32),
+            status: status.into(),
+            toggle,
+            size,
+            limits,
+            set: None,
+        }
+    }
+
+    /// set gives the set of the sections that the side shows, which an open side draws in its set area and a folded side keeps
+    /// without a place ([sections](../../../docs/spec/plugins.md#sections)).
+    pub fn set(mut self, set: Option<AnyElement>) -> Self {
+        self.set = set;
+        self
+    }
+
+    /// across returns whether the side lies across the card, top or bottom, whose extent is a height.
+    fn across(&self) -> bool {
+        matches!(self.side, "top" | "bottom")
+    }
+
+    /// title returns the title of the grip, as the page titles `.card-sidebar__grip`.
+    fn title(&self) -> String {
+        let name = match self.side {
+            "top" => "위",
+            "bottom" => "아래",
+            "left" => "왼쪽",
+            _ => "오른쪽",
+        };
+        match (self.auto, self.folded) {
+            (true, _) => format!("공간 부족으로 {name} 사이드바 자동 접힘"),
+            (false, true) => format!("눌러 {name} 사이드바 펼치기"),
+            (false, false) => format!("끌어 크기 바꾸기 · 눌러 {name} 사이드바 접기"),
+        }
+    }
+
+    /// status_line draws the status line that ends an open side: the text of its side and its set in the caption size, muted, one line
+    /// of `foot-h` with a rule above it.
+    fn status_line(&self) -> impl IntoElement {
+        let d = declarations();
+        let p = &self.look.palette;
+        Bound::new(
+            self.binder.clone(),
+            "core.card.sidebar.status",
+            div()
+                .w_full()
+                .h(d.length("foot-h"))
+                .flex_shrink_0()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(d.length("sidebar-status-gap"))
+                .px(d.length("u-4"))
+                .overflow_hidden()
+                .border_t(p.bw)
+                .border_color(p.edge)
+                .child(status_note(&self.look, self.status.clone(), p.muted)),
+        )
+        .role("status")
+        .text(self.status.to_string())
+    }
+
+    /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a
+    /// folded side draws three dots of `grip-dot` `grip-dot-spacing` apart at its centre in the grip colour, the muted colour at
+    /// `sp-grip-mix`, and in the focus colour while the pointer is over it.
+    fn grip(&self) -> impl IntoElement {
+        let d = declarations();
+        let (divider, dot, spacing) = (
+            d.length("divider"),
+            d.length("grip-dot"),
+            d.length("grip-dot-spacing"),
+        );
+        let rest = mix(
+            self.look.palette.muted,
+            d.share("sp-grip-mix"),
+            transparent(),
+        );
+        let active = self.look.palette.focus;
+        let key = format!("{}:{}", self.card, self.side);
+        let group = SharedString::from(format!("core.card.sidebar.grip:{key}"));
+        let across = self.across();
+        let toggle = self.toggle.clone();
+        let strip = div()
+            .id(group.clone())
+            .group(group.clone())
+            .absolute()
+            .map(|strip| match self.side {
+                "top" => strip.left_0().right_0().bottom_0().h(divider),
+                "bottom" => strip.left_0().right_0().top_0().h(divider),
+                "left" => strip.top_0().bottom_0().right_0().w(divider),
+                _ => strip.top_0().bottom_0().left_0().w(divider),
+            })
+            .map(|strip| match (self.folded, across) {
+                (true, _) => strip.cursor_pointer(),
+                (false, true) => strip.cursor_row_resize(),
+                (false, false) => strip.cursor_col_resize(),
+            })
+            .tipped(self.title(), self.look)
+            .on_click(move |_, window, cx| toggle(window, cx))
+            .on_drag(GripDrag { key }, |_, _, _, cx| {
+                // The side follows the pointer, so the pointer carries no view.
+                cx.new(|_| EmptyView)
+            })
+            .when(self.folded, |strip| {
+                // The dots stand `grip-dot-spacing` apart from centre to centre along the side, as the shadows of the page dot do.
+                let dots = (0..3).map(|_| {
+                    div()
+                        .flex_shrink_0()
+                        .size(dot)
+                        .rounded(dot / 2.)
+                        .bg(rest)
+                        .group_hover(group.clone(), |dot| dot.bg(active))
+                });
+                strip.flex().items_center().justify_center().child(
+                    div()
+                        .flex()
+                        .map(|row| match across {
+                            true => row.flex_row(),
+                            false => row.flex_col(),
+                        })
+                        .gap(spacing - dot)
+                        .children(dots),
+                )
+            });
+        let size = json!({"card": self.card.as_ref(), "side": self.side});
+        Bound::new(self.binder.clone(), "core.card.sidebar.grip", strip)
+            .role("separator")
+            .on_press(self.toggle.clone())
+            .command("core.card.sidebar.size")
+            .params(size)
+    }
+}
+
+impl RenderOnce for SideColumn {
+    fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let divider = d.length("divider");
+        let key = format!("{}:{}", self.card, self.side);
+        let (size, limits, side) = (self.size.clone(), self.limits, self.side);
+        let folded = self.folded;
+        let number = |pixels: Pixels| f64::from(f32::from(pixels));
+        // The set area of an open side stops before the band of the grip, because a section view is a native view above the window
+        // and would cover it ([example model](../../../docs/spec/example-model.md#example-model)).
+        let content = self.set.take();
+        let (content, hidden) = if self.folded {
+            (None, content)
+        } else {
+            (content, None)
+        };
+        let set = (!self.folded).then(|| {
+            div()
+                .flex_grow(1.)
+                .min_h(px(0.))
+                .min_w(px(0.))
+                .map(|set| match self.side {
+                    "top" => set.mb(divider),
+                    "bottom" => set.mt(divider),
+                    "left" => set.mr(divider),
+                    _ => set.ml(divider),
+                })
+                .children(content)
+                .into_any_element()
+        });
+        let status = (!self.folded).then(|| self.status_line().into_any_element());
+        let grip = self.grip().into_any_element();
+        let column: Div = div()
+            .relative()
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .bg(p.card)
+            .map(|column| match self.side {
+                "top" => column.w_full().h(self.extent).border_b(p.bw),
+                "bottom" => column.w_full().h(self.extent).border_t(p.bw),
+                "left" => column.h_full().w(self.extent).border_r(p.bw),
+                _ => column.h_full().w(self.extent).border_l(p.bw),
+            })
+            .border_color(p.edge);
+        column
+            .id(SharedString::from(format!("core.card.sidebar/{key}")))
+            .on_drag_move::<GripDrag>(move |event, window, cx| {
+                if event.drag(cx).key != key {
+                    return;
+                }
+                let at = event.event.position;
+                let Bounds { origin, size: room } = event.bounds;
+                // The size of the side is the distance from its outer edge, the edge of the card, to the pointer.
+                let wanted = number(match side {
+                    "top" => at.y - origin.y,
+                    "bottom" => origin.y + room.height - at.y,
+                    "left" => at.x - origin.x,
+                    _ => origin.x + room.width - at.x,
+                });
+                // A folded side opens when the pointer reaches the minimum size, so the boundary does not run ahead of the pointer.
+                if folded && wanted < limits.0 {
+                    return;
+                }
+                size(wanted.clamp(limits.0, limits.1), window, cx);
+            })
+            .children(set)
+            .children(status)
+            .children(hidden)
+            .child(grip)
+    }
+}
+
+/// sided draws the room of a content card below its header with the sides of the card: the left and the right side run to the bottom
+/// edge of the card, and the content column between them holds the top side, the body, the bottom side and the content footer, so the
+/// status lines of the left and right sides and the content footer lie in one band at the bottom edge. The element tree holds the
+/// body, then the sides in the workbench order top, bottom, left, right whatever order they were shown in, then the footer, as the
+/// page holds them ([example model](../../../docs/spec/example-model.md#example-model)): each side and the footer stand in their
+/// places out of the flow, and the body keeps the room that they leave.
+pub fn sided(
+    mut sides: Vec<SideColumn>,
+    body: impl IntoElement,
+    footer: impl IntoElement,
+) -> impl IntoElement {
+    let mut take = |side: &str| {
+        sides
+            .iter()
+            .position(|column| column.side == side)
+            .map(|at| sides.remove(at))
+    };
+    let (top, bottom, left, right) = (take("top"), take("bottom"), take("left"), take("right"));
+    let extent =
+        |column: &Option<SideColumn>| column.as_ref().map_or(px(0.), |column| column.extent);
+    let (top_h, bottom_h, left_w, right_w) =
+        (extent(&top), extent(&bottom), extent(&left), extent(&right));
+    let foot = declarations().length("foot-h");
+    let across =
+        |column: SideColumn, place: Div| place.absolute().left(left_w).right(right_w).child(column);
+    let placed = [
+        top.map(|column| across(column, div().top_0().h(top_h))),
+        bottom.map(|column| across(column, div().bottom(foot).h(bottom_h))),
+        left.map(|column| {
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left_0()
+                .w(left_w)
+                .child(column)
+        }),
+        right.map(|column| {
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_0()
+                .w(right_w)
+                .child(column)
+        }),
+    ];
+    div()
+        .relative()
+        .w_full()
+        .flex_grow(1.)
+        .min_h(px(0.))
+        .flex()
+        .flex_col()
+        .pl(left_w)
+        .pr(right_w)
+        .pt(top_h)
+        .pb(bottom_h + foot)
+        .child(body)
+        .children(placed.into_iter().flatten())
+        .child(
+            div()
+                .absolute()
+                .bottom_0()
+                .left(left_w)
+                .right(right_w)
+                .h(foot)
+                .child(footer),
+        )
 }

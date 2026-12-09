@@ -26,8 +26,8 @@ const sidebarsInstalled = `{"plugins":[
 		{"id":"boxprobe.dom","name":"DOM","composition":{"kind":"view","page":"ui/section.html"},"height":"fill"},
 		{"id":"boxprobe.network","name":"네트워크","composition":{"kind":"view","page":"ui/section.html"},"height":"fill"}]}},
 	{"id":"fieldprobe","package":"f","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"fieldprobe","name":"파일","description":"fieldprobe","sections":[
-		{"id":"fieldprobe.tree","name":"파일 트리","composition":{"kind":"view","page":"ui/tree.html"},"height":"fill"},
-		{"id":"fieldprobe.bookmarks","name":"북마크","composition":{"kind":"view","page":"ui/bookmarks.html"},"height":160}]}}]}`
+		{"id":"fieldprobe.tree","name":"파일 트리","composition":{"kind":"view","page":"ui/tree.html"},"height":"fill", "caption": true},
+		{"id":"fieldprobe.bookmarks","name":"북마크","composition":{"kind":"view","page":"ui/bookmarks.html"},"height":160, "caption": true}]}}]}`
 
 type sidebarsFixture struct {
 	sidebars *workbench.Sidebars
@@ -115,7 +115,7 @@ func TestTheFocusedPluginChoosesItsWindowSidebar(t *testing.T) {
 
 func TestPluginDefaultsApplyWithoutEnvironmentSidebars(t *testing.T) {
 	installed := `{"plugins":[{"id":"fieldprobe","package":"f","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", 
-		"sections":[{"id":"fieldprobe.tree","name":"파일 트리","composition":{"kind":"view","page":"ui/tree.html"},"height":"fill"}],
+		"sections":[{"id":"fieldprobe.tree","name":"파일 트리","composition":{"kind":"view","page":"ui/tree.html"},"height":"fill", "caption": true}],
 		"sidebars":{"sets":[{"id":"main","title":"파일","sections":["fieldprobe.tree"],"layout":"list"}],"window":{"right":"main"}}}}]}`
 	f := newSidebars(t, `{}`, installed)
 	frame := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "fieldprobe"})

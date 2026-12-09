@@ -211,7 +211,7 @@ func TestTheStatusLineStandsOnItsPadding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("space-2")
+	pad, _ := declared.Metric("u-4")
 	for _, card := range status[gridRead](t, f, "core.grid").Cards {
 		if len(card.Tabs) == 0 || card.Tabs[0].Tab != surface {
 			continue

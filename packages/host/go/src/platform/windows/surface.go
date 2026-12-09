@@ -72,8 +72,13 @@ type surfaceHost struct {
 	// inMainPage tells whether the frame of the host is in the page of the main web view of top; otherwise it is in the client area of
 	// the native view.
 	inMainPage bool
-	// dialog tells whether the host is the dialog host of its parent.
-	dialog bool
+	// layer is the layer of the seat of its surface, 0 before the host gives one, and turn the turn in which the host took it: the hosts
+	// of a parent stand in the order of their layers and the hosts of one layer in the order of their turns.
+	layer int
+	turn  uint64
+	// shadow is the shadow host of a host of layer 20, or 0, and shadowSize the size in pixels of the shadow that it draws.
+	shadow     uintptr
+	shadowSize [2]int32
 	// frame is the placed frame in device-independent pixels.
 	frame platform.Rect
 	// clipped tells whether the host has a clip, and clip is that clip in the pixels of the host.
@@ -159,8 +164,18 @@ func surfaceHostProc(window, message, wParam, lParam uintptr) uintptr {
 		}
 	case wmNcDestroy:
 		surfaceHosts.Lock()
+		var shadow uintptr
+		if host := surfaceHosts.of[window]; host != nil {
+			shadow = host.shadow
+		}
 		delete(surfaceHosts.of, window)
 		surfaceHosts.Unlock()
+		// The shadow host is a sibling of the host, so the destruction of the host does not destroy it.
+		if shadow != 0 {
+			// default: DestroyWindow of the shadow host of a host that ends answers whether it was destroyed; a shadow host that is gone
+			// already needs nothing more.
+			procDestroyWindow.Call(shadow)
+		}
 		closeImagesOf(window)
 	}
 	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
@@ -286,6 +301,10 @@ func (h *surfaceHost) setRegion(changed uintptr, state int) error {
 		deleteRegion(part)
 	}
 	if err := h.cut(region, origin.right-origin.left, origin.bottom-origin.top); err != nil {
+		deleteRegion(region)
+		return err
+	}
+	if err := h.roundRegion(region, origin.right-origin.left, origin.bottom-origin.top); err != nil {
 		deleteRegion(region)
 		return err
 	}
@@ -456,8 +475,8 @@ func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []plat
 }
 
 // CreateSurface creates a hidden surface host in the window that holds the surface hosts of window: window itself when it has a
-// registered main web view, or its native view. The host lies above every child window of that window, or directly below its dialog
-// host while it has one.
+// registered main web view, or its native view. The host lies above every child window of that window until it takes its layer
+// (SetSurfaceLayer).
 func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, error) {
 	top := uintptr(window)
 	// default: IsWindow sets no error that GetLastError reads, so its value is the whole answer.
@@ -493,15 +512,10 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 	}
 	host.window = created
 	surfaceHosts.Lock()
-	// A new host goes to the top of the child windows, directly below the window buttons of a window that has them.
-	above := topPlace(host.parent)
-	for _, other := range surfaceHosts.of {
-		if other.parent == host.parent && other.dialog {
-			above = other.window
-		}
-	}
 	surfaceHosts.of[created] = host
 	surfaceHosts.Unlock()
+	// A new host goes to the top of the child windows, directly below the window buttons of a window that has them.
+	above := topPlace(host.parent)
 	fail := func(err error) (unsafe.Pointer, error) {
 		// default: the host that this function created is destroyed, and the window procedure forgets it.
 		procDestroyWindow.Call(created)
@@ -516,20 +530,76 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 	return windowPointer(created), nil
 }
 
-// MarkDialogSurface marks surface as the dialog host of its parent and raises it above every child window of the parent but the window
-// buttons, so the hosts created after it stand below it.
-func (implementation) MarkDialogSurface(surface unsafe.Pointer) error {
-	host, err := surfaceOf(surface, "the dialog mark")
+// layerTurns counts the layers that the surface hosts took, which orders the hosts of one layer.
+var layerTurns uint64
+
+// SetSurfaceLayer gives surface the layer of the seat of its surface and places it at the top of that layer: directly below the lowest
+// host of a higher layer of its parent, and below its shadow host, or below the window buttons when no host has a higher layer, with its
+// image views directly above it and its shadow host directly below it. A host of layer 20 has a shadow host and a rounded region, and a
+// host of another layer has neither. The layer that the host holds moves nothing (docs/spec/native-surfaces.md#surface-host-container).
+func (implementation) SetSurfaceLayer(surface unsafe.Pointer, layer int) error {
+	host, err := surfaceOf(surface, "the layer")
 	if err != nil {
 		return err
 	}
-	if placed, _, err := procSetWindowPos.Call(host.window, topPlace(host.parent), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
+	surfaceHosts.Lock()
+	same := host.layer == layer
+	surfaceHosts.Unlock()
+	if same {
+		return nil
+	}
+	if err := host.standAtTopOf(layer); err != nil {
+		return err
+	}
+	return errors.Join(host.frameLayer(), host.raiseImages(), host.carryShadow())
+}
+
+// RaiseSurface places surface at the top of its layer, as a new layer does, with its image views and its shadow host
+// (docs/spec/native-surfaces.md#surface-host-container).
+func (implementation) RaiseSurface(surface unsafe.Pointer) error {
+	host, err := surfaceOf(surface, "the raise")
+	if err != nil {
+		return err
+	}
+	surfaceHosts.Lock()
+	layer := host.layer
+	surfaceHosts.Unlock()
+	if err := host.standAtTopOf(layer); err != nil {
+		return err
+	}
+	return errors.Join(host.raiseImages(), host.carryShadow())
+}
+
+// standAtTopOf places the host at the top of layer among the hosts of its parent and gives it the next turn: directly below the lowest
+// host of a higher layer, or below its shadow host when it has one, or below the window buttons when no host has a higher layer.
+func (h *surfaceHost) standAtTopOf(layer int) error {
+	// The hosts of a higher layer stand in the order of their layers and turns, so the lowest of them is the first by that order.
+	surfaceHosts.Lock()
+	var lowest *surfaceHost
+	for _, other := range surfaceHosts.of {
+		if other == h || other.parent != h.parent || other.layer <= layer {
+			continue
+		}
+		if lowest == nil || other.layer < lowest.layer || (other.layer == lowest.layer && other.turn < lowest.turn) {
+			lowest = other
+		}
+	}
+	after := topPlace(h.parent)
+	if lowest != nil {
+		after = lowest.window
+		if lowest.shadow != 0 {
+			after = lowest.shadow
+		}
+	}
+	surfaceHosts.Unlock()
+	if placed, _, err := procSetWindowPos.Call(h.window, after, 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
 		return fmt.Errorf("surface host order: %w", err)
 	}
 	surfaceHosts.Lock()
-	host.dialog = true
+	layerTurns++
+	h.layer, h.turn = layer, layerTurns
 	surfaceHosts.Unlock()
-	return host.raiseImages()
+	return nil
 }
 
 // CloseSurface destroys surface and with it its content.

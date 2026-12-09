@@ -55,10 +55,10 @@ fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
     }]
 }
 
-/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon on the box 24 with the
-/// stroke width icon-stroke, as the page workbench draws the icons of the notices.
+/// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
+/// declaration at the named stroke icon, as the page workbench draws the icons of the notices.
 pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
-    Icon::new(SharedString::from(name.to_string()), size, color).drawn("24", "icon-stroke")
+    Icon::new(SharedString::from(name.to_string()), size, color).drawn("icon")
 }
 
 /// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,
@@ -274,7 +274,7 @@ impl NoticeHeading {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -291,7 +291,7 @@ impl RenderOnce for NoticeHeading {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-title-size"))
-            .font_weight(FontWeight(650.))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -321,7 +321,7 @@ impl NoticeGroupName {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -338,7 +338,7 @@ impl RenderOnce for NoticeGroupName {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
-            .font_weight(FontWeight(650.))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
         match self.named {
@@ -368,7 +368,7 @@ impl NoticeEntryTitle {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -383,7 +383,7 @@ impl RenderOnce for NoticeEntryTitle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
             .text_size(self.look.text("text-small-at-base"))
-            .font_weight(FontWeight(600.))
+            .font_weight(self.look.weight("weight-strong"))
             .text_color(self.look.palette.fg)
             .child(self.text.clone());
         match self.named {
@@ -413,7 +413,7 @@ impl NoticeEntryText {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -457,7 +457,7 @@ impl NoticeTime {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -506,7 +506,7 @@ impl NoticeSource {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -519,7 +519,6 @@ impl NoticeSource {
 
 impl RenderOnce for NoticeSource {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let [top, right, bottom, left] = declarations().lengths("notice-chip-pad");
         let text = div()
             .flex_none()
             .whitespace_nowrap()
@@ -528,10 +527,8 @@ impl RenderOnce for NoticeSource {
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)
-            .pt(top)
-            .pr(right)
-            .pb(bottom)
-            .pl(left)
+            .pr(self.look.step("u-3"))
+            .pl(self.look.step("u-3"))
             .rounded(declarations().length("notice-radius-xs"))
             .bg(self.look.palette.bg4)
             .child(self.text.clone());
@@ -562,7 +559,7 @@ impl NoticeFootText {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -606,7 +603,7 @@ impl NoticeEmptyText {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -652,7 +649,7 @@ impl NoticeQuietLabel {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -681,6 +678,37 @@ impl RenderOnce for NoticeQuietLabel {
 }
 
 // generated:end noticeQuietLabel
+
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeUnreadDot is the unread dot at the left of an unread entry, in the tone of kind.
+#[derive(IntoElement)]
+pub struct NoticeUnreadDot {
+    kind: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeUnreadDot {
+    pub fn new(kind: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            kind: kind.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeUnreadDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.kind.as_ref() {
+            "error" => self.look.palette.no,
+            _ => self.look.palette.rail,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end noticeUnreadDot
 
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
@@ -725,10 +753,8 @@ pub fn notice_head_button(
             button.on_click(move |_, window, cx| press(window, cx))
         })
         .child(match head.tool {
-            // A tool of the title bar draws its icon with the stroke act-stroke.
-            Some(size) => {
-                Icon::new(head.icon.clone(), size, look.palette.muted).drawn("24", "act-stroke")
-            }
+            // A tool of the title bar draws its icon at the named stroke act.
+            Some(size) => Icon::new(head.icon.clone(), size, look.palette.muted).drawn("act"),
             None => notice_icon(
                 &head.icon,
                 declared.length("notice-glyph"),
@@ -772,19 +798,18 @@ pub fn notice_empty(
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
 /// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while
-/// the entry is shown. While the entry is unread, dot is the color of its unread dot of `notice-entry-dot-size` at
-/// `notice-dot-left` and `notice-dot-top`.
+/// the entry is shown. While the entry is unread, dot is its unread dot, NoticeUnreadDot, which stands at `notice-dot-left` and
+/// `notice-dot-top`.
 pub fn notice_entry(
     binder: &Rc<Binder>,
     look: &Look,
     id: impl Into<SharedString>,
     shown: bool,
-    dot: Option<Rgba>,
+    dot: Option<NoticeUnreadDot>,
     press: Press,
     content: impl IntoElement,
 ) -> impl IntoElement {
     let declared = declarations();
-    let size = declared.length("notice-entry-dot-size");
     let click = press.clone();
     let id: SharedString = id.into();
     let entry = padded(
@@ -802,15 +827,14 @@ pub fn notice_entry(
         entry.border_t(look.palette.bw).border_color(line)
     })
     .on_click(move |_, window, cx| click(window, cx))
-    .when_some(dot, |entry, color| {
+    .when_some(dot, |entry, dot| {
+        // The spec has no field of a place yet, so the entry places its unread dot by hand.
         entry.child(
             div()
                 .absolute()
                 .left(declared.length("notice-dot-left"))
                 .top(declared.length("notice-dot-top"))
-                .size(size)
-                .rounded(size / 2.)
-                .bg(color),
+                .child(dot),
         )
     })
     .child(content);
@@ -820,26 +844,63 @@ pub fn notice_entry(
         .on_press(press)
 }
 
-/// notice_progress draws the bar of a progress entry, `notice-prog-h` high with the radius `notice-prog-radius`: the track in the
-/// edge color with the done part of fraction, between 0 and 1, in the focus color.
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeProgressBar is the progress bar of a progress entry, filled by the share fraction of 0 to 1, or empty while fraction is None.
+#[derive(IntoElement)]
+pub struct NoticeProgressBar {
+    fraction: Option<f32>,
+    look: FrameLook,
+}
+
+impl NoticeProgressBar {
+    pub fn new(fraction: Option<f32>, look: FrameLook) -> Self {
+        Self { fraction, look }
+    }
+}
+
+impl RenderOnce for NoticeProgressBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));
+        let share = self.fraction.map(|share| share.clamp(0., 1.));
+        let id = ElementId::Name("noticeProgressBar".into());
+        crate::components::progressbar(div().id(id), share)
+            .w_full()
+            .h(height)
+            .flex()
+            .flex_row()
+            .rounded(radius)
+            .bg(self.look.palette.line2)
+            .child(
+                div()
+                    .w(relative(share.unwrap_or(0.)))
+                    .h_full()
+                    .rounded(radius)
+                    .bg(self.look.palette.rail),
+            )
+    }
+}
+
+// generated:end noticeProgressBar
+
+/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
+/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
+/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
 pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
     let declared = declarations();
-    let (height, radius) = (
-        declared.length("notice-prog-h"),
-        declared.length("notice-prog-radius"),
-    );
+    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
     div()
         .w_full()
         .h(height)
         .flex()
         .flex_row()
-        .bg(look.palette.edge)
+        .bg(look.palette.line2)
         .rounded(radius)
         .child(
             div()
                 .w(relative(fraction.clamp(0., 1.)))
                 .h_full()
-                .bg(look.palette.focus)
+                .bg(look.palette.rail)
                 .rounded(radius),
         )
 }

@@ -25,6 +25,27 @@ check-host-callbacks:
 create-host-callbacks:
 	@node scripts/check-host-callbacks.mjs --write
 
+# MYGO_PATH, a local checkout of the mygo fork, builds the Go modules against that checkout: make writes target/mygo-path/go.work,
+# which uses the modules of go.work and replaces mygo with the checkout, and gives it to go as GOWORK, so no go.mod or go.sum file
+# changes (docs/operations/examples.md#a-local-mygo-fork). A release builds the tagged fork that the go.mod files name, so every
+# release target refuses MYGO_PATH through check-no-mygo-path.
+ifneq ($(MYGO_PATH),)
+MYGO_WORK := $(shell node scripts/mygo-path.mjs '$(MYGO_PATH)' '$(CURDIR)/target/mygo-path/go.work')
+ifeq ($(MYGO_WORK),)
+$(error MYGO_PATH $(MYGO_PATH) gives no workspace)
+endif
+export GOWORK := $(MYGO_WORK)
+endif
+
+.PHONY: check-no-mygo-path
+check-no-mygo-path:
+	@$(if $(MYGO_PATH),$(error MYGO_PATH is set: a release builds the mygo that the go.mod files name, not the checkout $(MYGO_PATH)),true)
+
+# Writes and shows the workspace file that go reads (GOWORK) and the local checkout of the mygo fork (MYGO_PATH) that make builds with.
+.PHONY: create-mygo-path
+create-mygo-path:
+	@printf 'GOWORK=%s\nMYGO_PATH=%s\n' '$(GOWORK)' '$(MYGO_PATH)'
+
 # Checks the names of the executables and make targets of this repository (AGENTS.md Implementation).
 check-commands:
 	@pnpm exec sok-check commands
@@ -33,6 +54,7 @@ check-commands:
 check-commits:
 	@test -n "$(RANGE)" || { echo "make check-commits RANGE=<revision range>" >&2; exit 2; }
 	@pnpm exec sok-check commits $(RANGE)
+	@node scripts/check-message-words.mjs --range $(RANGE)
 
 # Checks that each commit of RANGE, which holds one or more revision ranges separated by spaces, keeps every closed checklist item closed and
 # removes an open item only through a retirement record of the changelog pair. Example: make check-checklist-history RANGE=origin/main..HEAD
@@ -708,7 +730,7 @@ copy-frontend-gpuikit: build
 build-tauriv2: check-cargo build-native copy-frontend-tauriv2
 	$(build-tauriv2-recipe)
 
-build-tauriv2-release: check-cargo build-native build
+build-tauriv2-release: check-no-mygo-path check-cargo build-native build
 	$(build-tauriv2-release-recipe)
 
 # Wails builds without cgo with the build tags purego and gtk3, because its framework adapter runs the purego GTK 3 backend of the
@@ -717,7 +739,7 @@ build-tauriv2-release: check-cargo build-native build
 build-wailsv3: $(GO_BINDING_CHECKS) build-native copy-frontend-wailsv3
 	$(build-wailsv3-recipe)
 
-build-wailsv3-release: $(GO_BINDING_CHECKS) build-native build
+build-wailsv3-release: check-no-mygo-path $(GO_BINDING_CHECKS) build-native build
 	$(build-wailsv3-release-recipe)
 
 # The Linux mygo application loads the shared object of the Linux build of packages/native, which the other applications load too.
@@ -728,10 +750,10 @@ build-mygo: build-native-mygo copy-frontend-mygo
 build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 	$(build-gpuikit-recipe)
 
-build-gpuikit-release: check-cargo build-native build
+build-gpuikit-release: check-no-mygo-path check-cargo build-native build
 	$(build-gpuikit-release-recipe)
 
-build-mygo-release: build-native-mygo build
+build-mygo-release: check-no-mygo-path build-native-mygo build
 	$(build-mygo-release-recipe)
 
 run-tauriv2: build-tauriv2
@@ -819,21 +841,21 @@ test-mygo: build-native-mygo build-native-tests copy-frontend-mygo
 # Builds release and checks that the staged frontend and the release executables hold no diagnostic code. The check reads the macOS
 # application bundles that the macOS release publishes, so on Linux it builds nothing and fails with the reason
 # (docs/operations/examples.md#release).
-check-release: $(RELEASE_BUILDS)
+check-release: check-no-mygo-path $(RELEASE_BUILDS)
 	@$(call release-check,,--wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)" --tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)" --mygo-bundle "$(MYGO_RELEASE_BUNDLE)" --gpuikit-bundle "$(GPUKIT_RELEASE_BUNDLE)")
 
 # Release host checks build and audit only the selected application bundle; the release reads no registry (docs/spec/verification.md).
 # On Linux each builds nothing and fails with the reason of check-release.
-check-release-wailsv3: $(call release-build,wailsv3)
+check-release-wailsv3: check-no-mygo-path $(call release-build,wailsv3)
 	@$(call release-check,wailsv3,--wailsv3-bundle "$(WAILS_RELEASE_BUNDLE)")
 
-check-release-tauriv2: $(call release-build,tauriv2)
+check-release-tauriv2: check-no-mygo-path $(call release-build,tauriv2)
 	@$(call release-check,tauriv2,--tauriv2-bundle "$(TAURI_RELEASE_BUNDLE)")
 
-check-release-mygo: $(call release-build,mygo)
+check-release-mygo: check-no-mygo-path $(call release-build,mygo)
 	@$(call release-check,mygo,--mygo-bundle "$(MYGO_RELEASE_BUNDLE)")
 
-check-release-gpuikit: $(call release-build,gpuikit)
+check-release-gpuikit: check-no-mygo-path $(call release-build,gpuikit)
 	@$(call release-check,gpuikit,--gpuikit-bundle "$(GPUKIT_RELEASE_BUNDLE)")
 
 # The window checks drive running applications in sequence through the local endpoint; the harness does not start them.

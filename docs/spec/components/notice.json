@@ -24,7 +24,7 @@
       },
       "look": {
         "size": "notice-title-size",
-        "weight": 650,
+        "weight": "notice-title-weight",
         "wrap": "none",
         "color": "fg"
       },
@@ -59,8 +59,8 @@
         "text": "text"
       },
       "look": {
-        "scale": "caption",
-        "weight": 650,
+        "scale": "text-caption-at-base",
+        "weight": "notice-title-weight",
         "wrap": "none",
         "color": "fg3"
       },
@@ -94,8 +94,8 @@
         "text": "text"
       },
       "look": {
-        "scale": "small",
-        "weight": 600,
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
         "wrap": "wrap",
         "color": "fg"
       },
@@ -130,7 +130,7 @@
         "text": "text"
       },
       "look": {
-        "scale": "small",
+        "scale": "text-small-at-base",
         "wrap": "wrap",
         "color": "fg2"
       },
@@ -206,7 +206,7 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "pad": "notice-chip-pad",
+        "padding": ["u-0", "u-3"],
         "radius": "notice-radius-xs"
       },
       "states": [],
@@ -239,7 +239,7 @@
         "text": "text"
       },
       "look": {
-        "scale": "caption",
+        "scale": "text-caption-at-base",
         "wrap": "wrap",
         "color": "muted"
       },
@@ -273,7 +273,7 @@
         "text": "text"
       },
       "look": {
-        "scale": "caption",
+        "scale": "text-caption-at-base",
         "wrap": "none",
         "color": "muted"
       },
@@ -307,7 +307,7 @@
         "text": "text"
       },
       "look": {
-        "scale": "caption",
+        "scale": "text-caption-at-base",
         "wrap": "none",
         "color": "fg2"
       },
@@ -316,6 +316,66 @@
       "targets": {
         "page": {
           "class": "notice-center__quiet-label"
+        }
+      }
+    },
+    {
+      "name": "noticeUnreadDot",
+      "family": "notice",
+      "summary": "the unread dot at the left of an unread entry",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "error": "no"
+          },
+          "default": "rail"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__dot"
+        }
+      }
+    },
+    {
+      "name": "noticeProgressBar",
+      "family": "notice",
+      "summary": "the progress bar of a progress entry",
+      "element": null,
+      "role": "progressbar",
+      "params": [
+        {
+          "name": "fraction",
+          "kind": "fraction"
+        }
+      ],
+      "parts": {
+        "kind": "progress",
+        "fraction": "fraction"
+      },
+      "look": {
+        "height": "u-2",
+        "track": "line2",
+        "fill": "rail"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__progress"
         }
       }
     }

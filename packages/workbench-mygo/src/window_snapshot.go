@@ -200,7 +200,7 @@ func statusEntry(row map[string]any, read Status) map[string]any {
 }
 
 // snapshotItem is one element of an element name: its role and its rectangle as element.rect gives them, its text content, whether it is
-// behind the open dialog, the font size, font weight and corner radius it is drawn with, and the command and the params that it runs, or null. An element with an empty box, which the window does
+// behind the open dialog, the font size, font weight and corner radius it is drawn with, the command and the params that it runs, or null, and the level, checked and expanded states that it states. An element with an empty box, which the window does
 // not draw, has no item and answers nil.
 func (r *Registry) snapshotItem(name string, index int, node ui.ElementNode) (map[string]any, error) {
 	if node.Bounds.W <= 0 || node.Bounds.H <= 0 {
@@ -221,12 +221,24 @@ func (r *Registry) snapshotItem(name string, index int, node ui.ElementNode) (ma
 			params = value
 		}
 	}
-	return map[string]any{
+	item := map[string]any{
 		"index": index, "role": ElementRole(node.Role), "text": snapshotText(node.Text),
 		"rect":  map[string]any{"x": node.Bounds.X, "y": node.Bounds.Y, "width": node.Bounds.W, "height": node.Bounds.H},
 		"inert": node.Inert, "disabled": node.Disabled, "command": command, "params": params,
 		"fontSize": node.FontSize, "fontWeight": node.FontWeight, "radius": node.Radius,
-	}, nil
+	}
+	// The states that the element states: the level of a heading, whether a radio is checked and whether a button holds its list
+	// open. An item leaves out each state that its element does not state.
+	if node.Level > 0 && node.Role == ui.RoleHeading {
+		item["level"] = node.Level
+	}
+	if node.Checked != nil {
+		item["checked"] = *node.Checked
+	}
+	if node.Expanded != nil {
+		item["expanded"] = *node.Expanded
+	}
+	return item, nil
 }
 
 // pageSpace is \s of a regular expression of the page: the white space and the line ends of JavaScript.

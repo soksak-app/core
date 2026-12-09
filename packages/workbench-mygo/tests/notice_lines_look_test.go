@@ -21,7 +21,9 @@ func readNoticeFrame(f *shellFixture) noticeFrame {
 	return noticeFrame{img, float32(img.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W}
 }
 
-func (n noticeFrame) at(x, y float32) color.RGBA { return n.image.RGBAAt(int(x*n.scale), int(y*n.scale)) }
+func (n noticeFrame) at(x, y float32) color.RGBA {
+	return n.image.RGBAAt(int(x*n.scale), int(y*n.scale))
+}
 
 // brightestIn is the pixel of the box with the largest sum of channels: a solid text reaches its own color there, and the anti-aliased
 // edges of the glyphs are darker on the dark theme.

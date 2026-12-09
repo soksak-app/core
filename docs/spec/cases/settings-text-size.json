@@ -1,0 +1,93 @@
+{
+  "description": "The text sizes of the settings tab and of the project home (docs/spec/text-size.md#rendering, docs/spec/host-parity.md#values-are-tokens). Both are in no card and in no frame chrome, so no text size factor scales them. A text metric whose name ends in -at-base is a text at the base size, which is the size setting times the metric over text-base; any other text metric, such as set-text, is a length, which neither the size setting nor a text size factor changes. Each case gives the size setting, the text size factor textSize and the text size in points of each metric that the settings tab and the project home draw.",
+  "cases": [
+    {
+      "name": "the base size",
+      "size": 13,
+      "textSize": 1,
+      "texts": {
+        "set-text": 12.5,
+        "set-text-sm": 12,
+        "set-text-help": 11.5,
+        "set-text-xs": 11,
+        "set-text-kbd": 10.5,
+        "set-head-title": 16,
+        "set-step-text": 14,
+        "home-name-text": 13,
+        "home-search-text": 15,
+        "set-text-chip-badge": 10,
+        "set-cat-count-size": 10.5,
+        "text-caption-at-base": 10,
+        "text-small-at-base": 11,
+        "text-control-at-base": 12,
+        "card-tab-at-base": 11.5
+      }
+    },
+    {
+      "name": "the largest size",
+      "size": 20,
+      "textSize": 1,
+      "texts": {
+        "set-text": 12.5,
+        "set-text-sm": 12,
+        "set-text-help": 11.5,
+        "set-text-xs": 11,
+        "set-text-kbd": 10.5,
+        "set-head-title": 16,
+        "set-step-text": 14,
+        "home-name-text": 13,
+        "home-search-text": 15,
+        "set-text-chip-badge": 10,
+        "set-cat-count-size": 10.5,
+        "text-caption-at-base": 15.3846,
+        "text-small-at-base": 16.9231,
+        "text-control-at-base": 18.4615,
+        "card-tab-at-base": 17.6923
+      }
+    },
+    {
+      "name": "the smallest size at the largest text size step",
+      "size": 10,
+      "textSize": 3,
+      "texts": {
+        "set-text": 12.5,
+        "set-text-sm": 12,
+        "set-text-help": 11.5,
+        "set-text-xs": 11,
+        "set-text-kbd": 10.5,
+        "set-head-title": 16,
+        "set-step-text": 14,
+        "home-name-text": 13,
+        "home-search-text": 15,
+        "set-text-chip-badge": 10,
+        "set-cat-count-size": 10.5,
+        "text-caption-at-base": 7.6923,
+        "text-small-at-base": 8.4615,
+        "text-control-at-base": 9.2308,
+        "card-tab-at-base": 8.8462
+      }
+    },
+    {
+      "name": "the base size at the text size step 2",
+      "size": 13,
+      "textSize": 2,
+      "texts": {
+        "set-text": 12.5,
+        "set-text-sm": 12,
+        "set-text-help": 11.5,
+        "set-text-xs": 11,
+        "set-text-kbd": 10.5,
+        "set-head-title": 16,
+        "set-step-text": 14,
+        "home-name-text": 13,
+        "home-search-text": 15,
+        "set-text-chip-badge": 10,
+        "set-cat-count-size": 10.5,
+        "text-caption-at-base": 10,
+        "text-small-at-base": 11,
+        "text-control-at-base": 12,
+        "card-tab-at-base": 11.5
+      }
+    }
+  ]
+}
