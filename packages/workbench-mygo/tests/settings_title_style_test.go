@@ -33,7 +33,7 @@ func TestThePluginPageHeadIsThePageHeadOfTheDesign(t *testing.T) {
 	if title.FontSize != 16 || title.FontWeight != 650 {
 		t.Errorf("the plugin title is %v points at weight %d, the design gives 16 at 650", title.FontSize, title.FontWeight)
 	}
-	about, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.plugins.about", "0")
+	about, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.plugins.about", "")
 	if !ok {
 		t.Fatal("the plugin head holds no description line")
 	}

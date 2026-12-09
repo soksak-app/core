@@ -519,7 +519,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
                 width: 160.,
                 height: 28.,
             };
-            let head = PageHead::plugin(back, "프로브", vec!["첫 줄".into(), "둘째 줄".into()])
+            let head = PageHead::plugin(back, "프로브", "첫 줄\n둘째 줄")
                 .scope(scope)
                 .folder("~/project");
             div()
@@ -563,19 +563,15 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         .iter()
         .filter(|element| element.name == "core.settings-tab.plugins.about")
         .collect();
-    assert_eq!(about.len(), 2);
+    // The description is one paragraph whose line breaks stay inside it, settingsPageDescription of the spec (F1987-7.27); the
+    // gap under the title is its top padding.
+    assert_eq!(about.len(), 1);
     assert_eq!(
-        about
-            .iter()
-            .map(|line| line.facts.text.as_deref())
-            .collect::<Vec<_>>(),
-        [Some("첫 줄"), Some("둘째 줄")]
+        (about[0].role, about[0].facts.text.as_deref()),
+        (Some("paragraph"), Some("첫 줄\n둘째 줄"))
     );
-    let first = about[0].bounds.expect("a line in the layout");
-    assert_eq!(
-        first.origin.y,
-        name.origin.y + name.size.height + px(metric("set-head-desc-gap"))
-    );
+    let first = about[0].bounds.expect("the description in the layout");
+    assert_eq!(first.origin.y, name.origin.y + name.size.height);
     let scope = bounds(&tree, "scope");
     let folder = bounds(&tree, "core.settings-tab.folder");
     assert_eq!(
@@ -617,11 +613,9 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
         (Some("heading"), Some(2), Some("모양"))
     );
     let title = bounds(&tree, "core.settings-tab.title");
+    // The gap under the title is the top padding of the description (F1987-7.27).
     let description = text(&texts, "테마와 글자 크기").bounds();
-    assert_eq!(
-        description.origin.y,
-        title.origin.y + title.size.height + px(metric("set-head-desc-gap"))
-    );
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
     let badge = bounds(&tree, "badge");
     assert_eq!(
         badge.origin.y,
