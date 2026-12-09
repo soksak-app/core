@@ -17,6 +17,7 @@ type statusValueCase struct {
 
 // The recorded status values are the values that core answers in its own fixtures, so a plugin fixture that feeds them feeds the values
 // that core sends (docs/spec/plugins.md#plugin-tests).
+// contract: status.values.sessions-recorded-in-the-fixtures, status.values.grid-recorded-in-the-fixtures
 func TestTheRecordedStatusValuesAreTheValuesCoreAnswers(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/status-values.json")
 	if err != nil {
