@@ -712,7 +712,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
     let pointer = pointer_facts(window)?;
     let foreground = unsafe { GetForegroundWindow() };
     let focus = focus_in(window);
-    // A Windows window holds no native surface host, so no surface holds its focus.
+    // The responder names no surface: the focus of a document or an image view in a surface host is read with F1798-90-8-3/4.
     let mut responder =
         json!({"class": "", "webview": 0, "surface": 0, "main": false, "reference": false});
     if let Some(focus) = focus {
@@ -759,7 +759,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "controls": controls,
         "appDomWebviews": webviews.len(),
         "webviews": webviews,
-        "nativeSurfaces": [],
+        "nativeSurfaces": super::surface::surface_facts(window, scale)?,
         "documentWebviews": 0,
     }))
 }

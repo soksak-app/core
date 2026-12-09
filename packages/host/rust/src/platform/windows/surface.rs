@@ -13,8 +13,8 @@ use std::sync::OnceLock;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use ::windows::Win32::Graphics::Gdi::{
-    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgn, HRGN, OffsetRgn, RGN_AND,
-    RGN_DIFF, RGN_ERROR, RGN_OR, ScreenToClient, SetWindowRgn,
+    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgn, HRGN, MapWindowPoints,
+    OffsetRgn, RGN_AND, RGN_DIFF, RGN_ERROR, RGN_OR, ScreenToClient, SetWindowRgn,
 };
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::System::Threading::GetCurrentThreadId;
@@ -240,6 +240,67 @@ fn set_region_reported(window: HWND, changed: HWND, state: Content) {
     {
         report(failure);
     }
+}
+
+/// The surface hosts of the top-level window window for its facts, from the bottom to the top of the child windows of their parent:
+/// `{view, x, y, width, height, hidden}`, with the window of the host as view and its window rectangle in device-independent pixels of
+/// the client area of window, which scale gives.
+pub(super) fn surface_facts(window: HWND, scale: f64) -> Result<Vec<serde_json::Value>, String> {
+    let of_window = |host: HWND| {
+        HOSTS.with(|hosts| {
+            hosts
+                .borrow()
+                .get(&(host.0 as Handle))
+                .is_some_and(|known| known.top == window)
+        })
+    };
+    // Every host of a window has the same parent: its top-level window or its native view.
+    let Some(parent) = HOSTS.with(|hosts| {
+        hosts
+            .borrow()
+            .values()
+            .find(|known| known.top == window)
+            .map(|known| known.parent)
+    }) else {
+        return Ok(Vec::new());
+    };
+    let mut found = Vec::new();
+    // GW_CHILD gives the top child window and GW_HWNDNEXT the one below it.
+    let mut child = unsafe { GetWindow(parent, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        if of_window(current) {
+            found.push(current);
+        }
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    found.reverse();
+    found
+        .into_iter()
+        .map(|host| {
+            let frame = window_rect(host)?;
+            let mut corners = [
+                POINT {
+                    x: frame.left,
+                    y: frame.top,
+                },
+                POINT {
+                    x: frame.right,
+                    y: frame.bottom,
+                },
+            ];
+            // MapWindowPoints answers the offset of the mapping, not a failure.
+            let _offset = unsafe { MapWindowPoints(None, Some(window), &mut corners) };
+            let shown = unsafe { GetWindowLongPtrW(host, GWL_STYLE) } as u32 & WS_VISIBLE.0 != 0;
+            Ok(serde_json::json!({
+                "view": host.0 as Handle as u64,
+                "x": f64::from(corners[0].x) / scale,
+                "y": f64::from(corners[0].y) / scale,
+                "width": f64::from(corners[1].x - corners[0].x) / scale,
+                "height": f64::from(corners[1].y - corners[0].y) / scale,
+                "hidden": !shown,
+            }))
+        })
+        .collect()
 }
 
 /// The frame of window in screen coordinates.
