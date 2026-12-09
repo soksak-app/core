@@ -3,8 +3,8 @@
 //! seat is the content of the window below the title bar in the layer 30
 //! ([dialog seat](../../../docs/spec/native-surfaces.md#dialog-seat)), and `runtime.dialog.close {result}` of the dialog view
 //! removes it and answers the open call with result. Every other end of the open call removes the dialog: its cancel, the end of
-//! the opener view, the close of the opener surface and the stop of the dialog view, whose reason the open call fails with. The
-//! page and the mygo workbench serve them the same way (packages/workbench/dialogs.js, packages/workbench-mygo/src/dialog_surface.go).
+//! the opener view, the close of the opener surface and the stop of the dialog view, whose reason the open call fails with. The shown
+//! modal is a dialog surface for the host ([presentations](../../../docs/spec/plugins.md#presentations)).
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
@@ -31,19 +31,22 @@ type Record = Arc<Mutex<Vec<(String, Value)>>>;
 /// DIALOG is the surface id of the dialog edit of notes in the window main.
 const DIALOG: &str = "dialog/main/notes/edit";
 
+/// MODAL is the surface id of the first modal of notes in the window main.
+const MODAL: &str = "dialog/main/notes/@modal-1";
+
 /// tab returns the stored tab id of notes.
 fn tab(id: &str) -> Value {
     json!({"id": id, "plugin": "notes", "title": id, "role": null, "origin": {"directory": "/work"}})
 }
 
 /// model returns the window main that shows the project p, whose card a holds the tabs a1 and b1 of notes, a plugin that declares
-/// the dialog edit.
+/// the dialog edit and the presentation modal.
 fn model() -> Model {
     let environment =
         json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
     let manifests = vec![json!({
         "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
-        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "surface": {"composition": {"kind": "view", "page": "index.html"}, "presentations": ["tab", "modal"]},
         "dialogs": {"edit": {"page": "ui/edit.html"}},
     })];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
@@ -171,12 +174,31 @@ fn placed(record: &Record) -> Value {
 
 /// dialog_entry returns the entry of the dialog surface in the last placement, or None.
 fn dialog_entry(record: &Record) -> Option<Value> {
+    entry_of(record, DIALOG)
+}
+
+/// entry_of returns the visible entry of the surface id in the last placement, or None.
+fn entry_of(record: &Record, id: &str) -> Option<Value> {
     placed(record)["surfaces"]
         .as_array()
         .expect("the surfaces of the placement")
         .iter()
-        .find(|entry| entry["id"] == DIALOG)
+        .find(|entry| entry["id"] == id && entry["visible"] == true)
         .cloned()
+}
+
+/// answer runs command with params as a request of the endpoint does, draws frames until the calls of the window have run, and
+/// returns the answer.
+fn answer(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    settle(cx);
+    answered
 }
 
 /// status returns the value of the status name of the window.
@@ -432,4 +454,199 @@ fn every_end_of_the_open_call_removes_the_dialog() {
         None,
         "the close of the opener surface removes the dialog"
     );
+}
+
+/// The shown modal is a dialog surface for the host ([presentations](../../../docs/spec/plugins.md#presentations)): the placement
+/// holds its view in the seat of a dialog in the layer 30, with the composition of a tab of its plugin and the start value `dialog`
+/// `{name: "@modal", opener}`; `core.surfaces` lists it with the kind `modal`, the title that its view reports is the title of
+/// `core.modals`, `tab.params` is refused, and the close of its view ends the modal and removes its surface.
+#[test]
+fn the_shown_modal_is_placed_as_a_dialog_surface() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    let opened = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "a", "plugin": "notes", "presentation": "modal"}),
+    );
+    assert_eq!(opened, Ok(json!({"card": null, "tab": MODAL})));
+    let request = placed(&record);
+    let top = request["titlebar"].as_f64().expect("the title bar");
+    let viewport = &request["viewport"];
+    let entry = entry_of(&record, MODAL).expect("the modal in the placement");
+    assert_eq!(
+        [
+            &entry["layer"],
+            &entry["x"],
+            &entry["y"],
+            &entry["w"],
+            &entry["h"],
+            &entry["dim"],
+            &entry["plugin"],
+            &entry["composition"],
+        ],
+        [
+            &json!(30),
+            &json!(0.),
+            &json!(top),
+            &viewport["width"],
+            &json!(viewport["height"].as_f64().expect("the height") - top),
+            &json!(false),
+            &json!("notes"),
+            &json!({"kind": "view", "page": "index.html"}),
+        ]
+    );
+    let start = &entry["start"];
+    for (member, value) in [
+        ("params", Value::Null),
+        ("origin", json!({"directory": null})),
+        ("project", json!({"id": "p", "root": "/projects/p"})),
+        ("section", Value::Null),
+        ("dialog", json!({"name": "@modal", "opener": "core"})),
+        ("icon", Value::Null),
+        ("diagnostics", Value::Null),
+    ] {
+        assert_eq!(start[member], value, "start {member}");
+    }
+    let surfaces = status(&shell, cx, "core.surfaces");
+    let listed = surfaces
+        .as_array()
+        .expect("the surfaces")
+        .iter()
+        .find(|surface| surface["surface"] == MODAL)
+        .cloned()
+        .expect("core.surfaces lists the modal");
+    assert_eq!(
+        [&listed["kind"], &listed["dialog"]],
+        [
+            &json!("modal"),
+            &json!({"name": "@modal", "opener": "core"})
+        ]
+    );
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (MODAL, 1),
+            "tab.title",
+            json!("Sign in")
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(status(&shell, cx, "core.modals")[0]["title"], "Sign in");
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (MODAL, 2),
+            "tab.params",
+            json!({"params": {}})
+        ),
+        Err("view call tab.params is served to a tab only".to_string())
+    );
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            ("a1", 1),
+            "runtime.dialog.open",
+            json!({"name": "edit"})
+        ),
+        Err(
+            "view call runtime.dialog.open: the window shows the dialog @modal of notes"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (MODAL, 3),
+            "runtime.dialog.close",
+            json!({"result": 1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        entry_of(&record, MODAL),
+        None,
+        "the close removes the modal"
+    );
+    assert_eq!(status(&shell, cx, "core.modals"), json!([]));
+}
+
+/// A modal waits while a dialog is open and is placed when the dialog ends; `core.modal.close` removes its surface, and a modal
+/// whose view stopped its restarts ends with the reason at `dialog <plugin> @modal`.
+#[test]
+fn a_modal_is_placed_when_the_dialog_before_it_ends() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    send(
+        &shell,
+        cx,
+        ("a1", 1),
+        "runtime.dialog.open",
+        json!({"name": "edit"}),
+    );
+    let modal = json!({"card": "a", "plugin": "notes", "presentation": "modal"});
+    assert_eq!(
+        answer(&shell, cx, "core.layout.open", modal.clone()),
+        Ok(json!({"card": null, "tab": MODAL}))
+    );
+    assert!(dialog_entry(&record).is_some(), "the dialog stays");
+    assert_eq!(entry_of(&record, MODAL), None, "the modal waits");
+    assert_eq!(
+        call(
+            &shell,
+            cx,
+            &record,
+            (DIALOG, 1),
+            "runtime.dialog.close",
+            json!({})
+        ),
+        Ok(Value::Null)
+    );
+    assert!(
+        entry_of(&record, MODAL).is_some(),
+        "the modal shows after the dialog"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.modal.close", json!({"tab": MODAL})),
+        Ok(json!({"closed": true}))
+    );
+    assert_eq!(
+        entry_of(&record, MODAL),
+        None,
+        "the close removes the modal"
+    );
+
+    let second = "dialog/main/notes/@modal-2";
+    assert_eq!(
+        answer(&shell, cx, "core.layout.open", modal),
+        Ok(json!({"card": null, "tab": second}))
+    );
+    assert!(
+        entry_of(&record, second).is_some(),
+        "the second modal shows"
+    );
+    let reason = "the view failed 4 times within 300 seconds";
+    let stopped = json!({"surface": second, "plugin": "notes", "reason": reason});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_stopped(&stopped, cx)));
+    settle(cx);
+    assert_eq!(entry_of(&record, second), None, "a stopped modal ends");
+    assert_eq!(status(&shell, cx, "core.modals"), json!([]));
+    let shown = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .any(|failure| failure.place == "dialog notes @modal" && failure.text == reason)
+    });
+    assert!(shown, "the error display shows the stop of the modal");
 }
