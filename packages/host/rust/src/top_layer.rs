@@ -161,6 +161,8 @@ pub(crate) struct Layer(Mutex<Held>);
 struct Held {
     state: State,
     native: Option<Handle>,
+    /// The layer web view of a page host that the platform adopted, which is the native layer from the first item on.
+    page: Option<Handle>,
 }
 
 impl Layer {
@@ -168,6 +170,12 @@ impl Layer {
         // default: a lock that a panicking thread poisoned still holds the top layer of the window, which the next request
         // amends; the panic hook records the panic.
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// set_page gives the layer the adopted layer web view of a page host (top_layer_page.rs); the request that creates the top
+    /// layer takes it in place of a creation of the platform.
+    pub(crate) fn set_page(&self, layer: Handle) {
+        self.held().page = Some(layer);
     }
 }
 
@@ -190,9 +198,15 @@ pub(crate) fn apply<P: TopLayerPlatform + ?Sized>(
 ) -> Result<(), String> {
     let mut held = layer.held();
     if !held.state.exists && !items.is_empty() {
-        let native = platform
-            .create_top_layer(window)
-            .map_err(|error| format!("top layer: {error}"))?;
+        let native = match held.page {
+            Some(page) => page,
+            None if platform.draws_page_top_layer() => {
+                return Err("top layer: the top layer document is not drawn".to_string());
+            }
+            None => platform
+                .create_top_layer(window)
+                .map_err(|error| format!("top layer: {error}"))?,
+        };
         held.native = Some(native);
     }
     held.state.apply(items.to_vec());
@@ -205,9 +219,10 @@ pub(crate) fn apply<P: TopLayerPlatform + ?Sized>(
 /// close removes the native layer of a closed window once; a window without a top layer has nothing to remove.
 pub(crate) fn close<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) {
     let mut held = layer.held();
-    if let Some(native) = held.native.take() {
+    if let Some(native) = held.native.take().or(held.page) {
         log_failure("top layer", platform.destroy_top_layer(native));
     }
+    held.page = None;
     held.state = State::default();
 }
 

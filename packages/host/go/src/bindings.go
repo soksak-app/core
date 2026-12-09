@@ -42,6 +42,19 @@ func (h *Host) OverlayShow(ctx context.Context, reqJSON json.RawMessage) (Rect, 
 	return s.OverlayShow(req)
 }
 
+// TopLayerDraw gives the layer document of the window the drawings of the top layer (docs/spec/native-surfaces.md#top-layer).
+func (h *Host) TopLayerDraw(ctx context.Context, reqJSON json.RawMessage) error {
+	req, err := argument[TopLayerDrawRequest]("request", reqJSON)
+	if err != nil {
+		return err
+	}
+	s, err := h.surface(ctx)
+	if err != nil {
+		return err
+	}
+	return s.TopLayerDraw(req)
+}
+
 func (h *Host) OverlayPlace(ctx context.Context, reqJSON json.RawMessage) (Rect, error) {
 	req, err := argument[PlaceRequest]("request", reqJSON)
 	if err != nil {
@@ -858,6 +871,25 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, fmt.Errorf("the document has no window")
 		}
 		return s.host.logOf(s, request)
+	case "TopLayerContent":
+		if err := nativeArgs(call); err != nil {
+			return nil, err
+		}
+		return s.topLayerContent(viewID)
+	case "TopLayerDrawn":
+		var revision uint64
+		if err := nativeArgs(call, nativeArg{"revision", &revision}); err != nil {
+			return nil, err
+		}
+		return nil, s.topLayerDrawn(viewID, revision)
+	case "TopLayerPick":
+		var revision uint64
+		var part string
+		var path []int
+		if err := nativeArgs(call, nativeArg{"revision", &revision}, nativeArg{"part", &part}, nativeArg{"path", &path}); err != nil {
+			return nil, err
+		}
+		return nil, s.topLayerPick(viewID, revision, part, path)
 	case "OverlayPick":
 		if err := nativeArgs(call, nativeArg{"id", &id}, nativeArg{"instance", &instance}, nativeArg{"key", &key}, nativeArg{"value", &value}); err != nil {
 			return nil, err

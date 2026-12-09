@@ -338,6 +338,8 @@ func (s *Surfaces) discardOverlay() {
 	}
 	s.modalPaintChanged()
 	s.setBackground()
+	// The copies of the top layer belonged to the previous page; the new page draws its own.
+	s.clearPageLayer()
 }
 
 // OverlayUpdate changes the content of an open modal without recreating the view. A modal whose controls change the page state

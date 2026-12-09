@@ -42,10 +42,12 @@
   // The style sheets text: a content event carries it only when it changed.
   let css = "";
   function draw(content) {
-    if (!content || !Array.isArray(content.parts) || content.revision < drawn) return;
+    if (!content || !Array.isArray(content.parts)) return;
+    // Revision 0 is the clear of the host when the main page ended: the next page counts its drawings from 1 again.
+    if (content.revision === 0) drawn = 0;
+    else if (content.revision < drawn) return;
     if (typeof content.css === "string") css = content.css;
     renderTopLayer(document, { ...content, css });
-    // The style element of the page goes after the sheets, so its rules win (overlay.html).
     drawn = content.revision;
     if (drawn > 0) page.topLayer.drawn(drawn);
   }

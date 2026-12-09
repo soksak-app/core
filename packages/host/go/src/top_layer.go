@@ -113,11 +113,22 @@ type WindowTopLayer struct {
 // empty list included. A refused creation is the error of the transaction and leaves no top layer.
 func (s *Surfaces) applyTopLayer(window platform.Window, items []TopLayerItem) error {
 	if !s.topLayer.exists && len(items) > 0 {
-		layer, err := system.CreateTopLayer(window)
-		if err != nil {
-			return fmt.Errorf("top layer: %w", err)
+		s.mu.Lock()
+		page := s.pageLayer.layer
+		s.mu.Unlock()
+		switch {
+		case page != nil:
+			// The layer of a page host is its layer web view, which the platform adopted at its creation.
+			s.topLayerHandle = page
+		case system.DrawsPageTopLayer():
+			return fmt.Errorf("top layer: the top layer document is not drawn")
+		default:
+			layer, err := system.CreateTopLayer(window)
+			if err != nil {
+				return fmt.Errorf("top layer: %w", err)
+			}
+			s.topLayerHandle = layer
 		}
-		s.topLayerHandle = layer
 	}
 	s.topLayer.apply(items)
 	if s.topLayer.exists {

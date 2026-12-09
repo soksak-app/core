@@ -358,6 +358,12 @@ fn dispatch(
             let request: OverlayRequest = argument(method, "request", body)?;
             json!(modals::show(window, request)?)
         }
+        "top_layer_draw" => {
+            let request: soksak_host::top_layer_page::DrawRequest =
+                argument(method, "request", body)?;
+            soksak_host::top_layer_page::draw(window, request)?;
+            Value::Null
+        }
         "overlay_place" => {
             let request: PlaceRequest = argument(method, "request", body)?;
             json!(modals::place(window, request)?)
