@@ -540,6 +540,17 @@ func withEnvironment(directory string, ready func(environment uintptr, err error
 	return nil
 }
 
+// AfterDocumentEnvironmentCreated calls done when WebView2 answered the creation of the environment of the data store of directory,
+// after the regions that waited for it asked it for their controllers, and at once when no creation of the directory runs. A test of
+// the end of a store waits for it to close a region whose controller WebView2 has not given. Call it on the UI thread, where done runs.
+func AfterDocumentEnvironmentCreated(directory string, done func()) {
+	if entry := regionEnvironments[directory]; entry != nil && !entry.ending && entry.environment == 0 && entry.err == nil {
+		entry.waiting = append(entry.waiting, func(uintptr, error) { done() })
+		return
+	}
+	done()
+}
+
 // webviewGetBrowserProcessID is the slot of ICoreWebView2::get_BrowserProcessId.
 const webviewGetBrowserProcessID = 37
 
