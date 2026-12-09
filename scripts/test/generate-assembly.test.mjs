@@ -90,7 +90,31 @@ test("a field takes a chrome metric for its height and its radius, which each ho
   const [field] = readSpec({ components: [input] }, DECLARATION);
   assert.ok(css(field).some((line) => line.includes("height:var(--field-h)") && line.includes("border-radius:var(--set-r)")), css(field).join("\n"));
   assert.ok(go(field).includes(".Height(s.metrics.fieldH)") && go(field).includes(".Radius(s.metrics.setR)"), go(field));
-  assert.ok(go(field).includes("s.partFocus(field, field.Focused(), s.metrics.setR)"), go(field));
+  assert.ok(go(field).includes("s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)"), go(field));
   const drawn = rust(field).split("\n").map((line) => line.trim());
   assert.ok(drawn.includes('.h(declarations().length("field-h"))') && drawn.includes('.rounded(declarations().length("set-r"))'), rust(field));
+});
+
+// The field of a text of the settings focused and invalid (.c-input:focus, .c-input.invalid:focus of the design): the focus draws its line
+// as the border of the field and its ring outside it, and an invalid field keeps the border no and rings in no at set-err-ring-mix
+// (F1987-6.38).
+const invalid = { ...input, name: "sampleInvalid", targets: { page: { class: "sample-invalid" } },
+  params: [...input.params, { name: "invalid", kind: "flag" }],
+  modifiers: [{ modifier: "invalid", look: { border: "no", ring: { alpha: "set-err-ring-mix", of: "no" } } }],
+  states: [{ state: "hover", look: { border: { mix: "set-hover-edge-mix", of: "fg", with: "edge" } } }] };
+
+test("a field draws the line of its focus as its border, and a modifier keeps its border and colors the ring", () => {
+  const [field] = readSpec({ components: [invalid] }, DECLARATION);
+  const rules = css(field);
+  const focus = rules.indexOf("input.sample-invalid:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}");
+  const modifier = rules.findIndex((line) => line.startsWith("input.sample-invalid.sample-invalid--invalid{"));
+  assert.ok(focus >= 0 && modifier > focus, rules.join("\n"));
+  assert.ok(rules.includes("input.sample-invalid.sample-invalid--invalid:focus{box-shadow:0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent)}"), rules.join("\n"));
+  const drawn = go(field);
+  const focused = drawn.indexOf("\tif field.Focused() {\n\t\tedge = s.palette.Rail\n\t}");
+  assert.ok(focused >= 0 && drawn.indexOf("\tif invalid {") > focused, drawn);
+  assert.ok(drawn.includes("s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)"), drawn);
+  const lines = rust(field).split("\n").map((line) => line.trim());
+  assert.ok(lines.includes("let ring = crate::components::edge_focus(&self.look, ring);"), rust(field));
+  assert.ok(lines.includes(".when(focused, |field| field.border_color(self.look.palette.rail))") || rust(field).includes("border_color(self.look.palette.rail)"), rust(field));
 });
