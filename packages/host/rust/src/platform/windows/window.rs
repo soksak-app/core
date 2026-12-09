@@ -21,7 +21,7 @@ use ::windows::Win32::System::StationsAndDesktops::{
 };
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
-use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
+use ::windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
@@ -330,6 +330,65 @@ fn display_index(window: HWND) -> Result<Option<usize>, String> {
                 monitor.0, window.0 as Handle
             )
         })
+}
+
+/// The displays [{x, y, width, height, scale}]: the monitors of the desktop in the order of EnumDisplayMonitors, each with its rectangle
+/// in pixels of the desktop divided by its scale, and its scale, its effective DPI over 96.
+pub fn screens() -> Result<Value, String> {
+    unsafe extern "system" fn add(monitor: HMONITOR, _: HDC, _: *mut RECT, found: LPARAM) -> BOOL {
+        // SAFETY: screens passes its vector, which lives until EnumDisplayMonitors returns.
+        unsafe { &mut *(found.0 as *mut Vec<HMONITOR>) }.push(monitor);
+        true.into()
+    }
+    let mut monitors: Vec<HMONITOR> = Vec::new();
+    if !unsafe { EnumDisplayMonitors(None, None, Some(add), LPARAM(&raw mut monitors as isize)) }
+        .as_bool()
+    {
+        return Err(format!(
+            "monitor enumeration: {}",
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    let mut screens = Vec::with_capacity(monitors.len());
+    for monitor in monitors {
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+            return Err(format!(
+                "monitor {:?}: {}",
+                monitor.0,
+                ::windows::core::Error::from_thread()
+            ));
+        }
+        let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+        unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) }
+            .map_err(|e| format!("DPI of monitor {:?}: {e}", monitor.0))?;
+        if dpi_x == 0 {
+            return Err(format!("monitor {:?} has no DPI", monitor.0));
+        }
+        let scale = f64::from(dpi_x) / 96.0;
+        let frame = info.rcMonitor;
+        screens.push(json!({
+            "x": f64::from(frame.left) / scale,
+            "y": f64::from(frame.top) / scale,
+            "width": f64::from(frame.right - frame.left) / scale,
+            "height": f64::from(frame.bottom - frame.top) / scale,
+            "scale": scale,
+        }));
+    }
+    Ok(Value::Array(screens))
+}
+
+/// The refresh rate (Hz) of the monitor that holds the most of window, or None when the window is on no monitor or the mode names the
+/// default rate of the hardware. A handle that names no window is refused with an error.
+pub fn window_refresh_rate(window: Handle) -> Result<Option<u64>, String> {
+    let window = HWND(window as *mut c_void);
+    if !unsafe { IsWindow(Some(window)) }.as_bool() {
+        return Err(format!("the window {:#x} is no window", window.0 as Handle));
+    }
+    refresh_rate(window).map(|rate| rate.map(u64::from))
 }
 
 /// The refresh rate (Hz) of the current mode of the monitor that holds the most of window, or None when the window is on no monitor or

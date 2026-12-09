@@ -318,7 +318,7 @@ impl Platform for Windows {
         window::window_on_screen(window)
     }
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
-        unsupported::window_refresh_rate(window)
+        window::window_refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         unsupported::process_footprint(pid)
@@ -356,7 +356,7 @@ impl Platform for Windows {
         Err("host.window.lower is not implemented on windows".into())
     }
     fn screens(&self) -> Result<Value, String> {
-        unsupported::screens()
+        window::screens()
     }
     /// A Windows application ends when its last window closes.
     fn stays_open_without_windows(&self) -> bool {
@@ -729,13 +729,9 @@ impl Platform for Windows {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
-    /// Each window of a Windows host holds a main web view, whose presentation main_presentation makes, so no framework draws a
-    /// window without one.
-    fn function_presentation(&self, _present: crate::platform::Present) -> Result<Handle, String> {
-        Err(
-            "a window of a Windows host holds a main web view, so it has no function presentation"
-                .into(),
-        )
+    /// A window without a main web view, whose workbench the framework draws, presents through its function.
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        layout::function_presentation(present)
     }
     fn after_settled(
         &self,
@@ -750,10 +746,11 @@ impl Platform for Windows {
         window: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        unsupported::after_refresh(window, done)
+        layout::after_refresh(window, done)
     }
     fn inject_settled_failure(&self) -> Result<(), String> {
-        unsupported::inject_settled_failure()
+        layout::inject_settled_failure();
+        Ok(())
     }
     fn after_presentation(
         &self,

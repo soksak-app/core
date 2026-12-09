@@ -2,7 +2,6 @@
 //! error.
 
 use crate::framework::PlatformWebview;
-use serde_json::Value;
 
 use super::super::{
     ClipboardValue, DocumentOptions, Frame, Handle, ImagePresentation, Insets,
@@ -15,7 +14,7 @@ fn missing<T>(operation: &str) -> Result<T, String> {
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn window_color_space(_window: Handle) -> Result<Value, String> {
+pub fn window_color_space(_window: Handle) -> Result<serde_json::Value, String> {
     missing("window color space")
 }
 pub fn fullscreen(
@@ -233,17 +232,6 @@ pub fn close_document(_document: Handle) -> Result<(), String> {
     missing("document removal")
 }
 
-pub fn after_refresh(
-    _window: Handle,
-    _done: Box<dyn Fn(Result<f64, String>)>,
-) -> Result<(), String> {
-    missing("display refresh wait")
-}
-
-pub fn inject_settled_failure() -> Result<(), String> {
-    missing("native presentation")
-}
-
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }
@@ -304,10 +292,6 @@ pub fn main_window() -> Result<Handle, String> {
     missing("main window")
 }
 
-pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
-    missing("window refresh rate")
-}
-
 pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
     missing("process footprint")
 }
@@ -334,10 +318,6 @@ pub fn secret_delete(_service: &str, _account: &str) -> Result<(), String> {
 
 pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {
     missing("window placement")
-}
-
-pub fn screens() -> Result<Value, String> {
-    missing("display list")
 }
 
 pub fn present_image(_image: Handle, _presentation: ImagePresentation) -> Result<bool, String> {

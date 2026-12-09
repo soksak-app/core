@@ -5,16 +5,21 @@
 //! in their order in the next turn of the message queue of the window, a message that the window posts to itself. A commit, a
 //! cancel and the destruction of the window end the transaction. Windows has no document view and no surface host yet
 //! (F1798-90-8-1, F1798-90-8-3), so no view joins a transaction, a commit ends its transaction at once, and no hold of the input of a
-//! window stands that a press or a key down would end. Call every function on the UI thread, which owns the windows.
+//! window stands that a press or a key down would end. The settled and the refresh waits of a window end after the next composition
+//! of the desktop window manager (docs/spec/native-surfaces.md#displays-and-presentation-on-windows). Call every function on the UI
+//! thread, which owns the windows.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use ::windows::Win32::Graphics::Dwm::DwmFlush;
 use ::windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
-use ::windows::Win32::UI::WindowsAndMessaging::{PostMessageW, RegisterWindowMessageW, WM_DESTROY};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    IsIconic, IsWindow, PostMessageW, RegisterWindowMessageW, WM_DESTROY,
+};
 use ::windows::core::{HSTRING, PCWSTR, w};
 use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
 
@@ -86,6 +91,36 @@ fn start_message() -> Result<u32, String> {
     Ok(*MESSAGE.get_or_init(|| message))
 }
 
+/// The message that the thread of a composition wait posts to the window of the wait after the next composition of the desktop window
+/// manager: WPARAM is the number of the wait and LPARAM the HRESULT of DwmFlush. The message is registered, as the start message is.
+fn composed_message() -> Result<u32, String> {
+    static MESSAGE: OnceLock<u32> = OnceLock::new();
+    if let Some(message) = MESSAGE.get() {
+        return Ok(*message);
+    }
+    let message = unsafe { RegisterWindowMessageW(w!("soksak-layout-composed")) };
+    if message == 0 {
+        return Err(error(
+            "layout composed message",
+            ::windows::core::Error::from_thread(),
+        ));
+    }
+    Ok(*MESSAGE.get_or_init(|| message))
+}
+
+/// Subclasses window for its layout state, which keeps the one subclass of SUBCLASS when the window has it already. A window that is
+/// no window is refused with an error.
+fn subclass_window(window: Handle) -> Result<(), String> {
+    start_message()?;
+    composed_message()?;
+    if !unsafe { SetWindowSubclass(hwnd(window), Some(subclass), SUBCLASS, 0) }.as_bool() {
+        return Err(format!(
+            "the window {window:#x} was not subclassed for its layout transactions"
+        ));
+    }
+    Ok(())
+}
+
 /// Calls started on the UI thread with the window when a preparation of a window starts and ended when the transaction of the
 /// window ends, in place of the earlier observer.
 pub fn observe_layout(
@@ -124,13 +159,8 @@ pub fn watch_layout_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(),
 /// the commit of its transaction has not begun, or after the end of the transaction when the page posted the drawing notice of the
 /// open preparation. A window that is no window is refused with an error.
 pub fn begin_layout(window: Handle, ticket: u64, ready: Box<dyn Fn(bool)>) -> Result<(), String> {
-    start_message()?;
     // Each call subclasses the window again, which keeps the one subclass of SUBCLASS.
-    if !unsafe { SetWindowSubclass(hwnd(window), Some(subclass), SUBCLASS, 0) }.as_bool() {
-        return Err(format!(
-            "the window {window:#x} was not subclassed for its layout transactions"
-        ));
-    }
+    subclass_window(window)?;
     let request = Request { ticket, ready };
     let request = STARTING.with(|starting| match starting.borrow_mut().get_mut(&window) {
         Some(queued) => {
@@ -218,6 +248,7 @@ fn finish(window: Handle, path: &'static str) {
         }
     });
     start_waiting(window, layout.waiting);
+    compose_held(window);
 }
 
 /// Queues requests to start in the next turn of the message queue of window, behind the preparations that already wait for it.
@@ -347,8 +378,13 @@ unsafe extern "system" fn subclass(
         start_queued(window.0 as Handle);
         return LRESULT(0);
     }
+    if composed_message().is_ok_and(|composed| composed == message) {
+        composed(wparam.0 as u64, lparam.0 as i32);
+        return LRESULT(0);
+    }
     if message == WM_DESTROY {
         cancel_layout(window.0 as Handle);
+        end_waits(window.0 as Handle);
         // The removal of a subclass that the system already removed fails, and the window leaves either way.
         let _removed = unsafe { RemoveWindowSubclass(window, Some(subclass), SUBCLASS) };
     }
@@ -356,8 +392,8 @@ unsafe extern "system" fn subclass(
 }
 
 /// The settle state of the layout transactions as JSON (docs/spec/endpoint.md): Windows holds no change of the screen for all
-/// windows, each open transaction with its window, its preparation and its waiting preparations, and no settled wait, because the
-/// platform has none yet (F1798-90-8-10).
+/// windows; each open transaction with its window, its preparation and its waiting preparations, and each settled wait that has not
+/// ended with its window, its stage (`presentation`, `transaction` or `frame`) and its age in ms.
 #[cfg(feature = "diagnostics")]
 pub fn settle_state() -> String {
     let layouts: Vec<serde_json::Value> = LAYOUTS.with(|layouts| {
@@ -376,7 +412,25 @@ pub fn settle_state() -> String {
             })
             .collect()
     });
-    serde_json::json!({"holdOpen": false, "layouts": layouts, "waits": []}).to_string()
+    let now = super::events::monotonic_ns()
+        .map(|now| now as f64 / 1e6)
+        // default: a clock that cannot be read gives each wait the age NaN, which the state reports as null.
+        .unwrap_or(f64::NAN);
+    let waits: Vec<serde_json::Value> = WAITS.with(|waits| {
+        waits
+            .borrow()
+            .values()
+            .filter(|wait| wait.settled)
+            .map(|wait| {
+                serde_json::json!({
+                    "window": wait.window,
+                    "stage": wait.stage,
+                    "ms": now - wait.started,
+                })
+            })
+            .collect()
+    });
+    serde_json::json!({"holdOpen": false, "layouts": layouts, "waits": waits}).to_string()
 }
 
 /// The layout trace: the record of each transaction while a trace runs, in the order of its first value. The times are ms on the
@@ -565,37 +619,252 @@ pub fn after_drawn(
     )
 }
 
-/// The presentation of the main page of a window that main_presentation made: its wait is the presentation wait of the main web view of
-/// the window at the time that the wait runs.
-struct Presentation {
-    _window: Handle,
+/// A presentation that main_presentation or function_presentation made, which the settled wait runs: the presentation wait of the
+/// main web view that made it, while it is registered, or the function of a window without a main web view.
+enum Presentation {
+    Main(Handle),
+    Function(crate::platform::Present),
+}
+
+/// The function that receives the end of a settled or a refresh wait: the time after the composition (ms, clock of the capture), or
+/// the failure of the wait.
+type Timed = Box<dyn Fn(Result<f64, String>)>;
+
+/// A settled or a refresh wait of a window that has not ended: its window, its stage in the settle state, its start (ms, clock of the
+/// capture), whether it is a settled wait, whether an injected failure ends it, and its function.
+struct Wait {
+    window: Handle,
+    stage: &'static str,
+    #[cfg_attr(not(feature = "diagnostics"), allow(dead_code))]
+    started: f64,
+    settled: bool,
+    injected: bool,
+    done: Timed,
 }
 
 thread_local! {
     /// Each presentation until the settled wait that takes it releases it, because its owner holds only its address.
     static PRESENTATIONS: RefCell<HashMap<Handle, Box<Presentation>>> = RefCell::default();
+    /// Each wait that has not ended, by its number.
+    static WAITS: RefCell<HashMap<u64, Wait>> = RefCell::default();
+    /// The number of the last wait.
+    static LAST_WAIT: Cell<u64> = const { Cell::new(0) };
+    /// Whether the next settled wait fails, for the checks.
+    static INJECTED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// The time of the clock of the capture in ms.
+fn now_ms() -> Result<f64, String> {
+    super::events::monotonic_ns().map(|now| now as f64 / 1e6)
+}
+
+fn hold(made: Presentation) -> Handle {
+    let made = Box::new(made);
+    let address = &raw const *made as Handle;
+    PRESENTATIONS.with(|presentations| presentations.borrow_mut().insert(address, made));
+    address
 }
 
 /// Makes the presentation of the main page view, which the caller owns until it passes it to after_settled. Call it on the UI thread.
 pub fn main_presentation(view: &PlatformWebview) -> Result<Handle, String> {
-    let main =
-        main_view(super::webview::id(view)?).map_err(|e| format!("native presentation: {e}"))?;
-    let made = Box::new(Presentation {
-        _window: main.window.0 as Handle,
-    });
-    let address = &raw const *made as Handle;
-    PRESENTATIONS.with(|presentations| presentations.borrow_mut().insert(address, made));
-    Ok(address)
+    let id = super::webview::id(view)?;
+    main_view(id).map_err(|e| format!("native presentation: {e}"))?;
+    Ok(hold(Presentation::Main(id)))
 }
 
-/// Takes the presentation present, which main_presentation made, and releases it: the platform has no settled wait yet.
+/// Makes the presentation of a window without a main web view, whose settled wait calls present to bring the next frame of the
+/// framework to the screen. The caller owns it until it passes it to after_settled. Call it on the UI thread.
+pub fn function_presentation(present: crate::platform::Present) -> Result<Handle, String> {
+    Ok(hold(Presentation::Function(present)))
+}
+
+/// Takes the presentation present and releases it at the end of the wait: runs it, and after its answer and the end of the open
+/// transaction of window, calls done after the next composition of the desktop window manager with the time after it. A failed
+/// presentation, the destruction of window and an injected failure end the wait with an error. Call it on the UI thread.
 pub fn after_settled(
-    _window: Handle,
+    window: Handle,
     present: Handle,
-    _done: Box<dyn Fn(Result<f64, String>)>,
+    done: Box<dyn Fn(Result<f64, String>)>,
 ) -> Result<(), String> {
-    PRESENTATIONS.with(|presentations| presentations.borrow_mut().remove(&present));
-    Err("native presentation is not implemented on windows".into())
+    let presentation = PRESENTATIONS
+        .with(|presentations| presentations.borrow_mut().remove(&present))
+        .ok_or_else(|| format!("the presentation {present:#x} is not held"))?;
+    subclass_window(window)?;
+    let number = add_wait(Wait {
+        window,
+        stage: "presentation",
+        started: now_ms()?,
+        settled: true,
+        injected: INJECTED.replace(false),
+        done,
+    });
+    let answer: crate::platform::Presented =
+        Box::new(move |result: Result<(), String>| presented(number, result));
+    let started = match *presentation {
+        Presentation::Main(id) => main_view(id)
+            .map_err(|e| format!("native presentation: {e}"))
+            .and_then(|main| presentation_wait(&main, answer)),
+        Presentation::Function(present) => present(answer),
+    };
+    if let Err(failure) = started {
+        end_wait(number, Err(failure));
+    }
+    Ok(())
+}
+
+/// Calls done on the UI thread after the next composition of the desktop window manager with the time after it. A handle that names no
+/// window and a minimized window, which the desktop window manager does not compose, are refused with an error. Call it on the UI
+/// thread of window.
+pub fn after_refresh(window: Handle, done: Box<dyn Fn(Result<f64, String>)>) -> Result<(), String> {
+    if !unsafe { IsWindow(Some(hwnd(window))) }.as_bool() {
+        return Err(format!("the window {window:#x} is no window"));
+    }
+    if unsafe { IsIconic(hwnd(window)) }.as_bool() {
+        return Err(format!(
+            "the window {window:#x} is minimized, so no composition shows it"
+        ));
+    }
+    subclass_window(window)?;
+    let number = add_wait(Wait {
+        window,
+        stage: "frame",
+        started: now_ms()?,
+        settled: false,
+        injected: false,
+        done,
+    });
+    compose(number);
+    Ok(())
+}
+
+/// Makes the next settled wait fail once.
+pub fn inject_settled_failure() {
+    INJECTED.set(true);
+}
+
+fn add_wait(wait: Wait) -> u64 {
+    let number = LAST_WAIT.get() + 1;
+    LAST_WAIT.set(number);
+    WAITS.with(|waits| waits.borrow_mut().insert(number, wait));
+    number
+}
+
+/// Ends the wait number with result, or with the injected failure when the wait took one. A wait that ended already ends nothing.
+fn end_wait(number: u64, result: Result<f64, String>) {
+    let Some(wait) = WAITS.with(|waits| waits.borrow_mut().remove(&number)) else {
+        return;
+    };
+    let result = match result {
+        Ok(_) if wait.injected => {
+            Err("the settled wait failed by an injected failure".to_string())
+        }
+        other => other,
+    };
+    (wait.done)(result);
+}
+
+/// The answer of the presentation of the settled wait number: a failure ends the wait, and a presentation waits for the end of the
+/// open transaction of its window and then for the next composition.
+fn presented(number: u64, result: Result<(), String>) {
+    if let Err(failure) = result {
+        end_wait(number, Err(failure));
+        return;
+    }
+    let Some(window) = WAITS.with(|waits| {
+        waits.borrow_mut().get_mut(&number).map(|wait| {
+            wait.stage = "transaction";
+            wait.window
+        })
+    }) else {
+        return;
+    };
+    if !LAYOUTS.with(|layouts| layouts.borrow().contains_key(&window)) {
+        compose(number);
+    }
+}
+
+/// Moves the settled waits of window that waited for the end of its transaction on to the next composition.
+fn compose_held(window: Handle) {
+    let held: Vec<u64> = WAITS.with(|waits| {
+        waits
+            .borrow()
+            .iter()
+            .filter(|(_, wait)| wait.window == window && wait.stage == "transaction")
+            .map(|(number, _)| *number)
+            .collect()
+    });
+    for number in held {
+        compose(number);
+    }
+}
+
+/// Waits for the next composition of the desktop window manager for the wait number. DwmFlush blocks its thread until that
+/// composition, so it runs on a thread of its own, which posts the composed message to the window of the wait; the window procedure
+/// ends the wait on the thread of the window.
+fn compose(number: u64) {
+    let Some(window) = WAITS.with(|waits| {
+        waits.borrow_mut().get_mut(&number).map(|wait| {
+            wait.stage = "frame";
+            wait.window
+        })
+    }) else {
+        return;
+    };
+    let message = match composed_message() {
+        Ok(message) => message,
+        Err(failure) => {
+            end_wait(number, Err(failure));
+            return;
+        }
+    };
+    let spawned = std::thread::Builder::new()
+        .name("soksak-composition-wait".into())
+        .spawn(move || {
+            let flushed = unsafe { DwmFlush() }.map_or_else(|e| e.code().0, |()| 0);
+            // silent: a window destroyed before the post ended the wait at its WM_DESTROY.
+            let _posted = unsafe {
+                PostMessageW(
+                    Some(hwnd(window)),
+                    message,
+                    WPARAM(number as usize),
+                    LPARAM(flushed as isize),
+                )
+            };
+        });
+    if let Err(failure) = spawned {
+        end_wait(number, Err(format!("composition wait thread: {failure}")));
+    }
+}
+
+/// The composed message of the wait number with the HRESULT of DwmFlush.
+fn composed(number: u64, flushed: i32) {
+    let result = if flushed == 0 {
+        now_ms()
+    } else {
+        Err(format!(
+            "the desktop window manager did not compose: {}",
+            ::windows::core::Error::from(::windows::core::HRESULT(flushed))
+        ))
+    };
+    end_wait(number, result);
+}
+
+/// Ends the waits of a destroyed window with its failure.
+fn end_waits(window: Handle) {
+    let ended: Vec<u64> = WAITS.with(|waits| {
+        waits
+            .borrow()
+            .iter()
+            .filter(|(_, wait)| wait.window == window)
+            .map(|(number, _)| *number)
+            .collect()
+    });
+    for number in ended {
+        end_wait(
+            number,
+            Err(format!("the window {window:#x} closed before its wait ended")),
+        );
+    }
 }
 
 #[cfg(test)]
