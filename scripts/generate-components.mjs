@@ -1174,7 +1174,7 @@ function lookOf(component, target) {
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
 /** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
-const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit"]);
+const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit", "plugin"]);
 function unwritten(component, host) {
   if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
     throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
@@ -4864,7 +4864,8 @@ export function elementMembers(root = ROOT) {
  * class that ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it.
  * Read once, when a writer first needs it.
  */
-const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "chooseOn", "reportError", "draw"]);
+const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "chooseOn", "chooseValue", "chosenValue", "iconOf",
+  "metricOf", "reportError", "draw"]);
 let everyMember = null;
 function everyElementHas(name) {
   everyMember ??= new Set([...elementMembers(ROOT), ...ELEMENT_RUNTIME]);
@@ -4941,13 +4942,14 @@ function pluginDraw(component) {
     const { options, now, item } = component.parts;
     const args = component.params.filter((param) => ["text", "flag"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
     return [
-      `    const { box, segments } = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${[...args, `${options}: this.${options}`, `${now}: this.${now} ?? undefined`, "report: (text) => this.reportError(text)"].join(", ")} });`,
+      `    const { box, segments } = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${[...args, `${options}: this.${options}`, `${now}: this.chosenValue(this.${options}, this.${now})`, "report: (text) => this.reportError(text)"].join(", ")} });`,
       `    if (this.${element.name} !== null) box.dataset.expose = this.${element.name};`,
       `    for (const { el } of segments) if (this.${item.element} !== null) el.dataset.expose = this.${item.element};`,
       "    this.chooseOn(segments);",
       "    return box;",
     ];
   }
+  if (component.parts.kind === "select") return pluginSelectDraw(component);
   if (kit !== undefined) {
     // The kit factory draws no element name, so the element sets the one of its attribute (S1).
     const options = component.params.filter((param) => ["text", "flag", "choice"].includes(param.kind)).map((param) => `${param.name}: this.${param.name}`);
@@ -4958,6 +4960,40 @@ function pluginDraw(component) {
   }
   const call = `${factory}(doc, { ${pageOptions(component).filter((param) => param.kind !== "depth").map((param) => `${param.name}: this.${param.name}`).join(", ")} })`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
+}
+
+/**
+ * The statements of the draw method of the element of a select (F1987-6.29): the page factory with the declared design icons of the
+ * chevron and the check at their strokes and the chrome metrics of the gap and the edge, which the runtime reads and reports when they are
+ * undeclared; the box and each option carry their element names, a choice of a new value is the event choose with its value, a report the
+ * event part-error, and now is the choice whose value reads as the attribute.
+ */
+function pluginSelectDraw(component) {
+  const { options, now, chevron, item } = component.parts;
+  const { gap, edge } = component.parts.list.look;
+  const kit = component.targets.page.kit;
+  const value = (name) => `${name}: this.${name}`;
+  const args = [
+    ...(kit === undefined ? [value(component.element), value(item.element)] : []),
+    ...component.params.filter((param) => ["text", "flag"].includes(param.kind)).map((param) => value(param.name)),
+    value(options),
+    `${now}: this.chosenValue(this.${options}, this.${now})`,
+    "report: (text) => this.reportError(text)",
+    `chevron: this.iconOf(${JSON.stringify(chevron.icon)}, ${JSON.stringify(chevron.stroke)})`,
+    `check: this.iconOf(${JSON.stringify(item.check.icon)}, ${JSON.stringify(item.check.stroke)})`,
+    `gap: this.metricOf(${JSON.stringify(gap)})`,
+    `edge: this.metricOf(${JSON.stringify(edge)})`,
+    "choose: (value) => this.chooseValue(value)",
+    // The kit factory draws no element name, so the element completes each option with the one of its attribute (S1).
+    ...(kit === undefined ? [] : [`option: (each) => { if (this.${item.element} !== null) each.dataset.expose = this.${item.element}; }`]),
+  ];
+  return [
+    `    const { ${kit === undefined ? "wrap" : "wrap, box"} } = ${PLUGIN_SHAPES[component.family]}.${kit ?? `${component.name}Element`}(doc, {`,
+    ...args.map((arg) => `      ${arg},`),
+    "    });",
+    ...(kit === undefined ? [] : [`    if (this.${component.element} !== null) box.dataset.expose = this.${component.element};`]),
+    "    return wrap;",
+  ];
 }
 
 /**
@@ -4990,7 +5026,7 @@ function pluginTypes(component) {
     if (param.kind === "number") return "number";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
     if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
-    if (param.kind === "options") return "{ value: string | number; text: string; icon?: string }[]";
+    if (param.kind === "options") return `{ value: string | number; text: string; ${component.parts.kind === "select" ? "hint" : "icon"}?: string }[]`;
     return param.kind === "element" || param.optional ? "string | null" : "string";
   };
   const lines = [`/** <${tag}>: ${component.summary}. */`, `export interface ${type}Element extends HTMLElement {`,
@@ -5003,8 +5039,9 @@ function pluginTypes(component) {
     );
   }
   lines.push("}");
-  if (events && component.parts.kind === "radios") {
-    lines.push(`/** The events of <${tag}>: choose, with the value of the radio that the person chooses, and part-error, with an error text. */`,
+  if (events && ["radios", "select"].includes(component.parts.kind)) {
+    const one = component.parts.kind === "radios" ? "radio" : "option";
+    lines.push(`/** The events of <${tag}>: choose, with the value of the ${one} that the person chooses, and part-error, with an error text. */`,
       `export interface ${type}EventMap extends HTMLElementEventMap {`, "  choose: CustomEvent<string | number>;", '  "part-error": CustomEvent<string>;', "}");
   } else if (events) {
     lines.push(`/** The events of <${tag}>: press, when the person presses it. */`, `export interface ${type}EventMap extends HTMLElementEventMap {`,

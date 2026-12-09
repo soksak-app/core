@@ -959,6 +959,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.29",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pluginSelectDraw(component) {" },
+      { file: "packages/plugin-api/ui-elements.js", symbol: "chosenValue(options, now) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-select-element.test.mjs", id: "the element of a select takes now of a number choice and sends choose with the number" },
+      { file: "packages/plugin-api/test/ui-select-element.test.mjs", id: "the runtime reports an undeclared design icon, stroke or chrome metric as part-error" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "the plugin element of radios takes now of a number choice and sends choose with the number" },
+    ],
+    expected: "The element of a select draws the page factory with the declared icons and metrics, exposes the box and each option, and sends choose and part-error.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },

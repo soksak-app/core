@@ -9,8 +9,9 @@
 // component; the theme tokens, the CSS custom properties of the view, pass the shadow boundary and set its colors and metrics.
 import * as room from "./ui-room.js";
 import { ROOM_STYLE } from "./ui-room-style.js";
+import { DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
 import * as shapes from "./ui-shapes.js";
-import { UI_STYLE } from "./ui-style.js";
+import { SELECT_METRICS, UI_STYLE } from "./ui-style.js";
 
 /** The elements by element name: each generated block adds the function of the base class of a window to the class of its element. */
 export const ELEMENTS = new Map();
@@ -82,8 +83,49 @@ function baseElement(view) {
       /** Makes the press of each radio of segments the event choose of the element with the value of the radio as its detail. */
       chooseOn(segments) {
         for (const { value, el } of segments) {
-          el.addEventListener("click", () => this.dispatchEvent(new view.CustomEvent("choose", { bubbles: true, composed: true, detail: value })));
+          el.addEventListener("click", () => this.chooseValue(value));
         }
+      }
+
+      /** Sends the event choose of the element with value, the value of the choice that the person chose, as its detail. */
+      chooseValue(value) {
+        this.dispatchEvent(new view.CustomEvent("choose", { bubbles: true, composed: true, detail: value }));
+      }
+
+      /**
+       * The value of the choice of options whose value reads as now, the string of an attribute, so a choice of a number value is the
+       * chosen one; now itself when no choice holds it, which the part reports, and undefined for an absent now.
+       */
+      chosenValue(options, now) {
+        if (now === null) return undefined;
+        const choice = Array.isArray(options) ? options.find((each) => String(each.value) === now) : undefined;
+        return choice === undefined ? now : choice.value;
+      }
+
+      /**
+       * The markup of the declared design icon name at the named stroke stroke, as designIcon of the kit draws it; an undeclared icon or
+       * stroke is reported as the event part-error and draws no icon.
+       */
+      iconOf(name, stroke) {
+        if (!Object.hasOwn(DESIGN_ICONS, name)) {
+          this.reportError(`the design icon ${name} is not declared`);
+          return "";
+        }
+        if (!Object.hasOwn(ICON_STROKES, stroke)) {
+          this.reportError(`the icon stroke ${stroke} is not declared`);
+          return "";
+        }
+        const { svg, box, shape } = DESIGN_ICONS[name];
+        return shapes.designIconMarkup(svg, box, shape, ICON_STROKES[stroke]);
+      }
+
+      /** The number of the chrome metric name that a part reads; an undeclared metric is reported as the event part-error and is 0. */
+      metricOf(name) {
+        if (!Object.hasOwn(SELECT_METRICS, name)) {
+          this.reportError(`the chrome metric ${name} is not declared`);
+          return 0;
+        }
+        return SELECT_METRICS[name];
       }
 
       /**
@@ -175,7 +217,7 @@ ELEMENTS.set("sok-controls-segmented", (Base) => class extends Base {
   get disabled() { return this.hasAttribute("disabled"); }
   set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
   draw(doc) {
-    const { box, segments } = shapes.formSegmented(doc, { label: this.label, disabled: this.disabled, options: this.options, now: this.now ?? undefined, report: (text) => this.reportError(text) });
+    const { box, segments } = shapes.formSegmented(doc, { label: this.label, disabled: this.disabled, options: this.options, now: this.chosenValue(this.options, this.now), report: (text) => this.reportError(text) });
     if (this.name !== null) box.dataset.expose = this.name;
     for (const { el } of segments) if (this.choice !== null) el.dataset.expose = this.choice;
     this.chooseOn(segments);
