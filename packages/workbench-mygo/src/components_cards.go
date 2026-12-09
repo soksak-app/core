@@ -34,32 +34,6 @@ type cardLook struct {
 	borderWidth, radius float32
 }
 
-// tabPillStyle is the look of the button of a card tab: its corner radius, and its fill, the faded Fg of the chip selection, when the tab
-// is on. An off tab has no fill.
-type tabPillStyle struct {
-	fill   ui.Color
-	filled bool
-	radius float32
-}
-
-// tabPillLook returns the look of the button of a card tab that is on or off, with the chip selection mix and the radius of a small
-// control.
-func tabPillLook(palette Palette, on bool, chipSelMix, radius float32) tabPillStyle {
-	if !on {
-		return tabPillStyle{radius: radius}
-	}
-	return tabPillStyle{fill: faded(palette.Fg, chipSelMix), filled: true, radius: radius}
-}
-
-// tabPill applies the look of a card tab to its button el: the radius, and the fill when the tab is on.
-func tabPill(el ui.Element, look tabPillStyle) ui.Element {
-	el.AlignItems(ui.Center).Radius(look.radius)
-	if look.filled {
-		el.Background(look.fill)
-	}
-	return el
-}
-
 // groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
 // header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
 func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
@@ -117,27 +91,6 @@ func growRow(c *ui.Context, children func()) {
 // nameSlot draws the zero-size element of a card part, such as its header or status, that names it in the element tree at no size.
 func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
-}
-
-// tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
-func tabHolder(c *ui.Context, id string) ui.Element {
-	return ui.Box(c.Key("tab-" + id)).Shrink(0)
-}
-
-// focusRing draws the border of the active tab of the focused card: it stands over the tab, with the radius and the border line of the
-// card focus, and takes no room from the name.
-func focusRing(c *ui.Context, radius, line float32, color ui.Color) {
-	ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(radius).Border(line, color).PassThrough()
-}
-
-// tabTextRow draws the row of the name of a tab, which starts at start and ends its padding at right.
-func tabTextRow(c *ui.Context, right, start float32, children func()) {
-	ui.Row(c).Padding(0, right, 0, start).Children(children)
-}
-
-// absoluteBox draws a box at left and top of its parent, which stands out of the flow of the parent.
-func absoluteBox(c *ui.Context, left, top float32, children func()) {
-	ui.Box(c).Absolute().Left(left).Top(top).Children(children)
 }
 
 // captionMuted draws a line of the caption size in the muted color, such as the label of a button.
@@ -289,6 +242,98 @@ func (s *Shell) spaceTabClose(c *ui.Context, closing ui.Element, color ui.Color,
 }
 
 // generated:end spaceTabClose
+// generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardTabPillStyle is the look of the button of a tab of a card head: its corner radius, and its fill, fg at alpha-2, when the tab is on.
+// An off tab has no fill.
+type cardTabPillStyle struct {
+	fill   ui.Color
+	filled bool
+	radius float32
+}
+
+// cardTabPillLook returns the look of the button of a card tab that is on or off, with the fill fg at alpha-2 and the radius r-2.
+func (s *Shell) cardTabPillLook(on bool) cardTabPillStyle {
+	radius := s.radiusSmall()
+	if !on {
+		return cardTabPillStyle{radius: radius}
+	}
+	return cardTabPillStyle{fill: s.alpha(s.palette.Fg, "alpha-2"), filled: true, radius: radius}
+}
+
+// cardTabColor is the text color of a card tab: fg while the tab is on, fg while the pointer stands on it, and otherwise fg2.
+func (s *Shell) cardTabColor(on, hovered bool) ui.Color {
+	switch {
+	case on:
+		return s.palette.Fg
+	case hovered:
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
+}
+
+// cardTab draws a tab of a card head of the card card: the whole tab is the button core.card.tab, which shows it and keeps the keyboard
+// focus where it is, with the icon of its activity before its name, its name cut with an ellipsis at width, and the close mark cardTabClose
+// over the room that it keeps after the name. The active tab of the focused card draws its border in focus over the tab, so it takes no
+// room from the name; a dragged tab stands at tab-dragging-opacity.
+func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {
+	m := s.metrics
+	name := s.tabName(tab)
+	line := lineBox(size, m.lineHeight)
+	family := s.fontFamily()
+	mark := textWidth(c, tabCloseMark, size, family)
+	padY, padX, gap, xPad := s.metrics.tabPadY, s.metrics.tabPadX, s.metrics.tabGap, m.tabXPad
+	holder := ui.Box(c.Key("tab-" + tab.ID)).Shrink(0)
+	color := s.cardTabColor(on, holder.Hovered())
+	if s.dragging != nil && s.dragging.tab == tab.ID {
+		holder.Opacity(s.metrics.tabDraggingOpacity)
+	}
+	look := s.cardTabPillLook(on)
+	holder.Children(func() {
+		// The whole tab is the button, so a press on its padding shows the tab. A control does not hold a control, so the close button
+		// stands over the room it keeps for it.
+		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
+		pill.KeepFocus()
+		pill.PaddingY(padY).Label(name).Tooltip(s.tabTip(tab.ID, name)).AlignItems(ui.Center).Radius(look.radius)
+		if look.filled {
+			pill.Background(look.fill)
+		}
+		s.tabContextMenu(pill, tab.ID)
+		pill.HandleInput(s.tabInput(card, tab.ID))
+		s.tabBoxes[tab.ID] = pill.Bounds()
+		s.anchored("core.card.tab/"+tab.ID, pill)
+		start := padX
+		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
+		tabs, _, _, _ := s.shownActivities()
+		activity, iconAt := tabs[tab.ID], start
+		icon, iconGap := s.activityMark(size)
+		if activity != "" {
+			start += icon + iconGap
+		}
+		pill.Children(func() {
+			if on && card == s.focused {
+				ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(look.radius).Border(s.palette.BorderWidth, s.palette.Focus).PassThrough()
+			}
+			ui.Row(c).Padding(0, gap+mark+2*xPad+padX, 0, start).Children(func() {
+				drawCutText(c, name, size, m.lineHeight, family, color, width)
+			})
+		})
+		if activity != "" {
+			ui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {
+				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
+			})
+		}
+		// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).
+		if !TabCloseShown(s.ownedOfCard(card) != nil, tabClosable(tab)) {
+			return
+		}
+		closing := s.cardTabClose(c, "core.card.tab-close", "core.tab.close", "✕", tab.ID, "닫기", "닫기", tabParam{tab.ID}, color)
+		closing.Absolute().Top(padY + (line-lineBox(size, m.lineHeightTight))/2).Right(padX)
+	})
+}
+
+// generated:end cardTab
+
 // generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardFrameLook returns the look of the frame of a content card whose border has the color border: the fill card, the border width and the
@@ -347,14 +392,6 @@ func (s *Shell) cardLine() ui.Color {
 		return s.palette.Rule
 	}
 	return s.palette.Edge
-}
-
-// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (docs/design/settings-projects-plugins.html, .card-h color fg2).
-func (s *Shell) cardTabColor(on bool) ui.Color {
-	if on {
-		return s.palette.Fg
-	}
-	return s.palette.Fg2
 }
 
 // panelIcon returns the declared icon of a side of a card at the named stroke icon.

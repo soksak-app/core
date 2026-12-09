@@ -2142,3 +2142,15 @@ test("a frame boxes a content card in its border and rings its focus, by the out
   assert.match(rustTokens(writerOf("gpuikit")(frame)), /border:ifseam\{px\(0\.\)\}else\{palette\.bw\}/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, rows: ["head-h"] } }] }, DECLARATION), /the look rows of a frame/);
 });
+
+test("a tab of a card head takes its colors in front, under the pointer and at rest, and rings the focus of its card", () => {
+  const spec = { name: "sampleTab", family: "card", summary: "a tab", element: null, role: null, params: [], parts: { kind: "tab", close: "cardTabClose" },
+    look: { color: "fg2", hover: "fg", on: { color: "fg", fill: { of: "fg", alpha: "alpha-2" } }, focus: "focus", padY: "tab-pad-y", padX: "tab-pad-x", gap: "tab-gap",
+      radius: "r-2", maxWidth: "tab-max-w", text: "card-tab-at-base", dragging: "tab-dragging-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-tab", name: "sample-tab__name", card: "sample-card" } } };
+  const [tab] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(tab), /^\.sample-card\[data-focused=true\] \.sample-tab\[data-active=true\]\{box-shadow:inset 0 0 0 var\(--bw\) var\(--focus\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
+});
