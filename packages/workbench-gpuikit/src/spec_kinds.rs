@@ -70,6 +70,9 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("debugChoiceRow".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugChoiceRow::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("debugFileText".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFileText::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugLine".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugLine::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "text"), spec_flag(n, "context"), spec_flag(n, "selected"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("debugProgressBar".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugProgressBar::new(spec_fraction(n, "fraction"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("debugProgress".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugProgress::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("debugProgressText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugProgressText::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugTimelineRow".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugTimelineRow::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("debugScrim".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugScrim::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("debugCard".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugCard::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
@@ -277,6 +280,8 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("debugFileRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("debugFileText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugLine", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("debugProgressBar", vec![SpecProp { name: "fraction", kind: "fraction", required: true }]);
+    props.insert("debugProgressText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugScrim", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("debugCard", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("Button", vec![SpecProp { name: "label", kind: "text", required: true }]);

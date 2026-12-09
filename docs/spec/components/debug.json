@@ -594,6 +594,100 @@
       }
     },
     {
+      "name": "debugProgressBar",
+      "family": "debug",
+      "summary": "the bar of the progress of a save of the logs folder: the written share filled in the rail color on the line2 track",
+      "element": null,
+      "role": "progressbar",
+      "params": [
+        {
+          "name": "fraction",
+          "kind": "fraction"
+        }
+      ],
+      "parts": {
+        "kind": "progress",
+        "fraction": "fraction"
+      },
+      "look": {
+        "height": "u-2",
+        "track": "line2",
+        "fill": "rail",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__progress-bar"
+        }
+      }
+    },
+    {
+      "name": "debugProgress",
+      "family": "debug",
+      "summary": "the row of the progress of a save of the logs folder, its bar and its text, u-4 above the list",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "u-4",
+        "align": "center",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-4",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__progress"
+        }
+      }
+    },
+    {
+      "name": "debugProgressText",
+      "family": "debug",
+      "summary": "the written and the total megabytes of a save of the logs folder, muted and small after its bar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-small",
+        "color": "muted",
+        "wrap": "none"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__progress-text"
+        }
+      }
+    },
+    {
       "name": "debugTimelineRow",
       "family": "debug",
       "summary": "a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons",

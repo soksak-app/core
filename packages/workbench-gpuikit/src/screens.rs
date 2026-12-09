@@ -797,7 +797,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             let progress = writing.map(|(written, total)| {
                 let done = written as f32 / total.max(1) as f32;
                 let text = format!("{} / {} MB", megabytes(written), megabytes(total));
-                debug_progress(binder, &style, &draw.look, done, text).into_any_element()
+                debug_progress(binder, &style, done, text).into_any_element()
             });
             let rows = head
                 .into_iter()

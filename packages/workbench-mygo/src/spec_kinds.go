@@ -184,6 +184,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugLine(c, n.Expose, n.Item, specText(n, "text"), specFlag(n, "context"), specFlag(n, "selected"))
 	}
+	kinds["debugProgressBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugProgressBar(c, specFraction(n, "fraction"))
+	}
+	kinds["debugProgress"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugProgress(c, children)
+	}
+	kinds["debugProgressText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugProgressText(c, specText(n, "text"))
+	}
 	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugTimelineRow(c, children)
 	}
@@ -712,6 +721,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugFileRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["debugProgressText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugScrim"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}

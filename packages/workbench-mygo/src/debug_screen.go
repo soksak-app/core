@@ -170,7 +170,7 @@ func (s *Shell) drawDebugActions(c *ui.Context, st DebugStyle, view DebugView) {
 		s.cardButton(c, "core.debug.timeline", "core.debug.timeline", "타임라인", "", "", "", nil, false, false)
 	})
 	if saving && operation.Writing {
-		s.drawDebugProgress(c, st, operation)
+		s.drawDebugProgress(c, operation)
 	}
 }
 

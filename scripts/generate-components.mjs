@@ -419,7 +419,7 @@ const TONE_FIELDS = Object.freeze(["fill", "color", "border"]);
 // The look of an image: the token of its edge line and the radius step of its corner (F1987-8.62).
 const IMAGE_LOOK_KEYS = Object.freeze(["border", "radius"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
-const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
+const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill", "grow"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed", "selected", "missing"]);
 
@@ -2141,6 +2141,8 @@ export function readSpec(spec, declaration) {
       // The ends are round at half the height, the space step of half of it.
       if (!steps.has(halfStep(height))) refuse(name, `the look height ${height} has no step u- of half of it`);
       for (const [key, token] of [["track", track], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
+      // A bar may take the free width of its row beside a text, as the progress of a save of the debug view (F1987-35.07).
+      if (component.look.grow !== undefined && component.look.grow !== true) refuse(name, "the look grow of a progress bar is not true");
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (kind === "icon") {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
@@ -4636,7 +4638,7 @@ function pageProgressRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { height, track, fill } = component.look;
   return [
-    `${selector}{display:flex;height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
+    `${selector}{display:flex;${component.look.grow === true ? "flex:1 1 0;min-width:0;" : ""}height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
     `${selector}-fill{border-radius:inherit;background:${cssColor(fill)}}`,
   ].join("\n");
 }
@@ -4652,7 +4654,7 @@ function goProgress(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}${shareWords(component, "nil")}, and returns it.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${fraction} *float64) ui.Element {`,
     `\theight, radius := ${goLength(height)}, ${goLength(halfStep(height))}`,
-    `\tbar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
+    `\tbar := ui.Row(c).FillWidth()${component.look.grow === true ? ".Grow(1).MinWidth(0)" : ""}.Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
     "\tshare := float32(0)",
     `\tif ${fraction} != nil {`,
     `\t\tshare = float32(min(max(*${fraction}, 0), 1))`,
@@ -4698,6 +4700,7 @@ function rustProgress(component) {
     `        let id = ElementId::Name(${JSON.stringify(component.name)}.into());`,
     "        crate::components::progressbar(div().id(id), share)",
     "            .w_full()",
+    ...(component.look.grow === true ? ["            .flex_1()", "            .min_w_0()"] : []),
     "            .h(height)",
     "            .flex()",
     "            .flex_row()",

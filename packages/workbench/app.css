@@ -667,6 +667,16 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__line--context{color:var(--muted)}
 .dbg-card__line--selected{font-weight:var(--weight-strong)}
 /* generated:end debugLine */
+/* generated:begin debugProgressBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__progress-bar{display:flex;flex:1 1 0;min-width:0;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
+.dbg-card__progress-bar-fill{border-radius:inherit;background:var(--rail)}
+/* generated:end debugProgressBar */
+/* generated:begin debugProgress by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__progress{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-4) 0;width:var(--fill)}
+/* generated:end debugProgress */
+/* generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__progress-text{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end debugProgressText */
 /* generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__choice{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
 /* generated:end debugChoiceRow */

@@ -1634,28 +1634,6 @@ impl RenderOnce for NoticeCardClose {
 
 // generated:end noticeCardClose
 
-/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
-/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
-/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
-pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
-    let declared = declarations();
-    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
-    div()
-        .w_full()
-        .h(height)
-        .flex()
-        .flex_row()
-        .bg(look.palette.line2)
-        .rounded(radius)
-        .child(
-            div()
-                .w(relative(fraction.clamp(0., 1.)))
-                .h_full()
-                .bg(look.palette.rail)
-                .rounded(radius),
-        )
-}
-
 /// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status`:
 /// `notice-line-h` high with the gap and the side padding `notice-line-gap`, with the title of the notice in the caption size and fg,
 /// cut with an ellipsis, between the lead of the line, the icon of its kind, and its tail, its text, its action and its close control.

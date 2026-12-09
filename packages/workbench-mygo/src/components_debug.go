@@ -159,11 +159,13 @@ func (s *Shell) debugHead(c *ui.Context, items func()) {
 
 // generated:end debugHead
 
-// drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
-func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
-	ui.Row(c).FillWidth().Gap(st.Space2).AlignItems(ui.Center).Margin(0, 0, st.Space2, 0).Children(func() {
-		ui.Progress(s.binder.Name(c, "core.debug.progress", ""), float64(operation.Written)/float64(max(1, operation.Total))).Grow(1)
-		ui.Text(c, megabytes(operation.Written)+" / "+megabytes(operation.Total)+" MB").FontSize(st.TextSmall).TextColor(st.Muted)
+// drawDebugProgress composes the progress of a save of the logs folder: the generated debugProgress row of the generated bar, named
+// core.debug.progress, and the generated text of the written and the total megabytes.
+func (s *Shell) drawDebugProgress(c *ui.Context, operation *DebugOperation) {
+	share := float64(operation.Written) / float64(max(1, operation.Total))
+	s.debugProgress(c, func() {
+		s.debugProgressBar(s.binder.Name(c, "core.debug.progress", ""), &share)
+		s.debugProgressText(c, megabytes(operation.Written)+" / "+megabytes(operation.Total)+" MB")
 	})
 }
 
@@ -221,6 +223,45 @@ func (s *Shell) debugLine(c *ui.Context, name, item, text string, context, selec
 }
 
 // generated:end debugLine
+// generated:begin debugProgressBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugProgressBar draws the bar of the progress of a save of the logs folder: the written share filled in the rail color on the line2
+// track, filled by the share fraction of 0 to 1, or empty while fraction is nil, and returns it.
+func (s *Shell) debugProgressBar(c *ui.Context, fraction *float64) ui.Element {
+	height, radius := s.step("u-2"), s.step("u-1")
+	bar := ui.Row(c).FillWidth().Grow(1).MinWidth(0).Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	share := float32(0)
+	if fraction != nil {
+		share = float32(min(max(*fraction, 0), 1))
+		bar = bar.Range(0, 1, float64(share))
+	}
+	return bar.Children(func() {
+		if share > 0 {
+			ui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)
+		}
+		ui.Box(c).Grow(1 - share)
+	})
+}
+
+// generated:end debugProgressBar
+// generated:begin debugProgress by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugProgress draws the row of the progress of a save of the logs folder, its bar and its text, u-4 above the list: a row of no element
+// name, and children draws its items.
+func (s *Shell) debugProgress(c *ui.Context, children func()) {
+	ui.Row(c).Padding(0, 0, s.step("u-4"), 0).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end debugProgress
+// generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugProgressText draws the written and the total megabytes of a save of the logs folder, muted and small after its bar, showing text in
+// the color muted. It is no element.
+func (s *Shell) debugProgressText(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.step("size-small")).TextColor(s.palette.Muted)
+}
+
+// generated:end debugProgressText
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 

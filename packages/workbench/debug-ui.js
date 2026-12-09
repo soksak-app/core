@@ -13,7 +13,7 @@ import { MODAL_KEY } from "./card.js";
 import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugLineElement, debugNoteElement, debugRow, debugPathElement, debugFileActionsElement, debugFileSpaceElement, debugScrim, debugTimelineRowElement } from "./components-debug.js";
+import { debugButton, debugCard, debugLineElement, debugProgressBarElement, debugProgressTextElement, debugNoteElement, debugRow, debugPathElement, debugFileActionsElement, debugFileSpaceElement, debugScrim, debugTimelineRowElement } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { viewingOf } from "./debug-viewing.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
@@ -190,10 +190,9 @@ function draw() {
   progress.hidden = !writing;
   card.querySelector('[data-key="save-all"]').disabled = operation?.action === "save-all" && operation.state === "running";
   if (writing) {
-    const bar = progress.querySelector("progress");
-    bar.max = Math.max(1, operation.total);
-    bar.value = operation.written;
-    progress.querySelector(".dbg-card__progress-text").textContent = `${megabytes(operation.written)} / ${megabytes(operation.total)} MB`;
+    const bar = debugProgressBarElement(document, operation.written / Math.max(1, operation.total));
+    bar.dataset.expose = "core.debug.progress";
+    progress.replaceChildren(bar, debugProgressTextElement(document, { text: `${megabytes(operation.written)} / ${megabytes(operation.total)} MB` }));
   }
   overlay.update(card);
   const rect = cardRect();

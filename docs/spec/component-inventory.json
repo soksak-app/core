@@ -11337,24 +11337,86 @@
       "name": "debugProgress",
       "family": "debug",
       "summary": "progress of a save of the logs folder: bar plus written / total MB text",
-      "spec": null,
+      "spec": "debugProgress",
       "design": [],
       "page": [
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__progress"
+        },
+        {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugCard"
+          "symbol": "debugProgressElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugProgress"
+          "symbol": "debugProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_progress"
+          "symbol": "DebugProgress"
+        }
+      ]
+    },
+    {
+      "name": "debugProgressBar",
+      "family": "debug",
+      "summary": "the bar of the progress of a save of the logs folder",
+      "spec": "debugProgressBar",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__progress-bar"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugProgressBarElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugProgressBar"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_debug.rs",
+          "symbol": "DebugProgressBar"
+        }
+      ]
+    },
+    {
+      "name": "debugProgressText",
+      "family": "debug",
+      "summary": "the written and the total megabytes of a save of the logs folder",
+      "spec": "debugProgressText",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".dbg-card__progress-text"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugProgressTextElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_debug.go",
+          "symbol": "debugProgressText"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_debug.rs",
+          "symbol": "DebugProgressText"
         }
       ]
     },

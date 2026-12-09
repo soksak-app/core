@@ -38,7 +38,7 @@ export function debugCard(name) {
     '</header>' +
     '<div class="dbg-card__pane">' +
       '<div class="dbg-card__actions"></div>' +
-      '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
+      '<div data-part="progress" hidden></div>' +
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
         '<div class="dbg-card__bar"></div>' +
@@ -58,6 +58,12 @@ export function debugCard(name) {
     '</div>';
   debugHeadElement(el.querySelector(".set-card__head")).prepend(debugTitleElement(document, { text: name }));
   debugActionsElement(el.querySelector(".dbg-card__actions"));
+  // The progress of a save of the logs folder is the generated debugProgress; its bar and its text are drawn while a save runs.
+  const progress = el.querySelector('[data-part="progress"]');
+  progress.removeAttribute("data-part");
+  const bar = debugProgressBarElement(document, null);
+  bar.dataset.expose = "core.debug.progress";
+  debugProgressElement(progress).append(bar, debugProgressTextElement(document, { text: "" }));
   debugSaveRowElement(el.querySelector(".dbg-card__save"));
   // Each group of lines is named and labelled as on mygo and gpuikit.
   for (const [name, label] of [["core.debug.state.differences", "차이"], ["core.debug.state.tree", "상태"], ["core.debug.timeline.rows", "타임라인"]]) {
@@ -168,6 +174,39 @@ export function debugLineElement(doc, { name, text, context = false, selected = 
   return el;
 }
 // generated:end debugLine
+// generated:begin debugProgressBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the bar of the progress of a save of the logs folder: the written share filled in the rail color on the line2 track in the document doc, filled by the share fraction of 0 to 1, or empty while fraction is null. */
+export function debugProgressBarElement(doc, fraction) {
+  const el = doc.createElement("div");
+  el.className = "dbg-card__progress-bar";
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", "1");
+  const share = fraction === null ? 0 : Math.min(Math.max(fraction, 0), 1);
+  if (fraction !== null) el.setAttribute("aria-valuenow", String(share));
+  const fill = doc.createElement("span");
+  fill.className = "dbg-card__progress-bar-fill";
+  fill.style.width = `${share * 100}%`;
+  el.append(fill);
+  return el;
+}
+// generated:end debugProgressBar
+// generated:begin debugProgress by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the row of the progress of a save of the logs folder, its bar and its text, u-4 above the list and returns root. */
+export function debugProgressElement(root) {
+  root.className = "dbg-card__progress";
+  return root;
+}
+// generated:end debugProgress
+// generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the written and the total megabytes of a save of the logs folder, muted and small after its bar in the document doc, showing text. */
+export function debugProgressTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "dbg-card__progress-text";
+  el.textContent = text;
+  return el;
+}
+// generated:end debugProgressText
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons and returns root. */

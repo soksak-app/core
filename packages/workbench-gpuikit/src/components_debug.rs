@@ -8,7 +8,7 @@ use gpui_kit::{
     App, ElementId, Hsla, Image, ImageFormat, ImageSource, InteractiveElement, IntoElement,
     ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled, Window,
-    base::{Dialog, Progress, Scrollbar},
+    base::{Dialog, Scrollbar},
     div, img,
     prelude::FluentBuilder,
     px,
@@ -20,7 +20,6 @@ use crate::{
     components_binder::Bound,
     components_cards::CardButton,
     components_controls::{ControlsTextInput, FieldState, field_events},
-    components_notice::notice_progress,
     declarations::declarations,
     surfaces::SurfaceSlots,
     top_layer::TopShape,
@@ -1174,6 +1173,131 @@ impl RenderOnce for DebugLine {
 }
 
 // generated:end debugLine
+// generated:begin debugProgressBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugProgressBar is the bar of the progress of a save of the logs folder: the written share filled in the rail color on the line2 track,
+/// filled by the share fraction of 0 to 1, or empty while fraction is None.
+#[derive(IntoElement)]
+pub struct DebugProgressBar {
+    fraction: Option<f32>,
+    look: FrameLook,
+}
+
+impl DebugProgressBar {
+    pub fn new(fraction: Option<f32>, look: FrameLook) -> Self {
+        Self { fraction, look }
+    }
+}
+
+impl RenderOnce for DebugProgressBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));
+        let share = self.fraction.map(|share| share.clamp(0., 1.));
+        let id = ElementId::Name("debugProgressBar".into());
+        crate::components::progressbar(div().id(id), share)
+            .w_full()
+            .flex_1()
+            .min_w_0()
+            .h(height)
+            .flex()
+            .flex_row()
+            .rounded(radius)
+            .bg(self.look.palette.line2)
+            .child(
+                div()
+                    .w(relative(share.unwrap_or(0.)))
+                    .h_full()
+                    .rounded(radius)
+                    .bg(self.look.palette.rail),
+            )
+    }
+}
+
+// generated:end debugProgressBar
+// generated:begin debugProgress by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugProgress is the row of the progress of a save of the logs folder, its bar and its text, u-4 above the list: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugProgress {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugProgress {
+    /// new returns the row of the progress of a save of the logs folder, its bar and its text, u-4 above the list.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugProgress {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugProgress {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pb(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end debugProgress
+// generated:begin debugProgressText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugProgressText is the written and the total megabytes of a save of the logs folder, muted and small after its bar, showing text in
+/// the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct DebugProgressText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl DebugProgressText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugProgressText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-small"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for DebugProgressText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugProgressText
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -1381,40 +1505,21 @@ impl RenderOnce for DebugFilterRow {
 
 // generated:end debugFilterRow
 
-/// debug_progress draws the progress of a save of the logs folder: the bar core.debug.progress with the role progressbar, which
-/// takes the room of its row, and after it the text of the written and the listed megabytes at the small text size in the muted color,
-/// u-4 apart and u-4 above the rest of the pane. gpui_base::Progress reports done, a share from 0 to 1, as its value from 0
-/// to 100, and the bar is the progress bar of a notice entry ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+/// debug_progress composes the progress of a save of the logs folder: the generated DebugProgress row of the generated bar, bound as
+/// core.debug.progress in a holder that takes the free width of the row, and the generated text of the written and the total megabytes.
 pub fn debug_progress(
     binder: &Rc<Binder>,
     style: &DebugStyle,
-    look: &Look,
     done: f32,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
-    let text: SharedString = text.into();
-    let bar = Progress::new("core.debug.progress")
-        .value(done * 100.)
-        .accessibility_label(text.clone())
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .child(notice_progress(look, done));
-    div()
+    let look = style.look.unframed();
+    let bar = div()
         .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .gap(style.space2)
-        .mb(style.space2)
+        .flex_1()
+        .min_w_0()
+        .child(DebugProgressBar::new(Some(done), look));
+    DebugProgress::new(look)
         .child(Bound::new(binder.clone(), "core.debug.progress", bar).role("progressbar"))
-        .child(
-            div()
-                .flex_shrink_0()
-                .whitespace_nowrap()
-                .text_size(style.text_small)
-                .text_color(style.muted)
-                .child(text.clone())
-                .test_text(text),
-        )
+        .child(DebugProgressText::new(text, look))
 }
