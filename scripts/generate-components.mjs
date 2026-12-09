@@ -82,8 +82,10 @@ export const DECLARATION = "packages/workbench/workbench.json";
 const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
-// sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
-const STRUCTURE_KEYS = Object.freeze(["padding", ...WIDTH_KEYS]);
+// sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
+// height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
+const STRUCTURE_KEYS = Object.freeze(["padding", "shrink", ...WIDTH_KEYS]);
+const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
@@ -641,6 +643,14 @@ export function readSpec(spec, declaration) {
         }
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
+      if (value.shrink !== undefined) {
+        if (where !== "the look") refuse(name, `${where} has the field shrink, which only the look of the part takes`);
+        if (!SHRINKS.includes(value.shrink)) refuse(name, `${where} shrink ${value.shrink} is not width, height or both`);
+        // A least size of its own and a least size of zero are two answers to one question.
+        if (value.shrink !== "height" && value.minWidth !== undefined) refuse(name, `${where} has both shrink ${value.shrink} and minWidth`);
+        if (value.shrink !== "width" && value.minHeight !== undefined) refuse(name, `${where} has both shrink ${value.shrink} and minHeight`);
+        if (value.grow === true) refuse(name, "a row of grow shrinks already");
+      }
     };
     // A height of the line of a text step and twice a space step, u-0 for none.
     const textHeight = (height) => {
@@ -2292,6 +2302,8 @@ function pageStructure(look) {
     out.push(`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`);
   }
   for (const key of WIDTH_KEYS) if (look[key] !== undefined) out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:var(--${look[key]})`);
+  if (look.shrink === "width" || look.shrink === "both") out.push("min-width:0");
+  if (look.shrink === "height" || look.shrink === "both") out.push("min-height:0");
   return out;
 }
 
@@ -2835,6 +2847,9 @@ function goStructure(look, frame = false, depth = "depth") {
       else if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
     }
   }
+  // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
+  if (look.shrink === "width" || look.shrink === "both") chain += ".MinWidth(0)";
+  if (look.shrink === "height" || look.shrink === "both") chain += ".MinHeight(0)";
   return chain;
 }
 
@@ -3843,6 +3858,9 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
     if (key === "width" && look.width === "fill") calls.push(".w_full()");
     else if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
   }
+  // A part that shrinks has the least size zero in that axis, as min-width:0 and min-height:0 give on the page.
+  if (look.shrink === "width" || look.shrink === "both") calls.push(".min_w_0()");
+  if (look.shrink === "height" || look.shrink === "both") calls.push(".min_h_0()");
   return calls;
 }
 
