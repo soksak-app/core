@@ -642,7 +642,18 @@ Linux에는 macOS의 IOSurface처럼 같은 사용자의 process가 전역 식�
 
 Windows에는 공유 native library가 없다. Go와 Rust host의 platform code(`platform/windows/layout.*`)가 각 창의 layout transaction을 그 창의 HWND를 key로 [layout transaction](#배치-트랜잭션) 규칙대로 둔다. preparation은 창을 subclass하고, 요청한 turn에 창의 transaction을 열거나 늘리며, page가 열린 preparation의 [drawing notice](#drawing-presentation)를 보낸 뒤에는 기다린다. 창의 기다리는 preparation은 창의 message queue의 다음 turn에 순서대로 시작한다. transaction의 끝은 등록된 message `soksak-layout-start`를 창에 post하고, subclass procedure는 그 message가 도착할 때 이들을 시작한다. 끝은 host의 commit이나 UI thread의 다른 호출 안에서 실행될 수 있기 때문이다. subclass할 수 없는 창, 곧 파괴된 창의 preparation은 오류로 거절된다. commit, 창이나 그 ticket의 cancel, 창의 `WM_DESTROY`가 그 turn에 transaction을 끝낸다. cancel은 자기가 가리키는 기다리는 preparation을 거절하고, transaction이 없는 창의 cancel은 아무것도 끝내지 않는다.
 
-Windows에는 아직 document view가 없고 surface host는 view를 담지 않으므로 어떤 view도 transaction에 join하지 않는다. join은 다른 system처럼 그 ticket의 transaction이 열려 있지 않다고 답하거나, 그 ticket의 transaction이 열려 있으면 구현되지 않았다고 거절되며, commit은 transaction을 곧바로 끝낸다. 창의 input hold가 없으므로 press나 key down이 transaction을 끝내지 않는다. Windows는 모든 창의 화면 변경을 붙잡지 않는다. settle state는 hold가 없음, join이 없는 각 열린 transaction과 그 기다리는 preparation, 그리고 settled wait가 없음을 알린다. Windows에는 settled wait가 구현되지 않았기 때문이다. layout trace는 begin, main page의 presentation 요청과 그 presentation, drawing presentation, commit과 그 경로를 기록한다. commit 뒤의 paint를 관찰하지 않으므로 open at commit은 0이고 flushed, displayed, refreshed는 NaN이다.
+Windows에는 아직 document view가 없고 surface host는 view를 담지 않으므로 어떤 view도 transaction에 join하지 않는다. join은 다른 system처럼 그 ticket의 transaction이 열려 있지 않다고 답하거나, 그 ticket의 transaction이 열려 있으면 구현되지 않았다고 거절되며, commit은 transaction을 곧바로 끝낸다. 창의 input hold가 없으므로 press나 key down이 transaction을 끝내지 않는다. Windows는 모든 창의 화면 변경을 붙잡지 않는다. settle state는 hold가 없음, join이 없는 각 열린 transaction과 그 기다리는 preparation, 그리고 끝나지 않은 각 settled wait와 그 창을 알린다([Windows의 display와 presentation](#windows의-display와-presentation)). layout trace는 begin, main page의 presentation 요청과 그 presentation, drawing presentation, commit과 그 경로를 기록한다. commit 뒤의 paint를 관찰하지 않으므로 open at commit은 0이고 flushed, displayed, refreshed는 NaN이다.
+
+#### Windows의 display와 presentation
+
+- **Settled wait.** 창의 settled wait는 그 presentation을 받아 UI thread에서 실행한다. main page의 presentation은 main page의 presentation wait처럼, wait 시점의 창의 main web view의 두 번째 animation frame을 기다린다. main web view가 없는 창이 담는 function의 presentation은 그 function을 부르며, function은 GPUI의 다음 frame처럼 framework의 다음 frame을 화면에 올린다. presentation이 답하고 창에 열린 layout transaction이 없으면, wait는 desktop window manager의 다음 composition을 기다리고 그 composition 뒤의 시각(capture clock의 ms)으로 끝난다. 창의 transaction이 열려 있으면 그 transaction이 끝날 때까지 wait를 붙잡는다. 실패한 presentation, 끝나기 전에 파괴된 창, 검사를 위해 주입한 실패는 wait를 오류로 끝내며, 각 wait는 끝날 때 그 presentation을 놓는다. 주입은 다음 settled wait 하나를 한 번 실패시킨다.
+- **Refresh wait.** 창의 refresh wait는 호출 뒤 desktop window manager의 다음 composition에서 그 뒤의 시각(capture clock의 ms)으로 UI thread에서 끝난다. 창을 가리키지 않는 handle과, desktop window manager가 합성하지 않는 최소화된 창은 오류로 거절된다.
+- **Display.** display는 system 순서의 desktop monitor이며, 각각 desktop pixel의 사각형을 그 scale로 나눈 값과 scale(monitor의 DPI를 96으로 나눈 값)을 가진다. 창의 refresh rate는 창의 더 큰 부분을 담은 monitor의 현재 mode의 display frequency이며, system이 hardware 기본 rate를 뜻하는 0이나 1을 알리면 없다.
+
+이유:
+
+- `DwmFlush`는 desktop window manager의 다음 composition 뒤에 돌아오며, 그 composition은 GPUI의 DirectComposition drawing과 WebView2의 창을 합성하므로, 돌아올 때 frame의 presentation은 화면에 있다. 그때까지 thread를 막으므로 host는 별도 thread에서 부르고 UI thread에서 wait에 답하며, UI thread는 message를 계속 실행한다. wait는 시간이 아니라 system event다.
+- function의 presentation은 framework가 frame을 그린 뒤 답하므로, 그 답 뒤의 composition이 그것을 보일 수 있는 첫 composition이다.
 
 #### Windows의 surface host
 
