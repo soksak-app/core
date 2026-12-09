@@ -1,0 +1,642 @@
+#!/usr/bin/env node
+// The converter of a part drawn by hand on the page into a spec draft (F1987-11). It reads the places of a part of
+// docs/spec/component-inventory.json on the page, the CSS rules of its class and the page code that builds it, and prints the component of
+// docs/spec/components/<family>.json in the format that scripts/generate-components.mjs reads. Whatever it does not convert, a gesture, a
+// state rule, a conditional rule, a CSS property that no look field holds or a field that the generator of this checkout refuses, goes into
+// the todo list of the draft; it guesses nothing and writes no spec file.
+//
+//   node scripts/spec-from-page.mjs <part>      the draft of one part as JSON
+//   node scripts/spec-from-page.mjs --all       the parts drawn by hand on the page, sorted into A (empty todo), B (gestures and states
+//                                               only) and C (a field the generator lacks first), as JSON; a dry run that writes nothing
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { coverage, INVENTORY } from "./component-coverage.mjs";
+import { DECLARATION, readSpec } from "./generate-components.mjs";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
+const PAGE_DIR = "packages/workbench";
+
+// ---- CSS ------------------------------------------------------------------------------------------------------------------------------
+
+/** The rules of a stylesheet: {selectors, decls: [[property, value]], media} in the order of the file; media is the at-rule around it. */
+export function cssRules(text) {
+  const rules = [];
+  const source = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const walk = (body, media) => {
+    let index = 0;
+    while (index < body.length) {
+      const open = body.indexOf("{", index);
+      if (open < 0) break;
+      const head = body.slice(index, open).trim();
+      let depth = 1;
+      let close = open + 1;
+      for (; close < body.length && depth > 0; close += 1) {
+        if (body[close] === "{") depth += 1;
+        else if (body[close] === "}") depth -= 1;
+      }
+      const inner = body.slice(open + 1, close - 1);
+      if (head.startsWith("@")) {
+        if (/^@(media|supports|container)/.test(head)) walk(inner, head);
+      } else {
+        const decls = inner.split(";").map((decl) => decl.trim()).filter(Boolean).map((decl) => {
+          const colon = decl.indexOf(":");
+          return [decl.slice(0, colon).trim().toLowerCase(), decl.slice(colon + 1).trim().replace(/\s+/g, " ")];
+        });
+        rules.push({ selectors: head.split(",").map((selector) => selector.trim().replace(/\s+/g, " ")), decls, media });
+      }
+      index = close;
+    }
+  };
+  walk(source, null);
+  return rules;
+}
+
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const camel = (text) => text.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+/** The token that var(--name) names, or null. */
+const token = (value) => /^var\(--([a-z0-9-]+)\)$/.exec(value.trim())?.[1] ?? null;
+
+/** The rules of every page stylesheet that name the class base, sorted by how they name it. */
+function rulesOf(base, sheets) {
+  const own = [];
+  const modifiers = new Map();
+  const states = [];
+  const conditional = [];
+  const children = [];
+  const b = escape(base);
+  for (const { path, rules } of sheets) {
+    for (const rule of rules) {
+      for (const selector of rule.selectors) {
+        const where = `${path}: ${selector}${rule.media ? ` (${rule.media})` : ""}`;
+        if (!new RegExp(`\\.${b}(?![\\w-])|\\.${b}(--|__)`).test(selector)) continue;
+        if (rule.media) {
+          conditional.push({ where, decls: rule.decls });
+          continue;
+        }
+        if (selector === `.${base}`) own.push({ where, decls: rule.decls });
+        else if (new RegExp(`^\\.${b}--([\\w-]+)$`).test(selector)) {
+          const name = new RegExp(`^\\.${b}--([\\w-]+)$`).exec(selector)[1];
+          modifiers.set(name, [...(modifiers.get(name) ?? []), ...rule.decls]);
+        } else if (new RegExp(`^\\.${b}__[\\w-]+(:first-child|:last-child)?$`).test(selector)) children.push({ selector, decls: rule.decls });
+        else if (new RegExp(`^\\.${b}(:[\\w-]+(\\([^)]*\\))?|\\[[^\\]]+\\])+$`).test(selector)) states.push({ where, decls: rule.decls });
+        else if (new RegExp(`(^|\\s|>)\\.${b}(?![\\w-])`).test(selector)) conditional.push({ where, decls: rule.decls });
+      }
+    }
+  }
+  return { own, modifiers, states, conditional, children };
+}
+
+/** The sides of a padding shorthand as tokens: one value stays one, else four (top, right, bottom, left); null when a side is no token. */
+function paddingOf(value) {
+  const parts = value.split(/\s+(?![^(]*\))/).map((part) => (part === "0" ? "u-0" : token(part)));
+  if (parts.includes(null)) return null;
+  if (parts.length === 1) return parts;
+  const [top, right = top, bottom = top, left = right] = parts;
+  return [top, right, bottom, left];
+}
+
+/** A border of bw in a token: {color} or null. */
+const borderOf = (value) => {
+  const match = /^var\(--bw\) solid var\(--([a-z0-9-]+)\)$/.exec(value.trim());
+  return match === null ? null : match[1];
+};
+
+// The families that the plugin kit draws (PLUGIN_FAMILIES of scripts/component-coverage.mjs).
+const KIT_FAMILIES = Object.freeze(["controls", "room"]);
+const WEIGHTS = Object.freeze({ 400: "weight-regular", 600: "weight-strong" });
+// The text sizes whose scale names a text step at the base size (SCALES of the generator).
+const SCALED = Object.freeze(["caption", "small", "control"]);
+
+// The declarations that the handle kind draws by itself: a handle grows over the room of its holder, cut with an ellipsis in one line,
+// takes no selection and shows the grab cursor (the handle of feat/card-parts-b-F1987, F1987-8.36).
+const HANDLE_DRAWS = Object.freeze({
+  flex: "1 1 auto", "min-width": "0", overflow: "hidden", "text-overflow": "ellipsis", "white-space": "nowrap", cursor: "grab", "user-select": "none",
+});
+
+/**
+ * The look of declarations for a part kind: {look, todo}. Each declaration either becomes a look field or a todo item that names it;
+ * a declaration that the kind draws by itself (consumed) is neither.
+ */
+function lookOf(decls, kind, where, consumed = {}) {
+  const look = {};
+  const todo = [];
+  const values = Object.fromEntries(decls);
+  const unconverted = (property, value, why = "no look field holds it") =>
+    todo.push({ kind: "generator", where, what: `${property}: ${value}`, why });
+  for (const [property, value] of decls) {
+    if (consumed[property] === value) continue;
+    const name = token(value);
+    switch (property) {
+      case "display":
+        // A flex or grid box is the row kind; a block is the default of a part.
+        if (["flex", "inline-flex", "grid", "block"].includes(value)) continue;
+        unconverted(property, value);
+        break;
+      case "flex-direction":
+        if (value === "column") look.direction = "column";
+        else if (value !== "row") unconverted(property, value);
+        break;
+      case "align-items":
+        if (["center", "start", "end"].includes(value)) look.align = value;
+        else if (value === "flex-start" || value === "flex-end") look.align = value.slice("flex-".length);
+        else unconverted(property, value);
+        break;
+      case "gap":
+      case "column-gap":
+        if (name) look.gap = name;
+        else unconverted(property, value);
+        break;
+      case "padding": {
+        const sides = paddingOf(value);
+        if (sides) look.padding = sides;
+        else unconverted(property, value);
+        break;
+      }
+      case "padding-top":
+      case "padding-right":
+      case "padding-bottom":
+      case "padding-left":
+        break;
+      case "border": {
+        const color = borderOf(value);
+        if (color) look.border = { sides: ["top", "right", "bottom", "left"], color };
+        else if (value !== "0" && value !== "none") unconverted(property, value);
+        break;
+      }
+      case "border-radius":
+        if (name) look.radius = name;
+        else unconverted(property, value);
+        break;
+      case "background":
+      case "background-color":
+        if (name) look.background = name;
+        else if (value !== "transparent" && value !== "none") unconverted(property, value);
+        break;
+      case "color":
+        // A row holds no color of its own: the color that its box sets passes to the texts in it, which name their colors.
+        if (kind === "row") todo.push({ kind: "generator", where, what: `${property}: ${value}`, why: "a row has no color field; its texts name their own" });
+        else if (name) look.color = name;
+        else unconverted(property, value);
+        break;
+      case "height":
+        if (name) look.height = name;
+        else unconverted(property, value);
+        break;
+      case "width":
+      case "min-width":
+      case "max-width":
+        if (property === "min-width" && value === "0") todo.push({ kind: "generator", where, what: "min-width: 0", why: "no look field lets a part shrink below its content" });
+        else if (name) look[camel(property)] = name;
+        else unconverted(property, value);
+        break;
+      case "font-size": {
+        const step = /^text-([a-z]+)$/.exec(name ?? "")?.[1];
+        if (step && SCALED.includes(step)) look.scale = `text-${step}-at-base`;
+        else if (name) look.size = name;
+        else unconverted(property, value);
+        break;
+      }
+      case "font-weight":
+        // A number goes to the nearer weight of the scale, 650 to strong (F1987-1-4).
+        if (/^\d+$/.test(value)) look.weight = Number(value) >= 500 ? WEIGHTS[600] : WEIGHTS[400];
+        else if (name?.startsWith("weight-")) look.weight = name;
+        else unconverted(property, value);
+        break;
+      case "font-family":
+        // mono is the code font (font-mono); font names any other font token (pageDeclarations of the generator).
+        if (name === "font-mono") look.mono = true;
+        else if (name) look.font = name;
+        else unconverted(property, value);
+        break;
+      case "font":
+      case "letter-spacing":
+        // The font of the holder, which a part takes when it names none: the reset of a button or a field of the page.
+        if (value !== "inherit") unconverted(property, value);
+        break;
+      case "flex-wrap":
+        if (value === "wrap" && kind === "row") look.wrap = true;
+        else if (value !== "nowrap") unconverted(property, value);
+        break;
+      case "border-top":
+      case "border-right":
+      case "border-bottom":
+      case "border-left": {
+        const color = borderOf(value);
+        const side = property.slice("border-".length);
+        if (color && (look.border === undefined || look.border.color === color)) look.border = { sides: [...(look.border?.sides ?? []), side], color };
+        else if (value !== "0" && value !== "none") unconverted(property, value);
+        break;
+      }
+      case "min-height":
+        if (name) look.minHeight = name;
+        else if (value !== "0") unconverted(property, value);
+        else todo.push({ kind: "generator", where, what: "min-height: 0", why: "no look field lets a part shrink below its content" });
+        break;
+      case "overflow-y":
+        if (value === "auto" && kind === "row") look.scroll = true;
+        else unconverted(property, value);
+        break;
+      case "line-height":
+        if (name) look.line = name;
+        else unconverted(property, value);
+        break;
+      case "overflow-wrap":
+      case "text-overflow":
+      case "white-space":
+        // A row holds no wrap of text: the texts in it name their own (the wrap of a row is the wrap of its items).
+        if (kind === "row") {
+          todo.push({ kind: "generator", where, what: `${property}: ${value}`, why: "a row has no text wrap field; its texts name their own" });
+          break;
+        }
+        if (property === "overflow-wrap") {
+          if (value === "anywhere") look.wrap = "anywhere";
+          else unconverted(property, value);
+        } else if (property === "text-overflow") {
+          if (value === "ellipsis") look.wrap = "ellipsis";
+          else unconverted(property, value);
+        } else if (value === "nowrap") look.wrap ??= values["text-overflow"] === "ellipsis" ? "ellipsis" : "none";
+        else unconverted(property, value);
+        break;
+      case "overflow":
+        if (value === "hidden" && kind === "row") look.clip = true;
+        else if (value === "auto" && kind === "row") look.scroll = true;
+        else if (value === "hidden" && values["text-overflow"] === "ellipsis") break;
+        else unconverted(property, value);
+        break;
+      case "flex":
+        if (/^0 0 auto$|^none$/.test(value)) look.fixed = true;
+        else if (/^1( 1)?( (auto|0|0%))?$/.test(value)) look.grow = true;
+        else unconverted(property, value);
+        break;
+      case "margin-left":
+        if (value === "auto") look.end = true;
+        else unconverted(property, value);
+        break;
+      case "margin":
+        if (value !== "0") unconverted(property, value);
+        break;
+      case "box-sizing":
+        if (value !== "border-box") unconverted(property, value);
+        break;
+      case "cursor":
+      case "user-select":
+        todo.push({ kind: "gesture", where, what: `${property}: ${value}`, why: "the pointer look of a gesture, which the page code binds" });
+        break;
+      default:
+        unconverted(property, value);
+    }
+  }
+  // Longhand sides of a padding: four sides, a missing one is u-0; a text of equal start and end only is the padding at its ends.
+  const sides = ["top", "right", "bottom", "left"].map((side) => values[`padding-${side}`]);
+  if (sides.some((side) => side !== undefined)) {
+    const tokens = sides.map((side) => (side === undefined || side === "0" ? "u-0" : token(side)));
+    if (tokens.includes(null)) unconverted("padding", sides.join(" "));
+    else if (kind !== "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.pad = tokens[1];
+    else if (kind === "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.padX = tokens[1];
+    else look.padding = tokens;
+  }
+  return { look, todo };
+}
+
+// ---- page code ------------------------------------------------------------------------------------------------------------------------
+
+/** The body of the function or const named symbol in text, or null; at is the line of its definition when the caller knows it. */
+function bodyOf(text, symbol, at = null) {
+  const lines = text.split("\n");
+  const pattern = new RegExp(`^(export )?(async )?(function\\*? ${escape(symbol)}\\s*\\(|const ${escape(symbol)}\\s*=)`);
+  // The definition at the line at, or the first one at the top level of the file.
+  const start = at ?? lines.findIndex((line) => pattern.test(line));
+  if (start < 0) return null;
+  const indent = /^\s*/.exec(lines[start])[0];
+  let end = start + 1;
+  if (!(/[;}]\s*$/.test(lines[start]) && !lines[start].trimEnd().endsWith("{"))) {
+    while (end < lines.length && !lines[end].startsWith(`${indent}}`)) end += 1;
+    end += 1;
+  }
+  return { name: symbol, text: lines.slice(start, end).join("\n") };
+}
+
+/** The functions of the page files whose bodies create an element of the class base: {file, fn, variable, tag, text, args}. */
+function creatorsOf(base, files) {
+  const found = [];
+  const b = escape(base);
+  const classText = `["'\`]${b}(\\s[^"'\`]*)?["'\`]`;
+  const patterns = [
+    // const v = part(doc, "tag", "base", text), element("tag", "base", text), or a return of one, whose class may be an expression that
+    // holds the class
+    new RegExp(`(?:(?:const|let) (\\w+) = |return )(?:part|element)\\((?:doc, )?"(\\w+)", [^,]*?${classText}[^,]*?(?:, ([^)]+))?\\)`),
+    // v.className = "base"
+    new RegExp(`(\\w+)\\.className = ${classText}`),
+  ];
+  for (const [file, text] of files) {
+    const lines = text.split("\n");
+    lines.forEach((line, index) => {
+      for (const pattern of patterns) {
+        const match = pattern.exec(line);
+        if (match === null) continue;
+        let fnStart = index;
+        while (fnStart > 0 && !/^\s*(export )?(async )?(function\*? \w+|const \w+ = (\([^)]*\)|\w+) =>)/.test(lines[fnStart])) fnStart -= 1;
+        const fn = /(?:function\*? |const )(\w+)/.exec(lines[fnStart])?.[1] ?? null;
+        const body = fn === null ? null : bodyOf(text, fn, fnStart);
+        let tag = match[2] ?? null;
+        let textArg = match[4] ?? null;
+        if (textArg === "null") textArg = null;
+        if (pattern === patterns[1]) {
+          tag = new RegExp(`${escape(match[1])} = (?:document|doc)\\.createElement\\("(\\w+)"\\)`).exec(body?.text ?? "")?.[1] ?? null;
+          textArg = new RegExp(`${escape(match[1])}\\.textContent = (\\w+)`).exec(body?.text ?? "")?.[1] ?? null;
+        }
+        const args = /\(([^)]*)\)/.exec(lines[fnStart])?.[1] ?? "";
+        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "" });
+      }
+    });
+  }
+  return found;
+}
+
+const TAG_ROLES = Object.freeze({ p: "paragraph", button: "button", a: "link", h1: "heading", h2: "heading", h3: "heading", h4: "heading", input: "textbox" });
+const EVENTS = Object.freeze(["click", "dblclick", "pointerdown", "pointerup", "pointermove", "keydown", "dragstart", "contextmenu", "input", "change"]);
+
+/** What the page code tells of an element: {tag, role, element, label, text, children, events, sources}. */
+function pageFacts(base, part, files) {
+  // The creators that the inventory names come first: another function may create the class for a composite of its own.
+  const named = new Set((part.page ?? []).map((place) => place.symbol));
+  const all = creatorsOf(base, files);
+  const creators = all.some((creator) => named.has(creator.fn)) ? all.filter((creator) => named.has(creator.fn)) : all;
+  const facts = { tag: null, role: null, element: false, label: null, text: false, children: false, events: [], sources: [] };
+  // The bodies to read: the creators and the JS places of the inventory, which may hold the caller that names the element.
+  const bodies = creators.map((creator) => ({ ...creator }));
+  for (const place of part.page ?? []) {
+    if (!place.file.endsWith(".js")) continue;
+    const text = files.get(place.file);
+    const body = text === undefined ? null : bodyOf(text, place.symbol);
+    if (body !== null) bodies.push({ file: place.file, fn: place.symbol, variable: null, body: body.text });
+  }
+  const creatorFns = new Set(creators.map((creator) => creator.fn).filter(Boolean));
+  for (const creator of creators) {
+    facts.tag ??= creator.tag;
+    if (creator.text !== null) facts.text = true;
+    facts.sources.push(`${creator.file}: ${creator.fn}`);
+  }
+  for (const each of bodies) {
+    // The variables that hold the element: the one a creator makes, or a call of a creator in a caller.
+    const vars = new Set(each.variable ? [each.variable] : []);
+    for (const fn of creatorFns) {
+      for (const match of each.body.matchAll(new RegExp(`(?:const|let) (\\w+) = ${escape(fn)}\\(`, "g"))) vars.add(match[1]);
+    }
+    for (const v of vars) {
+      const name = escape(v);
+      const role = new RegExp(`${name}\\.setAttribute\\("role", "(\\w+)"\\)`).exec(each.body)?.[1];
+      if (role) facts.role = role;
+      if (new RegExp(`${name}\\.dataset\\.expose = `).test(each.body)) facts.element = true;
+      const label = new RegExp(`${name}\\.setAttribute\\("aria-label", (\\w+)\\)`).exec(each.body)?.[1];
+      if (label) facts.label = label;
+      if (new RegExp(`${name}\\.(append|appendChild|replaceChildren)\\(`).test(each.body)) facts.children = true;
+      for (const event of EVENTS) {
+        if (new RegExp(`${name}\\.addEventListener\\("${event}"|bind\\(${name},[^)]*event: "${event}"|${name}\\.on${event} =`).test(each.body)) facts.events.push(`${event} (${each.file}: ${each.fn})`);
+      }
+      // A creator that takes a text argument and puts it into a child names the row by that text.
+      if (each.variable === v && /\btext\b/.test(each.args ?? "") && new RegExp(`${name}\\.append\\([^;]*\\btext\\b`).test(each.body)) facts.label ??= "text";
+    }
+  }
+  facts.events = [...new Set(facts.events)];
+  return facts;
+}
+
+// ---- the draft -------------------------------------------------------------------------------------------------------------------------
+
+/** The page sources: the stylesheets and the code of packages/workbench as path → text, read once. */
+let pageCache = null;
+function pageSources(read) {
+  if (read === readRepo && pageCache !== null) return pageCache;
+  const listing = JSON.parse(read(INVENTORY));
+  const paths = new Set();
+  for (const part of listing.parts) for (const place of part.page ?? []) paths.add(place.file);
+  const known = ["app.css", "settings.css", "components-form.js", "components-cards.js", "components-bars.js", "settings-components.js"].map((name) => `${PAGE_DIR}/${name}`);
+  for (const path of known) paths.add(path);
+  const files = new Map();
+  for (const path of paths) {
+    try {
+      files.set(path, read(path));
+    } catch {
+      // A place whose file is gone is a finding of scripts/component-coverage.mjs, not of the converter.
+    }
+  }
+  const sheets = [...files].filter(([path]) => path.endsWith(".css")).map(([path, text]) => ({ path, rules: cssRules(text) }));
+  const code = new Map([...files].filter(([path]) => path.endsWith(".js")));
+  const result = { listing, sheets, code };
+  if (read === readRepo) pageCache = result;
+  return result;
+}
+
+/** The base class of a part: the first page CSS symbol that is a plain class, else null. */
+const baseClassOf = (part) => (part.page ?? []).map((place) => /^\.([\w-]+)$/.exec(place.symbol)?.[1]).find((name) => name !== undefined && !name.includes("--")) ?? null;
+
+/**
+ * The spec draft of the part named name: {component, todo}. todo lists each thing the draft does not hold, by its kind: gesture, state,
+ * conditional, generator (a field the generator lacks or refuses) and source (the page code does not show it).
+ */
+export function convertPart(name, read = readRepo) {
+  const { listing, sheets, code } = pageSources(read);
+  const part = listing.parts.find((each) => each.name === name);
+  if (part === undefined) throw new Error(`${INVENTORY} lists no part ${name}`);
+  const todo = [];
+  const base = baseClassOf(part);
+  if (base === null) {
+    todo.push({ kind: "source", where: INVENTORY, what: "page class", why: "the inventory names no CSS class of the part on the page" });
+    return { component: { name, family: part.family, summary: part.summary }, todo };
+  }
+  const rules = rulesOf(base, sheets);
+  const facts = pageFacts(base, part, code);
+  const own = rules.own.flatMap((rule) => rule.decls);
+  const ownValues = Object.fromEntries(own);
+  const where = rules.own.map((rule) => rule.where).join("; ") || `.${base}`;
+  if (rules.own.length === 0) todo.push({ kind: "source", where: `.${base}`, what: "CSS rule", why: "no stylesheet of the page has a rule of the class alone" });
+
+  // The kind: a text the person drags is a handle, a flex or grid box or an element that holds children is a row, a button tag a
+  // button, anything else a text.
+  let kind;
+  if (ownValues.cursor === "grab" && !facts.children) kind = "handle";
+  else if (["flex", "inline-flex", "grid"].includes(ownValues.display) || facts.children) kind = "row";
+  else if (facts.tag === "button") kind = "button";
+  else kind = "text";
+
+  const { look, todo: lookTodo } = lookOf(own, kind, where, kind === "handle" ? HANDLE_DRAWS : {});
+  todo.push(...lookTodo);
+  // A column of a block element: the rows of a box that sets no display stand one under the other.
+  if (kind === "row" && (ownValues.display === undefined || ownValues.display === "block")) look.direction = "column";
+  if (kind === "row" && ownValues.display === "grid") todo.push({ kind: "generator", where, what: `display: grid; grid-template-columns: ${ownValues["grid-template-columns"] ?? ""}`, why: "a grid of named tracks" });
+  if (kind === "row" && ownValues.width === "var(--fill)") look.width = "fill";
+
+  // The line between two items: the child rows draw a top border that the first one drops.
+  for (const child of rules.children) {
+    const top = child.decls.find(([property]) => property === "border-top");
+    const first = rules.children.find((each) => each.selector === `${child.selector}:first-child`);
+    if (top && borderOf(top[1]) && first?.decls.some(([property, value]) => property === "border-top" && value === "0")) look.between = borderOf(top[1]);
+  }
+
+  // The other CSS places of the part and the rules of its inner classes are parts of their own: the draft holds none of them.
+  const between = look.between === undefined ? new Set() : new Set(rules.children.filter((child) => child.decls.some(([property]) => property === "border-top")).map((child) => child.selector.replace(/:first-child$/, "")));
+  const inner = new Set([
+    ...(part.page ?? []).filter((place) => place.file.endsWith(".css")).map((place) => place.symbol),
+    ...rules.children.map((child) => child.selector.replace(/:(first|last)-child$/, "")),
+  ]);
+  for (const selector of inner) {
+    if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
+    const drawn = between.has(selector) ? " (its line between the items is the look between)" : "";
+    todo.push({ kind: "source", where: selector, what: "inner part", why: `a class inside the part that the draft does not hold; it needs a component of its own${drawn}` });
+  }
+
+  // The modifiers: a class base--name is a flag parameter of that name whose look draws over the look.
+  const modifiers = [];
+  for (const [modifier, decls] of rules.modifiers) {
+    const { look: over, todo: overTodo } = lookOf(decls, kind, `.${base}--${modifier}`);
+    // A modifier states only what differs from the look.
+    for (const key of Object.keys(over)) if (JSON.stringify(over[key]) === JSON.stringify(look[key])) delete over[key];
+    todo.push(...overTodo);
+    modifiers.push({ modifier: camel(modifier), look: over });
+  }
+
+  for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
+  for (const each of rules.conditional) todo.push({ kind: "conditional", where: each.where, what: each.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" });
+  for (const event of facts.events) todo.push({ kind: "gesture", where: event, what: event.split(" ")[0], why: "an event the page code binds; the spec needs its behavior" });
+  if (facts.sources.length === 0) todo.push({ kind: "source", where: PAGE_DIR, what: `the code that creates .${base}`, why: "no page function creates the class, so the role and the parameters are not read" });
+
+  // The role, the element and the parameters.
+  let role = facts.role ?? TAG_ROLES[facts.tag] ?? null;
+  const params = [];
+  const parts = { kind };
+  let behaviors = [];
+  if (facts.element) params.push({ name: "name", kind: "element" });
+  if (kind === "handle") {
+    // The handle contract: a button keyed by an item, of its text, that drops its start padding by its lead flag and carries the press,
+    // the double press and the drag (F1987-8.36).
+    role = "button";
+    params.push({ name: "key", kind: "item" }, { name: "text", kind: "text" }, { name: "lead", kind: "flag" });
+    Object.assign(parts, { text: "text", lead: "lead" });
+    behaviors = ["press", "doublePress", "drag"];
+    // The handle draws these gestures by its contract.
+    for (let index = todo.length - 1; index >= 0; index -= 1) if (todo[index].kind === "gesture") todo.splice(index, 1);
+  } else if (kind === "row") {
+    if (facts.label !== null) params.push({ name: facts.label === "text" ? "text" : "label", kind: "text" });
+    params.push({ name: "children", kind: "children" });
+    parts.children = "children";
+    if (facts.label !== null) parts.label = facts.label === "text" ? "text" : "label";
+  } else {
+    params.push({ name: "text", kind: "text" });
+    parts.text = "text";
+  }
+  for (const { modifier } of modifiers) params.push({ name: modifier, kind: "flag" });
+
+  // A part that the page builds in components-form.js is copied into the plugin kit, which draws the families controls and room, so its
+  // draft is in controls when the inventory names another family; the kit factory stays unnamed there, as the draft moved it.
+  const page = { class: base };
+  let family = part.family;
+  const kit = (part.page ?? []).find((place) => place.file === `${PAGE_DIR}/components-form.js`)?.symbol;
+  if (kit && KIT_FAMILIES.includes(part.family)) page.kit = kit;
+  else if (kit) {
+    family = "controls";
+    todo.push({ kind: "source", where: `${PAGE_DIR}/components-form.js: ${kit}`, what: `family ${part.family} -> controls`,
+      why: "the kit copies this part, so its spec is in a kit family; set targets.page.kit and the inventory family when the part moves" });
+  }
+
+  const component = {
+    name,
+    family,
+    summary: part.summary,
+    element: facts.element ? "name" : null,
+    role,
+    params,
+    parts,
+    look,
+    states: [],
+    ...(modifiers.length > 0 ? { modifiers } : {}),
+    behaviors,
+    targets: { page },
+  };
+
+  // The generator of this checkout reads the draft as it reads the spec; a refusal names the field it lacks.
+  try {
+    readSpec({ components: [component] }, JSON.parse(read(DECLARATION)));
+  } catch (error) {
+    todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
+  }
+  return { component, todo };
+}
+
+// ---- the match rate --------------------------------------------------------------------------------------------------------------------
+
+/** The leaves of a value as path → JSON; params are keyed by their names. */
+function leaves(value, path, out) {
+  if (Array.isArray(value) && value.every((each) => each && typeof each === "object" && typeof each.name === "string")) {
+    for (const each of value) leaves(each, `${path}.${each.name}`, out);
+  } else if (Array.isArray(value) && value.every((each) => each && typeof each === "object" && typeof each.modifier === "string")) {
+    for (const each of value) leaves(each.look, `${path}.${each.modifier}`, out);
+  } else if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    for (const [key, each] of Object.entries(value)) leaves(each, path === "" ? key : `${path}.${key}`, out);
+  } else out.set(path, JSON.stringify(value));
+  return out;
+}
+
+/** The fields that the match rate compares: all but the name, the family and the summary, which are prose or identity. */
+const COMPARED = Object.freeze(["element", "role", "params", "parts", "look", "states", "modifiers", "behaviors", "targets"]);
+
+/** The share of the compared leaves of draft and truth that are equal: {rate, equal, total, differ}. */
+export function matchRate(draft, truth) {
+  const pick = (component) => Object.fromEntries(COMPARED.map((key) => [key, component[key] ?? (key === "element" || key === "role" ? null : [])]));
+  const a = leaves(pick(draft), "", new Map());
+  const b = leaves(pick(truth), "", new Map());
+  const keys = [...new Set([...a.keys(), ...b.keys()])].filter((key) => !(a.get(key) === "[]" && !b.has(key)) && !(b.get(key) === "[]" && !a.has(key)));
+  const differ = keys.filter((key) => a.get(key) !== b.get(key)).sort();
+  return { rate: keys.length === 0 ? 1 : (keys.length - differ.length) / keys.length, equal: keys.length - differ.length, total: keys.length, differ };
+}
+
+// ---- the sort ---------------------------------------------------------------------------------------------------------------------------
+
+/** The group of a draft: A with an empty todo, B with gestures and states only, C when a field the generator lacks or a source comes first. */
+export function groupOf(todo) {
+  if (todo.length === 0) return "A";
+  if (todo.every((item) => item.kind === "gesture" || item.kind === "state")) return "B";
+  return "C";
+}
+
+/**
+ * The features that a draft of group C waits for, each named once: a look field of a CSS property, a rule of a holder or a media query,
+ * a refusal of the generator, or a source the inventory does not name.
+ */
+export function missingOf(todo) {
+  const names = todo.filter((item) => item.kind !== "gesture" && item.kind !== "state").map((item) => {
+    if (item.kind === "conditional") return /\(@media/.test(item.where) ? "media query rules" : "holder rules: a look that a holder or a context draws over the part";
+    if (item.kind === "source" && item.what === "inner part") return "source: inner classes that need components of their own";
+    if (item.kind === "source") return `source: ${item.why}`;
+    if (item.what === "readSpec") return `generator refuses: ${item.why}`;
+    if (item.why === "no look field holds it") return `look field for ${item.what.replace(/:.*/, "")}`;
+    return item.why;
+  });
+  return [...new Set(names)];
+}
+
+/** The parts that the page draws by hand, each with its draft group and its todo. Writes nothing. */
+export function sortHandParts(read = readRepo) {
+  const { listing } = pageSources(read);
+  const states = coverage(listing, read);
+  const sorted = [];
+  for (const [index, part] of listing.parts.entries()) {
+    if (states[index].hosts.page !== "hand") continue;
+    const { todo } = convertPart(part.name, read);
+    const group = groupOf(todo);
+    sorted.push({ name: part.name, family: part.family, group, ...(group === "C" ? { missing: missingOf(todo) } : {}), todo });
+  }
+  return sorted;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [arg] = process.argv.slice(2);
+  if (arg === undefined) {
+    console.error("usage: node scripts/spec-from-page.mjs <part> | --all");
+    process.exit(2);
+  }
+  const output = arg === "--all" ? sortHandParts() : convertPart(arg);
+  console.log(JSON.stringify(output, null, 2));
+}
