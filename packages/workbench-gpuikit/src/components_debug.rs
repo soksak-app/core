@@ -560,18 +560,18 @@ impl ParentElement for DebugFileActions {
 
 impl RenderOnce for DebugFileActions {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let cols = [
+            gpui_kit::GridTrack::length(d.length("dbg-act-w")),
+            gpui_kit::GridTrack::length(d.length("dbg-act-w")),
+            gpui_kit::GridTrack::length(d.length("dbg-act-w")),
+        ];
         div()
-            .flex()
+            .grid()
             .flex_none()
             .gap(self.look.step("u-4"))
-            .children(self.children.into_iter().enumerate().map(|(at, child)| {
-                match at {
-                    0 => div().flex_none().w(declarations().length("dbg-act-w")),
-                    1 => div().flex_none().w(declarations().length("dbg-act-w")),
-                    _ => div().flex_none().w(declarations().length("dbg-act-w")),
-                }
-                .child(child)
-            }))
+            .grid_template_cols(cols)
+            .children(self.children)
     }
 }
 
@@ -637,21 +637,21 @@ impl ParentElement for DebugFileRow {
 impl RenderOnce for DebugFileRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
+        let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());
+        let cols = [
+            gpui_kit::GridTrack::minmax(zero, gpui_kit::TrackSize::Fr(1.)),
+            gpui_kit::GridTrack::auto(),
+            gpui_kit::GridTrack::auto(),
+        ];
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "row", self.label.clone())
-            .flex()
+            .grid()
             .items_center()
             .min_h(d.length("dbg-row-h"))
             .gap(d.length("dbg-row-gap"))
             .w_full()
-            .children(self.children.into_iter().enumerate().map(|(at, child)| {
-                match at {
-                    0 => div().flex_1().min_w_0(),
-                    1 => div().flex_none(),
-                    _ => div().flex_none(),
-                }
-                .child(child)
-            }));
+            .grid_template_cols(cols)
+            .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
             .role("row")

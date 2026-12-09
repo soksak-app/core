@@ -25,12 +25,15 @@ test("the render of a row of no element name is one line while its chain fits th
 });
 
 test("a row of one auto-fill track takes as many columns of its least width as fit, in every host", () => {
-  const grid = [{ ...row(undefined)[0], look: { columns: ["fill:theme-swatch-min-w"], gap: "theme-grid-gap" } }];
-  assert.deepEqual(readSpec({ components: grid }, declaration)[0].look.columns, ["fill:theme-swatch-min-w"]);
-  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fr", "fill:theme-swatch-min-w"] } }] }, declaration),
-    /an auto-fill track is the only track of its row/);
-  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fill:probe-width"] } }] }, declaration),
-    /the look columns track fill:probe-width is not fr, auto, a width w- of the scale, a chrome metric or fill:<chrome metric>/);
+  const grid = [{ ...row(undefined)[0], look: { columns: [{ fill: "theme-swatch-min-w" }], gap: "theme-grid-gap" } }];
+  assert.deepEqual(readSpec({ components: grid }, declaration)[0].look.columns, [{ fill: "theme-swatch-min-w" }]);
+  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fr", { fill: "theme-swatch-min-w" }] } }] }, declaration),
+    /the look columns fill is the one track of its grid/);
+  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: [{ fill: "probe-width" }] } }] }, declaration),
+    /the look columns fill probe-width is no chrome metric/);
+  // The string form fill:<metric> is no track: a fill track is the object {fill}.
+  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fill:theme-swatch-min-w"] } }] }, declaration),
+    /the look columns track fill:theme-swatch-min-w is not fr, auto/);
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
   assert.match(read("packages/workbench/settings.css"), /\.set-themes\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
   assert.match(read("packages/workbench-mygo/src/components_settings.go"), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);

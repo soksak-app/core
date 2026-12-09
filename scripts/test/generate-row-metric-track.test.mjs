@@ -31,11 +31,11 @@ const row = (columns = ["dbg-act-w", "dbg-act-w"]) => ({
 
 test("the reader takes a column track of a chrome metric, and refuses a track of no metric", () => {
   assert.deepEqual(read(row()).look.columns, ["dbg-act-w", "dbg-act-w"]);
-  assert.throws(() => read(row(["nowhere"])), /the look columns track nowhere is not fr, auto, a width w- of the scale, a chrome metric or fill:<chrome metric>/);
+  assert.throws(() => read(row(["nowhere"])), /the look columns track nowhere is not fr, auto, a width w- of the scale or a chrome metric/);
 });
 
-test("every host draws the track of the metric: the grid track on the page, Fixed in mygo, a fixed cell in gpuikit", () => {
+test("every host draws the track of the metric: the grid track on the page, Fixed in mygo, a length track of the grid in gpuikit", () => {
   assert.ok(writerOf("page", 1)(read(row())).includes("grid-template-columns:var(--dbg-act-w) var(--dbg-act-w)"));
   assert.ok(writerOf("mygo")(read(row())).includes(".ColumnTracks(ui.Fixed(s.metrics.dbgActW), ui.Fixed(s.metrics.dbgActW))"));
-  assert.ok(writerOf("gpuikit")(read(row())).includes('div().flex_none().w(declarations().length("dbg-act-w"))'));
+  assert.ok(writerOf("gpuikit")(read(row())).includes('gpui_kit::GridTrack::length(d.length("dbg-act-w"))'));
 });
