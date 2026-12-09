@@ -4,7 +4,8 @@
 //! hidden, and `media`, `media-unknown`, `capture` and `form` are the result of a decision that reads the document regions of the tab
 //! ([memory saver](../../../docs/spec/plugins.md#memory-saver)). It also holds the unload and the restore of a tab: an unload marks
 //! a hidden tab unloaded, which leaves its surface out of the next placement, and ends when the host took that placement; a show of
-//! the unloaded tab places its surface again, and the restore ends when the host took that placement. At each decision the window
+//! the unloaded tab places its surface again and reads the session file of the tab, and the restore ends when the host took that
+//! placement and that read ended, with whether the file gave a region a session history. At each decision the window
 //! asks each document region of the record of its views ([view regions](crate::view_regions)) with `documentQuery`, and the replies
 //! are the region reasons of the tab until the next decision.
 
@@ -38,8 +39,9 @@ pub const TRIGGERS: [&str; 3] = ["delay", "pressure", "command"];
 
 /// MemorySaver is the state of the memory saver of a window: the surfaces whose views report work in progress through
 /// `context.tab.keep("busy", true)`, the unloaded tabs with the trigger of each unload whose placement the host has not taken yet,
-/// the restoring tabs, seq, the number of the last memory pressure report, 0 before the first, and the region reasons of each tab
-/// that the last decision on it found.
+/// the restoring tabs, seq, the number of the last memory pressure report, 0 before the first, the region reasons of each tab that
+/// the last decision on it found, the history of each restoring tab whose session file was read, and the restoring tabs whose
+/// placement the host took.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MemorySaver {
     busy: BTreeSet<String>,
@@ -47,6 +49,8 @@ pub struct MemorySaver {
     restoring: BTreeSet<String>,
     seq: u64,
     regions: BTreeMap<String, Vec<&'static str>>,
+    histories: BTreeMap<String, bool>,
+    mounted: BTreeSet<String>,
 }
 
 /// region_reasons returns the region reasons of the replies of one decision: `media`, `capture` and `form` of each reply that holds
@@ -256,8 +260,12 @@ impl Model {
     }
 
     /// restore_refused takes the refusal reason of the stored session of a document region of the tab tab: the restore fails with
-    /// `workbench.tab.restore.failed` through the error display, and the region attaches again without the session.
+    /// `workbench.tab.restore.failed` through the error display, and the region attaches again without the session, so a restore
+    /// that has not ended reports no history.
     pub(crate) fn restore_refused(&mut self, tab: &str, reason: &str) {
+        if self.memory.restoring.contains(tab) {
+            self.memory.histories.insert(tab.to_string(), false);
+        }
         let plugin = self.tab_plugin(tab);
         self.events.push(Event::now(
             "error",
@@ -312,8 +320,9 @@ impl Model {
 
     /// memory_placing takes held, the placement that the window sends. An unloaded tab that it places is shown, so its restore begins;
     /// an unload that still waits for its placement ends instead with `workbench.tab.unload.skipped` and the reason `shown`, because
-    /// the host still holds its surface.
-    pub(crate) fn memory_placing(&mut self, held: &Held) {
+    /// the host still holds its surface. It returns the tabs whose restore began, whose session file the window reads before the view
+    /// of the new surface attaches a region.
+    pub(crate) fn memory_placing(&mut self, held: &Held) -> Vec<String> {
         let shown: Vec<(String, Option<&'static str>)> = self
             .memory
             .unloaded
@@ -321,6 +330,7 @@ impl Model {
             .filter(|(tab, _)| placed(held, tab))
             .map(|(tab, trigger)| (tab.clone(), *trigger))
             .collect();
+        let mut restoring = Vec::new();
         for (tab, trigger) in shown {
             self.memory.unloaded.remove(&tab);
             match trigger {
@@ -330,15 +340,47 @@ impl Model {
                     json!({"trigger": trigger, "seq": self.memory.seq, "reasons": ["shown"]}),
                 )),
                 None => {
-                    self.memory.restoring.insert(tab);
+                    self.memory.restoring.insert(tab.clone());
+                    restoring.push(tab);
                 }
             }
         }
+        restoring
+    }
+
+    /// restore_read takes history, whether the session file that the restore of the tab tab read gives a region a session history,
+    /// and ends the restore when the host already took its placement. A region that refused its session before keeps it false.
+    pub(crate) fn restore_read(&mut self, tab: &str, history: bool) {
+        if !self.memory.restoring.contains(tab) {
+            return;
+        }
+        self.memory
+            .histories
+            .entry(tab.to_string())
+            .or_insert(history);
+        if self.memory.mounted.contains(tab) {
+            self.restore_ended(tab);
+        }
+    }
+
+    /// restore_ended ends the restore of the tab tab, whose placement the host took and whose session file was read, with
+    /// `workbench.tab.restored` and its history ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    fn restore_ended(&mut self, tab: &str) {
+        self.memory.restoring.remove(tab);
+        self.memory.mounted.remove(tab);
+        // default: restore_read gives each tab that it ends its history.
+        let history = self.memory.histories.remove(tab).unwrap_or_default();
+        let plugin = self.tab_plugin(tab);
+        self.events.push(Event::now(
+            "info",
+            "workbench.tab.restored",
+            json!({"tab": tab, "plugin": plugin, "history": history}),
+        ));
     }
 
     /// memory_placed takes held, the placement that the host took: each unload whose surface it left out ends with
-    /// `workbench.tab.unloaded`, and each restoring tab that it places ends its restore with `workbench.tab.restored`. A tab that
-    /// left every space of the window leaves the memory saver.
+    /// `workbench.tab.unloaded`, and each restoring tab that it places ends its mount, so its restore ends with
+    /// `workbench.tab.restored` once its session file was read. A tab that left every space of the window leaves the memory saver.
     pub(crate) fn memory_placed(&mut self, held: &Held) {
         let tabs: BTreeSet<String> = self
             .held_tabs()
@@ -347,6 +389,11 @@ impl Model {
             .collect();
         self.memory.unloaded.retain(|tab, _| tabs.contains(tab));
         self.memory.restoring.retain(|tab| tabs.contains(tab));
+        let restoring = self.memory.restoring.clone();
+        self.memory.mounted.retain(|tab| restoring.contains(tab));
+        self.memory
+            .histories
+            .retain(|tab, _| restoring.contains(tab));
         // A tab whose surface the placement left out has no regions, and a later decision asks again.
         self.memory
             .regions
@@ -366,21 +413,18 @@ impl Model {
                 json!({"tab": tab, "plugin": plugin, "trigger": trigger}),
             ));
         }
-        let restored: Vec<String> = self
+        let mounted: Vec<String> = self
             .memory
             .restoring
             .iter()
             .filter(|tab| placed(held, tab))
             .cloned()
             .collect();
-        for tab in restored {
-            self.memory.restoring.remove(&tab);
-            let plugin = self.tab_plugin(&tab);
-            self.events.push(Event::now(
-                "info",
-                "workbench.tab.restored",
-                json!({"tab": tab, "plugin": plugin, "history": false}),
-            ));
+        for tab in mounted {
+            self.memory.mounted.insert(tab.clone());
+            if self.memory.histories.contains_key(&tab) {
+                self.restore_ended(&tab);
+            }
         }
     }
 
@@ -404,6 +448,8 @@ impl Model {
             ));
             self.fail("memory saver", format!("tab {tab}: unload failed: {error}"));
         }
+        self.memory.mounted.clear();
+        self.memory.histories.clear();
         for tab in std::mem::take(&mut self.memory.restoring) {
             let plugin = self.tab_plugin(&tab);
             self.events.push(Event::now(

@@ -3843,7 +3843,10 @@ impl Shell {
                 for refusal in &built.refusals {
                     self.model.fail("surface placement", refusal.clone());
                 }
-                self.model.memory_placing(&built.held);
+                // The session file of a tab whose restore begins is read before the view of its new surface attaches a region.
+                for tab in self.model.memory_placing(&built.held) {
+                    self.seed_session(tab, cx);
+                }
                 // The views of the surfaces that the placement leaves out place nothing while it runs
                 // ([region lifetime](../../../docs/spec/native-surfaces.md#region-lifetime)).
                 let leaving: Vec<String> = self
@@ -4886,10 +4889,12 @@ impl Shell {
                         view_calls::ORDER,
                         move |calls| tab_sessions::attach(&stored, calls, &surface, &document),
                         move |shell, attached, cx| {
+                            // A file that does not read is written to the log and not shown, and the region attaches without a
+                            // session ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
                             if let Some(unread) = &attached.unread {
-                                shell.model.fail(
+                                shell.model.record_error(
                                     "memory saver",
-                                    format!("tab {}: session read failed: {unread}", call.surface),
+                                    &format!("tab {}: session read failed: {unread}", call.surface),
                                 );
                             }
                             if let Some(refused) = &attached.refused {
@@ -6098,6 +6103,31 @@ impl Shell {
             cx,
         );
         Ok(())
+    }
+
+    /// seed_session reads the session file of the tab tab whose restore began, in the order of the calls of the views, so the first
+    /// attach of each region of its new surface takes the session that the file stores, and gives the memory saver whether the file
+    /// stores one; a read that fails is written to the log, not shown, and gives no history
+    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    fn seed_session(&mut self, tab: String, cx: &mut Context<Self>) {
+        let stored = self.tab_sessions.stored.clone();
+        let surface = tab.clone();
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| tab_sessions::seed(&stored, calls, &surface),
+            move |shell, seeded, cx| {
+                let history = seeded.unwrap_or_else(|error| {
+                    shell.model.record_error(
+                        "memory saver",
+                        &format!("tab {tab}: session read failed: {error}"),
+                    );
+                    false
+                });
+                shell.model.restore_read(&tab, history);
+                cx.notify();
+            },
+            cx,
+        );
     }
 
     /// store_sessions_later writes the sessions of the tabs whose navigation waits for it after [tab_sessions::DELAY], unless a

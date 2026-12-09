@@ -1,8 +1,8 @@
 //! The tab sessions of a window, `tab-sessions/<tab>.json` ([memory saver](../../../docs/spec/plugins.md#memory-saver),
 //! [persistence](../../../docs/spec/projects.md#persistence)): the session history (`interactionState`) of the document regions of
 //! each tab, which the workspace operations `tabSession` and `tabSessionPut` of the host read and write. A navigation commit of a
-//! region writes the session of its tab after [DELAY], an unload and the close of the window write it before the regions close, and
-//! the first attach of a region after a restore or a restart passes the stored session once.
+//! region writes the session of its tab after [DELAY], an unload and the close of the window write it before the regions close, a
+//! restore reads it when it begins, and the first attach of a region after a restore or a restart passes the stored session once.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -92,6 +92,23 @@ fn read(calls: &crate::host_calls::Calls, tab: &str) -> Result<BTreeMap<String, 
                 .ok_or_else(|| format!("tab session of {tab}: region {name} has no session"))
         })
         .collect()
+}
+
+/// seed reads the file of the tab tab through calls when the restore of the tab begins and keeps its sessions for the attaches of its
+/// regions, in place of what an earlier read kept, and returns whether the file stores a session; a file that does not read keeps no
+/// session, and its error is returned.
+pub fn seed(stored: &Stored, calls: &crate::host_calls::Calls, tab: &str) -> Result<bool, String> {
+    let (sessions, read) = match read(calls, tab) {
+        Ok(sessions) => (sessions, Ok(())),
+        Err(error) => (BTreeMap::new(), Err(error)),
+    };
+    let history = !sessions.is_empty();
+    stored
+        .lock()
+        // default: a lock that a panic of another call poisoned still holds the sessions, which stay valid.
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(tab.to_string(), sessions);
+    read.map(|()| history)
 }
 
 /// attach attaches the document region document of the surface surface through calls: the first attach of a region of a tab reads
