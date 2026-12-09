@@ -964,7 +964,7 @@ function lookOf(component, target) {
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
 /** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
-const SELECT_WRITERS = Object.freeze(["page", "mygo"]);
+const SELECT_WRITERS = Object.freeze(["page", "mygo", "gpuikit"]);
 function unwritten(component, host) {
   if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
     throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
@@ -3122,8 +3122,432 @@ function rustRadios(component) {
   return lines.join("\n");
 }
 
+/**
+ * The component of a select in gpuikit (F1987-6.23) on the Select of gpui-base (src/select.rs of gpui-base 0.12.0), which takes the open
+ * state from the caller, gives the box the role combobox, opens a closed list on Down and Up and passes them on, chooses by on_confirm on
+ * Enter and Space while the list is open, and closes it on Escape; the caller draws the list and keeps the highlight. The component keeps
+ * the open state, the highlight and the bounds of the box in a SelectState of the element, moves the highlight round at the ends on
+ * SelectUp and SelectDown while the list is open, closes the list on Tab and on a press outside the box and the list, and places the list
+ * by Positioner::side under the box with the gap as its offset and the edge as its margin. The box draws the focus of a part while it
+ * holds the focus by the keyboard, read as the focus_visible of GPUI reads it, as the box of gpui-base is no interactive element. A now
+ * that is no value, an empty list and a value of the value handler that no option holds are reported through Binder::fail.
+ */
+function rustSelect(component) {
+  const type = rustType(component.name);
+  const { options, now, item, chevron, list } = component.parts;
+  const look = component.look;
+  const itemLook = item.look;
+  const listLook = list.look;
+  const label = component.params.find((param) => param.kind === "text");
+  const disabled = flagOf(component, "disabled");
+  const state = (name) => component.states.find((each) => each.state === name)?.look;
+  const [hover, expanded, dim] = ["hover", "expanded", "disabled"].map(state);
+  const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
+  const length = (value) => rustLength(value, (name) => `d.length(${JSON.stringify(name)})`);
+  const color = (value) => rustColor(component, value, "p");
+  const sideCalls = (padding) => paddingSides(padding ?? ["u-0"]).flatMap((side, at) => (side === "u-0" ? [] : [`.${["pt", "pr", "pb", "pl"][at]}(${length(side)})`]));
+  const listPadding = paddingSides(listLook.padding ?? ["u-0"]);
+  const listSides = listPadding.every((side) => side === listPadding[0]) ? (listPadding[0] === "u-0" ? [] : [`.p(${length(listPadding[0])})`]) : sideCalls(listLook.padding);
+  const icon = (part, ink) => `Icon::new(${JSON.stringify(part.icon)}, ${length(part.size)}, ${ink}).drawn(${JSON.stringify(part.stroke)})`;
+  const font = (value) => (value === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(value)})))`]);
+  const { gap: hintGap, ...hintText } = item.hint ?? {};
+  const shadow = listLook.shadow;
+  const at = (indent, calls) => calls.map((call) => `${indent}${call}`);
+  const lines = [
+    ...rustDoc("", `${type} draws ${component.summary}: the box of the role combobox under the element name ${component.element} that shows the chosen choice of ${options} and its chevron, and the list of an option per choice under the element name ${item.element}, the one of ${now} checked; item tells the selects of one name apart, and on_choose gives the press of a choice of a new value. The Select of gpui-base opens the list on Down and Up, chooses on Enter and Space and closes it on Escape; Down and Up move the highlight round at the ends while it is open, and Tab and a press outside close it. A ${now} that is no value, an empty list and a value of no option are reported through Binder::fail, and the box is then disabled and shows no text.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    `    ${component.element}: SharedString,`,
+    `    ${item.element}: SharedString,`,
+    ...(label === undefined ? [] : [`    ${label.name}: Option<SharedString>,`]),
+    "    item: SharedString,",
+    `    ${options}: Vec<SelectOption>,`,
+    `    ${now}: Option<SharedString>,`,
+    ...(disabled === undefined ? [] : [`    ${disabled.name}: bool,`]),
+    "    look: FrameLook,",
+    "    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(["binder: &Rc<Binder>", `${component.element}: impl Into<SharedString>`, `${item.element}: impl Into<SharedString>`, `${options}: Vec<SelectOption>`, "look: FrameLook"]),
+    "        Self {",
+    "            binder: binder.clone(),",
+    `            ${component.element}: ${component.element}.into(),`,
+    `            ${item.element}: ${item.element}.into(),`,
+    ...(label === undefined ? [] : [`            ${label.name}: None,`]),
+    "            item: SharedString::default(),",
+    `            ${options},`,
+    `            ${now}: None,`,
+    ...(disabled === undefined ? [] : [`            ${disabled.name}: false,`]),
+    "            look,",
+    "            choose: None,",
+    "        }",
+    "    }",
+  ];
+  const setter = (field, kind, value = `${field}.into()`) => ["", `    pub fn ${field}(mut self, ${field}: ${kind}) -> Self {`, `        self.${field} = ${value};`, "        self", "    }"];
+  if (label !== undefined) lines.push(...setter(label.name, "impl Into<SharedString>", `Some(${label.name}.into())`));
+  lines.push(...setter("item", "impl Into<SharedString>"));
+  lines.push(...setter(now, "impl Into<SharedString>", `Some(${now}.into())`));
+  if (disabled !== undefined) lines.push(...setter(disabled.name, "bool", disabled.name));
+  lines.push("", "    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {", "        self.choose = Some(Rc::new(choose));", "        self", "    }", "}", "");
+  const hoverColor = hover?.border === undefined ? null : color(hover.border);
+  const ring = expanded?.ring;
+  lines.push(
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let p = self.look.palette;",
+    "        let known = self",
+    `            .${now}`,
+    "            .as_ref()",
+    `            .is_some_and(|${now}| self.${options}.iter().any(|option| option.value == *${now}));`,
+    `        let error = if self.${options}.is_empty() {`,
+    `            Some(${JSON.stringify(RADIOS_EMPTY(component))}.to_string())`,
+    "        } else {",
+    `            self.${now}`,
+    "                .as_ref()",
+    "                .filter(|_| !known)",
+    `                .map(|${now}| format!(${JSON.stringify(`${RADIOS_NOW(component)}{${now}}${RADIOS_NOW_END}`)}))`,
+    "        };",
+    "        let failed = error.is_some();",
+    "        if let Some(error) = error {",
+    '            self.binder.fail("workbench", error);',
+    "        }",
+    `        let off = ${disabled === undefined ? "" : `self.${disabled.name} || `}failed;`,
+    `        // The checked option is the one of ${now}; an absent ${now} shows the text of the first choice and checks no option.`,
+    "        let checked = self",
+    `            .${now}`,
+    "            .as_ref()",
+    "            .filter(|_| !failed)",
+    `            .and_then(|${now}| self.${options}.iter().position(|option| option.value == *${now}));`,
+    "        let shown: SharedString = if failed {",
+    "            SharedString::default()",
+    "        } else {",
+    `            self.${options}[checked.unwrap_or_default()].text.clone()`,
+    "        };",
+    `        let id = format!("{}/{}", self.${component.element}, self.item);`,
+    "        let state = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, cx| {",
+    "            crate::components::SelectState {",
+    "                open: false,",
+    "                at: 0,",
+    "                trigger: None,",
+    "                focus: cx.focus_handle(),",
+    "            }",
+    "        });",
+    "        if off && state.read(cx).open {",
+    "            state.update(cx, |state, _| state.open = false);",
+    "        }",
+    "        let (open, at, trigger, focus) = {",
+    "            let state = state.read(cx);",
+    "            (state.open, state.at, state.trigger, state.focus.clone())",
+    "        };",
+    `        let count = self.${options}.len();`,
+    "        // The list opens with the checked option highlighted, else the first.",
+    "        let set_open: Change<bool> = Rc::new({",
+    "            let state = state.clone();",
+    "            move |open, _, cx| {",
+    "                state.update(cx, |state, cx| {",
+    "                    state.open = open;",
+    "                    state.at = checked.unwrap_or_default();",
+    "                    cx.notify();",
+    "                })",
+    "            }",
+    "        });",
+    `        // A choice of ${now} presses nothing.`,
+    "        let presses: Vec<Option<Press>> = self",
+    `            .${options}`,
+    "            .iter()",
+    "            .enumerate()",
+    "            .map(|(index, option)| {",
+    "                self.choose",
+    "                    .as_ref()",
+    "                    .filter(|_| !off && checked != Some(index))",
+    "                    .map(|choose| choose(&option.value))",
+    "            })",
+    "            .collect();",
+    "        // A choice closes the list, gives the focus back to the box and runs its press.",
+    "        let choose: Change<usize> = Rc::new({",
+    "            let (state, focus) = (state.clone(), focus.clone());",
+    "            move |index, window, cx| {",
+    "                state.update(cx, |state, cx| {",
+    "                    state.open = false;",
+    "                    cx.notify();",
+    "                });",
+    "                focus.focus(window, cx);",
+    "                if let Some(press) = presses.get(index).cloned().flatten() {",
+    "                    press(window, cx);",
+    "                }",
+    "            }",
+    "        });",
+    "        let highlight = {",
+    "            let state = state.clone();",
+    "            move |index: usize, cx: &mut App| {",
+    "                state.update(cx, |state, cx| {",
+    "                    if state.at != index {",
+    "                        state.at = index;",
+    "                        cx.notify();",
+    "                    }",
+    "                })",
+    "            }",
+    "        };",
+    `        let edge = if open { ${color(expanded?.border ?? look.border)} } else { ${color(look.border)} };`,
+    "        // The box draws the focus of a part while it holds the focus by the keyboard, as the focus_visible of GPUI.",
+    "        let visible = !open && focus.is_focused(window) && window.last_input_was_keyboard();",
+    `        let select = SelectBase::new(ElementId::Name(format!("{id}/box").into()))`,
+    "            .open(open)",
+    "            .disabled(off)",
+    "            .focus_handle(&focus)",
+    ...(label === undefined ? [] : [`            .when_some(self.${label.name}.clone(), |select, ${label.name}| {`, `                select.accessibility_label(${label.name})`, "            })"]),
+    "            .accessibility_value(shown.clone())",
+    "            .on_open_change({",
+    "                let set_open = set_open.clone();",
+    "                move |open, window, cx| set_open(open, window, cx)",
+    "            })",
+    "            .on_confirm({",
+    "                let choose = choose.clone();",
+    "                move |window, cx| choose(at, window, cx)",
+    "            })",
+    "            .flex()",
+    "            .items_center()",
+    `            .gap(${length(look.gap)})`,
+    "            .size_full()",
+    ...at("            ", sideCalls(look.padding)),
+    "            .child(",
+    "                div()",
+    "                    .flex_1()",
+    "                    .min_w_0()",
+    "                    .overflow_hidden()",
+    "                    .text_ellipsis()",
+    "                    .whitespace_nowrap()",
+    "                    .child(shown.clone()),",
+    "            )",
+    `            .child(${icon(chevron, color(chevron.color))});`,
+    "        let press: Press = Rc::new({",
+    "            let (set_open, focus) = (set_open.clone(), focus.clone());",
+    "            move |window, cx| {",
+    "                focus.focus(window, cx);",
+    "                set_open(!open, window, cx);",
+    "            }",
+    "        });",
+    `        let face = div()`,
+    `            .id(ElementId::Name(format!("{id}/face").into()))`,
+    "            .w_full()",
+    `            .h(${length(look.height)})`,
+    "            .border(p.bw)",
+    "            .border_color(edge)",
+    `            .rounded(${length(look.radius)})`,
+    `            .bg(${color(look.background)})`,
+    `            .text_color(${color(look.color ?? "fg")})`,
+    ...at("            ", font(look.font)),
+    `            .text_size(${length(look.size)})`,
+  );
+  if (ring !== undefined) {
+    lines.push(
+      "            .when(open, |face| {",
+      "                face.shadow(vec![BoxShadow {",
+      `                    color: ${color(ring.color)}.into(),`,
+      "                    offset: point(px(0.), px(0.)),",
+      "                    blur_radius: px(0.),",
+      `                    spread_radius: ${length(ring.width)},`,
+      "                    inset: false,",
+      "                }])",
+      "            })",
+    );
+  }
+  lines.push("            .when(visible, |face| {", "                face.shadow(crate::components::part_focus(&self.look))", "            })");
+  const dimCalls = [...(dim?.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(dim.opacity)}))`]), ...(dim?.cursor === undefined ? [] : [".cursor_not_allowed()"])];
+  if (dimCalls.length > 0) {
+    lines.push("            .when(off, |face| {", `                face${dimCalls[0]}`, ...dimCalls.slice(1).map((call) => `                    ${call}`), "            })");
+  }
+  lines.push("            .when(!off, |face| face.cursor_pointer())");
+  if (hoverColor !== null) {
+    // A mix of a chrome share takes its arguments one a line, as the formatter writes it.
+    const mixed = /^crate::components::mix\((.*)\)$/.exec(hoverColor);
+    lines.push("            .when(!off && !open, |face| {", "                face.hover(move |style| {",
+      ...(mixed === null ? [`                    style.border_color(${hoverColor})`]
+        : ["                    style.border_color(crate::components::mix(", ...mixed[1].split(", ").map((arg) => `                        ${arg},`), "                    ))"]),
+      "                })", "            })");
+  }
+  lines.push(
+    "            .when(!off, |face| {",
+    "                let press = press.clone();",
+    "                face.on_click(move |_, window, cx| press(window, cx))",
+    "            })",
+    "            // Tab closes the list as the focus leaves the box.",
+    "            .on_key_down({",
+    "                let set_open = set_open.clone();",
+    "                move |event: &KeyDownEvent, window, cx| {",
+    '                    if open && event.keystroke.key == "tab" {',
+    "                        set_open(false, window, cx);",
+    "                    }",
+    "                }",
+    "            })",
+    "            .child(select)",
+    "            .on_prepaint({",
+    "                let state = state.clone();",
+    "                move |bounds, _, cx| {",
+    "                    if state.read(cx).trigger != Some(bounds) {",
+    "                        state.update(cx, |state, _| state.trigger = Some(bounds));",
+    "                    }",
+    "                }",
+    "            });",
+    `        let face = Bound::new(self.binder.clone(), self.${component.element}.clone(), face)`,
+    '            .role("combobox")',
+    "            .focus(&focus)",
+    "            .expanded(open)",
+    "            .text(shown.clone())",
+    "            .disabled(off);",
+    "        let face = if off {",
+    "            face",
+    "        } else {",
+    "            let (choose, binder) = (choose.clone(), self.binder.clone());",
+    "            let values: Vec<SharedString> = self",
+    `                .${options}`,
+    "                .iter()",
+    "                .map(|option| option.value.clone())",
+    "                .collect();",
+    "            face.on_press(press).on_value(Rc::new(",
+    "                move |value: &str, window: &mut Window, cx: &mut App| match values",
+    "                    .iter()",
+    "                    .position(|option| option.as_ref() == value)",
+    "                {",
+    "                    Some(index) => choose(index, window, cx),",
+    "                    None => binder.fail(",
+    '                        "workbench",',
+    `                        format!(${JSON.stringify(`${component.name}: value {value}${RADIOS_NOW_END}`)}),`,
+    "                    ),",
+    "                },",
+    "            ))",
+    "        };",
+    "        let list = (open && !off).then_some(trigger).flatten().map(|trigger| {",
+    `            let rows = self.${options}.iter().enumerate().map(|(index, option)| {`,
+    "                let on = checked == Some(index);",
+    "                let row = div()",
+    `                    .id(ElementId::Name(format!("{id}/option/{index}").into()))`,
+    "                    .flex()",
+    "                    .items_center()",
+    ...(itemLook.gap === undefined ? [] : [`                    .gap(${length(itemLook.gap)})`]),
+    `                    .h(${length(itemLook.height)})`,
+    ...at("                    ", sideCalls(itemLook.padding)),
+    ...(itemLook.radius === undefined ? [] : [`                    .rounded(${length(itemLook.radius)})`]),
+    `                    .text_color(${color(itemLook.color ?? "fg")})`,
+    "                    .whitespace_nowrap()",
+    "                    .cursor_pointer()",
+    ...(highlighted?.background === undefined ? [] : [`                    .when(index == at, |row| row.bg(${color(highlighted.background)}))`]),
+    "                    .on_mouse_move({",
+    "                        let highlight = highlight.clone();",
+    "                        move |_, _, cx| highlight(index, cx)",
+    "                    })",
+    "                    .on_click({",
+    "                        let choose = choose.clone();",
+    "                        move |_, window, cx| choose(index, window, cx)",
+    "                    })",
+    "                    .child(",
+    "                        div()",
+    "                            .flex()",
+    "                            .flex_none()",
+    "                            .justify_center()",
+    `                            .w(${length(item.check.size)})`,
+    "                            .when(on, |mark| {",
+    "                                mark.child(",
+    `                                    Icon::new(${JSON.stringify(item.check.icon)}, ${length(item.check.size)}, ${color(item.check.color)})`,
+    `                                        .drawn(${JSON.stringify(item.check.stroke)}),`,
+    "                                )",
+    "                            }),",
+    "                    )",
+    "                    .child(option.text.clone())",
+  );
+  if (item.hint !== undefined) {
+    lines.push(
+      "                    .when_some(option.hint.clone(), |row, hint| {",
+      "                        row.child(",
+      "                            div()",
+      "                                .ml_auto()",
+      ...(hintGap === undefined ? [] : [`                                .pl(${length(hintGap)})`]),
+      ...(hintText.color === undefined ? [] : [`                                .text_color(${color(hintText.color)})`]),
+      ...at("                                ", font(hintText.font)),
+      ...(hintText.size === undefined ? [] : [`                                .text_size(${length(hintText.size)})`]),
+      "                                .child(hint),",
+      "                        )",
+      "                    })",
+    );
+  }
+  lines[lines.length - 1] += ";";
+  lines.push(
+    "                let choose = choose.clone();",
+    `                Bound::new(self.binder.clone(), self.${item.element}.clone(), row)`,
+    '                    .role("option")',
+    "                    .checked(on)",
+    "                    .text(option.text.clone())",
+    "                    .on_press(Rc::new(move |window, cx| choose(index, window, cx)))",
+    "            });",
+    "            let pop = div()",
+    `                .id(ElementId::Name(format!("{id}/list").into()))`,
+    "                .min_w(trigger.size.width)",
+    `                .max_h(${length(listLook.maxHeight)})`,
+    "                .overflow_y_scroll()",
+    ...at("                ", listSides),
+    "                .border(p.bw)",
+    `                .border_color(${color(listLook.border)})`,
+    `                .rounded(${length(listLook.radius)})`,
+    `                .bg(${color(listLook.background)})`,
+    "                // The declared shadow: black at its opacity, its y below the list and blurred by its blur.",
+    "                .shadow(vec![BoxShadow {",
+    `                    color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${shadow}-opacity`)})),`,
+    `                    offset: point(px(0.), d.length(${JSON.stringify(`${shadow}-y`)})),`,
+    `                    blur_radius: d.length(${JSON.stringify(`${shadow}-blur`)}),`,
+    "                    spread_radius: px(0.),",
+    "                    inset: false,",
+    "                }])",
+    ...at("                ", font(look.font)),
+    `                .text_size(${length(look.size)})`,
+    "                .on_mouse_down_out({",
+    "                    let set_open = set_open.clone();",
+    "                    move |event: &MouseDownEvent, window, cx| {",
+    "                        if !trigger.contains(&event.position) {",
+    "                            set_open(false, window, cx);",
+    "                        }",
+    "                    }",
+    "                })",
+    "                .children(rows);",
+    "            deferred(",
+    "                Positioner::side(trigger)",
+    "                    .placement(Placement::Bottom)",
+    "                    .align(Align::Start)",
+    `                    .offset(${length(listLook.gap)})`,
+    `                    .margin(${length(listLook.edge)})`,
+    "                    .occlude()",
+    "                    .child(pop),",
+    "            )",
+    "        });",
+    "        div()",
+    "            .relative()",
+    "            .w_full()",
+    "            .on_action({",
+    "                let highlight = highlight.clone();",
+    "                move |_: &SelectUp, _, cx| {",
+    "                    if open && count > 0 {",
+    "                        highlight((at + count - 1) % count, cx);",
+    "                    }",
+    "                }",
+    "            })",
+    "            .on_action(move |_: &SelectDown, _, cx| {",
+    "                if open && count > 0 {",
+    "                    highlight((at + 1) % count, cx);",
+    "                }",
+    "            })",
+    "            .child(face)",
+    "            .children(list)",
+    "    }",
+    "}",
+  );
+  return lines.join("\n");
+}
+
 function rustComponent(component) {
   unwritten(component, "gpuikit");
+  if (component.parts.kind === "select") return rustSelect(component);
   if (component.parts.kind === "radios") return rustRadios(component);
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);

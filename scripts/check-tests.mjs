@@ -881,6 +881,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.23",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustSelect(component) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub struct SelectState {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking" },
+    ],
+    expected: "gpuikit draws a select of the spec on the Select of gpui-base with Positioner, the round arrows, Tab and the press outside, and reports through Binder::fail.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },

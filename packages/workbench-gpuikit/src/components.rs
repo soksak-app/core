@@ -224,6 +224,15 @@ impl Look {
     }
 }
 
+/// SelectState is the state of a generated select between frames ([host parity](../../../docs/spec/host-parity.md)): whether its list is
+/// open, the highlighted option, the bounds of its box, under which the list opens, and the focus of its box.
+pub struct SelectState {
+    pub open: bool,
+    pub at: usize,
+    pub trigger: Option<gpui_kit::Bounds<Pixels>>,
+    pub focus: FocusHandle,
+}
+
 /// part_focus returns the one focus of a generated part in look (`docs/spec/cases/part-focus.json`), the values of the focus of a
 /// settings field: the ring acc-soft set-focus-ring wide outside the edge, and the edge rail as wide as the line of the theme around the
 /// box, drawn over the ring as the page draws its outline over its shadow.
