@@ -682,9 +682,13 @@ type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 /// Release is the handler that the release of the left button runs.
 type Release = Rc<dyn Fn(&mut Window, &mut App)>;
 
+/// Up is the handler of the release of any button in a window: it gets the place of the release in the window and whether the
+/// button is the primary one.
+type Up = Rc<dyn Fn(Point<Pixels>, bool, &mut Window, &mut App)>;
+
 /// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
-/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it and the handler
-/// of on_left_release when the left button rises in it.
+/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it, the handler of
+/// on_up when a button rises in it and the handler of on_left_release when the left button rises in it.
 #[derive(IntoElement)]
 pub struct WindowRoot {
     size: (Pixels, Pixels),
@@ -693,6 +697,7 @@ pub struct WindowRoot {
     children: Vec<AnyElement>,
     down: Option<Down>,
     release: Option<Release>,
+    up: Option<Up>,
     keys: Option<(FocusHandle, Key)>,
 }
 
@@ -711,6 +716,7 @@ impl WindowRoot {
             children: Vec::new(),
             down: None,
             release: None,
+            up: None,
             keys: None,
         }
     }
@@ -732,6 +738,16 @@ impl WindowRoot {
         down: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.down = Some(Rc::new(down));
+        self
+    }
+
+    /// on_up runs up with the place in the window where a button rises and whether it is the primary button, before the elements
+    /// under the pointer handle the release.
+    pub fn on_up(
+        mut self,
+        up: impl Fn(Point<Pixels>, bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.up = Some(Rc::new(up));
         self
     }
 
@@ -784,6 +800,16 @@ impl RenderOnce for WindowRoot {
                     if event.button == MouseButton::Left {
                         release(window, cx)
                     }
+                })
+            })
+            .when_some(self.up, |root, up| {
+                root.capture_any_mouse_up(move |event, window, cx| {
+                    up(
+                        event.position,
+                        event.button == MouseButton::Left,
+                        window,
+                        cx,
+                    )
                 })
             })
             .when_some(self.keys, |root, (focus, key)| {

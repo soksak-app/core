@@ -62,6 +62,7 @@ pub mod plugin_counts;
 pub mod plugin_processes;
 pub mod plugin_state;
 pub mod plugins;
+pub mod pointer;
 pub mod program_state;
 pub mod project_data;
 pub mod projects;
