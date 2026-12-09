@@ -39,13 +39,6 @@ pub struct SettingsPane {
     pub row_pad_x: Pixels,
     /// The gap between the label area and the control column of a row in a box (set-row-gap).
     pub row_column_gap: Pixels,
-    /// The sub row of an item that depends on a switch (.c-row.sub of the design): its padding at its start (set-row-sub-pad), and its
-    /// branch line, which starts set-row-sub-branch-x inside the row and is set-row-sub-branch-w wide with the corner
-    /// set-row-sub-branch-r (set-row-sub-branch-x, set-row-sub-branch-w, set-row-sub-branch-r).
-    pub sub_pad: Pixels,
-    pub sub_branch_x: Pixels,
-    pub sub_branch_w: Pixels,
-    pub sub_branch_r: Pixels,
     /// The gap between the controls of a row and between the label and the control of a wide row (u-4).
     pub row_gap: Pixels,
     /// The gap between the name and the description of a row (u-2).
@@ -147,10 +140,6 @@ impl SettingsPane {
             row_pad_y: declared.length("set-row-pad-y"),
             row_pad_x: declared.length("set-row-pad-x"),
             row_column_gap: declared.length("set-row-gap"),
-            sub_pad: declared.length("set-row-sub-pad"),
-            sub_branch_x: declared.length("set-row-sub-branch-x"),
-            sub_branch_w: declared.length("set-row-sub-branch-w"),
-            sub_branch_r: declared.length("set-row-sub-branch-r"),
             row_gap: declared.length("u-4"),
             name_gap: declared.length("u-2"),
             caption_gap: declared.length("set-caption-gap"),
@@ -402,6 +391,7 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
             "core.settings-tab.reset",
             format!("{label} 전역 값으로 되돌리기"),
             label,
+            "",
             Some("settings-reset".into()),
             true,
             false,
@@ -451,31 +441,16 @@ pub fn section(
         .into_iter()
         .enumerate()
         .map(|(index, (sub, row))| {
-            div()
-                .relative()
-                .flex()
-                .flex_col()
-                .w_full()
-                .when(index > 0, |line| {
-                    line.border_t(pane.border).border_color(pane.rule)
-                })
-                .px(pane.row_pad_x)
-                .py(pane.row_pad_y)
-                .when(sub, |line| {
-                    line.pl(pane.sub_pad).child(
-                        div()
-                            .absolute()
-                            .left(pane.sub_branch_x)
-                            .top(-pane.border)
-                            .bottom(relative(0.5))
-                            .w(pane.sub_branch_w)
-                            .border_l(pane.border)
-                            .border_b(pane.border)
-                            .border_color(pane.edge)
-                            .rounded_bl(pane.sub_branch_r),
-                    )
-                })
-                .child(row)
+            // A sub row stands in the line SettingsRowBranch of the spec, which draws its branch and its start; the box draws the rule
+            // between two lines.
+            let line = div().flex().flex_col().w_full().when(index > 0, |line| {
+                line.border_t(pane.border).border_color(pane.rule)
+            });
+            if sub {
+                line.child(SettingsRowBranch::new(pane.parts).child(row))
+            } else {
+                line.px(pane.row_pad_x).py(pane.row_pad_y).child(row)
+            }
         })
         .collect();
     // The box of the rows is ControlsBox of the spec, a group named after the section.
@@ -3058,6 +3033,7 @@ fn move_buttons(
             "core.settings-tab.order",
             format!("{label} {title}"),
             format!("{key}:{direction}"),
+            "",
             Some(icon.into()),
             true,
             press.is_none(),
@@ -3378,6 +3354,7 @@ pub fn status(
                     "core.settings-tab.button",
                     label,
                     key,
+                    "",
                     None,
                     false,
                     false,
@@ -3442,6 +3419,7 @@ pub fn setup_status_rows(
                 "core.settings-tab.setup-check",
                 "다시 확인",
                 "",
+                "",
                 Some("settings-refresh".into()),
                 false,
                 false,
@@ -3457,6 +3435,7 @@ pub fn setup_status_rows(
                 binder,
                 "core.settings-tab.setup-install-all",
                 "모두 설치",
+                "",
                 "",
                 None,
                 false,
@@ -3512,6 +3491,7 @@ pub fn setup_status_rows(
                 name,
                 label,
                 SharedString::from(index.to_string()),
+                "",
                 None,
                 false,
                 false,
@@ -3762,6 +3742,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                         "core.settings-tab.confirm-no",
                         "취소",
                         id.clone(),
+                        "",
                         None,
                         false,
                         false,
@@ -3778,6 +3759,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                         "core.settings-tab.confirm-yes",
                         "삭제",
                         id.clone(),
+                        "",
                         None,
                         false,
                         false,
@@ -3796,6 +3778,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                     "core.settings-tab.edit",
                     if card.editing { "완료" } else { "편집" },
                     id.clone(),
+                    "",
                     None,
                     false,
                     false,
@@ -3812,6 +3795,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                     "core.settings-tab.delete",
                     "삭제",
                     id.clone(),
+                    "",
                     None,
                     false,
                     false,
@@ -3882,6 +3866,7 @@ pub fn set_list(
                     binder,
                     "core.settings-tab.create",
                     "새 세트",
+                    "",
                     "",
                     Some("settings-plus".into()),
                     false,
@@ -4137,6 +4122,7 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                         "core.settings-tab.edit",
                         "완료",
                         format!("done:{id}"),
+                        "",
                         None,
                         false,
                         false,
@@ -4405,6 +4391,7 @@ fn plugin_action(
             element,
             label,
             key,
+            "",
             icon.map(|icon| SharedString::from(icon.to_string())),
             false,
             busy,
@@ -4456,6 +4443,7 @@ fn plugin_action(
             "core.settings-tab.plugin",
             format!("{name} 정보와 설정"),
             format!("plugin:{key}"),
+            "",
             Some("settings-right".into()),
             true,
             busy,
@@ -4756,6 +4744,7 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
                     "core.settings-tab.plugins.update-all",
                     format!("모두 업데이트 ({count})"),
                     "",
+                    "",
                     None,
                     false,
                     busy,
@@ -4798,6 +4787,7 @@ pub fn browse_card(
                     "core.settings-tab.nav",
                     "찾아보기",
                     "browse",
+                    "",
                     Some("search".into()),
                     false,
                     false,
@@ -5207,6 +5197,7 @@ pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -
         "core.settings-tab.browse-more",
         format!("{next}개 더 보기"),
         "",
+        "",
         None,
         false,
         false,
@@ -5321,6 +5312,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
             name,
             label.to_string(),
             id.clone(),
+            "",
             None,
             false,
             false,
@@ -5421,6 +5413,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                         "core.settings-tab.account-remove",
                         format!("{id} 계정 제거"),
                         id.clone(),
+                        "",
                         Some("settings-close".into()),
                         true,
                         false,
@@ -5480,6 +5473,7 @@ pub fn account_new(
         binder,
         "core.settings-tab.account-add",
         "추가",
+        "",
         "",
         Some("settings-plus".into()),
         false,
@@ -6998,3 +6992,67 @@ impl RenderOnce for SettingsPageHead {
 }
 
 // generated:end settingsPageHead
+
+// generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsRowBranch is the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
+/// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SettingsRowBranch {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsRowBranch {
+    /// new returns the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsRowBranch {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsRowBranch {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-sub-pad"))
+            .w_full()
+            .relative()
+            .child(
+                div()
+                    .absolute()
+                    .left(self.look.length("set-row-sub-branch-x"))
+                    .top(-self.look.palette.bw)
+                    .bottom(gpui_kit::relative(0.5))
+                    .w(self.look.length("set-row-sub-branch-w"))
+                    .border_l(self.look.palette.bw)
+                    .border_b(self.look.palette.bw)
+                    .border_color(p.edge)
+                    .rounded_bl(self.look.length("set-row-sub-branch-r")),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsRowBranch

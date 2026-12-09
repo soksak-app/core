@@ -100,15 +100,17 @@ test("the row of an item that depends on a switch is the sub row of the design w
   tab.replaceChildren(subSection);
   const [parent, sub] = subSection.querySelector(":scope > .set-box").children;
   assert.equal(style(parent).paddingLeft, "var(--set-row-pad-x)");
-  assert.equal(style(sub).paddingLeft, "var(--set-row-sub-pad)");
+  // The sub row stands in the line settingsRowBranch of the spec, which starts it set-row-sub-pad inside the box and draws its branch.
+  assert.ok(sub.classList.contains("set-row-branch"), `the sub row stands in ${sub.className}`);
+  assert.equal(declared(".set-row-branch", "padding"), "var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad)");
   assert.equal(style(sub).position, "relative");
-  const branch = ".set-box > .set-row--indent::before";
+  const branch = ".set-row-branch::before";
   assert.deepEqual(["left", "top", "height", "width", "border-left", "border-bottom", "border-bottom-left-radius"].map((name) => declared(branch, name)), [
     "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(var(--center) + var(--bw))", "var(--set-row-sub-branch-w)",
     "var(--bw) solid var(--edge)", "var(--bw) solid var(--edge)", "var(--set-row-sub-branch-r)",
   ]);
   // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).
-  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row--indent \{\s*padding-left: var\(--set-row-sub-pad\);\s*\}/);
+  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row-branch \{\s*padding: var\(--u-2\) var\(--u-6\) var\(--u-2\) var\(--set-row-sub-pad\);\s*\}/);
   assert.deepEqual(["set-row-sub-pad", "set-row-sub-branch-x", "set-row-sub-branch-w", "set-row-sub-branch-r"].map((name) => chrome[name]),
     ["36px", "20px", "9px", "5px"]);
 });

@@ -72,9 +72,6 @@ type settingsPane struct {
 	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
 	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
-	// subPad is the start padding of the sub row of a dependent item, the design's .c-row.sub, and subBranchX, subBranchW and subBranchR the
-	// start, the width and the corner radius of its branch line (docs/spec/settings.md#dependency-and-validation-rules).
-	subPad, subBranchX, subBranchW, subBranchR float32
 	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed (.set-plugin-row).
 	pluginRowPadY, pluginRowPadX, pluginRowGap float32
 	// pluginLeadGap is the gap of the mark and the head of a row of Installed, and pluginLabGap and pluginLabMinH the gap and the least
@@ -136,7 +133,6 @@ func (s *Shell) readSettingsPane() settingsPane {
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
-		subPad: metric("set-row-sub-pad"), subBranchX: metric("set-row-sub-branch-x"), subBranchW: metric("set-row-sub-branch-w"), subBranchR: metric("set-row-sub-branch-r"),
 		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),

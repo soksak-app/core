@@ -5252,34 +5252,8 @@
         }
       ],
       "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "buttonLook"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "paintButton"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "button_look"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Variant"
-        }
-      ]
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "controlsIconButton",
@@ -5304,18 +5278,8 @@
         }
       ],
       "page": [],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsButton"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Button"
-        }
-      ]
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "cardButton",
@@ -7894,7 +7858,7 @@
         },
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row--indent"
+          "symbol": ".set-box > .set-row"
         },
         {
           "file": "packages/workbench/components-form.js",
@@ -7954,7 +7918,7 @@
       "name": "settingsRowBranch",
       "family": "settings",
       "summary": "the branch line of a sub (indent) row: from the line above down to the row middle, turning toward the row",
-      "spec": null,
+      "spec": "settingsRowBranch",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7967,24 +7931,9 @@
           "selector": ".set-box > .set-row--indent::before"
         }
       ],
-      "page": [
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-box > .set-row--indent::before"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawBoxRow"
-        }
-      ],
-      "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "section"
-        }
-      ]
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
     },
     {
       "name": "settingsRowLabel",

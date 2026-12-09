@@ -269,7 +269,8 @@ fn the_editor_and_the_confirmation_follow_their_commands() {
     );
 }
 
-/// open opens a window of 1200 by 1600 that shows model, whose host reports the dark appearance and records each settings write.
+/// open opens a window of 1200 by 1600 that shows model, whose host reports the dark appearance, lists acme as installed, as the
+/// model loaded it, and records each settings write.
 fn open(
     app: &mut TestAppContext,
     host: Shared,
@@ -282,7 +283,8 @@ fn open(
             "pluginsState" => {
                 return Ok(
                     json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,
-                           "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
+                           "starter": null, "held": [],
+                           "installed": {"format": 3, "plugins": {"acme": {"version": "1.0.0", "path": "/plugins/acme/1.0.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}}),
                 );
             }
             "sidecarsOutdated" => return Ok(json!([])),
@@ -338,6 +340,19 @@ fn click(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usi
 fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
     redraw(cx);
+    // A refused command shows as an error toast named by its command, so a test does not go on from a refusal it cannot see.
+    let changed: registry::Changed = Rc::new(|_, _| {});
+    let toasts = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.toasts"}), &changed)
+            })
+        })
+        .unwrap_or_else(|refusal| panic!("the status core.toasts: {refusal:?}"));
+    assert!(
+        !toasts.to_string().contains(command),
+        "{command} {params} was refused: {toasts}"
+    );
 }
 
 /// The page Sidebar sets draws a row for each set; New set stores a new set and opens its editor with the name field, a removal is
@@ -577,11 +592,33 @@ fn a_plugin_page_draws_the_sections_of_its_plugin_as_chips() {
         "core.settings-tab.plugin",
         json!({"plugin": "acme"}),
     );
+    let changed: registry::Changed = Rc::new(|_, _| {});
+    let tab = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status(
+                    "status.get",
+                    &json!({"name": "core.settings-tab"}),
+                    &changed,
+                )
+            })
+        })
+        .unwrap_or_else(|refusal| panic!("the status core.settings-tab: {refusal:?}"));
+    assert_eq!(
+        (&tab["page"], &tab["plugin"]),
+        (&json!("plugin"), &json!("acme")),
+        "the tab shows {tab}"
+    );
     let chips: Vec<String> = named(&binder, "core.settings-tab.value-chip")
         .into_iter()
         .map(|chip| chip.facts.text.unwrap_or_default())
         .collect();
-    assert_eq!(chips, ["Tree", "Log"]);
+    let drawn: Vec<String> = binder
+        .tree()
+        .into_iter()
+        .map(|element| element.name.to_string())
+        .collect();
+    assert_eq!(chips, ["Tree", "Log"], "the frame drew {drawn:?}");
 }
 
 /// A search that matches the sidebar order shows its Order card as one row of the result: the side list of the four sides, each with
@@ -616,5 +653,9 @@ fn a_plugin_page_draws_its_search_as_the_item_search() {
     );
     let searches = named(&binder, "core.settings-tab.item-search");
     assert_eq!(searches.len(), 1, "the page draws one item search");
-    assert_eq!(searches[0].role, Some("textbox"), "the item search is a text field");
+    assert_eq!(
+        searches[0].role,
+        Some("textbox"),
+        "the item search is a text field"
+    );
 }

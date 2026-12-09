@@ -20,9 +20,8 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_cards::CardButton,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
-        ControlsSelect, Number, Search, SelectOption, Slider, Text, ControlsToggle, Tone, Variant,
-        button_look, choosing,
+        Badge, Button, Caption, Chip, ChipRemove, Choice, ControlsSegmented, ControlsSelect,
+        ControlsToggle, Number, Search, SelectOption, Slider, Text, Tone, Variant, choosing,
     },
     declarations::declarations,
 };
@@ -279,13 +278,13 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     assert_eq!(facts(&buttons[1]), (Some("탭 추가".into()), Some(true)));
 }
 
+/// The button is ControlsButton of the spec, which reads its measures from the declared metrics: those are the measures of the sheet.
 #[test]
 fn the_look_of_a_button_has_the_measures_of_the_sheet() {
-    let look = look();
-    let md: ButtonLook = button_look(&look, Variant::Secondary, false);
-    let sm = button_look(&look, Variant::Secondary, true);
+    let d = declarations();
+    let length = |name: &str| f32::from(d.length(name));
     assert_eq!(
-        (md.height, md.padding_x, md.text),
+        (length("field-h"), length("set-btn-pad"), length("set-text")),
         (
             sheet("Button", "height"),
             sheet("Button", "padding-x"),
@@ -293,29 +292,22 @@ fn the_look_of_a_button_has_the_measures_of_the_sheet() {
         )
     );
     assert_eq!(
-        (sm.height, sm.padding_x, sm.text),
+        (
+            length("button-sm-h"),
+            length("set-btn-sm-pad"),
+            length("set-text-sm")
+        ),
         (
             sheet("Button", "height.sm"),
             sheet("Button", "padding-x.sm"),
             sheet("Button", "font-size.sm")
         )
     );
-    let d = declarations();
     assert_eq!(d.number("set-r"), sheet("Button", "radius"));
     assert_eq!(
         d.number("set-disabled-opacity"),
         sheet("Button", "disabled-opacity")
     );
-    let p = look.palette;
-    let primary = button_look(&look, Variant::Primary, false);
-    assert_eq!(
-        (primary.fill, primary.edge, primary.ink),
-        (p.rail, p.rail, p.acc_fg)
-    );
-    let danger = button_look(&look, Variant::Danger, false);
-    assert_eq!(danger.ink, p.no);
-    let ghost = button_look(&look, Variant::Ghost, false);
-    assert_eq!((ghost.ink, ghost.hover_ink), (p.fg2, p.fg));
 }
 
 #[gpui_kit::test]
@@ -331,16 +323,34 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
                 })
             };
             vec![
-                ControlsToggle::new(binder, "core.settings-tab.set", "켜기", false, look().unframed())
-                    .on_change(change.clone())
-                    .into_any_element(),
-                ControlsToggle::new(binder, "core.settings-tab.set", "끄기", true, look().unframed())
-                    .on_change(change.clone())
-                    .into_any_element(),
-                ControlsToggle::new(binder, "core.settings-tab.set", "막힘", true, look().unframed())
-                    .disabled(true)
-                    .on_change(change)
-                    .into_any_element(),
+                ControlsToggle::new(
+                    binder,
+                    "core.settings-tab.set",
+                    "켜기",
+                    false,
+                    look().unframed(),
+                )
+                .on_change(change.clone())
+                .into_any_element(),
+                ControlsToggle::new(
+                    binder,
+                    "core.settings-tab.set",
+                    "끄기",
+                    true,
+                    look().unframed(),
+                )
+                .on_change(change.clone())
+                .into_any_element(),
+                ControlsToggle::new(
+                    binder,
+                    "core.settings-tab.set",
+                    "막힘",
+                    true,
+                    look().unframed(),
+                )
+                .disabled(true)
+                .on_change(change)
+                .into_any_element(),
             ]
         }
     });
@@ -349,7 +359,10 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert!(toggles.iter().all(|toggle| toggle.role == Some("switch")));
     assert_eq!(
         size_of(&toggles[0]),
-        (px(sheet("controlsToggle", "width")), px(sheet("controlsToggle", "height")))
+        (
+            px(sheet("controlsToggle", "width")),
+            px(sheet("controlsToggle", "height"))
+        )
     );
     press(cx, &toggles[0]);
     press(cx, &toggles[1]);
@@ -362,7 +375,10 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert_eq!(facts(&toggles[2]), (Some(String::new()), Some(true)));
     let d = declarations();
     assert_eq!(d.number("set-knob"), sheet("controlsToggle", "knob-size"));
-    assert_eq!(d.number("set-knob-inset"), sheet("controlsToggle", "knob-inset"));
+    assert_eq!(
+        d.number("set-knob-inset"),
+        sheet("controlsToggle", "knob-inset")
+    );
     assert_eq!(
         d.number("set-toggle-w") - d.number("set-knob") - 2. * d.number("set-knob-inset"),
         sheet("controlsToggle", "knob-travel")

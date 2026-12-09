@@ -430,7 +430,7 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
 	}
-	s.controlsButton(c, control.Name, command, control.Label, control.item(), control.Icon, params, control.iconOnly, control.Disabled,
+	s.controlsButton(c, control.Name, command, control.Label, control.item(), "", control.Icon, params, control.iconOnly, control.Disabled,
 		control.On != nil && *control.On, variant, size)
 }
 
@@ -1443,16 +1443,12 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 // the line above the row down to the middle of the row, set-row-sub-branch-x inside the row, and turns toward the row in a corner of
 // set-row-sub-branch-r, set-row-sub-branch-w wide (docs/spec/settings.md#dependency-and-validation-rules).
 func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsPane) {
-	start := pane.rowPadX
+	// A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start.
 	if row.indent {
-		start = pane.subPad
+		s.settingsRowBranch(c, func() { s.drawSettingsRow(c, row, inner) })
+		return
 	}
-	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, start).Children(func() {
-		if row.indent {
-			bw := s.palette.BorderWidth
-			ui.Box(c).Absolute().Left(pane.subBranchX).Top(-bw).BottomPercent(50).Width(pane.subBranchW).
-				BorderWidth(0, 0, bw, bw).BorderColor(s.palette.Edge).Radius(0, 0, 0, pane.subBranchR)
-		}
+	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
 		s.drawSettingsRow(c, row, inner)
 	})
 }
@@ -1832,29 +1828,6 @@ func (s *Shell) settingsBrowseCategory(c *ui.Context, name, choice, label, item 
 }
 
 // generated:end settingsBrowseCategory
-
-// buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
-// with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color
-// mixed into the edge; a hover lays bg4 over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
-// side of its label at set-text-sm (.set-btn--sm).
-func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
-	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Bg4,
-		Border: s.palette.BorderWidth, Radius: pane.inputR, PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
-		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
-	switch {
-	case primary:
-		look.Edge, look.Fill, look.Ink, look.Hover = s.palette.Rail, s.palette.Rail, s.palette.AccFg, ui.Color{}
-	case variant == "ghost":
-		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Fg2, s.palette.Fg
-	case variant == "danger":
-		look.Edge, look.Ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
-		look.Hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
-	}
-	if small {
-		look.Height, look.PadX, look.Text = pane.buttonSmH, pane.btnSmPad, s.settingsText("set-text-sm")
-	}
-	return look
-}
 
 // drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap u-4 and the margin
 // u-6 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
@@ -2510,3 +2483,17 @@ func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
 	}
 	return width
 }
+
+// generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
+// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name, and row draws
+// its items.
+func (s *Shell) settingsRowBranch(c *ui.Context, row func()) {
+	ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowSubPad).FillWidth().Children(func() {
+		ui.Box(c).Absolute().Left(s.metrics.setRowSubBranchX).Top(-s.palette.BorderWidth).BottomPercent(50).Width(s.metrics.setRowSubBranchW).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(0, 0, 0, s.metrics.setRowSubBranchR)
+		row()
+	})
+}
+
+// generated:end settingsRowBranch

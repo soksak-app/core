@@ -122,7 +122,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsSearchKeyText(c, specText(n, "text"))
 	}
 	kinds["controlsButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "icon"), specParams(n, "press"), specFlag(n, "iconOnly"), specFlag(n, "disabled"), specFlag(n, "selected"), specTextOr(n, "variant", "secondary"), specTextOr(n, "size", "md"))
+		s.controlsButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "tip"), specText(n, "icon"), specParams(n, "press"), specFlag(n, "iconOnly"), specFlag(n, "disabled"), specFlag(n, "selected"), specTextOr(n, "variant", "secondary"), specTextOr(n, "size", "md"))
 	}
 	kinds["controlsToggle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsToggle(c, n.Expose, specText(n, "label"), specFlag(n, "on"), specFlag(n, "disabled"))
@@ -588,6 +588,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["settingsOrderRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsOrderRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
+	}
+	kinds["settingsRowBranch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsRowBranch(c, children)
 	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
