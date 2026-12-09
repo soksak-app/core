@@ -901,12 +901,52 @@ export async function auditMainThreadCalls(sources, { platform = currentSystem()
   }
 }
 
+/** The purego bindings of the native API that the Wails adapter loads, which name the C function of each field of abi.NativeFunctions. */
+const PUREGO_BINDINGS = [`${MAIN_THREAD_BINDINGS}native_api.go`, `${MAIN_THREAD_BINDINGS}native_api_diagnostics.go`];
+
+/**
+ * Returns each call of the darwin layer of the Go language host library to a field of abi.NativeFunctions that the purego bindings
+ * bind, as { file, line, name } with the name of the C function. The layer calls the native library only through those fields, which
+ * the bindings resolve by name (purego.Dlsym) and register (purego.RegisterFunc), so the main-thread audit reads these calls where it
+ * read the calls of cgo before. Fields that no binding registers, such as the helpers CString and Free, call no C function. Missing
+ * bindings and a resolved symbol without its field are errors, so the audit never checks nothing.
+ */
+export function puregoNativeCalls(sources) {
+  const fields = new Map();
+  for (const path of PUREGO_BINDINGS) {
+    const text = sources[path];
+    if (text === undefined) continue;
+    const pattern = /purego\.Dlsym\(library, "([^"]+)"\)[\s\S]*?(?:purego\.RegisterFunc\(&functions\.(\w+), address\)|(?=purego\.Dlsym|$))/g;
+    for (const [, symbol, field] of text.matchAll(pattern)) {
+      if (field === undefined) throw new Error(`${path}: the symbol ${symbol} is resolved and registers no field of the native functions`);
+      fields.set(field, symbol);
+    }
+  }
+  if (fields.size === 0) throw new Error(`the purego bindings ${PUREGO_BINDINGS.join(" and ")} bind no native function; the main-thread audit reads them`);
+  const calls = [];
+  for (const [file, text] of Object.entries(sources)) {
+    if (!directLayerFile(file) || !file.endsWith(".go") || file.endsWith("_test.go")) continue;
+    text.split("\n").forEach((line, index) => {
+      for (const [, field] of line.matchAll(/\bnative\w*\.([A-Z]\w*)\(/g)) {
+        if (fields.has(field)) calls.push({ file, line: index + 1, name: fields.get(field) });
+      }
+    });
+  }
+  return calls;
+}
+
 /** Audits the files of paths that auditMainThreadCalls wrote into folder. */
 async function auditFolder(folder, paths, platform) {
   const layerFiles = paths.filter(mainThreadImplementation);
   const goFiles = layerFiles.filter((path) => path.endsWith(".go"));
   const goSources = goFiles.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/cgo-sources.go`],
     { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+  // Without cgo the Go files have no preamble and call the library through the fields of the purego bindings, which are the Go calls of
+  // the audit (puregoNativeCalls); a source of cgo-sources.go keeps its calls of C while such a file exists.
+  const goText = Object.fromEntries(goFiles.map((path) => [path, readFileSync(join(folder, path), "utf8")]));
+  if (goFiles.some(directLayerFile)) {
+    for (const call of puregoNativeCalls(goText)) goSources.push({ file: call.file, preamble: null, cflags: [], exports: [], calls: [{ name: call.name, line: call.line }] });
+  }
   const defines = [...new Set(goSources.flatMap((source) => source.cflags).filter((flag) => flag.startsWith("-D")))];
   const units = [];
   for (const source of goSources) {
