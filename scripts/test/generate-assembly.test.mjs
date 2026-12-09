@@ -271,3 +271,14 @@ test("the plugin binding of a row takes its children as the children of its elem
   const element = TARGETS.find((each) => each.target === "plugin" && each.file("controls").endsWith("ui-elements.js")).write(row);
   assert.ok(element.includes('static observedAttributes = ["name", "disabled"];'), element);
 });
+
+// A step of the Stepper (.c-step of docs/design/settings-projects-plugins.html:227) centers its glyph in its width and in the height of
+// its box: a button part of no box takes align center (F1987-7.81).
+test("a button part of no box centers its label in each host", () => {
+  const [button] = readSpec({ components: [{ ...step, look: { ...step.look, padding: undefined, width: "w-step", align: "center" } }] }, DECLARATION);
+  assert.ok(css(button)[0].includes("text-align:center") && css(button)[0].includes("width:var(--w-step)"), css(button).join("\n"));
+  assert.ok(go(button).includes(".Cursor(ui.CursorPointer).AlignItems(ui.Center).Justify(ui.Center)"), go(button));
+  const native = rust(button);
+  assert.ok(native.includes(".items_center()\n") && native.includes(".justify_center()\n"), native);
+  assert.throws(() => readSpec({ components: [{ ...unit, look: { ...unit.look, align: "center" } }] }, DECLARATION), /needs a box/);
+});
