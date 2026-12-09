@@ -269,7 +269,8 @@ fn the_editor_and_the_confirmation_follow_their_commands() {
     );
 }
 
-/// open opens a window of 1200 by 1600 that shows model, whose host reports the dark appearance and records each settings write.
+/// open opens a window of 1200 by 1600 that shows model, whose host reports the dark appearance, lists acme as installed, as the
+/// model loaded it, and records each settings write.
 fn open(
     app: &mut TestAppContext,
     host: Shared,
@@ -282,7 +283,8 @@ fn open(
             "pluginsState" => {
                 return Ok(
                     json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,
-                           "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
+                           "starter": null, "held": [],
+                           "installed": {"format": 3, "plugins": {"acme": {"version": "1.0.0", "path": "/plugins/acme/1.0.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}}),
                 );
             }
             "sidecarsOutdated" => return Ok(json!([])),
