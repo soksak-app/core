@@ -1726,7 +1726,8 @@
         "edge": true,
         "border": "edge",
         "background": "card",
-        "color": "fg"
+        "color": "fg",
+        "fixed": true
       },
       "states": [
         {
