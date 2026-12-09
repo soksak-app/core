@@ -5,13 +5,6 @@ package workbench
 
 import "github.com/egoist/mygo/ui"
 
-// PaletteColor is a color of the theme that a part of the set draws, and SpecTextKey a key that a text field of the set takes: the
-// values that the spec surface reads of the component set, so a draw source names no ui item of its own (F1987-36.11).
-type (
-	PaletteColor = ui.Color
-	SpecTextKey  = ui.TextKey
-)
-
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericText draws one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in
