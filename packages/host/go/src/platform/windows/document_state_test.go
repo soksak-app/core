@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"math"
 	"reflect"
@@ -165,6 +166,26 @@ func TestGoRunsWhatTheHistoryAllows(t *testing.T) {
 	}
 	if script := (historyStep{kind: stepEntry, offset: -2}).script(); script != "history.go(-2)" {
 		t.Errorf("the script of an entry is %q", script)
+	}
+}
+
+// contract: platform.windows.document.interaction-state-is-the-host-history
+func TestTheInteractionStateIsTheKeptHistory(t *testing.T) {
+	if empty := newDocumentState().interactionState(); empty != "" {
+		t.Fatalf("the interactionState before the first entry is %q", empty)
+	}
+	decoded, err := base64.StdEncoding.DecodeString(inTheMiddle().interactionState())
+	if err != nil {
+		t.Fatalf("the interactionState is not base64: %v", err)
+	}
+	var value map[string]any
+	if err := json.Unmarshal(decoded, &value); err != nil {
+		t.Fatalf("the interactionState is not JSON: %v", err)
+	}
+	entry := func(url, title string) map[string]any { return map[string]any{"url": url, "title": title} }
+	want := map[string]any{"entries": []any{entry("https://a/", "A"), entry("https://b/", "B"), entry("https://c/", "C")}, "index": 1.0}
+	if !reflect.DeepEqual(value, want) {
+		t.Fatalf("the interactionState %v, want %v", value, want)
 	}
 }
 

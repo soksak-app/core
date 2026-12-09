@@ -177,6 +177,23 @@ func TestAClosedDocumentRegionHasNoWindowAndRefusesOperations(t *testing.T) {
 	}
 }
 
+// contract: platform.windows.document.interaction-state-is-the-host-history
+func TestTheInteractionStateOfARegionIsEmptyBeforeALoadAndNoneOnceClosed(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	document, _ := testRegion(t, host, "interaction")
+	if state, ok := (implementation{}).DocumentInteractionState(document); !ok || state != "" {
+		t.Fatalf("the interactionState of a new region is %q %v", state, ok)
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+	if state, ok := (implementation{}).DocumentInteractionState(document); ok {
+		t.Fatalf("a closed region has the interactionState %q", state)
+	}
+}
+
 // contract: platform.windows.document.loads-web-and-file-addresses
 func TestADocumentRegionLoadsWebFileAndSoksakAddressesOnly(t *testing.T) {
 	holdDesktop(t)
