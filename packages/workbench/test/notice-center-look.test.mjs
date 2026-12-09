@@ -52,9 +52,17 @@ test("the filter is a segment of three radio buttons, and the quiet control is a
   const { store, center } = fixture(t);
   store.show({ kind: "info", title: "one" });
   store.toggle();
-  const segment = center().querySelector(".notice-center__filters");
+  // The row is noticeFilters of the spec and holds the group noticeFilter, the radio group core.notices.filters named 거르기, whose radios
+  // move by the arrows; the switch stands in the row outside the group.
+  const segment = center().querySelector(".notice-center__filters .notice-center__filter-group");
   assert.equal(segment.getAttribute("role"), "radiogroup");
-  assert.deepEqual([...segment.querySelectorAll(".notice-center__filter")].map((b) => b.getAttribute("role")), ["radio", "radio", "radio"]);
+  assert.equal(segment.dataset.expose, "core.notices.filters");
+  assert.equal(segment.getAttribute("aria-label"), "거르기");
+  const radios = [...segment.querySelectorAll(".notice-center__filter-group__b")];
+  assert.deepEqual(radios.map((b) => b.getAttribute("role")), ["radio", "radio", "radio"]);
+  assert.deepEqual(radios.map((b) => b.dataset.expose), ["core.notices.filter", "core.notices.filter", "core.notices.filter"]);
+  assert.deepEqual(radios.map((b) => b.tabIndex), [0, -1, -1], "the checked radio all is the one stop of the keys");
+  assert.equal(segment.querySelector(".notice-center__quiet"), null, "the switch is no radio of the group");
   const quiet = center().querySelector(".notice-center__quiet");
   assert.equal(quiet.getAttribute("role"), "switch", "the quiet control is a switch of the do-not-disturb setting");
   assert.ok(quiet.getAttribute("aria-checked") === "true" || quiet.getAttribute("aria-checked") === "false");

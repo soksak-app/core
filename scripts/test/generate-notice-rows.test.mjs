@@ -88,3 +88,55 @@ test("the clear buttons of the notice center are noticeClearButton and noticeCle
   assert.ok(rust.includes("NoticeClearButton::new(") && rust.includes("NoticeClearAllButton::new("), "gpuikit draws its own clear buttons");
   assert.ok(!read("packages/workbench-gpuikit/src/components_notice.rs").includes("pub fn notice_text_button("), "gpuikit keeps notice_text_button");
 });
+
+/** Radios of text: no border, radius or background, and a text that follows the size setting by its scale. */
+const sampleTextRadios = (change = {}) => ({
+  name: "sampleTextRadios",
+  family: "notice",
+  summary: "sample text radios",
+  element: "name",
+  role: "radiogroup",
+  params: [
+    { name: "name", kind: "element" },
+    { name: "choice", kind: "element" },
+    { name: "options", kind: "options" },
+    { name: "now", kind: "value", optional: true },
+  ],
+  parts: { kind: "radios", options: "options", now: "now", item: { element: "choice", look: { scale: "text-caption-at-base", color: "muted", padding: ["u-0", "notice-filter-pad-x"] },
+    states: [{ state: "checked", look: { color: "fg", weight: "weight-strong" } }] } },
+  look: { height: "notice-seg-h", padding: ["u-0"], gap: "toast-gap", fixed: true },
+  states: [],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-radios" } },
+  ...change,
+});
+
+test("radios may draw no border, radius or background and a text of a scale in every host, and the reader needs a size or a scale", () => {
+  const component = readOne(sampleTextRadios());
+  const css = written("page", component, 1);
+  assert.match(css, /^\.sample-radios\{display:inline-flex;flex:none;gap:var\(--toast-gap\);box-sizing:border-box;height:var\(--notice-seg-h\);padding-top:0;padding-right:0;padding-bottom:0;padding-left:0\}$/m);
+  assert.match(css, /font-size:var\(--text-caption\)/);
+  const go = written("mygo", component);
+  assert.match(go, /\tsize := s\.textCaption\(\)\n/);
+  assert.match(go, /\.AlignItems\(ui\.Stretch\)\n/);
+  assert.doesNotMatch(go, /\.Border\(|\.Background\(/);
+  const rust = written("gpuikit", component);
+  assert.match(rust, /\.text_size\(self\.look\.text\("text-caption-at-base"\)\)/);
+  assert.doesNotMatch(rust, /\.border\(p\.bw\)|\.rounded\(d\.length/);
+  const { look, ...item } = component.parts.item;
+  const { scale, ...rest } = look;
+  assert.match(String(readOne(sampleTextRadios({ parts: { ...component.parts, item: { ...item, look: rest } } }))), /the item look needs a size or a scale/);
+});
+
+test("the filters of the notice center are noticeFilters and noticeFilter of the spec in every host, and no host draws them by hand", () => {
+  const names = JSON.parse(read("docs/spec/components/notice.json")).components.map((component) => component.name);
+  for (const name of ["noticeFilters", "noticeFilter"]) assert.ok(names.includes(name), `notice.json has no ${name}`);
+  assert.ok(!read("packages/workbench/app.css").includes(".notice-center__filters button"), "app.css draws the filter buttons by hand");
+  const page = read("packages/workbench/notice-view.js");
+  for (const call of ["noticeFiltersElement(", "noticeFilterElement("]) assert.ok(page.includes(call), `the page does not draw ${call}`);
+  const go = read("packages/workbench-mygo/src/notice_center_draw.go");
+  for (const call of ["s.noticeFilters(c,", "s.noticeFilter(c,"]) assert.ok(go.includes(call), `mygo does not draw ${call}`);
+  assert.ok(!read("packages/workbench-mygo/src/components_notice.go").includes("func noticeFilterRow("), "mygo keeps noticeFilterRow");
+  const rust = read("packages/workbench-gpuikit/src/components_notice.rs");
+  for (const hand of ["pub fn notice_bar(", "pub fn notice_filters(", "pub fn notice_filter_look("]) assert.ok(!rust.includes(hand), `gpuikit keeps ${hand}`);
+});

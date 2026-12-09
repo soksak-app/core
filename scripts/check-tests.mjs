@@ -950,6 +950,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-7.64",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "radios may draw no border, radius or background and a text of a scale in every host, and the reader needs a size or a scale" },
+      { file: "scripts/test/generate-notice-rows.test.mjs", id: "the filters of the notice center are noticeFilters and noticeFilter of the spec in every host, and no host draws them by hand" },
+    ],
+    expected: "The filter row and the filter radio group of the notice center are components of the spec in every host, the group moving by its arrows.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7.62",
     implementation: [
       { file: "packages/workbench/components-notice.js", symbol: "export function noticeClearButtonElement(doc, { name, text } = {}) {" },
