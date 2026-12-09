@@ -100,7 +100,9 @@ func TestDismissedWorkbenchErrorReopensOnlyForANewOccurrence(t *testing.T) {
 		t.Error("dismissing the toast lost the active placement occurrence")
 	}
 	errors.ShowFrom("workbench", "placement", "failed", " @ placement")
-	if got := errors.Toasts(); !slices.Equal(got, []string{"failed"}) {
+	// The withdrawn placement occurrence leaves the count, the activity occurrence stays, and the new placement occurrence adds one: the
+	// reopened notice counts 2 (docs/spec/notifications.md, a reopened entry counts the new occurrence).
+	if got := errors.Toasts(); !slices.Equal(got, []string{"failed ×2"}) {
 		t.Errorf("a new placement failure opened toasts %q", got)
 	}
 	want := []string{"workbench: failed @ placement", "workbench: failed @ activity", "workbench: failed @ placement"}
