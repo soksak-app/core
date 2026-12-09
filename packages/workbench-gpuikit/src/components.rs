@@ -17,7 +17,7 @@ use gpui_kit::{
     base::{
         ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
     },
-    img, point,
+    div, img, point,
     prelude::FluentBuilder,
     px, radians, svg,
 };
