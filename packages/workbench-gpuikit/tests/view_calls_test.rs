@@ -7,7 +7,7 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Project},
     view_calls::{
         Call, Incoming, Native, Registration, Route, changed, directory, menu_point, modified,
-        native, native_on, not_served, read, registration, reply, route,
+        native, native_on, not_served, read, registration, reply, route, tab_text,
     },
 };
 
@@ -90,6 +90,14 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("overlay.state.read"), Route::OverlayStateRead);
     assert_eq!(route("overlay.state.write"), Route::OverlayStateWrite);
     assert_eq!(route("surface.menu"), Route::SurfaceMenu);
+    assert_eq!(route("tab.title"), Route::TabTitle);
+    assert_eq!(route("tab.footer"), Route::TabFooter);
+    assert_eq!(route("tab.notify"), Route::TabNotify);
+    assert_eq!(route("tab.progress"), Route::TabProgress);
+    assert_eq!(route("tab.done"), Route::TabDone);
+    assert_eq!(route("page.notify"), Route::PageNotify);
+    assert_eq!(route("page.progress"), Route::PageProgress);
+    assert_eq!(route("page.done"), Route::PageDone);
     // A row without a handler and a call that no row names are refused with the one text of an unrouted call.
     for command in ["runtime.dialog.open", "probe.unrouted"] {
         assert_eq!(
@@ -523,4 +531,72 @@ fn tab_params_replaces_the_params_of_the_tab_of_the_view_with_the_checks_of_a_ta
         model.replace_tab_params("z9", &json!({"params": null})),
         Err("tab z9 is not in the layout of window main".to_string())
     );
+}
+
+/// `tab.title` takes a text of 1 to 256 characters and `tab.footer` a text of 1 to 1024 characters, each without control characters,
+/// or null, which removes it, and refuses another value with the text of its surface context entry
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_tab_title_and_a_tab_footer_are_a_short_text_or_null() {
+    assert_eq!(
+        tab_text("tab.title", &json!("notes")),
+        Ok(Some("notes".to_string()))
+    );
+    assert_eq!(
+        tab_text("tab.footer", &json!("/a")),
+        Ok(Some("/a".to_string()))
+    );
+    assert_eq!(tab_text("tab.title", &Value::Null), Ok(None));
+    assert_eq!(tab_text("tab.footer", &Value::Null), Ok(None));
+    let title = "a tab title must be 1 to 256 characters without control characters";
+    let footer = "a tab footer must be 1 to 1024 characters without control characters";
+    for value in [json!(""), json!("a\u{7}"), json!("x".repeat(257)), json!(1)] {
+        assert_eq!(
+            tab_text("tab.title", &value),
+            Err(title.to_string()),
+            "{value}"
+        );
+    }
+    assert_eq!(
+        tab_text("tab.footer", &json!("x".repeat(1024))),
+        Ok(Some("x".repeat(1024)))
+    );
+    for value in [json!(""), json!("a\n"), json!("x".repeat(1025)), json!([])] {
+        assert_eq!(
+            tab_text("tab.footer", &value),
+            Err(footer.to_string()),
+            "{value}"
+        );
+    }
+}
+
+/// `core.grid` reports the title that the view of a tab reported as its `label`, its footer text as `footer`, and the footer text
+/// of the active tab of a card as the `status` of the card, with no other text ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn the_grid_reports_the_title_and_the_footer_of_a_tab() {
+    let mut model = model();
+    let grid = |model: &Model| {
+        let grid = soksak_workbench_gpuikit::cards::grid(
+            model,
+            &soksak_workbench_gpuikit::binder::Binder::default(),
+            None,
+        )
+        .expect("the grid");
+        let card = grid["cards"][0].clone();
+        (
+            card["tabs"][0]["label"].clone(),
+            card["tabs"][0]["footer"].clone(),
+            card["status"].clone(),
+        )
+    };
+    assert_eq!(grid(&model), (Value::Null, Value::Null, json!("")));
+    model.set_label("a1", Some("Draft".to_string()));
+    model.set_footer("a1", Some("/projects/p".to_string()));
+    assert_eq!(
+        grid(&model),
+        (json!("Draft"), json!("/projects/p"), json!("/projects/p"))
+    );
+    model.set_label("a1", None);
+    model.set_footer("a1", None);
+    assert_eq!(grid(&model), (Value::Null, Value::Null, json!("")));
 }

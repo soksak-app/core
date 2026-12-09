@@ -811,7 +811,7 @@ fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
     );
     assert_eq!(
         (&card("b")["notice"], &card("b")["status"]),
-        (&Value::Null, &json!("acme"))
+        (&Value::Null, &json!(""))
     );
 }
 
@@ -1019,4 +1019,65 @@ fn the_window_draws_the_center_with_its_filter_groups_and_entries(app: &mut Test
     });
     assert_eq!(opened, (true, "behavior".to_string()));
     assert_eq!(window.failures(), []);
+}
+
+/// `tab.notify` of a view gives the card that holds the tab of the view a notice with that tab as its source, `page.notify` gives
+/// the plugin of the view a notice of no card, `tab.progress`, `page.progress`, `tab.done` and `page.done` run the path of
+/// `core.notices.progress` and `core.notices.done`, and a field outside the notice fields is refused
+/// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+#[test]
+fn a_view_notice_belongs_to_the_card_of_its_tab_or_to_its_plugin() {
+    let mut model = model();
+    let tab = model
+        .view_notice(
+            Some("t2"),
+            "acme",
+            &json!({"kind": "info", "title": "seen"}),
+        )
+        .expect("the tab notice");
+    assert_eq!(
+        entry(&model, &tab)["source"],
+        json!({"kind": "card", "card": "b", "tab": "t2", "plugin": "acme", "label": "logs"})
+    );
+    let page = model
+        .view_notice(
+            None,
+            "acme",
+            &json!({"kind": "progress", "title": "syncing"}),
+        )
+        .expect("the page notice");
+    assert_eq!(
+        entry(&model, &page)["source"],
+        json!({"kind": "plugin", "plugin": "acme"})
+    );
+    assert_eq!(
+        model.view_notice_change("page.progress", &json!({"id": page, "progress": 0.5})),
+        Ok(())
+    );
+    assert_eq!(
+        model.view_notice_change(
+            "page.done",
+            &json!({"id": page, "kind": "success", "title": "synced"})
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        (
+            &entry(&model, &page)["kind"],
+            &entry(&model, &page)["title"]
+        ),
+        (&json!("success"), &json!("synced"))
+    );
+    assert_eq!(
+        model.view_notice(
+            Some("t2"),
+            "acme",
+            &json!({"kind": "info", "title": "a", "policy": 1})
+        ),
+        Err("a notice takes only kind, title, text, action and system; found policy".to_string())
+    );
+    assert_eq!(
+        model.view_notice(Some("gone"), "acme", &json!({"kind": "info", "title": "a"})),
+        Err("no tab gone".to_string())
+    );
 }
