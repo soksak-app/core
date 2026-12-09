@@ -16,7 +16,7 @@ type settingsPane struct {
 	menuIcon                                                        float32
 	// backPadY and backSpace are the padding and the space below of the back link (.vs-link.bl-back).
 	backPadY, backSpace float32
-	kbdR, kbdPadX                float32
+	kbdR, kbdPadX       float32
 	// keysGapY and keysGapX are the gaps of the shortcut line of the workspace sidebar group, and keysTop its space under the box.
 	keysGapY, keysGapX, keysTop float32
 	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.

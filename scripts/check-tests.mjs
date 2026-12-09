@@ -676,7 +676,7 @@ const FEATURE_LINKS = [
   {
     id: "F2011-2",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {" },
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func (s *Shell) noticeCenterFilter(c *ui.Context, name, command, text, item string, params any, checked bool) ui.Element {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/notice_filter_look_test.go", id: "TestTheNoticeFiltersDrawTheLookOfThePage" },
