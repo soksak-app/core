@@ -403,3 +403,34 @@ type specRoute interface {
 func (s *Shell) specDeclares(name string) bool {
 	return s.spec != nil && s.spec.elements.Declares(name)
 }
+
+// registerSpecCommands registers core.ui.field.set, which sets the draft of a drawn text field of a mounted spec surface as typing does
+// and commits nothing (docs/spec/spec-renderer.md#local-input).
+func (s *Shell) registerSpecCommands() {
+	s.registry.Command("core.ui.field.set", func(raw json.RawMessage) (any, error) {
+		var params struct {
+			Surface string `json:"surface"`
+			Name    string `json:"name"`
+			Item    string `json:"item"`
+			Value   string `json:"value"`
+		}
+		if err := json.Unmarshal(raw, &params); err != nil {
+			return nil, Refuse(InvalidParams, "%s", err)
+		}
+		var surface *SpecSurface
+		if s.spec != nil {
+			surface = s.spec.surfaces[params.Surface]
+		}
+		if surface == nil {
+			return nil, Refuse(InvalidParams, "ui %s: not a mounted spec surface", params.Surface)
+		}
+		if surface.Inert() {
+			return nil, Refuse(Inert, "element %s of %s is inert: the service of %s is not running", params.Name, params.Surface, surface.plugin)
+		}
+		if err := surface.SetField(params.Name, params.Item, params.Value); err != nil {
+			return nil, Refuse(InvalidParams, "%s", err)
+		}
+		s.options.Invalidate()
+		return nil, nil
+	})
+}

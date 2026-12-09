@@ -901,6 +901,19 @@ func (s *SpecSurface) SetDraft(expose, item, value string) {
 	s.dirty = true
 }
 
+// SetField sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no drawn
+// Field or TextArea of the surface is refused (docs/spec/spec-renderer.md#local-input).
+func (s *SpecSurface) SetField(expose, item, value string) error {
+	if node := s.drawnOf(expose, item); node == nil || node.Kind != "Field" && node.Kind != "TextArea" {
+		if item == "" {
+			return fmt.Errorf("ui %s: %s is no drawn text field", s.surface, expose)
+		}
+		return fmt.Errorf("ui %s: %s of row %s is no drawn text field", s.surface, expose, item)
+	}
+	s.SetDraft(expose, item, value)
+	return nil
+}
+
 // Draft is the draft of the text widget expose in the row item.
 func (s *SpecSurface) Draft(expose, item string) string { return s.drafts[draftKey(expose, item)] }
 

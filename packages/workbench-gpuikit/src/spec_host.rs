@@ -425,6 +425,29 @@ impl SpecHost {
         }
     }
 
+    /// field_set runs `core.ui.field.set {surface, name, item?, value}`: it sets the draft of the drawn text field name in the row item
+    /// of the mounted spec surface surface, and commits nothing; an inert surface refuses it with the text of an inert element
+    /// ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+    pub fn field_set(&mut self, params: &Value) -> Result<(), String> {
+        let text = |key: &str| params[key].as_str().unwrap_or_default();
+        let (id, name) = (text("surface"), text("name"));
+        let Some(surface) = self.surfaces.get_mut(id) else {
+            return Err(format!("ui {id}: not a mounted spec surface"));
+        };
+        if surface.inert() {
+            // default: a mounted surface has its mount.
+            let plugin = self
+                .mounts
+                .get(id)
+                .map(|mount| mount.plugin.as_str())
+                .unwrap_or_default();
+            return Err(format!(
+                "element {name} of {id} is inert: the service of {plugin} is not running"
+            ));
+        }
+        surface.set_field(name, text("item"), text("value"))
+    }
+
     /// frame applies the held messages of every mounted surface and returns the frame of each by its id.
     pub fn frame(&mut self) -> Vec<(String, SpecFrame)> {
         self.surfaces

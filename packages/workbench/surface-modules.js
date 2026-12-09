@@ -526,6 +526,11 @@ function specTabOf(plugin, id) {
 }
 
 let specs = null;
+/** Runs core.ui.field.set on the spec surfaces of the window: null, or the refusal {inert, message} (spec-host.js fieldSet). */
+export function specFieldSet({ surface, name, item = "", value }) {
+  return specHost().fieldSet(surface, name, item, value);
+}
+
 /**
  * The host of the spec surfaces of the window (spec-host.js): the page draws a spec surface in its slot with the generated factories,
  * answers the calls ui.* of the services at the next animation frame and runs the events of the trees on the services

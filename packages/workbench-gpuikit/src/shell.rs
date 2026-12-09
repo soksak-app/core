@@ -9954,6 +9954,11 @@ impl Shell {
                     self.store_title(command, id, title, cx);
                     Ok(Value::Null)
                 }
+                CheckedCommand::UiFieldSet => {
+                    self.spec.field_set(params)?;
+                    cx.notify();
+                    Ok(Value::Null)
+                }
                 CheckedCommand::FocusSet => {
                     self.element_focus = Some(focus_handle_of(&self.binder, params)?);
                     cx.notify();

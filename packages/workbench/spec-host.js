@@ -192,6 +192,24 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
       if (entry !== undefined) schedule();
     },
 
+    /**
+     * Runs core.ui.field.set: sets the draft of the drawn text field name in the row item of the mounted surface id and draws again. It
+     * returns null, or the refusal {inert, message}: inert for an inert surface, else a surface that is not mounted or a name that is no
+     * drawn text field of it (docs/spec/spec-renderer.md#local-input).
+     */
+    fieldSet(id, name, item, value) {
+      const entry = surfaces.get(id);
+      if (entry === undefined) return { inert: false, message: `ui ${id}: not a mounted spec surface` };
+      if (entry.surface.inert) return { inert: true, message: `element ${name} of ${id} is inert: the service of ${entry.plugin} is not running` };
+      try {
+        entry.surface.setField(name, item, value);
+      } catch (error) {
+        return { inert: false, message: error.message };
+      }
+      schedule();
+      return null;
+    },
+
     /** Commits the draft of the text widget name in the row item on trigger, and tells whether name is an element of a spec surface. */
     commit(name, item, trigger, composing) {
       const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));

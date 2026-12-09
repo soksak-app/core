@@ -901,6 +901,25 @@ impl SpecSurface {
         self.dirty = true;
     }
 
+    /// set_field sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no
+    /// drawn Field or TextArea of the surface is refused ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+    pub fn set_field(&mut self, expose: &str, item: &str, value: &str) -> Result<(), String> {
+        let text = self
+            .drawn_of(expose, item)
+            .is_some_and(|node| node.kind == "Field" || node.kind == "TextArea");
+        if !text {
+            return Err(match item {
+                "" => format!("ui {}: {expose} is no drawn text field", self.surface),
+                item => format!(
+                    "ui {}: {expose} of row {item} is no drawn text field",
+                    self.surface
+                ),
+            });
+        }
+        self.set_draft(expose, item, value);
+        Ok(())
+    }
+
     /// draft is the draft of the text widget expose in the row item.
     pub fn draft(&self, expose: &str, item: &str) -> String {
         self.drafts

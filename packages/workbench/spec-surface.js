@@ -517,6 +517,16 @@ export class SpecSurface {
     this.dirty = true;
   }
 
+  /** Sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; throws for a name that is no
+   * drawn Field or TextArea of the surface (docs/spec/spec-renderer.md#local-input). */
+  setField(expose, item, value) {
+    const node = this.drawnOf(expose, item);
+    if (node === null || (node.kind !== "Field" && node.kind !== "TextArea")) {
+      throw new Error(`ui ${this.surface}: ${item === "" ? expose : `${expose} of row ${item}`} is no drawn text field`);
+    }
+    this.setDraft(expose, item, value);
+  }
+
   /** The draft of the text widget expose in the row item. */
   draft(expose, item) {
     // default: a widget that no person typed into yet has an empty draft.
