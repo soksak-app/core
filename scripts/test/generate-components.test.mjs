@@ -1372,3 +1372,29 @@ test("gpuikit floats only the window levels, and a level inside the parent keeps
   assert.match(high, /pubconstLAYER:u8=40;/);
   assert.match(writerOf("mygo")(rail), /\.ZIndex\(3\)/);
 });
+
+// A text, a button and a button of an icon take place, stage and layer as a row does (F1987-14.11).
+const placedNote = (look) => ({ name: "sampleNote", family: "menu", summary: "a sample note", element: null, role: null,
+  params: [{ name: "text", kind: "text" }], parts: { kind: "text", text: "text" }, look: { color: "muted", ...look }, states: [], behaviors: [],
+  targets: { page: { class: "sample-note" } } });
+
+test("a text and a button of an icon stand placed and layered as a row does, on every host", () => {
+  const [note] = readSpec({ components: [placedNote({ place: { anchor: "bottom-right", x: "u-2", y: "u-2" }, layer: "rail" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(note), /^\.sample-note\{[^}]*position:absolute;bottom:var\(--u-2\);right:var\(--u-2\);z-index:3\}$/m);
+  assert.match(writerOf("mygo")(note), /ui\.Text\(c, text\)[^\n]*\.Absolute\(\)\.Bottom\(s\.step\("u-2"\)\)\.Right\(s\.step\("u-2"\)\)\.ZIndex\(3\)/);
+  const rust = rustTokens(writerOf("gpuikit")(note));
+  assert.match(rust, /div\(\)\.absolute\(\)\.bottom\(self\.look\.step\("u-2"\)\)\.right\(self\.look\.step\("u-2"\)\)/);
+  assert.match(rust, /pubconstLAYER:u8=3;/);
+  assert.doesNotMatch(rust, /deferred/);
+  const [staged] = readSpec({ components: [placedNote({ stage: true })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(staged), /^\.sample-note\{[^}]*position:relative\}$/m);
+  const brand = repositorySpec().find((component) => component.name === "chromeBrand");
+  const [popup] = readSpec({ components: [{ ...brand, look: { ...brand.look, place: { anchor: "top-right" }, layer: "popup" } }] }, DECLARATION);
+  assert.match(writerOf("page", 1)(popup), /position:absolute;top:0;right:0;z-index:41/);
+  assert.match(writerOf("mygo")(popup), /\n\tbutton\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.ZIndex\(41\)\n/);
+  const icon = rustTokens(writerOf("gpuikit")(popup));
+  assert.match(icon, /letbutton=crate::components::accessible\(div\(\)\.id\(id\),"button",self\.label\.clone\(\)\)\.absolute\(\)\.top_0\(\)\.right_0\(\)/);
+  assert.match(icon, /gpui_kit::deferred\(layered\)\.with_priority\(41\)/);
+  assert.throws(() => readSpec({ components: [placedNote({ layer: "rail" })] }, DECLARATION), /the look layer needs place or stage/);
+  assert.throws(() => readSpec({ components: [placedNote({ place: { anchor: "middle" } })] }, DECLARATION), /the look place anchor middle/);
+});
