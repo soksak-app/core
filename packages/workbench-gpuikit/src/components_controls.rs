@@ -31,9 +31,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{
-        FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, mono_font, transparent,
-    },
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };

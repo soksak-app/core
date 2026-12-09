@@ -5,7 +5,6 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use crate::components_controls::MapPress as _;
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
@@ -2755,7 +2754,10 @@ pub fn key_line(
         .children(keys.into_iter().map(|pair| {
             controls::ControlsKeyItem::new(pane.parts)
                 .part(controls::ControlsKeyBox::new(pair.key, pane.parts))
-                .part(controls::ControlsKeyText::new(format!(" {}", pair.label), pane.parts))
+                .part(controls::ControlsKeyText::new(
+                    format!(" {}", pair.label),
+                    pane.parts,
+                ))
         }))
         .children(after)
 }
