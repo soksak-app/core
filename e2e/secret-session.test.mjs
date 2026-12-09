@@ -20,8 +20,9 @@
 //   h.secretService() (secret.go:58), which compares h.configDir with DefaultConfigDirectory(identifier) (secret.go:24, the function
 //   that host.go:165 uses without --config-dir) in secretServiceOf (secret.go:47) and gives
 //   `app.soksak.plugin-secret.<first 12 hex of sha256>` for any other folder (secret.go:53);
-// - Rust (tauriv2, gpuikit): the bindings secret_set, secret_get and secret_delete (packages/host/tauriv2/src/bindings.rs:676, 685, 693;
-//   packages/host/gpuikit/src/platform/darwin/bindings.rs:507, 515, 525) call soksak_host::secret_service (packages/host/rust/src/host.rs:231),
+// - Rust (tauriv2, and gpuikit through the host-call table packages/workbench-gpuikit/src/host_calls.rs): the bindings secret_set,
+//   secret_get and secret_delete (packages/host/tauriv2/src/bindings.rs:676, 685, 693) call soksak_host::secret_service
+//   (packages/host/rust/src/host.rs:231),
 //   which compares config_directory with default_config_directory_in (workspace.rs:36, the folder that host.rs:220 uses without
 //   --config-dir) in secret::service_of (packages/host/rust/src/secret.rs:39) and gives the hashed service for any other folder.
 import assert from "node:assert/strict";

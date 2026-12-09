@@ -146,6 +146,9 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | on Windows a timer of an input wait does not start or does not stop, or a pointer input of a WebView2 fails (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | on Windows the raw mouse input cannot be read, its source thread ended, or a report of it cannot be delivered to the UI thread (Tauri host) | `error host mouse input: <reason>` |
 | on Windows the Tauri host cannot read the process failures of a web view, or a failure comes without its arguments | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
+| on Windows the gpuikit adapter cannot place the native view of a window again at a size change of the window | `error host window composition: <reason>` |
+| on Windows the Rust host cannot fit the controller of a document region to its window or close it when the window is destroyed | `error host document region: <reason>` |
+| on Windows the Go host cannot read the navigation id, the completion or the history of a navigation event of a document region | `error native document state: <reason>` |
 | on Windows the Rust host cannot read or watch the light or dark mode of the applications, or cannot close a handle of that watch | `error host application appearance: <reason>` |
 | on Windows the Rust host cannot create, wait for or close the memory resource notifications, or cannot deliver a new pressure level to the UI thread | `error host memory pressure: <reason>` |
 | on Windows the Rust host cannot block or release the end of the session while a quit request waits for the save of the windows, or the session ends before that save ends | `error host quit request: <reason>`; an end of the session before the save ends the process with the status 1 |

@@ -220,7 +220,6 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("audit of the running documents", "js-ts", ["e2e/audit-surfaces.mjs"], ["scripts/test/audit-surfaces.test.mjs"]),
   lane("browser runtime", "js-ts", ["apps/browser/runtime/**/*.js"], ["apps/browser/test/**/*.mjs", "apps/browser/check/**/*.mjs"], { sharedTests: true }),
   lane("Tauri runtime", "js-ts", ["apps/tauriv2/runtime/**/*.js"], ["apps/tauriv2/test/**/*.mjs"], { sharedTests: true }),
-  lane("GPUI runtime", "js-ts", ["apps/gpuikit/runtime/**/*.js"], ["apps/gpuikit/test/**/*.mjs"], { sharedTests: true }),
   lane("GPUI framework adapter", "rust", ["packages/host/gpuikit/src/**/*.rs", "packages/host/gpuikit/build.rs"], ["packages/host/gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
   lane("gpuikit workbench layout", "rust", ["packages/workbench-gpuikit/src/**/*.rs", "packages/workbench-gpuikit/build.rs"], ["packages/workbench-gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
   lane("GPUI application bootstrap", "rust", ["apps/gpuikit/src/main.rs", "apps/gpuikit/build.rs"], ["e2e/**/*.mjs", "apps/gpuikit/tests/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
@@ -2638,11 +2637,18 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1492",
-    expected: "The Tauri and gpuikit hosts refuse secret_set and secret_delete from a view webview, as they refuse secret_get.",
+    expected: "The Tauri host checks the calling webview in secret_set and secret_delete through authorize_main_caller, as it does in secret_get, so a view webview is refused.",
     implementation: [{ file: "packages/host/tauriv2/src/bindings.rs", symbol: "fn secret_set(" }],
+    tests: [{ file: "packages/host/rust/src/secret_test.rs", id: "secret_get_is_served_only_to_the_main_webview" }],
+    levels: ["unit"],
+  },
+  {
+    id: "F1457",
+    expected: "The gpuikit workbench answers secretSet, secretGet and secretDelete through its host-call table as the main caller of its window, and the Rust host serves the secret calls to the main caller only.",
+    implementation: [{ file: "packages/workbench-gpuikit/src/host_calls.rs", symbol: "(\"secretSet\", |window, argument| {" }],
     tests: [
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_set_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_delete_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
+      { file: "packages/workbench-gpuikit/tests/host_calls_test.rs", id: "the_window_calls_of_the_page_runtime_reach_their_handlers" },
+      { file: "packages/host/rust/src/secret_test.rs", id: "secret_get_is_served_only_to_the_main_webview" },
     ],
     levels: ["unit"],
   },
@@ -2794,14 +2800,12 @@ const FEATURE_LINKS = [
   {
     id: "F1510",
     implementation: [
-      { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: (request) =>" },
       { file: "packages/host/rust/src/framework_test.rs", symbol: "fn frontend_port_has_set_background" },
     ],
     tests: [
-      { file: "apps/gpuikit/test/secret-host-calls.test.mjs", id: "gpuikit host.call sends each secret host call to its command with the request" },
       { file: "packages/host/rust/src/framework_test.rs", id: "frontend_port_has_set_background" },
     ],
-    expected: "The gpuikit runtime sends each secret host call with its request object, and the Rust Frontend port has the set_background signature.",
+    expected: "The Rust Frontend port has the set_background signature.",
     levels: ["unit"],
   },
   {
@@ -2944,20 +2948,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1457",
-    implementation: [
-      { file: "packages/host/gpuikit/src/platform/darwin/bindings.rs", symbol: "\"secret_get\" => {" },
-      { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: \"secret_set\", secretGet: \"secret_get\", secretDelete: \"secret_delete\"," },
-    ],
-    tests: [
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_set_is_dispatched_and_decodes_its_arguments" },
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_delete_is_dispatched_and_decodes_its_arguments" },
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
-      { file: "scripts/test/host-calls-runtime-parity.test.mjs", id: "apps/gpuikit/runtime/index.js maps each secret host call to its command" },
-    ],
-    expected: "The GPUI adapter answers secret_set, secret_get and secret_delete, serves secret_get to the main webview only, decodes their arguments as the Tauri host does, and its runtime maps each secret host call to its command.",
-    levels: ["unit"],
-  },  {
     id: "F1461",
     implementation: [
       { file: "packages/workbench/test/runtime/index.js", symbol: "if (host === mine) {" },
@@ -3973,13 +3963,12 @@ const FEATURE_LINKS = [
   {
     id: "F1362",
     implementation: [
-      { file: "packages/host/gpuikit/src/platform/darwin/bindings.rs", symbol: "\"document_capture\" => {" },
       { file: "scripts/check-hosts-same.mjs", symbol: "export function auditHostParity(" },
     ],
     tests: [
       { file: "scripts/test/check-hosts-same.test.mjs", id: "a call name that exists on one host only fails" },
     ],
-    expected: "The Go and Rust hosts answer the same host.call names: each runtime lists the call that the mygo host answers, and the gpuikit dispatch answers document_capture, so the parity check passes on the series head.",
+    expected: "The Go and Rust hosts answer the same host.call names: each runtime lists the call that the mygo host answers, so the parity check passes on the series head.",
     levels: ["unit"],
   },
   {
@@ -4235,14 +4224,12 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/surfaces.go", symbol: "func (s *Surfaces) windowSidecarSend(" },
       { file: "packages/host/rust/src/documents.rs", symbol: "pub fn refuse_view_sidecar_send(" },
       { file: "packages/host/tauriv2/src/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
-      { file: "packages/host/gpuikit/src/platform/darwin/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
     ],
     tests: [
       { file: "packages/host/go/src/view_sidecar_send_test.go", id: "TestWindowSidecarSendRefusesAViewCallerWithTheSpecText" },
       { file: "packages/host/tauriv2/src/bindings_surface_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text" },
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch" },
     ],
-    expected: "The Go, tauriv2 and gpuikit hosts refuse a window-level sidecar send from a view with the spec text `view sidecar sends require their original source generation`, and send nothing to the sidecar.",
+    expected: "The Go and tauriv2 hosts refuse a window-level sidecar send from a view with the spec text `view sidecar sends require their original source generation`, and send nothing to the sidecar.",
     levels: ["unit"],
   },
   {
@@ -4262,13 +4249,11 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/host/rust/src/documents.rs", symbol: "pub fn refuse_view_sidecar_send(" },
       { file: "packages/host/tauriv2/src/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
-      { file: "packages/host/gpuikit/src/platform/darwin/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
     ],
     tests: [
       { file: "packages/host/tauriv2/src/bindings_surface_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text" },
-      { file: "packages/host/gpuikit/tests/platform/darwin/bindings_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch" },
     ],
-    expected: "The Rust hosts refuse a window-level sidecar send whose caller webview is a view with the spec text `view sidecar sends require their original source generation` before the send, and admit the main page, a surface page and a document region.",
+    expected: "The tauriv2 host refuses a window-level sidecar send whose caller webview is a view with the spec text `view sidecar sends require their original source generation` before the send, and admit the main page, a surface page and a document region.",
     levels: ["unit"],
   },
   {

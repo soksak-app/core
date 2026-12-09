@@ -6,9 +6,10 @@ import { validateEnvironment } from "@soksak/plugin-api";
 const environment = JSON.parse(readFileSync(new URL("../environment.json", import.meta.url), "utf8"));
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
-test("environment.json satisfies the environment format and names a runtime module", () => {
+test("environment.json satisfies the environment format and names no runtime, because no page runs the workbench", () => {
   assert.equal(validateEnvironment(environment), environment);
-  assert.ok(existsSync(new URL(`../${environment.runtime}/index.js`, import.meta.url)));
+  assert.equal(environment.runtime, undefined);
+  assert.equal(existsSync(new URL("../runtime", import.meta.url)), false);
 });
 
 test("the environment lists no plugins; the configuration directory installs them", () => {

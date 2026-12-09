@@ -145,6 +145,9 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows 에서 입력 대기 timer 가 시작되거나 멈추지 않거나, WebView2 의 pointer 입력이 실패한다 (Tauri host) | `error host input wait: <reason>`, `error host input.pointer: <failure>` |
 | Windows 에서 raw mouse input 을 읽을 수 없거나, 그 원천 thread 가 끝났거나, 그 보고가 UI thread 에 전달되지 못한다 (Tauri host) | `error host mouse input: <reason>` |
 | Windows 에서 Tauri host 가 web view 의 프로세스 실패를 읽지 못하거나, 실패가 인자 없이 온다 | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
+| Windows 에서 gpuikit adapter 가 창의 크기 변화에서 그 창의 native view 를 다시 놓지 못한다 | `error host window composition: <reason>` |
+| Windows 에서 Rust host 가 document region 의 controller 를 그 창에 맞추지 못하거나 창이 파괴될 때 닫지 못한다 | `error host document region: <reason>` |
+| Windows 에서 Go host 가 document region 의 navigation event 에서 navigation id, 완료, history 를 읽지 못한다 | `error native document state: <reason>` |
 | Windows 에서 Rust host 가 application 의 light 또는 dark mode 를 읽거나 감시하지 못하거나, 그 감시의 handle 을 닫지 못한다 | `error host application appearance: <reason>` |
 | Windows 에서 Rust host 가 memory resource notification 을 만들거나 기다리거나 닫지 못하거나, 새 pressure level 을 UI thread 에 전달하지 못한다 | `error host memory pressure: <reason>` |
 | Windows 에서 Rust host 가 quit request 가 window 의 save 를 기다리는 동안 session 의 끝을 막거나 풀지 못하거나, 그 save 가 끝나기 전에 session 이 끝난다 | `error host quit request: <reason>`; save 전에 session 이 끝나면 process 는 status 1 로 끝난다 |

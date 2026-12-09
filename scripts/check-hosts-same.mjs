@@ -57,20 +57,6 @@ export function rustHandlers(bindings) {
   return handlers;
 }
 
-/**
- * The set of method names that the GPUI adapter answers: the arms of the match of its dispatch and each method that the
- * answer of a call takes before the dispatch (`wire.method == "..."`).
- */
-export function gpuikitDispatch(bindings) {
-  const start = bindings.search(/^fn dispatch\(/m);
-  if (start < 0) throw new Error('the bindings of gpuikit have no dispatch function');
-  const body = bindings.slice(start, bindings.indexOf('\n}\n', start) + 1 || undefined);
-  return new Set([
-    ...[...body.matchAll(/^\s+"([a-z][a-z0-9_]*)"\s*=>/gm)].map((match) => match[1]),
-    ...[...bindings.matchAll(/wire\.method == "([a-z][a-z0-9_]*)"/g)].map((match) => match[1]),
-  ]);
-}
-
 /** The set of exported method names of the bound Host struct over all Go host packages. */
 export function goHostMethods(sources) {
   const methods = new Set();
@@ -691,7 +677,7 @@ export function hostProductSources(directory, extension) {
  * table of each native workbench of the implementations table: its file, workbench, language, application and source, and exemptions the
  * named exemptions of the checklist.
  */
-export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntime, gpuikitBindings, wailsv3Runtime, wailsv3HostSources, workbenchHostCalls, exemptions = [],
+export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, wailsv3Runtime, wailsv3HostSources, workbenchHostCalls, exemptions = [],
   tauriv2EndpointSource, wailsv3EndpointSource, wailsv3DiagnosticsSource,
   hostContractSpec, tauriv2MenuSource, wailsv3MenuSource, hostsSpec, endpointSpec,
   tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource,
@@ -718,20 +704,8 @@ export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntim
   for (const name of [...wailsv3.calls].filter((item) => !wailsv3.methods.has(item)).sort()) {
     failures.push(`wailsv3 host.call(${name}) has no Host method`);
   }
-  // gpuikit is the other Rust host, and its runtime accepts the host.call names of tauriv2 (F1136-5).
-  const gpuikit = {
-    calls: runtimeCalls(gpuikitRuntime, 'const COMMAND = {', 'gpuikit runtime'),
-    dispatch: gpuikitDispatch(gpuikitBindings),
-  };
-  for (const name of [...tauriv2.calls].filter((item) => !gpuikit.calls.has(item)).sort()) {
-    failures.push(`tauriv2 host.call(${name}) does not exist on gpuikit`);
-  }
-  for (const name of [...gpuikit.calls].filter((item) => !tauriv2.calls.has(item)).sort()) {
-    failures.push(`gpuikit host.call(${name}) does not exist on tauriv2`);
-  }
-  for (const name of [...gpuikit.calls].filter((item) => !gpuikit.dispatch.has(item)).sort()) {
-    failures.push(`gpuikit host.call(${name}) has no dispatch arm`);
-  }
+  // gpuikit shows no main page, so its host calls are the host-call table of its native workbench, which auditWorkbenchHostCalls
+  // holds to tauriv2 like every native workbench.
   failures.push(...auditWorkbenchHostCalls(workbenchHostCalls, { wailsv3, tauriv2: { calls: tauriv2.calls, methods: new Set() } }, hostsSpec, exemptions));
   const endpointT = rustEndpointMethods(tauriv2EndpointSource);
   const endpointW = goEndpointMethods(wailsv3EndpointSource, wailsv3DiagnosticsSource);
@@ -830,8 +804,6 @@ export async function hostParityFailures() {
   const failures = auditHostParity({
     tauriv2Runtime: read('apps/tauriv2/runtime/index.js'),
     tauriv2Bindings: read('packages/host/tauriv2/src/bindings.rs'),
-    gpuikitRuntime: read('apps/gpuikit/runtime/index.js'),
-    gpuikitBindings: read('packages/host/gpuikit/src/platform/darwin/bindings.rs'),
     wailsv3Runtime: read('apps/wailsv3/runtime/index.js'),
     wailsv3HostSources: wailsv3Sources,
     workbenchHostCalls,

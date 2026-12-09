@@ -1,6 +1,6 @@
-// Checks that the secret host calls of both runtimes name their commands, and that the surface allowlist of the Tauri host equals the
-// command set of the page wire that the Tauri runtime declares. The host tests of packages/host/tauriv2 and packages/host/gpuikit keep
-// the registration of the commands; this repository test reads the runtime declarations and the Tauri host source together.
+// Checks that the secret host calls of the Tauri runtime name their commands, and that the surface allowlist of the Tauri host equals the
+// command set of the page wire that the Tauri runtime declares. The host tests of packages/host/tauriv2 keep the registration of the
+// commands; this repository test reads the runtime declarations and the Tauri host source together.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -22,7 +22,6 @@ const mapsSecretCalls = (runtime) => {
   }
 };
 test("apps/tauriv2/runtime/index.js maps each secret host call to its command", () => mapsSecretCalls("apps/tauriv2/runtime/index.js"));
-test("apps/gpuikit/runtime/index.js maps each secret host call to its command", () => mapsSecretCalls("apps/gpuikit/runtime/index.js"));
 
 test("the surface allowlist of the Tauri host equals the command set of the surface wire of its runtime", () => {
   const rust = read("packages/host/tauriv2/src/bindings.rs");

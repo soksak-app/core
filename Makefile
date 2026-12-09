@@ -685,8 +685,9 @@ copy-wailsv3 = pnpm -F @soksak/wailsv3 exec sok-copy-frontend src/frontend $(1)
 copy-tauriv2 = pnpm -F @soksak/tauriv2 exec sok-copy-frontend src/frontend $(1)
 # No page runs the workbench on the mygo host, so its staging is the view root.
 copy-mygo = pnpm -F @soksak/mygo exec sok-copy-frontend src/frontend --no-main-page $(1)
-# The gpuikit application reads the staged page files beside its executable, so its staging folder is the bundle folder.
-copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend $(1)
+# The gpuikit application reads the staged files beside its executable, so its staging folder is the bundle folder; the GPUI
+# workbench shows no page, so its staging is the view root, as for mygo.
+copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend --no-main-page $(1)
 
 # Staging does not touch the bundle. The bundle is rebuilt only by the build targets. This keeps the executable of the debug app that checks use
 # from being removed by the staging of a check target such as test-native.
