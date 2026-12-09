@@ -588,30 +588,6 @@ pub fn sidebar_notice_line(
         .text(text)
 }
 
-/// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element
-/// `core.sidebar.head`).
-pub fn set_header(
-    binder: &Rc<Binder>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.head",
-        div()
-            .flex()
-            .flex_row()
-            .w_full()
-            .h(px(look.head_h))
-            .flex_shrink_0()
-            .items_center()
-            .gap(px(look.sidebar_head_gap))
-            .px(px(look.card_head_pad))
-            .children(children),
-    )
-    .role("status")
-}
-
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHeadOrder is the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
@@ -1258,11 +1234,6 @@ impl RenderOnce for SidebarTab {
 }
 
 // generated:end sidebarTab
-
-/// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
-pub fn head_spacer() -> impl IntoElement {
-    div().flex_grow_1()
-}
 
 /// head_fold draws the fold control of the head of a window sidebar (element `core.sidebar.fold`): a button of the fold size with
 /// the fold radius, whose icon slot takes the fold icon size, and the hover fill under the pointer. title is its accessible name.

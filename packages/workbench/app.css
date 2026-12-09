@@ -896,7 +896,6 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__order{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:0 var(--u-2);min-width:var(--order-badge-min);display:inline-block;height:var(--order-badge-min);line-height:var(--order-badge-min);text-align:center;border-radius:var(--r-3);background:var(--acc-soft);color:var(--fg)}
 /* generated:end sidebarHeadOrder */
-.sidebar-head__spacer{flex:1 1 auto}
 /* generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__name{font-family:var(--font-mono);font-size:var(--size-small);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2)}
 /* generated:end sidebarHeadTitle */

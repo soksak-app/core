@@ -343,21 +343,21 @@ function updateCard(el, card, rect) {
     }
     // The head row shows the position of the side in sidebarOrder counted from 1, the name and the layout badge of its set, and the ×
     // that turns the sidebar off (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    chrome.classList.add("sidebar-head");
-    if (!chrome.querySelector(".sidebar-head__order")) {
-      chrome.replaceChildren(...parts.sidebarHeadParts());
+    const head = el.querySelector(":scope > .sidebar-head");
+    if (!head.querySelector(".sidebar-head__order")) {
+      head.replaceChildren(...parts.sidebarHeadParts());
     }
-    setText(chrome.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
-    setText(chrome.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
-    setText(chrome.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
+    setText(head.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
+    setText(head.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
+    setText(head.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
     // The × of the head turns this sidebar off. It is shown while the pointer is over the sidebar or the sidebar has focus (CSS).
-    let fold = chrome.querySelector(":scope > .sidebar-head__fold");
+    let fold = head.querySelector(":scope > .sidebar-head__fold");
     if (!fold || fold.dataset.side !== side) {
       fold?.remove();
       fold = parts.sidebarFold({ side, title: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, iconName: FOLD_ICONS[side] });
       // The fold writes the scope that the applied value of the side comes from (docs/spec/settings.md#scope-of-a-control).
       bind(fold, "core.settings.change", () => ({ key: side, value: false, scope: appliedPatch(side, false).scope }));
-      chrome.appendChild(fold);
+      head.appendChild(fold);
     }
     return;
   }

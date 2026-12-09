@@ -54,7 +54,7 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
     assert.ok(side, "the left window sidebar is drawn");
     const order = value("sidebarOrder").indexOf("left") + 1;
     // The head row is the top row of the sidebar: the position, the name of the set, its layout badge and the × (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    const head = side.querySelector(":scope > header.chrome.sidebar-head");
+    const head = side.querySelector(":scope > header.sidebar-head");
     assert.ok(head, "the sidebar has no head row");
     assert.equal(head.querySelector(".sidebar-head__order").textContent, String(order), "the head shows the position of the side in sidebarOrder");
     assert.equal(head.querySelector(".sidebar-head__name").textContent, "Fixture", "the head shows the name of the set");

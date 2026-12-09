@@ -6,6 +6,7 @@ import { designIcon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./key-text.js";
+import { statusSpacerElement } from "./components-bars.js";
 import { sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
@@ -36,7 +37,8 @@ export function cardArticle(place) {
   const el = element("article", "card");
   el.dataset.expose = "core.card";
   if (place) {
-    el.append(sidebarHead(), cardSet());
+    // The head row is sidebarHead of the spec, which draws no line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    el.append(sidebarHeadElement(element("header"), { name: "core.sidebar.head" }), cardSet());
     return el;
   }
   // The status line is cardStatus of the spec, named by its card.
@@ -44,13 +46,6 @@ export function cardArticle(place) {
   status.dataset.expose = "core.card.status";
   el.append(cardHead(), cardSlot(), status);
   return el;
-}
-
-/** The head of a window sidebar card. */
-export function sidebarHead() {
-  const head = sidebarHeadElement(element("header"), { name: "core.sidebar.head" });
-  head.classList.add("chrome");
-  return head;
 }
 
 /** The section of a card or sidebar: the holder of the set. */
@@ -125,7 +120,7 @@ export function sidebarHeadParts() {
     sidebarHeadOrderElement(document),
     sidebarHeadTitleElement(document),
     sidebarHeadLayoutElement(document),
-    element("span", "sidebar-head__spacer"),
+    statusSpacerElement(document),
   ];
 }
 

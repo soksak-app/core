@@ -14,13 +14,14 @@ use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px,
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
+    components_bars::StatusSpacer,
     components_cards::CardStatusText,
     components_sidebar::{
-        SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
+        SetInsets, SidebarHead, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
         SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab,
-        SidebarTabStrip, head_fold, head_fold_absent, head_spacer, hidden_section_header,
-        hidden_set, hidden_status, section_column, set_header, sidebar_edge_absent,
-        sidebar_edge_button, sidebar_named_set, sidebar_notice_line,
+        SidebarTabStrip, head_fold, head_fold_absent, hidden_section_header, hidden_set,
+        hidden_status, section_column, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        sidebar_notice_line,
     },
     declarations::declarations,
 };
@@ -53,14 +54,12 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     let (binder, mut cx) = draw(move |binder| {
         div()
             .w(px(200.))
-            .child(set_header(
-                binder,
-                &look,
-                [
+            .child(
+                SidebarHead::new(binder, "core.sidebar.head", "", "left", frame_look()).children([
                     SidebarHeadOrder::new("2", frame_look()).into_any_element(),
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
-                    head_spacer().into_any_element(),
+                    StatusSpacer.into_any_element(),
                     head_fold(
                         binder,
                         "fold-left",
@@ -70,8 +69,8 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                         div(),
                     )
                     .into_any_element(),
-                ],
-            ))
+                ]),
+            )
             .into_any_element()
     });
     let head = find(&binder, "core.sidebar.head", 0);

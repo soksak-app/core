@@ -3534,7 +3534,7 @@
       "name": "sidebarHead",
       "family": "sidebar",
       "summary": "the head row of a window sidebar: order badge, set name, layout word, spacer and the hide button",
-      "spec": null,
+      "spec": "sidebarHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3558,36 +3558,20 @@
           "symbol": ".sidebar-head"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head__spacer"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHead"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHeadParts"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
           "symbol": "sidebarHead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "drawSidebarHead"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_header"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_spacer"
+          "symbol": "SidebarHead"
         }
       ]
     },
@@ -3747,6 +3731,10 @@
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
           "symbol": "foldIcon"
+        },
+        {
+          "file": "packages/workbench-mygo/src/sidebar_screen.go",
+          "symbol": "drawSidebarHead"
         }
       ],
       "gpuikit": [
