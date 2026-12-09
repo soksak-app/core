@@ -568,6 +568,9 @@ function focusElement(name, index = 0) {
   const el = document.querySelectorAll(`[data-expose="${name}"]`)[index];
   if (!el) throw new Error(`element ${name} has no element at index ${index}`);
   el.focus();
+  // An element that takes no keyboard focus does not become the active element of its document or shadow root, and the focus
+  // stays where it was (docs/spec/exposure.md#keyboard-focus).
+  if (el.getRootNode().activeElement !== el) throw new Error(`element ${name} at index ${index} takes no keyboard focus`);
 }
 
 /** Changes one setting to the input value. A control gives a string, which becomes the type that the setting declares. */
