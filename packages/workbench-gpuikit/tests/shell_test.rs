@@ -296,6 +296,9 @@ impl Host {
             .filter(|(name, argument)| {
                 name != "appearance"
                     && name != "appUpdateState"
+                    // The window theme and the notification state are synced when the window opens, not by the remove path.
+                    && name != "setTheme"
+                    && name != "notificationState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
                     && name != "log"
