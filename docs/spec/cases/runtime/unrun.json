@@ -124,6 +124,12 @@
     "core.settings-tab.account-kind": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one",
     "core.settings.choose-folder": "[settings](settings.md#pages): needs a person to pick a folder in the system dialog",
     "core.settings.secret.set": "[secret settings](settings.md#secret-settings): needs the OS keychain",
-    "core.settings.secret.clear": "[secret settings](settings.md#secret-settings): needs the OS keychain"
+    "core.settings.secret.clear": "[secret settings](settings.md#secret-settings): needs the OS keychain",
+    "core.plugins.install": "[installation](installation.md#plugin-operations-in-the-application): needs a plugin release from the registry index",
+    "core.plugins.update": "[installation](installation.md#plugin-operations-in-the-application): needs a newer plugin release from the registry index",
+    "core.plugins.update-all": "[installation](installation.md#plugin-operations-in-the-application): needs newer plugin releases from the registry index",
+    "core.plugins.remove": "[installation](installation.md#plugin-operations-in-the-application): needs the installed release to install the plugin again after the removal",
+    "core.plugins.registry": "[registry](installation.md#registry-index): needs a registry index file on disk",
+    "core.plugins.replace": "[persistent services](persistent-services.md#updates): needs an outdated sidecar with a running persistent service of another version"
   }
 }
