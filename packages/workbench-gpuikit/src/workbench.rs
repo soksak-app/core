@@ -87,6 +87,7 @@ pub mod toasts;
 pub mod view_calls;
 pub mod view_commands;
 pub mod view_exposure;
+pub mod view_services;
 pub mod view_stopped;
 pub mod window_close;
 pub mod window_ready;

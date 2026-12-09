@@ -74,7 +74,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, window_ready, window_snapshot,
+    view_commands, view_exposure, view_services, window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -4360,9 +4360,78 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            // The view records the error line that it shows on its own page through the record path of the error display, which
+            // shows nothing more ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+            Route::RuntimeError => view_services::error_line(&call.surface, &call.params)
+                .map(|(place, text)| {
+                    self.model.record_error(&place, &text);
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            Route::RuntimeLinksOpen => match view_services::link(&call.params) {
+                Ok(argument) => {
+                    self.answer_by_host(
+                        call,
+                        Some(view_calls::ORDER),
+                        "linkOpen",
+                        argument,
+                        |_| Ok(Value::Null),
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// answer_by_host answers call with the answer of the host call name with argument, which answer turns into the answer of the
+    /// view. The host call runs in the order order after the host calls of the window before it, or outside every order for None,
+    /// because it waits for what the window does not order, such as the exit of a program or the close of a dialog, and a call of
+    /// the order would wait for it.
+    fn answer_by_host(
+        &mut self,
+        call: Call,
+        order: Option<&'static str>,
+        name: &'static str,
+        argument: Value,
+        answer: impl FnOnce(Value) -> Result<Value, String> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(order) = order else {
+            let calls = self.calls.clone();
+            cx.spawn(async move |shell, cx| {
+                let taken = cx
+                    .background_executor()
+                    .spawn(async move { calls(name, argument) })
+                    .await;
+                shell
+                    .update(cx, |shell, cx| {
+                        let answered = taken.and_then(answer).map_err(view_calls::failed);
+                        shell.send_view_reply(&call, &answered, cx);
+                        cx.notify();
+                    })
+                    // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
+                    // the views that wait for an answer.
+                    .unwrap_or_default();
+            })
+            .detach();
+            return;
+        };
+        self.call_in_order(
+            order,
+            &format!("view call {}", call.command),
+            move |calls| calls(name, argument),
+            move |model, taken| {
+                let answered = taken.and_then(answer).map_err(view_calls::failed);
+                model.view_replies.push((call, answered));
+                Ok(())
+            },
+            cx,
+        );
     }
 
     /// state_call answers the view call `tab.state.*` or `overlay.state.*` of call from the tab state store of the window: a call

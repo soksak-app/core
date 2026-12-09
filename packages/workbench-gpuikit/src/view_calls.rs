@@ -111,6 +111,8 @@ pub enum Route {
     PageNotify,
     PageProgress,
     PageDone,
+    RuntimeError,
+    RuntimeLinksOpen,
     Refused(String),
 }
 
@@ -136,6 +138,7 @@ pub fn route(command: &str) -> Route {
         "runtime.data.set" => Route::RuntimeDataSet,
         "runtime.data.replace" => Route::RuntimeDataReplace,
         "runtime.data.on" => Route::RuntimeDataOn,
+        "runtime.links.open" => Route::RuntimeLinksOpen,
         "tab.title" => Route::TabTitle,
         "tab.focus" => Route::TabFocus,
         "tab.params" => Route::TabParams,
@@ -151,6 +154,7 @@ pub fn route(command: &str) -> Route {
         "page.progress" => Route::PageProgress,
         "page.done" => Route::PageDone,
         "tab.keep" => Route::TabKeep,
+        "runtime.error" => Route::RuntimeError,
         "runtime.sidecar.send"
         | "runtime.clipboard.read"
         | "runtime.clipboard.persistPNG"
@@ -162,11 +166,9 @@ pub fn route(command: &str) -> Route {
         | "runtime.files.watch"
         | "runtime.files.unwatch"
         | "runtime.command.run"
-        | "runtime.links.open"
         | "runtime.program.run"
         | "runtime.dialog.open"
         | "runtime.dialog.close"
-        | "runtime.error"
         | "runtime.shortcuts.read"
         | "runtime.contributions"
         | "runtime.contributions.fail"
