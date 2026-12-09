@@ -1,0 +1,131 @@
+{
+  "description": "The pre-wrapped text (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): the look wrap pre keeps the line breaks and the spaces of the text, wraps its lines and breaks a word that no line holds. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "wrapPre",
+  "since": "F1987-6.86",
+  "cases": [
+    {
+      "name": "text.pre",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "wrap": "pre"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "white-space:pre-wrap;overflow-wrap:anywhere"
+        ],
+        "mygo": [
+          ".Wrap().MinWidth(0).Shrink(1)"
+        ],
+        "gpuikit": [
+          ".min_w_0()"
+        ]
+      }
+    },
+    {
+      "name": "box-text.pre",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "fill": "rail",
+          "padding": [
+            "u-1"
+          ],
+          "radius": "r-3",
+          "wrap": "pre"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "white-space:pre-wrap"
+        ],
+        "mygo": [
+          ".Wrap().MinWidth(0).Shrink(1)"
+        ],
+        "gpuikit": [
+          ".min_w_0()"
+        ]
+      }
+    },
+    {
+      "name": "refuses.unknown-wrap",
+      "part": {
+        "name": "sampleLine",
+        "family": "room",
+        "summary": "a sample line",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted",
+          "wrap": "pre-line"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-line"
+          }
+        }
+      },
+      "refusal": "the look wrap pre-line is not none or wrap or anywhere or ellipsis or elide-start or pre"
+    }
+  ]
+}

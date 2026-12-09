@@ -156,7 +156,8 @@ const SELF_ALIGNS = Object.freeze({
   end: { page: "flex-end", mygo: "End", gpuikit: "self_end" },
   stretch: { page: "stretch", mygo: "Stretch", gpuikit: "self_stretch" },
 });
-const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start"]);
+// pre keeps the line breaks and the spaces of the text, wraps its lines and breaks a word that no line holds (F1987-6.86).
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -1850,6 +1851,7 @@ function pageDeclarations(component, look) {
   if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "anywhere") out.push("overflow-wrap:anywhere");
+  if (look.wrap === "pre") out.push("white-space:pre-wrap", "overflow-wrap:anywhere");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
@@ -2343,6 +2345,8 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.wrap === "wrap") chain += ".Wrap()";
   // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere.
   if (look.wrap === "anywhere") chain += ".Wrap().MinWidth(0).Shrink(1)";
+  // The lines of every text of mygo break at each line break and keep its spaces, so a pre text wraps as a text anywhere does.
+  if (look.wrap === "pre") chain += ".Wrap().MinWidth(0).Shrink(1)";
   if (look.underline === true) chain += ".Underline()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
@@ -3287,6 +3291,8 @@ function rustLook(component, look, indent) {
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
+  // A text of GPUI breaks at each line break and keeps its spaces, so a pre text shrinks as a text anywhere does.
+  if (look.wrap === "pre") calls.push(".min_w_0()");
   if (look.underline === true) calls.push(".underline()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");
