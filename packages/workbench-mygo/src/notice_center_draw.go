@@ -328,6 +328,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
+	head := title
 	if toast.text != "" {
 		title += " · " + toast.text
 	}
@@ -336,7 +337,11 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
-		noticeCardTitle(c, s, title)
+		noticeCardTitle(c, s, head)
+		// The text of the line follows its title after the middot of the page (.notice-line__text).
+		if toast.text != "" {
+			s.noticeCardText(c, "", " · "+toast.text)
+		}
 		if len(toast.actions) > 0 && s.binder.Declares(toast.actions[0].Command) {
 			action := toast.actions[0]
 			s.noticeCardAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
