@@ -131,6 +131,31 @@ for (const shadow of [false, true]) {
   });
 }
 
+// The maxLength of a Text counts characters, Unicode scalar values (docs/spec/text-limits.md#unit), so the field cuts a typed text
+// after its last whole character instead of the UTF-16 count of the maxlength attribute, and it cuts no text that an input method
+// still composes, which would break a Hangul syllable in the middle: the cut runs when the composition ends.
+test("Text cuts a typed text at maxLength characters, and only after the composition of an input method ends", () => {
+  const { window, ui } = kit();
+  const field = ui.Text({ now: "", label: "이름", maxLength: 3, command: "probe.name", expose: "probe.name" });
+  const input = field.querySelector("input");
+  const type = (value, init = {}) => {
+    input.value = value;
+    input.dispatchEvent(new window.InputEvent("input", { bubbles: true, ...init }));
+  };
+  assert.equal(input.getAttribute("maxlength"), null, "the field counts UTF-16 units with the maxlength attribute");
+  type("\u{1F600}\u{1F600}\u{1F600}");
+  assert.equal(input.value, "\u{1F600}\u{1F600}\u{1F600}", "three wide characters are cut");
+  type("\u{1F600}\u{1F600}\u{1F600}\u{1F600}");
+  assert.equal(input.value, "\u{1F600}\u{1F600}\u{1F600}", "a fourth wide character is kept");
+  input.dispatchEvent(new window.CompositionEvent("compositionstart", { bubbles: true }));
+  type("가나다ㄹ", { isComposing: true });
+  assert.equal(input.value, "가나다ㄹ", "the text of an open composition is cut");
+  type("가나다라", { isComposing: true });
+  assert.equal(input.value, "가나다라", "the text of an open composition is cut");
+  input.dispatchEvent(new window.CompositionEvent("compositionend", { bubbles: true, data: "라" }));
+  assert.equal(input.value, "가나다", "the end of the composition leaves the text longer than maxLength");
+});
+
 test("Text runs its command with the text on change, and a text that validate refuses shows its message and runs nothing", () => {
   const { window, ui, runs } = kit();
   const field = ui.Text({ now: "a", label: "이름", placeholder: "이름", maxLength: 40, command: "probe.name", params: { id: 7 }, expose: "probe.name",
@@ -139,7 +164,6 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.className, "set-text-w");
   assert.equal(input.className, "set-input");
   assert.equal(input.type, "text");
-  assert.equal(input.maxLength, 40);
   assert.equal(field.querySelector(".set-help").getAttribute("role"), "alert");
   input.value = "";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
