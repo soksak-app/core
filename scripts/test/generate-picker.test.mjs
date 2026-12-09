@@ -203,3 +203,87 @@ test("gpuikit binds each named child inside the button and draws the svg child o
     "                .text(self.label.clone()),",
   ]) assert.ok(component.includes(line), `${JSON.stringify(line)}\n${component}`);
 });
+
+/**
+ * An item of the keys: the sample item of the behavior focus, whose state highlighted draws the instance that the keys moved to, active
+ * after the hover so a chosen item keeps its fill under the pointer, and the flag modifier grouped that widens the slot of the icon
+ * (F1987-6.35, docs/spec/host-parity.md#structure-fields).
+ */
+const keyed = (change = {}) => item({
+  params: [...item().params, { name: "active", kind: "flag" }, { name: "highlighted", kind: "flag" }, { name: "grouped", kind: "flag" }],
+  states: [{ state: "hover", look: { background: "bg4" } }, { state: "highlighted", look: { background: "bg4" } },
+    { state: "active", look: { background: "acc-soft" } }],
+  modifiers: [{ modifier: "grouped", look: { slot: "u-12" } }],
+  behaviors: ["press", "focus"],
+  ...change,
+});
+
+test("the reader takes the behavior focus with the state highlighted and an item, and a slot of a flag modifier over an svg child", () => {
+  readOk(keyed());
+  assert.throws(() => read(keyed({ behaviors: ["press"] })), /the state highlighted of a button needs the behavior focus/);
+  assert.throws(() => read(keyed({ params: keyed().params.filter((param) => param.kind !== "item") })), /the behavior focus needs an item parameter/);
+  assert.throws(() => read(keyed({ states: keyed().states.filter((state) => state.state !== "highlighted"),
+    params: keyed().params.filter((param) => param.name !== "highlighted") })), /the behavior focus needs the flag highlighted/);
+  assert.throws(() => read(keyed({ modifiers: [{ modifier: "grouped", look: { slot: "wide" } }] })), /slot wide is no step u- of the scale/);
+  // A modifier of a button of named children draws only the slot, which mygo draws in the row.
+  assert.throws(() => read(keyed({ modifiers: [{ modifier: "grouped", look: { slot: "u-12", background: "bg4" } }] })), /a button of named children draws only slot/);
+});
+
+test("the page draws the states in the order of the spec, the highlighted state for the focus of the keys and the slot of the modifier", () => {
+  const rules = writerOf("page", 1)(readOk(keyed())).split("\n");
+  const at = (rule) => rules.indexOf(rule);
+  const hover = at("button.sample-item:hover{background:var(--bg4)}");
+  const highlighted = at("button.sample-item[data-highlighted],button.sample-item:focus-visible{outline:0;background:var(--bg4)}");
+  const active = at("button.sample-item[data-active]{background:var(--acc-soft)}");
+  assert.ok(hover >= 0 && highlighted > hover && active > highlighted, rules.join("\n"));
+  assert.ok(rules.includes("button.sample-item--grouped > svg{width:var(--u-12)}"), rules.join("\n"));
+  // The highlighted state is the focus of the keys, in place of the focus of a part.
+  assert.ok(!rules.some((rule) => rule.includes("box-shadow")), rules.join("\n"));
+  const factory = writerOf("page")(readOk(keyed()));
+  for (const line of ['  el.toggleAttribute("data-highlighted", highlighted);', '  el.toggleAttribute("data-active", active);',
+    '  el.classList.toggle("sample-item--grouped", grouped);']) assert.ok(factory.includes(line), `${line}\n${factory}`);
+});
+
+test("mygo hands the pressed element to focus of the caller, draws the states after it in the order of the spec and returns it", () => {
+  const method = writerOf("mygo")(readOk(keyed()));
+  for (const line of [
+    "func (s *Shell) sampleItem(c *ui.Context, name, command, key, label, icon, bounds, mark string, params any, active, grouped bool, focus func(ui.Element) bool) ui.Element {",
+    "\tvar button ui.Element",
+    "\t\tbutton = s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)",
+    "\t\tbutton.Absolute().Left(0).Top(0).Right(0).Bottom(0).FocusRing(false)",
+    "\t\thighlighted := focus(button)",
+    "\t\tif highlighted || button.FocusVisible() {",
+    "\t\tif active {",
+    "\t\t\tbackground = s.palette.AccSoft",
+    "\tslot := s.step(\"size-lead\")",
+    "\tif grouped {",
+    "\t\tslot = s.step(\"u-12\")",
+    "\t\t\tui.Box(s.binder.Name(c, \"core.sample.icon\", key)).Size(slot, s.step(\"size-lead\")).Role(ui.RoleGroup).Label(label).Center().Children(func() {",
+    "\treturn button",
+  ]) assert.ok(method.includes(line), `${JSON.stringify(line)}\n${method}`);
+  assert.ok(!method.includes("s.partFocus("), method);
+  const order = ["if button.Hovered() {", "if highlighted || button.FocusVisible() {", "if active {"].map((line) => method.indexOf(line));
+  assert.ok(order[0] >= 0 && order[1] > order[0] && order[2] > order[1], method);
+});
+
+test("gpuikit tracks the focus handle of the caller, draws the highlighted state with no ring and keeps the active fill under the hover", () => {
+  const component = writerOf("gpuikit")(readOk(keyed()));
+  for (const line of [
+    "    focus: Option<FocusHandle>,",
+    "    pub fn focus(mut self, focus: FocusHandle) -> Self {",
+    "        let focus = self",
+    "            .focus",
+    "            .clone()",
+    "            .unwrap_or_else(|| crate::components::part_focus_handle(id.clone(), true, window, cx));",
+    "        let active_hover_background = self.look.palette.acc_soft;",
+    "            .when(self.highlighted, |button| button.bg(self.look.palette.bg4))",
+    "        let slot = if self.grouped {",
+    "            self.look.step(\"u-12\")",
+    "            self.look.step(\"size-lead\")",
+    "                    .w(slot)",
+  ]) assert.ok(component.includes(line), `${JSON.stringify(line)}\n${component}`);
+  assert.ok(/\.when\(self\.active, \|button\| \{\n\s+button\.hover\(move \|style\| style\.bg\(hover_background\)\.bg\(active_hover_background\)\)\n\s+\}\)/.test(component)
+    || component.includes(".when(self.active, |button| button.hover(move |style| style.bg(hover_background).bg(active_hover_background)))"), component);
+  assert.ok(!component.includes("focus_visible"), component);
+  assert.ok(!component.includes("let ring"), component);
+});
