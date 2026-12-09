@@ -98,12 +98,21 @@ struct SpecEvent {
 struct SpecCommit {
     #[serde(default)]
     command: String,
-    #[serde(default)]
+    #[serde(default = "spec_commit_value_name")]
     value_name: String,
-    #[serde(default)]
+    #[serde(default = "spec_commit_on")]
     on: Vec<String>,
     #[serde(default)]
     params: Map<String, Value>,
+}
+
+/// The protocol defaults of a commit: the draft goes in params.value, and the field commits on Enter and on blur.
+fn spec_commit_value_name() -> String {
+    "value".into()
+}
+
+fn spec_commit_on() -> Vec<String> {
+    vec!["enter".into(), "blur".into()]
 }
 
 /// SpecNode is a node of a surface spec.

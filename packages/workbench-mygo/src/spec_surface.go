@@ -413,7 +413,15 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		drawn.Draft = s.drafts[draftKey(node.Expose, item)]
 		if node.Commit != nil {
 			params := s.params(node.Commit.Params, row, at+"/commit/params", path)
-			drawn.commit = &specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: params}
+			commit := specCommit{Command: node.Commit.Command, ValueName: node.Commit.ValueName, On: node.Commit.On, Params: params}
+			// The protocol defaults: the draft goes in params.value, and the field commits on Enter and on blur.
+			if commit.ValueName == "" {
+				commit.ValueName = "value"
+			}
+			if commit.On == nil {
+				commit.On = []string{"enter", "blur"}
+			}
+			drawn.commit = &commit
 		}
 	}
 	for i, child := range node.Children {
