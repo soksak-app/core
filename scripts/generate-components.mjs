@@ -328,7 +328,8 @@ export function readSpec(spec, declaration) {
       // its state checked.
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
         : param.kind === "depth" || param.kind === "item" || param.kind === "svg" ? ["name", "kind"]
-        : param.kind === "number" || param.kind === "options" ? ["name", "kind", "default"]
+        // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
+        : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
@@ -419,8 +420,20 @@ export function readSpec(spec, declaration) {
         refuse(name, `its part draws the icon ${component.parts.icon}, which is no icon parameter`);
       }
     } else if (kind === "field") {
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder"]);
-      const { value, type, placeholder } = component.parts;
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "secret", "lines", "maxLength", "label"]);
+      const { value, type, placeholder, secret, lines, maxLength, label } = component.parts;
+      // A field may mask its one line (secret, a flag), show several lines (lines: the rows, an optional number, and the space step of its
+      // padding above and below), hold at most maxLength characters (an optional number) and take an accessible name (label, an optional
+      // text) (F1987-6.39).
+      if (secret !== undefined && params.get(secret)?.kind !== "flag") refuse(name, `its field secret ${secret} is no flag parameter`);
+      if (lines !== undefined) {
+        onlyKeys(name, "the field lines", lines, ["rows", "padding"]);
+        if (params.get(lines.rows)?.kind !== "number" || params.get(lines.rows).optional !== true) refuse(name, `its field rows ${lines.rows} is no optional number parameter`);
+        if (!(steps.has(lines.padding) && /^u-\d+$/.test(lines.padding))) refuse(name, `its field lines padding ${lines.padding} is no step u- of the scale`);
+        if (type !== "text") refuse(name, "a field of several lines is of the type text");
+      }
+      if (maxLength !== undefined && (params.get(maxLength)?.kind !== "number" || params.get(maxLength).optional !== true)) refuse(name, `its field maxLength ${maxLength} is no optional number parameter`);
+      if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its field label ${label} is no text parameter`);
       if (params.get(value)?.kind !== "text") refuse(name, `its field shows ${value}, which is no text parameter`);
       if (!FIELD_TYPES.includes(type)) refuse(name, `the field type ${type} is not ${FIELD_TYPES.join(" or ")}`);
       if (placeholder !== undefined && params.get(placeholder)?.kind !== "text") refuse(name, `its field placeholder ${placeholder} is no text parameter`);
@@ -547,7 +560,9 @@ export function readSpec(spec, declaration) {
     if (component.role === "slider" && kind !== "range") refuse(name, "the role slider needs a range part");
     // A number is read by a range.
     for (const param of paramsOf(component, "number")) {
-      if (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name)) refuse(name, `the number parameter ${param.name} is read by no range`);
+      const field = kind === "field" && (component.parts.lines?.rows === param.name || component.parts.maxLength === param.name);
+      if (!field && (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name))) refuse(name, `the number parameter ${param.name} is read by no range and no field`);
+      if (param.optional && !field) refuse(name, `the number parameter ${param.name} is optional only on a field`);
     }
     // A heading and a paragraph are texts; the level of a heading is its rank, one to six.
     if (["heading", "paragraph"].includes(component.role) && kind !== "text") refuse(name, `the role ${component.role} needs a text part`);
@@ -1173,7 +1188,10 @@ export function readSpec(spec, declaration) {
       const states = [...component.states, ...(component.parts.item?.states ?? [])];
       const stated = states.some((state) => state.state === (param.state ?? param.name) && Object.hasOwn(FLAG_STATES, state.state));
       if (stated && modified(param)) refuse(name, `the flag parameter ${param.name} is read by both a state and a modifier`);
-      if (!stated && !modified(param)) refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
+      // The secret flag of a field masks its line (F1987-6.39).
+      const secret = kind === "field" && component.parts.secret === param.name;
+      if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
+      if (!stated && !modified(param) && !secret) refuse(name, `the flag parameter ${param.name} is read by no state and no modifier`);
     }
     for (const param of paramsOf(component, "choice")) if (!modified(param)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     for (const [target, value] of Object.entries(component.targets ?? {})) {
@@ -1185,7 +1203,7 @@ export function readSpec(spec, declaration) {
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
         if (!["controls", "room"].includes(component.family)) refuse(name, `the kit factory ${value.kit} is of a family that a plugin draws, controls or room`);
-        if (!["text", "button", "radios", "select"].includes(kind)) refuse(name, "a kit factory draws a text, a button, radios or a select");
+        if (!["text", "button", "radios", "select", "field"].includes(kind)) refuse(name, "a kit factory draws a text, a button, radios, a select or a field");
         if (kits.has(value.kit)) refuse(name, `the kit factory ${value.kit} is named twice`);
         kits.add(value.kit);
       }
@@ -2004,16 +2022,35 @@ function pageFieldFactory(component) {
   // The value of a field is empty while it is absent, as an input shows no text of an absent value.
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.optional ? `${param.name} = null`
     : param.kind === "flag" ? `${param.name} = false` : param.name === value ? `${param.name} = ""` : param.name);
-  const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
+  const kit = component.targets.page.kit;
+  const exposed = kit !== undefined ? "for the view component kit, which binds it" : element.optional ? `exposed when ${element.name} is a string` : `exposed as the element ${element.name}`;
+  const { secret, lines: several, maxLength, label } = component.parts;
+  const rows = several?.rows;
+  const type = secret === undefined ? JSON.stringify(component.parts.type) : `${secret} ? "password" : ${JSON.stringify(component.parts.type)}`;
+  // The kit factory takes no element name, which the kit binds with the command (S1).
+  const options = pageOptions(component).filter((param) => kit === undefined || param.name !== element.name);
   const lines = [
-    `/** Creates ${component.summary} in the document doc, showing ${value}, exposed ${exposed}. */`,
-    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
-    '  const el = doc.createElement("input");',
+    `/** Creates ${component.summary} in the document doc, showing ${value}, ${exposed}. */`,
+    `export function ${kit ?? `${component.name}Element`}(doc, { ${options.map(arg).join(", ")} } = {}) {`,
+    `  const el = doc.createElement(${rows === undefined ? '"input"' : `${rows} === null ? "input" : "textarea"`});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
-    `  el.type = ${JSON.stringify(component.parts.type)};`,
-    ...pageMarks(component),
-    element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`,
   ];
+  if (rows === undefined) lines.push(`  el.type = ${type};`);
+  else {
+    // A field of several lines shows at least two rows and is never secret; it stays as high as its content (fitLines) (F1987-6.39).
+    lines.push(`  if (${rows} !== null) {`, ...(secret === undefined ? [] : [`    if (${secret}) throw new Error(${JSON.stringify(`${component.name}: a secret field is one line`)});`]),
+      `    if (!Number.isInteger(${rows}) || ${rows} < 2) throw new Error(\`${component.name}: a field of several lines shows at least 2 rows, not \${String(${rows})}\`);`,
+      `    el.rows = ${rows};`, "    fitLines(doc, el);", `  } else el.type = ${type};`);
+  }
+  lines.push(...pageMarks(component));
+  if (kit === undefined) lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
+  // A field takes no spell check and no autocomplete of the browser, which no native host draws (F1987-6.39).
+  lines.push("  el.spellcheck = false;", '  el.autocomplete = "off";');
+  if (maxLength !== undefined) lines.push(`  if (${maxLength} !== null) el.maxLength = ${maxLength};`);
+  if (label !== undefined) {
+    const param = component.params.find((each) => each.name === label);
+    lines.push(param.optional ? `  if (${label} !== null) el.setAttribute("aria-label", ${label});` : `  el.setAttribute("aria-label", ${label});`);
+  }
   if (placeholder !== undefined) {
     lines.push(placeholder.optional ? `  if (${placeholder.name} !== null) el.placeholder = ${placeholder.name};` : `  el.placeholder = ${placeholder.name};`);
   }
@@ -2122,7 +2159,9 @@ const pageHeight = (height) => (typeof height === "string" ? `height:var(--${hei
  * holds, each modifier and then each state of a flag over the look, and the focus of a part while it holds the focus, by mouse or by key.
  */
 function pageFieldRules(component) {
-  const selector = `input.${component.targets.page.class}`;
+  // A field of several lines is an input or a textarea of its class (F1987-6.39).
+  const several = component.parts.lines;
+  const selector = several === undefined ? `input.${component.targets.page.class}` : `.${component.targets.page.class}`;
   const look = lookOf(component, "page");
   const declarations = ["box-sizing:border-box", ...(look.height === undefined ? [] : [pageHeight(look.height)]), ...pageDeclarations(component, look)];
   if (look.align === "end") declarations.push("text-align:right");
@@ -2134,6 +2173,11 @@ function pageFieldRules(component) {
   if (look.radius !== undefined) declarations.push(`border-radius:var(--${look.radius})`);
   const rules = [`${selector}{${declarations.join(";")}}`];
   if (look.placeholder !== undefined) rules.push(`${selector}::placeholder{color:${pageColor(component, look.placeholder)}}`);
+  // The rows of a field of several lines wrap their content, which the field holds whole, and grow downward by the handle.
+  if (several !== undefined) {
+    rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
+      + "line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}");
+  }
   const overs = overLooks(component);
   const hover = component.states.find((state) => state.state === "hover");
   if (hover !== undefined) rules.push(`${selector}:hover:not(:focus)${overs.map((each) => `:not(${each.page})`).join("")}{${pageOver(component, hover.look)}}`);
@@ -2546,15 +2590,23 @@ function goField(component) {
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
+  // The rows and the maximum length of a field are counts, 0 while absent (F1987-6.39).
+  const counts = paramsOf(component, "number").map((param) => param.name);
   const hover = component.states.find((state) => state.state === "hover");
   const overs = overLooks(component);
   const params = [`${element.name} string`, `${value} *string`, ...(strings.length > 0 ? [`${strings.join(", ")} string`] : []),
     ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []), ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []),
-    ...(choices.length > 0 ? [`${choices.join(", ")} string`] : [])];
+    ...(counts.length > 0 ? [`${counts.join(", ")} int`] : []), ...(choices.length > 0 ? [`${choices.join(", ")} string`] : [])];
+  const { secret, lines: several, maxLength, label } = component.parts;
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, a text input of ${value} in the color ${colorWords(look.color)}. It is the element ${element.name}; the caller keeps ${value} and reads the field that it returns.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${params.join(", ")}) ui.Element {`,
-    `\tfield := s.binder.Bound(ui.TextInputBase(c, ${value}), ${element.name})`,
+    // A field of several lines is a text area of at least two rows.
+    ...(several === undefined ? [`\tfield := s.binder.Bound(ui.TextInputBase(c, ${value}), ${element.name})`]
+      : ["\tbase := ui.TextInputBase", `\tif ${several.rows} >= 2 {`, "\t\tbase = ui.TextAreaBase", "\t}", `\tfield := s.binder.Bound(base(c, ${value}), ${element.name})`]),
+    ...(secret === undefined ? [] : [`\tif ${secret} {`, "\t\tfield.Password()", "\t}"]),
+    ...(maxLength === undefined ? [] : [`\tif ${maxLength} > 0 {`, `\t\tfield.MaxLength(${maxLength})`, "\t}"]),
+    ...(label === undefined ? [] : [`\tif ${label} != "" {`, `\t\tfield.Label(${label})`, "\t}"]),
   ];
   // The colors that the hover, a modifier or a state draws are variables that start at the look.
   const drawn = (key) => drawsOver(component, key);
@@ -3596,8 +3648,12 @@ function rustFieldComponent(component) {
     "",
     `impl RenderOnce for ${type} {`,
     // A bare field of no hover reads nothing of the window.
-    `    fn render(self, ${bare && hover === undefined ? "_window" : "window"}: &mut Window, cx: &mut App) -> impl IntoElement {`,
+    `    fn render(self, ${bare && hover === undefined && component.parts.secret === undefined ? "_window" : "window"}: &mut Window, cx: &mut App) -> impl IntoElement {`,
     "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
+    // A secret field masks its line, which the state takes once, when the window first draws the field, as a set draws it again (F1987-6.39).
+    ...(component.parts.secret === undefined ? [] : [`        if self.${component.parts.secret} {`, "            let state = self.state.clone();",
+      "            window.use_keyed_state(", `                gpui_kit::ElementId::Name(format!("{}/masked", self.${element.name}).into()),`, "                cx,",
+      "                move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),", "            );", "        }"]),
     // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12); its hover still reads the focus.
     ...(bare && hover === undefined ? [] : ["        let focused = focus.is_focused(window);"]),
     ...(mixed ? ["        let p = self.look.palette;"] : []),
@@ -5238,6 +5294,11 @@ function pluginProperty(param) {
   }
   // A number is the number of its attribute, and its default, or 0, without one.
   if (param.kind === "number") {
+    // An optional number of a field is null without its attribute (F1987-6.39).
+    if (param.optional) {
+      return `  get ${param.name}() { const value = this.getAttribute(${attr}); return value === null ? null : Number(value); }\n`
+        + `  set ${param.name}(value) { if (value === null) this.removeAttribute(${attr}); else this.setAttribute(${attr}, String(value)); }`;
+    }
     return `  get ${param.name}() { const value = this.getAttribute(${attr}); return value === null ? ${param.default ?? 0} : Number(value); }\n`
       + `  set ${param.name}(value) { this.setAttribute(${attr}, String(value)); }`;
   }
@@ -5362,7 +5423,7 @@ function pluginTypes(component) {
   const tag = elementTag(component);
   const typeOf = (param) => {
     if (param.kind === "flag") return "boolean";
-    if (param.kind === "number") return "number";
+    if (param.kind === "number") return param.optional ? "number | null" : "number";
     if (param.kind === "tone") return `${Object.keys(param.tones).map((tone) => JSON.stringify(tone)).join(" | ")} | null`;
     if (param.kind === "choice") return param.values.map((value) => JSON.stringify(value)).join(" | ");
     if (param.kind === "options") return `{ value: string | number; text: string; ${component.parts.kind === "select" ? "hint" : "icon"}?: string }[]`;
