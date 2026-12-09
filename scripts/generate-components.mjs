@@ -1698,7 +1698,8 @@ export function readSpec(spec, declaration) {
           // The slot of a row is no box: the parts of the caller are items of the row itself, so it has no look and no lead.
           onlyKeys(name, `the slot child ${child.children}`, child, holder === "row" ? ["kind", "children"] : ["kind", "children", "look", "lead"]);
           if (params.get(child.children)?.kind !== "children") refuse(name, `its slot child holds ${child.children}, which is no children parameter`);
-          if (child !== list.at(-1)) refuse(name, "the slot child is the last child");
+          // A button that stacks its children in a column may hold its slot before its text, as a swatch holds its preview over its name.
+          if (child !== list.at(-1) && !(holder === "button" && component.look.direction === "column")) refuse(name, "the slot child is the last child");
           // A slot may lay its parts a gap apart and not shrink, and lead with a text that it hides while a flag state is set or while
           // the text is empty, as the summary of a folded section (F1987-8.84).
           onlyKeys(name, `the slot child ${child.children} look`, child.look ?? {}, ["gap", "fixed"]);
@@ -1785,7 +1786,9 @@ export function readSpec(spec, declaration) {
         }
       }
       if (value.border !== undefined) {
-        onlyKeys(name, "the look border", value.border, ["sides", "color", "style"]);
+        onlyKeys(name, "the look border", value.border, ["sides", "color", "style", "width"]);
+        // A border may be a chrome metric wide in place of the theme width bw, as the edge of a theme preview is theme-box-border.
+        if (value.border.width !== undefined && !(typeof value.border.width === "string" && /px$/.test(chrome[value.border.width] ?? ""))) refuse(name, `the look border width ${value.border.width} is no chrome metric`);
         if (!Array.isArray(value.border.sides) || value.border.sides.length === 0) refuse(name, "the look border names no side");
         for (const [at, side] of value.border.sides.entries()) {
           if (!BORDER_SIDES.includes(side)) refuse(name, `the look border side ${side} is not top, right, bottom or left`);
@@ -1801,6 +1804,9 @@ export function readSpec(spec, declaration) {
         if (!chromeRatio(value.radius.ratio)) refuse(name, `the look radius ratio ${value.radius.ratio} is no chrome ratio`);
       } else if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
+      } else if (typeof value.radius === "string" && /%$/.test(chrome[value.radius] ?? "")) {
+        // A radius of a chrome share rounds a row by that share of its side, which a row of one chrome width and height states.
+        if (!(typeof value.width === "string" && value.width === value.height && /px$/.test(chrome[value.width] ?? ""))) refuse(name, `the look radius ${value.radius} is a share, which needs one chrome width and height`);
       }
       if (value.layer !== undefined) {
         if (!(chromeRatio(value.layer) && /^\d+$/.test(chrome[value.layer]))) refuse(name, `the look layer ${value.layer} is no chrome z-index`);
@@ -2313,7 +2319,9 @@ export function readSpec(spec, declaration) {
       if (value.reset !== undefined && value.reset !== "font") refuse(name, `the look reset ${value.reset} is not font`);
       if (value.opacity !== undefined && !/^\d*\.?\d+$/.test(chrome[value.opacity] ?? "")) refuse(name, `the look opacity ${value.opacity} is no chrome ratio`);
       structure("the look", value);
-      if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
+      if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-")) && !(!steps.has(value.gap) && /px$/.test(chrome[value.gap] ?? ""))) refuse(name, `the look gap ${value.gap} is no step u- of the scale and no chrome metric`);
+      // A button of children may stack them in a column, as a swatch stacks its preview over its name.
+      if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.color !== undefined) color("the look", value.color);
@@ -3081,7 +3089,7 @@ const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
 // A button of children of fixed keeps its size in a column that is too short, as an item of the menu does (F1987-7.38).
-const CHILDREN_LOOK_KEYS = Object.freeze(["reset", "padding", "fill", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["direction", "reset", "padding", "fill", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -3643,7 +3651,8 @@ function pageRowFactory(component) {
     && param.name !== rowTitle?.name).map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
   const copied = ["markup", "classes"].filter((key) => component.parts[key] !== undefined).map((key) => `${component.parts[key]} = ""`);
   const options = [...shown, ...copied, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
-    ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
+    ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`),
+    ...rowColors(component).map((param) => `${param.name} = ""`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
   const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
   // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
@@ -3669,6 +3678,8 @@ function pageRowFactory(component) {
     // The optional title of a named row is its tooltip while it is given (F1987-25.32).
     ...(rowTitle === undefined ? [] : [`  if (${rowTitle.name} !== "") root.title = ${rowTitle.name};`]),
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
+    // A color of the caller is the custom property of its parameter, which the rules of the row read (F1987-40.01).
+    ...rowColors(component).map((param) => `  if (${param.name} !== "") root.style.setProperty(${JSON.stringify(rowColorProperty(component, param))}, ${param.name});`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${label});`] : []),
     // A dialog card is modal (F1987-8.64).
     ...(component.role === "dialog" ? ['  root.setAttribute("aria-modal", "true");'] : []),
@@ -6342,6 +6353,21 @@ function colorWords(value) {
   return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
 
+/**
+ * The CSS color of a color parameter of a row without a default, which the caller gives per instance and the factory sets on the element
+ * as the custom property --<class>-<param>, as a theme swatch draws the colors of its theme; null for any other value (F1987-40.01).
+ */
+function rowColorParam(component, value) {
+  if (component.parts.kind !== "row") return null;
+  const param = component.params.find((item) => item.name === value && item.kind === "color" && item.default === undefined);
+  return param === undefined ? null : `var(${rowColorProperty(component, param)})`;
+}
+/** The percent of a radius of a chrome share, as circle is 50, which rounds a row of one chrome width and height; undefined for another radius. */
+const radiusShare = (look) => (typeof look.radius === "string" ? /^(\d*\.?\d+)%$/.exec(CHROME_METRICS[look.radius] ?? "")?.[1] : undefined);
+const rowColorProperty = (component, param) => `--${component.targets.page.class}-${kebab(param.name)}`;
+/** The color parameters of a row that its caller gives per instance. */
+const rowColors = (component) => (component.parts.kind !== "row" ? [] : component.params.filter((param) => param.kind === "color" && param.default === undefined));
+
 /** The CSS color of a look on the page, or null when the element takes the color of its bar. */
 function pageColor(component, value) {
   if (value === undefined) return null;
@@ -6806,14 +6832,14 @@ function pagePartRules(component) {
       out.push(`border-top:var(--${width.default}) solid ${cssColor(look.borderTop.color)}`);
     }
     if (look.border !== undefined) {
-      const line = `var(--bw) ${look.border.style ?? "solid"} ${component.params.some((each) => each.name === look.border.color && each.kind === "color") ? pageColor(component, look.border.color) : cssColor(look.border.color)}`;
+      const line = `${look.border.width === undefined ? "var(--bw)" : `var(--${look.border.width})`} ${look.border.style ?? "solid"} ${rowColorParam(component, look.border.color) ?? (component.params.some((each) => each.name === look.border.color && each.kind === "color") ? pageColor(component, look.border.color) : cssColor(look.border.color))}`;
       if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
       else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
     }
     // The radius of a ratio is the theme radius at the chrome ratio, rounded to the pixel, as --r-sm of app.css.
     if (typeof look.radius === "object") out.push(`border-radius:round(calc(var(--r) * var(--${look.radius.ratio})),var(--pixel))`);
     else if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
-    if (look.background !== undefined) out.push(`background:${cssColor(look.background)}`);
+    if (look.background !== undefined) out.push(`background:${rowColorParam(component, look.background) ?? cssColor(look.background)}`);
     // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it with the inset as its
     // padding toward the edge; it lets the pointer through where it has no item, and lies over the items of its holder (F1987-6.90).
     let overlay = [];
@@ -6965,6 +6991,11 @@ function pageChildRules(component, list, selector, row) {
     }
     // A slot child lays its parts in a row at its center at the end of the button (.c-nav-i .end of the design), a gap apart; its lead
     // hides while it is empty and while its state is set.
+    // The slot of a column stands across the width of the button, a column of its parts (F1987-40.01).
+    if (child.kind === "slot" && component.look.direction === "column") {
+      rules.push(`.${childClass(component, child)}{display:flex;flex-direction:column;align-self:stretch}`);
+      continue;
+    }
     if (child.kind === "slot") {
       rules.push(`.${childClass(component, child)}{display:flex;align-items:center;margin-inline-start:auto${child.look?.fixed === true ? ";flex:none" : ""}${
         child.look?.gap === undefined ? "" : `;gap:var(--${child.look.gap})`}}`);
@@ -6995,7 +7026,7 @@ function pageTextRules(component) {
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   // A button of children lays them in a row at its center, its gap apart.
   const children = childrenOf(component);
-  const row = children === undefined ? [] : [...(component.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
+  const row = children === undefined ? [] : [...(component.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", ...(component.look.direction === "column" ? ["flex-direction:column"] : []), "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
@@ -7836,6 +7867,8 @@ function goRow(component) {
     else if (param.kind === "children") params.push([param.name, component.look.wrap?.basis === undefined ? "func()" : "...func()"]);
     else if (param.kind === "text") params.push([param.name, "string"]);
     else if (param.kind === "scroll") params.push([param.name, "*ui.ScrollState"]);
+    // A color of the caller, which the row draws per instance, as a swatch draws the colors of its theme (F1987-40.01).
+    else if (param.kind === "color" && param.default === undefined) params.push([param.name, "ui.Color"]);
   }
   // The flags of a row follow its children, and a row of reveal takes the hover of its group last (F1987-6.67).
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
@@ -7924,12 +7957,13 @@ function goRow(component) {
   if (look.color !== undefined) chain += `.TextColor(${goColor(component, look.color)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
-    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
+    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? (look.border.width === undefined ? "s.palette.BorderWidth" : length(look.border.width)) : "0"));
     chain += `.BorderWidth(${widths.join(", ")}).BorderColor(${goColor(component, look.border.color)})`;
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
-  const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined : length(look.radius);
+  const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined
+    : radiusShare(look) !== undefined ? `${length(look.width)} * ${radiusShare(look)} / 100` : length(look.radius);
   if (radius !== undefined) chain += `.Radius(${radius})`;
   // The declared shadow, black at its opacity, as the list of a select casts it.
   if (typeof look.shadow === "object") {
@@ -8398,6 +8432,8 @@ function goTextMethod(component) {
   // A slot child is a row at the end that holds the parts of its children parameter; a text child takes the weight of a state of a flag.
   // A slot of a lead draws the lead first while it is not empty and its flag is not set, then the parts of the caller.
   const slotLine = (child, indent) => {
+    // The slot of a column stands across the width of the button, a column of its parts (F1987-40.01).
+    if (look.direction === "column") return `${indent}ui.Column(c).FillWidth().Children(${child.children})`;
     const row = `ui.Row(c).Margin(0, 0, 0, ui.Auto)${child.look?.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${child.look?.gap === undefined ? "" : `.Gap(${length(child.look.gap)})`}`;
     const { lead } = child;
     if (lead === undefined) return `${indent}${row}.Children(${child.children})`;
@@ -8453,7 +8489,7 @@ function goTextMethod(component) {
     const children = childrenOf(component);
     // The parts of a slot child are elements of the button, which the element tree reports only when the button asks for its children.
     const row = children === undefined ? ""
-      : `${children.some((child) => child.kind === "slot") ? ".ShowChildren()" : ""}${look.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(padded ? { ...look, padding: undefined } : look, framed, depths[0])}${padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : ""}${look.after === undefined ? "" : `.Margin(0, 0, ${length(look.after)}, 0)`}`;
+      : `${children.some((child) => child.kind === "slot") ? ".ShowChildren()" : ""}${look.direction === "column" ? ".Column()" : ""}${look.fixed === true ? ".Shrink(0)" : ""}.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(padded ? { ...look, padding: undefined } : look, framed, depths[0])}${padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : ""}${look.after === undefined ? "" : `.Margin(0, 0, ${length(look.after)}, 0)`}`;
     // The corner of the look rounds the pressed element and its focus.
     const corner = look.radius === undefined ? "0" : length(look.radius);
     const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
@@ -10826,6 +10862,8 @@ function rustRow(component) {
   // A column of scroll keeps its position in the scroll handle of its scroll parameter, which its caller holds across frames.
   const scrolls = paramsOf(component, "scroll").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
+  // The colors of the caller, which the row draws per instance, come before its look (F1987-40.01).
+  const colors = rowColors(component).map((param) => rustSnake(param.name));
   // The choices that a modifier reads follow the depths.
   const choices = rowChoices(component).map((param) => rustSnake(param.name));
   // The label of a listbox is its accessible name, which the element records (F1987-6.61).
@@ -10851,16 +10889,16 @@ function rustRow(component) {
   const slots = list === undefined ? [] : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
-    ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
+    ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), ...colors.map((name) => `${name}: gpui_kit::Rgba`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
-    ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
+    ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), ...colors.map((name) => `${name}: gpui_kit::Rgba`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
-    ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
+    ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), ...colors, rustLookValue(look),
     "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   // A row reads each chrome length through its look, so a look that a modifier scales, as a toast behind the front one of the deck, scales
@@ -10957,13 +10995,14 @@ function rustRow(component) {
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.
     BORDER_SIDES.forEach((side, at) => {
-      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(p.bw)`);
+      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(${look.border.width === undefined ? "p.bw" : rowLength(look.border.width)})`);
     });
     calls.push(`.border_color(${rustColor(component, look.border.color, "p")})`);
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
   if (typeof look.radius === "object") calls.push(`.rounded(self.look.radius_ratio(${JSON.stringify(look.radius.ratio)}))`);
+  else if (radiusShare(look) !== undefined) calls.push(`.rounded(${rowLength(look.width)} * ${Number(radiusShare(look)) / 100})`);
   else if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
   // A placed row stands over its parent: a corner or fill places the div itself, and a middle anchor stands in a cell over the whole
   // parent that centers it on its middle axis, as GPUI has no translation by a share of the own size (PLACE_ANCHORS).
@@ -11890,8 +11929,8 @@ function rustTextComponent(component) {
   if (press && hoverColor !== undefined && (childrenOf(component) ?? []).some((child) => child.kind === "icon" || child.kind === "svg")) lines.push("            .on_hover(on_hover)");
   // A button of children lays them in a row at its center, its gap apart.
   if (childrenOf(component) !== undefined) {
-    lines.push("            .flex()", "            .items_center()", ...(look.fixed === true ? ["            .flex_none()"] : []),
-      ...(look.gap === undefined ? [] : [`            .gap(self.look.step(${JSON.stringify(look.gap)}))`]));
+    lines.push("            .flex()", ...(look.direction === "column" ? ["            .flex_col()"] : []), "            .items_center()", ...(look.fixed === true ? ["            .flex_none()"] : []),
+      ...(look.gap === undefined ? [] : [`            .gap(${isStep(look.gap) ? `self.look.step(${JSON.stringify(look.gap)})` : `self.look.length(${JSON.stringify(look.gap)})`})`]));
     // A part whose hover colors an icon child is the group of that hover.
     if (hoverColor !== undefined && childrenOf(component).some((child) => child.kind === "icon")) lines.push(`            .group(${JSON.stringify(component.name)})`);
   }
@@ -12087,7 +12126,8 @@ function rustTextComponent(component) {
         // The formatter keeps the chain on the line of the child while it fits in 60 columns.
         // A slot of a lead draws the lead first while it is not empty and its flag is not set (F1987-8.84).
         const gap = child.look?.gap === undefined ? [] : [`.gap(${rustLength(child.look.gap, (name) => `declarations().length(${JSON.stringify(name)})`)})`];
-        const head = [".ml_auto()", ...(child.look?.fixed === true ? [".flex_none()"] : []), ".flex()", ".items_center()", ...gap];
+        // The slot of a column stands across the width of the button, a column of its parts (F1987-40.01).
+        const head = look.direction === "column" ? [".w_full()", ".flex()", ".flex_col()"] : [".ml_auto()", ...(child.look?.fixed === true ? [".flex_none()"] : []), ".flex()", ".items_center()", ...gap];
         const { lead } = child;
         if (lead !== undefined) {
           const text = [...rustLook(component, lead.look ?? {}, ""), `.child(self.${rustSnake(lead.text)}.clone())`];

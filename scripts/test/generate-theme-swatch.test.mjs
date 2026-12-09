@@ -40,7 +40,7 @@ const sampleSwatch = (look = {}) => ({
   params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "item" }, { name: "checked", kind: "flag" },
     { name: "children", kind: "children" }],
   parts: { kind: "button", text: "label", children: [{ kind: "slot", children: "children" }, { kind: "text", text: "label", look: { size: "set-text-xs" } }] },
-  look: { direction: "column", gap: "theme-swatch-gap", ...look },
+  look: { direction: "column", gap: "theme-swatch-gap", color: "fg2", ...look },
   states: [{ state: "checked", look: { background: "acc-soft" } }],
   behaviors: ["press"],
   targets: { page: { class: "sample-swatch" } },
