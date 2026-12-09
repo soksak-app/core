@@ -1457,7 +1457,7 @@ test("a row of level stands in its named level over its siblings and the window,
 test("a grid takes tracks of chrome metrics, a repeated track of a least width and row tracks, on every host", () => {
   const [label] = readSpec({ components: [bareRow({ columns: ["set-label-w", "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /^\.sample-tools\{display:grid;grid-template-columns:var\(--set-label-w\) minmax\(0,1fr\)\}$/m);
-  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\), ui\.Fr\(1\)\)/);
+  assert.match(writerOf("mygo")(label), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fixed\(float32\(s\.options\.Declared\.ChromeNumber\("set-label-w", "px"\)\)\), ui\.Fr\(1\)\)/);
   // gpuikit lays a grid of the tracks of gpui-pre (fork integrate, GridTrack), each track as the page sizes it (F1987-14.17).
   assert.match(rustTokens(writerOf("gpuikit")(label)),
     /letzero=gpui_kit::TrackSize::Length\(gpui_kit::px\(0\.\)\.into\(\)\);letcols=\[gpui_kit::GridTrack::length\(self\.look\.length\("set-label-w"\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];div\(\)\.grid\(\)\.grid_template_cols\(cols\)\.children\(self\.children\)/);
@@ -1495,7 +1495,7 @@ test("a grid takes tracks of a metric that shrink to nothing, on every host", ()
     /letrows=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("head-h"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("foot-h"\)\.into\(\)\)\)\];/);
   const [label] = readSpec({ components: [bareRow({ columns: [{ shrink: "set-label-w" }, "fr"] })] }, DECLARATION);
   assert.match(writerOf("page", 1)(label), /grid-template-columns:minmax\(0,var\(--set-label-w\)\) minmax\(0,1fr\)/);
-  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(s\.metrics\.setLabelW\)\.Shrink\(\), ui\.Fr\(1\)\)/);
+  assert.match(writerOf("mygo")(label), /\.ColumnTracks\(ui\.Fixed\(float32\(s\.options\.Declared\.ChromeNumber\("set-label-w", "px"\)\)\)\.Shrink\(\), ui\.Fr\(1\)\)/);
   assert.match(rustTokens(writerOf("gpuikit")(label)), /letcols=\[gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Length\(self\.look\.length\("set-label-w"\)\.into\(\)\)\),gpui_kit::GridTrack::minmax\(zero,gpui_kit::TrackSize::Fr\(1\.\)\)\];/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "nowhere-w" }] })] }, DECLARATION), /the look columns track shrink nowhere-w is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: [{ shrink: "w-1" }] })] }, DECLARATION), /the look columns track shrink w-1 is no chrome metric/);
@@ -1594,7 +1594,7 @@ test("a row takes the height of a chrome metric between its padding and a border
   assert.match(rules, /^\.sample-tools\{[^}]*flex:0 0 auto[^}]*\}$/m);
   assert.match(rules, /height:var\(--sample-tools-height\)/);
   const go = writerOf("mygo")(row);
-  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ s\.metrics\.spaceTabsPadY \+ s\.metrics\.spaceTabsPadY \+ /);
+  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ float32\(s\.options\.Declared\.ChromeNumber\("space-tabs-pad-y", "px"\)\) \+ float32\(s\.options\.Declared\.ChromeNumber\("space-tabs-pad-y", "px"\)\) \+ /);
   assert.match(rustTokens(writerOf("gpuikit")(row)),
     /pubfnsample_tools_height\(look:&FrameLook\)->Pixels\{(letlook=look\.unframed\(\);)?look\.length\("space-tab-h"\)\+look\.length\("space-tabs-pad-y"\)\+look\.length\("space-tabs-pad-y"\)\+/);
   assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
@@ -1654,7 +1654,7 @@ test("a row draws a branch line before its items, on every host", () => {
   assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
   assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
   const go = writerOf("mygo")(row);
-  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-x", "px"\)\)\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-w", "px"\)\)\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-r", "px"\)\)\)/);
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);

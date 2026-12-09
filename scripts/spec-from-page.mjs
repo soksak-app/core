@@ -10,7 +10,7 @@
 //                                               only) and C (a field the generator lacks first), as JSON; a dry run that writes nothing
 //   node scripts/spec-from-page.mjs --rates <file> [rev]  the match rate of the draft of each component of a file of {parts: [{component}]}, on the page at rev
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
@@ -107,6 +107,9 @@ const borderOf = (value) => {
   const match = /^var\(--bw\) solid var\(--([a-z0-9-]+)\)$/.exec(value.trim());
   return match === null ? null : match[1];
 };
+
+// The text keys of a row's look that its items take, which the generator holds in look.text of a row.
+const ROW_TEXT_KEYS = Object.freeze(["font", "size", "line", "weight", "scale", "mono", "tracking"]);
 
 // The families that the plugin kit draws (PLUGIN_FAMILIES of scripts/component-coverage.mjs).
 const KIT_FAMILIES = Object.freeze(["controls", "room"]);
@@ -231,7 +234,7 @@ function lookOf(decls, kind, where, consumed = {}) {
       case "border-left": {
         const color = borderOf(value);
         const side = property.slice("border-".length);
-        if (color && (look.border === undefined || look.border.color === color)) look.border = { sides: [...(look.border?.sides ?? []), side], color };
+        if (color && (look.border === undefined || look.border.color === color)) look.border = { sides: [...new Set([...(look.border?.sides ?? []), side])], color };
         else if (value !== "0" && value !== "none") unconverted(property, value);
         break;
       }
@@ -273,15 +276,41 @@ function lookOf(decls, kind, where, consumed = {}) {
         break;
       case "flex":
         if (/^0 0 auto$|^none$/.test(value)) look.fixed = true;
-        else if (/^1( 1)?( (auto|0|0%))?$/.test(value)) look.grow = true;
+        // A row grows by true, a text or a button by the factor 1 (the look grow of the generator).
+        else if (/^1( 1)?( (auto|0|0%))?$/.test(value)) look.grow = kind === "row" ? true : 1;
         else unconverted(property, value);
         break;
       case "margin-left":
         if (value === "auto") look.end = true;
+        else if (kind !== "row" || (value !== "0" && token(value) === null)) unconverted(property, value);
+        break;
+      case "margin": {
+        // A margin of tokens on a row is its margin, one to four sides (ROW_LOOK_KEYS of the generator).
+        const sides = value === "0" ? null : paddingOf(value);
+        if (value === "0") break;
+        if (sides && kind === "row") look.margin = sides;
         else unconverted(property, value);
         break;
-      case "margin":
-        if (value !== "0") unconverted(property, value);
+      }
+      case "margin-top":
+      case "margin-right":
+      case "margin-bottom":
+        // The longhand sides of a margin of a row are read together after the loop.
+        if (kind !== "row" || (value !== "0" && token(value) === null)) unconverted(property, value);
+        break;
+      case "justify-content":
+        // The generator holds the free room between the items of a row; start is the default of a flex box.
+        if (kind === "row" && value === "space-between") look.justify = "between";
+        else if (!["flex-start", "start", "normal"].includes(value)) unconverted(property, value);
+        break;
+      case "flex-shrink":
+        if (value === "0" && kind === "row") look.fixed = true;
+        else if (value !== "1") unconverted(property, value);
+        break;
+      case "grid-column":
+        // A row that spans every track of its grid.
+        if (kind === "row" && value.replace(/\s+/g, "") === "1/-1") look.span = "all";
+        else unconverted(property, value);
         break;
       case "box-sizing":
         if (value !== "border-box") unconverted(property, value);
@@ -314,6 +343,12 @@ function lookOf(decls, kind, where, consumed = {}) {
     else if (kind !== "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.pad = tokens[1];
     else if (kind === "row" && sides[0] === undefined && sides[2] === undefined && tokens[1] === tokens[3]) look.padX = tokens[1];
     else look.padding = tokens;
+  }
+  // Longhand sides of a margin of a row: a missing side is u-0, as the generator writes margin sides.
+  const margins = ["top", "right", "bottom", "left"].map((side) => values[`margin-${side}`]);
+  if (kind === "row" && values.margin === undefined && margins.some((side) => side !== undefined && side !== "auto")) {
+    const tokens = margins.map((side) => (side === undefined || side === "0" ? "u-0" : token(side)));
+    if (!tokens.includes(null)) look.margin = tokens;
   }
   // A row of grow has the least size zero in both axes already, so its shrink adds nothing.
   if (shrinks.size > 0 && look.grow !== true) look.shrink = shrinks.size === 2 ? "both" : [...shrinks][0];
@@ -446,13 +481,16 @@ function bodyOf(text, symbol, at = null) {
 function creatorsOf(base, files) {
   const found = [];
   const b = escape(base);
-  const classText = `["'\`]${b}(\\s[^"'\`]*)?["'\`]`;
+  // The class may stand anywhere in the class list of the element.
+  const classText = `["'\`](?:[^"'\`]*\\s)?${b}(\\s[^"'\`]*)?["'\`]`;
   const patterns = [
     // const v = part(doc, "tag", "base", text), element("tag", "base", text), or a return of one, whose class may be an expression that
     // holds the class
     new RegExp(`(?:(?:const|let) (\\w+) = |return |\\b)(?:part|element)\\((?:doc, )?"(\\w+)", (?:"\\w+", )?[^,]*?${classText}[^,]*?(?:, ([^)]+))?\\)`),
     // v.className = "base"
     new RegExp(`(\\w+)\\.className = ${classText}`),
+    // const v = helper(document, "base", …), a helper of the page that creates an element of the class it takes (helperTag)
+    new RegExp(`(?:(?:const|let) (\\w+) = |return |\\b)([a-z]\\w*)\\((?:doc(?:ument)?, )?${classText}`),
   ];
   for (const [file, text] of files) {
     const lines = text.split("\n");
@@ -467,7 +505,12 @@ function creatorsOf(base, files) {
         let tag = match[2] ?? null;
         let textArg = match[4] ?? null;
         if (textArg === "null") textArg = null;
-        if (pattern === patterns[1]) {
+        if (pattern === patterns[2]) {
+          // The helper's tag is the element it creates; its class is a parameter that it sets as className.
+          tag = helperTag(match[2], files);
+          if (tag === null) continue;
+          textArg = null;
+        } else if (pattern === patterns[1]) {
           tag = new RegExp(`${escape(match[1])} = (?:document|doc)\\.createElement\\("(\\w+)"\\)`).exec(body?.text ?? "")?.[1] ?? null;
           textArg = new RegExp(`${escape(match[1])}\\.textContent = (\\w+)`).exec(body?.text ?? "")?.[1] ?? null;
         }
@@ -480,11 +523,26 @@ function creatorsOf(base, files) {
           indent = own;
           if (/\bfor \(|\.forEach\(|\.map\(/.test(lines[at])) inLoop = true;
         }
-        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop });
+        const helper = pattern === patterns[2] ? match[2] : null;
+        // part(tag, id, class) of the shell names an id before the class; the generator gives a part no id.
+        const id = pattern === patterns[0] && new RegExp(`part\\("\\w+", "[\\w-]+", ${classText}`).test(line);
+        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop, helper, id });
       }
     });
   }
   return found;
+}
+
+/** The tag of the element that the page function fn creates with a class it takes as className, or null. */
+function helperTag(fn, files) {
+  if (["part", "element"].includes(fn)) return null;
+  for (const text of files.values()) {
+    const body = bodyOf(text, fn);
+    if (body === null) continue;
+    if (!/\.className = (?!["'`])\w+/.test(body.text)) return null;
+    return /createElement\("(\w+)"\)|element\("(\w+)"/.exec(body.text)?.slice(1).find(Boolean) ?? null;
+  }
+  return null;
 }
 
 const TAG_ROLES = Object.freeze({ p: "paragraph", button: "button", a: "link", h1: "heading", h2: "heading", h3: "heading", h4: "heading", input: "textbox" });
@@ -496,7 +554,7 @@ function pageFacts(base, part, files) {
   const named = new Set((part.page ?? []).map((place) => place.symbol));
   const all = creatorsOf(base, files);
   const creators = all.some((creator) => named.has(creator.fn)) ? all.filter((creator) => named.has(creator.fn)) : all;
-  const facts = { tag: null, role: null, element: false, label: null, text: false, children: false, events: [], sources: [] };
+  const facts = { tag: null, role: null, element: false, item: false, id: false, label: null, text: false, children: false, events: [], sources: [] };
   // The bodies to read: the creators and the JS places of the inventory, which may hold the caller that names the element.
   const bodies = creators.map((creator) => ({ ...creator }));
   for (const place of part.page ?? []) {
@@ -508,6 +566,14 @@ function pageFacts(base, part, files) {
   const creatorFns = new Set(creators.map((creator) => creator.fn).filter(Boolean));
   for (const creator of creators) {
     facts.tag ??= creator.tag;
+    if (creator.id || new RegExp(`${escape(creator.variable ?? "\\0")}\\.id = `).test(creator.body)) facts.id = true;
+    // A helper that makes the element names it for the exposure and binds its command in its own body.
+    const helper = creator.helper ? [...files.values()].map((text) => bodyOf(text, creator.helper)).find((body) => body !== null) : null;
+    if (helper) {
+      if (/\.dataset\.expose = /.test(helper.text)) facts.element = true;
+      if (/\.textContent = /.test(helper.text)) facts.text = true;
+      if (/\bbind\(/.test(helper.text)) facts.events.push(`click (${creator.file}: ${creator.helper})`);
+    }
     if (creator.text !== null) facts.text = true;
     facts.sources.push(`${creator.file}: ${creator.fn}`);
   }
@@ -522,6 +588,8 @@ function pageFacts(base, part, files) {
       const role = new RegExp(`${name}\\.setAttribute\\("role", "(\\w+)"\\)`).exec(each.body)?.[1];
       if (role) facts.role = role;
       if (new RegExp(`${name}\\.dataset\\.expose = `).test(each.body)) facts.element = true;
+      // A key of the element tells the parts of one name apart: an item parameter of the generator.
+      if (new RegExp(`${name}\\.dataset\\.key = `).test(each.body)) facts.item = true;
       const label = new RegExp(`${name}\\.setAttribute\\("aria-label", (\\w+)\\)`).exec(each.body)?.[1];
       if (label) facts.label = label;
       if (new RegExp(`${name}\\.(append|appendChild|replaceChildren)\\(`).test(each.body)) facts.children = true;
@@ -557,7 +625,10 @@ function pageSources(read) {
     }
   }
   const sheets = [...files].filter(([path]) => path.endsWith(".css")).map(([path, text]) => ({ path, rules: cssRules(text) }));
-  const code = new Map([...files].filter(([path]) => path.endsWith(".js")));
+  // The code of the page outside the generated blocks: a generated factory is no hand creator of a class (F1987-27). The lines of a
+  // block stay as empty lines, so the lines of the hand code keep their numbers.
+  const blank = (text) => text.replace(/^\/\/ generated:begin [\s\S]*?^\/\/ generated:end \w+$/gm, (block) => block.replace(/[^\n]/g, ""));
+  const code = new Map([...files].filter(([path]) => path.endsWith(".js")).map(([path, text]) => [path, blank(text)]));
   const result = { listing, sheets, code };
   if (read === readRepo) pageCache = result;
   return result;
@@ -594,7 +665,7 @@ const HOLDER_PROPERTIES = Object.freeze({
  * of the spec, whose mark is a condition of the holder (holderMark of the generator) and whose declarations are over-look fields, on a
  * text or a button part. Returns {entry?, todo}: the entry of the fields it converts and a todo of the rest.
  */
-function holderOf(rule, base, kind, components, parts) {
+function holderOf(rule, base, kind, components, parts, owners = new Map(), self = null) {
   const conditional = (decls) => (decls.length === 0 ? []
     : [{ kind: "conditional", where: rule.where, what: decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a rule of a holder, a descendant or a media query" }]);
   if (/\(@media/.test(rule.where)) return { todo: conditional(rule.decls) };
@@ -603,6 +674,9 @@ function holderOf(rule, base, kind, components, parts) {
   // part, which needs a component of its own with a holder entry, not a rule of this part.
   const subject = selector.replace(/\[[^\]]*\]|\([^)]*\)/g, "").split(/[\s>+~]+/).filter(Boolean).at(-1) ?? "";
   if (!new RegExp(`^\\.${escape(base)}(?![\\w-])`).test(subject)) {
+    // A rule over the class of another part is a holder rule of that part, which its own draft reads with the rules of its class.
+    const other = /^\.([\w-]+)/.exec(subject)?.[1];
+    if (other !== undefined && owners.has(other) && owners.get(other) !== self) return { todo: [] };
     return { todo: [{ kind: "source", where: rule.where, what: "inner part", why: "a rule the part holds over an inner class or a tag; it is a look of that inner part, which needs a component of its own" }] };
   }
   const match = new RegExp(`^\\.([\\w-]+)((?:\\[[^\\]]+\\]|:[\\w-]+|\\.[\\w-]+)*)( > | )\\.${escape(base)}$`).exec(selector);
@@ -700,11 +774,21 @@ function builds(fn, code, depth = 0) {
  * conditional, generator (a field the generator lacks or refuses) and source (the page code does not show it).
  */
 export function convertPart(name, read = readRepo) {
-  const { listing, sheets, code } = pageSources(read);
+  const { listing } = pageSources(read);
   const part = listing.parts.find((each) => each.name === name);
   if (part === undefined) throw new Error(`${INVENTORY} lists no part ${name}`);
+  return draftOf(part, read, null, new Set());
+}
+
+/**
+ * The draft of a part of the inventory, or of an item class that a part makes once per entry (given, F1987-27): {component, todo,
+ * uses?, companions?}. Each item class becomes a companion draft of its own, named by the class, whose todo names its part.
+ */
+function draftOf(part, read, given, seen) {
+  const { listing, sheets, code } = pageSources(read);
+  const { name } = part;
   const todo = [];
-  let base = baseClassOf(part);
+  let base = given ?? baseClassOf(part);
   if (base === null) {
     const found = baseFromCode(part, code);
     base = found.base ?? null;
@@ -725,12 +809,22 @@ export function convertPart(name, read = readRepo) {
   // button, anything else a text.
   let kind;
   if (ownValues.cursor === "grab" && !facts.children) kind = "handle";
-  else if (["flex", "inline-flex", "grid"].includes(ownValues.display) || facts.children) kind = "row";
+  // A button element stays a button when it lays its children in a flex box: the generator nests parts in a button.
   else if (facts.tag === "button") kind = "button";
+  else if (["flex", "inline-flex", "grid"].includes(ownValues.display) || facts.children) kind = "row";
   else kind = "text";
 
   const { look, todo: lookTodo } = lookOf(own, kind, where, kind === "handle" ? HANDLE_DRAWS : {});
   todo.push(...lookTodo);
+  // The font of a row is the text look that its items take (look.text of a row of the generator).
+  if (kind === "row") {
+    const text = Object.fromEntries(ROW_TEXT_KEYS.filter((key) => look[key] !== undefined).map((key) => [key, look[key]]));
+    if (Object.keys(text).length > 0) {
+      for (const key of Object.keys(text)) delete look[key];
+      if (look.color !== undefined) text.color = look.color, delete look.color;
+      look.text = text;
+    }
+  }
   // A column of a block element: the rows of a box that sets no display stand one under the other.
   if (kind === "row" && (ownValues.display === undefined || ownValues.display === "block")) look.direction = "column";
   if (kind === "row" && ownValues.display === "grid" && look.columns === undefined) todo.push({ kind: "generator", where, what: `display: grid; grid-template-columns: ${ownValues["grid-template-columns"] ?? ""}`, why: "a grid of named tracks" });
@@ -759,9 +853,13 @@ export function convertPart(name, read = readRepo) {
   ]);
   const nested = [];
   const uses = [];
+  const companions = [];
   for (const selector of inner) {
     if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
-    const plain = /^\.([\w-]+)$/.exec(selector)?.[1];
+    // A rule that names the class of the part in a context, a state or a holder is read by rulesOf with the rules of the class; a tag before
+    // a plain class names that class.
+    if (new RegExp(`\\.${escape(base)}(?![\\w-])`).test(selector)) continue;
+    const plain = /^(?:[a-z]+)?\.([\w-]+)$/.exec(selector)?.[1];
     if (plain === undefined) {
       todo.push({ kind: "conditional", where: selector, what: "inner rule", why: "a rule of a holder or a context over an inner element" });
       continue;
@@ -780,12 +878,30 @@ export function convertPart(name, read = readRepo) {
     // An element made in the same loop as the part itself belongs to each one of them.
     const baseLoops = new Set(creatorsOf(base, code).filter((creator) => creator.inLoop).map((creator) => `${creator.file}:${creator.fn}`));
     if (creatorsOf(plain, code).some((creator) => creator.inLoop && !baseLoops.has(`${creator.file}:${creator.fn}`))) {
-      todo.push({ kind: "source", where: selector, what: "inner part", why: "an item that the page code makes once per entry; it needs a component of its own and is a child of the caller" });
+      // The item is a component of its own, a draft named by its class, which the caller places in the children of the part.
+      if (seen.has(plain)) continue;
+      seen.add(plain);
+      const itemName = camel(plain.replace(/__/g, "-"));
+      const item = draftOf({ name: itemName, family: part.family, summary: `an item of ${part.summary}`, page: [] }, read, plain, seen);
+      companions.push(item.component, ...(item.companions ?? []));
+      todo.push(...item.todo.map((each) => ({ part: `.${plain}`, ...each })));
+      continue;
+    }
+    // An inner class that no creator of the part makes is drawn by other code: a part of its own, not a nested part of this one.
+    // The code of the part is each function that makes its class and each function that one calls.
+    // The code of the part is also every JS place that the inventory names for it.
+    const makers = new Set([...(part.page ?? []).filter((place) => place.file.endsWith(".js")).map((place) => place.symbol), ...creatorsOf(base, code).flatMap((creator) => [creator.fn, ...[...creator.body.matchAll(/\b([a-z]\w*)\(/g)].map((match) => match[1])])]);
+    if (!creatorsOf(plain, code).some((creator) => makers.has(creator.fn))) {
+      todo.push({ kind: "source", where: selector, what: "inner part", why: "an inner class that the code of the part does not make; it needs a component of its own" });
       continue;
     }
     const child = innerPart(plain, sheets, code);
     nested.push(child.part);
     todo.push(...child.todo);
+    // The generator names the class of a nested part <class>__<key or text> (childClass); a page class of another name would change
+    // the page, so the draft waits for a nested part of the page's own class (F1987-27).
+    const written = `${base}__${(child.part.key ?? child.part.text ?? "").replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`;
+    if (written !== plain) todo.push({ kind: "generator", part: `.${plain}`, where: selector, what: "nested class", why: "the generator names a nested part <class>__<key>, not the class of the page" });
   }
 
   // The modifiers: a class base--name is a flag parameter of that name whose look draws over the look.
@@ -801,7 +917,7 @@ export function convertPart(name, read = readRepo) {
   for (const state of rules.states) todo.push({ kind: "state", where: state.where, what: state.decls.map(([p, v]) => `${p}: ${v}`).join("; "), why: "a state rule; the spec needs its flag and state" });
   const holders = [];
   for (const each of rules.conditional) {
-    const held = holderOf(each, base, kind, specComponents(read), listing.parts);
+    const held = holderOf(each, base, kind, specComponents(read), listing.parts, owners, name);
     if (held.entry !== undefined) holders.push(held.entry);
     todo.push(...held.todo);
   }
@@ -814,6 +930,8 @@ export function convertPart(name, read = readRepo) {
   const parts = { kind };
   let behaviors = [];
   if (facts.element) params.push({ name: "name", kind: "element" });
+  if (facts.element && facts.item) params.push({ name: "key", kind: "item" });
+  if (facts.id) todo.push({ kind: "source", where: `.${base}`, what: "id", why: "the page gives the element an id, which no part kind writes" });
   if (kind === "handle") {
     // The handle contract: a button keyed by an item, of its text, that drops its start padding by its lead flag and carries the press,
     // the double press and the drag (F1987-8.36).
@@ -824,6 +942,8 @@ export function convertPart(name, read = readRepo) {
     // The handle draws these gestures by its contract.
     for (let index = todo.length - 1; index >= 0; index -= 1) if (todo[index].kind === "gesture") todo.splice(index, 1);
   } else if (kind === "row") {
+    // An exposed box that names no role is a group of its parts for the exposure, the role the generator gives a named row of no other.
+    if (facts.element && role === null) role = "group";
     if (facts.label !== null) params.push({ name: facts.label === "text" ? "text" : "label", kind: "text" });
     params.push({ name: "children", kind: "children" });
     parts.children = "children";
@@ -831,6 +951,11 @@ export function convertPart(name, read = readRepo) {
   } else {
     params.push({ name: "text", kind: "text" });
     parts.text = "text";
+    // A button of the role button whose press the page binds carries the press, which the generator binds to its command.
+    if (kind === "button" && role === "button" && facts.events.some((event) => event.startsWith("click "))) {
+      behaviors = ["press"];
+      for (let index = todo.length - 1; index >= 0; index -= 1) if (todo[index].kind === "gesture") todo.splice(index, 1);
+    }
   }
   // The nested parts, in the child format of the generator: each text of its own text parameter, each nested row of a children parameter
   // of its key, and the children of the caller in a slot after them; a button and a row nest parts (F1987-18.01).
@@ -849,7 +974,9 @@ export function convertPart(name, read = readRepo) {
   // draft is in controls when the inventory names another family; the kit factory stays unnamed there, as the draft moved it.
   const page = { class: base };
   let family = part.family;
-  const kit = (part.page ?? []).find((place) => place.file === `${PAGE_DIR}/components-form.js`)?.symbol;
+  // A part is a kit part when the inventory names a place in components-form.js or the code there creates its class.
+  const kit = (part.page ?? []).find((place) => place.file === `${PAGE_DIR}/components-form.js`)?.symbol
+    ?? creatorsOf(base, code).find((creator) => creator.file === `${PAGE_DIR}/components-form.js`)?.fn;
   if (kit && KIT_FAMILIES.includes(part.family)) page.kit = kit;
   else if (kit) {
     family = "controls";
@@ -873,6 +1000,11 @@ export function convertPart(name, read = readRepo) {
     targets: { page },
   };
 
+  // A text or a button that names no color takes the color of its holder on the page, which mygo and gpuikit cannot inherit: the draft
+  // waits for the color that its holder gives it (F1987-27).
+  if ((kind === "text" || kind === "button") && look.color === undefined && holders.length === 0) {
+    todo.push({ kind: "source", where, what: "color", why: "a text that names no color inherits the color of its holder, which the draft does not know" });
+  }
   // The generator of this checkout reads the draft as it reads the spec; a refusal names the field it lacks.
   try {
     // The holders of the draft are components of the spec, read with it.
@@ -881,7 +1013,7 @@ export function convertPart(name, read = readRepo) {
   } catch (error) {
     todo.push({ kind: "generator", where: "scripts/generate-components.mjs", what: "readSpec", why: error.message.replace(/^[^:]*: component \w+: /, "") });
   }
-  return { component, todo, ...(uses.length > 0 ? { uses } : {}) };
+  return { component, todo, ...(uses.length > 0 ? { uses } : {}), ...(companions.length > 0 ? { companions } : {}) };
 }
 
 /** The owner of each page class: the part of the inventory whose first class it is, or the component of the spec that writes it. */
@@ -1004,6 +1136,35 @@ export function sortHandParts(read = readRepo) {
   return sorted;
 }
 
+/**
+ * Writes the drafts of group A into the spec of their families (F1987-27): each draft and its companions is appended to
+ * docs/spec/components/<family>.json unless the family already has a component of its name. names limits the parts; returns the names
+ * written by family.
+ */
+export function writeDrafts(names = null, read = readRepo) {
+  const written = {};
+  const byFamily = new Map();
+  for (const part of sortHandParts(read)) {
+    if (part.group !== "A" || (names !== null && !names.includes(part.name))) continue;
+    const { component, companions = [] } = convertPart(part.name, read);
+    for (const each of [component, ...companions]) {
+      if (!byFamily.has(each.family)) byFamily.set(each.family, []);
+      byFamily.get(each.family).push(each);
+    }
+  }
+  for (const [family, components] of byFamily) {
+    const path = join(ROOT, specFile(family));
+    const spec = JSON.parse(readFileSync(path, "utf8"));
+    for (const component of components) {
+      if (spec.components.some((each) => each.name === component.name)) continue;
+      spec.components.push(component);
+      (written[family] ??= []).push(component.name);
+    }
+    writeFileSync(path, `${JSON.stringify(spec, null, 2)}\n`);
+  }
+  return written;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [arg] = process.argv.slice(2);
   if (arg === undefined) {
@@ -1015,6 +1176,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = process.argv[4];
   const readAt = at === undefined ? readRepo : (path) => execFileSync("git", ["show", `${at}:${path}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
   const rates = (path) => JSON.parse(readFileSync(path, "utf8")).parts.map(({ component }) => ({ name: component.name, ...matchRate(convertPart(component.name, readAt).component, component) }));
+  if (arg === "--write") {
+    console.log(JSON.stringify(writeDrafts(process.argv.length > 3 ? process.argv.slice(3) : null), null, 2));
+    process.exit(0);
+  }
   const output = arg === "--all" ? sortHandParts() : arg === "--rates" ? rates(process.argv[3]) : convertPart(arg);
   console.log(JSON.stringify(output, null, 2));
 }

@@ -17,9 +17,9 @@ use soksak_workbench_gpuikit::{
     components_cards::CardStatusText,
     components_sidebar::{
         SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, head_fold,
-        head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
-        section_column, section_tab, set_header, set_tab_label, set_tab_missing, set_tab_strip,
+        SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTabStrip,
+        head_fold, head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
+        section_column, section_tab, set_header, set_tab_label, set_tab_missing,
         sidebar_edge_absent, sidebar_edge_button, sidebar_named_set, sidebar_notice_line,
     },
     declarations::declarations,
@@ -225,28 +225,29 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let press = counted(&presses);
     let rail = hsla(0.6, 0.5, 0.5, 1.);
     let (binder, mut cx) = draw(move |binder| {
-        set_tab_strip(
-            binder,
-            "left",
-            "tabs",
-            160.,
-            &look,
-            ["파일", "검색"]
-                .into_iter()
-                .enumerate()
-                .map(|(index, name)| {
-                    section_tab(
-                        binder,
-                        ("tab", index),
-                        name,
-                        index == 0,
-                        rail,
-                        &look,
-                        press.clone(),
-                    )
-                }),
-        )
-        .into_any_element()
+        div()
+            .flex()
+            .flex_col()
+            .w(px(160.))
+            .child(
+                SidebarTabStrip::new(binder, "core.sidebar.tabs", "left", look.frame).children(
+                    ["파일", "검색"]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(index, name)| {
+                            section_tab(
+                                binder,
+                                ("tab", index),
+                                name,
+                                index == 0,
+                                rail,
+                                &look,
+                                press.clone(),
+                            )
+                        }),
+                ),
+            )
+            .into_any_element()
     });
     let strip = find(&binder, "core.sidebar.tabs", 0);
     assert_eq!(strip.role, Some("tablist"));

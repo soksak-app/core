@@ -343,6 +343,50 @@
           "class": "card-sidebar__status"
         }
       }
+    },
+    {
+      "name": "sidebarTabStrip",
+      "family": "sidebar",
+      "summary": "the strip of section chips of a tabs set, wrapping at the width",
+      "element": "name",
+      "role": "tablist",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "wrap": true,
+        "gap": "u-2",
+        "margin": [
+          "u-0",
+          "u-0",
+          "sidebar-tabs-mb",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [
+        "roving"
+      ],
+      "targets": {
+        "page": {
+          "class": "set__tabs"
+        }
+      }
     }
   ]
 }

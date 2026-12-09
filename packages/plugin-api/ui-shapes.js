@@ -274,10 +274,8 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   const head = part(doc, "div", "set-row__label");
   // The name line is the text controlsRowName of the spec.
   head.append(controlsRowNameElement(doc, { text: label }), ...badges);
-  head.append(part(doc, "span", "set-row__name", label), ...badges);
   // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
   if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
-  if (description) head.append(typeof description === "string" ? formCaption(doc, { text: description, help: true }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
   else {

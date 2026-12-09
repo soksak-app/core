@@ -20,8 +20,9 @@ use crate::{
         head_dot_look, sided, stage,
     },
     components_chrome::ChromeBarAdd,
-    components_errors::toast_close,
-    components_notice::{NoticeCardAction, NoticeCardText, notice_card_line, notice_icon},
+    components_notice::{
+        NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
+    },
     components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
@@ -869,6 +870,8 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {
+        // default: check_action_form requires a text label of each action.
+        let label = action["label"].as_str().unwrap_or_default();
         tail.push(
             NoticeCardAction::new(
                 draw.binder,
@@ -887,14 +890,9 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         );
     }
     tail.push(
-        toast_close(
-            draw.binder,
-            &draw.look,
-            entry.id.clone(),
-            "닫기",
-            draw.press("core.notices.close", json!({"id": entry.id})),
-        )
-        .into_any_element(),
+        NoticeCardClose::new(draw.binder, "core.notices.close", "×", draw.frame)
+            .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
+            .into_any_element(),
     );
     let line = notice_card_line(
         draw.binder,

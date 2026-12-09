@@ -1370,7 +1370,7 @@ impl RenderOnce for SettingsMenuCount {
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsSearchCrumb is the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
-/// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+/// one line that ends with an ellipsis, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsSearchCrumb {
     text: SharedString,
@@ -1394,7 +1394,7 @@ impl SettingsSearchCrumb {
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(declarations().length("set-text-help"))
-            .text_color(self.look.palette.fg3)
+            .text_color(self.look.palette.muted)
             .child(self.text)
     }
 }
@@ -2592,23 +2592,14 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
         .children(head.folder.map(|folder| {
             SettingsHeadFolder::new(binder, "core.settings-tab.folder", folder, pane.parts)
         }));
+    // The head is SettingsPageHead of the spec, as wide as the pane, in the line height of the pane.
     div()
         .flex()
-        .flex_row()
-        .flex_wrap()
+        .flex_col()
         .w_full()
         .flex_shrink_0()
-        .justify_between()
-        .items_start()
-        .gap(pane.head_side_gap)
-        .pt(pane.pane_top)
-        .px(pane.pane_x)
-        .pb(pane.head_pad_b)
-        .border_b(pane.border)
-        .border_color(pane.rule)
         .line_height(relative(pane.line_height))
-        .child(title)
-        .child(side)
+        .child(SettingsPageHead::new(pane.parts).child(title).child(side))
 }
 
 /// PaneScroll is the scroll of the pane and the scroll key of the page that it shows: the page, the scope, the chosen plugin and the
@@ -3500,12 +3491,7 @@ pub fn setup_status_rows(
     use crate::components_setup::{SETUP_EMPTY, SetupAction, setup_row};
     let install = handlers.install.clone();
     let kinds = state.install_kinds.clone();
-    let summary = div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(pane.row_gap)
+    let summary = crate::components_home::SetupSummary::new(pane.parts)
         .child(
             controls::Badge::new(state.summary.clone(), badge_tone(state.summary_tone), *look)
                 .named(binder, "core.settings-tab.badge")
@@ -3556,7 +3542,7 @@ pub fn setup_status_rows(
                 .test_text(SETUP_EMPTY)
                 .into_any_element(),
         );
-        return rows;
+        return setup_status_group(pane, rows);
     }
     for (index, row) in state.rows.iter().enumerate() {
         let badge = (!row.state.is_empty()).then(|| {
@@ -3619,7 +3605,16 @@ pub fn setup_status_rows(
             line.map(|line| field_error(binder, look, row.key.clone(), line).into_any_element()),
         );
     }
-    rows
+    setup_status_group(pane, rows)
+}
+
+/// setup_status_group holds the rows of the setup group in the generated SetupStatus, the column `.set-setups` of the page.
+fn setup_status_group(pane: &SettingsPane, rows: Vec<AnyElement>) -> Vec<AnyElement> {
+    vec![
+        crate::components_home::SetupStatus::new(pane.parts)
+            .children(rows)
+            .into_any_element(),
+    ]
 }
 
 /// secret_control draws the control of a secret row in one line, u-4 apart: the masked field, which takes the rest of the line,
@@ -6641,3 +6636,57 @@ impl RenderOnce for SettingsFold {
 }
 
 // generated:end settingsFold
+// generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPageHead is the page head: title block (back link, title, description) and the side block (scope control or badge, folder
+/// caption), ruled below: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPageHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPageHead {
+    /// new returns the page head: title block (back link, title, description) and the side block (scope control or badge, folder caption), ruled below.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPageHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPageHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_start()
+            .justify_between()
+            .flex_none()
+            .flex_wrap()
+            .gap(self.look.step("u-8"))
+            .pt(self.look.step("u-8"))
+            .pr(self.look.length("set-pad-x"))
+            .pb(self.look.length("set-head-pad-b"))
+            .pl(self.look.length("set-pad-x"))
+            .border_b(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPageHead

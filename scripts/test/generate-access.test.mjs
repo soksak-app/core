@@ -47,7 +47,8 @@ test("a gpuikit button of an icon gives its div the role button, its label and i
 test("every generated gpuikit part of an element and a role gives its div the role that Bound records", () => {
   // Radios draw the RadioGroup and Radio of gpui-base, which give their own roles (gpui-base 0.12.0 src/radio_group.rs:310, src/radio.rs:222),
   // a field draws the Input of gpui-base, whose element gives itself the role TextInput (gpui-base src/input/base/mod.rs:267), and a
-  // toggle the Switch of gpui-base, which gives its own role, so neither gives a second node of its role; Bound records the role.
+  // toggle the Switch of gpui-base, which gives its own role, and a tab strip the Tabs of gpui-base, which gives itself the role
+  // TabList (gpui-base 0.12.0 src/tabs.rs:507), so none gives a second node of its role; Bound records the role.
   const parts = repositorySpec().filter((component) => component.role !== null && component.element !== null && component.parts.kind !== "radios");
   assert.ok(parts.length >= 6, parts.map((component) => component.name).join(", "));
   for (const component of parts) {
@@ -56,6 +57,10 @@ test("every generated gpuikit part of an element and a role gives its div the ro
       const kit = component.parts.kind === "field" ? "gpui_kit::base::input::Input::new(" : "Switch::new(";
       assert.ok(written.includes(kit), `${component.name} draws no ${kit} of gpui-base\n${written}`);
       assert.ok(written.includes(`.role("${boundRole(component.role)}")`), `${component.name} records no role through Bound\n${written}`);
+      continue;
+    }
+    if (component.role === "tablist" && written.includes("gpui_kit::base::Tabs::new(")) {
+      assert.ok(written.includes('.role("tablist")'), `${component.name} records no role through Bound\n${written}`);
       continue;
     }
     const at = written.indexOf("crate::components::accessible(");
