@@ -78,6 +78,7 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("bp-row-narrow", 480.),
         ("bp-row-stack", 320.),
         ("ratio-row-label", 0.45),
+        ("ratio-bubble", 0.88),
     ];
     assert_eq!(steps.len(), want.len(), "{steps:?}");
     for (name, value) in want {
