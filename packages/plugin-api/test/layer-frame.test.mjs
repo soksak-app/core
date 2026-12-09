@@ -207,13 +207,14 @@ const overlayGrid = (shown) => ({ cards: [
   { id: "card-1", fixed: false, tabs: [{ tab: "tab-a", title: "작업 카드", active: true, layer: false, overlays: [] },
     { tab: TAB, title: "e2e-tester", active: false, layer: true, overlays: [{ overlay: LOG, label: "LOG", shown }] }] },
 ], layers: [] });
+// A toggle of the head has the text, the accessible name, the pressed state and the tooltip of the toggle of a card head.
 const toggles = (head) => [...head.querySelectorAll('[data-expose="core.tab.overlay"]')]
-  .map((el) => [el.textContent.trim(), el.getAttribute("aria-pressed"), el.title]);
+  .map((el) => [el.textContent.trim(), el.getAttribute("aria-label"), el.getAttribute("aria-pressed"), el.title]);
 
 test("the head of a layer draws one toggle for each overlay of its tab, which runs core.tab.overlay", { timeout: 5000 }, async () => {
   const { view, ran, exposed } = await open({ grid: overlayGrid(false) });
   const head = headOf(view);
-  assert.deepEqual(toggles(head), [["LOG", "false", "LOG 보기"]]);
+  assert.deepEqual(toggles(head), [["LOG", "LOG", "false", "LOG 보기"]]);
   assert.ok(exposed.has("core.tab.overlay"), "the toggles are not exposed");
   assert.equal(exposed.get("core.tab.overlay")().length, 1);
   await press(view, head.querySelector('[data-expose="core.tab.overlay"]'));
@@ -227,7 +228,7 @@ test("the shown overlay of the tab of a layer draws the head of the layer in its
   const head = headOf(view);
   assert.ok(head, "the overlay that holds the seat of the layer draws no head");
   assert.equal(head.querySelector(".chip .title").textContent, "e2e-tester · 브라우저");
-  assert.deepEqual(toggles(head), [["LOG", "true", "LOG 닫고 탭 보기"]]);
+  assert.deepEqual(toggles(head), [["LOG", "LOG", "true", "LOG 닫고 탭 보기"]]);
   await press(view, button(head, "닫기"));
   await press(view, head.querySelector('[data-expose="core.tab.overlay"]'));
   assert.deepEqual(ran, [["core.layer.hide", { tab: TAB }], ["core.tab.overlay", { tab: TAB, overlay: LOG, shown: false }]]);
