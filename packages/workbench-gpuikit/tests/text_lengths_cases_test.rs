@@ -9,6 +9,7 @@ use soksak_workbench_gpuikit::{
     card_commands::group_request,
     layout::groups::group_name,
     notices::Notice,
+    settings_sets::validate_sidebars,
     tab_errors,
     toasts::notice_line,
     view_calls::{Route, route},
@@ -46,6 +47,11 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         // The name that `core.group.rename` and a group of `core.layout.plan` take, and the request of `core.group.create`.
         "group.name" => Some(group_name(text).is_ok()),
         "group.request" => Some(group_request(Some(&json!(text))).is_some_and(|read| read.is_ok())),
+        // The title of a sidebar set, which the check of the sets reads after `core.settings.sets.update` changes it.
+        "settings.set.title" => {
+            let sets = json!([{"id": "set-1", "title": text, "sections": [], "layout": "list"}]);
+            Some(validate_sidebars(&sets, &json!([]), "lengths", None).is_ok())
+        }
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }

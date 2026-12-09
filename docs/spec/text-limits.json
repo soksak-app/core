@@ -105,7 +105,7 @@
     {"spec": "settings.md", "where": "or an `http` or `https` address with a host and of at most", "number": 2048, "class": "text"},
     {"spec": "settings.md", "where": "or a path that starts with `~/`, of at most", "number": 2048, "class": "text"},
     {"spec": "settings.md", "where": "shows the line `이름이 필요하다.` under the field. A name of 1 to", "number": 40, "class": "text"},
-    {"spec": "settings.md", "where": "- `title`: a string of 1 to", "number": 40, "class": "text"},
+    {"spec": "settings.md", "where": "- `title`: a string of 1 to", "number": 40, "class": "text", "case": "settings.set.title", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "sidecars.md", "where": "| the value is longer than", "number": 2048, "class": "text"},
     {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text"}
   ]
