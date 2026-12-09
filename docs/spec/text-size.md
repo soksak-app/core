@@ -28,7 +28,7 @@ The frame factor is the common setting `textSize`. A card factor is stored in th
 
 ## Rendering
 
-- The frame chrome (project bar and space bar) uses CSS `zoom` with the frame factor, so its rows grow with the text and the plane receives the remaining height.
+- The frame chrome (project bar and space bar) uses CSS `zoom` with the frame factor, so its rows grow with the text and the plane receives the remaining height. The project bar zooms in each of its places: in the first row, in the row under the work area and in the column at a side of the work area, whose width grows with its text as mygo and gpuikit draw it, so the plane receives the remaining width.
 - The first row is `round(max(38px, 36px × frame factor))` high, where 38px and 36px are the chrome metrics `chrome-h` and `chrome-row-h` ([layout values](settings.md#layout-values)), and the window title bar takes the same height in the presented frame that draws the row, so the window buttons stay centred in the row ([window buttons](hosts.md#window-buttons)). A change of the frame factor is drawn by a prepared layout ([title bar height](native-surfaces.md#title-bar-height)).
 - A DOM card's content uses CSS `zoom` with the card's effective factor inside its slot; the slot rectangle, and therefore native placement, does not change.
 - No layout or placement reads a rectangle of an element inside these zoom subtrees: the first row height comes from the factor, and native placement reads the slot. WebKit before 7624 reports the rectangle of such an element divided by its zoom and WebKit 7624 and later report it with the zoom applied, so a reading inside the subtrees would differ between the supported macOS versions.

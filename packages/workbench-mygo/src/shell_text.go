@@ -143,7 +143,7 @@ func (s *Shell) textSidebarHeadDesc() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadDescAtBase / s.metrics.textBase
 }
 
-// textAt is the size of a text whose chrome number at the base size is atBase, at the size setting (F1987-6.12).
+// textAt is the size of a text whose chrome number at the base size is atBase, at the size setting (F1987-6.24).
 func (s *Shell) textAt(atBase float32) float32 {
 	return float32(s.settings.Value("size").(float64)) * atBase / s.metrics.textBase
 }

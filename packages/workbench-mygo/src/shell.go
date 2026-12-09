@@ -144,6 +144,10 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
+	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
+	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
+	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
 	// padding, the gap before the label and the icon of a segment.
@@ -151,13 +155,13 @@ type metrics struct {
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The close control of the settings chip (.tchip-x): its radius and its icon size. Its lengths are steps of the scale.
-	titleChipXRadius, titleChipXIcon float32
+	setRIn, setMenuIcon float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
-	cardTabAtBase                                                                                                                                                                                                                                                                                                                                              float32
-	cardTabFont                                                                                                                                                                                                                                                                                                                                                string
-	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                            float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                              string
+	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
@@ -328,6 +332,11 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-range-h", &m.setRangeH)
+	read("set-range-r", &m.setRangeR)
+	read("set-range-min-w", &m.setRangeMinW)
+	read("set-range-thumb", &m.setRangeThumb)
+	read("set-range-thumb-ring", &m.setRangeThumbRing)
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)
@@ -352,8 +361,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("act-h", &m.actH)
 	read("button-sm-h", &m.buttonSmH)
 	read("act-icon", &m.actIcon)
-	read("set-r-in", &m.titleChipXRadius)
-	read("set-menu-icon", &m.titleChipXIcon)
+	read("set-r-in", &m.setRIn)
+	read("set-menu-icon", &m.setMenuIcon)
 	read("tabs-gap", &m.tabsGap)
 	read("tabs-pad", &m.tabsPad)
 	read("bar-tab-gap", &m.barTabGap)
@@ -431,7 +440,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-radius-xs", &m.noticeRadiusXs)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
-	read("r-xs-ratio", &m.radiusSmallRatio)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)
 	read("card-tab-at-base", &m.previewHeadAtBase)
@@ -443,15 +451,18 @@ func readMetrics(declared *Declarations) (metrics, error) {
 		}
 		*into = float32(value)
 	}
-	mix("chip-sel-mix", &m.chipSelMix)
 	mix("rename-selection-mix", &m.renameSelectionMix)
 	mix("drop-mix", &m.dropMix)
-	mix("chip-mix", &m.chipMix)
-	mix("chip-hover-mix", &m.chipHoverMix)
 	mix("mark-saturation", &m.markSaturation)
 	mix("mark-lightness", &m.markLightness)
-	mix("chip-on-mix", &m.chipOnMix)
 	mix("home-confirm-mix", &m.homeConfirmMix)
+	// The chip colors are a theme color over transparent at an alpha step of the scale: the chip alpha-1, a hovered and a selected chip
+	// alpha-2 and a chosen choice alpha-3 (docs/spec/host-parity.md#the-scale).
+	alpha := func(name string, into *float32) { *into = float32(declared.ChromeNumber(name, "")) }
+	alpha("alpha-1", &m.chipMix)
+	alpha("alpha-2", &m.chipHoverMix)
+	alpha("alpha-2", &m.chipSelMix)
+	alpha("alpha-3", &m.chipOnMix)
 	mix("project-tab-mix", &m.projectTabMix)
 	mix("inset-mix", &m.insetMix)
 	mix("notice-tone-mix", &m.noticeToneMix)

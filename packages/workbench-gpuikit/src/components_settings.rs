@@ -3927,7 +3927,7 @@ impl SettingsMenuDot {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
-            look,
+            look: look.unframed(),
         }
     }
 }

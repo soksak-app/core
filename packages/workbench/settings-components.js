@@ -76,27 +76,6 @@ export function toast({ text }) {
   return el;
 }
 
-/** The chip button of the settings tab: the gear and the settings label, which runs core.settings.open (docs/spec/settings.md#opening-and-closing). */
-export function chipOpen() {
-  const el = element("button", "settings-chip__open");
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.chip";
-  el.insertAdjacentHTML("afterbegin", icon("settings"));
-  el.append("설정");
-  return el;
-}
-
-/** The close control of the chip, the design .tchip-x with the icon settings-close, which runs core.settings.close
- * (docs/spec/settings.md#opening-and-closing). */
-export function chipClose() {
-  const el = element("button", "settings-chip__close");
-  el.insertAdjacentHTML("afterbegin", designIcon("settings-close"));
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.close";
-  el.setAttribute("aria-label", "설정 탭 닫기");
-  return el;
-}
-
 /**
  * The content of the hint of a closed settings tab: its text and the open settings button with the gear icon, which runs core.settings.open
  * (docs/spec/settings.md#opening-and-closing).

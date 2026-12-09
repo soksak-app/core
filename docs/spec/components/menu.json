@@ -77,7 +77,7 @@
           "width": "act-w",
           "height": "act-h"
         },
-        "radius": "r-xs",
+        "radius": "r-2",
         "color": "fg2",
         "frame": true
       },
@@ -136,7 +136,7 @@
           "width": "act-w",
           "height": "act-h"
         },
-        "radius": "r-xs",
+        "radius": "r-2",
         "color": "fg2",
         "frame": true
       },
@@ -237,7 +237,298 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-bell__count"
+          "class": "notice-bell__count",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the bell zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeSettingsChip",
+      "family": "menu",
+      "summary": "the group of the settings tab chip beside the project tabs, framed while the settings tab is in front",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "active",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "u-1",
+          "u-0",
+          "u-0"
+        ],
+        "radius": "r-2",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "active",
+          "look": {
+            "background": "bg4",
+            "border": "line2"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .tgroup.on"
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "settings-chip"
+        }
+      }
+    },
+    {
+      "name": "chromeSettingsChipOpen",
+      "family": "menu",
+      "summary": "the open button of the settings tab chip, the gear and its label, in fg while the tab is in front",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "active",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "act-icon",
+              "stroke": "act"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-mono-font",
+              "size": "size-control",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": {
+          "text": "base",
+          "space": "u-1"
+        },
+        "padding": [
+          "u-0",
+          "u-6"
+        ],
+        "gap": "u-3",
+        "radius": "r-2",
+        "color": "fg2",
+        "edge": true,
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "active",
+          "look": {
+            "color": "fg"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .tgroup.on .tchip"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "settings-chip__open",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the group .settings-chip that holds it zooms by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeSettingsChipClose",
+      "family": "menu",
+      "summary": "the close button of the settings tab chip",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "set-menu-icon",
+          "stroke": "design",
+          "square": {
+            "text": "control",
+            "space": "u-2"
+          }
+        },
+        "radius": "set-r-in",
+        "color": "fg3",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "line2"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .tchip-x:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "settings-chip__close",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the group .settings-chip that holds it zooms by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeBarAdd",
+      "family": "menu",
+      "summary": "the add button + at the end of a tab strip or of the column of the projects",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "place",
+          "kind": "choice",
+          "values": [
+            "project",
+            "space",
+            "column"
+          ],
+          "default": "project"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "mono": true,
+        "size": "size-title",
+        "wrap": "none",
+        "color": "muted",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "bar-tab-radius",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": {
+              "alpha": "alpha-2",
+              "of": "fg"
+            }
+          }
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "place",
+          "value": "project",
+          "look": {
+            "height": "project-chip-h"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ptab"
+        },
+        {
+          "modifier": "place",
+          "value": "space",
+          "look": {
+            "height": "space-tab-h"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ptab"
+        },
+        {
+          "modifier": "place",
+          "value": "column",
+          "look": {
+            "height": "project-tab-add-h",
+            "width": "fill"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .pos-left .ptabs"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab-add",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the strips .tabs--project and .tabs--space and the column .project-column that hold it zoom by --frame-text on the page"
         }
       }
     }

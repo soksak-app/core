@@ -1797,12 +1797,6 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	})
 }
 
-// settingsGearIcon is the gear of the settings icon, the declared settings icon at the named stroke act of the title bar gear
-// (docs/spec/settings.md#opening-and-closing).
-func (s *Shell) settingsGearIcon() *ui.SVG {
-	return s.declaredIcon("settings", "act")
-}
-
 // drawSelect draws a select as wide as its longest option, and reports that the value changed.
 func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label string, value *string, options []string) bool {
 	var longest float32

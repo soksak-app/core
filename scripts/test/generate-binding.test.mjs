@@ -226,3 +226,13 @@ test("the element of a dot of an element draws the dot factory with every parame
   const written = plugin(0).write(component);
   assert.ok(written.includes("    return room.sampleMarkElement(doc, { name: this.name, label: this.label, item: this.item });\n"), written);
 });
+
+// A press part of an optional element name keeps its name in named, which the binder takes only when the caller names the item, so
+// gpuikit takes the id of the focus from named, or from the label alone for an item of no name, and never from a field name.
+test("gpuikit takes the id of a radio of an optional element name from its named item", () => {
+  const [component] = readSpec({ components: [radio] }, DECLARATION);
+  const drawn = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(component);
+  assert.ok(!/self\.name\b/.test(drawn), drawn);
+  assert.ok(drawn.includes('        let name = self.named.as_ref().map_or("", |(_, name)| name.as_ref());'), drawn);
+  assert.ok(drawn.includes('        let id = ElementId::Name(format!("{name}/{}", self.label).into());'), drawn);
+});

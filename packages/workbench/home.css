@@ -72,19 +72,12 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .sidebar-edge[data-side=left] .sidebar-edge__button{writing-mode:vertical-rl}
 .sidebar-edge[data-side=right] .sidebar-edge__button{writing-mode:vertical-rl}
 /* The edge button has a dashed border that is transparent at rest, and its label is fg3 (design: .edge). */
-.sidebar-edge__button{opacity:0;border:var(--bw) dashed transparent;border-radius:var(--r-xs);background:none;color:var(--fg3);font-size:var(--text-caption);padding:0 var(--u-4)}
+.sidebar-edge__button{opacity:0;border:var(--bw) dashed transparent;border-radius:var(--r-2);background:none;color:var(--fg3);font-size:var(--text-caption);padding:0 var(--u-4)}
 /* The button shows while the content area of the stage is hovered (design: .area:hover .edge), with the card background and the line2 border. */
 .stage:hover .sidebar-edge__button{opacity:var(--opaque);border-color:var(--line2);background:var(--card)}
 .sidebar-edge__button:hover{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
 .sidebar-edge__button:focus-visible{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
-/* The settings tab chip beside the project tabs and the container of the settings content (docs/spec/settings.md#opening-and-closing). */
-.settings-chip{display:flex;align-items:center;gap:0;flex:0 0 auto;margin-left:var(--u-2)}
+/* The settings tab chip beside the project tabs, whose look is the generated block chromeSettingsChip of app.css, and the container of the
+   settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
-.settings-chip__open{display:inline-flex;align-items:center;gap:var(--u-3);border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--text-control);padding:0 var(--u-6);height:calc(var(--line-base) + 2 * var(--u-1))}
-.settings-chip__close{display:grid;place-items:center;width:calc(var(--size-control) + 2 * var(--u-2));height:calc(var(--size-control) + 2 * var(--u-2));margin-right:var(--u-1);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg3);padding:0}
-.settings-chip__close:hover{background:var(--line2);color:var(--fg)}
-.settings-chip__close svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
-/* While the settings tab is in front, the chip and its close control share one frame and the open control has no frame of its own (design: tgroup). */
-.settings-chip[data-on=true]{border:var(--bw) solid var(--line2);border-radius:var(--r-xs);background:var(--bg4)}
-.settings-chip[data-on=true] .settings-chip__open{border-color:transparent;background:transparent;color:var(--fg)}
 .settings-tab{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;background:var(--bg)}

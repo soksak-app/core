@@ -125,7 +125,7 @@ fn the_tokens_read_lengths_numbers_and_shares() {
     assert_eq!(d.length("field-h"), px(28.));
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
-    assert_eq!(d.share("chip-on-mix"), 0.22);
+    assert_eq!(d.number("alpha-3"), 0.25);
 }
 
 #[test]
@@ -197,9 +197,9 @@ fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
     assert_eq!(look.text("bar-tab-at-base"), px(11.5 * 1.5));
     // A line is the whole points of the text size times line-height 1.45: 12 × 1.45 = 17.4 is a line of 17.
     assert_eq!(look.line(px(12.)), px(17.));
-    // The radius of a tab is the radius 10 of the theme times r-xs-ratio .5.
+    // The radius of a tab is the radius step r-2 of the theme radius 10, 10 less two units of 2.
     assert_eq!(palette.r, px(10.));
-    assert_eq!(look.radius_small(), px(5.));
+    assert_eq!(look.radius_small(), px(6.));
     let fail = workbench()["themes"][0]["dark"]["fail"]
         .as_str()
         .unwrap()
@@ -577,6 +577,30 @@ fn the_focus_of_a_part_is_the_shared_case() {
         [flat(token("ring"), edge + width), flat(token("edge"), edge)],
         "the ring outside the edge and the edge around the box"
     );
+}
+
+/// A part of the frame draws each step at the frame factor, and a part without the frame draws it with the frame look at the factor 1,
+/// whatever look its caller passes, as the case `docs/spec/cases/part-frame.json` gives a step of each at a frame factor that is not 1.
+#[test]
+fn a_part_without_the_frame_draws_each_step_at_no_frame_factor() {
+    let cases = case_file("part-frame.json");
+    for case in cases["cases"]
+        .as_array()
+        .expect("the cases of part-frame.json")
+    {
+        let number = |key: &str| case[key].as_f64().expect("a number of the case") as f32;
+        let mut palette = Palette::declared("midnight", "dark").unwrap();
+        palette.r = px(number("radius"));
+        let look = FrameLook {
+            palette,
+            size: number("size"),
+            frame: number("frame"),
+        };
+        let step = case["step"].as_str().expect("the step of the case");
+        assert_eq!(look.step(step), px(number("framed")), "{case}");
+        assert_eq!(look.unframed().step(step), px(number("unframed")), "{case}");
+        assert_eq!(look.unframed().frame, 1., "{case}");
+    }
 }
 
 /// line_width returns the drawn width of the lines of the SVG document of an icon at the drawn size size: the stroke width of its root

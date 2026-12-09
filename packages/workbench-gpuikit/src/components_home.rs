@@ -174,7 +174,7 @@ impl HomeLook {
             act_icon: length("act-icon"),
             confirm_mix: declared.share("home-confirm-mix"),
             control_text: f32::from(look.text("text-control-at-base")),
-            radius: (f32::from(palette.r) * declared.number("r-xs-ratio")).round(),
+            radius: f32::from(look.radius_small()),
             border_width: f32::from(palette.bw),
             mark: length("mark"),
             mark_r: length("mark-r"),

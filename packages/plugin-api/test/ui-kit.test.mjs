@@ -93,8 +93,8 @@ test("OverlayToggle draws the toggle of a tab overlay and runs its command with 
   assert.equal(ui.OverlayToggle({ label: "LOG", shown: true, command: "probe.overlay", expose: "probe.overlay" }).title, "LOG 닫고 탭 보기");
   // The look is the rule of the kit on declared chrome metrics and theme tokens, with no value of its own.
   for (const rule of [".set-overlay-toggle {", "height: var(--card-button);", ".set-overlay-toggle:hover:not(:disabled) {",
-    '.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--chip-on-mix), var(--bg));",
-    "--card-button: 20px;", "--chip-on-mix: 22%;"]) {
+    '.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));",
+    "--card-button: 20px;", "--mix-3: 25%;"]) {
     assert.ok(UI_STYLE.includes(rule), `the stylesheet of the kit lacks ${rule}`);
   }
 });

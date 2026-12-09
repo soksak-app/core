@@ -7,7 +7,8 @@ use serde_json::json;
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
     components_chrome::{
-        BarAdd, Bell, ChromeAct, ChromeBar, ChromeBrand, ChromeSwitch, SettingsChip, ToolSeparator,
+        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, SettingsChip,
+        ToolSeparator,
     },
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
@@ -83,7 +84,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             );
         }
         bar = bar.tab(
-            BarAdd::new(draw.binder, "core.project-tab.add", TabKind::Project, look)
+            ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)
                 .on_press(draw.press("core.projects.browse", json!({}))),
         );
     }
@@ -95,7 +96,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     "core.settings-tab.chip".into(),
                     "core.settings-tab.close".into(),
                 ),
-                ("설정".into(), "닫기".into()),
+                ("설정".into(), "설정 탭 닫기".into()),
                 model.settings.front,
                 look,
             )

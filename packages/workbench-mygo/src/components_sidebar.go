@@ -457,9 +457,10 @@ type SidebarMetrics struct {
 	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
 	FoldButton float32
 	FoldIcon   float32
-	// FoldRadiusRatio is the share of the theme radius in its corners, and FoldHoverMix the share of the text color in its background
-	// under the pointer.
-	FoldRadiusRatio, FoldHoverMix float32
+	// FoldHoverMix is the share of the text color in its background under the pointer.
+	FoldHoverMix float32
+	// FoldRadius returns the radius of its corners at the theme radius, the radius step r-2.
+	FoldRadius func(radius float32) float32
 	// HideIcon is the SVG document of the icon of the hide button of a head: the design × (the declared icon card-close) at the named
 	// stroke icon on every side, as the head of packages/workbench/components-card.js draws it.
 	HideIcon string

@@ -24,6 +24,12 @@ const PICKER = ["picker-min-w", "picker-max-w", "picker-grouped-max-w", "picker-
 const CLOSED_HINT = ["closed-hint-pad-y", "closed-hint-pad-end", "closed-hint-pad-start", "closed-hint-radius", "closed-hint-shadow-y",
   "closed-hint-shadow-blur"];
 
+// The shares of the chip colors: a theme color over transparent, which is an alpha of the scale, or over bg, a mix.
+const CHIP = ["chip-mix", "chip-hover-mix", "chip-on-mix", "chip-sel-mix"];
+
+// The small radius of a tab, of the tools group and of a control inside it: the radius step r-2, not the radius times a ratio.
+const SMALL_RADIUS = ["r-xs", "r-xs-ratio"];
+
 /** The text of the source files of dir under the root whose name ends with suffix, without the test files. */
 function sources(dir, suffix) {
   return readdirSync(new URL(dir, root))
@@ -94,4 +100,26 @@ test("no host reads a length of the closed settings hint as a metric of its own"
 test("workbench.json declares no length of the closed settings hint of its own", () => {
   const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
   assert.deepEqual(CLOSED_HINT.filter((name) => name in declared.chrome), []);
+});
+
+test("no host reads a chip share as a metric of its own", () => {
+  const hosts = [...sources("packages/workbench/", ".css"), ...sources("packages/workbench/", ".js"), ...sources("packages/workbench-mygo/src/", ".go"),
+    ...sources("packages/workbench-gpuikit/src/", ".rs")];
+  assert.deepEqual(named(hosts, CHIP), []);
+});
+
+test("workbench.json declares no chip share of its own", () => {
+  const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
+  assert.deepEqual(CHIP.filter((name) => name in declared.chrome), []);
+});
+
+test("no host reads the small radius as a ratio of its own", () => {
+  const hosts = [...sources("packages/workbench/", ".css"), ...sources("packages/workbench/", ".js"), ...sources("packages/workbench-mygo/src/", ".go"),
+    ...sources("packages/workbench-gpuikit/src/", ".rs")];
+  assert.deepEqual(named(hosts, SMALL_RADIUS), []);
+});
+
+test("workbench.json declares no small radius ratio of its own", () => {
+  const declared = JSON.parse(readFileSync(new URL("packages/workbench/workbench.json", root), "utf8"));
+  assert.deepEqual(SMALL_RADIUS.filter((name) => name in declared.chrome), []);
 });

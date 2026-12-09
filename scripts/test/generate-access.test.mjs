@@ -25,7 +25,7 @@ const iconSwitch = {
   role: "button",
   params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "icon", kind: "icon" }, { name: "pressed", kind: "flag" }],
   parts: { kind: "button", text: "label", icon: "icon" },
-  look: { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true },
+  look: { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-2", color: "fg2", frame: true },
   states: [{ state: "pressed", look: {} }, { state: "hover", look: { color: "fg", background: "inset" } }],
   behaviors: ["press"],
   targets: { page: { class: "sample-act" } },

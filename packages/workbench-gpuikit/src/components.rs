@@ -140,7 +140,7 @@ pub struct Palette {
     /// r is the radius of a card of the theme (`--r`).
     pub r: Pixels,
     /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
-    /// (F1987-6.12).
+    /// (F1987-6.24).
     pub mode: &'static str,
 }
 
@@ -189,13 +189,9 @@ impl Palette {
         })
     }
 
-    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the chrome share chip-on-mix (`--chip-on`).
+    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).
     pub fn chip_on(&self) -> Rgba {
-        mix(
-            self.rail,
-            declarations().share("chip-on-mix"),
-            transparent(),
-        )
+        mix(self.rail, declarations().number("alpha-3"), transparent())
     }
 }
 
@@ -232,6 +228,12 @@ impl Look {
     pub fn text(&self, at_base: &str) -> Pixels {
         let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
+    }
+
+    /// radius_small returns the radius of a tab and of a control of a card: the radius step r-2 of the scale at the radius of the theme,
+    /// as `--r-2` of the page.
+    pub fn radius_small(&self) -> Pixels {
+        px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
     }
 }
 
@@ -297,6 +299,18 @@ pub fn part_focus(look: &FrameLook) -> Vec<BoxShadow> {
         .collect()
 }
 
+/// edge_ring returns a line of the color color as wide as width around a box, drawn as a shadow, as the page draws
+/// `box-shadow: 0 0 0 width color`: the line around the thumb of a generated range.
+pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: color.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: width,
+        inset: false,
+    }]
+}
+
 /// part_focus_handle returns the focus handle of the generated part of the id id, which the window keeps while it draws the part in
 /// consecutive frames, so the part holds the keyboard focus from frame to frame; the keys stop at the part while stop holds.
 pub fn part_focus_handle(
@@ -330,7 +344,7 @@ thread_local! {
 
 /// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
 /// that the build declares, so an unknown name is a defect of the build.
-fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
+pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
     SCALE_STEPS.with(|cache| {
         let mut cache = cache.borrow_mut();
         let key = (size.to_bits(), radius.to_bits());
@@ -345,6 +359,12 @@ fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
 }
 
 impl FrameLook {
+    /// unframed returns this look at the frame factor 1: a part without the frame draws each step at no frame factor, whatever look
+    /// its caller passes ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook { frame: 1., ..*self }
+    }
+
     /// step returns the length name of the scale ([the scale](../../../docs/spec/host-parity.md#the-scale)) at the text size and the
     /// radius of the theme, times the frame factor, by which every length of the frame chrome grows (length).
     pub fn step(&self, name: &str) -> Pixels {
@@ -379,6 +399,11 @@ impl FrameLook {
         )
     }
 
+    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-5`, the opacity of a disabled control.
+    pub fn opacity(&self, name: &str) -> f32 {
+        scale_step(self.size, f32::from(self.palette.r), name)
+    }
+
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
     /// scales has the factor already.
     pub fn ratio(&self, name: &str) -> f32 {
@@ -407,10 +432,10 @@ impl FrameLook {
         px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
     }
 
-    /// radius_small returns the radius of a tab and of a control of the chrome (`--r-xs`): the radius of the theme times the chrome
-    /// number r-xs-ratio, in whole points.
+    /// radius_small returns the radius of a tab and of a control of the chrome: the radius step r-2 of the scale at the radius of the
+    /// theme, as `--r-2` of the page.
     pub fn radius_small(&self) -> Pixels {
-        px((f32::from(self.palette.r) * declarations().number("r-xs-ratio")).round())
+        px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
     }
 }
 
@@ -637,6 +662,20 @@ pub trait StackFont: Styled + Sized {
 
 impl<E: Styled> StackFont for E {}
 
+/// INPUT_DIM is the alpha at which the input of gpui-base draws its text and its placeholder while it is disabled (gpui-base 0.12.0
+/// src/input/base/element.rs:3792 and :4004): a generated field draws its frame at the opacity of its disabled state over this half
+/// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub const INPUT_DIM: f32 = 0.5;
+
+/// input_dim returns color at INPUT_DIM of its alpha, the background and the border of the frame of a disabled field, so they show at
+/// the opacity of the state as its text does.
+pub fn input_dim(color: Rgba) -> Rgba {
+    Rgba {
+        a: color.a * INPUT_DIM,
+        ..color
+    }
+}
+
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
     Rgba {
@@ -821,7 +860,7 @@ pub struct DeclaredIcons;
 /// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
 const LOGO_PATH: &str = "logo/";
 
-/// The asset path of an image icon in a chrome color, `image/<color>/<name>.svg`, which [image_svg] gives (F1987-6.12).
+/// The asset path of an image icon in a chrome color, `image/<color>/<name>.svg`, which [image_svg] gives (F1987-6.24).
 const IMAGE_PATH: &str = "image/";
 
 /// The segment of the asset path of a card head icon after `icons/`.
@@ -978,7 +1017,7 @@ impl RenderOnce for Icon {
 }
 
 /// ImageIcon is a declared icon of the shape `image`, an image of its own colors, height high with the proportions of its declared
-/// box, with the chrome color color for its current color (F1987-6.12).
+/// box, with the chrome color color for its current color (F1987-6.24).
 #[derive(IntoElement)]
 pub struct ImageIcon {
     name: SharedString,

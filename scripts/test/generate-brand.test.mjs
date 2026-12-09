@@ -1,4 +1,4 @@
-// The button of an image icon (F1987-6.12, docs/spec/host-parity.md#components-from-one-spec): a declared icon of the shape image keeps its
+// The button of an image icon (F1987-6.24, docs/spec/host-parity.md#components-from-one-spec): a declared icon of the shape image keeps its
 // own colors, so the button draws it at a chrome text size -at-base, as wide as its box keeps it, with no stroke, and its current color
 // is a mode color, the chrome value <name>-dark or <name>-light of the palette mode. The logo of the title bar, chromeBrand, is that button.
 import assert from "node:assert/strict";
@@ -123,6 +123,7 @@ test("a button of an image icon of gpuikit draws ImageIcon in the color of the m
     "        };",
     '        let button = crate::components::accessible(div().id(id), "button", self.label.clone())',
     "            .track_focus(&focus)",
+    "            .cursor_pointer()",
     "            .flex()",
     "            .flex_none()",
     "            .items_center()",

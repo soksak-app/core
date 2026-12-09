@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -200,7 +200,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/picker_lengths_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go", "packages/workbench-mygo/src/snapshot_item_states_test.go", "packages/workbench-mygo/src/icon_stroke_test.go", "packages/workbench-mygo/src/part_frame_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -613,7 +613,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined, frame = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [
@@ -644,7 +644,7 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageTextFactory(component, kit = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function pageDeclarations(component, look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goText(component, look, weight = undefined, size = undefined, font = undefined, frame = false) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustLook(component, look, indent) {" },
     ],
     tests: [
@@ -712,6 +712,145 @@ const FEATURE_LINKS = [
     id: "F1987-6.10",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRangeFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRangeRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRange(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRange(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pluginProperty(param) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-range.test.mjs", id: "the reader takes a range of number parameters with a label, the role slider and the look of a range" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the page draws a range as an input of the type range with its bounds, its step, its value, its label and its fill" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the page draws the track, the fill and the thumb of a range, its disabled state and the focus of a part by the keys" },
+      { file: "scripts/test/generate-range.test.mjs", id: "mygo draws a range as a slider of the value that the caller keeps, painted as the track, the fill and the thumb" },
+      { file: "scripts/test/generate-range.test.mjs", id: "gpuikit draws a range as the slider of the state that the caller keeps, with a track, a fill and a thumb" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the custom element of a range draws the page factory of the range with its numbers" },
+    ],
+    expected: "A range is a number between two bounds of the role slider with a label, whose look names steps of the scale and theme tokens: the page draws an input of the type range with a fill up to --fill-to and the thumb of the design, mygo a SliderBase of the value that the caller keeps painted as the track, the fill and the thumb, gpuikit the Slider of gpui-base of the state that the caller keeps; the disabled state draws its opacity and its cursor, and the focus of a part shows by the keys.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.11",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity and the cursor not-allowed of a state of a button, and mygo keeps the opacity of a disabled part" },
+    ],
+    expected: "A state of a button part draws an opacity at an alpha step and the cursor not-allowed in each host, and mygo marks a disabled part DimDisabled(false), so only the opacity of a state dims it, as on the page.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.12",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageFieldRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goField(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-assembly.test.mjs", id: "the kinds hold the pieces of a stepper and of the box of a slider" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "the page draws the number of a box at the end of its line, bare in its row, which draws the focus" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "mygo draws the number of a box at the end of its line with no focus of its own" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "gpuikit draws the number of a box at the end of its line with no focus of its own" },
+    ],
+    expected: "A stepper and the value box of a slider are assembled from a row of focusWithin, buttons, a field, a text and a range; a field keeps its text to the end of its line by align end, and a field of no border is bare in its row, which draws its focus, in the three hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.13",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRange(component) {" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "read(\"set-range-h\", &m.setRangeH)" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-range.test.mjs", id: "the reader takes a range of number parameters with a label, the role slider and the look of a range" },
+      { file: "scripts/test/generate-range.test.mjs", id: "each host draws the chrome metrics of a range: the page by var, mygo from the metrics of its shell, gpuikit by length" },
+    ],
+    expected: "Each length of the look of a range is a step of its kind or a declared chrome metric, which the page reads by var(), mygo from the metrics of its shell and gpuikit by length of the frame look.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.14",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn input_dim(color: Rgba) -> Rgba {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity of a state of a field at an alpha step" },
+    ],
+    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit draws its frame colors at the half of its input and the frame at the opacity over the half, and the reader refuses a disabled field of no opacity or one above .5.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.15",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "a disabled button draws no hover in each host" },
+    ],
+    expected: "A disabled button part draws no hover in each host, as the design draws its hover by :hover:not(:disabled).",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.16",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "a press part shows the pointer in each host, under the cursor of its state" },
+    ],
+    expected: "A press part shows the pointer in each host, as the page and the design draw cursor:pointer, under the cursor of its state.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.17",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageIconRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRadios(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRadios(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon shows the pointer in each host and draws no hover while it is disabled" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "each radio shows the pointer in each host" },
+    ],
+    expected: "A button of an icon and each radio show the pointer in each host, and a button of an icon of a disabled state draws no hover.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.18",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustIconComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon of a disabled state takes no press and no focus in each host" },
+    ],
+    expected: "A button of an icon of a disabled state takes no press and is no stop of the keys in each host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.19",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SELECT_LIST_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader takes a select of a box, a chevron, a list and an option of chrome metrics and theme colors" },
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader refuses a select whose parts, looks or states are not those of a select" },
+    ],
+    expected: "The reader takes a select of a box, a chevron, a list and an option of steps, chrome metrics and theme colors, and refuses the rest.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.22",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
     tests: [
       { file: "scripts/test/generate-progress.test.mjs", id: "the reader takes a progress bar of a height step, a track and a fill token, and refuses the rest" },
@@ -724,7 +863,7 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1987-6.11",
+    id: "F1987-6.23",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
@@ -739,7 +878,7 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1987-6.12",
+    id: "F1987-6.24",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
@@ -1670,7 +1809,7 @@ const FEATURE_LINKS = [
   {
     id: "F1692",
     expected: "The add button of the web space tab row keeps the padding u-4 of the add button.",
-    implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space .bar-tab--add{padding:0 var(--u-4)}" }],
+    implementation: [{ file: "packages/workbench/app.css", symbol: "button.bar-tab-add{" }],
     tests: [{ file: "packages/workbench/test/space-add-pad.test.mjs", id: "the add button of the space tab row keeps the padding of the add button" }],
     levels: ["unit"],
   },
@@ -3214,7 +3353,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-3",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) settingsChipColor(" },
+      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) chromeSettingsChipOpen(" },
       { file: "packages/workbench-mygo/src/shell_commands.go", symbol: "s.settingsTab.front = false" },
       { file: "packages/workbench/settings-ui.js", symbol: "export function sendSettingsTabBack(" },
       { file: "packages/workbench/core-exposure.js", symbol: "settingsScreen?.sendSettingsTabBack()" },
@@ -3226,7 +3365,6 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheTitleToolsGapIsTheDesignTwo" },
       { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheTitleSeparatorIsTheStepEightHigh" },
       { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheTitleBarRightPaddingIsTheDesignEight" },
-      { file: "packages/workbench-mygo/src/title_bar_chip_test.go", id: "TestTheSettingsChipLabelAsksForTheMonoFace" },
       { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the inactive settings chip is the design .tchip: the ink fg2, a transparent border and background, and the scale steps of the chip" },
       { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the separator of the tools is the design .tb-sep: u-8 high with u-2 on both sides in the line2 token" },
       { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the bar ends with the design right padding and the tools are the design tools gap apart" },
@@ -6088,7 +6226,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1259-5-3-11",
-    implementation: [{ file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawSettingsChip" }, { file: "packages/workbench/settings-components.js", symbol: "export function chipClose" }],
+    implementation: [{ file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawSettingsChip" }, { file: "packages/workbench/components-shell.js", symbol: "export function chromeSettingsChipCloseElement" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_chip_group_test.go", id: "TestTheSettingsChipCloseIsTheDesignSquareRightAfterTheChip" }, { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the close control of the settings chip is the design square with the close icon, right after the chip" }, { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the close control of the settings chip draws the close icon and no text" }],
     expected: "The close control of the settings chip is the design square with the close icon right after the chip, in web and mygo.",
     levels: ["unit"],

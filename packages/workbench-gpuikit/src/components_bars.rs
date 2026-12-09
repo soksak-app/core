@@ -43,7 +43,7 @@ impl StatusBar {
             name: name.into(),
             size,
             top_line,
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -103,7 +103,7 @@ impl StatusText {
             named: None,
             text: text.into(),
             color,
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -161,7 +161,7 @@ impl StatusButton {
             name: name.into(),
             label: label.into(),
             color,
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -180,6 +180,7 @@ impl RenderOnce for StatusButton {
         let fg = self.look.palette.fg;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
@@ -232,7 +233,7 @@ impl StatusDot {
     pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             state: state.into(),
-            look,
+            look: look.unframed(),
         }
     }
 }

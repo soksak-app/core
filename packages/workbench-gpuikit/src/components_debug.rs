@@ -39,8 +39,8 @@ pub struct DebugStyle {
     pub muted: Hsla,
     /// The line width of the theme shape.
     pub border: Pixels,
-    /// The corner of the card, the theme radius at r-sm-ratio, and of a button and an image, the theme radius at r-xs-ratio, each
-    /// rounded to whole points.
+    /// The corner of the card, the theme radius at r-sm-ratio rounded to whole points, and of a button and an image, the radius step
+    /// r-2 of the theme radius.
     pub radius: Pixels,
     pub button_radius: Pixels,
     /// The space above the card (set-card-top), its width (dbg-card-w) and its greatest height as a share of the window height
@@ -108,7 +108,7 @@ impl DebugStyle {
             muted: palette.muted.into(),
             border: px(f32::from(palette.bw)),
             radius: corner("r-sm-ratio"),
-            button_radius: corner("r-xs-ratio"),
+            button_radius: Look { palette, size }.radius_small(),
             top: declared.length("set-card-top"),
             card_w: declared.length("dbg-card-w"),
             card_max_h: declared.unit("set-card-max-h", "vh") / 100.,

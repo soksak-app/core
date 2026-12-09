@@ -13,7 +13,7 @@ const roundTo = (value, step, round) => round(Number((value / step).toFixed(9)))
 /**
  * The steps of the scale at the text size and the radius in pixels, as one object of step names and numbers:
  * u-k (k units), r-k (the radius less k units, not below zero), size-<text> (size times the ratio to the n, rounded to the half pixel),
- * line-<text> (the size times the line ratio, rounded up to the unit), mix-k (percent), alpha-k, weight-<name> (regular and strong) and
+ * line-<text> (the size times the line ratio, rounded up to the unit), mix-k (percent), alpha-k (a fraction; a percentage on the page), weight-<name> (regular and strong) and
  * ratio-<name>, a named ratio that is no length (the offset of a sidebar edge), w-<role> and bp-<role>, a width and a container
  * breakpoint named by their role. A role length that is no multiple of the role step is refused by name.
  */
@@ -61,7 +61,8 @@ export function scaleProperties(scale = SCALE) {
   for (const [name, n] of Object.entries(text.steps)) out[`size-${name}`] = `round(nearest, calc(var(--size) * ${text.ratio ** n}), ${text.round}px)`;
   for (const name of Object.keys(text.steps)) out[`line-${name}`] = `round(up, calc(var(--size-${name}) * ${line}), ${unit}px)`;
   mix.forEach((value, at) => { out[`mix-${at + 1}`] = `${value}%`; });
-  alpha.forEach((value, at) => { out[`alpha-${at + 1}`] = `${value}`; });
+  // A percentage, so a color-mix reads the step as is; toFixed drops the error of the floating point (0.15 gives 15%).
+  alpha.forEach((value, at) => { out[`alpha-${at + 1}`] = `${Number((value * 100).toFixed(9))}%`; });
   for (const [name, value] of Object.entries(weight)) out[`weight-${name}`] = `${value}`;
   for (const [name, value] of Object.entries(ratio)) out[`ratio-${name}`] = `${value}`;
   for (const [name, value] of roleLengths(scale)) out[name] = `${value}px`;

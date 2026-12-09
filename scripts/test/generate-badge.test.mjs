@@ -1,4 +1,4 @@
-// The box of a text that is a count badge (F1987-6.11, docs/spec/host-parity.md#structure-fields): a box of a height that is the line of
+// The box of a text that is a count badge (F1987-6.23, docs/spec/host-parity.md#structure-fields): a box of a height that is the line of
 // its text, at least as wide as a chrome metric, its text in the middle, its lengths at the frame text factor of the title bar, and filled
 // by the token of the value of a tone parameter, as the count of the bell is in focus, or in the error color while a warning is unread.
 import assert from "node:assert/strict";
@@ -28,7 +28,7 @@ const sampleBadge = (look = {}, change = {}) => ({
   },
   states: [],
   behaviors: [],
-  targets: { page: { class: "sample-badge" } },
+  targets: { page: { class: "sample-badge", inherits: ["frame"], reason: "the tools of the title bar that hold it zoom by --frame-text" } },
   ...change,
 });
 
@@ -58,7 +58,7 @@ test("the reader takes the height, the alignment, the frame and a tone fill of a
 
 // The page draws a span of the class with the tone as a data attribute, whose box is as high as its line, at least as wide as its
 // minimum, with the text in the middle; the default token fills it and a rule fills it for each value of the tone. The page zooms the
-// row of the frame that holds it, so frame adds no rule.
+// row of the frame that holds it, which the page target inherits, so frame adds no rule.
 test("a badge of the page is a span with its tone as a data attribute and a rule per value of the tone", () => {
   const [component] = readOne(sampleBadge());
   assert.equal(writerOf("page", 0)(component), [
@@ -95,7 +95,7 @@ test("a badge of mygo is a box of the fill of its tone that centers its text at 
     "\tpad := [4]float32{0, s.frameLength(s.metrics.toastMorePadX), 0, s.frameLength(s.metrics.toastMorePadX)}",
     "\tui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.frameLength(s.metrics.toastMorePadX)).Background(fill).Height(height)."
       + "MinWidth(s.frameLength(s.metrics.noticeGlyph)).Center().Children(func() {",
-    "\t\tui.Text(c, text).SingleLine().FontSize(s.frameFont(s.textCaption())).FixedLineHeight(height).TextColor(s.palette.Bg)",
+    "\t\tui.Text(c, text).SingleLine().FontSize(s.frameLength(s.textCaption())).FixedLineHeight(height).TextColor(s.palette.Bg)",
     "\t})",
     "}",
   ].join("\n"));

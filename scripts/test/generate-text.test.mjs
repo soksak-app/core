@@ -44,10 +44,10 @@ const radio = (change = {}) => textButton({
 test("a button of mygo states the size and the weight of its look on the element that it presses", () => {
   const [button] = readSpec({ components: [textButton()] }, DECLARATION);
   const go = writerOf("mygo")(button);
-  assert.ok(go.includes('button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).FontSize(s.step("size-caption")).FontWeight(s.weight("weight-strong"))'), go);
+  assert.ok(go.includes('button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.step("size-caption")).FontWeight(s.weight("weight-strong"))'), go);
   assert.ok(go.includes('ui.Text(c, label).SingleLine().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)'), go);
   const [plain] = readSpec({ components: [textButton({ look: { wrap: "none", color: "fg3" } })] }, DECLARATION);
-  assert.ok(writerOf("mygo")(plain).includes('.Role(ui.RoleButton).Label(label)\n'), "a button without a size or a weight states none");
+  assert.ok(writerOf("mygo")(plain).includes('.Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)\n'), "a button without a size or a weight states none");
 });
 
 test("a radio draws its checked state from its flag parameter on the page", async () => {
@@ -69,7 +69,7 @@ test("a radio of mygo is a radio element checked by its flag, and its label take
     '\tcolor, weight := s.palette.Muted, s.weight("weight-regular")',
     "\tif checked {",
     '\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")',
-    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleRadio).Label(label).FontSize(s.step("size-caption")).FontWeight(weight).Checked(checked)',
+    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleRadio).Label(label).Cursor(ui.CursorPointer).FontSize(s.step("size-caption")).FontWeight(weight).Checked(checked)',
     '\t\tui.Text(c, label).SingleLine().FontSize(s.step("size-caption")).FixedLineHeight(s.step("line-caption")).FontWeight(weight).TextColor(color)',
   ]) {
     assert.ok(go.includes(line), `${JSON.stringify(line)} in\n${go}`);
