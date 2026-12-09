@@ -2,6 +2,47 @@
   "family": "sidebar",
   "components": [
     {
+      "name": "sidebarHeadOrder",
+      "family": "sidebar",
+      "summary": "the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box filled with acc-soft",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-caption",
+        "mono": true,
+        "weight": "weight-strong",
+        "wrap": "none",
+        "color": "fg",
+        "fill": "acc-soft",
+        "padding": [
+          "u-0",
+          "u-2"
+        ],
+        "radius": "r-3",
+        "height": "order-badge-min",
+        "minWidth": "order-badge-min",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-head__order"
+        }
+      }
+    },
+    {
       "name": "sidebarHeadTitle",
       "family": "sidebar",
       "summary": "the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an ellipsis where the head cuts it",

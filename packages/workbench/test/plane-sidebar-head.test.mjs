@@ -70,20 +70,20 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
   }
 });
 
-// The order badge of the head is the design box: the accent-soft background, the text color fg, the declared minimum box with its
-// padding and radius, the mono font at the declared size and weight (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// The order badge of the head is the generated sidebarHeadOrder: the accent-soft background, the text color fg, the declared minimum box
+// with the padding u-2 and the radius r-3 of the scale, the mono font at the steps size-caption and weight-strong, which 10.5 and 600 of
+// the design take (docs/spec/external-sidebars.md#sidebar-head-and-edge; docs/spec/host-parity.md#the-scale).
 test("the order badge of the head has the design box, colors and font", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const rule = css.match(/\.sidebar-head__order\{([^}]*)\}/);
   assert.ok(rule, "the head has no rule for the order badge");
   for (const declaration of [
-    "background:var(--acc-soft)", "color:var(--fg)", "font-weight:var(--order-badge-weight)", "font-size:var(--order-badge-font-size)",
-    "font-family:var(--order-badge-font-stack)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
-    "padding:0 var(--order-badge-pad)", "border-radius:var(--order-badge-radius)",
+    "background:var(--acc-soft)", "color:var(--fg)", "font-weight:var(--weight-strong)", "font-size:var(--size-caption)",
+    "font-family:var(--font-mono)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
+    "padding:0 var(--u-2)", "border-radius:var(--r-3)",
   ]) {
     assert.ok(rule[1].includes(declaration), `the order badge rule lacks ${declaration}`);
   }
-  assert.match(css, /--order-badge-font-size:calc\(var\(--size\) \* var\(--order-badge-at-base\) \/ var\(--text-base\)\)/);
 });
 
 // The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600 in fg2, and the

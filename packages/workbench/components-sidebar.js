@@ -11,6 +11,16 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
+// generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box filled with acc-soft in the document doc, showing text. */
+export function sidebarHeadOrderElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "sidebar-head__order";
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarHeadOrder
+
 // generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an ellipsis where the head cuts it in the document doc, showing text. */
 export function sidebarHeadTitleElement(doc, { text = "" } = {}) {

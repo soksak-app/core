@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -435,7 +436,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 	// The element core.sidebar.head is the head row: the place, the name and the badge stand in it, as in the page (sidebarHead of
 	// packages/workbench/components-card.js).
 	setHeader(c, binder, frame, metrics, func() {
-		headNumber(c, frame, metrics, theme.Text)
+		s.sidebarHeadOrder(c, strconv.Itoa(frame.Number))
 		s.sidebarHeadTitle(c, name)
 		if badge != "" {
 			s.sidebarHeadLayout(c, "", badge)

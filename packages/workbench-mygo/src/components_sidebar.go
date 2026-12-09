@@ -5,7 +5,6 @@ package workbench
 
 import (
 	"slices"
-	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -245,15 +244,19 @@ func setHeader(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Sideba
 		Children(children)
 }
 
-// headNumber draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in color
-// on the accent-soft box of the declared minimum size, padding and radius (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-func headNumber(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
-	// The badge is a group in the element tree, which holds the place as its text; the head row is the one status of the head.
-	ui.Row(c).AlignItems(ui.Center).Role(ui.RoleGroup).
-		Background(metrics.OrderBg).Radius(metrics.OrderRadius).MinWidth(metrics.OrderMin).Height(metrics.OrderMin).Padding(0, metrics.OrderPad).Children(func() {
-		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.OrderText).FontWeight(metrics.OrderWeight).Font(metrics.OrderFont).TextColor(color)
+// generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHeadOrder draws the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
+// filled with acc-soft, showing text in the color fg. It is no element.
+func (s *Shell) sidebarHeadOrder(c *ui.Context, text string) {
+	height := s.metrics.orderBadgeMin
+	pad := [4]float32{0, s.step("u-2"), 0, s.step("u-2")}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.step("r-3")).Background(s.palette.AccSoft).Height(height).MinWidth(s.metrics.orderBadgeMin).Center().Children(func() {
+		ui.Text(c, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-caption")).FixedLineHeight(height).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
 	})
 }
+
+// generated:end sidebarHeadOrder
 
 // generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -404,11 +407,6 @@ func foldIcon(document string) *ui.SVG {
 
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
-	// OrderMin, OrderPad and OrderRadius are the minimum box, the side padding and the corner radius of the order badge of a head, and
-	// OrderText its text size at the size setting. OrderWeight and OrderFont are its weight and its font stack, and OrderBg its background
-	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	OrderMin, OrderPad, OrderRadius, OrderText float32
-	OrderWeight                                int
 	// The title and the layout word of a head are the generated sidebarHeadTitle and sidebarHeadLayout
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
@@ -431,8 +429,6 @@ type SidebarMetrics struct {
 	TabRingW, TabRingMix float32
 	TabFont              string
 	TabBg                ui.Color
-	OrderFont            string
-	OrderBg              ui.Color
 	HeadH                float32
 	// SidebarHeadGap is the gap between the items of the head of a window sidebar, the design .sb-h metric sidebar-head-gap; the head is
 	// HeadH high, the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
@@ -525,10 +521,9 @@ type ButtonLook struct {
 	Weight                                        float32
 }
 
-// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
+// sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
-	metrics.OrderBg = palette.AccSoft
 	metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }

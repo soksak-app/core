@@ -15,8 +15,8 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
     components_sidebar::{
-        SetInsets, SidebarHeadLayout, SidebarHeadTitle, SidebarLook, SidebarNotice, head_fold,
-        head_fold_absent, head_number, head_spacer, hidden_section_header, hidden_set,
+        SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
+        SidebarNotice, head_fold, head_fold_absent, head_spacer, hidden_section_header, hidden_set,
         hidden_status, section_cap_h, section_column, section_header, section_tab, section_title,
         set_header, set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent,
         sidebar_edge_button, sidebar_named_set, sidebar_notice_line, sidebar_status_row,
@@ -57,7 +57,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                 binder,
                 &look,
                 [
-                    head_number(2, &look, look.text).into_any_element(),
+                    SidebarHeadOrder::new("2", frame_look()).into_any_element(),
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     head_spacer().into_any_element(),
@@ -343,8 +343,8 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 }
 
 /// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
-/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name and its layout word (mono-system,
-/// the generated SidebarHeadTitle and SidebarHeadLayout), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+/// fallbacks over the families of the text system: the number, the name and the layout word of a head
+/// (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle and SidebarHeadLayout), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let look = look();
@@ -353,7 +353,7 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     draw_in(app, move |binder| {
         div()
             .w(px(300.))
-            .child(head_number(1, &look, color))
+            .child(SidebarHeadOrder::new("1", frame_look()))
             .child(SidebarHeadTitle::new("Left", frame_look()))
             .child(SidebarHeadLayout::new("2x1", frame_look()))
             .child(section_title(binder, "Files", &look))
@@ -365,7 +365,7 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
     let token = |name: &str| stack(declared.token(name));
     for (text, font) in [
-        ("1", token("order-badge-font")),
+        ("1", stack("mono-system")),
         ("Left", stack("mono-system")),
         ("2x1", stack("mono-system")),
         ("Files", token("sidebar-section-font")),

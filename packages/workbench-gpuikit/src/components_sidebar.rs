@@ -45,15 +45,6 @@ pub struct SidebarLook {
     pub head_h: f32,
     pub sidebar_head_gap: f32,
     pub card_head_pad: f32,
-    /// order_min, order_pad and order_radius are the box, the side padding and the radius of the order badge (`order-badge-*`), and
-    /// order_text, order_weight and order_font its text.
-    pub order_min: f32,
-    pub order_pad: f32,
-    pub order_radius: f32,
-    pub order_text: f32,
-    pub order_weight: f32,
-    pub order_font: FontStack,
-    pub order_bg: Hsla,
     /// The caption of a section (`sidebar-section-*`): its size, its margins above and below, its line height as a share of the size,
     /// its weight, its font and its color.
     pub section_cap_text: f32,
@@ -139,13 +130,6 @@ impl SidebarLook {
             head_h: length("head-h"),
             sidebar_head_gap: length("sidebar-head-gap"),
             card_head_pad: length("card-head-pad"),
-            order_min: length("order-badge-min"),
-            order_pad: length("order-badge-pad"),
-            order_radius: length("order-badge-radius"),
-            order_text: text("order-badge-at-base"),
-            order_weight: declared.number("order-badge-weight"),
-            order_font: font("order-badge-font"),
-            order_bg: palette.acc_soft.into(),
             section_cap_text: text("sidebar-section-at-base"),
             section_cap_top: length("sidebar-section-mt"),
             section_cap_bottom: length("sidebar-section-mb"),
@@ -823,30 +807,50 @@ pub fn set_header(
     .role("status")
 }
 
-/// head_number draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in
-/// color on the soft accent box of the declared minimum size, padding and radius.
-pub fn head_number(number: usize, look: &SidebarLook, color: Hsla) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_center()
-        .flex_shrink_0()
-        .bg(look.order_bg)
-        .rounded(px(look.order_radius))
-        .min_w(px(look.order_min))
-        .h(px(look.order_min))
-        .px(px(look.order_pad))
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(px(look.order_text))
-                .font_weight(FontWeight(look.order_weight))
-                .stack_font(&look.order_font)
-                .text_color(color)
-                .child(SharedString::from(number.to_string())),
-        )
+// generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHeadOrder is the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
+/// filled with acc-soft, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct SidebarHeadOrder {
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl SidebarHeadOrder {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SidebarHeadOrder {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-caption"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-2"))
+            .pl(self.look.step("u-2"))
+            .min_w(declarations().length("order-badge-min"))
+            .h(declarations().length("order-badge-min"))
+            .line_height(declarations().length("order-badge-min"))
+            .flex()
+            .justify_center()
+            .rounded(self.look.step("r-3"))
+            .bg(self.look.palette.acc_soft)
+            .child(self.text)
+    }
+}
+
+// generated:end sidebarHeadOrder
 
 // generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

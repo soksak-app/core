@@ -68,8 +68,6 @@ type SidebarsOptions struct {
 	Shell *Shell
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
-	// OrderText is the text size of the order badge of a head at the size setting.
-	OrderText func() float32
 	// SectionCapText returns the size of the caption of a section in a list sidebar.
 	SectionCapText func() float32
 	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
@@ -194,14 +192,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("section-head-pad", &m.SectionHeadPad)
 	read("section-head-text", &m.SectionHeadText)
 	read("section-head-weight", &m.SectionHeadWeight)
-	read("order-badge-min", &m.OrderMin)
-	read("order-badge-pad", &m.OrderPad)
-	read("order-badge-radius", &m.OrderRadius)
-	if weight, ok := declared.Metric("order-badge-weight"); ok {
-		m.OrderWeight = int(weight)
-	} else {
-		failed = fmt.Errorf("the chrome metric order-badge-weight has no number")
-	}
 	if weight, ok := declared.Metric("sidebar-section-weight"); ok {
 		m.SectionCapWeight = int(weight)
 	} else {
@@ -214,14 +204,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		failed = fmt.Errorf("the section caption font %s is not in the font catalog", m.SectionCapFont)
 	} else {
 		m.SectionCapFont = stack
-	}
-	m.OrderFont = declared.ChromeValue("order-badge-font")
-	if catalog, err := ReadSettingsCatalog(); err != nil {
-		failed = err
-	} else if stack, ok := catalog.FontStack(m.OrderFont); !ok {
-		failed = fmt.Errorf("the order badge font %s is not in the font catalog", m.OrderFont)
-	} else {
-		m.OrderFont = stack
 	}
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
@@ -600,7 +582,7 @@ func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
-	metrics.OrderText, metrics.SectionCapText = s.options.OrderText(), s.options.SectionCapText()
+	metrics.SectionCapText = s.options.SectionCapText()
 	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }

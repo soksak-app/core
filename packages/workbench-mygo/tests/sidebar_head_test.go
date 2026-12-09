@@ -27,15 +27,42 @@ func headRow(t *testing.T) float32 {
 	return float32(head)
 }
 
-// orderBadge returns the order badge of the head of the window sidebar side: the first element of its head row, the element
-// core.sidebar.head (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-func orderBadge(t *testing.T, tt *ui.Tester, side string) ui.ElementNode {
+// headBadge is the order badge of the head of a window sidebar as a test reads it: its text and its box.
+type headBadge struct {
+	Text   string
+	Bounds ui.Rect
+}
+
+// orderBadge returns the order badge of the head of the window sidebar side through the declared element core.sidebar.head, as the
+// exposure declares no element of the badge (packages/workbench/exposure.json): the badge is the first item of the head, so its text
+// leads the text of the head, and its box starts at the padding card-head-pad of the head, order-badge-min high and centered in the
+// head. One digit at size-caption with the padding u-2 on each side is narrower than order-badge-min, so the box is order-badge-min wide
+// (the generated sidebarHeadOrder of docs/spec/components/sidebar.json; docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func orderBadge(t *testing.T, tt *ui.Tester, side string) headBadge {
 	t.Helper()
-	head := element(t, tt, "core.sidebar.head", side)
-	if len(head.Children) == 0 {
-		t.Fatalf("the head of the %s sidebar holds no element", side)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return head.Children[0]
+	pad, ok := declared.Metric("card-head-pad")
+	if !ok {
+		t.Fatal("the chrome metric card-head-pad is not declared")
+	}
+	minimum, ok := declared.Metric("order-badge-min")
+	if !ok {
+		t.Fatal("the chrome metric order-badge-min is not declared")
+	}
+	head := element(t, tt, "core.sidebar.head", side)
+	digits := 0
+	for digits < len(head.Text) && head.Text[digits] >= '0' && head.Text[digits] <= '9' {
+		digits++
+	}
+	if digits == 0 {
+		t.Fatalf("the text of the head of the %s sidebar is %q, which no order number leads", side, head.Text)
+	}
+	size := float32(minimum)
+	box := ui.Rect{X: head.Bounds.X + float32(pad), Y: head.Bounds.Y + (head.Bounds.H-size)/2, W: size, H: size}
+	return headBadge{Text: head.Text[:digits], Bounds: box}
 }
 
 // The head of each drawn window sidebar shows the position of its side in sidebarOrder, counted from 1.
@@ -117,44 +144,27 @@ func TestTheHeadNumberBoxIsFilledWithTheAccentSoftToken(t *testing.T) {
 	}
 }
 
-// The box of the order number is the declared minimum height, and its corner is rounded by the declared radius.
+// The box of the order number is the declared minimum height, and its corner is rounded: the fill covers the straight top and bottom
+// edges of the box, the card shows above and below them and at the corner outside the radius.
 func TestTheHeadNumberBoxHasTheDeclaredHeightAndRadius(t *testing.T) {
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	minimum, ok := declared.Metric("order-badge-min")
-	if !ok {
-		t.Fatal("the chrome metric order-badge-min is not declared")
-	}
 	f, _ := surfaceShellOf(t, sidebarsInstalled)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	card := themeToken(t, "midnight", "dark", "card")
 	box := orderBadge(t, f.tester, "left").Bounds
-	if box.H != float32(minimum) {
-		t.Fatalf("the box of the head number is %v points high, want the declared %v", box.H, minimum)
+	edge := box.X + box.W/4
+	for _, y := range []float32{box.Y, box.Y + box.H - 1} {
+		if at := f.pixelOf(edge, y); closeTo(at, card, 6) {
+			t.Fatalf("the head number box is not filled at %v of its %v points height: %v is the card", y-box.Y, box.H, at)
+		}
+	}
+	for _, y := range []float32{box.Y - 1, box.Y + box.H} {
+		if at := f.pixelOf(edge, y); !closeTo(at, card, 6) {
+			t.Fatalf("the head number box is filled at %v outside its declared height %v: %v, want the card %v", y-box.Y, box.H, at, card)
+		}
 	}
 	if corner := f.pixelOf(box.X, box.Y); !closeTo(corner, card, 6) {
 		t.Fatalf("the corner of the head number box is %v, want the card %v outside the rounded corner", corner, card)
-	}
-}
-
-// The order badge declares its size relative to the base text, its weight and its font, which both hosts read
-// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-func TestTheOrderBadgeDeclaresItsSizeWeightAndFont(t *testing.T) {
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if size, ok := declared.Metric("order-badge-at-base"); !ok || size != 10.5 {
-		t.Fatalf("the chrome metric order-badge-at-base is %v (declared %v), want 10.5", size, ok)
-	}
-	if weight, ok := declared.Metric("order-badge-weight"); !ok || weight != 600 {
-		t.Fatalf("the chrome metric order-badge-weight is %v (declared %v), want 600", weight, ok)
-	}
-	if font := declared.ChromeValue("order-badge-font"); font != "mono-system" {
-		t.Fatalf("the order badge font is %q, want the font id mono-system", font)
 	}
 }
 

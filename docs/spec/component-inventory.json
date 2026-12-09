@@ -3697,7 +3697,7 @@
       "name": "sidebarHeadOrder",
       "family": "sidebar",
       "summary": "the order badge in a sidebar head: the place of the side in the sidebar order, counted from 1",
-      "spec": null,
+      "spec": "sidebarHeadOrder",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3711,20 +3711,20 @@
           "symbol": ".sidebar-head__order"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHeadParts"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadOrderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headNumber"
+          "symbol": "sidebarHeadOrder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_number"
+          "symbol": "SidebarHeadOrder"
         }
       ]
     },

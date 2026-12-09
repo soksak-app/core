@@ -124,11 +124,6 @@ func (s *Shell) barTabText() float32 {
 // textBody is the size of the text that inherits it from the body of the page, the size setting.
 func (s *Shell) textBody() float32 { return float32(s.settings.Value("size").(float64)) }
 
-// textOrder is the size of the text of an order badge at the size setting.
-func (s *Shell) textOrder() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.orderBadgeAtBase / s.metrics.textBase
-}
-
 // textSidebarSection is the size of the caption of a section in a list sidebar at the size setting.
 func (s *Shell) textSidebarSection() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarSectionAtBase / s.metrics.textBase

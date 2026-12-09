@@ -6,7 +6,7 @@ import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
-import { sidebarHeadLayoutElement, sidebarHeadTitleElement } from "./components-sidebar.js";
+import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -161,7 +161,7 @@ export function keptSidebar(side) {
 /** The four parts of the head of a window sidebar: the order, the name, the layout badge and the spacer. */
 export function sidebarHeadParts() {
   return [
-    element("span", "sidebar-head__order"),
+    sidebarHeadOrderElement(document),
     sidebarHeadTitleElement(document),
     sidebarHeadLayoutElement(document),
     element("span", "sidebar-head__spacer"),
