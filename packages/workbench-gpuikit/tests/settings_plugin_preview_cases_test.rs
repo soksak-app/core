@@ -29,9 +29,15 @@ fn main() {
             ],
         },
     ];
-    let trials = match load(path, &lists, &["state"]) {
+    let trials = match load(path, &lists, &["state", "refusal"]) {
         Ok(file) => {
             let file = Arc::new(file);
+            let refusal = {
+                let file = file.clone();
+                Trial::test(format!("{path}: refusal"), move || {
+                    refused(&file).map_err(Failed::from)
+                })
+            };
             (0..file.cases.len())
                 .map(|index| {
                     let file = file.clone();
@@ -40,6 +46,7 @@ fn main() {
                         shows_the_case(&file, &file.cases[index]).map_err(Failed::from)
                     })
                 })
+                .chain([refusal])
                 .collect()
         }
         Err(error) => vec![Trial::test(path.to_string(), move || {
@@ -47,6 +54,35 @@ fn main() {
         })],
     };
     libtest_mimic::run(&arguments, trials).exit();
+}
+
+/// refused runs `core.settings-tab.plugin` with the params of the refusal of file on 찾아보기 of a window that read the plugin state of
+/// file, and compares its error with the error of the refusal and the page after it with 찾아보기. A command of the gpuikit shell fails
+/// with its text and carries no code, so the code of the refusal is not compared.
+// contract: settings.plugins.page-before-installation
+fn refused(file: &CaseFile) -> Result<(), String> {
+    let refusal = &file.shared["refusal"];
+    let environment =
+        json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
+    let mut model = Model::declared("main", &environment, &[])?;
+    model.plugin_state = Some(StateRead::read(&file.shared["state"], &json!([])));
+    model.run(ModelCommand::SettingsOpen, &json!({}))?;
+    model.run(ModelCommand::SettingsTabNav, &json!({"page": "browse"}))?;
+    let error = refusal["error"]
+        .as_str()
+        .ok_or("the error of the refusal is no text")?;
+    match model.run(ModelCommand::SettingsTabPlugin, &refusal["params"]) {
+        Err(text) if text == error => {}
+        other => {
+            return Err(format!(
+                "a plugin that the state does not list answers {other:?}, not the error {error}"
+            ));
+        }
+    }
+    match model.settings.page.as_str() {
+        "browse" => Ok(()),
+        page => Err(format!("the tab shows the page {page} after the refusal")),
+    }
 }
 
 /// pairs returns the pairs [text, text] of value.

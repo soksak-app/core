@@ -1,5 +1,5 @@
 {
-  "description": "The rows of 찾아보기 and the page before installation (docs/spec/settings.md#browse, docs/spec/settings.md#plugin-page). A window that loads no plugin reads the plugin state state, the answer of the host call pluginsState: the index lists ghost, old, pad and tty, each updated on 2026-01-05, which every later day shows as 1월 5일; tty is installed and enabled, old is installed and disabled, and pad depends on ghost and tty. Every case of rows gives the row of 찾아보기 of plugin at position in the default order (설치 많은 순, the chip 전체, no query, the maker 모두, the switch off): title is the text of its name button, badges the badges after the name as [text, tone], about the description line, meta the meta line, and action the right side as [text, kind], where the kind primary is the install button and another kind is the tone of the badge of the install state. Every case of pages gives the page that core.settings-tab.plugin opens for plugin, which is not installed: title is the name of the card row, badges its badges as [text, tone], meta its meta line, install the text of its install button, info the info rows 분류, 만든 이, 설치 수, 업데이트, 사이드카 and 더하는 것 as [label, value] in order, needs the row 필요 as [name, badge] for each dependency in id order, or the value 없음 for a plugin without dependencies, and note the line under the box.",
+  "description": "The rows of 찾아보기 and the page before installation (docs/spec/settings.md#browse, docs/spec/settings.md#plugin-page). A window that loads no plugin reads the plugin state state, the answer of the host call pluginsState: the index lists ghost, old, pad and tty, each updated on 2026-01-05, which every later day shows as 1월 5일; tty is installed and enabled, old is installed and disabled, and pad depends on ghost and tty. Every case of rows gives the row of 찾아보기 of plugin at position in the default order (설치 많은 순, the chip 전체, no query, the maker 모두, the switch off): title is the text of its name button, badges the badges after the name as [text, tone], about the description line, meta the meta line, and action the right side as [text, kind], where the kind primary is the install button and another kind is the tone of the badge of the install state. Every case of pages gives the page that core.settings-tab.plugin opens for plugin, which is not installed: title is the name of the card row, badges its badges as [text, tone], meta its meta line, install the text of its install button, info the info rows 분류, 만든 이, 설치 수, 업데이트, 사이드카 and 더하는 것 as [label, value] in order, needs the row 필요 as [name, badge] for each dependency in id order, or the value 없음 for a plugin without dependencies, and note the line under the box. refusal gives the refusal of core.settings-tab.plugin with its params for a plugin that the plugin state does not list, shown on 찾아보기: its code and its error, after which the tab still shows 찾아보기.",
   "state": {
     "core": "1.0.0",
     "registry": "file:///registry/index.json",
@@ -149,6 +149,13 @@
         }
       ]
     }
+  },
+  "refusal": {
+    "params": {
+      "plugin": "nobody"
+    },
+    "code": -32602,
+    "error": "plugin nobody is not listed"
   },
   "rows": [
     {
