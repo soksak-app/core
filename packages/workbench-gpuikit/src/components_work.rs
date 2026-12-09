@@ -110,7 +110,7 @@ pub fn settings_tab_host(width: Pixels, height: Pixels, tab: impl IntoElement) -
 
 /// placeholder draws the placeholder of a tab whose plugin is not loaded, centered in its room: the line of its reason in the body
 /// text size, the line height `line-height` and the muted color, and under it the action button when there is one. The line is a
-/// paragraph of the page with no margin, so the gap `placeholder-gap` alone stands between the line and the button.
+/// paragraph of the page, whose margin of one line stands under it beside the gap `placeholder-gap`.
 pub fn placeholder(
     look: &Look,
     line: impl Into<SharedString>,
@@ -124,7 +124,7 @@ pub fn placeholder(
         .flex_col()
         .items_center()
         .justify_center()
-        .gap(declared.length("placeholder-gap"))
+        .gap(declared.length("placeholder-gap") + px(look.size))
         .child(
             div()
                 .text_size(px(look.size))

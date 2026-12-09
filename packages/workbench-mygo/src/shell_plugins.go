@@ -145,7 +145,7 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 		return
 	}
 	line, action, label := placeholderOf(tab.Plugin, reason, s.requirers[tab.Plugin], reason == "missing" && s.registryListsPlugin(tab.Plugin))
-	// The line is a paragraph of the page with no margin, so the gap of the placeholder alone stands between the line and the button.
+	// The line is a paragraph of the page, whose margin of one line stands under it as well as the gap of the placeholder.
 	gap := s.options.Declared.ChromeNumber("placeholder-gap", "px")
 	var button func()
 	if action != "" {
