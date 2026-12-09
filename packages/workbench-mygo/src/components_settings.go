@@ -503,7 +503,8 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		for key, param := range control.Command.Params {
 			params[key] = param
 		}
-		params[control.param] = on
+		// The switch flips its own copy of on, so the change writes the other value, as the quiet switch of the notice center does.
+		params[control.param] = !on
 		run(params)
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
