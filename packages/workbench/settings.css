@@ -856,78 +856,31 @@ input.set-search-input:focus{outline:none}
 .set-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--theme-swatch-min-w),1fr));gap:var(--theme-grid-gap);padding:0 0 var(--theme-grid-margin) 0;width:var(--fill)}
 /* generated:end settingsThemeGrid */
 
-.set-theme {
-  display: flex;
-  flex-direction: column;
-  gap: var(--theme-swatch-gap);
-  padding: var(--theme-swatch-pad);
-  border: var(--bw) solid transparent;
-  border-radius: var(--theme-swatch-r);
-  background: none;
-  cursor: pointer;
-}
+/* generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-theme{display:flex;flex-direction:column;align-items:center;gap:var(--theme-swatch-gap);padding:var(--theme-swatch-pad);width:var(--fill);border:var(--bw) solid transparent;background:none;border-radius:var(--theme-swatch-r);color:var(--fg2);cursor:pointer}
+.set-theme__children{display:flex;flex-direction:column;align-self:stretch}
+.set-theme__label{font-family:var(--ui-mono-font);font-size:var(--set-text-xs)}
+button.set-theme:hover:not(:disabled){background:var(--bg4)}
+button.set-theme[aria-checked="true"]{color:var(--fg);font-weight:600;background:var(--acc-soft);border-color:var(--rail)}
+button.set-theme:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsThemeSwatch */
 
-.set-theme:hover {
-  background: var(--bg4);
-}
+/* generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__pv{display:flex;gap:var(--theme-pair-gap);position:relative;overflow:hidden;position:relative;height:var(--theme-box-h);padding:var(--theme-pair-inset) var(--theme-pair-inset) var(--theme-pair-inset) var(--theme-pair-left);width:var(--fill);border:var(--theme-box-border) solid var(--set-theme__pv-edge);border-radius:var(--theme-box-r);background:var(--set-theme__pv-fill)}
+/* generated:end settingsThemePreview */
 
-.set-theme[aria-checked="true"] {
-  border-color: var(--rail);
-  background: var(--acc-soft);
-}
+/* generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__rail{display:flex;position:absolute;top:50%;left:0;transform:translateY(-50%);width:var(--theme-rail-w);background:var(--set-theme__rail-fill);height:var(--fill)}
+/* generated:end settingsThemeRail */
 
-.set-theme__pv {
-  position: relative;
-  display: flex;
-  gap: var(--theme-pair-gap);
-  box-sizing: border-box;
-  height: var(--theme-box-h);
-  padding-top: var(--theme-pair-inset);
-  padding-right: var(--theme-pair-inset);
-  padding-bottom: var(--theme-pair-inset);
-  padding-left: var(--theme-pair-left);
-  overflow: hidden;
-  border: var(--theme-box-border) solid;
-  border-radius: var(--theme-box-r);
-}
+/* generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__card{display:flex;flex:1 1 0;min-width:0;min-height:0;position:relative;border:var(--theme-box-border) solid var(--set-theme__card-edge);border-radius:var(--theme-card-r);background:var(--set-theme__card-fill)}
+/* generated:end settingsThemeCard */
 
-.set-theme__pv i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--theme-rail-w);
-}
-
-.set-theme__pv b {
-  position: relative;
-  flex: 1 1 0;
-  border: var(--theme-box-border) solid;
-  border-radius: var(--theme-card-r);
-}
-
-.set-theme__pv b:first-of-type::after {
-  content: "";
-  position: absolute;
-  right: var(--theme-dot-inset);
-  bottom: var(--theme-dot-inset);
-  width: var(--theme-dot);
-  height: var(--theme-dot);
-  border-radius: var(--circle);
-  background: var(--dot);
-}
-
-.set-theme__n {
-  color: var(--fg2);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-  text-align: center;
-}
-
-.set-theme[aria-checked="true"] .set-theme__n {
-  color: var(--fg);
-  font-weight: 600;
-}
+/* generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__dot{display:flex;position:absolute;bottom:var(--theme-dot-inset);right:var(--theme-dot-inset);height:var(--theme-dot);width:var(--theme-dot);border-radius:var(--circle);background:var(--set-theme__dot-fill)}
+/* generated:end settingsThemeDot */
 
 /* The box of the rows of a Status (.integ-list of the settings design) is settingsStatusList, which draws the rule line between two rows;
    a row is .integ-row (docs/spec/settings.md#declarations). */

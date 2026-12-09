@@ -453,9 +453,9 @@ func NewSwatchColors(window, theme Palette) SwatchColors {
 	}
 }
 
-// drawSwatch draws a theme with its own colors, the .set-theme of the Theme of the component set (packages/workbench/settings.css): its
-// preview box, rail, and two cards with the dot on the geometry of the theme tokens, in the colors of NewSwatchColors.
-func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
+// drawSwatch draws a theme with its own colors as the generated settingsThemeSwatch of the spec (docs/spec/settings.md#theme): its preview
+// box, rail, and two cards with the dot in the colors of NewSwatchColors; the chosen swatch takes the rail edge on acc-soft of the window.
+func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, _ settingsPane) {
 	// The catalog declares every token of every theme in both schemes (TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken), so a theme
 	// without a palette is a broken declaration, and the draw stops with its error as SchemeOf does.
 	palette, err := s.options.Declared.PaletteOf(*control.theme, s.settings.SchemeOf(s.value("mode")), 0, 0)
@@ -464,39 +464,14 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	}
 	colors := NewSwatchColors(s.palette, palette)
 	on := control.On != nil && *control.On
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	// The name is fg2 and the chosen name fg; the design gives the name no hover color (.c-theme-n).
-	name, frame := s.palette.Fg2, ui.Transparent
-	if on {
-		name, frame = s.palette.Fg, colors.ChosenEdge
-	}
-	card := func(children func()) {
-		ui.Box(c).Grow(1).FillHeight().Background(colors.Card).Border(pane.boxBorder, colors.CardEdge).Radius(pane.themeCardR).Children(children)
-	}
-	if on {
-		// The chosen swatch has the acc-soft fill (.set-theme[aria-checked="true"] background acc-soft).
-		button.Background(colors.ChosenFill)
-	} else if button.Hovered() {
-		// A hovered swatch takes the bg4 of the theme (.set-theme:hover background bg4).
-		button.Background(s.palette.Bg4)
-	}
-	// The swatch holds the size of its name, because the element tree folds the name into it.
-	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).FontSize(s.settingsText("set-text-xs")).Children(func() {
-		ui.Box(c).FillWidth().Height(pane.boxH).Background(colors.Preview).Border(pane.boxBorder, colors.PreviewEdge).Radius(pane.themeBoxR).Clip().Children(func() {
-			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(colors.Rail)
-			// The cards stand theme-pair-gap apart on the preview box, the same for every theme.
-			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(pane.themePairGap).Background(colors.Preview).Children(func() {
-				card(func() {
-					ui.Box(c).Absolute().Right(pane.dotInset).Bottom(pane.dotInset).Size(pane.dot, pane.dot).Radius(pane.dot / 2).Background(colors.Dot)
-				})
-				card(func() {})
+	s.settingsThemeSwatch(c, control.Name, control.Command.Name, control.Label, control.item(), control.Command.Params, on, control.Disabled, func() {
+		s.settingsThemePreview(c, colors.Preview, colors.PreviewEdge, func() {
+			s.settingsThemeRail(c, colors.Rail, func() {})
+			s.settingsThemeCard(c, colors.Card, colors.CardEdge, func() {
+				s.settingsThemeDot(c, colors.Dot, func() {})
 			})
+			s.settingsThemeCard(c, colors.Card, colors.CardEdge, func() {})
 		})
-		// .set-theme__n: the name in the mono font at set-text-xs, at weight 600 while the theme is the chosen one.
-		label := ui.Text(c, control.Label).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(name).AlignSelf(ui.Center)
-		if name == s.palette.Fg {
-			label.FontWeight(600)
-		}
 	})
 }
 
@@ -932,6 +907,76 @@ func (s *Shell) settingsThemeGrid(c *ui.Context, swatches func()) {
 }
 
 // generated:end settingsThemeGrid
+
+// generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeSwatch draws one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and
+// fg at weight 600 with the rail edge on acc-soft while its theme is the chosen one, showing label in the color fg2. It presses the command
+// command with params under the element name name.
+func (s *Shell) settingsThemeSwatch(c *ui.Context, name, command, label, item string, params any, checked, disabled bool, children func()) ui.Element {
+	color, weight, background, edge := s.palette.Fg2, s.weight("weight-regular"), ui.Color{}, ui.Color{}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleRadio).Label(label).Cursor(ui.CursorPointer).FontWeight(weight).Checked(checked).Disabled(disabled).DimDisabled(false).ShowChildren().Column().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("theme-swatch-gap", "px"))).Padding(float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px")), float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px")), float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px")), float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px"))).FillWidth().Radius(float32(s.options.Declared.ChromeNumber("theme-swatch-r", "px")))
+	s.partFocus(button, button.FocusVisible(), float32(s.options.Declared.ChromeNumber("theme-swatch-r", "px")))
+	if disabled {
+		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	// The hover draws the background in bg4 (packages/workbench/settings.css .set-theme:hover).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+	}
+	if checked {
+		color, weight, background, edge = s.palette.Fg, 600, s.palette.AccSoft, s.palette.Rail
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Column(c).FillWidth().Children(children)
+		ui.Text(c, label).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FontWeight(weight).TextColor(color)
+	})
+	return button
+}
+
+// generated:end settingsThemeSwatch
+
+// generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemePreview draws the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the
+// two cards: a row of no element name, and children draws its items.
+func (s *Shell) settingsThemePreview(c *ui.Context, fill, edge ui.Color, children func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-box-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-left", "px"))).FillWidth().Gap(float32(s.options.Declared.ChromeNumber("theme-pair-gap", "px"))).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-box-r", "px"))).Clip().Children(children)
+}
+
+// generated:end settingsThemePreview
+
+// generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeRail draws the rail bar of a theme preview over its start across its height, in the rail of the theme: a row of no element
+// name, and children draws its items.
+func (s *Shell) settingsThemeRail(c *ui.Context, fill ui.Color, children func()) {
+	ui.Row(c).FillHeight().Width(float32(s.options.Declared.ChromeNumber("theme-rail-w", "px"))).Background(fill).Absolute().TopPercent(50).Left(0).TranslatePercent(0, -50).Children(children)
+}
+
+// generated:end settingsThemeRail
+
+// generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeCard draws a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card: a
+// row of no element name, and children draws its items.
+func (s *Shell) settingsThemeCard(c *ui.Context, fill, edge ui.Color, children func()) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-card-r", "px"))).Children(children)
+}
+
+// generated:end settingsThemeCard
+
+// generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeDot draws the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme: a row of no
+// element name, and children draws its items.
+func (s *Shell) settingsThemeDot(c *ui.Context, fill ui.Color, children func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Width(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Background(fill).Radius(float32(s.options.Declared.ChromeNumber("theme-dot", "px")) * 50 / 100).Absolute().Bottom(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Right(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Children(children)
+}
+
+// generated:end settingsThemeDot
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

@@ -567,6 +567,21 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsThemeGrid"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsThemeGrid(c, children)
 	}
+	kinds["settingsThemeSwatch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemeSwatch(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), specFlag(n, "checked"), specFlag(n, "disabled"), children)
+	}
+	kinds["settingsThemePreview"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemePreview(c, specColor(s, n, "fill"), specColor(s, n, "edge"), children)
+	}
+	kinds["settingsThemeRail"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemeRail(c, specColor(s, n, "fill"), children)
+	}
+	kinds["settingsThemeCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemeCard(c, specColor(s, n, "fill"), specColor(s, n, "edge"), children)
+	}
+	kinds["settingsThemeDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsThemeDot(c, specColor(s, n, "fill"), children)
+	}
 	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFoot(c, children)
 	}
@@ -871,6 +886,11 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsThemeSwatch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsThemePreview"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}
+	props["settingsThemeRail"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
+	props["settingsThemeCard"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}
+	props["settingsThemeDot"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
 	props["settingsFootOk"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

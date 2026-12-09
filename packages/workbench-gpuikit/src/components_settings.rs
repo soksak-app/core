@@ -16,7 +16,7 @@ use crate::{
 };
 use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Pixels, Point, RenderOnce, Rgba, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled,
     base::{TestSupportExt, TestTextExt},
     div,
@@ -2061,6 +2061,405 @@ impl RenderOnce for SettingsThemeGrid {
 }
 
 // generated:end settingsThemeGrid
+
+// generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemeSwatch is one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and fg
+/// at weight 600 with the rail edge on acc-soft while its theme is the chosen one, showing label in the color fg2, which the hover draws
+/// the background in bg4. It is the element of its name with the role radio.
+#[derive(IntoElement)]
+pub struct SettingsThemeSwatch {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    checked: bool,
+    disabled: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemeSwatch {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        checked: bool,
+        disabled: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            checked,
+            disabled,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+            children: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled =
+            self.disabled || (self.press.is_none() && self.commands.press().is_none());
+        vec![control]
+    }
+
+    /// children adds part as the next part of the children of the item, after its text.
+    pub fn children(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl SettingsThemeSwatch {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_background = self.look.palette.bg4;
+        let checked_hover_color = self.look.palette.fg;
+        let checked_hover_background = self.look.palette.acc_soft;
+        let checked_hover_border = self.look.palette.rail;
+        let checked_over = self.checked;
+        let button = crate::components::accessible(div().id(id), "radio", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.checked))
+            .aria_disabled(self.disabled)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(self.look.length("theme-swatch-gap"))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("theme-swatch-pad"))
+            .pr(declarations().length("theme-swatch-pad"))
+            .pb(declarations().length("theme-swatch-pad"))
+            .pl(declarations().length("theme-swatch-pad"))
+            .w_full()
+            .rounded(declarations().length("theme-swatch-r"))
+            .border(self.look.palette.bw)
+            .border_color(crate::components::transparent())
+            .when(!self.disabled, |button| {
+                button.hover(move |mut style| {
+                    style = style.bg(hover_background);
+                    if checked_over {
+                        style = style
+                            .text_color(checked_hover_color)
+                            .bg(checked_hover_background)
+                            .border_color(checked_hover_border);
+                    }
+                    style
+                })
+            })
+            .when(self.checked, |button| {
+                button
+                    .text_color(self.look.palette.fg)
+                    .bg(self.look.palette.acc_soft)
+                    .border_color(self.look.palette.rail)
+                    .font_weight(FontWeight(600.))
+            })
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("alpha-4"))
+                    .cursor_not_allowed()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
+            )
+            .child(div().w_full().flex().flex_col().children(self.children))
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .text_size(declarations().length("set-text-xs"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("radio")
+            .checked(self.checked)
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsThemeSwatch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsThemeSwatch
+
+// generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemePreview is the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the
+/// two cards: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsThemePreview {
+    fill: Rgba,
+    edge: Rgba,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemePreview {
+    /// new returns the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the two cards.
+    pub fn new(fill: Rgba, edge: Rgba, look: FrameLook) -> Self {
+        Self {
+            fill,
+            edge,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsThemePreview {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsThemePreview {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .relative()
+            .overflow_hidden()
+            .h(self.look.length("theme-box-h"))
+            .gap(self.look.length("theme-pair-gap"))
+            .pt(self.look.length("theme-pair-inset"))
+            .pr(self.look.length("theme-pair-inset"))
+            .pb(self.look.length("theme-pair-inset"))
+            .pl(self.look.length("theme-pair-left"))
+            .w_full()
+            .bg(self.fill)
+            .border_t(self.look.length("theme-box-border"))
+            .border_r(self.look.length("theme-box-border"))
+            .border_b(self.look.length("theme-box-border"))
+            .border_l(self.look.length("theme-box-border"))
+            .border_color(self.edge)
+            .rounded(self.look.length("theme-box-r"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsThemePreview
+
+// generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemeRail is the rail bar of a theme preview over its start across its height, in the rail of the theme: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsThemeRail {
+    fill: Rgba,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemeRail {
+    /// new returns the rail bar of a theme preview over its start across its height, in the rail of the theme.
+    pub fn new(fill: Rgba, look: FrameLook) -> Self {
+        Self {
+            fill,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsThemeRail {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsThemeRail {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let placed = div()
+            .flex()
+            .h_full()
+            .w(self.look.length("theme-rail-w"))
+            .bg(self.fill)
+            .children(self.children);
+        div()
+            .absolute()
+            .inset_0()
+            .flex()
+            .justify_start()
+            .items_center()
+            .child(placed)
+    }
+}
+
+// generated:end settingsThemeRail
+
+// generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemeCard is a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsThemeCard {
+    fill: Rgba,
+    edge: Rgba,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemeCard {
+    /// new returns a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card.
+    pub fn new(fill: Rgba, edge: Rgba, look: FrameLook) -> Self {
+        Self {
+            fill,
+            edge,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsThemeCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsThemeCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .bg(self.fill)
+            .border_t(self.look.length("theme-box-border"))
+            .border_r(self.look.length("theme-box-border"))
+            .border_b(self.look.length("theme-box-border"))
+            .border_l(self.look.length("theme-box-border"))
+            .border_color(self.edge)
+            .rounded(self.look.length("theme-card-r"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsThemeCard
+
+// generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsThemeDot is the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsThemeDot {
+    fill: Rgba,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsThemeDot {
+    /// new returns the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme.
+    pub fn new(fill: Rgba, look: FrameLook) -> Self {
+        Self {
+            fill,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsThemeDot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsThemeDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .h(self.look.length("theme-dot"))
+            .w(self.look.length("theme-dot"))
+            .bg(self.fill)
+            .rounded(self.look.length("theme-dot") * 0.5)
+            .absolute()
+            .bottom(self.look.length("theme-dot-inset"))
+            .right(self.look.length("theme-dot-inset"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsThemeDot
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -5520,11 +5919,9 @@ pub fn theme_swatches(
     look: &Look,
     swatches: Vec<ThemeSwatch>,
 ) -> impl IntoElement {
-    let count = swatches.len();
     let swatches: Vec<AnyElement> = swatches
         .into_iter()
-        .enumerate()
-        .map(|(index, swatch)| theme_swatch(binder, look, swatch, index, count).into_any_element())
+        .map(|swatch| theme_swatch(binder, look, swatch).into_any_element())
         .collect();
     // The swatches stand in the grid SettingsThemeGrid of the spec ([theme](../../../docs/spec/settings.md#theme)).
     RadioGroup::new("settings-tab-themes")
@@ -5564,119 +5961,32 @@ pub fn swatch_colors(window: &Palette, theme: &Palette) -> SwatchColors {
     }
 }
 
-/// theme_swatch draws a swatch, the design's .c-theme: a radio padded by theme-swatch-pad with the line width in no color and the
-/// theme-swatch-r corner, bg4 under the pointer, that holds the preview of its theme over its name, theme-swatch-gap apart. The preview
-/// (.c-theme-pv) is theme-box-h high, in the bg1 of the theme with its line edge of theme-box-border and the theme-box-r corner, and
-/// holds the bar of theme-rail-w in its rail at its start and two cards theme-pair-gap apart, theme-pair-inset inside it and
-/// theme-pair-left from its start, each in the bg2 of the theme with its line2 edge and the theme-card-r corner; the first card holds
-/// the dot of theme-dot in the rail, theme-dot-inset from its end and its bottom. The name is the UI mono font at set-text-xs in fg2.
-/// The swatch of the shown theme has the rail edge on acc-soft, and its name is fg at weight 600. The colors are those of swatch_colors.
-fn theme_swatch(
-    binder: &Rc<Binder>,
-    look: &Look,
-    swatch: ThemeSwatch,
-    index: usize,
-    count: usize,
-) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
-    let colors = swatch_colors(&p, &swatch.palette);
-    let line = d.length("theme-box-border");
-    let card = |dot: bool| {
-        div()
-            .relative()
-            .flex_grow(1.)
-            .flex_basis(px(0.))
-            .border(line)
-            .border_color(colors.card_edge)
-            .rounded(d.length("theme-card-r"))
-            .bg(colors.card)
-            .when(dot, |card| {
-                let size = d.length("theme-dot");
-                let inset = d.length("theme-dot-inset");
-                card.child(
-                    div()
-                        .absolute()
-                        .right(inset)
-                        .bottom(inset)
-                        .size(size)
-                        .rounded(size / 2.)
-                        .bg(colors.dot),
-                )
-            })
-    };
-    let press = swatch.press.clone();
-    let radio = Radio::new(ElementId::Name(
-        format!("core.settings-tab.theme/{}", swatch.name).into(),
-    ))
-    .checked(swatch.on)
-    .set_position(index + 1, count)
-    .accessibility_label(swatch.name.clone())
-    .flex()
-    .flex_col()
-    .w_full()
-    .gap(d.length("theme-swatch-gap"))
-    .p(d.length("theme-swatch-pad"))
-    .border(p.bw)
-    .border_color(if swatch.on {
-        colors.chosen_edge
-    } else {
-        transparent()
-    })
-    .rounded(d.length("theme-swatch-r"))
-    .cursor_pointer()
-    .when(swatch.on, |radio| radio.bg(colors.chosen_fill))
-    .when(!swatch.on, |radio| {
-        radio.hover(move |style| style.bg(p.bg4))
-    })
-    .child(
-        div()
-            .relative()
-            .flex()
-            .flex_row()
-            .w_full()
-            .h(d.length("theme-box-h"))
-            .gap(d.length("theme-pair-gap"))
-            .pt(d.length("theme-pair-inset"))
-            .pr(d.length("theme-pair-inset"))
-            .pb(d.length("theme-pair-inset"))
-            .pl(d.length("theme-pair-left"))
-            .overflow_hidden()
-            .border(line)
-            .border_color(colors.preview_edge)
-            .rounded(d.length("theme-box-r"))
-            .bg(colors.preview)
-            .child(
-                div()
-                    .absolute()
-                    .left(px(0.))
-                    .top(px(0.))
-                    .bottom(px(0.))
-                    .w(d.length("theme-rail-w"))
-                    .bg(colors.rail),
-            )
-            .child(card(true))
-            .child(card(false)),
+/// theme_swatch draws a swatch as the generated SettingsThemeSwatch of the spec, the design's .c-theme: the radio
+/// core.settings-tab.theme of its theme that holds the preview SettingsThemePreview over its name, the rail bar SettingsThemeRail
+/// and two SettingsThemeCard, the first with SettingsThemeDot, in the colors of swatch_colors
+/// ([theme](../../../docs/spec/settings.md#theme)).
+fn theme_swatch(binder: &Rc<Binder>, look: &Look, swatch: ThemeSwatch) -> impl IntoElement {
+    let colors = swatch_colors(&look.palette, &swatch.palette);
+    let frame = look.unframed();
+    let preview = SettingsThemePreview::new(colors.preview, colors.preview_edge, frame)
+        .part(SettingsThemeRail::new(colors.rail, frame))
+        .part(
+            SettingsThemeCard::new(colors.card, colors.card_edge, frame)
+                .part(SettingsThemeDot::new(colors.dot, frame)),
+        )
+        .part(SettingsThemeCard::new(colors.card, colors.card_edge, frame));
+    let item = format!("theme:{}", swatch.name);
+    SettingsThemeSwatch::new(
+        binder,
+        "core.settings-tab.theme",
+        swatch.name,
+        item,
+        swatch.on,
+        false,
+        frame,
     )
-    .child(
-        div()
-            .w_full()
-            .stack_font(&mono_font())
-            .text_size(d.length("set-text-xs"))
-            .line_height(relative(d.number("line-height")))
-            .text_center()
-            .text_color(if swatch.on { p.fg } else { p.fg2 })
-            .when(swatch.on, |name| name.font_weight(FontWeight::SEMIBOLD))
-            .child(swatch.name.clone())
-            .test_text(swatch.name.clone()),
-    )
-    .on_change(move |_, _, window, cx| press(window, cx));
-    Bound::new(binder.clone(), "core.settings-tab.theme", radio)
-        .role("radio")
-        .text(swatch.name)
-        .disabled(false)
-        .command("core.settings.theme")
-        .on_press(swatch.press)
+    .on_press(swatch.press)
+    .children(preview)
 }
 
 /// page_column draws the sections of a page in the pane, one under the other across its width.

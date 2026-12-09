@@ -52,7 +52,7 @@ test("each item is a row with the control of its component", () => {
   assert.ok(size.querySelector('[data-expose="core.settings-tab.stepper"]'), "the Number item has no stepper");
   assert.ok(theme.classList.contains("set-row--wide"), "the Theme item does not take the whole row");
   // The Theme item draws the Theme of the component set, the one drawing of a theme swatch (docs/spec/settings.md#controls).
-  assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__n"), "the Theme item has no swatch grid of the component set");
+  assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__label"), "the Theme item has no swatch grid of the component set");
   const dim = work.querySelector(".set-row");
   assert.equal(dim.querySelector(".set-row__name").textContent, "포커스 밖 흐리게");
   assert.equal(dim.querySelector(".set-row__desc").textContent, "포커스 밖 카드를 흐리게 한다.");

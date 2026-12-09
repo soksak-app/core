@@ -1185,6 +1185,282 @@
       }
     },
     {
+      "name": "settingsThemeSwatch",
+      "family": "settings",
+      "summary": "one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and fg at weight 600 with the rail edge on acc-soft while its theme is the chosen one",
+      "element": "name",
+      "role": "radio",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "checked",
+          "kind": "flag"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "slot",
+            "children": "children"
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-mono-font",
+              "size": "set-text-xs"
+            }
+          }
+        ]
+      },
+      "look": {
+        "direction": "column",
+        "gap": "theme-swatch-gap",
+        "padding": [
+          "theme-swatch-pad"
+        ],
+        "radius": "theme-swatch-r",
+        "color": "fg2",
+        "edge": true,
+        "width": "fill"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "packages/workbench/settings.css .set-theme:hover"
+        },
+        {
+          "state": "checked",
+          "look": {
+            "border": "rail",
+            "background": "acc-soft",
+            "color": "fg",
+            "weight": 600
+          },
+          "design": "docs/design/settings-projects-plugins.html .c-theme.on"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-theme"
+        }
+      }
+    },
+    {
+      "name": "settingsThemePreview",
+      "family": "settings",
+      "summary": "the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the two cards",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "edge",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "height": "theme-box-h",
+        "gap": "theme-pair-gap",
+        "padding": [
+          "theme-pair-inset",
+          "theme-pair-inset",
+          "theme-pair-inset",
+          "theme-pair-left"
+        ],
+        "radius": "theme-box-r",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge",
+          "width": "theme-box-border"
+        },
+        "background": "fill",
+        "clip": true,
+        "stage": true,
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__pv"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeRail",
+      "family": "settings",
+      "summary": "the rail bar of a theme preview over its start across its height, in the rail of the theme",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "theme-rail-w",
+        "fillHeight": true,
+        "background": "fill",
+        "place": {
+          "anchor": "left"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__rail"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeCard",
+      "family": "settings",
+      "summary": "a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "edge",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "grow": true,
+        "radius": "theme-card-r",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge",
+          "width": "theme-box-border"
+        },
+        "background": "fill",
+        "stage": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__card"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeDot",
+      "family": "settings",
+      "summary": "the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "theme-dot",
+        "height": "theme-dot",
+        "radius": "circle",
+        "background": "fill",
+        "place": {
+          "anchor": "bottom-right",
+          "x": "theme-dot-inset",
+          "y": "theme-dot-inset"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__dot"
+        }
+      }
+    },
+    {
       "name": "settingsFoot",
       "family": "settings",
       "summary": "the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end",

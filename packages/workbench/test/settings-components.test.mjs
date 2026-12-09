@@ -351,7 +351,7 @@ test("Theme draws one swatch per theme in the colors of the mode, and the chosen
   const chosen = grid.children[1];
   assert.equal(chosen.getAttribute("aria-checked"), "true");
   assert.equal(chosen.dataset.command, "core.settings.theme");
-  assert.equal(chosen.querySelector(".set-theme__n").textContent, themes[1].name);
+  assert.equal(chosen.querySelector(".set-theme__label").textContent, themes[1].name);
   assert.equal(style(chosen.querySelector(".set-theme__pv")).height, "var(--theme-box-h)");
   assert.equal(style(grid).gap, "var(--theme-grid-gap)");
 });

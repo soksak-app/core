@@ -9768,8 +9768,8 @@
     {
       "name": "settingsThemeSwatch",
       "family": "settings",
-      "summary": "one theme swatch: preview box with rail bar and two cards (first with dot), the theme name under it",
-      "spec": null,
+      "summary": "one theme swatch: the radio of a theme, its preview (settingsThemePreview) over the theme name",
+      "spec": "settingsThemeSwatch",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9795,43 +9795,163 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-theme"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-theme__pv"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-theme__n"
+          "symbol": "button.set-theme"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "theme"
+          "symbol": "settingsThemeSwatchElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSwatch"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "NewSwatchColors"
+          "symbol": "settingsThemeSwatch"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "ThemeSwatch"
+          "symbol": "SettingsThemeSwatch"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemePreview",
+      "family": "settings",
+      "summary": "preview box of a theme swatch in the colors of its theme",
+      "spec": "settingsThemePreview",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__pv"
         },
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "theme_swatch"
-        },
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemePreviewElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemePreview"
+        }
+      ],
+      "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "swatch_colors"
+          "symbol": "SettingsThemePreview"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemeRail",
+      "family": "settings",
+      "summary": "rail bar at the start of a theme preview",
+      "spec": "settingsThemeRail",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv i"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__rail"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemeRailElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemeRail"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsThemeRail"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemeCard",
+      "family": "settings",
+      "summary": "one of the two cards of a theme preview",
+      "spec": "settingsThemeCard",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv b"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__card"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemeCardElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemeCard"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsThemeCard"
+        }
+      ]
+    },
+    {
+      "name": "settingsThemeDot",
+      "family": "settings",
+      "summary": "dot of the first card of a theme preview",
+      "spec": "settingsThemeDot",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 241,
+          "selector": ".c-theme-pv b:first-of-type::after"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-theme__dot"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsThemeDotElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsThemeDot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsThemeDot"
         }
       ]
     },

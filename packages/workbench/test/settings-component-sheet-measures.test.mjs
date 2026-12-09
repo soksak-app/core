@@ -191,11 +191,11 @@ const MAP = {
   Theme: {
     "grid-min-column": { sel: ".set-themes", prop: "grid-template-columns" },
     "grid-gap": { sel: ".set-themes", prop: "gap" },
-    "card-padding": { sel: ".set-theme", prop: "padding" },
-    "card-radius": { sel: ".set-theme", prop: "border-radius" },
+    "card-padding": { sel: "button.set-theme", prop: "padding" },
+    "card-radius": { sel: "button.set-theme", prop: "border-radius" },
     "preview-height": { sel: ".set-theme__pv", prop: "height" },
     "preview-radius": { sel: ".set-theme__pv", prop: "border-radius" },
-    "name-font-size": { sel: ".set-theme__n", prop: "font-size" },
+    "name-font-size": { sel: ".set-theme__label", prop: "font-size" },
   },
   Status: {
     "column-1": { sel: ".set-status__row", prop: "grid-template-columns" },

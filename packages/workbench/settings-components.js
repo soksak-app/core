@@ -653,30 +653,17 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
   for (const t of themes) {
     const on = t.name === now;
     const c = t[mode];
-    const el = element("button", "set-theme");
-    el.type = "button";
-    el.setAttribute("role", "radio");
-    el.setAttribute("aria-checked", String(on));
+    // The swatch, its preview and its parts are the generated parts of the spec in the colors of the theme (docs/spec/settings.md#theme):
+    // the box bg1 with the line edge, the rail bar and two cards bg2 with the line2 edge, the first with the rail dot.
+    const rail = settingsThemeRailElement(document, { fill: c.rail });
+    const first = settingsThemeCardElement(document, { fill: c.bg2, edge: c.line2 });
+    first.append(settingsThemeDotElement(document, { fill: c.rail }));
+    const preview = settingsThemePreviewElement(document, { fill: c.bg1, edge: c.line });
+    preview.append(rail, first, settingsThemeCardElement(document, { fill: c.bg2, edge: c.line2 }));
+    const el = settingsThemeSwatchElement(document, { name: "core.settings-tab.theme", label: t.name, item: `theme:${t.name}`, checked: on, disabled,
+      children: [preview] });
     el.dataset.on = String(on);
-    el.dataset.expose = "core.settings-tab.theme";
-    el.dataset.key = `theme:${t.name}`;
-    el.disabled = disabled;
     mark(el, "core.settings.theme", { name: t.name, scope });
-    // The preview is the box bg1 with the line edge, the rail bar and two cards bg2 with the line2 edge, the first with the rail dot.
-    const preview = element("span", "set-theme__pv");
-    preview.style.background = c.bg1;
-    preview.style.borderColor = c.line;
-    preview.style.setProperty("--dot", c.rail);
-    const rail = element("i", "");
-    rail.style.background = c.rail;
-    preview.append(rail);
-    for (let i = 0; i < 2; i += 1) {
-      const card = element("b", "");
-      card.style.background = c.bg2;
-      card.style.borderColor = c.line2;
-      preview.append(card);
-    }
-    el.append(preview, element("span", "set-theme__n", t.name));
     grid.append(el);
   }
   return grid;
@@ -1266,6 +1253,86 @@ export function settingsThemeGridApply(root) {
   return root;
 }
 // generated:end settingsThemeGrid
+
+// generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and fg at weight 600 with the rail edge on acc-soft while its theme is the chosen one in the document doc, showing label, exposed as the element name. */
+export function settingsThemeSwatchElement(doc, { name, label, item = "", checked = false, disabled = false, children = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-theme";
+  el.type = "button";
+  el.setAttribute("role", "radio");
+  el.setAttribute("aria-checked", String(checked));
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const childrenEl = doc.createElement("span");
+  childrenEl.className = "set-theme__children";
+  childrenEl.append(...children);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-theme__label";
+  labelEl.textContent = label;
+  el.append(childrenEl, labelEl);
+  return el;
+}
+// generated:end settingsThemeSwatch
+
+// generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the two cards in the document doc and returns it. */
+export function settingsThemePreviewElement(doc, { fill = "", edge = "" } = {}) {
+  return settingsThemePreviewApply(doc.createElement("div"), { fill, edge });
+}
+
+/** Sets the class and the attributes of settingsThemePreview on root, an element that the caller holds, and returns root. */
+export function settingsThemePreviewApply(root, { fill = "", edge = "" } = {}) {
+  root.className = "set-theme__pv";
+  if (fill !== "") root.style.setProperty("--set-theme__pv-fill", fill);
+  if (edge !== "") root.style.setProperty("--set-theme__pv-edge", edge);
+  return root;
+}
+// generated:end settingsThemePreview
+
+// generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the rail bar of a theme preview over its start across its height, in the rail of the theme in the document doc and returns it. */
+export function settingsThemeRailElement(doc, { fill = "" } = {}) {
+  return settingsThemeRailApply(doc.createElement("div"), { fill });
+}
+
+/** Sets the class and the attributes of settingsThemeRail on root, an element that the caller holds, and returns root. */
+export function settingsThemeRailApply(root, { fill = "" } = {}) {
+  root.className = "set-theme__rail";
+  if (fill !== "") root.style.setProperty("--set-theme__rail-fill", fill);
+  return root;
+}
+// generated:end settingsThemeRail
+
+// generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card in the document doc and returns it. */
+export function settingsThemeCardElement(doc, { fill = "", edge = "" } = {}) {
+  return settingsThemeCardApply(doc.createElement("div"), { fill, edge });
+}
+
+/** Sets the class and the attributes of settingsThemeCard on root, an element that the caller holds, and returns root. */
+export function settingsThemeCardApply(root, { fill = "", edge = "" } = {}) {
+  root.className = "set-theme__card";
+  if (fill !== "") root.style.setProperty("--set-theme__card-fill", fill);
+  if (edge !== "") root.style.setProperty("--set-theme__card-edge", edge);
+  return root;
+}
+// generated:end settingsThemeCard
+
+// generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme in the document doc and returns it. */
+export function settingsThemeDotElement(doc, { fill = "" } = {}) {
+  return settingsThemeDotApply(doc.createElement("div"), { fill });
+}
+
+/** Sets the class and the attributes of settingsThemeDot on root, an element that the caller holds, and returns root. */
+export function settingsThemeDotApply(root, { fill = "" } = {}) {
+  root.className = "set-theme__dot";
+  if (fill !== "") root.style.setProperty("--set-theme__dot-fill", fill);
+  return root;
+}
+// generated:end settingsThemeDot
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line in the document doc and returns it. */

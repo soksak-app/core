@@ -1,6 +1,6 @@
 // The shared cases of the colors of a theme swatch (docs/spec/cases/settings-theme-swatch-tokens.json, docs/spec/settings.md#theme) run
 // against the Theme of the component set of the page: each case draws the swatches with the theme of the window chosen in its scheme,
-// and the swatch of the case gives each part of its preview with the color of its inline style. The chosen swatch takes its edge and
+// and the swatch of the case gives each part of its preview with the color of its color parameter. The chosen swatch takes its edge and
 // its fill from the rule of settings.css, which names the variable of the token that the root of the page holds for the theme of the
 // window (theme-tokens.js).
 import assert from "node:assert/strict";
@@ -38,20 +38,22 @@ function ruleOf(selector) {
 
 // contract: settings.theme.swatch-takes-the-tokens
 test("every case of settings-theme-swatch-tokens.json draws each part of the swatch in the color of its token", () => {
-  const chosen = ruleOf('.set-theme[aria-checked="true"]');
+  const chosen = ruleOf('button.set-theme[aria-checked="true"]');
   for (const { name, window: shown, swatch, scheme } of file.cases) {
     const grid = theme({ themes, now: shown, mode: scheme });
     const el = grid.querySelector(`[data-key="theme:${swatch}"]`);
     assert.ok(el, `${name}: no swatch of ${swatch}`);
+    // Each part is a generated row of the spec, which holds the color of its theme in the custom property of its color parameter.
     const preview = el.querySelector(".set-theme__pv");
-    const cards = [...preview.querySelectorAll("b")];
+    const cards = [...preview.querySelectorAll(".set-theme__card")];
+    const own = (part, param) => color(part.style.getPropertyValue(`--${part.className}-${param}`));
     const drawn = {
-      preview: [preview.style.backgroundColor],
-      "preview-edge": [preview.style.borderColor],
-      rail: [preview.querySelector("i").style.backgroundColor],
-      card: cards.map((card) => card.style.backgroundColor),
-      "card-edge": cards.map((card) => card.style.borderColor),
-      dot: [color(preview.style.getPropertyValue("--dot"))],
+      preview: [own(preview, "fill")],
+      "preview-edge": [own(preview, "edge")],
+      rail: [own(preview.querySelector(".set-theme__rail"), "fill")],
+      card: cards.map((card) => own(card, "fill")),
+      "card-edge": cards.map((card) => own(card, "edge")),
+      dot: [own(preview.querySelector(".set-theme__dot"), "fill")],
     };
     const tokens = themes.find((t) => t.name === swatch)[scheme];
     for (const [part, colors] of Object.entries(drawn)) {

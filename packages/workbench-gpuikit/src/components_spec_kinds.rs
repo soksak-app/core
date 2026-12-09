@@ -197,6 +197,11 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsPluginNeedName".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginNeedName::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("settingsPluginRemoval".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginRemoval::new(look).children(children).into_any_element()) });
     kinds.insert("settingsThemeGrid".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeGrid::new(look).children(children).into_any_element()) });
+    kinds.insert("settingsThemeSwatch".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeSwatch::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), spec_flag(n, "checked"), spec_flag(n, "disabled"), look).on_press(spec_press(&press, n, "press")).children(gpui_kit::div().children(children)).into_any_element()) });
+    kinds.insert("settingsThemePreview".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemePreview::new(spec_color(&look, n, "fill"), spec_color(&look, n, "edge"), look).children(children).into_any_element()) });
+    kinds.insert("settingsThemeRail".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeRail::new(spec_color(&look, n, "fill"), look).children(children).into_any_element()) });
+    kinds.insert("settingsThemeCard".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeCard::new(spec_color(&look, n, "fill"), spec_color(&look, n, "edge"), look).children(children).into_any_element()) });
+    kinds.insert("settingsThemeDot".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeDot::new(spec_color(&look, n, "fill"), look).children(children).into_any_element()) });
     kinds.insert("settingsFoot".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFoot::new(look).children(children).into_any_element()) });
     kinds.insert("settingsFootLine".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootLine::new(look).children(children).into_any_element()) });
     kinds.insert("settingsFootOk".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootOk::new(spec_text(n, "icon"), look).into_any_element()) });
@@ -376,6 +381,11 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsFold", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "summary", kind: "text", required: true }]);
     props.insert("settingsPluginMeta", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginNeedName", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsThemeSwatch", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("settingsThemePreview", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);
+    props.insert("settingsThemeRail", vec![SpecProp { name: "fill", kind: "color", required: true }]);
+    props.insert("settingsThemeCard", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);
+    props.insert("settingsThemeDot", vec![SpecProp { name: "fill", kind: "color", required: true }]);
     props.insert("settingsFootOk", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsFootSaved", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsSearchCrumb", vec![SpecProp { name: "text", kind: "text", required: true }]);
