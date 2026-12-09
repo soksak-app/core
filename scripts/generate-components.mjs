@@ -1469,11 +1469,10 @@ function rustLook(component, look, indent) {
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
   calls.push(...rustStructure(look, paramsOf(component, "depth")[0]?.name));
-  // The box of the text: the radius and the fill on the div of the text, whose padding the structure calls draw.
-  if (look.fill !== undefined) {
-    calls.push((isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(${metric(look.radius)})`),
-      `.bg(${rustColor(component, look.fill)})`);
-  }
+  // The box of the text: the radius and the fill on the div of the text, whose padding the structure calls draw. A button part takes the
+  // radius of its look without a fill.
+  if (look.radius !== undefined) calls.push(isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(${metric(look.radius)})`);
+  if (look.fill !== undefined) calls.push(`.bg(${rustColor(component, look.fill)})`);
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
