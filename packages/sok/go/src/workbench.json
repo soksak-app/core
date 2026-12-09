@@ -999,6 +999,7 @@
     "set-pad-x": "24px",
     "set-head-pad-b": "14px",
     "set-head-title": "16px",
+    "set-head-title-weight": "650",
     "set-head-desc-gap": "2px",
     "set-pane-pad-b": "56px",
     "set-toast-h": "26px",

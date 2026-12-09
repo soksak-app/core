@@ -2,6 +2,41 @@
   "family": "settings",
   "components": [
     {
+      "name": "settingsPageTitle",
+      "family": "settings",
+      "summary": "the title of the head of a settings page, the name of a plugin on its page",
+      "element": "name",
+      "role": "heading",
+      "level": 2,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-head-title",
+        "weight": "set-head-title-weight",
+        "wrap": "wrap",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__title"
+        }
+      }
+    },
+    {
       "name": "settingsMenuDot",
       "family": "settings",
       "summary": "the ok dot at the end of a menu item of an enabled plugin",

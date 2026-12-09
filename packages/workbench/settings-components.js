@@ -841,6 +841,17 @@ export function setList({ sets, editingId = null, confirmingId = null, usedBy, r
   return list;
 }
 
+// generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the title of the head of a settings page, the name of a plugin on its page in the document doc, showing text, exposed as the element name. */
+export function settingsPageTitleElement(doc, { name, text } = {}) {
+  const el = doc.createElement("h2");
+  el.className = "set-head__title";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPageTitle
+
 /**
  * Page head: the back link and the title with its description at the left, and the scope control and the folder caption at the right.
  * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
@@ -849,7 +860,8 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   const head = element("header", "set-head");
   const text = element("div", "set-head__text");
   if (back !== null) text.append(back);
-  text.append(element("h2", "set-head__title", title));
+  // The title is the heading core.settings-tab.title (docs/spec/settings.md#page-head).
+  text.append(settingsPageTitleElement(document, { name: "core.settings-tab.title", text: title }));
   // default: a head without a description, such as the page of a plugin without one, draws no description line.
   if (description) {
     const line = element("p", "set-head__desc", description);

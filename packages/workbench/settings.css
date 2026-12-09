@@ -146,11 +146,9 @@
   outline: var(--bw) solid var(--rail);
 }
 
-.set-head__title {
-  margin: 0;
-  font-size: var(--set-head-title);
-  font-weight: 650;
-}
+/* generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
+/* generated:end settingsPageTitle */
 
 .set-head__desc {
   margin: 0;

@@ -614,10 +614,20 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 	})
 }
 
+// generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPageTitle draws the title of the head of a settings page, the name of a plugin on its page, showing text in the color fg. It is
+// the element name.
+func (s *Shell) settingsPageTitle(c *ui.Context, name, text string) {
+	ui.Text(s.binder.Name(c, name, ""), text).Wrap().FontSize(s.metrics.setHeadTitle).FontWeight(int(s.options.Declared.ChromeNumber("set-head-title-weight", ""))).TextColor(s.palette.Fg).Role(ui.RoleHeading).Level(2)
+}
+
+// generated:end settingsPageTitle
+
 // drawSettingsTitle draws the title of the page and its description, the caption under the title.
 func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
-	// The title is 16 points at weight 650, the .set-head__title of the design (set-head-title).
-	ui.Text(c, s.settingsPageTitle()).FontSize(s.settingsText("set-head-title")).FontWeight(650).TextColor(s.palette.Fg)
+	// The title is the heading core.settings-tab.title, settingsPageTitle of the spec.
+	s.settingsPageTitle(c, "core.settings-tab.title", s.pageHeadTitle())
 	// The description is 12 points in fg2, 2 points below the title: the .set-head__desc of the design (set-text-sm, set-head-desc-gap).
 	if description := s.settingsPageDescription(); description != "" {
 		ui.Text(c, description).Margin(pane.headDescGap, 0, 0, 0).FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg2)
@@ -629,7 +639,7 @@ func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 // title (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
 func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsPane) {
 	s.drawBackLink(c, plugin.back, pane)
-	ui.Text(c, plugin.name).FontSize(s.settingsText("set-head-title")).FontWeight(650).TextColor(s.palette.Fg)
+	s.settingsPageTitle(c, "core.settings-tab.title", plugin.name)
 	for index, line := range plugin.about {
 		text := ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg2)
 		if index == 0 {

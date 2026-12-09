@@ -182,6 +182,8 @@ type metrics struct {
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
+	// setHeadTitle is the size of the title of a settings page head (set-head-title).
+	setHeadTitle float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -451,6 +453,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
+	read("set-head-title", &m.setHeadTitle)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

@@ -7120,7 +7120,7 @@
       "name": "settingsPageTitle",
       "family": "settings",
       "summary": "the page title in the head (also the plugin name and the search title)",
-      "spec": null,
+      "spec": "settingsPageTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7132,22 +7132,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-head__title"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTitle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginHead"
+          "symbol": "settingsPageTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
+          "symbol": "SettingsPageTitle"
         }
       ]
     },

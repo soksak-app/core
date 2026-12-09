@@ -91,9 +91,9 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
+// pageHeadTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
 // the plugin of a plugin page.
-func (s *Shell) settingsPageTitle() string {
+func (s *Shell) pageHeadTitle() string {
 	w := s.settingsTab
 	switch w.page {
 	case "plugin":
