@@ -152,8 +152,14 @@ const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-star
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
-// shorthand) and its radius (a chrome metric), the three together.
+// shorthand) and its radius (a chrome metric), the three together. A box of a text may draw its edge in place of its fill or with it:
+// border, a theme token, a line of the theme width bw on every side, as the key cap of the home (F1987-6.66).
 const BOX_KEYS = Object.freeze(["fill", "radius"]);
+/**
+ * Whether a look draws a box around its text: a fill or a border. The border of a button of children is its own edge (edge: true), which
+ * draws no box of a text.
+ */
+const isBox = (look) => look.fill !== undefined || (look.border !== undefined && look.edge !== true);
 // A box of a text may also take its height (a space step or a chrome metric, which is the line of its text too), the center alignment
 // of its text and the frame text factor of the title bar, as the count badge of the bell (F1987-6.23).
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
@@ -168,7 +174,8 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
   : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href.
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
+// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, and title, the tooltip of the element. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
 const INTOS = Object.freeze(["href", "title"]);
@@ -595,9 +602,9 @@ export function readSpec(spec, declaration) {
       }
       for (const key of WIDTH_KEYS) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
-        const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        const boxMetric = key === "minWidth" && isBox(value) && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
-          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
+          refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${isBox(value) ? " and no chrome metric" : ""}`);
         }
       }
       if (value.width !== undefined && paramsOf(component, "size").length > 0) refuse(name, `${where} has both width and a size parameter`);
@@ -614,7 +621,7 @@ export function readSpec(spec, declaration) {
     const look = (where, value, box = false, part = false) => {
       // The sides of every part are padding; pad, an old second name of the sides of a box, is refused by name.
       if (value.pad !== undefined) refuse(name, `${where} pad is no field: a box names its sides in padding`);
-      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
+      onlyKeys(name, where, value, [...LOOK_KEYS, ...(box ? [...BOX_KEYS, "border", ...TEXT_BOX_KEYS] : []), ...(part ? ["indent", "frame"] : [])]);
       structure(where, value);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
@@ -625,7 +632,7 @@ export function readSpec(spec, declaration) {
       // ellipsis is one line that takes no width of its own and ends in … where its row cuts it (F1987-6.5); elide-start is that line
       // cut at its start, so the end of the text stays after … (F1987-6.7).
       if (value.wrap !== undefined && !WRAPS.includes(value.wrap)) refuse(name, `${where} wrap ${value.wrap} is not ${WRAPS.join(" or ")}`);
-      if (ELIDES.includes(value.wrap) && value.fill !== undefined) refuse(name, `${where}: a text that elides draws no box`);
+      if (ELIDES.includes(value.wrap) && isBox(value)) refuse(name, `${where}: a text that elides draws no box`);
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
       if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
@@ -638,14 +645,16 @@ export function readSpec(spec, declaration) {
       if (value.line !== undefined && value.size === undefined) refuse(name, `${where} line needs a size`);
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
-      const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
-      if (boxKeys.length > 0 && (boxKeys.length < BOX_KEYS.length || value.padding === undefined)) refuse(name, "a box needs fill, padding and radius");
+      // A box is a fill or a border, with its padding and its radius.
+      const boxed = isBox(value) || value.radius !== undefined;
+      if (boxed && (!isBox(value) || value.radius === undefined || value.padding === undefined)) refuse(name, "a box needs a fill or a border, padding and radius");
+      if (value.border !== undefined && (typeof value.border !== "string" || !tokens.has(value.border))) refuse(name, `${where} border ${value.border} is no theme token`);
       if (typeof value.fill === "object") color(`${where} fill`, value.fill);
       else if (value.fill !== undefined && !tokens.has(value.fill) && params.get(value.fill)?.kind !== "tone") {
         refuse(name, `${where} fill ${value.fill} is no theme token and no tone parameter`);
       }
       // The height, the alignment and the frame of a box (F1987-6.23).
-      for (const key of ["height", "align"]) if (value[key] !== undefined && value.fill === undefined) refuse(name, `${where} ${key} needs a box`);
+      for (const key of ["height", "align"]) if (value[key] !== undefined && !isBox(value)) refuse(name, `${where} ${key} needs a box`);
       if (value.height !== undefined && !(steps.has(value.height) && value.height.startsWith("u-")) && !Object.hasOwn(chrome, value.height)) {
         refuse(name, `${where} height ${value.height} is no step u- of the scale and no chrome metric`);
       }
@@ -1151,7 +1160,7 @@ export function readSpec(spec, declaration) {
       if (!(typeof indent === "string" && steps.has(indent) && indent.startsWith("u-"))) refuse(name, `the look indent ${indent} is no step u- of the scale`);
       if (component.look.padding === undefined) refuse(name, "the look indent needs a padding");
       if (depths.length === 0) refuse(name, "the look indent needs a parameter of the kind depth");
-      if (component.look.fill !== undefined) refuse(name, "a part of an indent draws no box");
+      if (isBox(component.look)) refuse(name, "a part of an indent draws no box");
       if (modifies(component, "padding")) refuse(name, "an indent takes no modifier that draws a padding");
     }
     for (const param of depths) if (indent === undefined) refuse(name, `the depth parameter ${param.name} is read by no indent`);
@@ -1854,11 +1863,12 @@ function pageLength(value) {
  * of the frame, so the frame adds no declaration.
  */
 function pageBox(component, look) {
-  if (look.fill === undefined) return [];
+  if (!isBox(look)) return [];
   const tone = toneOf(component);
   const height = look.height === undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
   return [...height, ...(look.align === "center" ? ["text-align:center"] : []), `border-radius:var(--${look.radius})`,
-    `background:${tone === undefined ? cssColor(look.fill) : cssColor(tone.default)}`];
+    ...(look.fill === undefined ? [] : [`background:${tone === undefined ? cssColor(look.fill) : cssColor(tone.default)}`]),
+    ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(look.border)}`])];
 }
 
 /**
@@ -2323,7 +2333,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.size !== undefined) chain += `.FontSize(${size ?? length(look.size)})`;
   if (look.scale !== undefined) chain += `.FontSize(${scaled(`s.text${goName(scaleStep(look.scale), true)}()`)})`;
   // The line of a box of a height is the height, which the method holds in height (F1987-6.23).
-  if (look.height !== undefined && look.fill !== undefined) chain += ".FixedLineHeight(height)";
+  if (look.height !== undefined && isBox(look)) chain += ".FixedLineHeight(height)";
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${length(look.line)})`;
   else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(${size ?? length(look.size)}, s.metrics.${goName(look.line)}))`;
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
@@ -2342,9 +2352,9 @@ function goStructure(look, frame = false, depth = "depth") {
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${sides.join(", ")})`;
+  if (look.padding !== undefined && !isBox(look)) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+  if (!isBox(look)) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
   return chain;
 }
 
@@ -3028,7 +3038,7 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
-    if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}`);
+    if (!isBox(look)) lines.push(`\t${textLine(at)}${tip}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -3046,8 +3056,10 @@ function goTextMethod(component) {
       const sized = [...(look.height === undefined ? [] : [".Height(height)"]),
         ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`),
         ...(look.align === "center" ? [".Center()"] : [])].join("");
-      const fill = tone === undefined ? goColor(component, look.fill) : "fill";
-      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)}).Background(${fill})${sized}${tip}.Children(func() {`,
+      // A border draws the line of the theme width on every side, in place of the fill or with it (F1987-6.66).
+      const fill = look.fill === undefined ? "" : `.Background(${tone === undefined ? goColor(component, look.fill) : "fill"})`;
+      const edge = look.border === undefined ? "" : `.Border(s.palette.BorderWidth, ${goColor(component, look.border)})`;
+      lines.push(`\tui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)})${fill}${edge}${sized}${tip}.Children(func() {`,
         `\t\t${textLine("c")}`, "\t})");
     }
   }
@@ -3262,12 +3274,14 @@ function rustLook(component, look, indent) {
   // the div of the text, whose padding the structure calls draw; a tone fills it with fill. A button part takes the radius of its look
   // without a fill.
   const length = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
-  if (look.fill !== undefined) {
+  if (isBox(look)) {
     if (look.height !== undefined) calls.push(`.h(${length(look.height)})`, `.line_height(${length(look.height)})`);
     if (look.align === "center") calls.push(".flex()", ".justify_center()");
   }
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
   if (look.fill !== undefined) calls.push(`.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
+  // A border draws the line of the theme width on every side (F1987-6.66).
+  if (isBox(look) && look.border !== undefined) calls.push(".border(self.look.palette.bw)", `.border_color(${rustColor(component, look.border)})`);
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
