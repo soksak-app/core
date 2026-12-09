@@ -186,7 +186,7 @@ The service reads and writes the tab state and the tab parameters of a spec surf
 
 `core.ui.load` is a status of core, `{plugins: [{plugin, processes: [{surfaces: [<surface>], updatesPerSecond, appliedPerSecond}], surfaces, updatesPerSecond, appliedPerSecond, refused: {<reason>: <count>}, nodes, stateBytes, applyMs: {p50, p95, max}, layoutMs: {p50, p95}}]}`, ordered by plugin, so overload is visible with `sok status core.ui.load --watch`. `processes` reports the logic load per service process of the plugin, with the surfaces that it serves; the caps apply per surface. `surfaces` is the number of mounted spec surfaces of the plugin, `updatesPerSecond` the messages received and `appliedPerSecond` the messages applied in the last second, `refused` the refusals since start counted by cap name or `shape`, `revision` and `op`, `nodes` and `stateBytes` the sums over the plugin's surfaces, and the times are measured over the last 256 applies and layouts. The status changes at most once per host frame.
 
-Core records `ui.applied {surface, revision}` when it applied a message and `ui.presented {surface, revision}` when the frame that draws it was presented.
+Core records `workbench.ui.applied {surface, revision}` when it applied a message and `workbench.ui.presented {surface, revision}` when the frame that draws it was presented.
 
 ## Memory saver
 

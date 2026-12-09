@@ -46,7 +46,7 @@ Every `plugin.json` surface declares one composition.
 }
 ```
 
-A `view` composition declares its page, and it declares its native regions and overlays in `plugin.json`, if it has any. Its page does not create a composition; the workbench declares the composition when the view mounts ([view surfaces](plugins.md#view-surfaces)). A view composition declares every native region and every DOM overlay before the page loads. The kind `dom` and the kind `hybrid` do not exist: the reader refuses both.
+A `view` composition declares its page, and it declares its native regions and overlays in `plugin.json`, if it has any. Its page does not create a composition; the workbench declares the composition when the view mounts ([view surfaces](plugins.md#view-surfaces)). A view composition declares every native region and every DOM overlay before the page loads. The kind `dom` and the kind `hybrid` do not exist: the reader refuses both. A `spec` composition `{kind: "spec", ui}` declares no page, regions or overlays: core draws its surface from the spec tree that the service of the plugin sends, and a region inside that tree is a node of the tree ([plugin UI](plugin-ui.md#declaration)).
 
 ```json
 {
