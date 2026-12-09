@@ -693,3 +693,27 @@ export function formSelect(doc, { label, options, now, disabled = false, report,
   return { wrap, box, shown };
 }
 // generated:end controlsSelect
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
+export function controlsButtonElement(doc, { name, label, icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-btn";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.variant = variant;
+  el.dataset.size = size;
+  el.classList.toggle("set-btn--iconOnly", iconOnly);
+  el.dataset.expose = name;
+  if (icon) el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-btn__label";
+  labelEl.textContent = label;
+  if (!iconOnly) el.append(labelEl);
+  if (iconOnly) {
+    el.setAttribute("aria-label", label);
+    el.title = label;
+  }
+  return el;
+}
+// generated:end controlsButton

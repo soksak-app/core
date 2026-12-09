@@ -525,3 +525,26 @@ export function defineElements(view = globalThis.window, elements = ELEMENTS) {
 
 // A view that imports the module uses the elements by their names.
 if (globalThis.window?.customElements !== undefined) defineElements(globalThis.window);
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-button>: the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled. */
+ELEMENTS.set("sok-controls-button", (Base) => class extends Base {
+  static observedAttributes = ["name", "label", "variant", "size", "icon-only", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get label() { return this.getAttribute("label") ?? ""; }
+  set label(value) { this.setAttribute("label", value); }
+  get variant() { return this.getAttribute("variant") ?? "secondary"; }
+  set variant(value) { this.setAttribute("variant", value); }
+  get size() { return this.getAttribute("size") ?? "md"; }
+  set size(value) { this.setAttribute("size", value); }
+  get iconOnly() { return this.hasAttribute("icon-only"); }
+  set iconOnly(value) { this.toggleAttribute("icon-only", Boolean(value)); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    return this.pressOn(shapes.controlsButtonElement(doc, { name: this.name, label: this.label, icon: this.icon, variant: this.variant, size: this.size, iconOnly: this.iconOnly, disabled: this.disabled }));
+  }
+});
+// generated:end controlsButton

@@ -3891,3 +3891,199 @@ impl RenderOnce for ControlsSearchKeyText {
 }
 
 // generated:end controlsSearchKeyText
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsButton is the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and
+/// danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg, which the hover draws the background in
+/// bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ControlsButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: Option<SharedString>,
+    iconOnly: bool,
+    disabled: bool,
+    variant: SharedString,
+    size: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ControlsButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: Option<SharedString>,
+        iconOnly: bool,
+        disabled: bool,
+        variant: impl Into<SharedString>,
+        size: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon,
+            iconOnly,
+            disabled,
+            variant: variant.into(),
+            size: size.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ControlsButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
+        let hover_background = self.look.palette.bg4;
+        let variant_primary_hover_background = self.look.palette.rail;
+        let variant_ghost_hover_color = self.look.palette.fg;
+        let variant_ghost_hover_background = self.look.palette.bg4;
+        let variant_danger_hover_background = crate::components::mix(
+            p.no,
+            declarations().share("set-danger-hover-mix"),
+            crate::components::transparent(),
+        );
+        let mut text_size = declarations().length("set-text");
+        if &*self.size == "sm" {
+            text_size = declarations().length("set-text-sm");
+        }
+        let mut color = self.look.palette.fg;
+        if &*self.variant == "primary" {
+            color = self.look.palette.acc_fg;
+        }
+        if &*self.variant == "ghost" {
+            color = self.look.palette.fg2;
+        }
+        if &*self.variant == "danger" {
+            color = self.look.palette.no;
+        }
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg)
+            .pr(declarations().length("set-btn-pad"))
+            .pl(declarations().length("set-btn-pad"))
+            .rounded(declarations().length("set-r"))
+            .flex()
+            .items_center()
+            .justify_center()
+            .h(declarations().length("field-h"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .bg(self.look.palette.card)
+            .when(!self.disabled, |button| {
+                button.hover(move |style| style.bg(hover_background))
+            })
+            .when(&*self.variant == "primary" && !self.disabled, |button| {
+                button.hover(move |style| style.bg(variant_primary_hover_background))
+            })
+            .when(&*self.variant == "ghost" && !self.disabled, |button| {
+                button.hover(move |style| {
+                    style
+                        .text_color(variant_ghost_hover_color)
+                        .bg(variant_ghost_hover_background)
+                })
+            })
+            .when(&*self.variant == "danger" && !self.disabled, |button| {
+                button.hover(move |style| style.bg(variant_danger_hover_background))
+            })
+            .when(&*self.variant == "primary", |button| {
+                button
+                    .text_color(self.look.palette.acc_fg)
+                    .bg(self.look.palette.rail)
+                    .border_color(self.look.palette.rail)
+            })
+            .when(&*self.variant == "ghost", |button| {
+                button
+                    .text_color(self.look.palette.fg2)
+                    .bg(crate::components::transparent())
+                    .border_color(crate::components::transparent())
+            })
+            .when(&*self.variant == "danger", |button| {
+                button
+                    .text_color(self.look.palette.no)
+                    .border_color(crate::components::mix(
+                        self.look.palette.no,
+                        declarations().share("set-danger-edge-mix"),
+                        self.look.palette.edge,
+                    ))
+            })
+            .when(&*self.size == "sm", |button| {
+                button
+                    .text_size(declarations().length("set-text-sm"))
+                    .h(declarations().length("button-sm-h"))
+                    .pt(gpui_kit::px(0.))
+                    .pr(self.look.step("set-btn-sm-pad"))
+                    .pb(gpui_kit::px(0.))
+                    .pl(self.look.step("set-btn-sm-pad"))
+            })
+            .when(self.iconOnly, |button| {
+                button
+                    .pt(gpui_kit::px(0.))
+                    .pr(gpui_kit::px(0.))
+                    .pb(gpui_kit::px(0.))
+                    .pl(gpui_kit::px(0.))
+                    .aspect_square()
+            })
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("set-disabled-opacity"))
+                    .cursor(gpui_kit::CursorStyle::Arrow)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+            )
+            .when_some(self.icon.clone(), |button, icon| {
+                button.child(
+                    crate::components::Icon::new(
+                        icon,
+                        declarations().length("set-menu-icon"),
+                        color,
+                    )
+                    .drawn("design"),
+                )
+            })
+            .when(!self.iconOnly, |button| {
+                button.child(
+                    div()
+                        .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .text_size(text_size)
+                        .font_weight(FontWeight(declarations().number("set-btn-weight")))
+                        .child(self.label.clone()),
+                )
+            });
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+// generated:end controlsButton
