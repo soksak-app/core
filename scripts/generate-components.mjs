@@ -2107,9 +2107,9 @@ function pageIconRules(component) {
   const { icon, radius, color } = component.look;
   // A mode color is the chrome value of the dark mode, and a rule of the light mode gives the other one (F1987-6.24).
   const mode = color?.mode;
-  // A square icon box is the size of its text step and the space step taken twice (iconBoxOf of scale.js).
-  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `var(--size-${icon.square.text})`
-    : `calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space}))`;
+  // A square icon box is the size of its text step and the space step taken twice on the whole pixel, a half up (iconBoxOf of scale.js).
+  const side = icon.square === undefined ? undefined : icon.square.space === "u-0" ? `round(nearest, var(--size-${icon.square.text}), 1px)`
+    : `round(nearest, calc(var(--size-${icon.square.text}) + var(--${icon.square.space}) + var(--${icon.square.space})), 1px)`;
   const box = side !== undefined ? [`width:${side}`, `height:${side}`] : icon.width === undefined ? [] : [`width:${pageLength(icon.width)}`, `height:${pageLength(icon.height)}`];
   const base = ["display:inline-flex", "align-items:center", "justify-content:center", "flex:none", ...box, "padding:0", "border:0",
     ...(radius === undefined ? [] : [`border-radius:var(--${radius})`]), "background:none",
@@ -3162,15 +3162,18 @@ function goImageIconMethod(component) {
   ].join("\n");
 }
 
-/** The side of a square icon box in mygo: the size of the text step and twice the space step, at the frame factor for a part of the frame. */
+/**
+ * The side of a square icon box in mygo: the size of the text step and twice the space step on the whole point, a half up, at the frame
+ * factor for a part of the frame.
+ */
 function goSquare(square, frame) {
   // gofmt writes a sum among the two arguments of Size without spaces.
-  const side = `s.step("size-${square.text}")${square.space === "u-0" ? "" : `+2*s.step(${JSON.stringify(square.space)})`}`;
+  const side = `whole(s.step("size-${square.text}")${square.space === "u-0" ? "" : `+2*s.step(${JSON.stringify(square.space)})`})`;
   return frame ? `s.frameLength(${side})` : side;
 }
 
-/** The side of a square icon box in gpuikit: the size of the text step and twice the space step of the frame look. */
-const rustSquare = (square) => `self.look.step("size-${square.text}")${square.space === "u-0" ? "" : ` + self.look.step(${JSON.stringify(square.space)}) * 2.`}`;
+/** The side of a square icon box in gpuikit: the size of the text step and twice the space step of the frame look on the whole pixel, a half up. */
+const rustSquare = (square) => `(self.look.step("size-${square.text}")${square.space === "u-0" ? "" : ` + self.look.step(${JSON.stringify(square.space)}) * 2.`}).round()`;
 
 /** What the hover of a component draws, in words. */
 function hoverText(hover) {

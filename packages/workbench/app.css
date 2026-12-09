@@ -128,7 +128,7 @@ button.settings-chip__open[data-active]{color:var(--fg)}
 button.settings-chip__open:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSettingsChipOpen */
 /* generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:calc(var(--size-control) + var(--u-2) + var(--u-2));height:calc(var(--size-control) + var(--u-2) + var(--u-2));padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
+button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
 button.settings-chip__close > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 button.settings-chip__close:hover{color:var(--fg);background:var(--line2)}
 button.settings-chip__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}

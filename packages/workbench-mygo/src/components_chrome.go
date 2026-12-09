@@ -289,7 +289,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))
-	button.Size(s.frameLength(s.step("size-control")+2*s.step("u-2")), s.frameLength(s.step("size-control")+2*s.step("u-2"))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
+	button.Size(s.frameLength(whole(s.step("size-control")+2*s.step("u-2"))), s.frameLength(whole(s.step("size-control")+2*s.step("u-2")))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
 	color := s.palette.Fg3
 	// The hover draws the icon in the token fg and the background in line2 (docs/design/settings-projects-plugins.html, .tchip-x:hover).
 	if button.Hovered() {

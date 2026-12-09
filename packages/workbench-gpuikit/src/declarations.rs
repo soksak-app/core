@@ -734,7 +734,10 @@ impl Declarations {
                 format!("line-{name}"),
                 round_to(text_size * line, unit, f64::ceil) as f32,
             );
-            steps.insert(format!("line-loose-{name}"), (text_size * loose) as f32);
+            steps.insert(
+                format!("line-loose-{name}"),
+                (text_size * loose).round() as f32,
+            );
         }
         for (at, value) in numbers("mix").into_iter().enumerate() {
             steps.insert(format!("mix-{}", at + 1), value as f32);

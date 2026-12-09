@@ -13,8 +13,8 @@ const roundTo = (value, step, round) => round(Number((value / step).toFixed(9)))
 /**
  * The steps of the scale at the text size and the radius in pixels, as one object of step names and numbers:
  * u-k (k units), r-k (the radius less k units, not below zero), size-<text> (size times the ratio to the n, rounded to the half pixel),
- * line-<text> (the size times the line ratio, rounded up to the unit), line-loose-<text> (the size times the loose ratio, not rounded, so it
- * follows the text size exactly), mix-k (percent), alpha-k (a fraction; a percentage on the page), weight-<name> (regular and strong) and
+ * line-<text> (the size times the line ratio, rounded up to the unit), line-loose-<text> (the size times the loose ratio, rounded to the whole
+ * pixel, a half up, as every length of the layout is), mix-k (percent), alpha-k (a fraction; a percentage on the page), weight-<name> (regular and strong) and
  * ratio-<name>, a named ratio that is no length (the offset of a sidebar edge), w-<role> and bp-<role>, a width and a container
  * breakpoint named by their role. A role length that is no multiple of the role step is refused by name.
  */
@@ -25,7 +25,7 @@ export function scaleOf({ size, radius }, scale = SCALE) {
   for (const k of inset) steps[`r-${k}`] = Math.max(0, radius - k * unit);
   for (const [name, n] of Object.entries(text.steps)) steps[`size-${name}`] = roundTo(size * text.ratio ** n, text.round, Math.round);
   for (const name of Object.keys(text.steps)) steps[`line-${name}`] = roundTo(steps[`size-${name}`] * line, unit, Math.ceil);
-  for (const name of Object.keys(text.steps)) steps[`line-loose-${name}`] = steps[`size-${name}`] * loose;
+  for (const name of Object.keys(text.steps)) steps[`line-loose-${name}`] = roundTo(steps[`size-${name}`] * loose, 1, Math.round);
   mix.forEach((value, at) => { steps[`mix-${at + 1}`] = value; });
   alpha.forEach((value, at) => { steps[`alpha-${at + 1}`] = value; });
   for (const [name, value] of Object.entries(weight)) steps[`weight-${name}`] = value;
@@ -62,7 +62,7 @@ export function scaleProperties(scale = SCALE) {
   for (const k of inset) out[`r-${k}`] = `max(0px, calc(var(--r) - ${k * unit}px))`;
   for (const [name, n] of Object.entries(text.steps)) out[`size-${name}`] = `round(nearest, calc(var(--size) * ${text.ratio ** n}), ${text.round}px)`;
   for (const name of Object.keys(text.steps)) out[`line-${name}`] = `round(up, calc(var(--size-${name}) * ${line}), ${unit}px)`;
-  for (const name of Object.keys(text.steps)) out[`line-loose-${name}`] = `calc(var(--size-${name}) * ${loose})`;
+  for (const name of Object.keys(text.steps)) out[`line-loose-${name}`] = `round(nearest, calc(var(--size-${name}) * ${loose}), 1px)`;
   mix.forEach((value, at) => { out[`mix-${at + 1}`] = `${value}%`; });
   // A percentage, so a color-mix reads the step as is; toFixed drops the error of the floating point (0.15 gives 15%).
   alpha.forEach((value, at) => { out[`alpha-${at + 1}`] = `${Number((value * 100).toFixed(9))}%`; });
@@ -86,14 +86,14 @@ export function heightOf(steps, text, space) {
 
 /**
  * The box of an icon: the size of its text step, the icon size, and the space step around it, where u-0 is no space. An icon box takes
- * no line, because an icon has none. An unknown step is refused by name.
+ * no line, because an icon has none, and it lands on the whole pixel, a half up. An unknown step is refused by name.
  */
 export function iconBoxOf(steps, text, space) {
   const icon = steps[`size-${text}`];
   if (icon === undefined) throw new Error(`the scale has no text step ${text}`);
-  if (space === "u-0") return icon;
+  if (space === "u-0") return Math.round(icon);
   if (!/^u-\d+$/.test(space) || steps[space] === undefined) throw new Error(`the scale has no space step ${space}`);
-  return icon + 2 * steps[space];
+  return Math.round(icon + 2 * steps[space]);
 }
 
 /** The kinds of steps whose values nearestStep compares: space, radius, text, line, mix, alpha and weight. */
