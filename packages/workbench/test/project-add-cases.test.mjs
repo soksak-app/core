@@ -20,7 +20,7 @@ globalThis.CSS = dom.window.CSS;
 const { installEnvironment } = await import("../environment.js");
 const { begin } = await import("../projects.js");
 const { fresh } = await import("../plane.js");
-const { projectColor } = await import("../home.js");
+const { openColor, projectColor } = await import("../home.js");
 
 const ISSUED_TAB = /^tab-[a-z2-7]{6}$/;
 
@@ -47,4 +47,13 @@ test("each shared project add case gives the layout of the first space and the c
   begin({ common: {}, open: [], projects: [] });
   assert.deepEqual(numbered(fresh()), cases.layout);
   for (const item of cases.colors) assert.equal(projectColor(item.used), item.color, item.name);
+});
+
+// contract: project.open.color
+test("each shared open color case gives the color of core.project.open or its refusal", () => {
+  for (const item of cases.openColors) {
+    const params = item.color === null ? { root: "/work/opened" } : { root: "/work/opened", color: item.color };
+    if (item.error === null) assert.equal(openColor(params), item.opened, item.name);
+    else assert.throws(() => openColor(params), { message: item.error }, item.name);
+  }
 });

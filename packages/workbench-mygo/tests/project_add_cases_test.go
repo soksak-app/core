@@ -3,12 +3,15 @@ package workbench_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // projectAddCases is the file of the shared cases of a folder that the project home adds as a project
@@ -26,6 +29,12 @@ type projectAddCases struct {
 		Used  []string `json:"used"`
 		Color string   `json:"color"`
 	} `json:"colors"`
+	OpenColors []struct {
+		Name   string  `json:"name"`
+		Color  *string `json:"color"`
+		Opened *string `json:"opened"`
+		Error  *string `json:"error"`
+	} `json:"openColors"`
 }
 
 // issuedTab is the form of an issued tab id.
@@ -155,6 +164,42 @@ func TestEachSharedProjectAddCaseGivesTheLayoutOfTheFirstSpaceAndTheColor(t *tes
 			if got := numberedLayout(t, added.Spaces[0].Layout); !reflect.DeepEqual(got, want) {
 				gotText, _ := json.Marshal(got)
 				t.Fatalf("the layout is %s, want %s", gotText, file.Layout)
+			}
+		})
+	}
+}
+
+// contract: project.open.color
+func TestEachSharedOpenColorCaseGivesTheColorOfProjectOpenOrItsRefusal(t *testing.T) {
+	text, err := os.ReadFile("../../../docs/spec/cases/project-add.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file projectAddCases
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatalf("project-add.json: %v", err)
+	}
+	for _, item := range file.OpenColors {
+		t.Run(item.Name, func(t *testing.T) {
+			stored := &storedHost{}
+			f := newShell(t, stored)
+			params := map[string]string{"root": "/work/opened"}
+			if item.Color != nil {
+				params["color"] = *item.Color
+			}
+			err := f.finish("core.project.open", params)
+			if item.Error != nil {
+				var refusal *workbench.Refusal
+				if !errors.As(err, &refusal) || refusal.Code != workbench.InvalidParams || refusal.Message != *item.Error {
+					t.Fatalf("the open answered %v, want the invalid params %q", err, *item.Error)
+				}
+				if len(stored.projects) != 0 {
+					t.Fatalf("the refused open stored %v", stored.projects)
+				}
+				return
+			}
+			if err != nil || len(stored.projects) != 1 || item.Opened == nil || stored.projects[0]["color"] != *item.Opened {
+				t.Fatalf("the open answered %v and stored %v, want the color %v", err, stored.projects, item.Opened)
 			}
 		})
 	}
