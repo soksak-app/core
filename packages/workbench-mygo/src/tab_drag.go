@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -79,12 +80,17 @@ type dragStatus struct {
 	Moved   bool         `json:"moved"`
 	Target  *dragTarget  `json:"target"`
 	Preview *layout.Rect `json:"preview"`
+	// Layer is true for the drag of the chip of a layer, and absent for the drag of a tab or of a group card.
+	Layer bool `json:"layer,omitempty"`
 }
 
 // registerTabDrag adds the command and the status of the drag.
 func (s *Shell) registerTabDrag() {
 	s.tabBoxes = map[string]ui.Rect{}
 	s.registry.Status("core.drag", func() any {
+		if layer := s.currentLayerDrag(); layer != nil {
+			return layer.status()
+		}
 		drag := s.dragging
 		if drag == nil {
 			return nil
@@ -287,6 +293,9 @@ func (s *Shell) movedTab(tab string) (any, error) {
 // moveTab moves a tab to the centre, to the tab strip at index or to an edge of a card, as a drop does; it refuses in the order of
 // docs/spec/groups.md#commands.
 func (s *Shell) moveTab(tab string, card layout.Target, zone string, index *int) error {
+	if entry := s.layerOf(tab); entry != nil && entry.home == "" {
+		return s.moveLooseTab(entry, card, zone, index)
+	}
 	from := s.cardOfTab(tab)
 	if from == "" {
 		return fmt.Errorf("no tab %s", tab)
@@ -355,6 +364,24 @@ func (s *Shell) dropTab(from, tab string, hit *layout.DropTarget, at int) error 
 		return nil
 	}
 	moving := source.TabList()[index]
+	// The tab of a layer that stays in its home card changes only its place, and one that leaves it ends the layer
+	// (docs/spec/plugins.md#layers).
+	layered := moving.IsLayer()
+	if target, zone := zoneOf(hit); layered && (zone == "strip" || zone == "centre") && len(target) == 1 && target[0] == from {
+		if zone == "strip" {
+			source.RemoveTab(tab)
+			source.InsertTabs(at, moving)
+			if err := s.storeCard(from, source); err != nil {
+				return err
+			}
+		}
+		s.settle()
+		return nil
+	}
+	if layered {
+		moving.Rest = maps.Clone(moving.Rest)
+		moving.SetLayer(nil)
+	}
 	if target, zone := zoneOf(hit); zone == "strip" {
 		return s.dropOnStrip(from, source, moving, target[0], at)
 	} else if zone == "centre" && !s.isGroup(target[0]) {
@@ -372,6 +399,13 @@ func (s *Shell) dropTab(from, tab string, hit *layout.DropTarget, at int) error 
 	if !single {
 		source.RemoveTab(tab)
 		source.SettleActiveTab()
+		if err := s.storeCard(from, source); err != nil {
+			return err
+		}
+	} else if layered {
+		// The only tab of a card moves its card, whose id stays: the tab ends its layer and the card selects it.
+		source.Tabs[index] = moving
+		source.SelectTab(moving.ID)
 		if err := s.storeCard(from, source); err != nil {
 			return err
 		}
@@ -451,10 +485,15 @@ func (s *Shell) dropOnCentre(from string, source *layout.CardData, moving layout
 
 // drawDropPreview draws where the drop lands, over the cards of the stage.
 func (s *Shell) drawDropPreview(c *ui.Context, inset float32) {
-	if s.dragging == nil || s.dragging.preview == nil {
+	var rect *layout.Rect
+	if layer := s.currentLayerDrag(); layer != nil {
+		rect = layer.preview
+	} else if s.dragging != nil {
+		rect = s.dragging.preview
+	}
+	if rect == nil {
 		return
 	}
-	rect := s.dragging.preview
 	// .drop: at the seam the preview has the shape of the seam, no radius and a border of the border width (the seam rules of
 	// packages/workbench/app.css).
 	border := s.metrics.dropBorder

@@ -22,7 +22,7 @@ func TestALongRowLabelStaysOnOneLineWithAnEllipsis(t *testing.T) {
 	}
 }
 
-// The switch of a side follows its set select after a gap of space-2 (8 points), as the grid of .set-side (docs/spec/settings.md#pages).
+// The switch of a side follows its set select after a gap of u-4 (8 points), as the grid of .set-side (docs/spec/settings.md#pages).
 func TestTheSideSwitchFollowsItsSelectAfterASpaceTwoGap(t *testing.T) {
 	f := settingsMetricsPage(t, "workspace")
 	for _, side := range []string{"left", "right", "top", "bottom"} {
@@ -45,7 +45,7 @@ func TestTheSideSelectsHaveOneWidth(t *testing.T) {
 	}
 }
 
-// The buttons of an account are 4 points apart, the gap of .set-account__buttons (space-1) (docs/spec/settings.md#plugins).
+// The buttons of an account are 4 points apart, the gap of .set-account__buttons (u-2) (docs/spec/settings.md#plugins).
 func TestTheAccountButtonsAreFourPointsApart(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}, {code: 1, stderr: "codex: command not found\n"}, {stdout: "not json"}, {stdout: loggedOut}}}
 	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}, {"id": "personal", "kind": "codex"}})

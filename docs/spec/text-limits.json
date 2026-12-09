@@ -111,6 +111,13 @@
     {"spec": "settings.md", "where": "shows the line `이름이 필요하다.` under the field. A name of 1 to", "number": 40, "class": "text", "case": "settings.set.title", "hosts": ["page", "mygo", "gpuikit"]},
     {"spec": "settings.md", "where": "- `title`: a string of 1 to", "number": 40, "class": "text", "case": "settings.set.title", "hosts": ["page", "mygo", "gpuikit"], "manifest": {"cases": ["sidebars.set-title"], "hosts": ["plugin-api", "sok-go", "sok-rust"]}},
     {"spec": "sidecars.md", "where": "| the value is longer than", "number": 2048, "class": "text", "case": "settings.value.folder", "of": {"spec": "settings.md", "case": "settings.value.folder"}, "hosts": ["host-go", "host-rust"]},
-    {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text", "case": "settings.value.folder", "of": {"spec": "settings.md", "case": "settings.value.folder"}, "hosts": ["host-go", "host-rust"]}
+    {"spec": "sidecars.md", "where": "| `plugin <id> grant <key>: folder value is longer than", "number": 2048, "class": "text", "case": "settings.value.folder", "of": {"spec": "settings.md", "case": "settings.value.folder"}, "hosts": ["host-go", "host-rust"]},
+    {"spec": "exposure.md", "where": "the title or the text of the element, trimmed and cut to its first", "number": 40, "class": "text"},
+    {"spec": "groups.md", "where": "nor a list of two or more different names of 1 to", "number": 40, "class": "text", "case": "group.name", "hosts": ["page", "mygo", "gpuikit"]},
+    {"spec": "groups.md", "where": "with `choices must be two or more different names of 1 to", "number": 40, "class": "text", "case": "group.name", "hosts": ["page", "mygo", "gpuikit"]},
+    {"spec": "host-contract.md", "where": "of an empty text is refused with `a tab footer must be 1 to", "number": 1024, "class": "text", "case": "tab.footer", "of": {"spec": "plugins.md", "case": "tab.footer"}, "hosts": ["page", "mygo"]},
+    {"spec": "host-contract.md", "where": "`tab.footer` of a text of", "number": 1025, "class": "observed"},
+    {"spec": "hosts.md", "where": "with the check of the page, 1 to", "number": 1024, "class": "text", "case": "tab.footer", "of": {"spec": "plugins.md", "case": "tab.footer"}, "hosts": ["page", "mygo"]},
+    {"spec": "plugins.md", "where": "is refused, with `a tab footer must be 1 to", "number": 1024, "class": "text", "case": "tab.footer", "hosts": ["page", "mygo"]}
   ]
 }

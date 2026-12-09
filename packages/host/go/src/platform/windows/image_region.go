@@ -200,6 +200,10 @@ func (h *surfaceHost) carryImages() error {
 			failures = append(failures, err)
 		}
 	}
+	// The shadow host of a host of layer 20 lies beside it as its image views do, so it takes its place and its show here.
+	if err := h.carryShadow(); err != nil {
+		failures = append(failures, err)
+	}
 	return errors.Join(failures...)
 }
 

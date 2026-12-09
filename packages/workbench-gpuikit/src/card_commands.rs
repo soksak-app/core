@@ -19,10 +19,13 @@ use crate::{
     cards::{drawn_plane, group_focus, head_tool_states, shown_cards, space_tree},
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
-    components_cards::{CARD_TOOLS, overlay_tip},
-    components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
+    components_cards::CARD_TOOLS,
+    components_controls::controls_overlay_toggle_title,
+    components_picker::{
+        PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
+    },
     declarations::declarations,
-    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, state::Axis, tree::is_place},
     memory_saver::{KEEP_ITEM, NEVER},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
@@ -32,7 +35,7 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 18] = [
+pub const CARD_COMMANDS: [&str; 19] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.empty-add",
@@ -51,6 +54,7 @@ pub const CARD_COMMANDS: [&str; 18] = [
     "core.card.add-tab",
     "core.card.split",
     "core.group.create",
+    "core.grid.size",
 ];
 
 /// GroupRequests holds by space id the answer of each request of `core.group.create` that the space answered while the window is
@@ -256,6 +260,7 @@ impl Model {
                 );
             }
             "core.group.create" => return self.create_group(params, plane),
+            "core.grid.size" => return self.grid_size(&text("card")?, params, plane),
             "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
             _ => {}
         }
@@ -325,7 +330,12 @@ impl Model {
         id: &str,
         tab: &str,
     ) -> Option<Bounds<Pixels>> {
-        let index = card_data::tabs_of(&card_data_of(tree, id))
+        // A layer without a home has no card, so its question stands at the plane ([layers](../../../docs/spec/plugins.md#layers)).
+        if id.is_empty() {
+            return drawn_plane(binder);
+        }
+        // The tab row holds the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
+        let index = card_data::drawn_tabs(&card_data_of(tree, id))
             .iter()
             .position(|held| held["id"] == tab)?;
         self.anchor_at(binder, tree, (TAB, index), id)
@@ -428,6 +438,7 @@ impl Model {
             return Err(format!("card {id} cannot {menu}"));
         }
         if !self.toggled(name, id) {
+            self.refuse_modal()?;
             self.plugin_menu(id, key, name, at);
         }
         Ok(Value::Null)
@@ -447,7 +458,9 @@ impl Model {
         if tree.is_group(id) {
             return Err(format!("no card {id}"));
         }
-        if !card_data::tabs_of(&card_data_of(tree, id)).is_empty() {
+        // A card whose every tab is a layer tab draws the empty state, whose button works
+        // ([empty card](../../../docs/spec/example-model.md#empty-card)).
+        if !card_data::drawn_tabs(&card_data_of(tree, id)).is_empty() {
             return Err(format!("card {id} is not empty"));
         }
         self.changeable(tree, id)?;
@@ -455,6 +468,7 @@ impl Model {
             .anchor(binder, tree, NAME, id)
             .ok_or_else(|| format!("card {id} has no empty state"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.focus_card(Some((tree, id)))?;
             self.plugin_menu(id, "add", NAME, at);
         }
@@ -531,7 +545,7 @@ impl Model {
                         let params = json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
                         let item = LayerItem {
                             key: format!("overlay-{index}"),
-                            name: overlay_tip(&overlay.label, overlay.shown),
+                            name: controls_overlay_toggle_title(&overlay.label, overlay.shown),
                             // The toggle shows its label and no icon, so its item draws none.
                             icon: None,
                             mark: String::new(),
@@ -558,6 +572,7 @@ impl Model {
                     group: None,
                 }),
         );
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: CARD_TOOLS.to_string(),
             items,
@@ -584,14 +599,18 @@ impl Model {
         }
         let data = card_data_of(tree, id);
         let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-        let items: Vec<LayerItem> = card_data::tabs_of(&data)
+        // The tab list shows the tabs that the card draws ([layers](../../../docs/spec/plugins.md#layers)).
+        let items: Vec<LayerItem> = card_data::drawn_tabs(&data)
             .iter()
             .map(|tab| LayerItem {
                 // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                 key: tab["id"].as_str().unwrap_or_default().to_string(),
                 name: card_data::tab_name(
                     tab,
-                    None,
+                    tab["id"]
+                        .as_str()
+                        .and_then(|id| self.labels.get(id))
+                        .map(String::as_str),
                     tab["id"]
                         .as_str()
                         .is_some_and(|id| self.modified.contains(id)),
@@ -602,6 +621,7 @@ impl Model {
                 group: None,
             })
             .collect();
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("탭 {}개", items.len()),
             items,
@@ -655,12 +675,16 @@ impl Model {
             });
             let data = card_data_of(tree, card);
             let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
-            for tab in card_data::tabs_of(&data) {
+            for tab in card_data::drawn_tabs(&data) {
                 // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                 let tab_id = tab["id"].as_str().unwrap_or_default();
                 items.push(LayerItem {
                     key: format!("{card}/{tab_id}"),
-                    name: card_data::tab_name(&tab, None, false),
+                    name: card_data::tab_name(
+                        &tab,
+                        self.labels.get(tab_id).map(String::as_str),
+                        false,
+                    ),
                     icon: self.tab_icon(&tab),
                     mark: String::new(),
                     active: card == id && active.as_ref() == Some(&tab["id"]),
@@ -668,6 +692,7 @@ impl Model {
                 });
             }
         }
+        self.refuse_modal()?;
         self.picker = Some(Picker {
             title: format!("스페이스 앱 {}개", items.len()),
             items,
@@ -738,14 +763,22 @@ impl Model {
         binder: &Binder,
     ) -> Result<Value, String> {
         self.changeable(&tree, id)?;
+        // The close asks only about the tabs that the cards draw, which close; their layers stay without a home
+        // ([layers](../../../docs/spec/plugins.md#layers)).
         let held: Vec<(String, Value)> = tree
             .content_inside(id)
             .iter()
             .flat_map(|card| {
-                card_data::tabs_of(&card_data_of(&tree, card))
+                card_data::drawn_tabs(&card_data_of(&tree, card))
                     .into_iter()
                     .map(|tab| (card.clone(), tab))
             })
+            .collect();
+        let layers: Vec<Value> = tree
+            .content_inside(id)
+            .iter()
+            .flat_map(|card| card_data::tabs_of(&card_data_of(&tree, card)))
+            .filter(card_data::is_layer_tab)
             .collect();
         if let Some((card, tab)) = held.iter().find(|(_, tab)| {
             tab["id"]
@@ -762,10 +795,13 @@ impl Model {
             .close(id)
             .map_err(|_| format!("card {id} cannot close"))?;
         self.store_layout(&tree, &closed)?;
+        self.keep_layers(layers)?;
         for tab in tabs {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
             self.directories.remove(&tab);
+            self.labels.remove(&tab);
+            self.footers.remove(&tab);
             self.tab_errors.remove(&tab);
             self.closed_tabs.insert(tab);
         }
@@ -789,8 +825,12 @@ impl Model {
         let at = self
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        self.refuse_modal()?;
         self.picker = Some(Picker {
-            title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
+            title: format!(
+                "{} {UNSAVED_ASK}",
+                card_data::tab_name(tab, self.labels.get(&id).map(String::as_str), false)
+            ),
             items: match then {
                 Unsaved::Apply => APPLY_ANSWERS,
                 _ => UNSAVED_ANSWERS,
@@ -862,6 +902,11 @@ impl Model {
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
+        // The close of the tab of a layer is `core.layer.off` of it, because the question of a close stands at a card, which a layer
+        // has not ([layers](../../../docs/spec/plugins.md#layers)).
+        if self.is_shown_layer(tab) {
+            return self.layer_command("core.layer.off", &json!({"tab": tab}), plane, None);
+        }
         let tree = self.plane_tree(plane)?;
         let card = tree
             .cards()
@@ -888,6 +933,8 @@ impl Model {
         self.overlays_open.remove(tab);
         self.modified.remove(tab);
         self.directories.remove(tab);
+        self.labels.remove(tab);
+        self.footers.remove(tab);
         self.tab_errors.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         self.withdraw_tab_notices(tab);
@@ -898,6 +945,28 @@ impl Model {
             }
         }
         Ok(json!({"closed": true}))
+    }
+
+    /// grid_size runs `core.grid.size {card, axis, size}`: it sets the size in points of the card id on the axis, its width on x and
+    /// its height on y, and stores the layout. A card that the grid does not hold and a size that is no finite number from zero are
+    /// refused with `cannot size <card> on <axis>` and change nothing, as page and mygo refuse them.
+    fn grid_size(
+        &mut self,
+        id: &str,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        // default: the declared schema takes x or y, so another axis is no axis and the grid refuses it.
+        let axis = params["axis"].as_str().unwrap_or_default();
+        let size = params["size"]
+            .as_f64()
+            .ok_or_else(|| "core.grid.size: the parameter size is no number".to_string())?;
+        if !tree.set_size(id, Axis::parse(axis), Some(size)) {
+            return Err(format!("cannot size {id} on {axis}"));
+        }
+        self.store_layout(&tree, &[])?;
+        Ok(Value::Null)
     }
 
     /// lead runs `core.group.leader {card}`: it makes the card id the leader of its level, stores the layout when the leader
@@ -945,6 +1014,7 @@ impl Model {
             .anchor(binder, &tree, NAME, id)
             .ok_or_else(|| format!("group {id} has no close button"))?;
         if !self.toggled(NAME, id) {
+            self.refuse_modal()?;
             self.close_menu(id, NAME, at, items);
         }
         Ok(Value::Null)
@@ -1024,7 +1094,14 @@ impl Model {
                 .into_iter()
                 .flatten()
                 .filter(|space| space["id"] != record["activeSpaceId"])
-                .find(|space| holds(&space["layout"]["state"]["root"]))
+                .find(|space| {
+                    holds(&space["layout"]["state"]["root"])
+                        // The tabs of a stored layout are those of its cards and of its layers without a home.
+                        || (kind == "tab"
+                            && space["layout"]["layers"]
+                                .as_array()
+                                .is_some_and(|layers| layers.iter().any(|tab| tab["id"] == id)))
+                })
                 // default: the empty id stands for a space without a text id and names no space.
                 .map(|space| space["id"].as_str().unwrap_or_default().to_string())
         });
@@ -1547,7 +1624,7 @@ impl Model {
 
     /// tabs_named returns the tab counter `named` of the shown layout, 0 for a layout that stores none, and refuses a counter that
     /// is no count.
-    fn tabs_named(&self) -> Result<u64, String> {
+    pub(crate) fn tabs_named(&self) -> Result<u64, String> {
         let layout = self
             .opened()
             .and_then(|project| project.active_space())
@@ -1625,13 +1702,21 @@ impl Model {
             .look()?
             .ok_or("the window has no look while a menu is open")?;
         let palette = applied.palette()?;
-        let number =
-            |name: &str| f64::from(f32::from(declarations().length(&format!("picker-{name}"))));
-        let icon = f64::from(f32::from(palette.bw)) + number("outer-pad") + number("pad");
+        // The picker draws at the frame look, so its columns are the lengths of the case at the frame factor.
+        let frame = applied.frame()?;
+        let lengths = picker_lengths(frame.size, f32::from(frame.palette.r), frame.frame);
+        let number = |name: &str| {
+            f64::from(f32::from(
+                *lengths
+                    .get(name)
+                    .unwrap_or_else(|| panic!("the picker has no length {name}")),
+            ))
+        };
+        let icon = f64::from(f32::from(palette.bw)) + number("outerPad") + number("pad");
         let cell = number(if picker.groups.is_empty() {
             "icon"
         } else {
-            "grouped-icon"
+            "groupedIcon"
         });
         let column = |depth: usize| {
             let start = icon + depth as f64 * number("indent");
@@ -1669,7 +1754,7 @@ pub fn layer(
     let grouped = !picker.groups.is_empty();
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
-            PickerItem {
+            PickerEntry {
                 // The keep item of the context menu of a tab is the element that core declares for it.
                 expose: match (&picker.pick, item.key.as_str()) {
                     (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
@@ -1710,16 +1795,17 @@ pub fn layer(
             })
             .collect(),
     };
+    // The picker is chrome in no card, so it draws at the frame look ([rendering](../../../docs/spec/text-size.md#rendering)).
     Some(picker_menu(
         draw.binder,
-        &draw.look,
+        &draw.frame,
         draw.palette().r,
         PickerPlace::Below {
             // default: a menu whose anchor is not drawn stays at the place where it opened.
             anchor: anchor.unwrap_or(picker.opened_at),
             start: picker.start,
         },
-        picker_size(grouped, height),
+        picker_size(&draw.frame, grouped, height),
         draw.press("core.picker.close", json!({})),
         layer_keys(draw),
         picker.title.clone(),
@@ -1751,9 +1837,9 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
 }
 
 /// item_icon returns the asset path of the declared icon name as an item of the picker draws it (`.picker__item svg` of the page
-/// workbench): on the box 16, stroked at `icon-stroke`.
+/// workbench): in the box of its declaration, stroked at the named stroke `icon`.
 fn item_icon(name: &str) -> String {
-    drawn_icon(name, "16", "icon-stroke")
+    drawn_icon(name, "icon")
 }
 
 /// item_depth returns the depth of item in picker: the depth of its heading in a layer of groups, and 0 otherwise.
@@ -1875,7 +1961,7 @@ fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
 }
 
 /// node_ids returns the ids of the cards and the group cards under the stored node.
-fn node_ids(node: &Value) -> Vec<String> {
+pub(crate) fn node_ids(node: &Value) -> Vec<String> {
     let own = node["card"]
         .as_str()
         .or(node["box"].as_str())

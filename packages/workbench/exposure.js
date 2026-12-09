@@ -103,7 +103,8 @@ export function createRegistry({ call = null, report = null } = {}) {
   if (call && typeof report !== "function") throw new TypeError("a registry with a host call needs report(error)");
   const declared = new Map();
   const coreDeclared = new Map();
-  const core = exposureEntries(coreDeclared, { place: (element) => options.elementPlace(element), inert: (element) => options.elementInert(element) });
+  const core = exposureEntries(coreDeclared, { place: (element) => options.elementPlace(element), inert: (element) => options.elementInert(element),
+    dialogRefusal: () => options.dialogRefusal() });
   const methods = new Map();
   /* For each declaration key, the surfaces that registered the entry. Registration order is kept. */
   const surfaces = new Map();
@@ -129,6 +130,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     elementPlace: () => null,
     // default: without a modal source no element is inert. It takes null for the document of a surface.
     elementInert: () => false,
+    // default: without a dialog source the window shows no dialog, so no command is refused behind one (docs/spec/plugins.md#dialogs).
+    dialogRefusal: () => null,
     // default: without the workbench of a window the snapshot has no layout, no plugin and no surface.
     snapshotParts: () => ({ layout: null, plugins: [], surfaces: [] }),
     // Called when an observation inside this document fails. It is reported as a page error (docs/spec/plugins.md#sections).

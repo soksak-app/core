@@ -1222,7 +1222,7 @@ func (s *Shell) debugStyle() DebugStyle {
 		PanePadX: metric("dbg-pane-pad-x"), PaneTop: metric("dbg-pane-pad-top"), PaneBottom: metric("dbg-pane-pad-bottom"),
 		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), ActW: metric("dbg-act-w"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
 		ActionsGap: metric("set-actions-gap"), ActionsMargin: metric("set-actions-margin"), FieldPadY: metric("field-pad-y"),
-		Space1: metric("space-1"), Space2: metric("space-2"), Space3: metric("space-3"),
+		Space1: metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
 		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
 		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
 }
@@ -1235,7 +1235,7 @@ func (s *Shell) debugScreen() DebugView {
 	// between the chrome and the status bar.
 	share := s.options.Declared.ChromeNumber("set-card-max-h", "vh") / 100
 	view := DebugView{CardWidth: float32(width), CardMaxHeight: s.drawnSize[1] * float32(share), Entries: d.entries,
-		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll, Style: s.debugStyle()}
+		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll}
 	if operation := d.operation; operation != nil {
 		view.Operation = &DebugOperation{Action: operation.Action, State: operation.State, Writing: operation.Total != nil}
 		if operation.Path != nil {
@@ -1274,7 +1274,7 @@ func (s *Shell) drawDebug(c *ui.Context, width float32) {
 	}
 	overlayLayer(c, func() {
 		target := d.tail
-		DrawDebugView(c, s.binder, s.debugScreen(), s.errors).Children(func() {
+		s.DrawDebugView(c, s.debugScreen(), s.errors).Children(func() {
 			s.drawErrorToasts(c, width)
 		})
 		if target != nil && d.viewing == target {

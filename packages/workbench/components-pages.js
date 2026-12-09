@@ -1,6 +1,7 @@
 // The page components of the settings tab: the theme swatch grid, the folder control, the look preview, the setup rows and the scope
 // segment (docs/spec/settings.md#pages). Each draws the markup of the settings design with the classes of settings.css; the pages
 // compose these components and create no element of their own.
+import { cardHeadDotElement } from "./components-card.js";
 import { theme } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -63,8 +64,8 @@ function previewBody(parts) {
  */
 export function lookPreviewBox(label) {
   return previewBox(label, [
-    previewCard([previewLine("set-preview__head", "터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
-    previewCard([previewLine("set-preview__head", "브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
+    previewCard([previewHead("터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
+    previewCard([previewHead("브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
   ]);
 }
 
@@ -75,9 +76,11 @@ export function previewCard(children) {
   return card;
 }
 
-/** One line of a card of the look preview, with its class and its text (docs/spec/settings.md#pages). */
-export function previewLine(className, text) {
-  return element("div", className, text);
+/** The head of a card of the look preview: the accent dot of a card head and the name of the card (docs/spec/settings.md#look). */
+export function previewHead(name) {
+  const head = element("div", "set-preview__head");
+  head.append(cardHeadDotElement(document), name);
+  return head;
 }
 
 /** The control of one setup part: its state and its file (docs/spec/settings.md#agents). */

@@ -6,7 +6,7 @@ use gpui_kit::{Size, point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     declarations::declarations,
-    placement::{Built, Held, build, services_pending},
+    placement::{Built, Held, build, layers_pending, services_pending},
     shell::{Model, Project},
     surfaces::{Placement, Shape, Slot},
 };
@@ -115,7 +115,7 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
             "settled": true,
             "overlays": [],
             "surfaces": [{
-                "id": "a1", "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
+                "id": "a1", "layer": 10, "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
                 "plugin": "notes", "composition": composition, "programs": {},
                 "start": {
                     "params": null,
@@ -125,6 +125,7 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
                     "diagnostics": null,
                     "section": null,
                     "dialog": null,
+                    "icon": "<path d=\"M0 0h16v16H0z\"/>",
                     "process": "plugin",
                 },
             }],
@@ -315,11 +316,12 @@ fn a_window_places_one_service_of_each_plugin_with_service_in_a_seat_that_is_nev
     assert_eq!(
         service_entries(&placed),
         [json!({
-            "id": "service/main/relay", "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": "service/main/relay", "layer": 10, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": "relay", "composition": {"kind": "view", "page": "service.html"}, "programs": {},
             "start": {
                 "params": null, "origin": {"directory": null}, "project": {"id": "p", "root": "/projects/p"},
-                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "process": "plugin",
+                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "icon": null,
+                "process": "plugin",
             },
         })]
     );
@@ -564,6 +566,128 @@ fn the_overlay_of_a_refused_tab_stays_out_of_the_placement_without_a_second_refu
     );
 }
 
+/// layer_model returns the window of model whose tab a1 of the card a, which selects a2, is the tab of a shown layer of the space s1
+/// at the default frame, with the mark of the layer on the tab at its place.
+fn layer_model() -> Model {
+    let mut model = model();
+    let card = &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]
+        ["data"];
+    card["tabs"][0]["layer"] =
+        json!({"frame": {"x": 80., "y": 80., "width": 640., "height": 420.}, "shown": true});
+    card["activeId"] = json!("a2");
+    model
+}
+
+/// layer_mark returns the mark of the layer of the tab a1 of layer_model.
+fn layer_mark(model: &mut Model) -> &mut Value {
+    &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]
+        ["tabs"][0]["layer"]
+}
+
+#[test]
+fn a_shown_layer_stands_at_its_frame_and_a_hidden_one_keeps_its_view_invisibly() {
+    let mut model = layer_model();
+    let first = built(&model, &lines(&[("a2", 0.)]), &Held::default());
+    let seat = |placed: &Built| {
+        let entry = entry(placed, "a1");
+        (
+            entry["x"].clone(),
+            entry["y"].clone(),
+            entry["w"].clone(),
+            entry["h"].clone(),
+            entry["visible"].clone(),
+        )
+    };
+    assert_eq!(
+        seat(&first),
+        (
+            json!(80.),
+            json!(80.),
+            json!(640.),
+            json!(420.),
+            json!(true)
+        ),
+        "a shown layer stands at its frame"
+    );
+    // The host orders the surface hosts by the layer of their seats
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    assert_eq!(
+        (
+            entry(&first, "a1")["layer"].clone(),
+            entry(&first, "a2")["layer"].clone()
+        ),
+        (json!(20), json!(10)),
+        "the surface of a layer has the layer 20 and the surface of a card 10"
+    );
+    assert_eq!(
+        entry(&first, "a1")["raise"],
+        json!(0),
+        "the surface of a layer that was never raised carries the raise 0"
+    );
+    assert_eq!(
+        entry(&first, "a1")["start"]["origin"],
+        json!({"directory": "/work"}),
+        "the view of a layer starts with the origin of its tab"
+    );
+    assert!(
+        first
+            .declares
+            .iter()
+            .any(|declare| declare["surface"] == "a1"),
+        "the view of the layer is declared"
+    );
+    assert!(
+        !layers_pending(&model, &first.held),
+        "the host holds the seat of the layer"
+    );
+    layer_mark(&mut model)["shown"] = json!(false);
+    assert!(
+        layers_pending(&model, &first.held),
+        "a hide changes the seat of the layer"
+    );
+    let hidden = built(&model, &lines(&[("a2", 0.)]), &first.held);
+    assert_eq!(
+        seat(&hidden),
+        (
+            json!(80.),
+            json!(80.),
+            json!(640.),
+            json!(420.),
+            json!(false)
+        ),
+        "a hidden layer keeps its view with a seat that is not visible"
+    );
+    layer_mark(&mut model)["frame"]["x"] = json!(300.);
+    assert!(
+        layers_pending(&model, &hidden.held),
+        "a place changes the seat of the layer"
+    );
+}
+
+#[test]
+fn the_layout_write_keeps_the_tab_of_a_layer_in_its_home_card() {
+    let model = layer_model();
+    let written = model.layout_write().expect("a layout write");
+    let card = &written["patch"]["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"];
+    let ids: Vec<&str> = card["tabs"]
+        .as_array()
+        .expect("the tabs of a")
+        .iter()
+        .filter_map(|tab| tab["id"].as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["a1", "a2"],
+        "the tab of the layer stays at its place in its home card"
+    );
+    assert_eq!(card["activeId"], "a2", "the card keeps its selected tab");
+    assert_eq!(
+        card["tabs"][0]["origin"],
+        json!({"directory": "/work"}),
+        "the stored tab keeps its origin"
+    );
+}
+
 /// parts returns the manifest of the plugin fixture-parts, which declares the sections marks, a fill section, and notes, of 80
 /// points, and no surface.
 fn parts() -> Value {
@@ -653,7 +777,7 @@ fn a_section_surface_of_a_drawn_sidebar_is_placed_with_the_start_values_of_its_s
     assert_eq!(
         entry(marks),
         json!({
-            "id": marks, "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
+            "id": marks, "layer": 10, "x": 0., "y": 40.5, "w": 100., "h": 50., "visible": true, "dim": false,
             "plugin": "fixture-parts", "composition": marks_view, "programs": {},
             "start": start("fixture-parts.marks"),
         })
@@ -661,7 +785,7 @@ fn a_section_surface_of_a_drawn_sidebar_is_placed_with_the_start_values_of_its_s
     assert_eq!(
         entry(notes),
         json!({
-            "id": notes, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": notes, "layer": 10, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": "fixture-parts", "composition": notes_view, "programs": {},
             "start": start("fixture-parts.notes"),
         }),

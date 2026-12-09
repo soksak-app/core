@@ -211,14 +211,9 @@ impl Model {
             .find(|project| Some(&project.id) == shown_project.as_ref())
             .ok_or_else(|| format!("{COMMAND}: the window shows no project"))?
             .record;
-        let tab = active_cards_mut(record)
+        let tab = active_tabs_mut(record)
             .into_iter()
-            .find_map(|card| {
-                card["data"]["tabs"]
-                    .as_array_mut()?
-                    .iter_mut()
-                    .find(|tab| tab["id"] == id.as_str())
-            })
+            .find(|tab| tab["id"] == id.as_str())
             .and_then(Value::as_object_mut)
             .ok_or_else(|| format!("tab {id} is no object of the shown space"))?;
         let stored = tab.get("overlay").and_then(Value::as_str);
@@ -260,6 +255,16 @@ fn layout_tab<'a>(record: &'a Value, named: &str, window: &str) -> Result<&'a Va
     if let Some(tab) = cards
         .into_iter()
         .flat_map(tabs)
+        .find(|tab| tab["id"] == named)
+    {
+        return Ok(tab);
+    }
+    // The tab of a layer without a home is a tab of the active space that no card holds
+    // ([layers](../../../docs/spec/plugins.md#layers)).
+    if let Some(tab) = active["layout"]["layers"]
+        .as_array()
+        .into_iter()
+        .flatten()
         .find(|tab| tab["id"] == named)
     {
         return Ok(tab);
@@ -312,40 +317,51 @@ pub(crate) fn cards_of(node: &Value) -> Vec<&Value> {
         .collect()
 }
 
-/// active_tabs returns the stored tabs of the cards of the active space of the project record, none for a record without one.
+/// active_tabs returns the stored tabs of the active space of the project record, the tabs of its cards and then the tabs of its layers
+/// without a home ([layers](../../../docs/spec/plugins.md#layers)), none for a record without one.
 pub(crate) fn active_tabs(record: &Value) -> Vec<&Value> {
-    active_space(record)
-        .map(|space| cards_of(&space["layout"]["state"]["root"]))
-        // default: a record without its active space shows no tab.
-        .unwrap_or_default()
+    // default: a record without its active space shows no tab.
+    let Ok(space) = active_space(record) else {
+        return Vec::new();
+    };
+    cards_of(&space["layout"]["state"]["root"])
         .into_iter()
         .flat_map(|card| card["data"]["tabs"].as_array().into_iter().flatten())
+        .chain(space["layout"]["layers"].as_array().into_iter().flatten())
         .collect()
 }
 
-/// active_tabs_mut returns the stored tabs of the cards of the active space of the project record.
+/// active_tabs_mut returns the stored tabs of the active space of the project record, the tabs of its cards and the tabs of its layers
+/// without a home ([layers](../../../docs/spec/plugins.md#layers)).
 pub(crate) fn active_tabs_mut(record: &mut Value) -> Vec<&mut Value> {
-    active_cards_mut(record)
-        .into_iter()
-        .flat_map(|card| {
-            card["data"]["tabs"]
-                .as_array_mut()
-                .into_iter()
-                .flat_map(|tabs| tabs.iter_mut())
-        })
-        .collect()
-}
-
-/// active_cards_mut returns the card nodes that hold card data in the active space of the project record.
-fn active_cards_mut(record: &mut Value) -> Vec<&mut Value> {
     let active = record["activeSpaceId"].clone();
-    let Some(space) = record["spaces"]
+    let Some(layout) = record["spaces"]
         .as_array_mut()
         .and_then(|spaces| spaces.iter_mut().find(|space| space["id"] == active))
+        .and_then(|space| space.get_mut("layout"))
+        .and_then(Value::as_object_mut)
     else {
         return Vec::new();
     };
-    cards_mut(&mut space["layout"]["state"]["root"])
+    let mut tabs = Vec::new();
+    // The members state and layers of the layout are borrowed apart, so the tabs of both are changed in one pass.
+    for (member, value) in layout.iter_mut() {
+        match member.as_str() {
+            "state" => {
+                if let Some(root) = value.get_mut("root") {
+                    tabs.extend(cards_mut(root).into_iter().flat_map(|card| {
+                        card["data"]["tabs"]
+                            .as_array_mut()
+                            .into_iter()
+                            .flat_map(|tabs| tabs.iter_mut())
+                    }));
+                }
+            }
+            "layers" => tabs.extend(value.as_array_mut().into_iter().flatten()),
+            _ => {}
+        }
+    }
+    tabs
 }
 
 /// cards_mut returns the card nodes that hold card data under node.

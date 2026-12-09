@@ -11,7 +11,9 @@ test("the layer choices of the timeline are every layer of the event contract, t
     await ui.showDebugTimeline();
     const layers = ["all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"];
     const select = document.querySelector('[data-expose="core.debug.timeline.layer"]');
-    assert.deepEqual([...select.querySelectorAll("option")].map((option) => option.value), layers);
+    select.click();
+    assert.deepEqual([...document.querySelectorAll('[data-expose="core.debug.option"]')].map((option) => option.textContent), layers);
+    select.click();
     const exposure = JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8"));
     const status = exposure.exposes.status.find(({ name }) => name === "core.debug");
     const command = exposure.exposes.commands.find(({ name }) => name === "core.debug.timeline.filter");

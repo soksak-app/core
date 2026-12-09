@@ -13,8 +13,15 @@ const mixed = (hex, base, share) => {
  * The colors of a group card whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share one
  * line (seam) and the chrome value group-fill-fade (fade): head is the color of its header, card, as the head of a content card; line
  * is the line under its header, edge with a gap and rule at the seam, as under the head of a content card; body is the area inside its
- * frame around its members, bg mixed into card by fade to the power of level, so each nesting level stands one step nearer to card.
+ * frame around its members, bg mixed into card by fade to the power of level, so each nesting level stands one step nearer to card;
+ * frame is the line of its frame, rail for a group that a plugin owns (owned) and edge otherwise, so an owned group stands apart from a
+ * group of the person.
  */
-export function groupLook(colors, level, { seam, fade }) {
-  return { head: colors.card, line: seam ? colors.rule : colors.edge, body: mixed(colors.bg, colors.card, fade ** level) };
+export function groupLook(colors, level, { seam, fade, owned }) {
+  return {
+    head: colors.card,
+    line: seam ? colors.rule : colors.edge,
+    body: mixed(colors.bg, colors.card, fade ** level),
+    frame: owned ? colors.rail : colors.edge,
+  };
 }

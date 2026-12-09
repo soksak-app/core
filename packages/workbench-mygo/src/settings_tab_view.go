@@ -101,9 +101,10 @@ type OptionGroup struct {
 type SettingsControl struct {
 	// small is the size sm of a button, 24 points high (docs/spec/settings.md#controls).
 	small bool
-	// prompt says that the select shows its label as the prompt of an empty value, which the status lists as its first option, as the page
-	// lists the value of its prompt (docs/spec/settings.md#status).
-	prompt bool
+	// prompt is the text of the choice of the empty value that the select lists first and shows while nothing is chosen, and the status
+	// lists that value as its first option, as the page lists the value of its prompt (docs/spec/settings.md#status); "" for a select
+	// without one.
+	prompt string
 	// elementItem is the item of the drawn element when it differs from the key of the status: the order buttons share the key of their
 	// order, as the page reports it, and each element is addressed by its row and its direction (docs/spec/settings.md#status).
 	elementItem string
@@ -263,7 +264,7 @@ type settingsGroup struct {
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
 	// (docs/spec/settings.md#plugin-page).
 	caption []*SettingsControl
-	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, space-2 apart, as
+	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, u-4 apart, as
 	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
 	bare bool
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
@@ -274,7 +275,7 @@ type settingsGroup struct {
 type pluginHead struct {
 	back  *SettingsControl
 	name  string
-	about []string
+	about string
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
@@ -548,7 +549,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	model.scopeBox = b.element("core.settings-tab.segmented", "scope", "")
 	for _, scope := range scopes {
-		model.scopes = append(model.scopes, b.pressedButton("pick:scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
+		model.scopes = append(model.scopes, b.pressedButton("scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
 			map[string]any{"scope": scope[0]}, scope[0] == w.scope))
 	}
 	if w.scope == "project" {
@@ -818,7 +819,13 @@ func (s *Shell) choosePlugin(b *settingsBuilder, key string, options [][2]string
 		value = text(id)
 	}
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: value, Command: command, Options: values, kind: controlSelect, param: param, labels: labels})
+	// A setting without a value lists the choice 선택 of the empty value first and shows it (docs/spec/settings.md#plugins).
+	prompt := ""
+	if value == nil {
+		prompt = "선택"
+	}
+	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: value, Command: command, Options: values, kind: controlSelect, param: param, labels: labels,
+		prompt: prompt})
 }
 
 // syncPluginChoices shows the error that asks for a choice of each plugin setting that has no value, and withdraws it when the setting
@@ -1300,7 +1307,7 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 		if control.Name == "" {
 			continue
 		}
-		if control.prompt {
+		if control.prompt != "" {
 			listed := *control
 			listed.Options = append([]string{""}, control.Options...)
 			control = &listed
@@ -1313,9 +1320,16 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 		case controlSlider:
 			part(control, "core.settings-tab.number-value", "", true)
 		case controlSelect:
+			// The text is the one that controlsSelect shows: the label of the chosen value, the prompt of the empty value, and the label of
+			// the first option while nothing is chosen (docs/spec/host-parity.md).
 			shown := ""
-			if control.Value != nil {
+			switch {
+			case control.prompt != "" && (control.Value == nil || *control.Value == ""):
+				shown = control.prompt
+			case control.Value != nil:
 				shown = control.labels[*control.Value]
+			case len(control.Options) > 0:
+				shown = control.labels[control.Options[0]]
 			}
 			part(control, "core.settings-tab.select-value", shown, false)
 		}
@@ -1584,10 +1598,27 @@ func (s *Shell) tellTheme() {
 		s.fail(fmt.Errorf("window backdrop: %w", err))
 		return
 	}
-	// A view reads the theme when it starts, so the theme keeps its place among the placements of the surfaces.
+	s.sendTheme(theme)
+}
+
+// viewTheme is the theme of the views that the shell sent last with setTheme, the number of its setTheme calls that the host has not
+// answered, and the refusal of the latest answered call, which a placement with a view reads (docs/spec/native-surfaces.md#view-surfaces).
+type viewTheme struct {
+	values  map[string]any
+	pending int
+	refused error
+}
+
+// sendTheme sends theme to the host with setTheme. A view reads the theme when it starts, so the theme keeps its place among the
+// placements of the surfaces. A refused theme is not held: the shell shows the refusal, and the next placement with a view sends it again.
+func (s *Shell) sendTheme(theme map[string]any) {
+	s.theme.values = theme
+	s.theme.pending++
 	s.calls.CallInOrder(surfaceOrder, "setTheme", theme, func(_ any, err error) {
+		s.theme.pending--
+		s.theme.refused = err
 		if err != nil {
-			s.fail(err)
+			s.fail(fmt.Errorf("setTheme: %w", err))
 		}
 	})
 }

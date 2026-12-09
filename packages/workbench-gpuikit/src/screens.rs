@@ -2,37 +2,43 @@
 //! ([notice center](../../../docs/spec/notifications.md#notice-center)) and the debug view ([debug view](../../../docs/spec/debug.md)).
 //! The shell draws each of them only while it has something to show.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
-use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, SharedString, Size, Window, px};
+use std::time::Instant;
+
+use gpui_kit::{
+    App, Bounds, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Point, SharedString, Size, StatefulInteractiveElement, Styled, Window, div, px,
+};
 use jiff::ZonedDateTime;
 use serde_json::json;
 
 use crate::{
     binder::Text,
-    components_controls::Toggle,
+    components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
-        debug_compare, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
-        debug_filter_select, debug_group, debug_head, debug_image, debug_line, debug_pane,
-        debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
+        DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
+        debug_choice_row, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
+        debug_group, debug_head, debug_image, debug_line, debug_pane, debug_progress, debug_rows,
+        debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, notice_hold, toast_action_row, toast_body, toast_box, toast_close,
-        toast_deck_behind, toast_line, toast_more, toast_popup, toast_stack, toast_text,
-        toast_title,
+        Align, ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
+        ToastLine, ToastLineClose, ToastMark, ToastMore, ToastText, ToastTitle, toast_close,
+        toast_deck_behind, toast_popup, toast_stack,
     },
     components_notice::{
-        FilterChoice, HeadButton, Section, notice_action, notice_bar, notice_body_text,
-        notice_chip, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
-        notice_head_button, notice_heading, notice_icon, notice_meta_row, notice_muted_line,
-        notice_panel, notice_progress, notice_ring, notice_scroll, notice_spacer,
-        notice_text_button, notice_title_text,
+        FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
+        NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
+        NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
+        notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
+        notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll, notice_spacer,
+        notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
-    notices::{Filter, Notice, NoticePlace, counted_title},
+    notices::{Filter, Notice, counted_title},
     shell::Draw,
     toasts::{CARD_SHOWN, Toast},
 };
@@ -45,64 +51,145 @@ use crate::{
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
 /// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title of its notice in the color of its kind
 /// with its count, its text, the action Go to card of a card notice, which runs `core.card.focus {card}`, and its close control.
-pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> impl IntoElement {
+pub fn error_toasts(
+    draw: &Draw,
+    focus: &HashMap<String, FocusHandle>,
+    width: Pixels,
+    top: Pixels,
+    bottom: Pixels,
+) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
     let model = draw.model;
     let toast_width = d.length("toast-width");
     let toasts = model.toasts();
+    // The close control is ToastClose of the spec, keyed by the notice of its toast (docs/spec/components/toast.json).
     let close = |toast: &Toast| {
-        toast_close(
+        ToastClose::new(
             draw.binder,
-            &draw.look,
-            toast.id.clone(),
+            "core.notices.close",
             "닫기",
-            draw.press("core.notices.close", json!({"id": toast.id})),
+            "settings-close",
+            toast.id.clone(),
+            draw.look.unframed(),
         )
+        .on_press(draw.press("core.notices.close", json!({"id": toast.id})))
         .into_any_element()
     };
-    // The title and the text of a toast, and the action of a card notice.
-    let parts = |toast: &Toast| {
-        let tone = match toast.kind.as_str() {
-            "warning" => p.warn,
-            "error" => p.no,
-            "success" => p.ok,
-            _ => p.fg,
-        };
+    // The close control of the line is ToastLineClose of the spec, the close control in the inverted foregrounds of the line.
+    let line_close = |toast: &Toast| {
+        ToastLineClose::new(
+            draw.binder,
+            "core.notices.close",
+            "닫기",
+            "settings-close",
+            toast.id.clone(),
+            draw.look.unframed(),
+        )
+        .on_press(draw.press("core.notices.close", json!({"id": toast.id})))
+        .into_any_element()
+    };
+    // The head of a toast, the mark of its kind and its title in the color of the toast, its text, which the line form and a notice
+    // without a text do not show, and the action of a card notice: ToastMark, ToastTitle, ToastText and ToastAction of the spec.
+    let parts = |toast: &Toast, line: bool| {
         let title = counted_title(&toast.title, toast.count);
+        let mark = ToastMark::new(
+            format!("notice-{}", toast.kind),
+            toast.kind.clone(),
+            toast.kind == "progress",
+            draw.look.unframed(),
+        );
+        // The head is ToastHead of the spec, the row of the mark and the title.
         let mut parts = vec![
-            toast_title(tone, title).into_any_element(),
-            toast_text(&draw.look, toast.text.clone()).into_any_element(),
+            ToastHead::new(draw.look.unframed())
+                .part(mark)
+                // The title is in the color of the text of its box: fg on the card, bg on the inverted line.
+                .part(ToastTitle::new(
+                    title,
+                    if line { p.bg } else { p.fg },
+                    draw.look.unframed(),
+                ))
+                .into_any_element(),
         ];
+        if !line && !toast.text.is_empty() {
+            parts.push(ToastText::new(toast.text.clone(), draw.look.unframed()).into_any_element());
+        }
+        // The card and the deck forms hold the action in ToastActionRow of the spec, below the text; the line holds it on its line.
         parts.extend(toast.card.as_ref().map(|card| {
-            toast_action_row(notice_action(
+            let action = ToastAction::new(
                 draw.binder,
-                &draw.look,
-                toast.id.clone(),
+                "core.notices.action",
                 "카드로 가기",
-                draw.press("core.card.focus", json!({"card": card})),
-            ))
-            .into_any_element()
+                format!("{}:카드로 가기", toast.id),
+                draw.look.unframed(),
+            )
+            .on_press(draw.press("core.card.focus", json!({"card": card})));
+            match line {
+                true => action.into_any_element(),
+                false => ToastActionRow::new(draw.look.unframed())
+                    .part(action)
+                    .into_any_element(),
+            }
         }));
         parts
     };
-    let card = |toast: &Toast| {
-        let (key, holder) = draw.hold(&toast.id, NoticePlace::Toast);
-        notice_hold(
-            key,
-            false,
-            holder,
-            toast_box(
-                &draw.look,
-                p.r,
-                toast_width,
-                vec![
-                    toast_body(notice_column(parts(toast))).into_any_element(),
-                    close(toast),
-                ],
-            ),
+    // The bar of the remaining time is ToastBar of the spec, which stands while the toast is held; the pointer on a toast holds its
+    // deadline ([toasts](../../../docs/spec/notifications.md#toasts)).
+    let now = Instant::now();
+    let bar = |toast: &Toast, color| {
+        let (left, time) = match model.toast_bar(&toast.id, now) {
+            Some((left, time)) => (Some(left), time),
+            None => (None, 0.),
+        };
+        ToastBar::new(
+            left,
+            time,
+            model.toast_held(&toast.id),
+            color,
+            draw.look.unframed(),
         )
         .into_any_element()
+    };
+    let hold = |toast: &Toast| {
+        let (shell, id) = (draw.shell.clone(), toast.id.clone());
+        move |hovered: &bool, _: &mut Window, cx: &mut App| {
+            shell
+                .update(cx, |shell, cx| shell.point_toast(&id, *hovered, cx))
+                // default: an update fails only for a shell that ended, whose window closed with its toasts.
+                .unwrap_or_default();
+        }
+    };
+    // The element that holds a toast reports the pointer on it to the shell and tracks the focus handle of the toast, so the focus of
+    // its close control or of its action is in it: the shell holds a toast while the pointer is on it or the focus is in it.
+    let holder = |toast: &Toast| {
+        let held = div()
+            .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            .on_hover(hold(toast));
+        match focus.get(&toast.id) {
+            Some(handle) => held.track_focus(handle),
+            None => held,
+        }
+    };
+    // A toast of the card and the deck forms is ToastBox of the spec, the body of its head, its text and its actions (ToastBody), its
+    // close control and its bar, toast-width wide in the element that holds it while the pointer is on it.
+    let card = |toast: &Toast| {
+        let body = parts(toast, false)
+            .into_iter()
+            .fold(ToastBody::new(draw.look.unframed()), |body, part| {
+                body.part(part)
+            });
+        holder(toast)
+            .w(toast_width)
+            .flex_shrink_0()
+            .flex()
+            .flex_col()
+            .child(
+                ToastBox::new(draw.look.unframed())
+                    .part(body)
+                    .part(close(toast))
+                    .part(bar(toast, p.fg)),
+            )
+            .into_any_element()
     };
     let style = model.applied("toastStyle").0;
     let shown = match style.as_str() {
@@ -111,14 +198,16 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         _ => toasts.len(),
     };
     let rest = toasts.len() - shown;
-    let more = |text: String, tone| {
-        toast_more(
+    // The count is ToastMore of the spec, in the tone error in the line form (docs/spec/notifications.md#toasts).
+    let more = |text: String, tone: &str| {
+        ToastMore::new(
             draw.binder,
-            &draw.look,
+            "core.toasts.more",
             text,
-            tone,
-            draw.press("core.toasts.list", json!({"open": !model.toast_list})),
+            tone.to_string(),
+            draw.look.unframed(),
         )
+        .on_press(draw.press("core.toasts.list", json!({"open": !model.toast_list})))
         .into_any_element()
     };
     // The stack lists the oldest shown toast first, so the newest is the lowest.
@@ -129,22 +218,33 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             column.extend(toasts.iter().skip(1).rev().map(card));
         }
         // default: no toast draws no parts.
-        let mut parts = toasts.first().map(parts).unwrap_or_default();
+        let mut parts = toasts
+            .first()
+            .map(|toast| parts(toast, true))
+            .unwrap_or_default();
         if rest > 0 {
-            parts.push(more(rest.to_string(), p.no));
+            parts.push(more(rest.to_string(), "error"));
         }
-        parts.extend(toasts.first().map(close));
-        let line = toast_line(&draw.look, parts);
+        parts.extend(toasts.first().map(line_close));
+        parts.extend(toasts.first().map(|toast| bar(toast, p.bg)));
+        // The line form is ToastLine of the spec, one line of inverted colors at most toast-width wide.
+        let line = parts
+            .into_iter()
+            .fold(ToastLine::new(draw.look.unframed()), |line, part| {
+                line.part(part)
+            });
         column.push(match toasts.first() {
-            Some(toast) => {
-                let (key, holder) = draw.hold(&toast.id, NoticePlace::Toast);
-                notice_hold(key, false, holder, line).into_any_element()
-            }
+            Some(toast) => holder(toast)
+                .flex_none()
+                .max_w(toast_width)
+                .flex()
+                .child(line)
+                .into_any_element(),
             None => line.into_any_element(),
         });
     } else {
         if rest > 0 && style.as_str() == Some("card") {
-            column.push(more(format!("+{rest}개 더"), p.muted));
+            column.push(more(format!("+{rest}개 더"), ""));
         }
         let front = toasts[..shown].iter().rev().map(card);
         match style.as_str() {
@@ -193,9 +293,10 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             tool: tool.then(|| draw.frame.length("act-icon")),
         };
     let head = notice_bar(
+        &draw.look,
         Section::Head,
         [
-            notice_heading(&draw.look, "알림").into_any_element(),
+            NoticeHeading::new("알림", draw.frame).into_any_element(),
             notice_spacer().into_any_element(),
             notice_head_button(
                 draw.binder,
@@ -263,12 +364,13 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         json!({"patch": {"quietToasts": !quiet}}),
     );
     let bar = notice_bar(
+        &draw.look,
         Section::Bar,
         [
             notice_filters(draw.binder, &draw.look, choices, center.filter.name())
                 .into_any_element(),
             notice_spacer().into_any_element(),
-            notice_muted_line(&draw.look, "조용히").into_any_element(),
+            NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
             Toggle::new(
                 draw.binder,
                 "core.notices.quiet",
@@ -299,13 +401,15 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             };
             parts.push(
                 notice_bar(
+                    &draw.look,
                     Section::Group,
                     [
-                        notice_muted_line(&draw.look, label.to_string()).into_any_element(),
+                        NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
                         notice_spacer().into_any_element(),
                         notice_text_button(
                             draw.binder,
                             &draw.look,
+                            NoticeButton::Clear,
                             "core.notices.clear",
                             json!({"group": named}),
                             "지우기",
@@ -325,18 +429,20 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             Filter::All => "알림이 없다",
             _ => "해당하는 알림이 없다",
         };
-        parts.push(notice_empty(&draw.look, text).into_any_element());
+        parts.push(notice_empty(&draw.look, draw.frame, text).into_any_element());
     }
     parts.push(
         notice_bar(
+            &draw.look,
             Section::Foot,
             [
-                notice_body_text(&draw.look, "오류는 지울 때까지, 나머지는 7일 동안 남는다")
+                NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
                 notice_spacer().into_any_element(),
                 notice_text_button(
                     draw.binder,
                     &draw.look,
+                    NoticeButton::ClearAll,
                     "core.notices.clear-all",
                     json!({}),
                     "모두 지우기",
@@ -378,17 +484,17 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         }
     };
     let title = counted_title(&entry.title, entry.count);
-    let mut body = vec![notice_title_text(&draw.look, title).into_any_element()];
+    let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];
     if !entry.text.is_empty() {
-        body.push(notice_body_text(&draw.look, entry.text.clone()).into_any_element());
+        body.push(NoticeEntryText::new(entry.text.clone(), draw.frame).into_any_element());
     }
-    if entry.kind == "progress"
-        && let Some(progress) = entry.progress
-    {
-        body.push(notice_progress(&draw.look, progress as f32).into_any_element());
+    if entry.kind == "progress" {
+        let share = entry.progress.map(|progress| progress as f32);
+        body.push(NoticeProgressBar::new(share, draw.frame).into_any_element());
     }
     let card = draw.model.notice_card(entry);
-    let mut meta = vec![notice_chip(&draw.look, draw.model.notice_chip(entry)).into_any_element()];
+    let mut meta =
+        vec![NoticeSource::new(draw.model.notice_chip(entry), draw.frame).into_any_element()];
     // An entry of a card that no longer exists has no action ([notice center](../../../docs/spec/notifications.md#notice-center)).
     let acting = entry.source["kind"] != "card" || card.is_some();
     for action in entry.actions.iter().filter(|_| acting) {
@@ -396,6 +502,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             notice_action(
                 draw.binder,
                 &draw.look,
+                NoticeButton::Action,
                 entry.id.clone(),
                 // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
                 action["label"].as_str().unwrap_or_default().to_string(),
@@ -410,7 +517,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         );
     }
     body.push(notice_meta_row(meta).into_any_element());
-    let mut side = vec![notice_muted_line(&draw.look, entry.time(now)).into_any_element()];
+    let mut side = vec![NoticeTime::new(entry.time(now), draw.frame).into_any_element()];
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
         side.push(
@@ -428,7 +535,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         Some(card) => draw.press("core.card.focus", json!({"card": card})),
         None => draw.press("core.notices.read", json!({"id": entry.id})),
     };
-    let dot = (!entry.read).then_some(if entry.kind == "error" { p.no } else { p.focus });
+    let dot = (!entry.read).then(|| NoticeUnreadDot::new(entry.kind.clone(), draw.frame));
     notice_entry(
         draw.binder,
         &draw.look,
@@ -483,17 +590,37 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 Some(state.path.clone().into()),
                 None,
             );
-            let others = state_files
-                .into_iter()
-                .filter(|file| *file != state.path)
-                .collect();
-            let compare = debug_compare(
+            // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
+            // the comparison.
+            let options = std::iter::once(SelectOption {
+                value: SharedString::default(),
+                text: "비교 안 함".into(),
+                hint: None,
+            })
+            .chain(
+                state_files
+                    .into_iter()
+                    .filter(|file| *file != state.path)
+                    .map(|file| SelectOption {
+                        value: file.clone().into(),
+                        text: file.into(),
+                        hint: None,
+                    }),
+            )
+            .collect();
+            let select = ControlsSelect::new(
                 binder,
-                &style,
-                others,
-                state.with.as_deref(),
-                draw.input("core.debug.state.compare", "with"),
-            );
+                "core.debug.state.with",
+                "core.debug.option",
+                "core.settings-tab.select-value",
+                options,
+                style.look.unframed(),
+            )
+            // default: no compared file chooses the empty value 비교 안 함.
+            .now(state.with.clone().unwrap_or_default())
+            .label("비교할 상태 파일")
+            .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
+            let compare = debug_choice_row(&style, select);
             let differences = debug_group(
                 binder,
                 "core.debug.state.differences",
@@ -527,10 +654,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "목록",
                 draw.press("core.debug.list", json!({})),
             );
-            let cut = viewing.truncated.then(|| DebugNote {
-                name: None,
-                text: "앞부분 생략".into(),
-            });
+            let cut = viewing
+                .truncated
+                .then(|| DebugNote::new("앞부분 생략", style.look.unframed()));
             let path = format!("{} · {}", viewing.path, size_text(viewing.size));
             let bar = debug_bar(binder, &style, vec![list], Some(path.into()), cut);
             let body = match &viewing.content {
@@ -592,9 +718,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 draw.press("core.debug.timeline", json!({})),
             );
             let head = [
-                debug_caption(
-                    &style,
+                DebugCaption::new(
                     "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.",
+                    style.look.unframed(),
                 )
                 .into_any_element(),
                 debug_actions(binder, &style, vec![save_all, timeline]).into_any_element(),
@@ -650,21 +776,36 @@ fn timeline_pane(
             draw.press("core.debug.timeline.older", json!({})),
         ));
     }
-    let omitted = (timeline.omitted > 0).then(|| DebugNote {
-        name: Some("core.debug.timeline.omitted".into()),
-        text: format!("앞쪽 {}행은 보관하지 않음", timeline.omitted).into(),
+    let omitted = (timeline.omitted > 0).then(|| {
+        DebugNote::new(
+            format!("앞쪽 {}행은 보관하지 않음", timeline.omitted),
+            style.look.unframed(),
+        )
+        .named(binder, "core.debug.timeline.omitted")
     });
     let bar = debug_bar(binder, style, buttons, None, omitted);
+    // Each select of the filter is the select of the component set, as wide as the row, and sets its member of the filter.
     let selects = CHOICES.iter().map(|(member, name, label, values)| {
-        debug_filter_select(
+        let options = values
+            .iter()
+            .map(|value| SelectOption {
+                value: value.to_string().into(),
+                text: value.to_string().into(),
+                hint: None,
+            })
+            .collect();
+        ControlsSelect::new(
             binder,
-            style,
-            name,
-            label,
-            values,
-            timeline.filter.value(member),
-            draw.input("core.debug.timeline.filter", member),
+            *name,
+            "core.debug.option",
+            "core.settings-tab.select-value",
+            options,
+            style.look.unframed(),
         )
+        .item(*name)
+        .now(timeline.filter.value(member).to_string())
+        .label(*label)
+        .on_choose(choosing(draw.input("core.debug.timeline.filter", member)))
         .into_any_element()
     });
     let fields = FIELDS

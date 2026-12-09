@@ -2,7 +2,7 @@
 import { issueId } from "./ids.js";
 import { appendSpace, closingSpace, removeSpace, renameSpace as renameSpaceOf, spaceIn, spaceTabIds } from "./spaces.js";
 import { forgetTabsLeft } from "./tab-reports.js";
-import { checkStoredLayers, recordStoredOrigins } from "./stored-layout.js";
+import { recordStoredOrigins } from "./stored-layout.js";
 import { beginOperation } from "./operations.js";
 import { beginSettings, projectSidebars, selectProject, value, flushSettings } from "./settings.js";
 import { flushEvents } from "./page-log.js";
@@ -16,7 +16,7 @@ import { createTabSessions } from "./tab-session.js";
 import { documentRegions } from "./document-regions.js";
 import { sectionSurfacePlugin } from "./registry.js";
 import { spaceSectionSurfaces, storedSurfaceKept } from "./section-surfaces.js";
-import { stateCards } from "./layout-tree.js";
+import { layoutTabs, stateCards } from "./layout-tree.js";
 
 let store;
 let projects = [];
@@ -184,8 +184,8 @@ export function layoutSurfaces() {
     return project.spaces.flatMap((space) => {
       if (!space.layout?.state?.root) throw new Error(`project ${project.id} space ${space.id} has no layout tree`);
       const cards = stateCards(space.layout.state);
-      // default: a seat card has null data, so it has no tabs.
-      const tabs = cards.flatMap((card) => (card.data?.tabs ?? []).map((tab) => ({ surface: tab.id, plugin: tab.plugin, root: project.root })));
+      // The tabs of the cards and of the layers without a home (docs/spec/plugins.md#layers).
+      const tabs = layoutTabs(space.layout).map((tab) => ({ surface: tab.id, plugin: tab.plugin, root: project.root }));
       // The plugin is the one that declares the section. A section that no loaded plugin declares has no surface (docs/spec/plugins.md).
       const sections = spaceSectionSurfaces(space.id, cards, sets, links)
         .map((surface) => ({ surface, plugin: sectionSurfacePlugin(surface), root: project.root }))
@@ -369,7 +369,7 @@ export function begin(snapshot) {
   const recreated = opened.spaces.find((s) => s.id === opened.activeSpaceId);
   const previousRecreated = recreated.layout;
   recreated.layout = listener.save("recreate");
-  forgetTabsLeft(stateCards(previousRecreated.state), stateCards(recreated.layout.state), `recreate of space ${recreated.id}, project ${opened.id}`);
+  forgetTabsLeft(layoutTabs(previousRecreated), layoutTabs(recreated.layout), `recreate of space ${recreated.id}, project ${opened.id}`);
   savedLayout = JSON.stringify({ spaces: opened.spaces, activeSpaceId: opened.activeSpaceId, named: opened.named });
 }
 
@@ -594,7 +594,7 @@ export function keep(path) {
   space.layout = listener.save(path);
   // The tabs that the previous stored layout of this space held and the saved one does not hold leave their origins (docs/spec/projects.md#tab-origin).
   // default: a keep without a writing path is the store of the drawn layout after a render.
-  forgetTabsLeft(stateCards(previous.state), stateCards(space.layout.state), `${path ?? "drawn layout"} of space ${space.id}, project ${project.id}`);
+  forgetTabsLeft(layoutTabs(previous), layoutTabs(space.layout), `${path ?? "drawn layout"} of space ${space.id}, project ${project.id}`);
   const patch = { spaces: project.spaces, activeSpaceId: project.activeSpaceId, named: project.named };
   const key = JSON.stringify(patch);
   if (key === savedLayout) return writing;
@@ -705,10 +705,7 @@ export function previewError(project) {
 /** Checks that the plane can open the stored layout of a space; the error names projects.json and the space. */
 function checkSpace(project, id) {
   try {
-    const space = spaceIn(project, id);
-    listener.check(space.layout);
-    // The layers of a space are an owned member of format 5 (docs/spec/projects.md#owned-members).
-    if (Object.hasOwn(space, "layers")) checkStoredLayers(space.layers, space.layout);
+    listener.check(spaceIn(project, id).layout);
   } catch (error) {
     throw new Error(`projects.json: project ${project.root} space ${id}: ${error.message}`);
   }
@@ -830,7 +827,7 @@ export function closeSpace(id) {
   keep("saved layout");
   const removed = removeSpace(project, id);
   // The tabs of the removed space leave its stored layout, so their origins end (docs/spec/projects.md#tab-origin).
-  forgetTabsLeft(stateCards(removed.layout.state), [], `close space ${removed.id}, project ${project.id}`);
+  forgetTabsLeft(layoutTabs(removed.layout), [], `close space ${removed.id}, project ${project.id}`);
   restore("saved layout");
   // The tabs of the closed space are in no layout, so their sidecar sessions end.
   retainSidecarSessions(layoutSurfaces()).catch(failed);

@@ -324,7 +324,7 @@ test("a refused core.layout.open fails with its error and leaves the layout", { 
     { share: 0.03, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
   ] }, "a");
   const narrow = layout();
-  await refuses(run("core.layout.open", { card: "b", side: "right", plugin: SESSION }), "card b cannot split toward right: card b would be 24x1200, below its minimum 127x96");
+  await refuses(run("core.layout.open", { card: "b", side: "right", plugin: SESSION }), "card b cannot split toward right: card b would be 24x1200, below its minimum 126x96");
   assert.deepEqual(layout(), narrow);
   // A card of a fullscreen arrangement does not change the layout.
   plane.toggleCardFullscreen("a");
@@ -488,7 +488,7 @@ test("a refused split of a card leaves the number of the next tab name unchanged
     { share: 0.03, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
   ] }, "a");
   const before = layout();
-  assert.throws(() => plane.splitCard("b", "right", SESSION), { message: "card b cannot split toward right: card b would be 24x1200, below its minimum 127x96" });
+  assert.throws(() => plane.splitCard("b", "right", SESSION), { message: "card b cannot split toward right: card b would be 24x1200, below its minimum 126x96" });
   assert.deepEqual(layout(), before);
   const { tab } = await run("core.layout.open", { card: "a", plugin: SESSION });
   assert.equal(cardNode(layout().root, "a").tabs.find((item) => item.tab === tab).title, "탭 1");
@@ -670,7 +670,7 @@ test("core.layout.plan of a count answers the most even grid of feasible cards a
   const plan = await run("core.layout.plan", { count: 10, plugin: SESSION });
   assert.deepEqual(layout(), before);
   assert.deepEqual([plan.feasible, plan.reason, plan.needed, plan.proposal], [true, null, null, null]);
-  assert.deepEqual([plan.plane, plan.minimum], [{ width: 1600, height: 1200 }, { width: 127, height: 96 }]);
+  assert.deepEqual([plan.plane, plan.minimum], [{ width: 1600, height: 1200 }, { width: 126, height: 96 }]);
   // Of the grids of 1 to 10 rows, three rows of 4, 3 and 3 cards are nearest to a square in a plane of 1600 × 1200.
   assert.deepEqual(rowSizes(plan.cards), [4, 3, 3]);
   assert.deepEqual(planned(plan.cards), [["main", [null, "tab-aaaaa1"]], ...Array.from({ length: 9 }, () => [null, [null]])]);
@@ -712,10 +712,10 @@ test("a plan below the minimum states the card, the plane it needs and the neare
   const tree = { direction: "row", children: terminals(30) };
   const plan = await run("core.layout.plan", { tree });
   assert.equal(plan.feasible, false);
-  // 30 cards of 127 points and 29 corridors of 12 points need 4158 points across.
-  assert.equal(plan.reason, "card 1 of the tree would be 42 × 1200 points, below the minimum 127 × 96 points; " +
-    "the tree needs a plane of 4158 × 96 points and the plane is 1600 × 1200 points");
-  assert.deepEqual(plan.needed, { width: 4158, height: 96 });
+  // 30 cards of 126 points and 29 corridors of 12 points need 4128 points across.
+  assert.equal(plan.reason, "card 1 of the tree would be 42 × 1200 points, below the minimum 126 × 96 points; " +
+    "the tree needs a plane of 4128 × 96 points and the plane is 1600 × 1200 points");
+  assert.deepEqual(plan.needed, { width: 4128, height: 96 });
   assert.deepEqual(rowSizes(plan.proposal.cards), [6, 6, 6, 6, 6]);
   assert.deepEqual(planned(plan.proposal.cards), planned(plan.cards));
   await refuses(run("core.layout.apply", { tree }), plan.reason);
@@ -1148,6 +1148,95 @@ test("the owner puts a badge on a member card, core.grid reports it, and only th
   await asTab("tab-aaaaa1", "core.card.badge", { card: member, text: "1/3" });
   await run("core.tab.close", { tab: "tab-aaaaa1" });
   assert.equal(await badgeOf(member), null);
+});
+
+/** The texts of the segments of the header of the group card id and the text of the pressed one, or null when the header draws none. */
+function headerChoices(id) {
+  const head = document.querySelector(`.group[data-group-card="${id}"] > .group__head`);
+  const box = head.querySelector(':scope > [data-expose="core.group.choices"]');
+  if (box === null) return null;
+  assert.ok(box.compareDocumentPosition(head.querySelector(":scope > .chrome__acts")) & 4, "the choices stand before the head buttons");
+  const segments = [...box.querySelectorAll('[data-expose="core.group.choice"]')];
+  return { texts: segments.map((el) => el.textContent), pressed: segments.find((el) => el.getAttribute("aria-pressed") === "true")?.textContent ?? null };
+}
+
+// contract: layout.group-choice.owner
+test("the owner offers the choices of its group in the header, a press asks the owner, and only the owner stores them", { timeout: 5000 }, async () => {
+  const { applied } = await ownedRoom();
+  const room = applied.group;
+  const leader = boxData(room).leader;
+  const choices = ["탭으로", "펼치기", "레이어로"];
+  await assert.doesNotReject(asTab("tab-aaaaa1", "core.group.choices", { group: room, choices, choice: "탭으로" }));
+  const stored = { name: "Room", leader, owner: "tab-aaaaa1", choices, choice: "탭으로" };
+  assert.deepEqual(boxData(room), stored);
+  assert.deepEqual(headerChoices(room), { texts: choices, pressed: "탭으로" });
+  // The refusals of owned groups, in their order (docs/spec/groups.md#owned-groups); none changes the stored choices.
+  const choicesRefusal = "choices must be two or more different names of 1 to 40 characters";
+  for (const [caller, params, error] of [
+    ["tab-aaaaa1", { group: "a", choices, choice: "탭으로" }, "card a is not a group"],
+    ["tab-aaaaa2", { group: room, choices, choice: "탭으로" }, `group ${room} belongs to tab-aaaaa1; only its owner changes it`],
+    ["tab-aaaaa1", { group: room, choices: ["a"], choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices: ["a", "a"], choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices: ["a", " b"], choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices: "a", choice: "a" }, choicesRefusal],
+    ["tab-aaaaa1", { group: room, choices, choice: "x" }, 'choice "x" is not one of the choices'],
+    ["tab-aaaaa1", { group: room, choices: null, choice: "x" }, 'choice "x" is not one of the choices'],
+  ]) {
+    await refuses(asTab(caller, "core.group.choices", params), error);
+    assert.deepEqual(boxData(room), stored, error);
+  }
+  // A press asks the owner and stores nothing: the owner view that subscribed to group-choice receives it.
+  const asked = [];
+  await run("core.group.choice", { group: room, choice: "펼치기" });
+  assert.deepEqual(asked, [], "a view that does not subscribe receives nothing");
+  const off = plane.onGroupChoice("tab-aaaaa1", (data) => asked.push(data));
+  const segment = (text) => [...document.querySelectorAll(`.group[data-group-card="${room}"] [data-expose="core.group.choice"]`)].find((el) => el.textContent === text);
+  segment("펼치기").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
+  assert.deepEqual(boxData(room), stored);
+  // A press on the pressed segment sends nothing, and the owner stores the arrangement that it made.
+  await run("core.group.choice", { group: room, choice: "탭으로" });
+  assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices, choice: "펼치기" });
+  assert.deepEqual(headerChoices(room), { texts: choices, pressed: "펼치기" });
+  for (const [params, error] of [
+    [{ group: "a", choice: "탭으로" }, "card a is not a group"],
+    [{ group: room, choice: "x" }, 'choice "x" is not one of the choices'],
+  ]) await refuses(run("core.group.choice", params), error);
+  // null removes the choices, and the header draws none.
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: null });
+  assert.deepEqual(boxData(room), { name: "Room", leader, owner: "tab-aaaaa1" });
+  assert.equal(headerChoices(room), null);
+  await refuses(run("core.group.choice", { group: room, choice: "탭으로" }), `group ${room} offers no choices`);
+  // The release of the group removes the owner with the choices.
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices, choice: "탭으로" });
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(headerChoices(room), null);
+  await refuses(asTab("tab-aaaaa2", "core.group.choices", { group: room, choices, choice: "탭으로" }), `group ${room} has no owner`);
+  await refuses(run("core.group.choice", { group: room, choice: "탭으로" }), `group ${room} has no owner`);
+  off();
+  assert.deepEqual(asked, [{ group: room, choice: "펼치기" }]);
+});
+
+// contract: layout.group-choice.fold
+test("the header fit of an owned group counts its choices with the elements that lead the name", { timeout: 5000 }, async () => {
+  const room = (await ownedRoom()).applied.group;
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: ["탭으로", "펼치기", "레이어로"], choice: "탭으로" });
+  const head = document.querySelector(`.group[data-group-card="${room}"] > .group__head`);
+  // JSDOM has no layout engine: the header is 400 wide, its name 40, its tool row 200 and its choices 150. The name and the tool row fit
+  // in one row, and the choices, the head gap after them and the tool row do not fit beside the name.
+  const rect = (width) => () => ({ x: 0, y: 0, width, height: 24, top: 0, left: 0, right: width, bottom: 24 });
+  Object.defineProperty(head, "clientWidth", { value: 400, configurable: true });
+  head.querySelector(".group__name").getBoundingClientRect = rect(40);
+  head.querySelector(":scope > .chrome__acts").getBoundingClientRect = rect(200);
+  head.querySelector(':scope > [data-expose="core.group.choices"]').getBoundingClientRect = rect(150);
+  plane.settle();
+  assert.deepEqual([head.dataset.fit, head.dataset.tools], ["one", "menu"], "the header keeps its head buttons in one row beside its choices");
+  // Without the choices the same header holds its name and its head buttons in one row.
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: null });
+  plane.settle();
+  assert.deepEqual([head.dataset.fit, head.dataset.tools], ["strip", "bar"], "the header without choices folds its head buttons");
 });
 
 /** The group card that holds the content card that shows the tab id, as core.grid reports it, or null in the root level. */

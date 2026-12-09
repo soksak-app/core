@@ -86,6 +86,16 @@ impl TabStates {
         Ok(())
     }
 
+    /// remove removes the entry of key and marks it for its write, which removes it from the store; a store that is not open and an
+    /// entry that it does not hold change nothing.
+    pub fn remove(&mut self, key: &str) {
+        if let Some(entries) = self.entries.as_mut()
+            && entries.remove(key).is_some()
+        {
+            self.pending.insert(key.to_string());
+        }
+    }
+
     /// kept returns whether the entry of key holds the mark `kept` of `core.tab.keep`, and refuses a read before the store is open
     /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub fn kept(&self, key: &str) -> Result<bool, String> {

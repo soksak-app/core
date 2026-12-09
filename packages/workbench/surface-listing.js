@@ -2,6 +2,18 @@
 import { stateCards } from "./layout-tree.js";
 
 /**
+ * The surfaces of the commit record surfaces that the memory saver takes as shown tabs (docs/spec/plugins.md#memory-saver): a seated tab
+ * is shown, but not the tab of a hidden layer, whose seat is hidden, which hiddenLayer(id) tells (docs/spec/plugins.md#layers); a section
+ * surface has a seat while it is folded or in an unselected tab, so only its visible seat is shown (docs/spec/plugins.md#sections); and a
+ * tab whose shown overlay holds its seat is shown, so the memory saver keeps it as the person sees its overlay
+ * (docs/spec/plugins.md#tab-overlays).
+ */
+export function memoryShownTabs(surfaces, hiddenLayer) {
+  return new Set(surfaces.filter((surface) => (surfaceKindOf(surface.surface).kind === "tab" && !hiddenLayer(surface.id)) || surface.visible)
+    .map((surface) => surface.surface.overlay?.tab ?? surface.id));
+}
+
+/**
  * The kind of a surface, the sidebar of a section surface and the dialog of a dialog surface, as core.surfaces reports them
  * (docs/spec/plugins.md#sections, docs/spec/plugins.md#dialogs): a descriptor with a section is a section surface of that sidebar, a
  * descriptor with a dialog is the dialog surface {name, opener}, a descriptor with an overlay is a tab overlay, and any other is a tab
@@ -53,6 +65,9 @@ export function storedSpaceTabs(projects, skip) {
         // default: a stored card without data holds no tabs (stateCards of layout-tree.js names data optional).
         for (const tab of card.data?.tabs ?? []) out.push({ tab, card, holder: `the stored layout of space ${space.id}, project ${project.id}` });
       }
+      // The layers without a home of the space have no card (docs/spec/plugins.md#layers).
+      // default: a layout without layers without a home stores no member layers.
+      for (const tab of space.layout.layers ?? []) out.push({ tab, card: null, holder: `the stored layout of space ${space.id}, project ${project.id}` });
     }
   }
   return out;

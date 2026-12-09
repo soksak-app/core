@@ -1,4 +1,5 @@
-// The header of a card begins with a dot of 7 points in the accent colour, as the design .card-h draws it (docs/design/settings-projects-plugins.html).
+// The header of a card begins with the accent dot cardHeadDot of the components spec, of the step u-3 (6 points) in the accent colour, as the
+// design .card-h draws it (docs/design/settings-projects-plugins.html); no chrome metric declares its size.
 package workbench_test
 
 import (
@@ -8,14 +9,17 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-func TestTheCardHeaderBeginsWithTheSevenPointAccentDot(t *testing.T) {
+func TestTheCardHeaderBeginsWithTheSixPointAccentDot(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	size, ok := declared.Metric("card-head-dot")
-	if !ok || size != 7 {
-		t.Fatalf("the chrome metric card-head-dot is %v (declared %v), want 7", size, ok)
+	if _, ok := declared.Metric("card-head-dot"); ok {
+		t.Fatal("a chrome metric card-head-dot is declared beside the step of the spec")
+	}
+	size, ok := declared.Metric("u-3")
+	if !ok || size != 6 {
+		t.Fatalf("the step u-3 is %v (declared %v), want 6", size, ok)
 	}
 	pad, ok := declared.Metric("card-head-pad")
 	if !ok {

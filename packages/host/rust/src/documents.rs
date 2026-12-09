@@ -4040,6 +4040,11 @@ pub fn surface_start_script(
         Some(value @ Value::Object(_)) => format!("Object.freeze({value})"),
         _ => "null".to_string(),
     };
+    crate::surfaces::check_view_icon(surface, start.icon.as_ref())?;
+    let icon = match start.icon.as_ref() {
+        Some(value @ Value::String(_)) => value.to_string(),
+        _ => "null".to_string(),
+    };
     let levels = Value::Object(levels.clone());
     let data_folder = Value::String(
         data_folder
@@ -4054,7 +4059,7 @@ pub fn surface_start_script(
     );
     let id = Value::String(surface.to_string());
     Ok(format!(
-        "window.sokSurface = Object.freeze({{\"surface\":{id},\"params\":{params},\"origin\":Object.freeze({{\"directory\":{directory}}}),\"project\":{project},\"declarations\":Object.freeze({declarations}),\"diagnostics\":{diagnostics},\"section\":{section},\"dialog\":{dialog},\"levels\":Object.freeze({levels}),\"dataFolder\":{data_folder}}});"
+        "window.sokSurface = Object.freeze({{\"surface\":{id},\"params\":{params},\"origin\":Object.freeze({{\"directory\":{directory}}}),\"project\":{project},\"declarations\":Object.freeze({declarations}),\"diagnostics\":{diagnostics},\"section\":{section},\"dialog\":{dialog},\"icon\":{icon},\"levels\":Object.freeze({levels}),\"dataFolder\":{data_folder}}});"
     ))
 }
 

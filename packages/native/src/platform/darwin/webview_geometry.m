@@ -102,9 +102,29 @@ static void recordKeys(const char *name, uint8_t level, NSUInteger count, const 
 @property(nonatomic, retain) NSMutableArray<NSEvent *> *keptKeys;
 // The keys over the limit since the last delivery.
 @property(nonatomic) NSUInteger droppedKeys;
-// The host holds the surface of a dialog: the surface hosts made after it stand below it (sp_surface_mark_dialog).
-@property(nonatomic) BOOL dialogHost;
+// The layer of the seat of the surface, 10, 20 or 30, and 0 before the host gives one (sp_surface_set_layer). The layer 30 is the
+// layer of a dialog.
+@property(nonatomic) int seatLayer;
+// The number of the turn in which the host took its layer or was raised: of two hosts of one layer, the later one stands above.
+@property(nonatomic) unsigned long long layerTurn;
+// The shadow host of a host of layer 20, which stands directly below it in the container, or nil.
+@property(nonatomic, assign) NSView *shadowHost;
+- (void)placeShadow;
 @end
+
+// The shadow host of a host of layer 20: a view of the container directly below its host that draws the shadow of the frame of a layer of
+// canvas 9 of Main.dc.html, 0 14px 40px rgba(20, 24, 40, 0.28), around the rounded rectangle of the host, and takes no pointer
+// (docs/spec/native-surfaces.md#surface-host-container).
+@interface SPSurfaceShadow : NSView
+@property(nonatomic, assign) SPSurfaceHost *host;
+@end
+
+// The reach of the shadow around its host in points: the blur of 40 points moved down by the offset of 14.
+static const CGFloat kShadowSide = 40, kShadowTop = 26, kShadowBottom = 54;
+// The radius of the corners of the host of a layer in points.
+static const CGFloat kLayerCorner = 10;
+// The layer of a layer seat, whose host draws the frame of a layer.
+static const int kLayerSeat = 20;
 
 // A surface places native regions below its view WebView. CSS transparency does not turn off the native opaque
 // backing of WebKit, so every WebView above the native plane must use the same transparent backing rule.
@@ -267,6 +287,35 @@ static void notifyScale(NSView *view) {
     for (NSView *child in view.subviews) notifyScale(child);
 }
 
+@implementation SPSurfaceShadow
+- (id)initWithFrame:(NSRect)frame {
+    if (!(self = [super initWithFrame:frame])) return nil;
+    self.wantsLayer = YES;
+    self.layer.backgroundColor = NSColor.clearColor.CGColor;
+    CGColorRef color = CGColorCreateSRGB(20 / 255.0, 24 / 255.0, 40 / 255.0, 1);
+    self.layer.shadowColor = color;
+    CGColorRelease(color);
+    self.layer.shadowOpacity = 0.28f;
+    // CSS draws a blur of 40 pixels as a Gaussian of half that deviation, which is the shadow radius of Core Animation.
+    self.layer.shadowRadius = 20;
+    // The layer of this view is not flipped, so a shadow that falls down has a negative offset.
+    self.layer.shadowOffset = CGSizeMake(0, -14);
+    return self;
+}
+- (NSView *)hitTest:(NSPoint)point {
+    (void)point;
+    return nil;
+}
+// Shapes the shadow as the rounded rectangle of the host, which lies inside this view at the reach of the shadow.
+- (void)shapeShadow {
+    NSRect inside = NSMakeRect(kShadowSide, kShadowBottom, MAX(NSWidth(self.bounds) - 2 * kShadowSide, 0),
+        MAX(NSHeight(self.bounds) - kShadowTop - kShadowBottom, 0));
+    CGPathRef path = CGPathCreateWithRoundedRect(inside, kLayerCorner, kLayerCorner, NULL);
+    self.layer.shadowPath = path;
+    CGPathRelease(path);
+}
+@end
+
 @implementation SPSurfaceHost
 - (id)initWithFrame:(NSRect)frame {
     if (!(self = [super initWithFrame:frame])) return nil;
@@ -307,6 +356,34 @@ static void notifyScale(NSView *view) {
 // The release of a kept key belongs to no view: the region reads presses only.
 - (void)keyUp:(NSEvent *)event { (void)event; }
 - (BOOL)isFlipped { return YES; }
+// The shadow host follows the frame, the visibility and the opacity of its host.
+- (void)placeShadow {
+    SPSurfaceShadow *shadow = (SPSurfaceShadow *)self.shadowHost;
+    if (!shadow) return;
+    NSRect frame = self.frame;
+    // The container is flipped, so the top of the frame is its smallest y.
+    shadow.frame = NSMakeRect(NSMinX(frame) - kShadowSide, NSMinY(frame) - kShadowTop, NSWidth(frame) + 2 * kShadowSide,
+        NSHeight(frame) + kShadowTop + kShadowBottom);
+    [shadow shapeShadow];
+    shadow.hidden = self.hidden;
+    shadow.alphaValue = self.alphaValue;
+}
+- (void)setFrame:(NSRect)frame {
+    [super setFrame:frame];
+    [self placeShadow];
+}
+- (void)setFrameOrigin:(NSPoint)origin {
+    [super setFrameOrigin:origin];
+    [self placeShadow];
+}
+- (void)setHidden:(BOOL)hidden {
+    [super setHidden:hidden];
+    [self placeShadow];
+}
+- (void)setAlphaValue:(CGFloat)alpha {
+    [super setAlphaValue:alpha];
+    [self placeShadow];
+}
 // Rectangles of the visible declared overlays (host coordinates). The hit test and the native mask use the same
 // rectangles. Surface DOM coordinates are CSS/AppKit points. A document region can use a different pageZoom, but it is
 // a subview of the native plane in the same point space, so the overlay rectangle must not be scaled.
@@ -388,6 +465,7 @@ static void notifyScale(NSView *view) {
     if (self.webview && self.webview.superview == self) self.webview.frame = self.bounds;
     notifyScale(self.nativePlane);
     [self applyOverlayMask];
+    [self placeShadow];
     surfaceTransactionCommit();
 }
 @end
@@ -619,21 +697,73 @@ void *sp_surface_create(void *handle) {
     surfaceLayoutObserveWorkbench(^bool(void *window, double x, double y) { return pressOnWorkbench(window, x, y); });
     SPSurfaceHost *surface = [[SPSurfaceHost alloc] initWithFrame:NSZeroRect];
     surface.hidden = YES;
-    NSView *container = surfaceContainer(view);
-    // addSubview: puts each new host on top, so a host made while a dialog host is in the container goes below the dialog host
+    // A new host stands on top, hidden, until the host gives it its layer with sp_surface_set_layer right after the creation
     // (docs/spec/native-surfaces.md#surface-host-container).
-    NSView *dialog = nil;
-    for (NSView *host in container.subviews) {
-        if ([host isKindOfClass:SPSurfaceHost.class] && ((SPSurfaceHost *)host).dialogHost) dialog = host;
-    }
-    if (dialog) [container addSubview:surface positioned:NSWindowBelow relativeTo:dialog];
-    else [container addSubview:surface];
+    [surfaceContainer(view) addSubview:surface];
     return surface;
 }
 
-void sp_surface_mark_dialog(void *handle) {
+// The last turn that a host took with its layer or a raise; each takes the next one.
+static unsigned long long layerTurns;
+
+// The host that orders view in the container: the host itself, or the host of a shadow host.
+static SPSurfaceHost *orderingHost(NSView *view) {
+    if ([view isKindOfClass:SPSurfaceShadow.class]) return ((SPSurfaceShadow *)view).host;
+    return (SPSurfaceHost *)view;
+}
+
+// The order of two views of the container of the surface hosts, the lower first: by layer, in one layer by the turn in which the host
+// took it or was raised, and a shadow host directly below its host. The container holds only surface hosts and their shadow hosts.
+static NSComparisonResult compareLayers(__kindof NSView *first, __kindof NSView *second, void *context) {
+    (void)context;
+    SPSurfaceHost *a = orderingHost(first), *b = orderingHost(second);
+    if (a.seatLayer != b.seatLayer) return a.seatLayer < b.seatLayer ? NSOrderedAscending : NSOrderedDescending;
+    if (a.layerTurn != b.layerTurn) return a.layerTurn < b.layerTurn ? NSOrderedAscending : NSOrderedDescending;
+    BOOL firstShadow = first != a, secondShadow = second != b;
+    if (firstShadow != secondShadow) return firstShadow ? NSOrderedAscending : NSOrderedDescending;
+    return NSOrderedSame;
+}
+
+// Gives a host of layer 20 its corners and its shadow host, and takes both from a host of another layer.
+static void frameLayerHost(SPSurfaceHost *host) {
+    BOOL framed = host.seatLayer == kLayerSeat;
+    host.layer.cornerRadius = framed ? kLayerCorner : 0;
+    if (framed && !host.shadowHost && host.superview) {
+        SPSurfaceShadow *shadow = [[[SPSurfaceShadow alloc] initWithFrame:NSZeroRect] autorelease];
+        shadow.host = host;
+        [host.superview addSubview:shadow positioned:NSWindowBelow relativeTo:host];
+        host.shadowHost = shadow;
+        [host placeShadow];
+    } else if (!framed && host.shadowHost) {
+        [host.shadowHost removeFromSuperview];
+        host.shadowHost = nil;
+    }
+}
+
+void sp_surface_set_layer(void *handle, int layer) {
     NSCAssert(NSThread.isMainThread, @"surface hosts belong to the main thread");
-    ((SPSurfaceHost *)handle).dialogHost = YES;
+    SPSurfaceHost *host = (SPSurfaceHost *)handle;
+    if (![host isKindOfClass:SPSurfaceHost.class]) {
+        sp_log_error("surface", "the layer names no surface host");
+        return;
+    }
+    if (host.seatLayer == layer) return;
+    host.seatLayer = layer;
+    host.layerTurn = ++layerTurns;
+    frameLayerHost(host);
+    // The sort reorders the subviews in place and removes none, so no web view of a host loses the keyboard.
+    [host.superview sortSubviewsUsingFunction:compareLayers context:NULL];
+}
+
+void sp_surface_raise(void *handle) {
+    NSCAssert(NSThread.isMainThread, @"surface hosts belong to the main thread");
+    SPSurfaceHost *host = (SPSurfaceHost *)handle;
+    if (![host isKindOfClass:SPSurfaceHost.class]) {
+        sp_log_error("surface", "the raise names no surface host");
+        return;
+    }
+    host.layerTurn = ++layerTurns;
+    [host.superview sortSubviewsUsingFunction:compareLayers context:NULL];
 }
 
 static NSView *frameworkKeyView(NSView *view);
@@ -649,7 +779,7 @@ bool sp_surface_pass_unused_wheel(void *webviewHandle, void *eventHandle) {
     NSView *source = (NSView *)webviewHandle;
     NSEvent *event = (NSEvent *)eventHandle;
     SPSurfaceHost *host = surfaceHost(source);
-    if (!host || host.dialogHost) return false;
+    if (!host || host.seatLayer == 30) return false;
     NSView *target = source != host.webview && host.webview ? host.webview : behindSurface(host);
     if (!target) {
         sp_log_error("surface wheel", "the surface host has no view behind it that takes an unused wheel");
@@ -701,6 +831,8 @@ void sp_surface_close(void *handle) {
     if (move.surface == surface) move.surface = nil;
     sp_view_give_up_keyboard(surface);
     if (window) giveUpHiddenKeyboard(surface, window);
+    [surface.shadowHost removeFromSuperview];
+    surface.shadowHost = nil;
     [surface removeFromSuperview];
     [surface release];
 }

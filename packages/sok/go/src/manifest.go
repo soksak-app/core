@@ -277,11 +277,11 @@ func sameJSON(a, b any) bool {
 var schemaTypes = []string{"string", "number", "integer", "boolean", "object", "array", "null"}
 
 // schemaKeywords are the keywords that a schema may hold (checkSchema of packages/plugin-api).
-var schemaKeywords = []string{"type", "properties", "required", "items", "enum", "secret"}
+var schemaKeywords = []string{"type", "properties", "required", "items", "enum", "minimum", "maximum", "secret"}
 
 // checkSchema checks a schema the way the reader does: only the keywords of schemaKeywords, a type that is a name of
 // schemaTypes or a non-empty list of them, an object of properties, a non-empty list of distinct names of properties as required,
-// a schema of items, a non-empty list of enum, and a boolean secret.
+// a schema of items, a non-empty list of enum, numbers as minimum and maximum with minimum not above maximum, and a boolean secret.
 // where names the schema in the error.
 func checkSchema(where string, value any) error {
 	schema, ok := value.(map[string]any)
@@ -323,7 +323,35 @@ func checkSchema(where string, value any) error {
 			return fmt.Errorf("%s: enum must be a non-empty array", where)
 		}
 	}
+	bounds := map[string]float64{}
+	for _, bound := range []string{"minimum", "maximum"} {
+		raw, ok := schema[bound]
+		if !ok {
+			continue
+		}
+		number, isNumber := schemaNumber(raw)
+		if !isNumber {
+			return fmt.Errorf("%s: %s must be a number", where, bound)
+		}
+		bounds[bound] = number
+	}
+	minimum, hasMinimum := bounds["minimum"]
+	maximum, hasMaximum := bounds["maximum"]
+	if hasMinimum && hasMaximum && minimum > maximum {
+		return fmt.Errorf("%s: minimum must not be greater than maximum", where)
+	}
 	return nil
+}
+
+// schemaNumber returns the value of a JSON number, as the reader decodes it, and false for another value or a number that a
+// float64 does not hold.
+func schemaNumber(value any) (float64, bool) {
+	n, ok := value.(json.Number)
+	if !ok {
+		return 0, false
+	}
+	f, err := n.Float64()
+	return f, err == nil && !math.IsInf(f, 0)
 }
 
 // validRequired reports whether required is a non-empty list of distinct names of the members of properties.
@@ -423,6 +451,20 @@ func MatchesSchema(schema map[string]any, value any) bool {
 			return schemaTypeMatches(s, value)
 		}) {
 			return false
+		}
+	}
+	// The range limits a number only; a value of another kind is not limited by it. checkSchema refused a bound that is no number
+	// before a value is matched.
+	if number, isNumber := schemaNumber(value); isNumber {
+		if raw, ok := schema["minimum"]; ok {
+			if minimum, bounded := schemaNumber(raw); bounded && number < minimum {
+				return false
+			}
+		}
+		if raw, ok := schema["maximum"]; ok {
+			if maximum, bounded := schemaNumber(raw); bounded && number > maximum {
+				return false
+			}
 		}
 	}
 	if raw, ok := schema["properties"]; ok {
@@ -1696,8 +1738,8 @@ func checkProgram(where string, raw any, manifest map[string]any) error {
 	return nil
 }
 
-// checkPresentations checks surface.presentations: a list of different presentations among tab and modal that holds tab,
-// because a surface is a tab surface first (docs/spec/plugins.md#presentations).
+// checkPresentations checks surface.presentations: a list of different presentations among tab, modal and layer that holds
+// tab, because a surface is a tab surface first (docs/spec/plugins.md#presentations).
 func checkPresentations(where string, raw any) error {
 	list, ok := raw.([]any)
 	if !ok {
@@ -1706,8 +1748,8 @@ func checkPresentations(where string, raw any) error {
 	seen := []string{}
 	for _, item := range list {
 		name, isText := item.(string)
-		if !isText || name != "tab" && name != "modal" {
-			return fmt.Errorf("%s: surface.presentations %s is not tab or modal", where, jsValueText(item))
+		if !isText || !slices.Contains([]string{"tab", "modal", "layer"}, name) {
+			return fmt.Errorf("%s: surface.presentations %s is not tab, modal or layer", where, jsValueText(item))
 		}
 		if slices.Contains(seen, name) {
 			return fmt.Errorf("%s: surface.presentations %s is repeated", where, name)

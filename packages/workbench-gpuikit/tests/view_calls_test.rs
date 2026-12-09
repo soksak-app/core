@@ -7,10 +7,44 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, changed, directory, menu_point, modified,
-        native, native_on, not_served, read, registration, reply, route,
+        Call, Incoming, NOT_ROUTED, Native, Registration, Route, changed, directory, menu_point,
+        modified, native, native_on, not_served, read, registration, reply, route, title,
     },
 };
+
+/// VIEW_ANSWER is the router of the view calls of the page workbench, whose cases name each view call that a view sends.
+const VIEW_ANSWER: &str = include_str!("../../plugin-api/view-answer.js");
+
+/// page_calls returns the view calls that the page answers, each `case "<command>":` of its router whose command holds a dot.
+fn page_calls() -> Vec<&'static str> {
+    VIEW_ANSWER
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("case \""))
+        .filter_map(|rest| rest.split_once("\":"))
+        .map(|(command, _)| command)
+        .filter(|command| command.contains('.'))
+        .collect()
+}
+
+/// Each view call that the page answers is routed by the gpuikit workbench or listed in `NOT_ROUTED`, the calls that it refuses as
+/// not implemented yet, and a listed call is not routed ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn each_view_call_of_the_page_is_routed_or_listed() {
+    let calls = page_calls();
+    assert!(calls.len() > 60, "the cases of the page router: {calls:?}");
+    for command in calls {
+        let refused = route(command)
+            == Route::Refused(format!(
+                "view call {command} is not implemented in the gpuikit workbench"
+            ));
+        let listed = NOT_ROUTED.contains(&command);
+        assert!(
+            !refused || listed,
+            "the view call {command} is neither routed nor listed"
+        );
+        assert!(refused || !listed, "{command} is listed and routed");
+    }
+}
 
 fn call(command: &str, params: Value) -> Call {
     Call {
@@ -69,6 +103,7 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("core.layout.open"), Route::Command);
     assert_eq!(route("tab.params"), Route::TabParams);
     assert_eq!(route("tab.modified"), Route::TabModified);
+    assert_eq!(route("tab.title"), Route::TabTitle);
     assert_eq!(route("tab.focus"), Route::TabFocus);
     assert_eq!(route("tab.directory"), Route::TabDirectory);
     assert_eq!(
@@ -95,12 +130,8 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
         assert_eq!(route(command), Route::State, "{command}");
     }
     assert_eq!(route("surface.menu"), Route::SurfaceMenu);
-    assert_eq!(
-        route("runtime.dialog.open"),
-        Route::Refused(
-            "view call runtime.dialog.open is not implemented in the gpuikit workbench".to_string()
-        )
-    );
+    assert_eq!(route("runtime.dialog.open"), Route::DialogOpen);
+    assert_eq!(route("runtime.dialog.close"), Route::DialogClose);
 }
 
 /// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`
@@ -275,6 +306,13 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
             None,
             "{command} of a tab"
         );
+        // A dialog presents, so the kind of its surface refuses none of them; the window refuses a second dialog
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        assert_eq!(
+            not_served(SurfaceKind::Dialog, command),
+            None,
+            "{command} of a dialog"
+        );
     }
     for command in [
         "core.layout.open",
@@ -419,18 +457,20 @@ fn a_reply_and_a_value_of_a_view_carry_the_surface_of_the_view() {
     );
 }
 
-/// A view subscribes to the requests of the exposure through `runtime.native.on`; the events of the regions are not implemented,
-/// and another event is not served.
+/// A view subscribes to the requests of the exposure and to the events of its regions through `runtime.native.on`, and another
+/// event is not served.
 #[test]
-fn a_view_subscribes_to_the_requests_of_the_exposure_and_to_no_other_host_event() {
-    assert_eq!(native_on(&json!({"name": "exposure-request"})), Ok(()));
-    assert_eq!(
-        native_on(&json!({"name": "document-state"})),
-        Err(
-            "view call runtime.native.on document-state is not implemented in the gpuikit workbench"
-                .to_string()
-        )
-    );
+fn a_view_subscribes_to_the_requests_of_the_exposure_and_the_events_of_its_regions() {
+    for name in [
+        "exposure-request",
+        "document-state",
+        "document-message",
+        "document-stream",
+        "document-capture",
+        "image-event",
+    ] {
+        assert_eq!(native_on(&json!({"name": name})), Ok(()), "{name}");
+    }
     assert_eq!(
         native_on(&json!({"name": "status"})),
         Err("native event status is not served".to_string())
@@ -531,4 +571,26 @@ fn tab_params_replaces_the_params_of_the_tab_of_the_view_with_the_checks_of_a_ta
         model.replace_tab_params("z9", &json!({"params": null})),
         Err("tab z9 is not in the layout of window main".to_string())
     );
+}
+
+/// `tab.title` takes a text of 1 to 256 characters without control characters, which the tab shows in place of its name, or null,
+/// which removes it, and refuses any other value with the text of the page ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn the_title_of_a_tab_is_a_short_text_without_control_characters_or_null() {
+    assert_eq!(
+        title(&json!("계약 검토")),
+        Ok(Some("계약 검토".to_string()))
+    );
+    assert_eq!(title(&Value::Null), Ok(None));
+    let refused =
+        Err("a tab title must be 1 to 256 characters without control characters".to_string());
+    for value in [
+        json!(""),
+        json!("a\u{7}b"),
+        json!("x".repeat(257)),
+        json!(7),
+    ] {
+        assert_eq!(title(&value), refused, "{value}");
+    }
+    assert_eq!(title(&json!("x".repeat(256))), Ok(Some("x".repeat(256))));
 }

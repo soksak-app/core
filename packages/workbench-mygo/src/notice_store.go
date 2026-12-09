@@ -208,11 +208,12 @@ func (e *ShownErrors) scheduleNotice(toast *errorToast) {
 	case toast.kind == "progress":
 		toast.timed = false
 	case toast.kind == "success" || toast.kind == "info":
+		span := noticeTimeoutMs
 		if onLine(toast.source) {
-			e.scheduleSpan(toast, lineTimeoutMs)
-		} else {
-			e.scheduleSpan(toast, noticeTimeoutMs)
+			span = lineTimeoutMs
 		}
+		toast.full = span
+		e.scheduleSpan(toast, span)
 	case toast.quiet:
 		toast.timed = false
 	default:

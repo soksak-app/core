@@ -18,7 +18,7 @@ type groupBodyStyle struct {
 
 // groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook and the card radius.
 func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
-	return groupBodyStyle{fill: palette.GroupLook(level, fade).Body, radius: palette.CardRadius()}
+	return groupBodyStyle{fill: palette.GroupLook(level, fade, false).Body, radius: palette.CardRadius()}
 }
 
 // groupBody applies the look of a group card body to its element el.
@@ -97,7 +97,7 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 // pad at its sides; children draw its content.
 func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32, children func()) {
 	m := s.metrics
-	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade)
+	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
 	ui.Row(s.binder.Name(c, "core.group.header", id)).Size(width, height).PaddingX(pad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
 		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
@@ -157,7 +157,7 @@ func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, chil
 	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(m.cardHeadPad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
 		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Children(func() {
 		// The dot of the accent stands first in the header, as the design .card-h draws it (docs/spec/groups.md#headers).
-		ui.Box(c).Size(m.cardHeadDot, m.cardHeadDot).Radius(m.cardHeadDot / 2).Background(s.palette.Rail)
+		s.cardHeadDot(c)
 		children()
 	})
 }
@@ -220,33 +220,9 @@ func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
 	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
 }
 
-// overlayToggleLook is the frame and the fill of a toggle of a tab overlay, the workbench button (.ui-button): the border edge and the fill bg,
-// the border rail on a hover, and the fill chip-on over bg with the border rail while its overlay is shown.
-func overlayToggleLook(palette Palette, hovered, shown bool, chipOnMix float32) (fill, border ui.Color) {
-	fill, border = palette.Bg, palette.Edge
-	if hovered || shown {
-		border = palette.Rail
-	}
-	if shown {
-		fill = mixed(palette.Rail, palette.Bg, chipOnMix)
-	}
-	return fill, border
-}
-
 // overlayToggleRow draws the row of the toggles of the tab overlays of a card head, which keeps its width (docs/spec/plugins.md#tab-overlays).
 func (s *Shell) overlayToggleRow(c *ui.Context, children func()) {
 	ui.Row(c).Gap(s.metrics.cardActsGap).AlignItems(ui.Center).Shrink(0).Children(children)
-}
-
-// overlayToggle dresses button as the toggle of a tab overlay: the workbench button at the height of a card button and width, with label
-// at the small text size, the tooltip title, and the pressed state while the overlay is shown.
-func (s *Shell) overlayToggle(c *ui.Context, button ui.Element, label, title string, shown bool, width float32) {
-	m := s.metrics
-	fill, border := overlayToggleLook(s.palette, button.Hovered(), shown, m.chipOnMix)
-	button.Size(width, m.cardButton).Center().Shrink(0).Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(fill).
-		Cursor(ui.CursorPointer).Label(label).Tooltip(title).Checked(shown).Children(func() {
-		ui.Text(c, label).SingleLine().LineHeight(m.lineHeightTight).FontSize(s.textSmall()).TextColor(s.palette.Fg)
-	})
 }
 
 // surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
@@ -306,10 +282,15 @@ func (s *Shell) cardStatusRow(c *ui.Context, id string, height float32, children
 		Role(ui.RoleStatus).Label("core.card.status").Children(children)
 }
 
-// statusNote draws the text of a card status line in color, cut with an ellipsis at the end of its room.
-func (s *Shell) statusNote(c *ui.Context, text string, color ui.Color) {
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardStatusText draws the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
+// it, showing text in the color color. It is no element.
+func (s *Shell) cardStatusText(c *ui.Context, text string, color ui.Color) {
 	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color)
 }
+
+// generated:end cardStatusText
 
 // headButtonStyle is the look of a button of a card head: its corner radius, and its fill, the faded Fg of the inset mix, when the
 // pointer is over the button. A button at rest has no fill.
@@ -389,41 +370,80 @@ func (s *Shell) headIconColor(button ui.Element) ui.Color {
 	return s.palette.Muted
 }
 
-// headIcon returns the declared icon name of a 16 point viewBox, drawn in strokes or, with filled, in the text color.
-func (s *Shell) headIcon(name string, filled bool) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	if filled {
-		paint = `fill="currentColor" stroke="none"`
-	}
-	return s.declaredIcon("0 0 16 16", paint, s.headIconElements(name))
+// headIcon returns the declared icon name as a button of a card head draws it: in the box and the shape of its declaration, its lines at
+// the named stroke icon and the half of a split icon filled.
+func (s *Shell) headIcon(name string) *ui.SVG {
+	return s.parsedIcon(s.iconDocument(name, "icon", s.headIconElements(name)))
 }
 
-// panelIcon returns the declared icon of a side of a card, on the 24 point viewBox of the icon table of the page.
+// panelIcon returns the declared icon of a side of a card at the named stroke icon.
 func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)])
+	return s.declaredIcon("panel-"+string(side), "icon")
 }
 
-// declaredIcon parses the SVG elements of a declared icon once.
-func (s *Shell) declaredIcon(box, paint, elements string) *ui.SVG {
-	key := box + paint + elements
-	if icon, ok := s.icons[key]; ok {
+// iconDocument returns the SVG document of the declared icon name with the elements elements: the box and the shape of the declaration,
+// and for the shape stroke the lines at the width of the stroke stroke of iconStrokes, which the place that draws the icon names
+// (F1987-6.9).
+func (s *Shell) iconDocument(name, stroke, elements string) string {
+	return iconDocument(s.options.Declared, name, stroke, elements)
+}
+
+// iconDocument returns the SVG document of the declared icon name of declared with the elements elements: the box of the declaration,
+// and the paint of its shape: lines in the current color at the width of the stroke stroke of iconStrokes, a figure filled in the current
+// color, or an image of its own colors, for which stroke names nothing (F1987-6.9).
+func iconDocument(declared *Declarations, name, stroke, elements string) string {
+	icon, ok := declared.Icons[name]
+	if !ok {
+		panic(fmt.Sprintf("workbench.json declares no icon %s", name))
+	}
+	paint := ""
+	switch icon.Shape {
+	case "stroke":
+		paint = ` fill="none" stroke="currentColor" stroke-width="` + declared.IconStroke(stroke) + `" stroke-linecap="round" stroke-linejoin="round"`
+	case "fill":
+		paint = ` fill="currentColor" stroke="none"`
+	}
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + icon.Box + `"` + paint + `>` + elements + `</svg>`
+}
+
+// declaredIcon returns the declared icon name in the box and the shape of its declaration at the named stroke stroke of iconStrokes.
+func (s *Shell) declaredIcon(name, stroke string) *ui.SVG {
+	return s.parsedIcon(s.iconDocument(name, stroke, s.options.Declared.Icons[name].SVG))
+}
+
+// svgIcon returns the icon of the SVG elements elements of a plugin in the view box box, lines in the current color at the width of the
+// stroke stroke of iconStrokes, or nil for no elements: the child of the kind svg of a button of children draws it, an empty slot while it
+// is nil (docs/spec/host-parity.md#structure-fields).
+func (s *Shell) svgIcon(elements, box, stroke string) *ui.SVG {
+	if elements == "" {
+		return nil
+	}
+	return s.parsedIcon(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + box + `" fill="none" stroke="currentColor" stroke-width="` +
+		s.options.Declared.IconStroke(stroke) + `" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`)
+}
+
+// parsedIcon parses the SVG document of an icon once.
+func (s *Shell) parsedIcon(document string) *ui.SVG {
+	if icon, ok := s.icons[document]; ok {
 		return icon
 	}
-	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + box + `" ` + paint + ` stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
+	icon, err := ui.ParseSVG([]byte(document))
 	if err != nil {
-		s.fail(fmt.Errorf("icon %s: %w", elements, err))
+		s.fail(fmt.Errorf("icon %s: %w", document, err))
 	}
-	s.icons[key] = icon
+	s.icons[document] = icon
 	return icon
 }
 
-// frameColor is the color of the frame line of the group card id: the focus color mixed into edge by group-focus-fade to the power of
-// the levels up to the focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
+// frameColor is the color of the frame line of the group card id: rail for an owned group, which the mark of the focus does not color
+// (docs/spec/groups.md#drawing); otherwise the focus color mixed into edge by group-focus-fade to the power of the levels up to the
+// focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
 func (s *Shell) frameColor(id string) ui.Color {
+	owned := s.groupOwned(id)
+	frame := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, owned).Frame
 	d := s.groupFocus(id)
-	if d == nil || s.settings.Value("focusInd") == "corner" {
-		return s.palette.Edge
+	if owned || d == nil || s.settings.Value("focusInd") == "corner" {
+		return frame
 	}
 	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
 }
@@ -437,4 +457,34 @@ func glideStrip(state *ui.ScrollState, to float32) {
 // leave, and stands its name at the start, padX from the end and start from the start, centred across (docs/spec/groups.md#headers).
 func groupNameLabel(label ui.Element, padX, start float32, name string) {
 	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
+}
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardHeadDot draws the accent dot at the start of a card head, and returns it.
+func (s *Shell) cardHeadDot(c *ui.Context) ui.Element {
+	fill := s.palette.Rail
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end cardHeadDot
+// badgeWidth is the width of the badge of the card id on its head, 0 without one: the text at set-text-xs in weight 600 and set-badge-pad
+// at each side, as drawBadge draws it.
+func (s *Shell) badgeWidth(c *ui.Context, id string) float32 {
+	badge := s.CardBadgeOf(id)
+	if badge == nil {
+		return 0
+	}
+	pane := s.readSettingsPane()
+	return spanWidth(c, ui.Span{Text: badge.Text, Size: pane.textXs, Weight: 600}) + 2*pane.badgePadX
+}
+
+// drawCardBadge draws the badge of the card id at the end of its head, after the tabs and before the tools.
+func (s *Shell) drawCardBadge(c *ui.Context, id string) {
+	badge := s.CardBadgeOf(id)
+	if badge == nil {
+		return
+	}
+	s.drawBadge(c, ui.Box(c.Key("card-badge-"+id)), badge.Text, badge.Tone, "", s.readSettingsPane())
 }

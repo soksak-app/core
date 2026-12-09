@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_debug::{
-        DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
+        DebugButton, DebugCaption, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar,
         debug_file_row, debug_file_text, debug_head, debug_pane, debug_progress, debug_save_row,
         debug_timeline_row, debug_view,
     },
@@ -283,7 +283,7 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
     assert_eq!(*closed.borrow(), 1);
 }
 
-/// A file row, the element core.debug.file with the role row, draws its path, its facts and its actions dbg-act-w wide and space-2
+/// A file row, the element core.debug.file with the role row, draws its path, its facts and its actions dbg-act-w wide and u-4
 /// apart; a file without a state keeps the column of the state action, so the actions of all rows stand in the same columns, and a press
 /// of an action runs its handler (docs/spec/debug.md#files).
 #[test]
@@ -321,7 +321,7 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
             assert_eq!(state.size.width, metric("dbg-act-w"));
             assert_eq!(
                 view.origin.x,
-                state.origin.x + state.size.width + metric("space-2")
+                state.origin.x + state.size.width + metric("u-4")
             );
             assert_eq!(
                 save.origin.x + save.size.width,
@@ -348,7 +348,8 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
     assert_eq!(*viewed.borrow(), 1);
 }
 
-/// A disabled button has no press, and the actions stand set-actions-gap apart under the caption (docs/spec/debug.md#files).
+/// A disabled button has no press, and the actions stand set-actions-gap apart under the caption, whose gap u-6 is its own
+/// (docs/spec/debug.md#files).
 #[test]
 fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
     window(
@@ -357,7 +358,7 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
             let none: Press = Rc::new(|_, _| {});
             div()
                 .w(px(600.))
-                .child(debug_caption(&style, "the files"))
+                .child(DebugCaption::new("the files", style.look.unframed()))
                 .child(debug_actions(
                     binder,
                     &style,
@@ -381,11 +382,11 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                 second.origin.x,
                 first.origin.x + first.size.width + metric("set-actions-gap")
             );
+            // The caption holds its gap u-6 as the padding below its text, inside the bounds that its text records.
             let caption = drawn.text("the files");
-            assert!(
-                first.origin.y
-                    >= caption.origin.y + caption.size.height + metric("set-caption-gap")
-            );
+            assert!(first.origin.y >= caption.origin.y + caption.size.height);
+            let style = style();
+            assert!(caption.size.height >= style.look.unframed().step("u-6") + style.text_small);
         },
     );
 }
@@ -405,10 +406,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 &style,
                 vec![DebugButton::new("core.debug.list", "list", none)],
                 Some("logs/app.log · 512 B".into()),
-                Some(DebugNote {
-                    name: None,
-                    text: "start cut".into(),
-                }),
+                Some(DebugNote::new("start cut", style.look.unframed())),
             );
             let body = div()
                 .child(debug_file_text(binder, &style, "first line"))
@@ -489,7 +487,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
         },
         |_, drawn| {
             let warning = drawn.element("core.debug.timeline.warning");
-            assert_eq!(warning.role, Some("note"));
+            assert_eq!(warning.role, None);
             assert_eq!(
                 warning.facts.text.as_deref(),
                 Some("the file can hold typed text")
@@ -497,7 +495,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
             let save = drawn.bounds("core.debug.timeline.save");
             assert_eq!(
                 warning.bounds.unwrap().origin.x,
-                save.origin.x + save.size.width + metric("space-2")
+                save.origin.x + save.size.width + metric("u-4")
             );
             let rows = drawn.elements("core.debug.timeline.row");
             assert_eq!(rows.len(), 2);
@@ -512,15 +510,15 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                 .unwrap();
             assert_eq!(
                 rows[0].bounds.unwrap().origin.x,
-                context.origin.x + context.size.width + metric("space-2")
+                context.origin.x + context.size.width + metric("u-4")
             );
             assert!(drawn.text("line false").origin.y < drawn.text("line true").origin.y);
         },
     );
 }
 
-/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, notice-prog-h high, which takes
-/// the room of its row up to the text of the written and listed megabytes, space-2 after it; the accessibility tree reports the bar as
+/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, u-2 high, which takes
+/// the room of its row up to the text of the written and listed megabytes, u-4 after it; the accessibility tree reports the bar as
 /// a progress indicator (docs/spec/debug.md, docs/spec/hosts.md#gpuikit-component-set).
 #[test]
 fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
@@ -540,12 +538,12 @@ fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
             let bar = drawn.element("core.debug.progress");
             assert_eq!(bar.role, Some("progressbar"));
             let place = bar.bounds.expect("the bar in the layout");
-            assert_eq!(place.size.height, metric("notice-prog-h"));
+            assert_eq!(place.size.height, metric("u-2"));
             assert_eq!(place.origin.x, px(0.));
             let text = drawn.text("1.0 / 4.0 MB");
             assert_eq!(
                 text.origin.x,
-                place.origin.x + place.size.width + metric("space-2")
+                place.origin.x + place.size.width + metric("u-4")
             );
             assert_eq!(text.origin.x + text.size.width, px(600.));
             let indicators = cx.update(|window, _| {

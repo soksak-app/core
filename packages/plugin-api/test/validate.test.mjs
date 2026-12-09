@@ -531,8 +531,8 @@ test("a surface declares the schema of its tab parameters", () => {
   assert.deepEqual(validateManifest({ ...card, surface: { ...card.surface, params } }).surface.params, params);
   assert.throws(() => validateManifest({ ...card, surface: { ...card.surface, params: { type: "string" } } }),
     /surface params must be a schema of type object/);
-  assert.throws(() => validateManifest({ ...card, surface: { ...card.surface, params: { type: "object", minimum: 1 } } }),
-    /unknown field minimum/);
+  assert.throws(() => validateManifest({ ...card, surface: { ...card.surface, params: { type: "object", pattern: "^a" } } }),
+    /unknown field pattern/);
 });
 
 test("a surface that opens files declares extensions and a path parameter", () => {

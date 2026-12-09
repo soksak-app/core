@@ -131,7 +131,7 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         "layout/stored.json",
         &[List {
             name: "cases",
-            fields: &["check", "layout", "layers", "records", "returns", "throws"],
+            fields: &["check", "layout", "records", "returns", "throws"],
         }],
         &["plugins"],
         run_stored,
@@ -531,10 +531,6 @@ fn run_stored(file: &CaseFile, case: &Case) -> Result<(), String> {
     let result = match case.fields["check"].as_str() {
         Some("storedLayout") => {
             stored::check_stored_layout(&case.fields["layout"], &plugins).map(|_| None)
-        }
-        Some("storedLayers") => {
-            stored::check_stored_layers(&case.fields["layers"], &case.fields["layout"], &plugins)
-                .map(|_| None)
         }
         Some("windowSidebars") => stored::window_sidebar_records(&case.fields["records"]).map(Some),
         other => return Err(format!("unknown check {other:?}")),

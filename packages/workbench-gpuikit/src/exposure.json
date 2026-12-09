@@ -330,7 +330,7 @@
       },
       {
         "name": "core.grid",
-        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent whether it leads its level as leader and the badge its owner put on its head as badge, {text, tone} or null; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
+        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab overlays on it as overlays, [{overlay, label, shown}] in their order (docs/spec/plugins.md#tab-overlays)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent whether it leads its level as leader and the badge its owner put on its head as badge, {text, tone} or null; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards. Each tab carries layer, whether it is the tab of a layer, and visible, whether the person sees it now; layers holds the tabs of the layers without a home of the shown space, which no card holds, in their order with the members of a tab of a card, empty without one (docs/spec/plugins.md#layers).",
         "schema": {
           "type": [
             "object",
@@ -500,7 +500,9 @@
                             },
                             "required": ["overlay", "label", "shown"]
                           }
-                        }
+                        },
+                        "layer": { "type": "boolean" },
+                        "visible": { "type": "boolean" }
                       }
                     }
                   },
@@ -641,6 +643,113 @@
                       "level": { "type": "integer" },
                       "leader": { "type": "string" }
                     }
+                  }
+                }
+              }
+            },
+            "layers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tab": {
+                    "type": "string"
+                  },
+                  "plugin": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "params": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "footer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "modified": {
+                    "type": "boolean"
+                  },
+                  "error": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "program": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "idle",
+                          "working",
+                          "blocked"
+                        ]
+                      },
+                      "pid": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "app": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "pid",
+                      "app"
+                    ]
+                  },
+                  "overlays": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "overlay": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "shown": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "overlay",
+                        "label",
+                        "shown"
+                      ]
+                    }
+                  },
+                  "layer": {
+                    "type": "boolean"
+                  },
+                  "visible": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -1960,6 +2069,84 @@
         }
       },
       {
+        "name": "core.layers",
+        "description": "The layers of the shown space in the order of their places: tab is the tab identifier of the layer, title the title that its view reported or null, frame its frame in points of the content of the window, shown whether it is shown, home the content card that it left or null when that card is no card of the space, activity the activity of the tab or null, note the note of the tab or null (docs/spec/plugins.md#layers).",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "frame": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "width": {
+                    "type": "number"
+                  },
+                  "height": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ]
+              },
+              "shown": {
+                "type": "boolean"
+              },
+              "home": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "activity": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "tab",
+              "plugin",
+              "title",
+              "frame",
+              "shown",
+              "home",
+              "activity",
+              "note"
+            ]
+          }
+        }
+      },
+      {
         "name": "core.modal",
         "description": "The open native modal of this window, or null; document, the state that the modal document reported, is reported only on a host that creates modal web views. An open dialog surface is the modal of the mode dialog with the dialog surface as id, document null and its plugin as plugin; a native modal reports plugin null.",
         "schema": {
@@ -2022,7 +2209,7 @@
       },
       {
         "name": "core.drag",
-        "description": "The tab drag in progress: the dragged tab, its card, whether it moved, the drop target with the tab index of a tab strip, and the drop preview in plane coordinates; null without a drag.",
+        "description": "The tab drag in progress: the dragged tab, its card, whether it moved, the drop target with the tab index of a tab strip, and the drop preview in plane coordinates; layer is true for the drag of the chip of a layer; null without a drag.",
         "schema": {
           "type": [
             "object",
@@ -2082,6 +2269,9 @@
                   "type": "number"
                 }
               }
+            },
+            "layer": {
+              "type": "boolean"
             }
           }
         }
@@ -2989,6 +3179,7 @@
       {
         "name": "core.settings.open",
         "description": "Opens the settings tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3011,6 +3202,7 @@
       {
         "name": "core.debug.open",
         "description": "Closes the settings tab, opens the debug view, records the state of every window into the logs folder and lists the files of the logs folder.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3033,6 +3225,7 @@
       {
         "name": "core.debug.save",
         "description": "Saves one file of the logs folder through the save panel where the person chooses; answers the chosen path, or null when the person cancels.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3057,6 +3250,7 @@
       {
         "name": "core.debug.timeline.save",
         "description": "Saves the text lines of the selected rows of the shown debug timeline, in timeline order and one line each, through the save panel as soksak-timeline-<UTC time>.txt where the person chooses; answers the chosen path, or null when the person cancels. A selection without a row is an error. The saved file can hold typed text.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3073,6 +3267,7 @@
       {
         "name": "core.debug.save-all",
         "description": "Saves the logs folder as one gzip-compressed tar file through the save panel where the person chooses; answers the chosen path, or null when the person cancels.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3092,6 +3287,7 @@
       {
         "name": "core.debug.view",
         "description": "Shows the content of one text file of the logs folder in the open debug view: the whole file, or its last 262144 bytes.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3108,6 +3304,7 @@
       {
         "name": "core.debug.list",
         "description": "Shows the list of the files of the logs folder again in the open debug view.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3119,6 +3316,7 @@
       {
         "name": "core.debug.state",
         "description": "Shows one state file of the logs folder as a tree of its keys and values in the open debug view; a file that is not a state file of the list, or whose content is not a state, is an error.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3135,6 +3333,7 @@
       {
         "name": "core.debug.state.compare",
         "description": "Compares the shown state file with the state file at with and lists the paths whose values differ; an empty with ends the comparison; a with that is not another state file of the list is an error.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3151,6 +3350,7 @@
       {
         "name": "core.debug.timeline",
         "description": "Shows the newest page of the events of the event files of the logs folder in the open debug view, asked from the host through the query; a file that breaks the event structure is an error.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3162,6 +3362,7 @@
       {
         "name": "core.debug.timeline.follow",
         "description": "Stops or resumes following the event files in the shown debug timeline: with on true the timeline first asks for the rows that were written while it was stopped and then adds the rows that later change notices report, with on false it adds nothing; the same call again changes nothing, and a query that fails stops following.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3178,6 +3379,7 @@
       {
         "name": "core.debug.timeline.older",
         "description": "Asks for the page of events before the oldest row that the shown debug timeline holds and puts it in front of the rows; it changes nothing when no older row exists, and it is an error when the timeline already holds 2000 rows.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3189,6 +3391,7 @@
       {
         "name": "core.debug.timeline.select",
         "description": "Selects or unselects one row of the shown debug timeline: row is its position among the rows that the view holds from 0, in key order at the time of the call, and selected is true or false; the same call again changes nothing. A selection stays on its row when other rows come in front or leave.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3208,6 +3411,7 @@
       {
         "name": "core.debug.timeline.context",
         "description": "Brings the rows around one row of the shown debug timeline into the held rows: row is its position among the rows that the view holds from 0, in key order at the time of the call; the 5 rows before it and the 5 rows after it in the channel of the filter are asked for whatever the other members of the filter are, and the rows that were not held are shown as context, indented by two spaces. A new filter shows its own rows only.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3224,6 +3428,7 @@
       {
         "name": "core.debug.timeline.filter",
         "description": "Sets the filter of the shown debug timeline and asks for its newest page again: channel is other, debug or all, level is the least severe level shown, class is a class, layer is a layer or all, text is a case-insensitive part of the line, event is the exact event name, event_prefix is an event name or the first part of one that ends before a dot, surface and session are whole identifiers, cid is one correlation identifier, run is a run identifier, and from and to are inclusive UTC times like 2026-10-08T22:53:20.123456Z; an empty text leaves class, text, event, event_prefix, surface, session, cid, run, from or to open. A member that is not given keeps its value; at least one member is required.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -3275,6 +3480,7 @@
       {
         "name": "core.projects.browse",
         "description": "Shows the project home in this window while keeping its current work.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3917,6 +4123,7 @@
       {
         "name": "core.plugins.show-updates",
         "description": "Opens the settings tab on the page 설치됨 with the filter 업데이트.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3993,6 +4200,7 @@
       {
         "name": "core.plugins.browse",
         "description": "Opens the settings tab on the page 설치됨.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -4037,6 +4245,7 @@
       {
         "name": "core.card.focus",
         "description": "Focuses a card: a content card, the first content card inside a group card, or no card with null, which clears the focus as a press outside every content card does.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4087,6 +4296,7 @@
       {
         "name": "core.card.menu",
         "description": "Opens or closes the add, split or group split menu of a card, or the split or group split menu of a group card.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4112,6 +4322,7 @@
       {
         "name": "core.card.empty-add",
         "description": "Opens or closes the add menu of an empty card under the button 탭 추가 of its body; refuses a card that holds a tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4254,6 +4465,7 @@
       {
         "name": "core.card.tab-list",
         "description": "Opens or closes a card's tab list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4270,6 +4482,7 @@
       {
         "name": "core.card.tools",
         "description": "Opens or closes the tool menu of a card or a group card, which a narrow header shows instead of its tools; its items run the same commands as the sidebar buttons and the enabled tools.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4286,6 +4499,7 @@
       {
         "name": "core.space.apps",
         "description": "Opens or closes the space apps list of a fullscreen card: every tab of the space in groups by card, in the order of the tree of cuts of the arrangement; picking a tab moves fullscreen to its card and shows it.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4302,6 +4516,7 @@
       {
         "name": "core.surface.menu",
         "description": "Opens the context menu that the plugin of a surface declares in surface.menu, in the selection layer at x and y of the window; picking an item runs its command on that surface. A surface whose plugin declares no menu is refused.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4497,6 +4712,41 @@
         }
       },
       {
+        "name": "core.group.choices",
+        "description": "Stores the choices, the arrangements that the owner offers in the header of its group, and the choice that the group shows, or removes both with choices null; only the owner tab of the group may.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "choices": {},
+            "choice": {}
+          },
+          "required": ["group", "choices"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.group.choice",
+        "description": "Asks the owner of a group for one of the choices of its header, as a press of its segment does; stores nothing and sends the event group-choice to the view of the owner tab.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "choice": {}
+          },
+          "required": ["group", "choice"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.group.rename",
         "description": "Renames a group card.",
         "params": {
@@ -4553,6 +4803,7 @@
       {
         "name": "core.group.menu",
         "description": "Opens or closes the close menu of a group header.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -4879,7 +5130,7 @@
       },
       {
         "name": "core.layout.open",
-        "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same. With neighbour true and side, a new tab joins the neighbour of card toward side when there is one, and card splits only when there is none. presentation modal opens the surface of plugin as a modal over the window instead, which plugin must declare in surface.presentations, and answers {card: null, tab} with the surface id of the modal; card, side and neighbour then name the place where the modal becomes a tab.",
+        "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same. With neighbour true and side, a new tab joins the neighbour of card toward side when there is one, and card splits only when there is none. presentation modal opens the surface of plugin as a modal over the window instead, which plugin must declare in surface.presentations, and answers {card: null, tab} with the surface id of the modal; card, side and neighbour then name the place where the modal becomes a tab. presentation layer opens the tab of plugin with params as a layer without a home of the shown space at frame, shown unless shown is false, takes no card, side, neighbour or path, and answers {card: null, tab}; an open of a plugin whose layer without a home holds the same params takes that layer (docs/spec/plugins.md#layers).",
         "params": {
           "type": "object",
           "properties": {
@@ -4909,11 +5160,37 @@
             "presentation": {
               "enum": [
                 "tab",
-                "modal"
+                "modal",
+                "layer"
               ]
+            },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            },
+            "shown": {
+              "type": "boolean"
             }
-          },
-          "required": ["card"]
+          }
         },
         "result": {
           "type": "object",
@@ -5161,12 +5438,14 @@
       {
         "name": "core.notices.toggle",
         "description": "Opens or closes the notice center (docs/spec/notifications.md#commands-and-statuses).",
+        "inert": true,
         "params": { "type": "object", "properties": {} },
         "result": { "type": "null" }
       },
       {
         "name": "core.notices.filter",
         "description": "Sets the filter of the notice center: all, problems (warning and error) or progress.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5211,6 +5490,7 @@
       {
         "name": "core.notices.show",
         "description": "Opens the notice center, scrolled to the entry of the notice id and marking that entry as the shown entry; an id that no entry has fails with -32602, which names the id.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": { "id": { "type": "string" } },
@@ -5642,6 +5922,202 @@
         }
       },
       {
+        "name": "core.layer.place",
+        "description": "Turns the tab tab of a content card of the shown space into a layer at frame, or at x 80, y 80, width 640 and height 420 without it, whose home is its card, or the content card home that the tab joins as its last tab in the same step, shown unless shown is false; the surface stays and nothing reloads. On a layer it changes only the frame, shown and the home when given. A plugin that does not declare the presentation layer, a group card as home and a frame below 200 by 120 are refused before the tab moves (docs/spec/plugins.md#layers).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "home": {
+              "type": "string"
+            },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.show",
+        "description": "Shows the layer tab of the shown space.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.hide",
+        "description": "Hides the layer tab of the shown space; its view and its frame stay.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.off",
+        "description": "Ends the layer tab of the shown space and its tab as core.tab.close ends a tab. A tab with changes that are not saved is kept and refused.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "closed": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.drag",
+        "description": "Runs the drag of the chip of the head of the layer tab with phase start, move, drop or cancel and the point x, y in points of the content of the window: the content card under the point is the drop target, which core.drag reports with layer true; a drop over a card moves the tab into it as core.layout.move does, and a drop elsewhere and a cancel keep the layer. Answers the card of the drop target, the card that holds the tab after a drop, or null (docs/spec/plugins.md#layers).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "phase": {
+              "enum": [
+                "start",
+                "move",
+                "drop",
+                "cancel"
+              ]
+            }
+          },
+          "required": [
+            "tab",
+            "x",
+            "y",
+            "phase"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "card": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      {
         "name": "core.tab.overlay",
         "description": "Shows the tab overlay overlay, <plugin>.<id>, over the tab tab of the shown space when shown is true and hides it when shown is false (tab is a tab identifier or current). The overlay covers the content of the tab, and the tab stays the active tab of its card with its title and its card; one overlay of a tab is shown at a time. It answers the tab id, the overlay, shown and the overlay surface id overlay/<tab id>/<overlay>, the same when it changes nothing. An overlay that is not an overlay of the tab is refused (docs/spec/plugins.md#tab-overlays).",
         "params": {
@@ -5752,6 +6228,7 @@
       {
         "name": "core.tab.menu",
         "description": "Opens the context menu of a tab in the selection layer at x and y of the window; its keep item runs core.tab.keep with the toggled mark. A tab whose menu has no item, a tab that can never be unloaded, is refused.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5774,6 +6251,7 @@
       {
         "name": "core.picker.pick",
         "description": "Picks an item of the open menu by index.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5801,6 +6279,7 @@
       {
         "name": "core.picker.focus",
         "description": "Moves the keyboard focus of the open menu to the next item with step 1 and to the previous item with step -1, wrapping at the ends of the list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5828,6 +6307,7 @@
       {
         "name": "core.rename.begin",
         "description": "Starts renaming a project or space tab, or a group name, in place.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5851,6 +6331,7 @@
       {
         "name": "core.rename.set",
         "description": "Sets the value of the tab being renamed.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5889,6 +6370,7 @@
       {
         "name": "core.focus.set",
         "description": "Gives keyboard focus to an exposed element of the workbench.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5955,6 +6437,7 @@
       {
         "name": "core.home.show",
         "description": "Shows the project home in this window while keeping its current work.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -5966,6 +6449,7 @@
       {
         "name": "core.home.search",
         "description": "Sets the project home search text and filters the rows by name and path.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -5982,6 +6466,7 @@
       {
         "name": "core.home.search.focus",
         "description": "Focuses the search field of the project home.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -5993,6 +6478,7 @@
       {
         "name": "core.home.select",
         "description": "Moves the selected row of the project home by one step, wrapping at the ends of the list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6009,6 +6495,7 @@
       {
         "name": "core.home.open",
         "description": "Opens a project in this window in place. Without a project, it opens the selected row.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6024,6 +6511,7 @@
       {
         "name": "core.home.add",
         "description": "Creates a folder in the place that the save panel chooses, and opens it as a project.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6035,6 +6523,7 @@
       {
         "name": "core.home.open-folder",
         "description": "Opens the folder that the system dialog chooses as a project.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6046,6 +6535,7 @@
       {
         "name": "core.home.import",
         "description": "Focuses the search field, where the address of a Git repository is typed.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6057,6 +6547,7 @@
       {
         "name": "core.home.clone",
         "description": "Clones the address into the folder that the system dialog chooses, and opens the clone as a project.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6073,6 +6564,7 @@
       {
         "name": "core.home.open-path",
         "description": "Opens the path as a project directly.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6089,6 +6581,7 @@
       {
         "name": "core.home.pin",
         "description": "Pins or unpins a project on the project home.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6105,6 +6598,7 @@
       {
         "name": "core.home.confirm",
         "description": "Puts a row of the project home into its removal confirm state (ask), cancels it (no) or confirms the removal from the list (yes).",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6124,6 +6618,7 @@
       {
         "name": "core.home.remove",
         "description": "Removes a project from the registry and its spaces; the folder is not changed.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6140,6 +6635,7 @@
       {
         "name": "core.settings-tab.nav",
         "description": "Shows a page of the settings tab, and scrolls the named group of the page into view.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6159,6 +6655,7 @@
       {
         "name": "core.settings-tab.scope",
         "description": "Shows the common or project scope in the settings tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6175,6 +6672,7 @@
       {
         "name": "core.settings-tab.plugin",
         "description": "Opens the page of a loaded plugin in the settings tab; a null plugin returns to the list.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6190,6 +6688,7 @@
       {
         "name": "core.settings-tab.search",
         "description": "Sets the plugin search text of the settings tab; the list shows loaded plugins whose id, name, or description contains it, ignoring letter case.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6206,6 +6705,7 @@
       {
         "name": "core.settings-tab.account-id",
         "description": "Sets the text of the identifier field of the row 새 계정 of the plugin with accounts named by plugin.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6225,6 +6725,7 @@
       {
         "name": "core.settings-tab.account-kind",
         "description": "Sets the kind of the row 새 계정 of the plugin with accounts named by plugin to a declared kind.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6244,6 +6745,7 @@
       {
         "name": "core.settings-tab.edit",
         "description": "Opens the editor of a sidebar set in the settings tab; a null set closes the editor.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6259,6 +6761,7 @@
       {
         "name": "core.settings-tab.find",
         "description": "Sets the text of the menu search of the settings tab; an empty text ends the search.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6275,6 +6778,7 @@
       {
         "name": "core.settings-tab.find.focus",
         "description": "Focuses the menu search field of the settings tab.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6286,6 +6790,7 @@
       {
         "name": "core.settings-tab.filter",
         "description": "Sets the filter of the page 설치됨.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6302,6 +6807,7 @@
       {
         "name": "core.settings-tab.browse",
         "description": "Sets the search text, the segment 만든 이, the chip of a category, the select 정렬 or the switch of the page 찾아보기, or shows the next rows with more.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6332,6 +6838,7 @@
       {
         "name": "core.settings-tab.undo",
         "description": "Restores the value before the change that the undo toast shows.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6343,6 +6850,7 @@
       {
         "name": "core.settings-tab.back",
         "description": "Returns from the plugin page to the page that opened it.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6354,6 +6862,7 @@
       {
         "name": "core.settings-tab.confirm",
         "description": "Asks, accepts or declines the confirmation of a set or plugin removal.",
+        "inert": true,
         "params": {
           "type": "object",
           "properties": {
@@ -6685,6 +7194,16 @@
         "many": true
       },
       {
+        "name": "core.group.choices",
+        "description": "The boxes of the choices of the headers of the owned groups that offer choices, in workbench order.",
+        "many": true
+      },
+      {
+        "name": "core.group.choice",
+        "description": "The segments of the choices of the headers of owned groups in workbench order; the segment of the stored choice is pressed, and a press runs core.group.choice.",
+        "many": true
+      },
+      {
         "name": "core.group.close",
         "description": "The close buttons of the group headers in workbench order; each opens the close menu of its group.",
         "many": true
@@ -6820,6 +7339,11 @@
       {
         "name": "core.debug.state.with",
         "description": "The selection box of the state file that the shown state file is compared with."
+      },
+      {
+        "name": "core.debug.option",
+        "description": "The options of the open select of the view: the compared state file, or the channel, the level or the layer of the timeline filter.",
+        "many": true
       },
       {
         "name": "core.debug.state.differences",
@@ -7015,8 +7539,17 @@
         "description": "The button of the project home that opens an existing folder as a project."
       },
       {
+        "name": "core.home.list",
+        "description": "The project list of the project home, a list box labelled 프로젝트 whose options are the project rows."
+      },
+      {
         "name": "core.home.open",
         "description": "The name buttons of the project home rows; each opens its project.",
+        "many": true
+      },
+      {
+        "name": "core.home.row-path",
+        "description": "The path lines of the project home rows, each the folder of its project on one line, whose whole path is its tooltip.",
         "many": true
       },
       {
@@ -7252,8 +7785,12 @@
         "description": "The 목록 button of a plugin page, which returns to the plugin list."
       },
       {
+        "name": "core.settings-tab.title",
+        "description": "The title of the page head, a heading of level 2: the title of the shown page, or the name of the plugin on a plugin page. Its text is the title."
+      },
+      {
         "name": "core.settings-tab.dot",
-        "description": "The dot at the end of the menu item of an enabled plugin, keyed by plugin:<id> as its item.",
+        "description": "The dot at the end of the menu item of an enabled plugin, one for each enabled plugin in the order of the menu. A client finds a dot by its index; the key plugin:<id> with which the page and the mygo workbench tell the dots apart inside the host is not part of the protocol.",
         "many": true
       },
       {

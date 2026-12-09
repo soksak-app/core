@@ -36,7 +36,7 @@ func TestTheRemovalConfirmationAnswerIsInsetAsTheDesignLauncher(t *testing.T) {
 		t.Fatal("the project list is not drawn")
 	}
 	chrome := declaredChrome(t)
-	want := chrome["space-2"] + chrome["pixel"]
+	want := chrome["u-4"] + chrome["pixel"]
 	if inset := list.Bounds.X + list.Bounds.W - (yes.Bounds.X + yes.Bounds.W); math.Abs(float64(inset-want)) > 0.5 {
 		t.Errorf("the answer 빼기 is %v points from the right edge of the list, want %v", inset, want)
 	}

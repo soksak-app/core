@@ -645,6 +645,8 @@ func DrawnChrome(tree []ui.ElementNode) []CardChrome {
 // Verification holds the value of the status core.verify.
 type Verification struct {
 	status *VerifyStatus
+	// said is the last line that the verification of the drawn plane wrote.
+	said string
 }
 
 // NewVerification makes the verification of a window.
@@ -682,6 +684,30 @@ func (v *Verification) Update(drawn bool, rows func() ([]VerifyRow, error), fail
 	}
 	v.status = status
 	return unverified
+}
+
+// Line returns the line of the last verification of a drawn plane (docs/spec/surface-composition.md#failure-behavior) and whether
+// it failed: `verify: <n> pass`, or `verify: <n> fail — <name> (<note>) · …` with each failed row in order. changed is false while
+// the line is the last line that it returned, which is then written once.
+func (v *Verification) Line() (line string, failed, changed bool) {
+	if v.status == nil {
+		return "", false, false
+	}
+	notes := []string{}
+	for _, row := range v.status.Rows {
+		if !row.OK {
+			notes = append(notes, row.Name+" ("+row.Note+")")
+		}
+	}
+	line = fmt.Sprintf("verify: %d pass", len(v.status.Rows))
+	if len(notes) > 0 {
+		line = fmt.Sprintf("verify: %d fail — %s", len(notes), strings.Join(notes, " · "))
+	}
+	if line == v.said {
+		return line, len(notes) > 0, false
+	}
+	v.said = line
+	return line, len(notes) > 0, true
 }
 
 // Status is the value of the status core.verify, null before the first verification.

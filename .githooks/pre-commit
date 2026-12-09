@@ -23,4 +23,7 @@ node "$root/scripts/check-doc-wording.mjs" "$root" || exit 1
 # Each test file has its lane and each feature link names files and symbols that exist, so the test inventory runs at each commit
 # and a commit that breaks it fails (#F2058).
 node "$root/scripts/check-tests.mjs" > /dev/null || exit 1
+# The document check of this repository runs before the check of the kit, so the commit refuses each record that `make check-docs` refuses, by the same
+# rules in every worktree (#F1987).
+(cd "$root" && node scripts/check-docs.mjs) || exit 1
 exec pnpm --dir "$root" exec sok-check docs "$root"

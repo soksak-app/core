@@ -1,9 +1,10 @@
-// The preview cards of the look page take the design's card rules: the head is 28 px high with a 7 px dot in the rail
-// accent, its 11.5 px mono text scales with the text size and is fg2, the head rule and the card border are the rule and edge tokens of the design line and line2,
+// The preview cards of the look page take the design's card rules: the head is 28 px high and begins with the card head dot cardHeadDot,
+// 6 px in the rail accent, its 11.5 px mono text scales with the text size and is fg2, the head rule and the card border are the rule and edge tokens of the design line and line2,
 // the card is bg1 and the body is fg2 (docs/design/settings-projects-plugins.html, .card, .card-h, .card-b; docs/spec/settings.md#look).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { JSDOM } from "jsdom";
 import { fileURLToPath } from "node:url";
 
 const css = readFileSync(fileURLToPath(new URL("../settings.css", import.meta.url)), "utf8");
@@ -33,10 +34,19 @@ test("the preview card is bg1 with the edge border of the design line2, and the 
   assert.match(declarationsOf(".set-preview__body"), /color:\s*var\(--fg2\)/, "the body text is the fg2 token");
 });
 
-test("the preview head dot stays the rail accent at 7 px", () => {
-  const dot = declarationsOf(".set-preview__head::before");
-  assert.match(dot, /background:\s*var\(--rail\)/, "the dot is the rail accent");
-  assert.match(dot, /width:\s*var\(--card-head-dot\)/, "the dot is the shared card head dot size");
+test("the preview head begins with the card head dot and draws no dot of its own", async () => {
+  assert.equal(css.includes(".set-preview__head::before"), false, "the preview head draws a dot of its own");
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  globalThis.document = dom.window.document;
+  try {
+    const { previewHead } = await import("../components-pages.js");
+    const head = previewHead("터미널");
+    assert.equal(head.firstElementChild?.className, "chrome__dot", "the head does not begin with the dot of cardHeadDot");
+    assert.equal(head.textContent, "터미널");
+  } finally {
+    delete globalThis.document;
+    dom.window.close();
+  }
 });
 
 test("the preview container is 128 px high with a 10 px radius, and 22 px below, the group gap of the design", () => {

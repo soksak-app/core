@@ -9,6 +9,7 @@ await startSettingsTab(null, { wireCase: "settings-declared-page" });
 const sheet = await import("../settings-declared.js");
 const { declaredPage } = sheet;
 const { setSecretRefusal } = await import("../settings-state.js");
+const { notificationStore } = await import("../tab-reports.js");
 
 const page = {
   id: "probe", label: "시험", description: "선언 시험.",
@@ -63,9 +64,14 @@ test("a component outside the component set refuses the page and names it", () =
   assert.throws(() => declaredPage(broken), { message: "settings page probe, section look, item 0: component Dropdown is not in the component set" });
 });
 
-test("a choice component whose values do not hold the shown value refuses the page", () => {
+// A Segmented whose values do not hold the shown value reports it as an error of the workbench and draws its group disabled with no
+// radio checked, as the three hosts do (docs/spec/host-parity.md).
+test("a choice component whose values do not hold the shown value reports it and draws its group disabled", () => {
   const broken = { ...page, sections: [{ id: "look", label: "모양", items: [{ component: "Segmented", key: "mode", label: "모드", values: [{ value: "a", label: "A" }, { value: "b", label: "B" }] }] }] };
-  assert.throws(() => declaredPage(broken), /settings page probe, section look, item 0: .*dark/);
+  const [look] = declaredPage(broken);
+  const radios = [...look.querySelectorAll('.set-segmented [role="radio"]')];
+  assert.deepEqual(radios.map((el) => [el.textContent, el.disabled, el.getAttribute("aria-checked")]), [["A", true, "false"], ["B", true, "false"]]);
+  assert.equal(notificationStore().textOf("workbench"), "controlsSegmented: now dark is no value of the options");
 });
 
 test("a page of every component of the set draws each item with its component", () => {

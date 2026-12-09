@@ -6,7 +6,7 @@ import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
-import { letterMark } from "./settings-components.js";
+import { letterMark, shortcutText } from "./settings-components.js";
 import { dayLabel } from "./day-label.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 
@@ -68,14 +68,28 @@ function ordered(list) {
 }
 
 /**
+ * The key hints of the footer of the home: each bound key in its key cap and its label after it. The keys of core.home.confirm and
+ * core.settings.open are the key text of the platform, and a pair whose key is not bound is left out (docs/spec/projects.md#project-home).
+ */
+function homeFoot() {
+  const pairs = [["↑↓", "이동"], ["Enter", "열기"], [shortcutText("core.home.confirm"), "목록에서 빼기"], [shortcutText("core.settings.open"), "설정 · 플러그인"]];
+  const foot = parts.homeFootElement(document.createElement("div"));
+  for (const [key, label] of pairs) {
+    if (key === null) continue;
+    foot.append(parts.homeFootKeyElement(document.createElement("span")));
+    foot.lastChild.append(parts.homeFootCapElement(document, { text: key }), parts.homeFootLabelElement(document, { text: label }));
+  }
+  return foot;
+}
+
+/**
  * Creates the project home. The home draws into root; render redraws it from the registry, and state reads the screen.
  */
 export function createHome(root) {
-  const list = parts.homeRegion("home__list", { role: "listbox" });
-  list.setAttribute("aria-label", "프로젝트");
+  const list = parts.homeListElement(document.createElement('div'), { name: 'core.home.list', label: '프로젝트' });
   const actionsRow = parts.homeRegion("home__actions");
   root.replaceChildren(parts.homeScreen({
-    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: parts.homeHint(),
+    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
   }));
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
@@ -177,16 +191,16 @@ export function createHome(root) {
     mark(row, 'core.home.open', { project: project.id });
     const main = parts.homeRowMain([
       parts.homeRowName({ title: project.title, projectId: project.id, open }),
-      parts.homeRowPath(project.root),
+      parts.homeRowPathElement(document, { name: 'core.home.row-path', text: project.root }),
     ]);
     if (folderError !== null) {
-      main.append(parts.homeRowMissing());
+      main.append(parts.homeRowMissingElement(document, { text: "폴더를 열 수 없음" }));
       showError(document, `home project ${project.root}`, folderReason(folderError));
     } else if (folders.has(project.root)) {
       hideError(document, `home project ${project.root}`);
     }
     // A stored layout that fails marks the row; checkLayouts shows its error.
-    if (layouts.has(project.root)) main.append(parts.homeRowMissing("레이아웃을 열 수 없음"));
+    if (layouts.has(project.root)) main.append(parts.homeRowMissingElement(document, { text: "레이아웃을 열 수 없음" }));
     // default: a project that was never opened has no last-opened time, so its row shows no day.
     const day = project.lastOpened === undefined || project.lastOpened === null ? '' : dayLabel(project.lastOpened, Date.now());
     const pinTitle = project.pinned ? '고정 풀기' : '위에 고정';
@@ -198,7 +212,11 @@ export function createHome(root) {
       className: 'home-row__remove act', iconName: 'row-close', title: `${project.title} 목록에서 빼기`, label: `${project.title} 목록에서 빼기`,
       expose: 'core.home.remove-ask', command: 'core.home.confirm', params: { project: project.id, answer: 'ask' },
     });
-    row.append(letterMark({ name: project.title, id: project.id }), main, parts.homeRowMeta(project.spaces.length, day), parts.homeRowActions([pin, remove]));
+    // The meta holds the space count and, for a project that was opened, the day of its last opening.
+    const meta = parts.homeRowMetaElement(document.createElement('div'));
+    meta.append(parts.homeRowMetaLineElement(document, { text: `스페이스 ${project.spaces.length}` }));
+    if (day !== '') meta.append(parts.homeRowMetaLineElement(document, { text: day }));
+    row.append(letterMark({ name: project.title, id: project.id }), main, meta, parts.homeRowActions([pin, remove]));
     return row;
   }
 
@@ -207,7 +225,7 @@ export function createHome(root) {
     const wanted = [];
     const pinned = shown.filter((p) => p.pinned);
     const others = shown.filter((p) => !p.pinned);
-    const groupTitle = (text) => { wanted.push(parts.homeGroupTitle(text)); };
+    const groupTitle = (text) => { wanted.push(parts.homeGroupTitleElement(document, { text })); };
     const seen = new Set();
     const nodes = (items, group) => items.map((project) => {
       seen.add(project.id);
@@ -228,16 +246,20 @@ export function createHome(root) {
     if (!shown.length && query) {
       if (/^[/~]/.test(query)) {
         const open = parts.homeButton('열기', { tone: 'primary', expose: 'core.home.path', command: 'core.home.open-path', params: { path: query } });
-        wanted.push(parts.homePath(query, open));
+        const row = parts.homeEntryElement(document.createElement('div'));
+        row.append(parts.homeEntryHintElement(document, { text: '이 경로를 프로젝트로 연다:' }), parts.homeEntryValueElement(document, { text: query }), open);
+        wanted.push(row);
       } else if (isGitAddress(query)) {
         const clone = parts.homeButton('git 저장소 가져오기', { tone: 'primary sm', expose: 'core.home.clone', command: 'core.home.clone', params: { address: query } });
-        wanted.push(parts.homeGitRow(query, clone));
+        const row = parts.homeEntryElement(document.createElement('div'));
+        row.append(parts.homeEntryValueElement(document, { text: query }), clone);
+        wanted.push(row);
       } else {
-        wanted.push(parts.homeNoResults(query));
+        wanted.push(parts.homeNoResultsElement(document, { name: 'core.home.no-results', text: `“${query}”와 맞는 프로젝트가 없다.` }));
       }
     }
     // While a clone runs, the last output line of git follows the rows.
-    if (cloning?.line) wanted.push(parts.homeCloneProgress(cloning.line));
+    if (cloning?.line) wanted.push(parts.homeCloneProgressElement(document, { name: 'core.home.clone-progress', text: cloning.line }));
     place(list, wanted);
   }
 

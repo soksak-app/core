@@ -749,7 +749,7 @@ test("a case that an open item of a workbench lists is pending, and the item is 
     "- [ ] F2 — A recording replays. Cases: `area.shared`.",
   ].join("\n") }];
   const pending = workbenchExemptions(checklists, ROWS);
-  assert.deepEqual(pending, [{ file: "docs/features.md", item: "F1", open: true, workbench: "rustbench", lists: { cases: ["area.shared", "area.other"], names: [], hostCalls: [] } }]);
+  assert.deepEqual(pending, [{ file: "docs/features.md", item: "F1", open: true, workbench: "rustbench", lists: { cases: ["area.shared", "area.other"], names: [], hostCalls: [], viewCalls: [] } }]);
   assert.deepEqual(auditWorkbenchCases(WORKBENCH_SPEC, [WEB_TEST, GO_TEST], SIDES, pending),
     ["docs/features.md: F1 lists the workbench case area.other under Cases:, and rustbench is not missing it"]);
 });

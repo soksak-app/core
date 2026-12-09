@@ -47,7 +47,7 @@ fn model() -> Model {
     let manifests = [
         json!({"id": "acme", "name": "Acme", "mark": "A", "icon": "<path d=\"M2 2h12\"/>",
         "surface": {"composition": {"kind": "view", "page": "index.html"}},
-        "exposes": {"command": [{"name": "acme.retry"}]}}),
+        "exposes": {"commands": [{"name": "acme.retry"}]}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.clock = Clock(now);
@@ -811,7 +811,7 @@ fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
     );
     assert_eq!(
         (&card("b")["notice"], &card("b")["status"]),
-        (&Value::Null, &json!("acme"))
+        (&Value::Null, &json!(""))
     );
 }
 

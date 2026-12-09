@@ -143,7 +143,7 @@ test("the scope segment of the page head is the Segmented", async () => {
   assert.equal(box.className, "set-segmented", `the scope segments stand in ${box.className}, not in the Segmented box`);
   assert.equal(box.dataset.expose, "core.settings-tab.segmented");
   assert.ok(segments.every((b) => b.className === "set-segmented__b"), `the scope segments are ${segments.map((b) => b.className).join(", ")}`);
-  assert.equal(segments.filter((b) => b.getAttribute("aria-pressed") === "true").length, 1, "not exactly one scope is chosen");
+  assert.equal(segments.filter((b) => b.getAttribute("aria-checked") === "true").length, 1, "not exactly one scope is chosen");
 });
 
 // The reset of the workspace list stands after the four shortcuts, in the one line after the box, and a change of an overridden key draws

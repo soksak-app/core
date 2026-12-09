@@ -389,8 +389,12 @@ impl Platform for Linux {
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         webview::create_surface(window)
     }
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        webview::mark_dialog_surface(surface);
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String> {
+        webview::set_surface_layer(surface, layer);
+        Ok(())
+    }
+    fn raise_surface(&self, surface: Handle) -> Result<(), String> {
+        webview::raise_surface(surface);
         Ok(())
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
