@@ -37,14 +37,14 @@ pub(super) fn whole() -> RECT {
 }
 
 /// A surface host of window, which the test closes when it still exists.
-pub(super) struct TestSurface(pub(super) Handle);
+pub(in crate::platform::windows) struct TestSurface(pub(in crate::platform::windows) Handle);
 
 impl TestSurface {
-    pub(super) fn new(window: &TestWindow) -> Self {
+    pub(in crate::platform::windows) fn new(window: &TestWindow) -> Self {
         Self(create_surface(window.handle()).expect("the surface host was not created"))
     }
 
-    pub(super) fn window(&self) -> HWND {
+    pub(in crate::platform::windows) fn window(&self) -> HWND {
         hwnd(self.0)
     }
 }

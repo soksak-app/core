@@ -677,6 +677,21 @@ Rejected:
 - One container window over the client area that holds every host, as on macOS and Linux: a child window over the client area would cover the main page wherever no host lies, and its region would repeat the regions of its hosts.
 - `HTTRANSPARENT` for the parts of a host without content: it passes the pointer only to windows of the same thread.
 
+#### Document regions on Windows
+
+A document region on Windows is a child window of the class `soksak-document` (`WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS`, created without `WS_VISIBLE`, so a new region starts hidden as on the other systems) in its surface host, and its handle is that window. Its WebView2 is a controller with windowed hosting (`ICoreWebView2Controller`) whose parent window is the document window and whose bounds are the client area of that window, so the region moves, hides, clips and closes with its window, as every native content of a host does.
+
+- **Creation.** The creation makes the document window in its turn and asks WebView2 for the controller in the environment of the data store of the region: `CreateCoreWebView2EnvironmentWithOptions` with the store directory as the user data folder, one environment for each directory, which the regions of that directory share, because WebView2 refuses a second environment with other options on one folder. The controller arrives in a later turn of the UI thread. Until it arrives the region keeps the last address that it was asked to load and loads it when the controller arrives. A creation that fails reports its reason as `error` of the state of the region, and the region keeps its window, so its page sees the failure. A controller that arrives for a region that was closed is closed at once.
+- **Placement.** The insets are CSS pixels from the edges of the client area of the surface host. The host converts them with the DPI of the window, rounds each edge to the nearest physical pixel as it does for a surface host, and places the window with `SetWindowPos` (`SWP_NOZORDER | SWP_NOACTIVATE`). A shown region is shown with `SW_SHOWNA` and a hidden one hidden with `SW_HIDE`, and `IsVisible` of the controller follows, so a hidden region renders nothing; a region without area is hidden. The window region of the surface host follows the document window as it follows every shown child window of a host.
+- **Address.** `load` navigates to an `http`, `https` or `file` address with `Navigate` and returns false for an address of another scheme. A `soksak` address is refused with an error until the views of Windows serve the [application addresses](native-host.md#application-addresses) of Windows.
+- **Close.** The close closes the controller and destroys the document window. The destruction of the surface host destroys its regions with it. The host forgets each region whose window was destroyed, so a later operation with its handle is refused with an error.
+- **Hit.** The chain of a hit lists the window under the point and each of its parent windows up to the top-level window, so a point in a document window, or in a window of the browser process of WebView2 inside it, names its region (`{kind: "document"}` of `host.hit`).
+
+Reasons:
+
+- A window of the host is the handle of the region in its turn, before WebView2 answers, so the page places, hides and closes a region whose controller has not arrived yet, as a region of the other systems exists from its creation.
+- One environment per data folder: WebView2 shares the browser process of one user data folder among its controllers and refuses an environment with other options for a folder in use.
+
 #### Image frames on Windows
 
 Windows passes a kernel object between processes as a handle that `DuplicateHandle` copies from the handle table of one process into another, which needs a handle of the source process and of the target process with `PROCESS_DUP_HANDLE`. A process of the user opens another process of that user with that right at the same integrity level, also a persistent service that is no descendant of the application process. The image token of Windows is therefore the value of a handle in the process of the supplier, which the host duplicates from that process into its own.

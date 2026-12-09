@@ -2,7 +2,18 @@
 
 package windows
 
-import "testing"
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"testing"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+)
+
+var procMapWindowPoints = user32.NewProc("MapWindowPoints")
 
 // contract: platform.windows.core-root.stored-once
 func TestTheCoreRootResolverIsStoredOnceAndTheImportMapIsKept(t *testing.T) {
@@ -25,5 +36,154 @@ func TestTheCoreRootResolverIsStoredOnceAndTheImportMapIsKept(t *testing.T) {
 	}
 	if coreRoot.importMap == nil || *coreRoot.importMap != `{"imports":{"soksak":"soksak://core/soksak.js"}}` {
 		t.Fatalf("import map %v", coreRoot.importMap)
+	}
+}
+
+// testRegion creates a document region of the surface host whose store is a folder of the test, with the states that it reports.
+func testRegion(t *testing.T, host uintptr, name string) (unsafe.Pointer, *[]string) {
+	t.Helper()
+	states := &[]string{}
+	directory := filepath.Join(os.TempDir(), fmt.Sprintf("soksak-document-%s-%d", name, os.Getpid()))
+	document, err := implementation{}.CreateDocument(windowPointer(host), platform.DocumentOptions{Directory: directory, Plugin: "test",
+		Label: "test"}, func(state string) { *states = append(*states, state) })
+	if err != nil {
+		t.Fatalf("the document region was not created: %v", err)
+	}
+	return document, states
+}
+
+// frameIn returns the frame of window in pixels of the client area of parent.
+func frameIn(t *testing.T, window, parent uintptr) rect {
+	t.Helper()
+	var frame rect
+	if read, _, err := procGetWindowRect.Call(window, uintptr(unsafe.Pointer(&frame))); read == 0 {
+		t.Fatalf("the frame of %#x: %v", window, err)
+	}
+	procMapWindowPoints.Call(0, parent, uintptr(unsafe.Pointer(&frame)), 2)
+	return frame
+}
+
+// contract: platform.windows.document.hidden-child-of-its-surface-host
+func TestADocumentRegionIsAHiddenChildWindowOfItsSurfaceHost(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	document, _ := testRegion(t, host, "child")
+	view := pointerWindow(document)
+	if exists, _, _ := procIsWindow.Call(view); exists == 0 {
+		t.Fatal("the region has no window")
+	}
+	if class := windowClassName(t, view); class != "soksak-document" {
+		t.Fatalf("the region has the class %q", class)
+	}
+	if parent, _, _ := procGetParent.Call(view); parent != host {
+		t.Fatalf("the region %#x has the parent %#x, want its surface host %#x", view, parent, host)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(view); visible != 0 {
+		t.Fatal("a new region is shown")
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// contract: platform.windows.document.placed-at-its-insets
+func TestAPlacedDocumentRegionLiesAtItsInsetsAndShowsAsPlaced(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	procShowWindow.Call(uintptr(window), swShowNoActivate)
+	host := testSurface(t, window)
+	if err := placeSurface(windowPointer(host), 0, 0, 200, 100); err != nil {
+		t.Fatal(err)
+	}
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	document, _ := testRegion(t, host, "placed")
+	view := pointerWindow(document)
+	if err := placeDocument(document, 10.25, 20, 30, 40.5, true); err != nil {
+		t.Fatal(err)
+	}
+	dpi, _, _ := procGetDpiForWindow.Call(host)
+	scale := float64(dpi) / 96
+	whole := frameIn(t, host, host)
+	want := rect{left: int32(math.Round(10.25 * scale)), top: int32(math.Round(20 * scale)),
+		right: whole.right - whole.left - int32(math.Round(30*scale)), bottom: whole.bottom - whole.top - int32(math.Round(40.5*scale))}
+	if got := frameIn(t, view, host); got != want {
+		t.Fatalf("the region lies at %+v, want %+v", got, want)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(view); visible == 0 {
+		t.Fatal("a shown region is hidden")
+	}
+	if err := placeDocument(document, 10.25, 20, 30, 40.5, false); err != nil {
+		t.Fatal(err)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(view); visible != 0 {
+		t.Fatal("a hidden region is shown")
+	}
+	if err := placeDocument(document, 150, 0, 150, 0, true); err != nil {
+		t.Fatal(err)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(view); visible != 0 {
+		t.Fatal("a region without area is shown")
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// contract: platform.windows.document.close-destroys-its-window
+func TestAClosedDocumentRegionHasNoWindowAndRefusesOperations(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	closed, _ := testRegion(t, host, "closed")
+	if err := closeDocument(closed); err != nil {
+		t.Fatal(err)
+	}
+	if exists, _, _ := procIsWindow.Call(pointerWindow(closed)); exists != 0 {
+		t.Fatal("the closed region has a window")
+	}
+	if placeDocument(closed, 0, 0, 0, 0, true) == nil {
+		t.Fatal("a closed region was placed")
+	}
+	if _, err := loadDocument(closed, "https://example.com/"); err == nil {
+		t.Fatal("a closed region loaded")
+	}
+	if closeDocument(closed) == nil {
+		t.Fatal("a closed region was closed again")
+	}
+	carried, _ := testRegion(t, host, "carried")
+	procDestroyWindow.Call(host)
+	if exists, _, _ := procIsWindow.Call(pointerWindow(carried)); exists != 0 {
+		t.Fatal("the region outlived its host")
+	}
+	if placeDocument(carried, 0, 0, 0, 0, true) == nil {
+		t.Fatal("a region of a destroyed host was placed")
+	}
+}
+
+// contract: platform.windows.document.loads-web-and-file-addresses
+func TestADocumentRegionLoadsWebAndFileAddressesOnly(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	host := testSurface(t, window)
+	document, _ := testRegion(t, host, "load")
+	for _, address := range []string{"https://example.com/", "http://127.0.0.1:9/", "file:///C:/Windows/win.ini"} {
+		if loaded, err := loadDocument(document, address); !loaded || err != nil {
+			t.Fatalf("%s: loaded %v, %v", address, loaded, err)
+		}
+	}
+	for _, address := range []string{"ftp://example.com/", "javascript:alert(1)", "not an address"} {
+		if loaded, err := loadDocument(document, address); loaded || err != nil {
+			t.Fatalf("%s: loaded %v, %v", address, loaded, err)
+		}
+	}
+	if _, err := loadDocument(document, "soksak://test/index.html"); err == nil {
+		t.Fatal("a soksak address was not refused")
+	}
+	if (implementation{}).LoadDocument(document, "soksak://test/index.html") {
+		t.Fatal("the load of the interface loaded a soksak address")
+	}
+	if err := closeDocument(document); err != nil {
+		t.Fatal(err)
 	}
 }

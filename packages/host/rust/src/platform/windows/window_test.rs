@@ -804,9 +804,15 @@ fn the_hit_of_a_point_is_the_deepest_shown_window_that_holds_it() {
         (width - point(20)).abs() < 1e-6 && (height - point(20)).abs() < 1e-6,
         "the frame of the leaf is {width} by {height}"
     );
-    assert!(
-        found.chain.is_empty(),
-        "a window without web views has no web view in the chain"
+    assert_eq!(
+        found.chain,
+        vec![
+            leaf.0 as Handle,
+            inner.0 as Handle,
+            view.0 as Handle,
+            window.handle()
+        ],
+        "the chain is the leaf and its parent windows up to the window"
     );
     let surface = hit(window.handle(), point(150), point(80)).expect("the hit failed");
     assert_eq!(

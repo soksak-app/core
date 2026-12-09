@@ -20,3 +20,254 @@ fn the_core_root_resolver_is_stored_once_and_the_import_map_is_kept() {
         Some(r#"{"imports":{"soksak":"soksak://core/soksak.js"}}"#)
     );
 }
+
+mod regions {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use ::windows::Win32::Foundation::{HWND, POINT, RECT};
+    use ::windows::Win32::Graphics::Gdi::MapWindowPoints;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GetClassNameW, GetDpiForWindow, GetParent, GetWindowRect, IsWindow, IsWindowVisible,
+    };
+
+    use super::super::{close_document, create_document, load_document, place_document};
+    use crate::platform::windows::surface::tests::TestSurface;
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+    use crate::platform::{DocumentOptions, Handle, Insets};
+
+    fn hwnd(handle: Handle) -> HWND {
+        HWND(handle as *mut _)
+    }
+
+    fn class_of(window: HWND) -> String {
+        let mut name = [0u16; 256];
+        let length = unsafe { GetClassNameW(window, &mut name) } as usize;
+        String::from_utf16_lossy(&name[..length])
+    }
+
+    /// The states that a region reported, in their order.
+    type States = Rc<RefCell<Vec<String>>>;
+
+    /// A document region of surface whose store is a folder of the test, with the states that it reports.
+    fn region(surface: &TestSurface, name: &str) -> (Handle, States) {
+        let directory =
+            std::env::temp_dir().join(format!("soksak-document-{name}-{}", std::process::id()));
+        let directory = directory.to_string_lossy().into_owned();
+        let states: States = Rc::default();
+        let reported = states.clone();
+        let document = create_document(
+            surface.0,
+            DocumentOptions {
+                directory: &directory,
+                folder: "",
+                plugin: "test",
+                label: "test",
+                channel: None,
+                shares_process: false,
+            },
+            Box::new(move |state| reported.borrow_mut().push(state)),
+        )
+        .expect("the document region was not created");
+        (document, states)
+    }
+
+    /// The frame of window in pixels of the client area of parent.
+    fn frame_in(window: HWND, parent: HWND) -> RECT {
+        let mut frame = RECT::default();
+        unsafe { GetWindowRect(window, &mut frame) }.expect("the region has no frame");
+        let mut corners = [
+            POINT {
+                x: frame.left,
+                y: frame.top,
+            },
+            POINT {
+                x: frame.right,
+                y: frame.bottom,
+            },
+        ];
+        let _mapped = unsafe { MapWindowPoints(None, Some(parent), &mut corners) };
+        RECT {
+            left: corners[0].x,
+            top: corners[0].y,
+            right: corners[1].x,
+            bottom: corners[1].y,
+        }
+    }
+
+    /// A document region is a hidden child window of the class soksak-document in its surface host, named by its handle.
+    // contract: platform.windows.document.hidden-child-of-its-surface-host
+    #[test]
+    fn a_document_region_is_a_hidden_child_window_of_its_surface_host() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "child");
+        let view = hwnd(document);
+        assert!(
+            unsafe { IsWindow(Some(view)) }.as_bool(),
+            "the region has no window"
+        );
+        assert_eq!(class_of(view), "soksak-document");
+        assert_eq!(
+            unsafe { GetParent(view) }.ok(),
+            Some(surface.window()),
+            "the region is no child of its surface host"
+        );
+        assert!(
+            !unsafe { IsWindowVisible(view) }.as_bool(),
+            "a new region is shown"
+        );
+        close_document(document).expect("the region was not closed");
+    }
+
+    /// A placed region lies at its insets from the edges of the client area of its host, each edge rounded to a pixel; it shows or
+    /// hides as placed, and a region without area is hidden.
+    // contract: platform.windows.document.placed-at-its-insets
+    #[test]
+    fn a_placed_document_region_lies_at_its_insets_and_shows_as_placed() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let _shown = unsafe {
+            ::windows::Win32::UI::WindowsAndMessaging::ShowWindow(
+                window.0,
+                ::windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE,
+            )
+        };
+        let surface = TestSurface::new(&window);
+        crate::platform::windows::surface::place_surface(surface.0, 0.0, 0.0, 200.0, 100.0)
+            .expect("the host was not placed");
+        crate::platform::windows::surface::set_surface_hidden_handle(surface.0, false)
+            .expect("the host was not shown");
+        let (document, _) = region(&surface, "placed");
+        let view = hwnd(document);
+        let insets = Insets {
+            left: 10.25,
+            top: 20.0,
+            right: 30.0,
+            bottom: 40.5,
+        };
+        place_document(document, insets, true).expect("the region was not placed");
+        let scale = f64::from(unsafe { GetDpiForWindow(surface.window()) }) / 96.0;
+        let host = frame_in(surface.window(), surface.window());
+        let want = RECT {
+            left: (10.25 * scale).round() as i32,
+            top: (20.0 * scale).round() as i32,
+            right: host.right - host.left - (30.0 * scale).round() as i32,
+            bottom: host.bottom - host.top - (40.5 * scale).round() as i32,
+        };
+        assert_eq!(
+            frame_in(view, surface.window()),
+            want,
+            "the region does not lie at its insets"
+        );
+        assert!(
+            unsafe { IsWindowVisible(view) }.as_bool(),
+            "a shown region is hidden"
+        );
+        place_document(document, insets, false).expect("the region was not hidden");
+        assert!(
+            !unsafe { IsWindowVisible(view) }.as_bool(),
+            "a hidden region is shown"
+        );
+        let empty = Insets {
+            left: 150.0,
+            top: 0.0,
+            right: 150.0,
+            bottom: 0.0,
+        };
+        place_document(document, empty, true).expect("the region was not placed");
+        assert!(
+            !unsafe { IsWindowVisible(view) }.as_bool(),
+            "a region without area is shown"
+        );
+        close_document(document).expect("the region was not closed");
+    }
+
+    /// The close of a region and the destruction of its surface host destroy its window, and a later operation is refused.
+    // contract: platform.windows.document.close-destroys-its-window
+    #[test]
+    fn a_closed_document_region_has_no_window_and_refuses_operations() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (closed, _) = region(&surface, "closed");
+        close_document(closed).expect("the region was not closed");
+        assert!(
+            !unsafe { IsWindow(Some(hwnd(closed))) }.as_bool(),
+            "the closed region has a window"
+        );
+        assert!(place_document(closed, Insets::default(), true).is_err());
+        assert!(load_document(closed, "https://example.com/").is_err());
+        assert!(close_document(closed).is_err());
+        let (carried, _) = region(&surface, "carried");
+        drop(surface);
+        assert!(
+            !unsafe { IsWindow(Some(hwnd(carried))) }.as_bool(),
+            "the region outlived its host"
+        );
+        assert!(place_document(carried, Insets::default(), true).is_err());
+    }
+
+    /// A region loads http, https and file addresses, returns false for another scheme and refuses a soksak address.
+    // contract: platform.windows.document.loads-web-and-file-addresses
+    #[test]
+    fn a_document_region_loads_web_and_file_addresses_only() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "load");
+        for address in [
+            "https://example.com/",
+            "http://127.0.0.1:9/",
+            "file:///C:/Windows/win.ini",
+        ] {
+            assert_eq!(load_document(document, address), Ok(true), "{address}");
+        }
+        for address in [
+            "ftp://example.com/",
+            "javascript:alert(1)",
+            "not an address",
+        ] {
+            assert_eq!(load_document(document, address), Ok(false), "{address}");
+        }
+        assert!(load_document(document, "soksak://test/index.html").is_err());
+        close_document(document).expect("the region was not closed");
+    }
+
+    /// The chain of a hit in a region names the window of the region, and the parent windows up to the top-level window.
+    // contract: platform.windows.hit.chain-names-the-document
+    #[test]
+    fn the_chain_of_a_hit_in_a_document_region_names_the_region() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        crate::platform::windows::webview::fill_native_view(window.handle())
+            .expect("the native view was not placed");
+        let surface = TestSurface::new(&window);
+        crate::platform::windows::surface::place_surface(surface.0, 0.0, 0.0, 200.0, 100.0)
+            .expect("the host was not placed");
+        crate::platform::windows::surface::set_surface_hidden_handle(surface.0, false)
+            .expect("the host was not shown");
+        let (document, _) = region(&surface, "hit");
+        place_document(document, Insets::default(), true).expect("the region was not placed");
+        let hit = crate::platform::windows::window::hit(window.handle(), 50.0, 50.0)
+            .expect("the point was not tested");
+        assert!(
+            hit.chain.contains(&document),
+            "the chain {:?} misses the region",
+            hit.chain
+        );
+        assert!(
+            hit.chain.contains(&surface.0),
+            "the chain {:?} misses the host",
+            hit.chain
+        );
+        assert_eq!(
+            hit.chain.last(),
+            Some(&window.handle()),
+            "the chain ends elsewhere"
+        );
+        assert!(!hit.workbench, "a point in a region is on the workbench");
+        close_document(document).expect("the region was not closed");
+    }
+}

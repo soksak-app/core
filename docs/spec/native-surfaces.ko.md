@@ -680,6 +680,21 @@ Windows의 surface host는 class `soksak-surface-host`의 child window(`WS_CHILD
 - macOS와 Linux처럼 모든 host를 담는 client area 위의 container window 하나: client area 위의 child window는 host가 없는 곳에서 main page를 덮고, 그 region은 host들의 region을 되풀이한다.
 - content가 없는 host 부분의 `HTTRANSPARENT`: 같은 thread의 창에만 pointer를 넘긴다.
 
+#### Windows의 document region
+
+Windows의 document region은 그 surface host 안의 class `soksak-document`의 child window(`WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS`, `WS_VISIBLE` 없이 만들어 다른 system처럼 새 region은 숨은 채 시작한다)이고, 그 handle은 그 window다. 그 WebView2는 parent window가 document window이고 bounds가 그 window의 client 영역인 windowed hosting의 controller(`ICoreWebView2Controller`)이므로, host의 모든 native content처럼 region은 그 window와 함께 움직이고 숨고 잘리고 닫힌다.
+
+- **생성.** 생성은 그 turn에 document window를 만들고, region의 data store의 environment에서 WebView2에 controller를 요청한다. `CreateCoreWebView2EnvironmentWithOptions`에 store directory를 user data folder로 주며, directory마다 environment 하나를 그 directory의 region이 함께 쓴다. WebView2는 한 folder에 다른 option의 두 번째 environment를 거부하기 때문이다. controller는 UI thread의 나중 turn에 온다. 그때까지 region은 load하라고 받은 마지막 주소를 보관하고 controller가 오면 그것을 load한다. 실패한 생성은 그 이유를 region 상태의 `error`로 보고하고 region은 window를 유지하므로 page가 실패를 본다. 닫힌 region에 온 controller는 바로 닫는다.
+- **배치.** inset은 surface host client 영역의 가장자리에서 잰 CSS pixel이다. host는 창의 DPI로 변환하고, surface host처럼 각 가장자리를 가장 가까운 물리 pixel로 반올림하며, `SetWindowPos`(`SWP_NOZORDER | SWP_NOACTIVATE`)로 window를 놓는다. 보이는 region은 `SW_SHOWNA`로 보이고 숨은 region은 `SW_HIDE`로 숨기며, controller의 `IsVisible`이 따르므로 숨은 region은 아무것도 render하지 않는다. 넓이가 없는 region은 숨는다. surface host의 window region은 host의 모든 보이는 child window를 따르듯 document window를 따른다.
+- **주소.** `load`는 `http`, `https`, `file` 주소로 `Navigate`하고 다른 scheme의 주소에는 false를 돌려준다. `soksak` 주소는 Windows의 view가 Windows의 [application 주소](native-host.ko.md#애플리케이션-주소)를 제공할 때까지 오류로 거부한다.
+- **닫기.** 닫기는 controller를 닫고 document window를 파괴한다. surface host의 파괴는 그 region을 함께 파괴한다. host는 window가 파괴된 region을 잊으므로 그 handle로 하는 나중 operation은 오류로 거부된다.
+- **Hit.** hit의 chain은 점 아래의 window와 top-level window까지의 그 각 parent window를 나열하므로, document window 안의 점, 또는 그 안의 WebView2 browser process window 안의 점은 그 region을 이름한다(`host.hit`의 `{kind: "document"}`).
+
+이유:
+
+- host의 window는 WebView2가 답하기 전, 그 turn에 region의 handle이므로, page는 controller가 아직 오지 않은 region을 놓고 숨기고 닫는다. 다른 system의 region이 생성부터 존재하는 것과 같다.
+- data folder마다 environment 하나: WebView2는 한 user data folder의 browser process를 그 controller들이 함께 쓰게 하고, 사용 중인 folder에 다른 option의 environment를 거부한다.
+
 #### Windows의 image frame
 
 Windows는 kernel object를 handle로 process 사이에 넘긴다. `DuplicateHandle`이 한 process의 handle table에서 다른 process로 handle을 복사하며, 이때 원본 process와 대상 process의 handle에 `PROCESS_DUP_HANDLE`이 필요하다. 사용자의 process는 같은 integrity level에서 그 사용자의 다른 process를 그 권한으로 열 수 있고, application process의 자손이 아닌 persistent service도 마찬가지다. 그래서 Windows의 image token은 공급자 process 안 handle의 값이며, host가 그 process에서 자기 process로 그 handle을 복제한다.
