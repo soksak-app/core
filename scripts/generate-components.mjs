@@ -10129,7 +10129,7 @@ function rustNamedUses(written) {
  * of every part. A placed text or button takes its own calls on the div it draws, a middle anchor its cell and a window level its
  * deferred element around the value of its render, and LEVEL names its order among its siblings; a row draws its placement itself.
  * An object of the top layer (topItem) then keeps the slots of the window and its item id, which top sets, and its render draws the
- * block inside crate::top_layer::TopShape, which records the bounds of the box with the radius of its look as the item of the top layer
+ * block inside crate::components_top::TopShape, which records the bounds of the box with the radius of its look as the item of the top layer
  * while it has slots ([top layer](docs/spec/native-surfaces.md#top-layer)). Without top it records nothing, as a part that stays in
  * the base layer.
  */
@@ -10196,8 +10196,8 @@ function rustPlacedTop(component, part) {
     "        let top = self.top.take();",
     ...(held ? ["        let hold = self.hold.take();"] : []),
     `        let radius = ${radius};`,
-    ...(held ? ["        let object = self.object(window, cx);", "        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]
-      : ["        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))"]),
+    ...(held ? ["        let object = self.object(window, cx);", "        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]
+      : ["        crate::components_top::TopShape::of(top, radius, self.object(window, cx))"]),
     "    }",
     "}",
   ].join("\n");
