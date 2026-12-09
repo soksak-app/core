@@ -21,7 +21,7 @@ A notice is a record:
 | `count` | The number of occurrences that the notice merged |
 | `read` | Whether the person has seen it: in the center, or in its card while the card has the focus |
 
-A length in characters of these fields, and of the cut of an error line below, counts Unicode scalar values: a character outside the basic multilingual plane, such as an emoji, counts as one, as a person reads it, and a cut never splits it. Every workbench and the plugin SDK count the same way, as [text lengths](cases/text-lengths.json) states for each limit.
+A length in characters of these fields, and of the cut of an error line below, counts Unicode scalar values, as [text limits](text-limits.md#unit) states for every text. Every workbench and the plugin SDK count the same way, as [text lengths](cases/text-lengths.json) states for each limit.
 
 An error notice takes its title and its text from the error line, as both workbenches do: the control characters of the line, its line breaks included, become ` · `; the title is the text before the first `: ` when that text has 1 to 120 characters, and otherwise the words of the line that fit in 120 characters, or the first 120 characters when the first word is longer; the text is the rest of the line after the title and its `: ` or space, up to 1024 characters. A title therefore ends at a word, and an error `<where>: <reason>` shows its place as the title and its reason as the text. The application log keeps the line as it was reported.
 

@@ -1,0 +1,17 @@
+# 텍스트 한도
+
+[English](text-limits.md)
+
+이 명세는 다른 모든 명세가 텍스트 길이를 세는 단위와, 그 명세들이 정한 한도의 목록을 소유한다. 각 한도는 값과 이유와 함께 자기 field의 절에 그대로 있고, 이 명세는 그 값을 어떻게 세는지 정한다.
+
+## 단위
+
+사람이 읽거나 쓰는 텍스트의 한도와 자르기에서 글자 수는 Unicode scalar value로 센다. 이모지처럼 기본 다국어 평면 밖의 글자는 사람이 읽는 대로 하나로 세고, 자르기는 그것을 쪼개지 않는다. 모든 host, 워크벤치, 명령줄, plugin SDK가 같은 방식으로 센다.
+
+플랫폼이나 다른 program이 정한 한도는 그 플랫폼의 단위로 세고, 그 문장이 단위를 적는다. Windows의 경로, application identifier, 알림 tag는 Windows API처럼 UTF-16 code unit으로 세고, Claude Code가 작업 디렉터리에서 만드는 folder 이름은 JavaScript 문자열의 UTF-16 code unit으로 센다.
+
+`[a-z0-9-]` 식별자처럼 ASCII 글자 형식의 한도는 글자 하나가 1 byte, UTF-16 code unit 하나, Unicode scalar value 하나여서 단위에 따라 달라지지 않는다. 관찰한 길이나 만들어지는 식별자의 고정된 형식처럼 사실이나 예를 말하는 글자 수는 한도가 아니다.
+
+## 목록
+
+[`text-limits.json`](text-limits.json)은 명세에서 글자 수, Unicode scalar value 수 또는 UTF-16 code unit 수를 적은 문장마다 class를 적는다. `observed`는 사실이나 예, `ascii`는 ASCII 글자 형식, `platform`은 단위와 함께 적은 플랫폼의 한도, `text`는 사람이 읽는 텍스트의 한도나 자르기다. `text` 한도마다 [글 길이](cases/text-lengths.json)에 그 이름의 case가 있다. 한도는 최대 길이의 텍스트를 받고 하나 더 긴 텍스트를 거절하는데, 글자 a로도, 기본 다국어 평면 밖의 글자로도 그렇다. 자르기는 그런 글자에서도 글자를 쪼개지 않는다. 그 한도를 가진 host가 각각 그 case를 돌린다. `scripts/check-text-limits.mjs`는 목록과 명세가 같은 한도를 가리키는지, 그리고 `text` 한도마다 case와 replay가 있는지(`--coverage`) 확인한다.

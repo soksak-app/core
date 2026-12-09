@@ -3,8 +3,8 @@
 // docs/spec/text-limits.json for it: the file, a text of the line that names the place of the limit, and the number. An entry whose
 // text or number the specification no longer holds fails too, so the list and the specification change together. An entry of the
 // class platform names the unit of its platform, which its line states. The coverage check (--coverage) requires for each entry of the
-// class text a case of docs/spec/cases/text-limits.json, and a replay of that case in each host that the entry names: the test file of
-// the host in `replays` holds the target of the case as a quoted text.
+// class text a case of docs/spec/cases/text-lengths.json, a limit or a cut by its name, and a replay of that case in each host that the
+// entry names: the test file of the host in `replays` holds the name of the case as a quoted text.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,16 +55,16 @@ export function inventoryProblems(root) {
 /** coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they name. */
 export function coverageProblems(root) {
   const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
-  const casesPath = join(root, "docs/spec/cases/text-limits.json");
-  // default: a repository without the case file has no case.
-  const cases = existsSync(casesPath) ? JSON.parse(readFileSync(casesPath, "utf8")).cases ?? [] : [];
+  const casesPath = join(root, "docs/spec/cases/text-lengths.json");
+  // default: a repository without the case file has no case, and a case file without limits or cuts has none of them.
+  const file = existsSync(casesPath) ? JSON.parse(readFileSync(casesPath, "utf8")) : {};
+  const cases = new Set([...(file.limits ?? []), ...(file.cuts ?? [])].map((item) => item.name));
   const replays = list.replays ?? {};
   const problems = [];
   for (const entry of (list.limits ?? []).filter((item) => item.class === "text")) {
     const name = `${entry.spec}: ${entry.where}, ${entry.number}`;
-    const found = cases.find((item) => item.name === entry.case);
-    if (found === undefined) {
-      problems.push(`${name} has no case of docs/spec/cases/text-limits.json`);
+    if (!cases.has(entry.case)) {
+      problems.push(`${name} has no case of docs/spec/cases/text-lengths.json`);
       continue;
     }
     for (const host of entry.hosts ?? []) {
@@ -74,7 +74,7 @@ export function coverageProblems(root) {
         continue;
       }
       const path = join(root, file);
-      if (!existsSync(path) || !readFileSync(path, "utf8").includes(`"${found.target}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the target ${found.target}`);
+      if (!existsSync(path) || !readFileSync(path, "utf8").includes(`"${entry.case}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the case ${entry.case}`);
     }
   }
   return problems;

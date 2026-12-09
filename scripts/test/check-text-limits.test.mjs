@@ -20,10 +20,10 @@ function repository(t, files) {
 }
 
 const SPEC = "A name has 1 to 40 characters.\nA path of 260 UTF-16 code units or more is refused.\n";
-const NAME = { spec: "a.md", where: "A name has", number: 40, class: "text", case: "name", hosts: ["page"] };
+const NAME = { spec: "a.md", where: "A name has", number: 40, class: "text", case: "group.name", hosts: ["page"] };
 const PATH = { spec: "a.md", where: "A path of", number: 260, class: "platform", unit: "UTF-16 code units" };
 const REPLAYS = { page: "packages/page/test/text-limits.test.mjs" };
-const CASES = { cases: [{ name: "name", target: "group.name" }] };
+const CASES = { limits: [{ name: "group.name", min: 1, max: 40 }] };
 
 test("each limit sentence of the specification with its entry passes the inventory", (t) => {
   const root = repository(t, { "docs/spec/a.md": SPEC, "docs/spec/a.ko.md": "40 characters", "docs/spec/text-limits.json": { limits: [NAME, PATH] } });
@@ -62,7 +62,7 @@ test("an entry of an unknown class or a platform entry without a unit fails the 
 test("a text limit whose case each named host replays passes the coverage", (t) => {
   const root = repository(t, {
     "docs/spec/a.md": SPEC, "docs/spec/text-limits.json": { limits: [NAME, PATH], replays: REPLAYS },
-    "docs/spec/cases/text-limits.json": CASES, "packages/page/test/text-limits.test.mjs": 'const targets = { "group.name": run };',
+    "docs/spec/cases/text-lengths.json": CASES, "packages/page/test/text-limits.test.mjs": 'const targets = { "group.name": run };',
   });
   assert.deepEqual(coverageProblems(root), []);
 });
@@ -70,12 +70,12 @@ test("a text limit whose case each named host replays passes the coverage", (t) 
 test("a text limit without a case or without the replay of a host fails the coverage", (t) => {
   const root = repository(t, {
     "docs/spec/a.md": SPEC,
-    "docs/spec/text-limits.json": { limits: [NAME, { ...NAME, where: "A title has", case: "title" }, { ...NAME, hosts: ["mygo"] }], replays: REPLAYS },
-    "docs/spec/cases/text-limits.json": CASES, "packages/page/test/text-limits.test.mjs": "const targets = {};",
+    "docs/spec/text-limits.json": { limits: [NAME, { ...NAME, where: "A title has", case: "group.title" }, { ...NAME, hosts: ["mygo"] }], replays: REPLAYS },
+    "docs/spec/cases/text-lengths.json": CASES, "packages/page/test/text-limits.test.mjs": "const targets = {};",
   });
   assert.deepEqual(coverageProblems(root), [
-    "a.md: A name has, 40: the replay of page (packages/page/test/text-limits.test.mjs) does not run the target group.name",
-    "a.md: A title has, 40 has no case of docs/spec/cases/text-limits.json",
+    "a.md: A name has, 40: the replay of page (packages/page/test/text-limits.test.mjs) does not run the case group.name",
+    "a.md: A title has, 40 has no case of docs/spec/cases/text-lengths.json",
     "a.md: A name has, 40 names the host mygo, which has no replay in docs/spec/text-limits.json",
   ]);
 });

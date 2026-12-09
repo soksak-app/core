@@ -3,7 +3,7 @@
 // that form with an error that names the link before it runs pnpm.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -56,4 +56,19 @@ test("a hook of another checkout runs the hook of the checkout that it acts in, 
 
 test("no git hook runs at a push, so a push starts no check and no build", () => {
   assert.equal(existsSync(join(ROOT, ".githooks", "pre-push")), false, "a pre-push hook runs checks at a push (docs/spec/installation.md#release-checks)");
+});
+
+test("the pre-commit hook refuses a limit sentence of the specification without its entry in the list of text limits", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  mkdirSync(join(repository, "docs", "spec"), { recursive: true });
+  mkdirSync(join(repository, "scripts"));
+  copyFileSync(join(ROOT, "scripts", "check-text-limits.mjs"), join(repository, "scripts", "check-text-limits.mjs"));
+  writeFileSync(join(repository, "docs", "spec", "a.md"), "A name has 1 to 40 characters.\n");
+  writeFileSync(join(repository, "docs", "spec", "text-limits.json"), JSON.stringify({ limits: [] }));
+  const done = spawnSync("sh", [join(ROOT, ".githooks", "pre-commit")], { cwd: repository, encoding: "utf8" });
+  assert.notEqual(done.status, 0, "the hook passes a limit sentence without its entry");
+  assert.ok((done.stderr ?? "").includes("a.md:1 states 40 without an entry of docs/spec/text-limits.json"), done.stderr);
 });

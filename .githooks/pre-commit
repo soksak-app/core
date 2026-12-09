@@ -14,4 +14,7 @@ if [ -L "$root/node_modules" ]; then
   echo "$root/node_modules is a symbolic link to $(readlink "$root/node_modules"); this checkout needs its own install: run pnpm install" >&2
   exit 1
 fi
+# Each sentence of the specification that states a number of characters has its entry in docs/spec/text-limits.json, so a new limit
+# comes with its class and its unit (docs/spec/text-limits.md, #F2048).
+node "$root/scripts/check-text-limits.mjs" "$root" || exit 1
 exec pnpm --dir "$root" exec sok-check docs "$root"

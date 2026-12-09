@@ -4,6 +4,7 @@ SHELL := /bin/sh
 
 check-docs:
 	@node scripts/check-docs.mjs
+	@node scripts/check-text-limits.mjs
 	@node scripts/check-failure-table.mjs
 	@node scripts/check-private-apis.mjs
 	@pnpm exec sok-check docs
