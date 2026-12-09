@@ -197,24 +197,23 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 				if toast.kind == "progress" {
 					s.drawNoticeProgress(c, toast)
 				}
-				noticeRow(c, s, func() {
+				s.noticeMeta(c, func() {
 					s.noticeSource(c, "", sourceChip(toast.source))
 				})
-				if len(toast.actions) > 0 {
-					noticeActionRow(c, s, func() {
-						for _, action := range toast.actions {
-							if !s.binder.Declares(action.Command) {
-								continue
-							}
-							// .toast__action: focus in the small size at weight 600.
-							noticeTextButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label,
-								s.textSmall(), 600, s.palette.Focus)
+				// The page draws the row of the actions of every entry, also an empty one, which keeps its top margin.
+				s.noticeEntryActions(c, func() {
+					for _, action := range toast.actions {
+						if !s.binder.Declares(action.Command) {
+							continue
 						}
-					})
-				}
+						// .toast__action: focus in the small size at weight 600.
+						noticeTextButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label,
+							s.textSmall(), 600, s.palette.Focus)
+					}
+				})
 			})
 			// The side column holds the time and, except for a progress entry, the close control of the entry.
-			noticeSideColumn(c, s, func() {
+			s.noticeSide(c, func() {
 				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
@@ -333,22 +332,19 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
-	if toast.text != "" {
-		title += " · " + toast.text
-	}
 	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
 	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
 	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
 		noticeCardTitle(c, s, title)
+		if toast.text != "" {
+			s.noticeCardText(c, toast.text)
+		}
 		if len(toast.actions) > 0 && s.binder.Declares(toast.actions[0].Command) {
 			action := toast.actions[0]
-			s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
+			s.noticeCardAction(c, "core.notices.action", action.Command, "["+action.Label+"]", action.Params)
 		}
-		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-		noticeCloseButton(close, m.noticeGlyph, func() {
-			noticeCloseIcon(c, s, s.palette.Muted)
-		})
+		s.noticeCardClose(c, "core.notices.close", "core.notices.close", "×", map[string]any{"id": toast.id})
 	})
 }

@@ -358,6 +358,24 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["noticeProgressBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeProgressBar(c, specFraction(n, "fraction"))
 	}
+	kinds["noticeMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeMeta(c, children)
+	}
+	kinds["noticeEntryActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeEntryActions(c, children)
+	}
+	kinds["noticeSide"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeSide(c, children)
+	}
+	kinds["noticeCardText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardText(c, specText(n, "text"))
+	}
+	kinds["noticeCardAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardAction(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"))
+	}
+	kinds["noticeCardClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardClose(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"))
+	}
 	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.roomStateDot(c, specText(n, "state"))
 	}
@@ -666,6 +684,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeEmptyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeQuietLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCardAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCardClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

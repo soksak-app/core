@@ -206,7 +206,10 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "padding": ["u-0", "u-3"],
+        "padding": [
+          "u-0",
+          "u-3"
+        ],
         "radius": "notice-radius-xs"
       },
       "states": [],
@@ -376,6 +379,207 @@
       "targets": {
         "page": {
           "class": "notice-center__progress"
+        }
+      }
+    },
+    {
+      "name": "noticeMeta",
+      "family": "notice",
+      "summary": "meta row of an entry under its text: the source chip (gpuikit also the actions)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "notice-meta-gap",
+        "margin": [
+          "notice-meta-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ],
+        "text": {
+          "scale": "text-caption-at-base",
+          "color": "fg3"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__meta"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryActions",
+      "family": "notice",
+      "summary": "row of the action buttons of an entry",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "notice-act-gap",
+        "margin": [
+          "notice-act-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__actions"
+        }
+      }
+    },
+    {
+      "name": "noticeSide",
+      "family": "notice",
+      "summary": "side column of an entry: time above the close control",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "align": "end",
+        "gap": "toast-gap"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__side"
+        }
+      }
+    },
+    {
+      "name": "noticeCardText",
+      "family": "notice",
+      "summary": "text of a card notice line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "color": "muted",
+        "wrap": "ellipsis",
+        "shrink": "width"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-line__text"
+        }
+      }
+    },
+    {
+      "name": "noticeCardAction",
+      "family": "notice",
+      "summary": "first action of a card notice line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "color": "focus",
+        "padding": [
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-line__action"
+        }
+      }
+    },
+    {
+      "name": "noticeCardClose",
+      "family": "notice",
+      "summary": "close control of a card notice line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "color": "muted",
+        "padding": [
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-line__close"
         }
       }
     }

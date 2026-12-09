@@ -143,8 +143,6 @@ pub enum NoticeButton {
     Clear,
     ClearAll,
     Action,
-    /// The action of the status line of a card, which keeps its look until the line moves to the page.
-    LineAction,
 }
 
 /// NoticeButtonLook is the look of a text button of the center: the size of its label, its weight or none for the regular weight, its
@@ -172,12 +170,6 @@ pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook
             hover: None,
         },
         NoticeButton::ClearAll => NoticeButtonLook {
-            size: caption,
-            weight: None,
-            color: p.rail,
-            hover: None,
-        },
-        NoticeButton::LineAction => NoticeButtonLook {
             size: caption,
             weight: None,
             color: p.rail,
@@ -1035,6 +1027,362 @@ impl RenderOnce for NoticeProgressBar {
 }
 
 // generated:end noticeProgressBar
+// generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeMeta is meta row of an entry under its text: the source chip (gpuikit also the actions): a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct NoticeMeta {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeMeta {
+    /// new returns meta row of an entry under its text: the source chip (gpuikit also the actions).
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeMeta {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeMeta {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("notice-meta-gap"))
+            .mt(declarations().length("notice-meta-top"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeMeta
+// generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryActions is row of the action buttons of an entry: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeEntryActions {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeEntryActions {
+    /// new returns row of the action buttons of an entry.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeEntryActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeEntryActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .gap(d.length("notice-act-gap"))
+            .mt(declarations().length("notice-act-top"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeEntryActions
+// generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeSide is side column of an entry: time above the close control: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeSide {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeSide {
+    /// new returns side column of an entry: time above the close control.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeSide {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeSide {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(d.length("toast-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end noticeSide
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardText is text of a card notice line, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct NoticeCardText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeCardText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl NoticeCardText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_color(self.look.palette.muted)
+            .min_w_0()
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for NoticeCardText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeCardText
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardAction is first action of a card notice line, showing text in the color focus. It is the element of its name with the role
+/// button.
+#[derive(IntoElement)]
+pub struct NoticeCardAction {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeCardAction {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeCardAction {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .text_color(self.look.palette.focus)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeCardAction
+// generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardClose is close control of a card notice line, showing text in the color muted. It is the element of its name with the role
+/// button.
+#[derive(IntoElement)]
+pub struct NoticeCardClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeCardClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeCardClose {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .text_color(self.look.palette.muted)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeCardClose
 
 /// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
 /// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
@@ -1314,27 +1662,12 @@ pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) ->
     override_motion.unwrap_or(platform)
 }
 
-/// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap
-/// `notice-act-gap` and the top margin `notice-act-top`.
-pub fn notice_meta_row(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    let declared = declarations();
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(declared.length("notice-act-gap"))
-        .mt(declared.length("notice-act-top"))
-        .children(parts)
-}
-
 /// notice_entry_parts draws the parts of an entry in its row: the mark of its kind in a column `notice-item-grid` wide, its body,
-/// which takes the free width, and its side column with the time and the close control, which keeps the gap `notice-meta-gap` and
-/// the top margin `notice-meta-top`.
+/// which takes the free width, and its side column (NoticeSide) with the time and the close control, which keeps its size.
 pub fn notice_entry_parts(
     mark: impl IntoElement,
     body: impl IntoElement,
-    side: impl IntoIterator<Item = impl IntoElement>,
+    side: impl IntoElement,
 ) -> impl IntoElement {
     let declared = declarations();
     div()
@@ -1349,14 +1682,5 @@ pub fn notice_entry_parts(
                 .child(mark),
         )
         .child(div().flex_1().min_w_0().child(body))
-        .child(
-            div()
-                .flex_none()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(declared.length("notice-meta-gap"))
-                .mt(declared.length("notice-meta-top"))
-                .children(side),
-        )
+        .child(div().flex_none().child(side))
 }

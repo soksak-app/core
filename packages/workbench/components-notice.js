@@ -37,13 +37,6 @@ export function noticeTitle(document, title) {
   return node;
 }
 
-/** The text of a card status line. */
-export function noticeText(document, text) {
-  const node = document.createElement("span");
-  node.className = "notice-line__text";
-  node.textContent = text;
-  return node;
-}
 
 /** The middot between the parts of a card status line, which assistive technology skips. */
 export function noticeSeparator(document) {
@@ -337,12 +330,6 @@ export function noticeProgressBarElement(doc, fraction) {
 }
 // generated:end noticeProgressBar
 
-/** The meta line of an entry of the notice center: its source chip. */
-export function noticeCenterMeta(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__meta";
-  return node;
-}
 
 // generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the source chip of an entry of the notice center: its text in one line of the mono font on its fill in the document doc, showing text, exposed when name is a string. */
@@ -355,19 +342,7 @@ export function noticeSourceElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeSource
 
-/** The actions of an entry of the notice center. */
-export function noticeCenterActions(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__actions";
-  return node;
-}
 
-/** The side column of an entry of the notice center: its time and its close control. */
-export function noticeCenterSide(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__side";
-  return node;
-}
 
 // generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the time of an entry of the notice center in one line of the mono font in the document doc, showing text, exposed when name is a string. */
@@ -453,6 +428,58 @@ export function toastMoreElement(doc, { name, text, tone = null } = {}) {
   return el;
 }
 // generated:end toastMore
+// generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to meta row of an entry under its text: the source chip (gpuikit also the actions) and returns root. */
+export function noticeMetaElement(root) {
+  root.className = "notice-center__meta";
+  return root;
+}
+// generated:end noticeMeta
+// generated:begin noticeEntryActions by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to row of the action buttons of an entry and returns root. */
+export function noticeEntryActionsElement(root) {
+  root.className = "notice-center__actions";
+  return root;
+}
+// generated:end noticeEntryActions
+// generated:begin noticeSide by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Sets the class of root to side column of an entry: time above the close control and returns root. */
+export function noticeSideElement(root) {
+  root.className = "notice-center__side";
+  return root;
+}
+// generated:end noticeSide
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates text of a card notice line in the document doc, showing text. */
+export function noticeCardTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardText
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates first action of a card notice line in the document doc, showing text, exposed as the element name. */
+export function noticeCardActionElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-line__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardAction
+// generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates close control of a card notice line in the document doc, showing text, exposed as the element name. */
+export function noticeCardCloseElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-line__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardClose
 
 /** Fills a node with the icon of a name. */
 export function setIcon(node, name) {

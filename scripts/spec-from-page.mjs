@@ -10,7 +10,7 @@
 //                                               only) and C (a field the generator lacks first), as JSON; a dry run that writes nothing
 //   node scripts/spec-from-page.mjs --rates <file> [rev]  the match rate of the draft of each component of a file of {parts: [{component}]}, on the page at rev
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
@@ -1107,6 +1107,35 @@ export function sortHandParts(read = readRepo) {
   return sorted;
 }
 
+/**
+ * Writes the drafts of group A into the spec of their families (F1987-27): each draft and its companions is appended to
+ * docs/spec/components/<family>.json unless the family already has a component of its name. names limits the parts; returns the names
+ * written by family.
+ */
+export function writeDrafts(names = null, read = readRepo) {
+  const written = {};
+  const byFamily = new Map();
+  for (const part of sortHandParts(read)) {
+    if (part.group !== "A" || (names !== null && !names.includes(part.name))) continue;
+    const { component, companions = [] } = convertPart(part.name, read);
+    for (const each of [component, ...companions]) {
+      if (!byFamily.has(each.family)) byFamily.set(each.family, []);
+      byFamily.get(each.family).push(each);
+    }
+  }
+  for (const [family, components] of byFamily) {
+    const path = join(ROOT, specFile(family));
+    const spec = JSON.parse(readFileSync(path, "utf8"));
+    for (const component of components) {
+      if (spec.components.some((each) => each.name === component.name)) continue;
+      spec.components.push(component);
+      (written[family] ??= []).push(component.name);
+    }
+    writeFileSync(path, `${JSON.stringify(spec, null, 2)}\n`);
+  }
+  return written;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [arg] = process.argv.slice(2);
   if (arg === undefined) {
@@ -1118,6 +1147,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = process.argv[4];
   const readAt = at === undefined ? readRepo : (path) => execFileSync("git", ["show", `${at}:${path}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
   const rates = (path) => JSON.parse(readFileSync(path, "utf8")).parts.map(({ component }) => ({ name: component.name, ...matchRate(convertPart(component.name, readAt).component, component) }));
+  if (arg === "--write") {
+    console.log(JSON.stringify(writeDrafts(process.argv.length > 3 ? process.argv.slice(3) : null), null, 2));
+    process.exit(0);
+  }
   const output = arg === "--all" ? sortHandParts() : arg === "--rates" ? rates(process.argv[3]) : convertPart(arg);
   console.log(JSON.stringify(output, null, 2));
 }

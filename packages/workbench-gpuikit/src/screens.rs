@@ -30,12 +30,12 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
-        NoticeGroupName, NoticeHeading, NoticeProgressBar, NoticeQuietLabel, NoticeSource,
-        NoticeTime, NoticeUnreadDot, Section, notice_action, notice_bar, notice_column,
-        notice_empty, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
-        notice_icon, notice_kind_color, notice_meta_row, notice_panel, notice_ring, notice_scroll,
-        notice_spacer, notice_text_button,
+        FilterChoice, HeadButton, NoticeButton, NoticeEntryActions, NoticeEntryText,
+        NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading, NoticeMeta,
+        NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource, NoticeTime, NoticeUnreadDot,
+        Section, notice_action, notice_bar, notice_column, notice_empty, notice_entry,
+        notice_entry_parts, notice_filters, notice_head_button, notice_icon, notice_kind_color,
+        notice_panel, notice_ring, notice_scroll, notice_spacer, notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -487,12 +487,16 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         body.push(NoticeProgressBar::new(share, draw.frame).into_any_element());
     }
     let card = draw.model.notice_card(entry);
-    let mut meta =
-        vec![NoticeSource::new(draw.model.notice_chip(entry), draw.frame).into_any_element()];
+    body.push(
+        NoticeMeta::new(draw.frame)
+            .child(NoticeSource::new(draw.model.notice_chip(entry), draw.frame))
+            .into_any_element(),
+    );
+    let mut actions = Vec::new();
     // An entry of a card that no longer exists has no action ([notice center](../../../docs/spec/notifications.md#notice-center)).
     let acting = entry.source["kind"] != "card" || card.is_some();
     for action in entry.actions.iter().filter(|_| acting) {
-        meta.push(
+        actions.push(
             notice_action(
                 draw.binder,
                 &draw.look,
@@ -510,7 +514,11 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             .into_any_element(),
         );
     }
-    body.push(notice_meta_row(meta).into_any_element());
+    body.push(
+        NoticeEntryActions::new(draw.frame)
+            .children(actions)
+            .into_any_element(),
+    );
     let mut side = vec![NoticeTime::new(entry.time(now), draw.frame).into_any_element()];
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
@@ -537,7 +545,11 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         draw.model.notices.shown.as_deref() == Some(entry.id.as_str()),
         dot,
         press,
-        notice_entry_parts(mark, notice_column(body), side),
+        notice_entry_parts(
+            mark,
+            notice_column(body),
+            NoticeSide::new(draw.frame).children(side),
+        ),
     )
 }
 

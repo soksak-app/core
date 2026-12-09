@@ -20,8 +20,9 @@ use crate::{
         head_dot_look, sided, stage,
     },
     components_chrome::ChromeBarAdd,
-    components_errors::toast_close,
-    components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
+    components_notice::{
+        NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
+    },
     components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
@@ -860,40 +861,32 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     }
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
-        tail.push(
-            CardStatusText::new(entry.text.clone(), p.muted, draw.look.unframed())
-                .into_any_element(),
-        );
+        tail.push(NoticeCardText::new(entry.text.clone(), draw.frame).into_any_element());
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {
+        // default: check_action_form requires a text label of each action.
+        let label = action["label"].as_str().unwrap_or_default();
         tail.push(
-            notice_action(
+            NoticeCardAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::LineAction,
-                entry.id.clone(),
-                // default: check_action_form requires a text label of each action.
-                action["label"].as_str().unwrap_or_default().to_string(),
-                draw.press(
-                    // default: check_action_form requires a text command of each action.
-                    action["command"].as_str().unwrap_or_default(),
-                    // default: an action without params runs its command with the empty params.
-                    action.get("params").cloned().unwrap_or_else(|| json!({})),
-                ),
+                "core.notices.action",
+                format!("[{label}]"),
+                draw.frame,
             )
+            .on_press(draw.press(
+                // default: check_action_form requires a text command of each action.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with the empty params.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ))
             .into_any_element(),
         );
     }
     tail.push(
-        toast_close(
-            draw.binder,
-            &draw.look,
-            entry.id.clone(),
-            "닫기",
-            draw.press("core.notices.close", json!({"id": entry.id})),
-        )
-        .into_any_element(),
+        NoticeCardClose::new(draw.binder, "core.notices.close", "×", draw.frame)
+            .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
+            .into_any_element(),
     );
     let line = notice_card_line(
         draw.binder,

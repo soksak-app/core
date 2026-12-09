@@ -1063,7 +1063,7 @@
       "name": "noticeMeta",
       "family": "notice",
       "summary": "meta row of an entry under its text: the source chip (gpuikit also the actions)",
-      "spec": null,
+      "spec": "noticeMeta",
       "design": [],
       "page": [
         {
@@ -1072,19 +1072,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterMeta"
+          "symbol": "noticeMetaElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeRow"
+          "symbol": "noticeMeta"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_meta_row"
+          "symbol": "NoticeMeta"
         }
       ]
     },
@@ -1121,7 +1121,7 @@
       "name": "noticeEntryActions",
       "family": "notice",
       "summary": "row of the action buttons of an entry",
-      "spec": null,
+      "spec": "noticeEntryActions",
       "design": [],
       "page": [
         {
@@ -1130,19 +1130,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterActions"
+          "symbol": "noticeEntryActionsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeActionRow"
+          "symbol": "noticeEntryActions"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_meta_row"
+          "symbol": "NoticeEntryActions"
         }
       ]
     },
@@ -1183,7 +1183,7 @@
       "name": "noticeSide",
       "family": "notice",
       "summary": "side column of an entry: time above the close control",
-      "spec": null,
+      "spec": "noticeSide",
       "design": [],
       "page": [
         {
@@ -1192,19 +1192,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeCenterSide"
+          "symbol": "noticeSideElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeSideColumn"
+          "symbol": "noticeSide"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_entry_parts"
+          "symbol": "NoticeSide"
         }
       ]
     },
@@ -1538,7 +1538,7 @@
       "name": "noticeCardText",
       "family": "notice",
       "summary": "text of a card notice line",
-      "spec": null,
+      "spec": "noticeCardText",
       "design": [],
       "page": [
         {
@@ -1547,19 +1547,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeText"
+          "symbol": "noticeCardTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeCardTitle"
+          "symbol": "noticeCardText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "notice_line"
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeCardText"
         }
       ]
     },
@@ -1567,32 +1567,28 @@
       "name": "noticeCardAction",
       "family": "notice",
       "summary": "first action of a card notice line",
-      "spec": null,
+      "spec": "noticeCardAction",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-line__action"
+          "symbol": "button.notice-line__action"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeCardActionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiButton"
+          "file": "packages/workbench-mygo/src/components_notice.go",
+          "symbol": "noticeCardAction"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_action"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "symbol": "NoticeCardAction"
         }
       ]
     },
@@ -1600,32 +1596,28 @@
       "name": "noticeCardClose",
       "family": "notice",
       "summary": "close control of a card notice line",
-      "spec": null,
+      "spec": "noticeCardClose",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-line__close"
+          "symbol": "button.notice-line__close"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeCardCloseElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeCloseButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeCloseIcon"
+          "symbol": "noticeCardClose"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_close"
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeCardClose"
         }
       ]
     },
