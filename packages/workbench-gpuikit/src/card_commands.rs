@@ -556,6 +556,21 @@ impl Model {
             })
             // default: a head that shows its toggles, or a card without a shown tab of a loaded plugin, folds no toggle.
             .unwrap_or_default();
+        // A group header that folded the choices of its owner lists them first, the stored choice active
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        if acts["choices"] == "menu"
+            && let Some((choices, choice)) = self.group_choices(id)
+        {
+            let offered = choices.into_iter().map(|offered| LayerItem {
+                key: format!("choice-{offered}"),
+                active: offered == choice,
+                name: offered,
+                icon: None,
+                mark: String::new(),
+                group: None,
+            });
+            items.splice(0..0, offered);
+        }
         let fullscreen = self.shown_fullscreen(tree);
         items.extend(
             head_tool_states(tree, id, fullscreen.as_deref())
@@ -1182,6 +1197,10 @@ impl Model {
                 self.card_command(command, &params, binder, plane)
             }
             Pick::Tool(toggles) => match key {
+                // The item of a folded choice asks the owner of the group for it, which the window runs as core.group.choice.
+                choice if choice.starts_with("choice-") => Ok(
+                    json!({"groupChoice": {"group": card, "choice": &choice["choice-".len()..]}}),
+                ),
                 // The item of a folded toggle runs the command of the toggle with its params.
                 toggle if toggle.starts_with("overlay-") => {
                     let params = toggle["overlay-".len()..]
