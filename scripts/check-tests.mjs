@@ -1079,6 +1079,15 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.40",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadTitle\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the title of a window sidebar head is the generated sidebarHeadTitle in the three workbenches" },
+    ],
+    expected: "The title of a window sidebar head is the component sidebarHeadTitle of docs/spec/components/sidebar.json, one line of size-small in the mono font and weight-strong in fg2 that ends in an ellipsis where the head cuts it, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-3-3",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadLayout\"," }],
     tests: [

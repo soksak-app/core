@@ -38,3 +38,22 @@ test("the layout word of a window sidebar head is the generated sidebarHeadLayou
   const state = repositoryCoverage().find((item) => item.name === "sidebarHeadLayout");
   assert.deepEqual({ page: state.hosts.page, mygo: state.hosts.mygo, gpuikit: state.hosts.gpuikit }, { page: "spec", mygo: "spec", gpuikit: "spec" });
 });
+
+/** The look of the component name of the sidebar spec, and the hosts of its part in the coverage. */
+async function generatedSidebarPart(name) {
+  const { repositoryCoverage } = await import("../component-coverage.mjs");
+  const spec = JSON.parse(readFileSync(fileURLToPath(new URL("../../docs/spec/components/sidebar.json", import.meta.url)), "utf8"));
+  const component = spec.components.find((item) => item.name === name);
+  assert.ok(component, `the spec declares ${name}`);
+  assert.equal(part(name).spec, name, `the part ${name} names its component`);
+  const state = repositoryCoverage().find((item) => item.name === name);
+  return { component, hosts: { page: state.hosts.page, mygo: state.hosts.mygo, gpuikit: state.hosts.gpuikit } };
+}
+
+test("the title of a window sidebar head is the generated sidebarHeadTitle in the three workbenches", async () => {
+  const { component, hosts } = await generatedSidebarPart("sidebarHeadTitle");
+  // The title is one line of the small text step in the mono font and the strong weight, in fg2, the steps that 11 and 600 of the
+  // design .sb-h take on the scale (docs/spec/host-parity.md#the-scale), and it ends in an ellipsis where the head cuts it.
+  assert.deepEqual(component.look, { size: "size-small", mono: true, weight: "weight-strong", wrap: "ellipsis", color: "fg2" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+});
