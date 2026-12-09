@@ -31,6 +31,9 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const stepNames = (scale) => new Set(scale === undefined ? [] : Object.keys(scaleOf({ size: 13, radius: 10 }, scale)));
 /** The steps of the scale of the workbench, which the writers tell from the chrome metrics. */
 const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).scale);
+// The one focus of a part (docs/spec/cases/part-focus.json): the theme tokens of its edge and its ring, the width of the edge and the
+// chrome length of the ring, which a focused press part and a row of the look focusWithin draw.
+const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
@@ -98,9 +101,11 @@ export const paddingSides = (padding) => {
   return [top, right, bottom, left];
 };
 
-// A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag"]);
-const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
+// A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
+// which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone"]);
+// A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 /** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
 const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
@@ -117,10 +122,29 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+// A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
+  ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
+// The look of a dot: its diameter, a space step, and its fill.
+const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
-const STATES = Object.freeze(["hover", "checked"]);
+const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted"]);
+
+// The states of a flag: each draws its look while the flag parameter of its name is set. page is how the page marks the element by the
+// flag and the selector of that mark, mygo the mark of the pressed element, and button whether the state needs a button part. checked
+// and expanded are heard as aria-checked and aria-expanded, disabled is a button that takes no press, and active and highlighted are an
+// item that the person sees chosen or under the keys.
+const FLAG_STATES = Object.freeze({
+  checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: ".Checked(checked)", button: true },
+  expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: ".Expanded(expanded)", button: true },
+  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: ".Disabled(disabled)", button: true },
+  active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: "", button: false },
+  highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: "", button: false },
+});
+
+/** The states of a component that a flag sets, in the order of the spec. */
+const flagStates = (component) => component.states.filter((state) => Object.hasOwn(FLAG_STATES, state.state));
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4).
 const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph"]);
@@ -174,8 +198,22 @@ export function readSpec(spec, declaration) {
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
     for (const param of component.params) {
-      onlyKeys(name, `the parameter ${param.name}`, param, ["name", "kind", "optional", "default"]);
+      onlyKeys(name, `the parameter ${param.name}`, param, param.kind === "tone" ? ["name", "kind", "tones", "default"] : ["name", "kind", "optional", "default"]);
       if (!PARAM_KINDS.includes(param.kind)) refuse(name, `the parameter ${param.name} has the kind ${param.kind}`);
+      if (param.kind === "tone") {
+        // Each value of a tone names a theme token, and so does its default, which draws every other value.
+        if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
+          refuse(name, `the tone parameter ${param.name} names no tones`);
+        }
+        for (const [value, token] of Object.entries(param.tones)) {
+          if (!/^[a-z][a-z0-9-]*$/.test(value)) refuse(name, `the tone parameter ${param.name} has the value ${value}`);
+          if (!tokens.has(token)) refuse(name, `the tone ${value} of ${param.name} is ${token}, which is no theme token`);
+        }
+        if (param.default === undefined) refuse(name, `the tone parameter ${param.name} has no default`);
+      }
+      if (param.kind === "tone" && !tokens.has(param.default)) {
+        refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
+      }
       if (["color", "length"].includes(param.kind) && param.default !== undefined && !tokens.has(param.default)) {
         refuse(name, `the parameter ${param.name} defaults to ${param.default}, which is no theme token`);
       }
@@ -186,8 +224,9 @@ export function readSpec(spec, declaration) {
     // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
     // button is the element of a parameter of the kind element, as every other named part.
     const bare = component.element === null && (kind === "row" || kind === "text");
-    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
+    const mark = kind === "space" || kind === "dot";
+    if (mark ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, mark ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
       onlyKeys(name, "the part", component.parts, ["kind", "text"]);
@@ -320,14 +359,36 @@ export function readSpec(spec, declaration) {
         color("the look borderTop", value.borderTop.color);
       }
       if (value.text !== undefined) look("the look text", value.text);
+      // The focus of a row is that of its element, so a row of no element name takes none.
+      if (value.focusWithin !== undefined && value.focusWithin !== true) refuse(name, "the look focusWithin is not true");
+      if (value.focusWithin === true && bare) refuse(name, "a row of no element name takes no focus");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
+    } else if (kind === "dot") {
+      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no role and no state.
+      onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
+      const { diameter, fill } = component.look;
+      if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
+      if (params.get(fill)?.kind !== "tone") color("the look", fill);
+      if (component.role !== null) refuse(name, "a dot has no role");
+      if (component.states.length > 0) refuse(name, "a dot has no state");
     } else look("the look", component.look, kind === "text");
+    // A tone is read by the fill of a dot.
+    for (const param of paramsOf(component, "tone")) {
+      if (kind !== "dot" || component.look.fill !== param.name) refuse(name, `the tone parameter ${param.name} is read by no fill`);
+    }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "design"]);
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
-      look(`the state ${state.state}`, state.look);
+      // A state draws a background and a border color over the look of a button part, which the look itself does not take.
+      const { background, border, ...rest } = state.look;
+      look(`the state ${state.state}`, rest);
+      if (background !== undefined) color(`the state ${state.state} background`, background);
+      if (border !== undefined) color(`the state ${state.state} border`, border);
+      if ((background !== undefined || border !== undefined) && kind !== "button") {
+        refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
+      }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
     const pressed = component.role === "button" || component.role === "radio";
@@ -336,9 +397,17 @@ export function readSpec(spec, declaration) {
     const checked = component.states.some((state) => state.state === "checked");
     if (component.role === "radio" && !checked) refuse(name, "a radio needs the state checked");
     if (checked && component.role !== "radio") refuse(name, "the state checked needs the role radio");
-    if (checked && params.get("checked")?.kind !== "flag") refuse(name, "the state checked needs the flag parameter checked");
+    for (const state of flagStates(component)) {
+      if (params.get(state.state)?.kind !== "flag") refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
+      if (FLAG_STATES[state.state].button && kind !== "button") refuse(name, `the state ${state.state} needs a button part`);
+      for (const key of Object.keys(state.look)) {
+        if (!["color", "weight", "background", "border"].includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
+      }
+    }
     for (const param of paramsOf(component, "flag")) {
-      if (param.name !== "checked" || !checked) refuse(name, `the flag parameter ${param.name} is read by no state`);
+      if (!component.states.some((state) => state.state === param.name && Object.hasOwn(FLAG_STATES, state.state))) {
+        refuse(name, `the flag parameter ${param.name} is read by no state`);
+      }
     }
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
@@ -368,6 +437,7 @@ function lookOf(component, target) {
 function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
+  if (component.parts.kind === "dot") return pageDotFactory(component);
   return pageTextFactory(component);
 }
 
@@ -383,6 +453,40 @@ function pageRowFactory(component) {
     "  return root;",
     "}",
   ].join("\n");
+}
+
+/** The tone parameter that fills a dot, or undefined when a token or a color parameter fills it. */
+const toneOf = (component) => paramsOf(component, "tone").find((param) => param.name === component.look.fill);
+
+/** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
+const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
+
+/** The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). */
+function pageDotFactory(component) {
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const args = ["doc", ...(tone === undefined ? [] : [tone.name]), ...colors];
+  return [
+    `/** Creates ${component.summary} in the document doc${toneWords(component)}. */`,
+    `export function ${component.name}Element(${args.join(", ")}) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
+    ...colors.map((name) => `  el.style.background = ${name};`),
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a dot on the page: its diameter, its round corners and its default fill, then a rule for each value of its tone. */
+function pageDotRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const tone = toneOf(component);
+  const { diameter, fill } = component.look;
+  const base = tone === undefined ? pageColor(component, fill) : cssColor(tone.default);
+  const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
+  const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
+  return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
 }
 
 /** The factory of a space on the page: an empty span of its class. */
@@ -417,7 +521,8 @@ function pageTextFactory(component) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   ];
   if (tag === "button") lines.push(`  el.type = "button";`);
-  if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`, `  el.setAttribute("aria-checked", String(checked));`);
+  if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`);
+  for (const state of flagStates(component)) lines.push(`  ${FLAG_STATES[state.state].mark(state.state)}`);
   if (element !== undefined) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
@@ -498,6 +603,7 @@ function pageColor(component, value) {
 function pageRules(component) {
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
+  if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
@@ -530,18 +636,28 @@ function pageRules(component) {
     }
     // A row of the frame zooms by the frame text factor while the root holds it.
     const frame = look.frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
-    return [`${selector}{${out.join(";")}}`, ...frame].join("\n");
+    const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)] : [];
+    return [`${selector}{${out.join(";")}}`, ...frame, ...focus].join("\n");
   }
   return pageTextRules(component);
 }
+
+/**
+ * The rule of the focus of a part at selector: the edge as the outline around the box, which the page draws over the ring, a shadow as
+ * wide as the edge and the ring together, as the focus of a settings slider draws them.
+ */
+const pageFocus = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
+  + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
 
 /** The rules of a text or a button on the page. */
 function pageTextRules(component) {
   const page = component.targets.page;
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   const declarations = [...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component.look)];
-  // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer.
-  if (component.parts.kind === "button") declarations.push("border:0", "background:none", "padding:0");
+  // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
+  // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  const edged = component.states.some((state) => state.look.border !== undefined);
+  if (component.parts.kind === "button") declarations.push(edged ? "border:var(--bw) solid transparent" : "border:0", "background:none", "padding:0");
   const color = pageColor(component, component.look.color);
   if (color !== null) declarations.push(`color:${color}`);
   if (component.behaviors.includes("press")) declarations.push("cursor:pointer");
@@ -552,9 +668,13 @@ function pageTextRules(component) {
     if (stateColor !== null) stateDeclarations.push(`color:${stateColor}`);
     if (state.look.weight !== undefined) stateDeclarations.push(`font-weight:${isStep(state.look.weight) ? `var(--${state.look.weight})` : state.look.weight}`);
     if (state.look.underline === true) stateDeclarations.push("text-decoration:underline");
-    const stateSelector = state.state === "checked" ? `${selector}[aria-checked="true"]` : `${selector}:${state.state}`;
+    if (state.look.background !== undefined) stateDeclarations.push(`background:${pageColor(component, state.look.background)}`);
+    if (state.look.border !== undefined) stateDeclarations.push(`border-color:${pageColor(component, state.look.border)}`);
+    const stateSelector = Object.hasOwn(FLAG_STATES, state.state) ? `${selector}${FLAG_STATES[state.state].selector}` : `${selector}:${state.state}`;
     rules.push(`${stateSelector}{${stateDeclarations.join(";")}}`);
   }
+  // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
+  if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
 }
 
@@ -645,6 +765,7 @@ function goParams(params) {
 function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
+  if (component.parts.kind === "dot") return goDot(component);
   return goTextMethod(component);
 }
 
@@ -684,6 +805,9 @@ function goRow(component) {
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
   if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
+  const focused = look.focusWithin === true;
+  if (focused) chain = `row := ${chain}\n\ts.partFocus(row, row.FocusWithin(), ${look.radius === undefined ? "0" : length(look.radius)})`;
   chain += `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
@@ -693,6 +817,28 @@ function goRow(component) {
     `	${chain}`,
     "}",
   ].join("\n");
+}
+
+/**
+ * The draw method of a dot on the Shell of mygo: a box of its diameter with half of it as its radius, filled by its tone, a token or a
+ * color parameter; it returns the box, so a caller places it (F1987-6.8).
+ */
+function goDot(component) {
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const params = goParams([["c", "*ui.Context"], ...(tone === undefined ? [] : [[tone.name, "string"]]), ...colors.map((name) => [name, "ui.Color"])]);
+  const lines = [
+    `// ${component.name} draws ${component.summary}${toneWords(component)}, and returns it.`,
+    `func (s *Shell) ${component.name}(${params}) ui.Element {`,
+  ];
+  if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
+  else {
+    lines.push(`\tfill := ${goColor(component, tone.default)}`, `\tswitch ${tone.name} {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
+    lines.push("\t}");
+  }
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)", "}");
+  return lines.join("\n");
 }
 
 /** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
@@ -716,7 +862,7 @@ function goTextMethod(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "mygo");
   const hover = component.states.find((state) => state.state === "hover");
-  const checked = component.states.find((state) => state.state === "checked");
+  const flagged = flagStates(component);
   const exposed = element === undefined ? "It is no element."
     : element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
       : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
@@ -725,33 +871,39 @@ function goTextMethod(component) {
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
   ];
-  // A checked radio draws the color and the weight of the state checked: the label reads them from the variables color and weight.
+  // A state of a flag draws its color and its weight while its flag is set: the label reads them from the variables color and weight,
+  // which hold the look and take the look of each state whose flag is set, in the order of the spec.
   let colorValue = goColor(component, look.color);
   let weightValue;
-  if (checked !== undefined) {
+  const colorParam = component.params.some((item) => item.name === look.color && item.kind === "color");
+  const colorVariable = colorParam ? look.color : "color";
+  const declared = [];
+  const bases = [];
+  if (flagged.some((state) => state.look.color !== undefined)) {
+    if (!colorParam) declared.push(colorVariable), bases.push(colorValue);
+    colorValue = colorVariable;
+  }
+  if (flagged.some((state) => state.look.weight !== undefined)) {
+    declared.push("weight");
+    bases.push(look.weight === undefined ? 's.weight("weight-regular")' : goWeight(look.weight));
+    weightValue = "weight";
+  }
+  // The background and the border of the states start transparent, and the pressed element draws them after the hover sets its own.
+  const filled = component.states.some((state) => state.look.background !== undefined);
+  const edged = component.states.some((state) => state.look.border !== undefined);
+  if (filled) declared.push("background"), bases.push("ui.Color{}");
+  if (edged) declared.push("edge"), bases.push("ui.Color{}");
+  if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
+  for (const state of flagged) {
     const names = [];
     const values = [];
-    const declared = [];
-    const bases = [];
-    if (checked.look.color !== undefined) {
-      const param = component.params.some((item) => item.name === look.color && item.kind === "color");
-      const variable = param ? look.color : "color";
-      if (!param) declared.push(variable), bases.push(colorValue);
-      names.push(variable);
-      values.push(goColor(component, checked.look.color));
-      colorValue = variable;
-    }
-    if (checked.look.weight !== undefined) {
-      declared.push("weight");
-      bases.push(look.weight === undefined ? 's.weight("weight-regular")' : goWeight(look.weight));
-      names.push("weight");
-      values.push(goWeight(checked.look.weight));
-      weightValue = "weight";
-    }
-    if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
-    lines.push("\tif checked {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+    if (state.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, state.look.color));
+    if (state.look.weight !== undefined) names.push("weight"), values.push(goWeight(state.look.weight));
+    if (state.look.background !== undefined) names.push("background"), values.push(goColor(component, state.look.background));
+    if (state.look.border !== undefined) names.push("edge"), values.push(goColor(component, state.look.border));
+    lines.push(`\tif ${state.state} {`, `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
   }
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : ""}`;
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(look)}${goText(component, look, weightValue)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
     const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
@@ -760,15 +912,24 @@ function goTextMethod(component) {
     if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
     if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
     else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
-    const marked = component.role === "radio" ? ".Checked(checked)" : "";
+    const marked = flagged.map((state) => FLAG_STATES[state.state].mygo).join("");
     lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
+    // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system.
+    lines.push("\ts.partFocus(button, button.FocusVisible(), 0)");
+    const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
+    const boxLine = box.length > 0 ? [`\tbutton${box.join("")}`] : [];
     if (hover === undefined) {
-      lines.push(`\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
+      lines.push(...boxLine, `\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
     } else {
       lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)} (${hover.design}).`));
       lines.push("\thovered := button.Hovered()");
-      if (hover.look.color !== undefined) lines.push("\tif hovered {", `\t\t${look.color} = ${goColor(component, hover.look.color)}`, "\t}");
-      lines.push("\tbutton.Children(func() {");
+      const names = [];
+      const values = [];
+      if (hover.look.color !== undefined) names.push(look.color), values.push(goColor(component, hover.look.color));
+      if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
+      if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
+      if (names.length > 0) lines.push("\tif hovered {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+      lines.push(...boxLine, "\tbutton.Children(func() {");
       if (hover.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
       else lines.push(`\t\t${textLine("c")}`);
       lines.push("\t})");
@@ -885,6 +1046,7 @@ const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
+  if (component.parts.kind === "dot") return rustDot(component);
   return rustTextComponent(component);
 }
 
@@ -907,7 +1069,9 @@ function rustRow(component) {
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, "look",
     "children: Vec::new()"];
-  const calls = [".flex()"];
+  // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
+  const focused = look.focusWithin === true;
+  const calls = [...(focused ? [`.id(ElementId::Name(self.${element}.clone()))`, ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
@@ -928,6 +1092,9 @@ function rustRow(component) {
     if (look.border.style === "dashed") calls.push(".border_dashed()");
   }
   if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
+  // focus to the row in gpuikit and to no element on the page.
+  if (focused) calls.push(".when(within, |row| row.shadow(part_focus(&self.look)))");
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
@@ -972,7 +1139,9 @@ function rustRow(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    ...(focused ? [`        let focus = part_focus_handle(ElementId::Name(self.${element}.clone()), false, window, cx);`,
+      "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
@@ -983,6 +1152,47 @@ function rustRow(component) {
     "    }",
     "}",
   ].join("\n");
+}
+
+/**
+ * The component of a dot in gpuikit: a struct that keeps the value of its tone and the frame look, and renders a div of its diameter,
+ * rounded in full, that a match on the tone fills, or its token or color parameter (F1987-6.8).
+ */
+function rustDot(component) {
+  const type = rustType(component.name);
+  const tone = toneOf(component);
+  const colors = paramsOf(component, "color").map((param) => param.name);
+  const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
+    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", "look"]];
+  const values = fields.map(([, , , value]) => value);
+  // rustfmt keeps a struct literal of at most 18 columns on one line.
+  const literal = `Self { ${values.join(", ")} }`;
+  const body = literal.length <= 18 ? [`        ${literal}`] : ["        Self {", ...values.map((value) => `            ${value},`), "        }"];
+  const lines = [
+    `/// ${type} is ${component.summary}${toneWords(component)}.`,
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustSignature(fields.map(([name, , arg]) => `${name}: ${arg}`)),
+    ...body,
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+  ];
+  if (tone === undefined) lines.push(`        let fill = ${rustColor(component, component.look.fill)};`);
+  else {
+    lines.push(`        let fill = match self.${tone.name}.as_ref() {`);
+    for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
+    lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
+  }
+  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`,
+    "        div().flex_none().size(diameter).rounded_full().bg(fill)", "    }", "}");
+  return lines.join("\n");
 }
 
 /** The component of a space: a unit struct that renders a div that grows. */
@@ -1016,7 +1226,8 @@ function rustTextComponent(component) {
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
-  const checked = component.states.find((state) => state.state === "checked");
+  const flagged = flagStates(component);
+  const disabled = flagged.some((state) => state.state === "disabled");
   // A text of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === undefined;
   const named = element?.optional === true;
@@ -1069,47 +1280,78 @@ function rustTextComponent(component) {
   if (press) {
     lines.push("", "    pub fn on_press(mut self, press: Press) -> Self {", "        self.press = Some(press);", "        self", "    }");
   }
-  lines.push("}", "", `impl RenderOnce for ${type} {`, "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  lines.push("}", "", `impl RenderOnce for ${type} {`,
+    press ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {");
+  // A press part keeps a focus handle of the window under its id, so the keys stop at it, and draws the focus of a part while they focus
+  // it; a disabled part is no stop of the keys, as the page and mygo pass over a disabled button.
+  if (press) {
+    const id = `format!("{}/{}", self.${element.name}, self.${text.name}).into()`;
+    const one = `        let id = ElementId::Name(${id});`;
+    lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
+      `        let focus = part_focus_handle(id.clone(), ${disabled ? "!self.disabled" : "true"}, window, cx);`,
+      "        let ring = part_focus(&self.look);");
+  }
   const hoverColor = hover?.look.color;
   if (hoverColor !== undefined) lines.push(`        let ${rustField(hoverColor)} = ${rustColor(component, hoverColor)};`);
+  // The hover takes its background and its border into its closure as values.
+  if (hover?.look.background !== undefined) lines.push(`        let hover_background = ${rustColor(component, hover.look.background)};`);
+  if (hover?.look.border !== undefined) lines.push(`        let hover_border = ${rustColor(component, hover.look.border)};`);
   const local = press ? "button" : "text";
   // A text of no element name is its div, which the render returns as it is.
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
-  if (press) lines.push("            .id(ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.${text.name}).into(),`, "            ))");
+  if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
   lines.push(...rustLook(component, look, "            "));
+  // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
+  if (component.states.some((state) => state.look.border !== undefined)) lines.push("            .border(self.look.palette.bw)", "            .border_color(transparent())");
   if (hover !== undefined) {
-    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : [])];
+    const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
+      ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];
     lines.push(`            .hover(move |style| style${style.join("")})`);
   }
-  // A checked radio draws the color and the weight of the state checked over its look.
-  if (checked !== undefined) {
+  // A state of a flag draws its color and its weight over the look while its flag is set.
+  for (const state of flagged) {
     const calls = [];
-    if (checked.look.color !== undefined) calls.push(`.text_color(${rustColor(component, checked.look.color)})`);
-    if (checked.look.weight !== undefined) {
-      calls.push(isStep(checked.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(checked.look.weight)}))` : `.font_weight(FontWeight(${checked.look.weight}.))`);
+    if (state.look.color !== undefined) calls.push(`.text_color(${rustColor(component, state.look.color)})`);
+    if (state.look.background !== undefined) calls.push(`.bg(${rustColor(component, state.look.background)})`);
+    if (state.look.border !== undefined) calls.push(`.border_color(${rustColor(component, state.look.border)})`);
+    if (state.look.weight !== undefined) {
+      calls.push(isStep(state.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(state.look.weight)}))` : `.font_weight(FontWeight(${state.look.weight}.))`);
     }
     // The formatter keeps the chain on one line within 100 columns and breaks it into one call per line beyond.
     const one = `                ${local}${calls.join("")}`;
     const body = one.length <= 100 ? [one] : [`                ${local}`, ...calls.map((call) => `                    ${call}`)];
-    lines.push(`            .when(self.checked, |${local}| {`, ...body, "            })");
+    lines.push(`            .when(self.${state.state}, |${local}| {`, ...body, "            })");
   }
-  if (press) {
+  if (press) lines.push("            .focus_visible(move |style| style.shadow(ring))");
+  // A disabled button takes no press, as the page and mygo give a disabled button none.
+  if (press && disabled) {
+    // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
+    lines.push("            .when_some(", "                self.press.clone().filter(|_| !self.disabled),",
+      "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )");
+  } else if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
   }
   lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (named) {
-    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`,
-      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []), `                .text(self.${text.name})`,
+    lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...(press ? ["                .focus(&focus)"] : []),
+      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []),
+      ...(component.role === "paragraph" ? ['                .role("paragraph")'] : []), `                .text(self.${text.name})`,
       "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else if (!bare) {
     lines.push(`        let bound = Bound::new(self.binder, self.${element.name}, ${local})`);
-    // A paragraph is a text of the element tree, which records no role for it.
-    if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
+    if (press) lines.push("            .focus(&focus)");
+    if (component.role !== null) lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
     if (component.role === "radio") lines.push("            .checked(self.checked)");
+    if (component.states.some((state) => state.state === "expanded")) lines.push("            .expanded(self.expanded)");
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
-      lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
+      if (disabled) {
+        lines.push("            .disabled(self.disabled || self.press.is_none());", "        match self.press {", "            Some(press) if !self.disabled => bound.on_press(press),",
+          "            _ => bound,", "        }");
+      } else {
+        lines.push("            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }");
+      }
     } else {
       lines.push("        bound");
     }

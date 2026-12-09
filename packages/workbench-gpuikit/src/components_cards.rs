@@ -16,7 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
+    components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
     components_controls::WorkbenchButton,
@@ -1670,3 +1670,27 @@ impl RenderOnce for CardTab {
         }
     }
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardHeadDot is the accent dot at the start of a card head.
+#[derive(IntoElement)]
+pub struct CardHeadDot {
+    look: FrameLook,
+}
+
+impl CardHeadDot {
+    pub fn new(look: FrameLook) -> Self {
+        Self { look }
+    }
+}
+
+impl RenderOnce for CardHeadDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.rail;
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end cardHeadDot

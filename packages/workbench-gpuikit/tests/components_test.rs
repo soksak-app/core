@@ -9,8 +9,8 @@ mod window;
 use std::{collections::HashSet, time::Duration};
 
 use gpui_kit::{
-    AssetSource, InteractiveElement, IntoElement, Modifiers, MouseButton, Pixels, Point, Rgba,
-    SharedString, Styled, TestAppContext, VisualTestContext,
+    AssetSource, Hsla, InteractiveElement, IntoElement, Modifiers, MouseButton, Pixels, Point,
+    Rgba, SharedString, Styled, TestAppContext, VisualTestContext,
     base::{TypographyTokens, test_support},
     div, point, px,
 };
@@ -19,7 +19,7 @@ use soksak_workbench_gpuikit::{
     components::{
         DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
         accent_foreground, head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix,
-        transparent,
+        part_focus, transparent,
     },
     declarations::declarations,
 };
@@ -534,5 +534,53 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
         sizes,
         [px(frame + 2. * line)],
         "the tooltip holds two lines of text inside its padding and border"
+    );
+}
+
+/// The one focus of a generated part is the shared case (`docs/spec/cases/part-focus.json`,
+/// [components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)): the generator writes the page rules from
+/// the same file and the mygo workbench runs it, so the three hosts read one edge, one ring and one width. The ring is the shadow
+/// under the edge, so the edge is drawn last.
+#[test]
+fn the_focus_of_a_part_is_the_shared_case() {
+    let focus = case_file("part-focus.json");
+    let root = workbench();
+    let theme = &root["themes"][0];
+    let palette = Palette::declared(theme["name"].as_str().unwrap(), "dark").unwrap();
+    let look = FrameLook {
+        palette,
+        size: 13.,
+        frame: 1.,
+    };
+    let token = |key: &str| {
+        let name = focus[key].as_str().unwrap();
+        Hsla::from(
+            hex(theme["dark"][name].as_str().unwrap())
+                .unwrap_or_else(|error| panic!("{name}: {error}")),
+        )
+    };
+    assert_eq!(
+        focus["edgeWidth"], "bw",
+        "the edge is the line width of the theme"
+    );
+    let edge = look.palette.bw;
+    let width = declarations().length(focus["width"].as_str().unwrap());
+    let drawn = part_focus(&look)
+        .into_iter()
+        .map(|shadow| {
+            (
+                shadow.color,
+                shadow.spread_radius,
+                shadow.offset,
+                shadow.blur_radius,
+                shadow.inset,
+            )
+        })
+        .collect::<Vec<_>>();
+    let flat = |color, spread| (color, spread, point(px(0.), px(0.)), px(0.), false);
+    assert_eq!(
+        drawn,
+        [flat(token("ring"), edge + width), flat(token("edge"), edge)],
+        "the ring outside the edge and the edge around the box"
     );
 }

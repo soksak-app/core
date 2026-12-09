@@ -1,0 +1,27 @@
+{
+  "family": "card",
+  "components": [
+    {
+      "name": "cardHeadDot",
+      "family": "card",
+      "summary": "the accent dot at the start of a card head",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "rail"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__dot"
+        }
+      }
+    }
+  ]
+}

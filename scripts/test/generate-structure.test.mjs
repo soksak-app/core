@@ -240,13 +240,192 @@ test("the role heading needs a level of one to six, a paragraph none, and neithe
   refused(group, /the role heading needs a text part/);
 });
 
-test("the writers draw a heading with its level and a paragraph as a text", () => {
+test("the writers draw a heading with its level and a paragraph with its role", () => {
   const heading = text({ color: "muted" }, { role: "heading", level: 2 });
   assert.match(page(heading), /doc\.createElement\("h2"\)/);
   assert.match(go(heading), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleHeading\)\.Level\(2\)/);
   assert.match(rust(heading), /\.role\("heading"\)\s*\.level\(2\)/);
   const paragraph = text({ color: "muted" }, { role: "paragraph" });
   assert.match(page(paragraph), /doc\.createElement\("p"\)/);
-  assert.doesNotMatch(go(paragraph), /\.Role\(/);
-  assert.doesNotMatch(rust(paragraph), /\.role\(/);
+  assert.match(go(paragraph), /\.TextColor\(s\.palette\.Muted\)\.Role\(ui\.RoleParagraph\)/);
+  assert.match(rust(paragraph), /\.role\("paragraph"\)/);
+  // A paragraph whose element name the caller always gives records the role as one that names it when it is given.
+  const named = text({ color: "muted" }, { role: "paragraph", params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }] });
+  assert.match(go(named), /\.Role\(ui\.RoleParagraph\)/);
+  assert.match(rust(named), /\.role\("paragraph"\)/);
+});
+
+// ---- the states of a flag ------------------------------------------------------------------------------------------------------------
+
+// A state of a flag draws its look while the caller sets the flag parameter of its name, as checked does for a radio: expanded and
+// disabled mark a button for the person who hears it, and active and highlighted mark an item that the person sees chosen or under the
+// keys. The page marks the element by aria-expanded, disabled, data-active and data-highlighted and draws the state by that mark; mygo
+// marks the pressed element and reads the flag; gpuikit draws the state while the flag is set, and a disabled button takes no press.
+const flagged = (state, look = { color: "fg" }) => ({
+  name: "sampleButton",
+  family: "settings",
+  summary: "a sample button",
+  element: "name",
+  role: "button",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: state, kind: "flag" }],
+  parts: { kind: "button", text: "label" },
+  look: { wrap: "none", color: "muted" },
+  states: [{ state, look }],
+  behaviors: ["press"],
+  targets: { page: { class: "sample-button" } },
+});
+
+test("a state of a flag needs the flag of its name, and expanded and disabled need a button part", () => {
+  for (const state of ["expanded", "disabled", "active", "highlighted"]) assert.equal(read(flagged(state)).states[0].state, state);
+  const unflagged = flagged("expanded");
+  unflagged.params = unflagged.params.slice(0, 2);
+  refused(unflagged, /the state expanded needs the flag parameter expanded/);
+  refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { color: "fg" } }] }),
+    /the state disabled needs a button part/);
+  refused(flagged("active", { color: "fg", padding: ["u-2"] }), /the state active draws only color, weight, background and border/);
+});
+
+test("the page marks the element by its flag and draws each state by that mark", () => {
+  const marks = { expanded: ['el.setAttribute("aria-expanded", String(expanded));', 'button.sample-button[aria-expanded="true"]{color:var(--fg)}'],
+    disabled: ["el.disabled = disabled;", "button.sample-button:disabled{color:var(--fg)}"],
+    active: ['el.toggleAttribute("data-active", active);', "button.sample-button[data-active]{color:var(--fg)}"],
+    highlighted: ['el.toggleAttribute("data-highlighted", highlighted);', "button.sample-button[data-highlighted]{color:var(--fg)}"] };
+  for (const [state, [mark, rule]] of Object.entries(marks)) {
+    const component = read(flagged(state));
+    assert.ok(page(component).includes(`export function sampleButtonElement(doc, label, name, ${state}) {`), page(component));
+    assert.ok(page(component).includes(mark), page(component));
+    assert.ok(css(component).split("\n").includes(rule), css(component));
+  }
+});
+
+test("mygo marks the pressed element by expanded and disabled and draws each state from its flag", () => {
+  const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
+  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, expanded bool) {"), expanded);
+  assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
+  assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
+  assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Disabled\(disabled\)/);
+  const active = go(read(flagged("active")));
+  assert.ok(active.includes("\tcolor := s.palette.Muted\n\tif active {\n\t\tcolor = s.palette.Fg\n\t}"), active);
+  assert.ok(active.includes(".TextColor(color)"), active);
+});
+
+test("gpuikit draws each state while its flag is set, and a disabled button takes no press", () => {
+  const squeeze = (value) => value.replace(/\s+/g, "");
+  for (const state of ["expanded", "active", "highlighted"]) {
+    assert.ok(squeeze(rust(read(flagged(state)))).includes(`.when(self.${state},|button|{button.text_color(self.look.palette.fg)})`), rust(read(flagged(state))));
+  }
+  const disabled = squeeze(rust(read(flagged("disabled"))));
+  assert.ok(disabled.includes(".when(self.disabled,|button|{button.text_color(self.look.palette.fg)})"), disabled);
+  assert.ok(disabled.includes(".when_some(self.press.clone().filter(|_|!self.disabled),|button,press|button.on_click("), disabled);
+  assert.ok(disabled.includes(".disabled(self.disabled||self.press.is_none());"), disabled);
+  assert.ok(disabled.includes("matchself.press{Some(press)if!self.disabled=>bound.on_press(press),_=>bound,}"), disabled);
+});
+
+test("gpuikit records the expanded state of a button, as the page sets aria-expanded and mygo marks it Expanded", () => {
+  const squeeze = (value) => value.replace(/\s+/g, "");
+  assert.ok(squeeze(rust(read(flagged("expanded")))).includes('.role("button").expanded(self.expanded).text(self.label)'), rust(read(flagged("expanded"))));
+});
+
+// ---- the focus of a part -------------------------------------------------------------------------------------------------------------
+
+// A press part that holds the keyboard focus and a row of the look focusWithin that holds it in an item draw the one focus of the parts
+// (docs/spec/cases/part-focus.json), the values of the focus of a settings field: a line of the edge around the box and the ring outside
+// it. The page draws it by :focus-visible and :focus-within, mygo by partFocus of the shell, and gpuikit by a focus handle that the
+// window keeps for the part and the shadows of part_focus.
+const FOCUS = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/part-focus.json"), "utf8"));
+const focusRule = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
+  + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
+const squeezed = (value) => value.replace(/\s+/g, "");
+
+test("focusWithin is true on a row of an element name, and the reader refuses another value and a row of no element name", () => {
+  assert.equal(read(row({ focusWithin: true })).look.focusWithin, true);
+  refused(row({ focusWithin: "yes" }), /the look focusWithin is not true/);
+  refused({ ...row({ focusWithin: true }), element: null, role: null, params: [{ name: "children", kind: "children" }] },
+    /a row of no element name takes no focus/);
+  refused(text({ color: "muted", focusWithin: true }), /has the unknown field focusWithin/);
+});
+
+test("the page draws the focus of the parts on a focused press part and on a row of the look focusWithin", () => {
+  assert.ok(css(read(flagged("active"))).split("\n").includes(focusRule("button.sample-button:focus-visible")), css(read(flagged("active"))));
+  assert.ok(css(read(row({ focusWithin: true }))).split("\n").includes(focusRule(".sample-row:focus-within")), css(read(row({ focusWithin: true }))));
+  assert.ok(!css(read(row({}))).includes(":focus-within"), css(read(row({}))));
+});
+
+test("mygo gives a press part and a row of the look focusWithin the focus of the parts at the radius of the part", () => {
+  const button = go(read(flagged("active")));
+  assert.ok(button.includes("\ts.partFocus(button, button.FocusVisible(), 0)\n"), button);
+  const within = go(read(row({ focusWithin: true })));
+  assert.ok(within.includes('\trow := ui.Row(s.binder.Name(c, name, "")).Role(ui.RoleGroup).Label(name)\n'), within);
+  assert.ok(within.includes("\ts.partFocus(row, row.FocusWithin(), 0).Children(children)\n"), within);
+  // The page draws the outline and the shadow around the corners of a rounded row, so mygo draws its lines at the radius of the row.
+  const rounded = go(read(row({ focusWithin: true, radius: "r-0" })));
+  assert.ok(rounded.includes('\ts.partFocus(row, row.FocusWithin(), s.step("r-0")).Children(children)\n'), rounded);
+  assert.ok(!go(read(row({}))).includes("partFocus"), go(read(row({}))));
+});
+
+test("gpuikit gives a press part a focus handle of the window and draws the focus of the parts while the keys focus it", () => {
+  const button = squeezed(rust(read(flagged("active"))));
+  assert.ok(button.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), button);
+  assert.ok(button.includes('letid=ElementId::Name(format!("{}/{}",self.name,self.label).into());'), button);
+  assert.ok(button.includes("letfocus=part_focus_handle(id.clone(),true,window,cx);letring=part_focus(&self.look);"), button);
+  assert.ok(button.includes("letbutton=div().id(id).track_focus(&focus)"), button);
+  assert.ok(button.includes(".focus_visible(move|style|style.shadow(ring))"), button);
+  assert.ok(button.includes('Bound::new(self.binder,self.name,button).focus(&focus).role("button")'), button);
+  // A disabled button is no stop of the keys, as the page and mygo pass over a disabled button.
+  assert.ok(squeezed(rust(read(flagged("disabled")))).includes("letfocus=part_focus_handle(id.clone(),!self.disabled,window,cx);"), rust(read(flagged("disabled"))));
+});
+
+test("gpuikit draws the focus of the parts on a row of the look focusWithin while an item holds the focus", () => {
+  const within = squeezed(rust(read(row({ focusWithin: true }))));
+  assert.ok(within.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), within);
+  assert.ok(within.includes("letfocus=part_focus_handle(ElementId::Name(self.name.clone()),false,window,cx);"), within);
+  assert.ok(within.includes("letwithin=focus.contains_focused(window,cx)&&!focus.is_focused(window);"), within);
+  assert.ok(within.includes("letrow=div().id(ElementId::Name(self.name.clone())).track_focus(&focus).flex()"), within);
+  assert.ok(within.includes(".when(within,|row|row.shadow(part_focus(&self.look)))"), within);
+  assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
+});
+
+// ---- the background and the border of a state ----------------------------------------------------------------------------------------
+
+// A state draws a background and a border color over the look, as the chip of the settings draws bg4 and line2 while it is on, an item of
+// a picker acc-soft while the keys hold it and the add button of the tabs its chip while the pointer is over it. A part with a state of a
+// border keeps a line as wide as bw in every state, transparent in the look, so the state does not move what is around it.
+const hovered = (look) => ({ ...flagged("active"), params: flagged("active").params.slice(0, 2), states: [{ state: "hover", look }] });
+
+test("a state takes a background and a border of a theme color, and the look of the part takes neither", () => {
+  assert.deepEqual(read(flagged("active", { color: "fg", background: "bg4", border: "line2" })).states[0].look, { color: "fg", background: "bg4", border: "line2" });
+  assert.equal(read(hovered({ background: { mix: "mix-2", of: "fg", with: "bg2" } })).states[0].state, "hover");
+  refused(flagged("active", { background: "nope" }), /the state active background color nope is no color parameter and no theme token/);
+  refused(flagged("highlighted", { border: "nope" }), /the state highlighted border color nope is no color parameter and no theme token/);
+  refused({ ...flagged("active"), look: { wrap: "none", color: "muted", background: "bg4" } }, /the look has the unknown field background/);
+});
+
+test("the page draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
+  const on = css(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))).split("\n");
+  assert.ok(on.includes("button.sample-button{flex:none;white-space:nowrap;border:var(--bw) solid transparent;background:none;padding:0;color:var(--muted);cursor:pointer}"), on.join("\n"));
+  assert.ok(on.includes("button.sample-button[data-active]{color:var(--fg);background:var(--bg4);border-color:var(--line2)}"), on.join("\n"));
+  const hover = css(read(hovered({ background: "bg4" }))).split("\n");
+  assert.ok(hover.includes("button.sample-button:hover{background:var(--bg4)}"), hover.join("\n"));
+  assert.ok(hover[0].includes("border:0;"), hover.join("\n"));
+});
+
+test("mygo draws the background and the border of a state on the pressed element from variables that the states set", () => {
+  const on = go(read(flagged("active", { color: "fg", background: "bg4", border: "line2" })));
+  assert.ok(on.includes("\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif active {\n\t\tcolor, background, edge = s.palette.Fg, s.palette.Bg4, s.palette.Line2\n\t}\n"), on);
+  assert.ok(on.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), on);
+  const hover = go(read(hovered({ background: "bg4" })));
+  assert.ok(hover.includes("\tbackground := ui.Color{}\n"), hover);
+  assert.ok(hover.includes("\tif hovered {\n\t\tbackground = s.palette.Bg4\n\t}\n"), hover);
+  assert.ok(hover.includes("\tbutton.Background(background)\n"), hover);
+  assert.ok(hover.indexOf("\tbutton.Background(background)\n") > hover.indexOf("\tif hovered {"), hover);
+});
+
+test("gpuikit draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
+  const on = squeezed(rust(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))));
+  assert.ok(on.includes(".border(self.look.palette.bw).border_color(transparent())"), on);
+  assert.ok(on.includes(".when(self.active,|button|{button.text_color(self.look.palette.fg).bg(self.look.palette.bg4).border_color(self.look.palette.line2)})"), on);
+  const hover = squeezed(rust(read(hovered({ background: "bg4" }))));
+  assert.ok(hover.includes("lethover_background=self.look.palette.bg4;"), hover);
+  assert.ok(hover.includes(".hover(move|style|style.bg(hover_background))"), hover);
+  assert.ok(!hover.includes(".border("), hover);
 });

@@ -344,6 +344,7 @@ fn the_binder_element_records_the_facts_of_its_element() {
             params: Some(serde_json::json!({"card": "a"})),
             level: None,
             checked: None,
+            expanded: None,
         }
     );
     assert_eq!(
@@ -436,6 +437,41 @@ fn the_binder_element_records_the_checked_state_of_a_radio() {
     assert_eq!(tree[0].role, Some("radio"));
     assert_eq!(tree[0].facts.checked, Some(true));
     assert_eq!(tree[1].facts.checked, Some(false));
+}
+
+/// Opened draws a bound button that opens a list, open, as the generated component of a button of the state expanded draws it.
+struct Opened {
+    binder: Rc<Binder>,
+}
+
+impl Render for Opened {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            Bound::new(
+                self.binder.clone(),
+                "core.card.tab",
+                div().w(px(30.)).h(px(10.)),
+            )
+            .role("button")
+            .expanded(true)
+            .text("열기"),
+        )
+    }
+}
+
+/// The binder element records the expanded state of a button, as mygo marks the element Expanded and the page sets
+/// aria-expanded ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+#[test]
+fn the_binder_element_records_the_expanded_state_of_a_button() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Opened {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    assert_eq!(tree[0].role, Some("button"));
+    assert_eq!(tree[0].facts.expanded, Some(true));
 }
 
 /// Commanded draws a tab whose press runs a command that the binder knows and a tab whose press runs a handler without a command.

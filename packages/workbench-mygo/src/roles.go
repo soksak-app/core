@@ -17,7 +17,7 @@ var ariaRoles = map[ui.Role]string{
 	ui.RoleMenuItem: "menuitem", ui.RoleMenuItemCheckBox: "menuitemcheckbox", ui.RoleMenuItemRadio: "menuitemradio",
 	ui.RoleHeading: "heading", ui.RoleRegion: "region", ui.RoleLog: "log", ui.RoleTimer: "timer", ui.RoleAlert: "alert",
 	ui.RoleSeparator: "separator", ui.RoleRowHeader: "rowheader", ui.RoleSearch: "search", ui.RoleArticle: "article",
-	ui.RoleNavigation: "navigation",
+	ui.RoleNavigation: "navigation", ui.RoleParagraph: "paragraph",
 }
 
 // AriaRole returns the ARIA role of role.
