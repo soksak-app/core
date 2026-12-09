@@ -146,3 +146,26 @@ test("a field of the kit takes a secret, lines, a maximum length and a label in 
   const native = rust(field);
   assert.ok(native.includes("state.set_masked(true, window, cx)") && native.includes("secret: bool,"), native);
 });
+
+// The field of Text fills the width of its container (.c-input of the design: width 100%), and an input in a row of the page keeps its own
+// width unless its minimum width is 0. The hover draws its border under the modifiers that draw a border and under each state of a flag; a
+// modifier of the font alone keeps the hover, as a mono field of the settings shows it (F1987-7.73).
+const filled = { ...invalid, name: "sampleFilled", targets: { page: { class: "sample-filled" } },
+  params: [...invalid.params, { name: "mono", kind: "flag" }, { name: "disabled", kind: "flag" }],
+  look: { ...invalid.look, width: "fill" },
+  modifiers: [{ modifier: "mono", look: { font: "ui-mono-font", size: "set-text-sm" } }, ...invalid.modifiers],
+  states: [...invalid.states, { state: "disabled", look: { opacity: "alpha-5", cursor: "not-allowed" } }] };
+
+test("a field fills its container, and a modifier of the font alone keeps its hover", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const rules = css(field);
+  const own = rules.find((line) => line.startsWith("input.sample-filled{")) ?? "";
+  assert.ok(own.includes("width:var(--fill)") && own.includes("min-width:0"), rules.join("\n"));
+  assert.ok(rules.some((line) => line.startsWith("input.sample-filled:hover:not(:focus):not(.sample-filled--invalid):not(:disabled){")), rules.join("\n"));
+  const drawn = go(field);
+  assert.ok(drawn.includes("\tif field.Hovered() && !field.Focused() && !invalid && !disabled {"), drawn);
+  assert.ok(drawn.includes(".FillWidth()"), drawn);
+  const native = rust(field);
+  assert.ok(native.includes("let hover = hovered && !focused && !self.invalid && !self.disabled;"), native);
+  assert.ok(native.includes(".w_full()"), native);
+});
