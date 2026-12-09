@@ -768,3 +768,31 @@ test("gpuikit draws the row of the button and a div of each child in the button"
   assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).text_color(self.look.palette.muted).child(self.mark.clone()),)'), drawn);
   assert.ok(drawn.includes(".text_color(self.look.palette.fg)"), drawn);
 });
+
+// ---- a modifier of a placement ---------------------------------------------------------------------------------------------------------
+
+// The add button of the tab rows takes the height and the width of the column of the projects there: a modifier of a choice draws the
+// height of a chrome metric and the width fill, the values of the design as they are, and the reader takes a chrome metric name only.
+const PLACE = { name: "place", kind: "choice", values: ["space", "project"], default: "space" };
+const COLUMN = { modifier: "place", value: "project", look: { height: "project-tab-add-h", width: "fill" } };
+const placed = (look = COLUMN.look) => ({ ...modified([{ ...COLUMN, look }], [PLACE]), look: { wrap: "none", color: "muted", padding: ["u-0", "u-4"] } });
+
+test("a modifier takes the height of a chrome metric and the width fill, and refuses another name", () => {
+  assert.deepEqual(read(placed()).modifiers[0].look, { height: "project-tab-add-h", width: "fill" });
+  refused(placed({ height: "nope-h" }), /the modifier place height nope-h is no chrome metric/);
+  refused(placed({ height: "u-4" }), /the modifier place height u-4 is no chrome metric/);
+  refused(placed({ width: "auto" }), /the modifier place width auto is no width step w- of the scale/);
+  refused({ ...placed(), look: { wrap: "none", color: "muted", padding: ["u-0", "u-4"], width: "fill" } }, /the look width fill is no width step w- of the scale/);
+});
+
+test("the page draws the height of a chrome metric and the width fill of a modifier", () => {
+  assert.ok(css(read(placed())).split("\n").includes('button.sample-button[data-place="project"]{height:var(--project-tab-add-h);width:var(--fill)}'), css(read(placed())));
+});
+
+test("mygo draws the height of a chrome metric and the width fill of a modifier on the pressed element", () => {
+  assert.ok(go(read(placed())).includes('\tif place == "project" {\n\t\tbutton.Height(s.metrics.projectTabAddH).FillWidth()\n\t}\n'), go(read(placed())));
+});
+
+test("gpuikit draws the height of a chrome metric and the width fill of a modifier", () => {
+  assert.ok(squeezed(rust(read(placed()))).includes('.h(declarations().length("project-tab-add-h")).w_full()'), rust(read(placed())));
+});
