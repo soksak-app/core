@@ -439,7 +439,7 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| loaded.surface && loaded.id == plugin)
+                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
             if viewed && !unloaded {
@@ -469,6 +469,68 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
     })
 }
 
+/// has_view returns whether loaded has a surface that a view draws: a plugin whose surface composition is a spec has none, as the
+/// window draws its tree ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+fn has_view(loaded: &LoadedPlugin) -> bool {
+    loaded.surface
+        && loaded
+            .composition
+            .as_ref()
+            .is_none_or(|composition| composition["kind"] != "spec")
+}
+
+/// spec_starts returns the start values of each spec surface of a tab, `{params, origin, project, section, dialog}`, as of a view of
+/// that surface: each tab of a plugin whose surface composition is a spec, of every space of every open project, with the project
+/// whose space holds it, and the spec tab overlay that such a tab shows with the params `{tab}`. A tab that the memory saver unloaded
+/// has none ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn spec_starts(model: &Model) -> Vec<(String, Value)> {
+    let spec = |composition: &Value| composition["kind"] == "spec";
+    let mut starts = Vec::new();
+    for project in model.open.iter().filter_map(|id| model.project(id)) {
+        // silent: the reader of the project refused a space whose state does not read and showed that error.
+        let Ok(tabs) = space_tabs(&project.record) else {
+            continue;
+        };
+        for tab in &tabs {
+            let (Some(id), Some(plugin)) = (tab["id"].as_str(), tab["plugin"].as_str()) else {
+                continue;
+            };
+            if model.tab_unloaded(id) {
+                continue;
+            }
+            let start = |params: Value| {
+                json!({
+                    "params": params,
+                    // default: a tab stored without origin starts with the origin of no directory.
+                    "origin": tab.get("origin").cloned().unwrap_or_else(|| json!({"directory": null})),
+                    "project": {"id": project.id, "root": project.root},
+                    "section": null,
+                    "dialog": null,
+                })
+            };
+            let drawn = model.plugins.iter().any(|loaded| {
+                loaded.surface
+                    && loaded.id == plugin
+                    && loaded.composition.as_ref().is_some_and(spec)
+            });
+            if drawn {
+                // default: a tab stored without params has the params null.
+                starts.push((
+                    id.to_string(),
+                    start(tab.get("params").cloned().unwrap_or(Value::Null)),
+                ));
+            }
+            if let Some(name) = tab["overlay"].as_str()
+                && declared_overlay(model, name)
+                    .is_some_and(|(_, overlay)| spec(&overlay.composition))
+            {
+                starts.push((overlay_id(id, name), start(json!({"tab": id}))));
+            }
+        }
+    }
+    starts
+}
+
 /// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
 /// surface, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
@@ -482,7 +544,7 @@ fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| loaded.surface && loaded.id == plugin)
+                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
             })
         })
         .filter_map(|layer| {
@@ -834,6 +896,12 @@ pub fn build(
         }
         next.declared.insert(id);
         surfaces.push(entry);
+    }
+    // Each spec surface of a tab holds its start values with the views, so a call of its service for it takes its project; the host
+    // starts no view for it, and a changed start places again.
+    for (id, start) in spec_starts(model) {
+        sent |= held.starts.get(&id) != Some(&start);
+        next.starts.insert(id, start);
     }
     let mut layout = json!({
         "settled": true,
