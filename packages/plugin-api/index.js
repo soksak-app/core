@@ -2476,8 +2476,11 @@ export function actOn(element, { action, value, event }) {
  * A status watch is an event subscription: status.watch sends the current value through changed(name, value, version) of the
  * request, and each later different value is sent with the next version until status.unwatch. A repeated status.watch sends the
  * current value again with its version, so a new subscriber of the same watch receives it (docs/spec/exposure.md#relay).
+ *
+ * dialogRefusal returns the refusal of a run of a command whose declaration carries inert while the window shows a dialog or a modal,
+ * or null; the registry refuses such a run with it after the checks of the request and before the handler (docs/spec/plugins.md#dialogs).
  */
-export function exposureEntries(declared, { place = () => null, inert = () => false } = {}) {
+export function exposureEntries(declared, { place = () => null, inert = () => false, dialogRefusal = () => null } = {}) {
   // The owner of the document may know a place of an element that the document does not lay out; it answers null for any other element.
   const rectOf = (element) => {
     const placed = place(element);
@@ -2775,6 +2778,9 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
         // Core sets the caller of every run from the channel of the request, and a run without one is refused before its handler
         // (docs/spec/exposure.md#the-caller-of-a-command).
         if (!isCommandCaller(params.caller)) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${name} requires a caller`);
+        // A command whose effect lands on the workbench behind an open dialog is refused before its handler (docs/spec/plugins.md#dialogs).
+        const refusal = found.declaration.inert === true ? dialogRefusal() : null;
+        if (refusal !== null) throw new ExposureError(EXPOSURE_ERRORS.failed, refusal);
         const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }), caller: params.caller });
         // A command that declares no result (result type null) answers null when it returns nothing. Any other command
         // returns a JSON value, so undefined is refused.

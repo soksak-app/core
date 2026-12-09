@@ -33,6 +33,9 @@ type SurfaceLinks struct {
 	Frame func(surface string) (x, y float64, ok bool)
 	// BehindDialog tells whether an open dialog stands over the document of a surface (docs/spec/exposure.md).
 	BehindDialog func(surface string) bool
+	// DialogRefusal returns the refusal of a modal of the workbench while the window shows a dialog, and nil when it shows none
+	// (docs/spec/plugins.md#dialogs).
+	DialogRefusal func() error
 	// Forward makes the host call exposureForward and gives answer its reply in a later step.
 	Forward func(request map[string]any, answer func(value any, err error))
 	// Changed sends the value of a watched status to the host. surface is the surface that the watch names, and nil for none.

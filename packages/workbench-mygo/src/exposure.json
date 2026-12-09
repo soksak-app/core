@@ -3191,7 +3191,6 @@
       {
         "name": "core.settings.close",
         "description": "Closes the settings tab and brings the work screen of the window to the front.",
-        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -3215,7 +3214,6 @@
       {
         "name": "core.debug.close",
         "description": "Closes the debug view.",
-        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6235,7 +6233,6 @@
       {
         "name": "core.picker.close",
         "description": "Closes the open menu without picking.",
-        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6264,7 +6261,6 @@
       {
         "name": "core.modal.dismiss",
         "description": "Closes the open native menu without picking. Escape in the menu answers with this command.",
-        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6317,7 +6313,6 @@
       {
         "name": "core.rename.commit",
         "description": "Saves the new name; an empty name keeps the old one.",
-        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6329,7 +6324,6 @@
       {
         "name": "core.rename.cancel",
         "description": "Stops renaming without saving.",
-        "inert": true,
         "params": {
           "type": "object",
           "properties": {}
@@ -6402,7 +6396,6 @@
       {
         "name": "core.home.back",
         "description": "Restores the work screen of the window from the project home (docs/spec/projects.md#project-home). It fails when the window has no work screen to return to.",
-        "inert": true,
         "params": { "type": "object", "properties": {} },
         "result": { "type": "null" }
       },

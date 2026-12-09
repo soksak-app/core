@@ -4397,6 +4397,19 @@ impl Shell {
             cx.notify();
             return;
         }
+        // A command whose effect lands on the workbench behind an open dialog is refused before it runs
+        // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        if let Some(message) = self.dialog_command_refusal(&command) {
+            self.replies.push((
+                asker,
+                Err(Refusal {
+                    code: registry::FAILED,
+                    message,
+                }),
+            ));
+            cx.notify();
+            return;
+        }
         // A command of the notice center refuses its params with -32602, which the error text of a command cannot carry.
         if notices::NOTICE_COMMANDS.contains(&command.as_str()) {
             let answer = self.model.notice_command(&command, &params);
@@ -6186,7 +6199,10 @@ impl Shell {
     /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
     /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
-        if let Some(refusal) = declarations().params_refusal(command, params) {
+        if let Some(refusal) = declarations()
+            .params_refusal(command, params)
+            .or_else(|| self.dialog_command_refusal(command))
+        {
             self.model.fail(command, refusal);
             return;
         }
@@ -7202,11 +7218,25 @@ impl Shell {
         params: &Value,
         cx: &mut Context<Self>,
     ) -> Result<Value, String> {
-        if let Some(refusal) = declarations().params_refusal(command, params) {
+        if let Some(refusal) = declarations()
+            .params_refusal(command, params)
+            .or_else(|| self.dialog_command_refusal(command))
+        {
             return Err(refusal);
         }
         self.start(command, params, cx)
             .map(Option::unwrap_or_default)
+    }
+
+    /// dialog_command_refusal returns the refusal of a run of the command command, which the window runs and whose declaration
+    /// carries `inert`, while the window shows a dialog or a modal, or None: such a command is refused after the check of its params
+    /// and before it runs ([dialogs](../../../docs/spec/plugins.md#dialogs)). A declared command that the window does not run is
+    /// refused as unregistered by its run.
+    fn dialog_command_refusal(&self, command: &str) -> Option<String> {
+        if commands::runner(command).is_none() || !declarations().is_inert(command) {
+            return None;
+        }
+        self.model.dialog_refusal()
     }
 
     /// answer_as is answer for a view call of the tab surface, whose caller is that surface

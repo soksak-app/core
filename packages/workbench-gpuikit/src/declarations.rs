@@ -404,6 +404,15 @@ impl Declarations {
         command_params_refusal(name, schema, params)
     }
 
+    /// is_inert returns whether the declaration of the command name carries `inert`: its effect lands on the workbench behind an open
+    /// dialog, so the window refuses its run while it shows a dialog or a modal
+    /// ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub fn is_inert(&self, name: &str) -> bool {
+        self.entries("commands")
+            .iter()
+            .any(|entry| entry["name"] == name && entry["inert"] == true)
+    }
+
     pub fn is_element(&self, name: &str) -> bool {
         self.elements.contains(name)
     }

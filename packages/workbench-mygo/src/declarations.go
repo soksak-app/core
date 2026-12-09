@@ -50,10 +50,13 @@ type Declarations struct {
 	// command.
 	surface map[string][]map[string]any
 	params  map[string]json.RawMessage
-	many    map[string]bool
-	chrome  map[string]string
-	plain   map[string]string
-	themes  []CatalogTheme
+	// inert holds the commands whose declaration carries inert, which a window refuses while it shows a dialog
+	// (docs/spec/plugins.md#dialogs).
+	inert  map[string]bool
+	many   map[string]bool
+	chrome map[string]string
+	plain  map[string]string
+	themes []CatalogTheme
 	// ThemeTokens are the names of the theme tokens that core sends to every page and view, themeTokens of workbench.json
 	// (docs/spec/settings.md#theme-tokens).
 	ThemeTokens []string
@@ -349,7 +352,11 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	// A schema is kept as its JSON text, which the check of the parameters of a request decodes (host.CommandParamsRefusal).
 	params := make(map[string]json.RawMessage, len(exposes["commands"]))
+	inert := map[string]bool{}
 	for _, entry := range exposes["commands"] {
+		if entry["inert"] == true {
+			inert[entry["name"].(string)] = true
+		}
 		text, err := json.Marshal(entry["params"])
 		if err != nil {
 			return nil, fmt.Errorf("exposure.json: params of %v: %w", entry["name"], err)
@@ -371,9 +378,13 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens,
+		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, inert: inert, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens,
 	}, nil
 }
+
+// Inert tells whether the declaration of the command name carries inert: its effect lands on the workbench behind an open dialog, so
+// a window refuses its run while it shows a dialog (docs/spec/plugins.md#dialogs).
+func (d *Declarations) Inert(name string) bool { return d.inert[name] }
 
 // HeldByView tells whether a declared name of kind ("status", "command" or "element") is registered by the document of a view and not by
 // the workbench: the core entries of a surface document, and the elements of the frame of a modal.
