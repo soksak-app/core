@@ -25,6 +25,7 @@ use soksak_workbench_gpuikit::{
     host_calls::Calls,
     registry::Changed,
     shell::{Model, Project, Shell},
+    view_calls::Registration,
 };
 
 /// Record holds the host calls of the window, each with its argument.
@@ -42,7 +43,7 @@ fn tab(id: &str) -> Value {
 }
 
 /// model returns the window main that shows the project p, whose card a holds the tabs a1 and b1 of notes, a plugin that declares
-/// the dialog edit and the presentation modal.
+/// the dialog edit, the presentation modal and the element notes.editor.
 fn model() -> Model {
     let environment =
         json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
@@ -50,6 +51,7 @@ fn model() -> Model {
         "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
         "surface": {"composition": {"kind": "view", "page": "index.html"}, "presentations": ["tab", "modal"]},
         "dialogs": {"edit": {"page": "ui/edit.html"}},
+        "exposes": {"element": [{"name": "notes.editor"}]},
     })];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.projects = vec![Project {
@@ -98,6 +100,9 @@ fn open_model(
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             "viewSourceOrigins" => Ok(json!({"views": {"a1": 2}})),
+            "exposureForward" if argument["method"] == "exposure.snapshot" => {
+                Ok(json!({"result": view_snapshot()}))
+            }
             _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
@@ -864,4 +869,96 @@ fn every_inert_command_is_refused_while_a_dialog_is_open() {
         (false, false, false),
         "no presentation of the workbench opened"
     );
+}
+
+/// view_snapshot returns the answer of a view to the forward of `exposure.snapshot`: one item of the element notes.editor, which the
+/// view does not know to be inert.
+fn view_snapshot() -> Value {
+    json!({"status": [], "commands": [], "element": [{"name": "notes.editor", "items": [
+        {"index": 0, "rect": {"x": 1.0, "y": 2.0, "width": 3.0, "height": 4.0}, "inert": false},
+    ]}]})
+}
+
+/// request sends the exposure request id with method and params to the window, draws the frames that follow it, and returns the
+/// reply that the window sent for it through `exposureReply`.
+fn request(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    record: &Record,
+    (id, method): (u64, &str),
+    params: Value,
+) -> Value {
+    let request = json!({"id": id, "method": method, "params": params});
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    settle(cx);
+    record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .filter(|(name, _)| name == "exposureReply")
+        .find_map(|(_, sent)| {
+            let reply: Value = serde_json::from_str(sent.as_str()?).ok()?;
+            (reply["id"] == json!(id)).then_some(reply)
+        })
+        .unwrap_or_else(|| panic!("no reply to the request {id}"))
+}
+
+/// While a dialog is open the document of another view is behind it: the items of that view are inert in `exposure.snapshot`, and
+/// `element.act` on its element is refused with 1010 and the text of the page before the window forwards it to the view
+/// ([methods](../../../docs/spec/exposure.md#methods), [dialogs](../../../docs/spec/plugins.md#dialogs)).
+#[test]
+fn the_items_of_another_view_are_inert_behind_the_dialog() {
+    let mut app = TestAppContext::single();
+    let mut registered = model();
+    registered.registrations = vec![Registration {
+        surface: "a1".into(),
+        generation: 2,
+        kind: "element".into(),
+        name: "notes.editor".into(),
+    }];
+    let (shell, cx, record, _) = open_model(&mut app, registered);
+    let inert =
+        |reply: &Value| reply["result"]["groups"][0]["element"][0]["items"][0]["inert"].clone();
+    let before = request(
+        &shell,
+        cx,
+        &record,
+        (7, "exposure.snapshot"),
+        json!({"surface": "a1"}),
+    );
+    assert_eq!(inert(&before), json!(false), "{before}");
+    send(
+        &shell,
+        cx,
+        ("a1", 1),
+        "runtime.dialog.open",
+        json!({"name": "edit"}),
+    );
+    let after = request(
+        &shell,
+        cx,
+        &record,
+        (8, "exposure.snapshot"),
+        json!({"surface": "a1"}),
+    );
+    assert_eq!(inert(&after), json!(true), "{after}");
+    let acted = request(
+        &shell,
+        cx,
+        &record,
+        (9, "element.act"),
+        json!({"name": "notes.editor", "action": "click"}),
+    );
+    assert_eq!(
+        acted["error"],
+        json!({"code": 1010, "message": "element notes.editor is behind the open dialog and takes no action"})
+    );
+    let forwarded = record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .any(|(name, argument)| name == "exposureForward" && argument["method"] == "element.act");
+    assert!(!forwarded, "the act reached the view behind the dialog");
 }
