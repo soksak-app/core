@@ -71,6 +71,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
+    sidebar_missing::MissingNotices,
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
     tab_state, text_size,
@@ -310,6 +311,9 @@ pub struct Model {
     pub settings: SettingsTab,
     /// notices is the notice center of the window ([notice center](../../../docs/spec/notifications.md#notice-center)).
     pub notices: Notices,
+    /// missing holds the warnings and errors that the window shows for the missing plugins of the sidebars
+    /// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+    pub missing: MissingNotices,
     /// clock is the source of the time of the window, which dates the notices.
     pub clock: Clock,
     pub debug: debug::DebugView,
@@ -602,6 +606,7 @@ impl Model {
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
             notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
+            missing: MissingNotices::default(),
             clock: Clock(system_clock),
             debug: debug::DebugView::default(),
             failures: Vec::new(),
