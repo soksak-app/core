@@ -148,7 +148,9 @@ for (const kase of CASES.cases) {
       if (step.answer !== undefined) assert.deepEqual(read, step.answer, `the answer of ${step.command}`);
     }
     const gridStatus = await status("core.grid");
-    const gridTab = (tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible });
+    // The notice of a tab is the shown notice of its card, {kind, title}, or null (docs/spec/groups.md#status-and-queries).
+    const gridTab = (tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible,
+      notice: tab.notice ? { kind: tab.notice.kind, title: tab.notice.title } : null });
     const grid = Object.fromEntries(gridStatus.cards
       .filter((card) => !["left", "right", "top", "bottom"].includes(card.id))
       .map((card) => [card.id, card.tabs.map(gridTab)]));
