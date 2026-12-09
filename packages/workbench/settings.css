@@ -1435,3 +1435,11 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-count{display:flex;margin-inline-start:auto}
 /* generated:end settingsBrowseCount */
+/* generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+button.set-toggle{position:relative;flex:none;box-sizing:border-box;width:var(--set-toggle-w);height:var(--set-toggle-h);padding:0;border:0;border-radius:var(--set-r-pill);background:var(--edge);cursor:pointer}
+.set-toggle__knob{position:absolute;left:var(--set-knob-inset);top:var(--set-knob-inset);width:var(--set-knob);height:var(--set-knob);border-radius:var(--circle);background:var(--fg)}
+button.set-toggle[aria-checked="true"]{background:var(--rail)}
+button.set-toggle[aria-checked="true"] .set-toggle__knob{left:calc(var(--set-toggle-w) - var(--set-knob) - var(--set-knob-inset));background:var(--acc-fg)}
+button.set-toggle:disabled{opacity:var(--set-disabled-opacity);cursor:not-allowed}
+button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end controlsToggle */

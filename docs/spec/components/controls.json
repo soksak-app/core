@@ -1629,6 +1629,62 @@
           "class": "set-kbd__text"
         }
       }
+    },
+    {
+      "name": "controlsToggle",
+      "family": "controls",
+      "summary": "the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked",
+      "element": "name",
+      "role": "switch",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "toggle",
+        "knob": {
+          "size": "set-knob",
+          "inset": "set-knob-inset",
+          "color": "fg"
+        },
+        "checked": {
+          "track": "rail",
+          "knob": "acc-fg"
+        },
+        "disabled": {
+          "opacity": "set-disabled-opacity",
+          "cursor": "not-allowed"
+        }
+      },
+      "look": {
+        "width": "set-toggle-w",
+        "height": "set-toggle-h",
+        "radius": "set-r-pill",
+        "background": "edge"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-toggle"
+        }
+      },
+      "behaviors": []
     }
   ]
 }

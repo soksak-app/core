@@ -148,7 +148,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
   "divider", "suggest", "icon", "corners", "plate", "seam", "border", "handle", "image"]);
 // The look of an icon part: the declared icon, its named stroke, its size and its color.
 const ICON_PART_LOOK_KEYS = Object.freeze(["icon", "stroke", "size", "color"]);
@@ -434,7 +434,7 @@ const GESTURES = Object.freeze([["press", "command", "Press"], ["doublePress", "
 // A row is a named row of a list of cells, as a file of the debug list, and a tablist is the strip of the tabs of a set (F1987-8.46).
 // A dialog is the card of a dialog, a named row of a label (F1987-8.64).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox", "listbox", "listitem", "status", "list", "spinbutton", "separator", "row", "tablist", "dialog"]);
+  "combobox", "listbox", "listitem", "status", "list", "spinbutton", "separator", "row", "tablist", "dialog", "switch"]);
 /** The roles of a row of an element name. */
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
@@ -892,6 +892,9 @@ export function readSpec(spec, declaration) {
       if (label !== undefined && bare && component.role !== "group" && component.role !== "list") refuse(name, "a row of a label needs the role group or list");
       // A list is named by its label, as the accessibility tree reads a list by its name.
       if (component.role === "list" && label === undefined) refuse(name, "a list needs a label");
+    } else if (kind === "toggle") {
+      // A toggle has its knob and no other part key; its label is its parameter.
+      onlyKeys(name, "the part", component.parts, ["kind", "knob", "checked", "disabled"]);
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
       // dots of the same name; a dot of no element has none of them (F1987-6.8).
@@ -1625,6 +1628,11 @@ export function readSpec(spec, declaration) {
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
+    } else if (kind === "toggle") {
+      // A toggle has a track of a width, a height, a radius and a background token, a knob of a size, an inset, a color and a checked color, and the states checked and disabled.
+      onlyKeys(name, "the look", component.look, ["width", "height", "radius", "background"]);
+      onlyKeys(name, "the knob", component.parts.knob, ["size", "inset", "color"]);
+      if (component.parts.checked?.track === undefined || component.parts.checked.knob === undefined) refuse(name, "a toggle names its checked track and knob");
     } else if (kind === "dot") {
       // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
@@ -2163,13 +2171,15 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
-        if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
-        if (!["field", "range", "button"].includes(kind) && !rowDim) refuse(name, `the state ${state.state} draws an opacity only on a field, a range, a button part or a disabled row`);
+        // A toggle takes the disabled opacity of the chrome metrics, the ratio that the hand switch took (docs/spec/settings.md#controls).
+        const ratio = kind === "toggle" && /^\d*\.?\d+$/.test(CHROME_METRICS[opacity] ?? "");
+        if (!(steps.has(opacity) && opacity.startsWith("alpha-")) && !ratio) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
+        if (!["field", "range", "button", "toggle"].includes(kind) && !rowDim) refuse(name, `the state ${state.state} draws an opacity only on a field, a range, a button part or a disabled row`);
       }
       // A state of a field, a range or a button part may show the cursor not-allowed, as a disabled field of the design does.
       if (cursor !== undefined) {
         if (cursor !== "not-allowed") refuse(name, `the state ${state.state} cursor ${cursor} is not not-allowed`);
-        if (!["field", "range", "button"].includes(kind)) refuse(name, `the state ${state.state} draws a cursor only on a field, a range or a button part`);
+        if (!["field", "range", "button", "toggle"].includes(kind)) refuse(name, `the state ${state.state} draws a cursor only on a field, a range, a button or a toggle part`);
       }
       // A disabled field dims once: a field that draws a border or a background dims its frame and its text at the opacity of its disabled
       // state, and the input of gpuikit draws no dim of its own (F1987-7.86). A bare field, which draws no border and no background in the
@@ -2183,7 +2193,7 @@ export function readSpec(spec, declaration) {
       if (border !== undefined) color(`the state ${state.state} border`, border);
       // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a field draws none.
       if (kind === "field" && rest.underline !== undefined) refuse(name, "the hover of a field draws no underline");
-      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field" && !rowFlag && !rowHover) {
+      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field" && kind !== "toggle" && !rowFlag && !rowHover) {
         refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
       }
     }
@@ -2311,7 +2321,7 @@ export function readSpec(spec, declaration) {
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
-      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") refuse(name, `${where} draws a background or a border only on a button part`);
+      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field" && kind !== "toggle") refuse(name, `${where} draws a background or a border only on a button part`);
       // A modifier of a field draws its colors, its weight, its font and its text size; the box of a field is that of its look.
       if (kind === "field" && Object.keys(modifier.look).some((key) => !OVER_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "size" && key !== "ring")) {
         refuse(name, `${where} draws only color, weight, background, border, font, mono, size and ring on a field`);
@@ -2754,6 +2764,7 @@ function pageFactory(component) {
   if (component.parts.kind === "radios") return pageRadiosFactory(component);
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
+  if (component.parts.kind === "toggle") return pageToggleFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
   if (component.parts.kind === "rule") return pageRuleFactory(component);
   if (component.parts.kind === "icon") return pageIconPartFactory(component);
@@ -3284,6 +3295,166 @@ const dotElementWords = (component) => {
  * The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). A dot of an
  * element is an image: the span has the role img, its element name, its item as the key and its label as its accessible name and title.
  */
+/** The factory of a toggle on the page: a switch of its class, its role and its accessible name, checked or not, with its knob. */
+function pageToggleFactory(component) {
+  const cls = component.targets.page.class;
+  return [
+    `/** Creates ${component.summary} in the document doc. */`,
+    `export function ${component.name}Element(doc, { name, label, now = false, disabled = false } = {}) {`,
+    `  const el = doc.createElement("button");`,
+    `  el.type = "button";`,
+    `  el.className = ${JSON.stringify(cls)};`,
+    `  el.dataset.expose = name;`,
+    `  el.setAttribute("role", "switch");`,
+    `  el.setAttribute("aria-checked", String(now));`,
+    `  el.setAttribute("aria-label", label);`,
+    `  el.disabled = disabled;`,
+    `  const knob = doc.createElement("span");`,
+    `  knob.className = ${JSON.stringify(`${cls}__knob`)};`,
+    `  el.append(knob);`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/** The rules of a toggle on the page: its track, its knob at the start, the rail track and the knob at the end while checked, and its disabled state. */
+function pageToggleRules(component) {
+  const cls = component.targets.page.class;
+  const sel = `button.${cls}`;
+  const token = (name) => `var(--${name})`;
+  const { width, height, radius, background } = component.look;
+  const { knob } = component.parts;
+  const left = (checked) => (checked ? `calc(${token(width)} - ${token(knob.size)} - ${token(knob.inset)})` : token(knob.inset));
+  const checkedLook = component.parts.checked;
+  const disabledLook = component.parts.disabled;
+  const rules = [
+    `${sel}{position:relative;flex:none;box-sizing:border-box;width:${token(width)};height:${token(height)};padding:0;border:0;border-radius:${token(radius)};background:${token(background)};cursor:pointer}`,
+    `.${cls}__knob{position:absolute;left:${left(false)};top:${token(knob.inset)};width:${token(knob.size)};height:${token(knob.size)};border-radius:var(--circle);background:${token(knob.color)}}`,
+  ];
+  if (checkedLook !== undefined) {
+    rules.push(`${sel}[aria-checked="true"]{background:${token(checkedLook.track)}}`, `${sel}[aria-checked="true"] .${cls}__knob{left:${left(true)};background:${token(component.parts.checked.knob)}}`);
+  }
+  if (disabledLook !== undefined) rules.push(`${sel}:disabled{opacity:${token(disabledLook.opacity)};cursor:${disabledLook.cursor}}`);
+  rules.push(pageFocus(`${sel}:focus-visible`));
+  return rules.join("\n");
+}
+
+/** The draw method of a toggle in mygo: the bound switch of its name and label, drawn with its track and its knob from the chrome metrics and the palette. */
+function goToggle(component) {
+  const { width, height, background } = component.look;
+  const { knob } = component.parts;
+  const number = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, ""))`;
+  const field = (name) => name.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("");
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; the press belongs to the caller.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, name, label string, on bool) ui.Element {`,
+    `\twidth := ${number(width)}`,
+    `\theight := ${number(height)}`,
+    `\tknobSize := ${number(knob.size)}`,
+    `\tinset := ${number(knob.inset)}`,
+    `\ttrack, ink, left := s.palette.${field(background)}, s.palette.${field(knob.color)}, inset`,
+    "\tif on {",
+    `\t\ttrack, ink, left = s.palette.${field(component.parts.checked.track)}, s.palette.${field(component.parts.checked.knob)}, width-knobSize-inset`,
+    "\t}",
+    "\tbody := s.binder.Bound(ui.SwitchBase(c, &on), name).Label(label)",
+    "\tbody.Size(width, height).Radius(height / 2).Background(track).Children(func() {",
+    "\t\tui.Box(c).Absolute().Left(left).Top(inset).Size(knobSize, knobSize).Radius(knobSize / 2).Background(ink)",
+    "\t})",
+    "\treturn body",
+    "}",
+  ].join("\n");
+}
+
+/** The switch of a toggle in gpuikit: a bound switch of its tokens, its track and its knob, which its press changes with the other state. */
+function rustToggle(component) {
+  const type = rustType(component.name);
+  const { width, height, radius, background } = component.look;
+  const { knob } = component.parts;
+  const snake = (name) => name.replace(/-/g, "_");
+  const checked = component.parts.checked.track;
+  const disabled = component.parts.disabled.opacity;
+  return [
+    ...commentLines("///", `${type} is the switch of ${component.name}: its element name, its accessible label and its state checked, in the track of its tokens and the knob at the start while off and at the end while checked. Its press runs its handler with the other state.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    "    name: SharedString,",
+    "    key: SharedString,",
+    "    label: SharedString,",
+    "    look: FrameLook,",
+    "    checked: bool,",
+    "    disabled: bool,",
+    "    change: Option<Change<bool>>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    /// new returns the switch of the element name name with the accessible name label in the state checked.",
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    "        name: impl Into<SharedString>,",
+    "        label: impl Into<SharedString>,",
+    "        checked: bool,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            name: name.into(),",
+    "            key: SharedString::default(),",
+    "            label: label.into(),",
+    `            ${rustLookValue(component.look)},`,
+    "            checked,",
+    "            disabled: false,",
+    "            change: None,",
+    "        }",
+    "    }",
+    "",
+    "    pub fn key(mut self, key: impl Into<SharedString>) -> Self {",
+    "        self.key = key.into();",
+    "        self",
+    "    }",
+    "",
+    "    pub fn disabled(mut self, disabled: bool) -> Self {",
+    "        self.disabled = disabled;",
+    "        self",
+    "    }",
+    "",
+    "    /// on_change sets the handler that a press runs with the other state.",
+    "    pub fn on_change(mut self, change: Change<bool>) -> Self {",
+    "        self.change = Some(change);",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let p = self.look.palette;",
+    `        let (width, height, knob, inset) = (d.number(${JSON.stringify(width)}), d.number(${JSON.stringify(height)}), d.number(${JSON.stringify(knob.size)}), d.number(${JSON.stringify(knob.inset)}));`,
+    "        let checked = self.checked;",
+    "        let change = self.change.filter(|_| !self.disabled);",
+    "        let press: Option<Press> = change",
+    "            .clone()",
+    "            .map(|change| -> Press { Rc::new(move |window, cx| change(!checked, window, cx)) });",
+    `        let (track, ink, left) = if checked { (p.${snake(checked)}, p.${snake(component.parts.checked.knob)}, width - knob - inset) } else { (p.${snake(background)}, p.${snake(knob.color)}, inset) };`,
+    `        let switch = Switch::new(element_id(&self.name, &self.key))`,
+    "            .checked(checked)",
+    "            .disabled(self.disabled)",
+    "            .accessibility_label(self.label)",
+    "            .relative()",
+    "            .flex_none()",
+    "            .w(px(width))",
+    "            .h(px(height))",
+    `            .rounded(d.length(${JSON.stringify(radius)}))`,
+    "            .bg(track)",
+    `            .when(self.disabled, |switch| switch.opacity(d.number(${JSON.stringify(disabled)})))`,
+    "            .child(div().absolute().left(px(left)).top(px(inset)).size(px(knob)).rounded_full().bg(ink))",
+    "            .when_some(change, |switch, change| switch.on_change(move |next, _, window, cx| change(next, window, cx)));",
+    "        Bound::new(self.binder, self.name, switch).role(\"switch\").text(\"\").map_press(press)",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
+
 function pageDotFactory(component) {
   const tone = toneOf(component);
   const colors = paramsOf(component, "color").map((param) => param.name);
@@ -5998,6 +6169,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "select") return pageSelectRules(component);
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
+  if (component.parts.kind === "toggle") return pageToggleRules(component);
   if (component.parts.kind === "dot") return pageDotRules(component);
   if (component.parts.kind === "rule") return pageRuleRules(component);
   if (component.parts.kind === "icon") return pageIconPartRules(component);
@@ -6924,6 +7096,7 @@ function goMethod(component) {
   if (component.parts.kind === "radios") return goRadios(component);
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
+  if (component.parts.kind === "toggle") return goToggle(component);
   if (component.parts.kind === "dot") return goDot(component);
   if (component.parts.kind === "rule") return goRule(component);
   if (component.parts.kind === "icon") return goIconPart(component);
@@ -9219,6 +9392,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "radios") return rustRadios(component);
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
+  if (component.parts.kind === "toggle") return rustToggle(component);
   if (component.parts.kind === "dot") return rustDot(component);
   if (component.parts.kind === "rule") return rustRule(component);
   if (component.parts.kind === "icon") return rustIconPart(component);
