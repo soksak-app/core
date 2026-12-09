@@ -113,6 +113,17 @@ var hostStatus = map[string]hostEntry{
 					"draws": map[string]any{"type": "boolean"}, "alpha": map[string]any{"type": "number"},
 				}},
 			}},
+			"topLayer": map[string]any{"type": []any{"object", "null"}, "properties": map[string]any{
+				"items": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{
+					"id": map[string]any{"type": "string"},
+					"rect": map[string]any{"type": "object", "properties": map[string]any{
+						"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"},
+						"w": map[string]any{"type": "number"}, "h": map[string]any{"type": "number"},
+					}},
+					"radius": map[string]any{"type": "number"},
+				}}},
+				"blended": map[string]any{"type": "boolean"},
+			}},
 		}},
 	},
 	"host.buttons": {
@@ -2053,6 +2064,7 @@ type WindowStatus struct {
 	Documents         []WindowDocument  `json:"documents"`
 	Regions           []WindowRegion    `json:"regions"`
 	Modal             *WindowModal      `json:"modal"`
+	TopLayer          *WindowTopLayer   `json:"topLayer"`
 }
 
 // viewNames reads, on the UI thread, the ids of the surface web views and the addresses of the modal web views.
@@ -2122,8 +2134,10 @@ func (s *Surfaces) windowState() (WindowStatus, error) {
 	// The step reads the AppKit facts; the order of the window is read from the window server after the step, so the main thread
 	// does not wait for the window list.
 	var begun platform.WindowFactsRead
+	var topLayer *WindowTopLayer
 	err := s.useWindow(func(window platform.Window) error {
 		named = s.viewNames()
+		topLayer = s.topLayerStatus()
 		documents = s.documents.Names()
 		for _, key := range s.images.Names() {
 			handle, err := s.images.Get(key)
@@ -2151,7 +2165,9 @@ func (s *Surfaces) windowState() (WindowStatus, error) {
 	if err != nil {
 		return WindowStatus{}, err
 	}
-	return s.windowStatusFromFacts(text, framework.MainPage(), named, documents, regions)
+	status, err := s.windowStatusFromFacts(text, framework.MainPage(), named, documents, regions)
+	status.TopLayer = topLayer
+	return status, err
 }
 
 // windowStatusFromFacts is the value of host.window for the native window facts text, read against the surface hosts named, the

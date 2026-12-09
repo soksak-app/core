@@ -332,6 +332,23 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
+func (implementation) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
+	return nil, platform.ErrNoTopLayer
+}
+
+func (implementation) SetTopLayerItems(unsafe.Pointer, []platform.TopLayerItem) {
+	unreachable("native top layer items")
+}
+
+func (implementation) TopLayerBlended(unsafe.Pointer) bool {
+	unreachable("native top layer blended")
+	return false
+}
+
+func (implementation) DestroyTopLayer(unsafe.Pointer) {
+	unreachable("native top layer destroy")
+}
+
 func (implementation) PresentImage(unsafe.Pointer, uint32, [16]byte, float64, float64, float64, uint64, uint64, int) error {
 	return unsupported("image presentation")
 }

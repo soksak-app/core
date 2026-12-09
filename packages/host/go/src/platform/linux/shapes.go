@@ -53,3 +53,16 @@ func (implementation) RaiseShape(shape unsafe.Pointer) { surfaceRaise(shape) }
 
 // DestroyShape removes shape.
 func (implementation) DestroyShape(shape unsafe.Pointer) { shapeDestroy(shape) }
+
+// CreateTopLayer refuses: the native top layer of this platform comes with the core web view of the top layer
+// (docs/spec/native-surfaces.md#top-layer), so a workbench sends no topLayer here yet.
+func (implementation) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
+	return nil, platform.ErrNoTopLayer
+}
+
+// SetTopLayerItems, TopLayerBlended and DestroyTopLayer take only a layer that CreateTopLayer returned, which it returns none of.
+func (implementation) SetTopLayerItems(unsafe.Pointer, []platform.TopLayerItem) {}
+
+func (implementation) TopLayerBlended(unsafe.Pointer) bool { return false }
+
+func (implementation) DestroyTopLayer(unsafe.Pointer) {}

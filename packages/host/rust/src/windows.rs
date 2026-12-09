@@ -40,6 +40,8 @@ pub(crate) type Readied = (u64, mpsc::Sender<Result<(), ReloadEnd>>);
 pub struct WindowData {
     pub(crate) overlay: Overlay,
     pub(crate) shapes: Shapes,
+    /// The top layer of the window above its surface hosts (docs/spec/native-surfaces.md#top-layer).
+    pub(crate) top_layer: crate::top_layer::Layer,
     pub(crate) theme: CurrentTheme,
     pub(crate) motion: CurrentMotion,
     pub(crate) views: Views,
@@ -1402,6 +1404,8 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
             for (_, shape) in shapes.drain() {
                 log_failure("shape", platform.destroy_shape(shape.view));
             }
+            drop(shapes);
+            crate::top_layer::close(&context.top_layer, platform);
             log_failure(
                 "sidecar retain",
                 host.state::<WindowSidecars>().window_closed(&host),

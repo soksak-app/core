@@ -1044,6 +1044,7 @@ func (s *Surfaces) close() {
 		for _, shape := range s.shapes {
 			shape.destroy()
 		}
+		s.closeTopLayer()
 	})
 	routine.Go("sidecars-close-owner", func() { s.sidecars.CloseOwner(s) })
 	// The window closed, so the producer of every watch of it ended (docs/spec/exposure.md#methods), and the dialogs that it

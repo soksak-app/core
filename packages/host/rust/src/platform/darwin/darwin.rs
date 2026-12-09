@@ -243,6 +243,31 @@ impl CoreRootHost for Darwin {
     }
 }
 
+/// The native top layer of this platform comes with its row of the top layer
+/// ([top layer](../../../../../../docs/spec/native-surfaces.md#top-layer)), so the creation is refused and a workbench sends
+/// no `topLayer` here yet; the other operations take only a layer that the creation returned, which it returns none of.
+impl crate::platform::TopLayerPlatform for Darwin {
+    fn create_top_layer(&self, _window: Handle) -> Result<Handle, String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+
+    fn set_top_layer_items(
+        &self,
+        _layer: Handle,
+        _items: &[crate::top_layer::TopLayerItem],
+    ) -> Result<(), String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+
+    fn top_layer_blended(&self, _layer: Handle) -> bool {
+        false
+    }
+
+    fn destroy_top_layer(&self, _layer: Handle) -> Result<(), String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+}
+
 impl Platform for Darwin {
     fn enqueue_ui(&self, work: Box<dyn FnOnce() + Send>) -> Result<(), String> {
         ui_queue::enqueue(work);

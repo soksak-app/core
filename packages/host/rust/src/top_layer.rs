@@ -5,14 +5,17 @@
 //! equal.
 
 use std::collections::HashSet;
+use std::sync::{Mutex, PoisonError};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
+use crate::application_log::log_failure;
+use crate::platform::{Handle, TopLayerPlatform};
 use crate::surfaces::Rect;
 
 /// An item of the member `topLayer` of a layout request: the bounds of one drawn object of the top layer, in the coordinates
 /// of the surface rectangles, with the corner radius of the object in points.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct TopLayerItem {
     pub id: String,
     pub rect: Rect,
@@ -118,6 +121,75 @@ impl State {
         self.items = items;
         creates
     }
+}
+
+/// The top layer of one window and its native layer once it exists. The main thread uses it inside the layout transaction and
+/// at the close of the window, and the status reads it.
+#[derive(Debug, Default)]
+pub(crate) struct Layer(Mutex<Held>);
+
+#[derive(Debug, Default)]
+struct Held {
+    state: State,
+    native: Option<Handle>,
+}
+
+impl Layer {
+    fn held(&self) -> std::sync::MutexGuard<'_, Held> {
+        // default: a lock that a panicking thread poisoned still holds the top layer of the window, which the next request
+        // amends; the panic hook records the panic.
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The member `topLayer` of the status of a window: the items of the last applied request and whether the system shows the
+/// alpha of the layer ([methods](../../../../docs/spec/exposure.md#methods)).
+#[derive(Debug, Serialize)]
+pub(crate) struct Status {
+    items: Vec<TopLayerItem>,
+    blended: bool,
+}
+
+/// apply applies the checked items of a request to the top layer of window on the main thread, inside the layout
+/// transaction: the request that creates the top layer creates the native layer, and once the layer exists every request
+/// gives it its items, an empty list included. A refused creation is the error of the transaction and leaves no top layer.
+pub(crate) fn apply<P: TopLayerPlatform + ?Sized>(
+    layer: &Layer,
+    platform: &P,
+    window: Handle,
+    items: &[TopLayerItem],
+) -> Result<(), String> {
+    let mut held = layer.held();
+    if !held.state.exists && !items.is_empty() {
+        let native = platform
+            .create_top_layer(window)
+            .map_err(|error| format!("top layer: {error}"))?;
+        held.native = Some(native);
+    }
+    held.state.apply(items.to_vec());
+    match held.native {
+        Some(native) => platform.set_top_layer_items(native, items),
+        None => Ok(()),
+    }
+}
+
+/// close removes the native layer of a closed window once; a window without a top layer has nothing to remove.
+pub(crate) fn close<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) {
+    let mut held = layer.held();
+    if let Some(native) = held.native.take() {
+        log_failure("top layer", platform.destroy_top_layer(native));
+    }
+    held.state = State::default();
+}
+
+/// status is the member `topLayer` of the status of the window: `None` before the top layer exists.
+pub(crate) fn status<P: TopLayerPlatform + ?Sized>(layer: &Layer, platform: &P) -> Option<Status> {
+    let held = layer.held();
+    let native = held.native?;
+    Some(Status {
+        items: held.state.items.clone(),
+        blended: platform.top_layer_blended(native),
+    })
 }
 
 #[cfg(test)]

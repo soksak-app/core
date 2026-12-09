@@ -3,9 +3,9 @@
 
 use super::{Layer, State, TopLayerItem, apply, check, close, hit, status};
 use crate::platform::{Handle, TopLayerPlatform};
-use std::cell::RefCell;
 use crate::surfaces::Rect;
 use serde_json::Value;
+use std::cell::RefCell;
 
 /// The file of the shared cases.
 fn cases() -> Value {
@@ -240,12 +240,17 @@ fn the_top_layer_applies() {
 fn a_refused_top_layer_is_the_error_of_the_transaction() {
     let platform = Calls::new(false, true);
     let layer = Layer::default();
-    let item = items(&serde_json::json!([{"id": "dialog", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}]));
+    let item = items(
+        &serde_json::json!([{"id": "dialog", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}]),
+    );
     assert_eq!(
         apply(&layer, &platform, 7, &item),
         Err("top layer: the platform draws no native top layer".to_string())
     );
-    assert_eq!(serde_json::to_value(status(&layer, &platform)).expect("JSON"), Value::Null);
+    assert_eq!(
+        serde_json::to_value(status(&layer, &platform)).expect("JSON"),
+        Value::Null
+    );
 }
 
 // The status of a window states null before the top layer exists, and then the items of the last applied request and
@@ -255,7 +260,10 @@ fn a_refused_top_layer_is_the_error_of_the_transaction() {
 fn the_top_layer_status() {
     let platform = Calls::new(true, false);
     let layer = Layer::default();
-    assert_eq!(serde_json::to_value(status(&layer, &platform)).expect("JSON"), Value::Null);
+    assert_eq!(
+        serde_json::to_value(status(&layer, &platform)).expect("JSON"),
+        Value::Null
+    );
     let item = serde_json::json!({"id": "dialog", "rect": {"x": 1.0, "y": 2.0, "w": 30.0, "h": 40.0}, "radius": 8.0});
     for (request, want) in [
         (
@@ -268,6 +276,9 @@ fn the_top_layer_status() {
         ),
     ] {
         apply(&layer, &platform, 7, &items(&request)).expect("the request applies");
-        assert_eq!(serde_json::to_value(status(&layer, &platform)).expect("JSON"), want);
+        assert_eq!(
+            serde_json::to_value(status(&layer, &platform)).expect("JSON"),
+            want
+        );
     }
 }

@@ -2200,7 +2200,18 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
                             let held = Arc::clone(&turn.context);
                             apply_layout(&turn, &request, allowed, || {
                                 platform.set_window_overlays(owner, &overlays)?;
-                                crate::shapes::apply(&held.shapes, platform, owner, &request.shapes)
+                                crate::shapes::apply(
+                                    &held.shapes,
+                                    platform,
+                                    owner,
+                                    &request.shapes,
+                                )?;
+                                crate::top_layer::apply(
+                                    &held.top_layer,
+                                    platform,
+                                    owner,
+                                    &request.top_layer,
+                                )
                             })
                         });
                         if applied_tx.send(outcome).is_err() {

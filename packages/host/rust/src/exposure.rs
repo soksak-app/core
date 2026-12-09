@@ -154,6 +154,14 @@ fn host_declarations() -> Value {
                     "shown": {"type": "boolean"}, "frame": rect, "order": {"type": "integer"},
                     "background": {"type": "object", "properties": {
                         "draws": {"type": "boolean"}, "alpha": {"type": "number"}}}}},
+                "topLayer": {"type": ["object", "null"], "properties": {
+                    "items": {"type": "array", "items": {"type": "object", "properties": {
+                        "id": {"type": "string"},
+                        "rect": {"type": "object", "properties": {
+                            "x": {"type": "number"}, "y": {"type": "number"},
+                            "w": {"type": "number"}, "h": {"type": "number"}}},
+                        "radius": {"type": "number"}}}},
+                    "blended": {"type": "boolean"}}},
             }},
         }, {
             "name": "host.windows",
@@ -3110,6 +3118,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "documents": attached,
         "regions": regions,
         "modal": modal,
+        "topLayer": crate::top_layer::status(&context.top_layer, platform),
     });
     for (name, value) in window_frame_counters(window) {
         status[name] = value;

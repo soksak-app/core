@@ -837,6 +837,18 @@ type Platform interface {
 	RaiseShape(shape unsafe.Pointer)
 	DestroyShape(shape unsafe.Pointer)
 
+	// CreateTopLayer creates the native top layer of the window above its surface hosts and returns its handle, or the reason why
+	// the platform has none (docs/spec/native-surfaces.md#top-layer). Call the top layer operations on the UI thread inside the
+	// layout transaction of the frame.
+	CreateTopLayer(window Window) (unsafe.Pointer, error)
+	// SetTopLayerItems gives the layer the items of an applied request, back to front: its drawn bounds and its hit region. An
+	// empty list leaves the layer without a drawing and without a point.
+	SetTopLayerItems(layer unsafe.Pointer, items []TopLayerItem)
+	// TopLayerBlended answers whether the system shows the alpha of the layer.
+	TopLayerBlended(layer unsafe.Pointer) bool
+	// DestroyTopLayer removes the layer when its window closes.
+	DestroyTopLayer(layer unsafe.Pointer)
+
 	// WatchInput watches the presses, drags and key inputs of the window and returns the watch number.
 	WatchInput(window Window, input Input) (uintptr, error)
 	// UnwatchInput releases the watch that WatchInput returned.
@@ -1335,3 +1347,12 @@ type ImageRefusal struct {
 type ErrTransportViolation string
 
 func (e ErrTransportViolation) Error() string { return string(e) }
+
+// TopLayerItem is an item of the top layer of a window: its rectangle in the coordinates of the surface rectangles and its corner
+// radius in points.
+type TopLayerItem struct {
+	X, Y, W, H, Radius float64
+}
+
+// ErrNoTopLayer is the refusal of a platform whose native top layer does not exist yet.
+var ErrNoTopLayer = errors.New("the platform draws no native top layer")

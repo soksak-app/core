@@ -733,6 +733,9 @@ type Surfaces struct {
 	// dialogKeys is true while the keys of the window wait for the dialog surface to take the keyboard. Only the UI thread uses it.
 	dialogKeys bool
 	shapes     map[string]*nativeShape
+	// topLayer is the top layer of the window and topLayerHandle its native layer once it exists. Only the UI thread uses them.
+	topLayer       topLayerState
+	topLayerHandle unsafe.Pointer
 	// documents are the document regions that the surface pages attached.
 	documents *Documents
 	// sourceOrigins assigns generations to view incarnations and exposes their current window snapshot.
@@ -1398,7 +1401,10 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 						if err := setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays); err != nil {
 							return err
 						}
-						return s.applyShapes(win.NativeWindow(), req.Shapes)
+						if err := s.applyShapes(win.NativeWindow(), req.Shapes); err != nil {
+							return err
+						}
+						return s.applyTopLayer(win.NativeWindow(), req.TopLayer)
 					}, func() (func() error, error) {
 						var err error
 						chrome, restore, err = titlebarChrome(win, req.Titlebar)

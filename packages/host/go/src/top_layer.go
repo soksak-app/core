@@ -5,6 +5,9 @@ package host
 import (
 	"fmt"
 	"math"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // TopLayerItem is an item of the member topLayer of a layout request: the bounds of one drawn object of the top layer, in the
@@ -96,4 +99,56 @@ func (s *topLayerState) apply(items []TopLayerItem) bool {
 	s.exists = s.exists || creates
 	s.items = append(s.items[:0], items...)
 	return creates
+}
+
+// WindowTopLayer is the member topLayer of the status of a window: the items of the last applied request and whether the system
+// shows the alpha of the layer (docs/spec/exposure.md#methods).
+type WindowTopLayer struct {
+	Items   []TopLayerItem `json:"items"`
+	Blended bool           `json:"blended"`
+}
+
+// applyTopLayer applies the checked items of a request to the top layer of window on the UI thread, inside the layout transaction:
+// the request that creates the top layer creates the native layer, and once the layer exists every request gives it its items, an
+// empty list included. A refused creation is the error of the transaction and leaves no top layer.
+func (s *Surfaces) applyTopLayer(window platform.Window, items []TopLayerItem) error {
+	if !s.topLayer.exists && len(items) > 0 {
+		layer, err := system.CreateTopLayer(window)
+		if err != nil {
+			return fmt.Errorf("top layer: %w", err)
+		}
+		s.topLayerHandle = layer
+	}
+	s.topLayer.apply(items)
+	if s.topLayer.exists {
+		system.SetTopLayerItems(s.topLayerHandle, platformTopLayerItems(items))
+	}
+	return nil
+}
+
+// closeTopLayer removes the native layer of a closed window once; a window without a top layer has nothing to remove.
+func (s *Surfaces) closeTopLayer() {
+	if !s.topLayer.exists {
+		return
+	}
+	system.DestroyTopLayer(s.topLayerHandle)
+	s.topLayer = topLayerState{}
+	s.topLayerHandle = nil
+}
+
+// topLayerStatus is the member topLayer of the status of the window, read on the UI thread: nil before the top layer exists.
+func (s *Surfaces) topLayerStatus() *WindowTopLayer {
+	if !s.topLayer.exists {
+		return nil
+	}
+	return &WindowTopLayer{Items: append([]TopLayerItem{}, s.topLayer.items...), Blended: system.TopLayerBlended(s.topLayerHandle)}
+}
+
+// platformTopLayerItems converts the items of a request to the items of the platform.
+func platformTopLayerItems(items []TopLayerItem) []platform.TopLayerItem {
+	out := make([]platform.TopLayerItem, 0, len(items))
+	for _, item := range items {
+		out = append(out, platform.TopLayerItem{X: item.Rect.X, Y: item.Rect.Y, W: item.Rect.W, H: item.Rect.H, Radius: item.Radius})
+	}
+	return out
 }

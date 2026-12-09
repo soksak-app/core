@@ -128,7 +128,9 @@ func (p topLayerCalls) SetTopLayerItems(layer unsafe.Pointer, items []platform.T
 	*p.calls = append(*p.calls, fmt.Sprintf("items %v %v", layer == p.layer, items))
 }
 
-func (p topLayerCalls) TopLayerBlended(layer unsafe.Pointer) bool { return layer == p.layer && p.blended }
+func (p topLayerCalls) TopLayerBlended(layer unsafe.Pointer) bool {
+	return layer == p.layer && p.blended
+}
 
 func (p topLayerCalls) DestroyTopLayer(layer unsafe.Pointer) {
 	*p.calls = append(*p.calls, fmt.Sprint("destroy ", layer == p.layer))
