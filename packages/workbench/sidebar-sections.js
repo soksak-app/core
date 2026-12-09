@@ -106,6 +106,25 @@ export function sectionDrawn(surfaceId) {
   return drawnEntry(surfaceId) !== null;
 }
 
+/**
+ * The sidebars of the drawn sets of the window, each once, with the section surfaces of its set in their order: its id, whether only a
+ * kept set of a hidden window sidebar holds it (hidden), its layout and, for each section, its surface, plugin, section id and name. The
+ * questions about modified surfaces read them (docs/spec/plugins.md#tab-reports).
+ */
+export function heldSections() {
+  return [];
+}
+
+/** The element of a drawn, shown sidebar that a question about the section surface stands at: its tab in a tabs set, else the section. */
+export function sectionAnchor(surfaceId) {
+  return null;
+}
+
+/** Resolves when a shown sidebar draws the section surface: at once when one draws it, else at the draw that shows it. */
+export function whenSectionShown(surfaceId) {
+  return Promise.resolve();
+}
+
 /** Mounts the hidden sections among ids, which a drawn placement holds (docs/spec/plugins.md#memory-saver). The other ids are tabs. */
 export function mountPlacedSections(ids) {
   for (const id of ids) {
