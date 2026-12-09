@@ -269,7 +269,8 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		*into = float32(value)
 	}
 	share("inset-mix", &m.FoldHoverMix)
-	share("chip-on-mix", &m.ChipOnMix)
+	// The selected tab of a tabs set takes the rail at the alpha step alpha-3, as a chosen chip (--chip-on).
+	m.ChipOnMix = float32(declared.ChromeNumber("alpha-3", ""))
 	share("set-tab-ring-mix", &m.TabRingMix)
 	share("section-head-mix", &m.SectionHeadMix)
 	share("section-head-hover-mix", &m.SectionHeadHoverMix)

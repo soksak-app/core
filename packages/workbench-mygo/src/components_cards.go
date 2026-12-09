@@ -242,7 +242,8 @@ func (s *Shell) overlayToggleRow(c *ui.Context, children func()) {
 // at the small text size, the tooltip title, and the pressed state while the overlay is shown.
 func (s *Shell) overlayToggle(c *ui.Context, button ui.Element, label, title string, shown bool, width float32) {
 	m := s.metrics
-	fill, border := overlayToggleLook(s.palette, button.Hovered(), shown, m.chipOnMix)
+	// The shown toggle takes rail mixed with bg at the mix step mix-3, as .chrome__overlay[aria-pressed=true] of app.css.
+	fill, border := overlayToggleLook(s.palette, button.Hovered(), shown, s.step("mix-3")/100)
 	button.Size(width, m.cardButton).Center().Shrink(0).Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(fill).
 		Cursor(ui.CursorPointer).Label(label).Tooltip(title).Checked(shown).Children(func() {
 		ui.Text(c, label).SingleLine().LineHeight(m.lineHeightTight).FontSize(s.textSmall()).TextColor(s.palette.Fg)

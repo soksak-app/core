@@ -341,6 +341,14 @@ func ReadDeclarations() (*Declarations, error) {
 	for _, k := range values.Scale.Space {
 		values.Chrome[fmt.Sprintf("u-%d", k)] = strconv.FormatFloat(float64(k)*values.Scale.Unit, 'f', -1, 64) + "px"
 	}
+	// A mix step and an alpha step do not follow the text size or the radius either: a mix is a percent and an alpha a share of one, so a
+	// reader of a chrome share reads a mix by its name and a reader of a chrome number an alpha by its name.
+	for at, value := range values.Scale.Mix {
+		values.Chrome[fmt.Sprintf("mix-%d", at+1)] = strconv.FormatFloat(value, 'f', -1, 64) + "%"
+	}
+	for at, value := range values.Scale.Alpha {
+		values.Chrome[fmt.Sprintf("alpha-%d", at+1)] = strconv.FormatFloat(value, 'f', -1, 64)
+	}
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
 	}

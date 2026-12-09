@@ -1053,7 +1053,7 @@ func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 }
 
 // A focused search has the focus look of .set-input: the rail border and, outside it, the ring of set-focus-ring in chip-on, the
-// rail at chip-on-mix over what lies behind.
+// rail at the alpha step alpha-3 over what lies behind.
 func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
@@ -1067,10 +1067,8 @@ func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 		t.Fatal(err)
 	}
 	ring, _ := declared.Metric("set-focus-ring")
-	share, ok := declared.Share("chip-on-mix")
-	if !ok {
-		t.Fatal("no share chip-on-mix")
-	}
+	// A chosen chip is the rail at the alpha step alpha-3 of the scale.
+	share := declared.Scale.Steps(13, 10)["alpha-3"]
 	palette := f.palette()
 	x, top := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
 	outside := top - float32(ring)/2

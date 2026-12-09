@@ -441,15 +441,18 @@ func readMetrics(declared *Declarations) (metrics, error) {
 		}
 		*into = float32(value)
 	}
-	mix("chip-sel-mix", &m.chipSelMix)
 	mix("rename-selection-mix", &m.renameSelectionMix)
 	mix("drop-mix", &m.dropMix)
-	mix("chip-mix", &m.chipMix)
-	mix("chip-hover-mix", &m.chipHoverMix)
 	mix("mark-saturation", &m.markSaturation)
 	mix("mark-lightness", &m.markLightness)
-	mix("chip-on-mix", &m.chipOnMix)
 	mix("home-confirm-mix", &m.homeConfirmMix)
+	// The chip colors are a theme color over transparent at an alpha step of the scale: the chip alpha-1, a hovered and a selected chip
+	// alpha-2 and a chosen choice alpha-3 (docs/spec/host-parity.md#the-scale).
+	alpha := func(name string, into *float32) { *into = float32(declared.ChromeNumber(name, "")) }
+	alpha("alpha-1", &m.chipMix)
+	alpha("alpha-2", &m.chipHoverMix)
+	alpha("alpha-2", &m.chipSelMix)
+	alpha("alpha-3", &m.chipOnMix)
 	mix("project-tab-mix", &m.projectTabMix)
 	mix("inset-mix", &m.insetMix)
 	mix("notice-tone-mix", &m.noticeToneMix)
