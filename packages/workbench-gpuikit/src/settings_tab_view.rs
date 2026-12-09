@@ -847,12 +847,16 @@ fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
         .iter()
         .filter(|row| row["state"] == "available")
         .count();
+    let head_rows = app_rows(draw, declared_command(head, 3), declared_command(head, 4))
+        .into_iter()
+        .chain(outdated_rows(draw, declared_command(head, 5)))
+        .collect();
     div()
         .flex()
         .flex_col()
         .w_full()
         .child(plugin_tool(draw.binder, &draw.look, tool))
-        .child(plugin_list(draw.binder, &draw.look, Vec::new(), plugins))
+        .child(plugin_list(draw.binder, &draw.look, head_rows, plugins))
         .child(browse_card(
             draw.binder,
             &draw.look,
@@ -860,6 +864,136 @@ fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
             available,
             draw.press(browse, json!({"page": "browse"})),
         ))
+}
+
+/// app_rows returns the core update row of Installed while the registry index lists a newer core release: the name core, the badge
+/// `업데이트 <available>`, the meta line `core · v<running>`, the link to the release page that runs release while the release has a
+/// page, the button Update that runs update, disabled while the update stages or applies, the line of the running update, and the
+/// notice of each installed plugin that the release does not fit ([installed](../../../docs/spec/settings.md#installed)).
+fn app_rows(draw: &Draw, release: &str, update: &str) -> Option<PluginRow> {
+    let status = draw.model.app.status();
+    let available = &status["available"];
+    if available.is_null() {
+        return None;
+    }
+    let version = text(&available["version"]).to_string();
+    let running = matches!(
+        status["operation"]["state"].as_str(),
+        Some("staging" | "applying")
+    );
+    let mut row = PluginRow::app(mark("core", "core", &HomeLook::declared(&draw.look)))
+        .badge(
+            Badge::new(format!("업데이트 {version}"), Tone::Acc, draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        )
+        .meta(format!("core · v{}", text(&status["version"])));
+    if running {
+        row = row.operation(format!("{version} 업데이트 진행 중"));
+    }
+    if !available["release"].is_null() {
+        row = row.release(draw.press(release, json!({})));
+    }
+    row = row.app_update(draw.press(update, json!({})));
+    for item in status["incompatible"].as_array().into_iter().flatten() {
+        let fit = match item["compatible"].as_str() {
+            Some(compatible) => format!("최신 버전 {compatible}"),
+            None => "버전 없음".to_string(),
+        };
+        row = row.notice(format!(
+            "{} {} ({}): {version}에 맞는 {fit}",
+            text(&item["id"]),
+            text(&item["installed"]),
+            text(&item["range"])
+        ));
+    }
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    Some(row.busy(busy || running))
+}
+
+/// outdated_rows returns the row of each outdated sidecar of the plugin state, in its order: the sidecar id as its name, the badge
+/// `업데이트 <installed>` or `업데이트 선언 없음` for a sidecar that is no longer declared, the meta line `사이드카 · <id> · v<running>`
+/// or `이전 버전` for a running side that the service did not report, and the button that ends its sessions and applies or ends it,
+/// which runs replace with the sidecar ([installed](../../../docs/spec/settings.md#installed)).
+fn outdated_rows(draw: &Draw, replace: &str) -> Vec<PluginRow> {
+    let status = match draw.model.plugins_status() {
+        Ok(status) => status,
+        // silent: the status core.plugins carries the failed read of the plugin state, which the page head shows.
+        Err(_) => return Vec::new(),
+    };
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    status["outdated"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let sidecar = text(&item["sidecar"]).to_string();
+            let installed = item["installed"].as_str();
+            let running = match item["running"].as_str() {
+                Some(running) => format!("v{running}"),
+                None => "이전 버전".to_string(),
+            };
+            let label = format!(
+                "세션 {}개를 끝내고 {}",
+                value_text(&item["sessions"]),
+                if installed.is_some() {
+                    "적용"
+                } else {
+                    "종료"
+                }
+            );
+            PluginRow::outdated(
+                sidecar.clone(),
+                mark(&sidecar, &sidecar, &HomeLook::declared(&draw.look)),
+            )
+            .badge(
+                Badge::new(
+                    format!("업데이트 {}", installed.unwrap_or("선언 없음")),
+                    Tone::Acc,
+                    draw.look,
+                )
+                .named(draw.binder, "core.settings-tab.badge"),
+            )
+            .meta(format!("사이드카 · {sidecar} · {running}"))
+            .replace(label, draw.press(replace, json!({"sidecar": sidecar})))
+            .busy(busy)
+        })
+        .collect()
+}
+
+/// HELD_ACTIONS are the commands and the labels of the actions that a held operation runs again with `end`
+/// ([installed](../../../docs/spec/settings.md#installed)).
+const HELD_ACTIONS: [(&str, &str, &str); 3] = [
+    ("install", "core.plugins.install", "설치"),
+    ("update", "core.plugins.update", "업데이트"),
+    ("enable", "core.plugins.enable", "사용"),
+];
+
+/// held_action returns the label and the press of the action of the operation of plugin that the host holds: `세션 <n>개를 끝내고
+/// <action>`, where `<n>` is the sum of the sessions of its sidecars, which runs the command of the held action with `{plugin, end:
+/// true}`; None without a held operation or while a count of sessions is unknown
+/// ([installed](../../../docs/spec/settings.md#installed)).
+fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
+    let status = draw.model.plugins_status().ok()?;
+    let held = status["held"]
+        .as_array()?
+        .iter()
+        .find(|entry| entry["plugin"] == plugin)?
+        .clone();
+    let sessions: Option<Vec<u64>> = held["sidecars"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|sidecar| sidecar["sessions"].as_u64())
+        .collect();
+    let sessions: u64 = sessions?.iter().sum();
+    let action = text(&held["action"]);
+    let Some((_, command, label)) = HELD_ACTIONS.iter().find(|(name, _, _)| *name == action) else {
+        panic!("plugin {plugin} holds an unknown action {action}");
+    };
+    Some((
+        format!("세션 {sessions}개를 끝내고 {label}"),
+        draw.press(command, json!({"plugin": plugin, "end": true})),
+    ))
 }
 
 /// setup_rows draws the SetupStatus item of the agents page: the summary row and the row of each setup part of the last read, whose
@@ -1423,6 +1557,9 @@ fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
     }
     if update.is_some() {
         plugin = plugin.update(draw.press("core.plugins.update", json!({"plugin": id})));
+    }
+    if let Some((label, press)) = held_action(draw, &id) {
+        plugin = plugin.held(label, press);
     }
     let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
     let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
