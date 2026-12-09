@@ -17,7 +17,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled, Subscription, Window,
     base::{
         ElementExt,
-        input::{InputEvent, TextareaState},
+        input::{InputEvent, InputState},
     },
     div, point, px,
 };
@@ -2132,7 +2132,7 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
 /// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
 /// that reports its events.
 pub struct SpecInput {
-    state: Entity<TextareaState>,
+    state: Entity<InputState>,
     seen: Rc<RefCell<String>>,
     /// open tells whether the suggestion list of the widget shows, so its keys go to the list.
     open: Rc<Cell<bool>>,
@@ -2151,9 +2151,7 @@ pub fn spec_input(
     placeholder: &str,
     window: &mut Window,
     cx: &mut App,
-) -> Entity<TextareaState> {
-    let rows = spec_count(n, "rows").unwrap_or(1).max(1) as usize;
-    let most = spec_count(n, "maxRows").map_or(rows, |most| (most as usize).max(rows));
+) -> Entity<InputState> {
     let hint = spec_text(n, placeholder);
     let draft = n.draft.clone();
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
@@ -2162,8 +2160,7 @@ pub fn spec_input(
         cx,
         move |window, cx| {
             let state = cx.new(|cx| {
-                let mut state = TextareaState::new(window, cx)
-                    .auto_grow(rows, most)
+                let mut state = InputState::new(window, cx)
                     .submit_on_enter(true)
                     .placeholder(hint);
                 state.set_value(draft.clone(), window, cx);

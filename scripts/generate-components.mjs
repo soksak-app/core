@@ -9837,7 +9837,7 @@ function rustNamedUses(text) {
     [/\.stack_font\(/, "use crate::components::StackFont as _;"],
     [/\.test_text\(/, "use gpui_kit::base::TestTextExt as _;"],
     [/\.map_press\(/, "use crate::components_controls::MapPress as _;"],
-    [/\.on_prepaint\(/, "use gpui_kit::ElementExt as _;"],
+    [/\.on_prepaint\(/, "use gpui_kit::base::ElementExt as _;"],
   ].filter(([pattern]) => pattern.test(text)).map(([, line]) => line);
   const named = text.replace(/(?<![\w:])FontStack::/g, "crate::components::FontStack::");
   return uses.length === 0 ? named : `${uses.join("\n")}\n${named}`;

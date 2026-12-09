@@ -739,7 +739,7 @@ impl RenderOnce for GenericChoiceGroup {
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-use gpui_kit::ElementExt as _;
+use gpui_kit::base::ElementExt as _;
 /// GenericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
 /// box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list of an option
 /// per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose gives the
