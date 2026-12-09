@@ -1213,7 +1213,7 @@ func (s *Shell) unloadOf(surface string, unit *installedUnit) *surfaceUnload {
 }
 
 // readEntryOption returns the member entry of the params of a read of a stored state or data key: true asks for the stored entry
-// {format, value}, which passes an entry of a lower format to the plugin (docs/spec/plugins.md#older-stored-formats). Params that are not
+// {format, declared, value}, which passes an entry of a lower format to the plugin (docs/spec/plugins.md#older-stored-formats). Params that are not
 // an object, and an object without entry, ask for the value of the declared format; an entry that is not a boolean is refused.
 func readEntryOption(command string, params json.RawMessage) (bool, error) {
 	if len(params) == 0 || params[0] != '{' {
@@ -1241,24 +1241,24 @@ func entryOption(command string, raw json.RawMessage) (bool, error) {
 }
 
 // readStoredState returns the value of the state of the entry id of the tab state store: null without one, and a state of another format
-// is refused. With entry it returns the stored entry {format, value} of a format up to the declared one, and refuses a higher format
+// is refused. With entry it returns the stored entry {format, declared, value} of a format up to the declared one, and refuses a higher format
 // (docs/spec/plugins.md#older-stored-formats). owner names the surface in the errors.
 func readStoredState(id, owner string, declaration *surfaceUnload, states *TabStates, entry bool) (any, error) {
-	entry, _ := states.Entry(id) // silent: a surface without an entry reads null, as a surface without a state.
-	if len(entry.State) == 0 {
+	held, _ := states.Entry(id) // silent: a surface without an entry reads null, as a surface without a state.
+	if len(held.State) == 0 {
 		return nil, nil
 	}
 	var stored struct {
 		Format json.RawMessage `json:"format"`
 		Value  json.RawMessage `json:"value"`
 	}
-	if err := json.Unmarshal(entry.State, &stored); err != nil {
+	if err := json.Unmarshal(held.State, &stored); err != nil {
 		return nil, fmt.Errorf("%s state: %w", owner, err)
 	}
 	if entry {
 		var found, declared int
 		if json.Unmarshal(stored.Format, &found) == nil && json.Unmarshal(declaration.Format, &declared) == nil && found >= 1 && found <= declared {
-			return map[string]any{"format": found, "value": stored.Value}, nil
+			return map[string]any{"format": found, "declared": declared, "value": stored.Value}, nil
 		}
 	}
 	if string(stored.Format) != string(declaration.Format) {

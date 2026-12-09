@@ -97,7 +97,7 @@ func readEntry(unit *installedUnit, key string, keys map[string]json.RawMessage,
 	return *stored.Value, nil
 }
 
-// readStoredEntry returns the stored entry {format, value} of a key among the stored keys of a plugin, of a format up to the declared one,
+// readStoredEntry returns the stored entry {format, declared, value} of a key among the stored keys of a plugin, of a format up to the declared one,
 // or null when the key stores none. A higher format and a value stored without an entry fail with where, the name of the key. The schema
 // states the declared form, so it is checked on an entry of the declared format only (docs/spec/plugins.md#older-stored-formats).
 func readStoredEntry(unit *installedUnit, key string, keys map[string]json.RawMessage, where string) (any, error) {
@@ -118,7 +118,7 @@ func readStoredEntry(unit *installedUnit, key string, keys map[string]json.RawMe
 			return nil, err
 		}
 	}
-	return map[string]any{"format": *stored.Format, "value": *stored.Value}, nil
+	return map[string]any{"format": *stored.Format, "declared": declared.format(), "value": *stored.Value}, nil
 }
 
 // migrationFrom returns the format from of runtime.data.migrate, which must be a positive integer below the declared format of the key.

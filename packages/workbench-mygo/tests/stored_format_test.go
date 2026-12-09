@@ -1,8 +1,8 @@
 package workbench_test
 
 // The older stored formats of the mygo workbench (docs/spec/plugins.md#older-stored-formats): a read that asks for the stored entry answers
-// an entry of a lower format as {format, value}, and runtime.data.migrate stores the migrated value only over the entry that the plugin
-// read. Each row of docs/spec/cases/stored-format/entries.json runs through the view calls of a window.
+// an entry of a lower format as {format, declared, value}, and runtime.data.migrate stores the migrated value only over the entry that
+// the plugin read. Each row of docs/spec/cases/stored-format/entries.json runs through the view calls of a window.
 
 import (
 	"encoding/json"
