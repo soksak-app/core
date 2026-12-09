@@ -105,6 +105,7 @@
     "main_sp_window_keys_page_ended",
     "main_sp_window_lower",
     "main_sp_window_main_webview",
+    "main_sp_window_minimize",
     "main_sp_window_modal_hold",
     "main_sp_window_modal_hold_end",
     "main_sp_window_move",

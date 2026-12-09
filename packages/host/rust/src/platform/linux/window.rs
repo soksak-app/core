@@ -58,6 +58,7 @@ unsafe extern "C" {
     fn main_sp_window_move(window: usize, x: f64, y: f64) -> bool;
     fn main_sp_window_raise(window: usize) -> bool;
     fn main_sp_window_lower(window: usize) -> bool;
+    fn main_sp_window_minimize(window: usize, minimized: bool) -> bool;
     fn main_sp_screens() -> *mut c_char;
     fn free(pointer: *mut c_void);
 }
@@ -458,6 +459,15 @@ pub fn lower(window: Handle) -> Result<(), String> {
         return Ok(());
     }
     Err("the window is gone or not ordered in; the native library wrote the reason to the application log".into())
+}
+
+/// Asks GTK to iconify the window with minimized true and to deiconify it with false.
+pub fn minimize(window: Handle, minimized: bool) -> Result<(), String> {
+    // SAFETY: window is the address of a GtkWindow.
+    if unsafe { main_sp_window_minimize(window, minimized) } {
+        return Ok(());
+    }
+    Err("the window is gone; the native library wrote the reason to the application log".into())
 }
 
 /// The monitors of GDK [{x, y, width, height, scale, visible}].

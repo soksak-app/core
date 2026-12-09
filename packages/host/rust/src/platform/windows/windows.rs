@@ -353,6 +353,9 @@ impl Platform for Windows {
     fn lower_window(&self, _window: Handle) -> Result<(), String> {
         Err("host.window.lower is not implemented on windows".into())
     }
+    fn minimize_window(&self, _window: Handle, _minimized: bool) -> Result<(), String> {
+        Err("host.window.minimize is not implemented on windows".into())
+    }
     fn screens(&self) -> Result<Value, String> {
         unsupported::screens()
     }

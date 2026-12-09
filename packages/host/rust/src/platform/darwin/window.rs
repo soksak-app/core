@@ -580,6 +580,18 @@ pub fn lower(window: Handle) -> Result<(), String> {
     }
 }
 
+/// Minimizes the window with minimized true and restores it with false; a window already in that state stays as it is.
+pub fn minimize(window: Handle, minimized: bool) -> Result<(), String> {
+    unsafe extern "C" {
+        fn sp_window_minimize(window: *mut c_void, minimized: bool) -> bool;
+    }
+    if unsafe { sp_window_minimize(window as *mut c_void, minimized) } {
+        Ok(())
+    } else {
+        Err("the window is gone".into())
+    }
+}
+
 /// The display list.
 pub fn screens() -> Result<Value, String> {
     unsafe extern "C" {

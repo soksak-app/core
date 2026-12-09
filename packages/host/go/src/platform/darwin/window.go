@@ -295,6 +295,13 @@ func (implementation) LowerWindow(window platform.Window) error {
 	return nil
 }
 
+func (implementation) MinimizeWindow(window platform.Window, minimized bool) error {
+	if !native.MainSpWindowMinimize(uintptr(window), minimized) {
+		return errors.New("the window is gone")
+	}
+	return nil
+}
+
 func (implementation) Screens() (string, error) {
 	return facts(native.MainSpScreens(), "display list")
 }

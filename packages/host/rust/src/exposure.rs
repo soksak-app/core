@@ -185,6 +185,8 @@ fn host_declarations() -> Value {
              "params": empty, "result": nothing},
             {"name": "host.window.maximize", "description": "Maximizes the window, or restores it with on false.",
              "params": {"type": "object", "properties": {"on": {"type": "boolean"}}}, "result": nothing},
+            {"name": "host.window.minimize", "description": "Minimizes the window with minimized true, so it leaves the screen, and restores it with false; a window in the asked state stays as it is.",
+             "params": {"type": "object", "properties": {"minimized": {"type": "boolean"}}, "required": ["minimized"]}, "result": nothing},
             {"name": "host.window.move", "description": "Moves the window frame origin to a point in screen coordinates.",
              "params": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}}, "required": ["x", "y"]},
              "result": nothing},
@@ -3817,6 +3819,18 @@ impl Host {
                 let platform = platform::current().map_err(internal)?;
                 with_native_owner(window, move |handle| platform.move_window(handle, x, y))
                     .map_err(native_failure(window.label(), -32603))?;
+                Ok(Value::Null)
+            })(),
+            "host.window.minimize" => (|| {
+                let minimized = arguments
+                    .get("minimized")
+                    .and_then(Value::as_bool)
+                    .ok_or_else(|| Failure::params("minimized must be a boolean".to_string()))?;
+                let platform = platform::current().map_err(internal)?;
+                with_native_owner(window, move |handle| {
+                    platform.minimize_window(handle, minimized)
+                })
+                .map_err(native_failure(window.label(), -32603))?;
                 Ok(Value::Null)
             })(),
             "host.window.raise" | "host.window.lower" => (|| {

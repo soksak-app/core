@@ -199,6 +199,9 @@ var hostCommands = map[string]hostEntry{
 			"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"}}, "required": []any{"x", "y"}}},
 	"host.window.raise": {Description: "Orders the window in front of every window of its level, also of other applications, without activating the application.", Params: emptyObject, Result: nullSchema},
 	"host.window.lower": {Description: "Orders the window behind every window of its level, also of other applications, without changing the active application.", Params: emptyObject, Result: nullSchema},
+	"host.window.minimize": {Description: "Minimizes the window with minimized true, so it leaves the screen, and restores it with false; a window in the asked state stays as it is.",
+		Result: nullSchema, Params: map[string]any{"type": "object", "properties": map[string]any{"minimized": map[string]any{"type": "boolean"}},
+			"required": []any{"minimized"}}},
 	"host.menu.select": {Description: "Performs the application menu item with the title in the submenu with the menu title.", Result: nullSchema,
 		Params: map[string]any{"type": "object", "properties": map[string]any{
 			"menu": map[string]any{"type": "string"}, "title": map[string]any{"type": "string"}}, "required": []any{"menu", "title"}}},
@@ -1393,6 +1396,14 @@ func (b hostBackend) HostCommand(window, name string, params json.RawMessage, re
 		return nil, s.useWindow(system.RaiseWindow)
 	case "host.window.lower":
 		return nil, s.useWindow(system.LowerWindow)
+	case "host.window.minimize":
+		var p struct {
+			Minimized *bool
+		}
+		if err := json.Unmarshal(params, &p); err != nil {
+			return nil, rpcError(codeInvalidParams, "%v", err)
+		}
+		return nil, s.useWindow(func(window platform.Window) error { return system.MinimizeWindow(window, *p.Minimized) })
 	case "host.menu.select":
 		var p struct {
 			Menu, Title *string

@@ -97,6 +97,10 @@ func (implementation) LowerWindow(platform.Window) error {
 	return fmt.Errorf("host.window.lower is not implemented on windows")
 }
 
+func (implementation) MinimizeWindow(platform.Window, bool) error {
+	return fmt.Errorf("host.window.minimize is not implemented on windows")
+}
+
 func (implementation) Screens() (string, error) {
 	return "", unsupported("display list")
 }

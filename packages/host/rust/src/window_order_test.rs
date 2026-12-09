@@ -74,3 +74,31 @@ fn the_raise_and_the_lower_of_a_window_are_host_commands() {
         assert_eq!(entry["result"], json!({"type": "null"}), "{name}");
     }
 }
+
+/// host.window.minimize is a command of the host that requires the boolean minimized and answers null.
+// contract: window.minimize.is-a-host-command
+#[test]
+fn the_minimize_of_a_window_is_a_host_command() {
+    let listed: Value = serde_json::from_str(
+        exposure_list(
+            json!({"window": "main", "owner": "host"})
+                .as_object()
+                .unwrap(),
+            || panic!("the exposure list of the host owner asked the page"),
+        )
+        .unwrap()
+        .get(),
+    )
+    .unwrap();
+    let entry = listed["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["name"] == "host.window.minimize")
+        .unwrap_or_else(|| panic!("host.window.minimize is not a host command: {listed}"));
+    assert_eq!(
+        entry["params"],
+        json!({"type": "object", "properties": {"minimized": {"type": "boolean"}}, "required": ["minimized"]})
+    );
+    assert_eq!(entry["result"], json!({"type": "null"}));
+}

@@ -47,6 +47,7 @@ var (
 	mainSpWindowMove             func(window uintptr, x, y float64) bool
 	mainSpWindowRaise            func(window uintptr) bool
 	mainSpWindowLower            func(window uintptr) bool
+	mainSpWindowMinimize         func(window uintptr, minimized bool) bool
 	mainSpScreens                func() *byte
 	nativeWindowHoldDialogs      func(window, callback uintptr) unsafe.Pointer
 	mainSpWindowReleaseDialogs   func(hold unsafe.Pointer)
@@ -79,6 +80,7 @@ func init() {
 	bind("main_sp_window_move", &mainSpWindowMove)
 	bind("main_sp_window_raise", &mainSpWindowRaise)
 	bind("main_sp_window_lower", &mainSpWindowLower)
+	bind("main_sp_window_minimize", &mainSpWindowMinimize)
 	bind("main_sp_screens", &mainSpScreens)
 	bind("nativeWindowHoldDialogs", &nativeWindowHoldDialogs)
 	bind("main_sp_window_release_dialogs", &mainSpWindowReleaseDialogs)
@@ -444,6 +446,14 @@ func (implementation) RaiseWindow(window platform.Window) error {
 func (implementation) LowerWindow(window platform.Window) error {
 	if !mainSpWindowLower(uintptr(window)) {
 		return errors.New("the window is gone or not ordered in; the native library wrote the reason to the application log")
+	}
+	return nil
+}
+
+// MinimizeWindow asks GTK to iconify the window or to deiconify it.
+func (implementation) MinimizeWindow(window platform.Window, minimized bool) error {
+	if !mainSpWindowMinimize(uintptr(window), minimized) {
+		return errors.New("the window is gone; the native library wrote the reason to the application log")
 	}
 	return nil
 }

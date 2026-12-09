@@ -28,6 +28,11 @@ func (p *orderPlatform) LowerWindow(window platform.Window) error {
 	return p.fail
 }
 
+func (p *orderPlatform) MinimizeWindow(window platform.Window, minimized bool) error {
+	p.calls = append(p.calls, fmt.Sprintf("minimize %d %v", window, minimized))
+	return p.fail
+}
+
 // orderHost is a host with the one window main, whose native window is 7, on the platform p.
 func orderHost(t *testing.T, p *orderPlatform) (*Host, *Surfaces) {
 	t.Helper()
@@ -93,5 +98,32 @@ func TestRaiseAndLowerOrderTheNativeWindow(t *testing.T) {
 	if _, err := backend.HostCommand("main", "host.window.raise", json.RawMessage(`{}`), nil); err == nil ||
 		err.Error() != "the window is not ordered in" {
 		t.Fatalf("a refused raise answered %v", err)
+	}
+}
+
+// host.window.minimize is a command of the host that requires the boolean minimized and answers null; it minimizes or restores the
+// native window of the window through the platform, and a refusal of the platform is the error of the command.
+// contract: window.minimize.is-a-host-command
+func TestMinimizeMinimizesAndRestoresTheNativeWindow(t *testing.T) {
+	p := &orderPlatform{}
+	h, _ := orderHost(t, p)
+	backend := hostBackend{h: h}
+	declared := hostCommands["host.window.minimize"]
+	want := map[string]any{"type": "object", "properties": map[string]any{"minimized": map[string]any{"type": "boolean"}}, "required": []any{"minimized"}}
+	if declared.Description == "" || !reflect.DeepEqual(declared.Params, want) || !reflect.DeepEqual(declared.Result, nullSchema) {
+		t.Fatalf("host.window.minimize is declared as %#v, want a host command of {minimized} with a null result", declared)
+	}
+	for _, params := range []string{`{"minimized":true}`, `{"minimized":false}`} {
+		if result, err := backend.HostCommand("main", "host.window.minimize", json.RawMessage(params), nil); err != nil || result != nil {
+			t.Fatalf("host.window.minimize %s answered %v, %v, want null", params, result, err)
+		}
+	}
+	if !slices.Equal(p.calls, []string{"minimize 7 true", "minimize 7 false"}) {
+		t.Fatalf("the platform was called %v, want the minimize and the restore of window 7", p.calls)
+	}
+	p.fail = errors.New("the window is gone")
+	if _, err := backend.HostCommand("main", "host.window.minimize", json.RawMessage(`{"minimized":true}`), nil); err == nil ||
+		err.Error() != "the window is gone" {
+		t.Fatalf("a refused minimize answered %v", err)
 	}
 }

@@ -384,6 +384,9 @@ impl Platform for Darwin {
     fn lower_window(&self, window: Handle) -> Result<(), String> {
         window::lower(window)
     }
+    fn minimize_window(&self, window: Handle, minimized: bool) -> Result<(), String> {
+        window::minimize(window, minimized)
+    }
     fn screens(&self) -> Result<Value, String> {
         window::screens()
     }

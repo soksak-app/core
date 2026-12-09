@@ -566,6 +566,20 @@ bool sp_window_lower(void *handle) {
     return true;
 }
 
+bool sp_window_minimize(void *handle, bool minimized) {
+    NSWindow *window = (NSWindow *)handle;
+    if (!window) {
+        sp_log_error("window facts", "the window to minimize is missing");
+        return false;
+    }
+    if (minimized && !window.isMiniaturized) {
+        [window miniaturize:nil];
+    } else if (!minimized && window.isMiniaturized) {
+        [window deminiaturize:nil];
+    }
+    return true;
+}
+
 static NSMenu *dockMenu(void) {
     id<NSApplicationDelegate> delegate = NSApp.delegate;
     return [delegate respondsToSelector:@selector(applicationDockMenu:)] ? [delegate applicationDockMenu:NSApp] : nil;

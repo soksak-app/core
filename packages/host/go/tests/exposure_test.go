@@ -135,6 +135,7 @@ func TestExposureListHostEntriesAreSortedAndDescribed(t *testing.T) {
 		"host.window.fullscreen",
 		"host.window.lower",
 		"host.window.maximize",
+		"host.window.minimize",
 		"host.window.move",
 		"host.window.presented",
 		"host.window.raise",

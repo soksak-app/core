@@ -590,6 +590,9 @@ type Platform interface {
 	// LowerWindow orders the window behind every window of its window level, of this and of other applications, without
 	// changing the active application or the key window (host.window.lower). Call it on the UI thread.
 	LowerWindow(window Window) error
+	// MinimizeWindow minimizes the window with minimized true and restores it to the screen with false; a window already in that
+	// state is left as it is (host.window.minimize). The occlusion observation reports the change. Call it on the UI thread.
+	MinimizeWindow(window Window, minimized bool) error
 	// Screens returns the displays [{x, y, width, height, scale}] as JSON in screen coordinates.
 	// Call it on the UI thread.
 	Screens() (string, error)

@@ -99,6 +99,11 @@ bool sp_window_raise(void *window);
 // writes its reason to the application log.
 bool sp_window_lower(void *window);
 
+// Minimizes the window with minimized true and restores it to the screen with false (host.window.minimize); a window already in
+// that state is left as it is. Returns false, and changes nothing, when there is no window. The occlusion observation of the window
+// reports the change when the system applied it.
+bool sp_window_minimize(void *window, bool minimized);
+
 // Application menu (JSON array). Each submenu is {title, items: [{title, key}]}; separators are omitted.
 // key is the shortcut: the modifier keys in the order ctrl, opt, shift, cmd joined with +, followed by
 // the key character.

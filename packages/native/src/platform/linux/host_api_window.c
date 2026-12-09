@@ -204,6 +204,22 @@ bool main_sp_window_lower(uintptr_t window) {
 
 typedef struct {
     uintptr_t window;
+    bool minimized;
+    bool done;
+} minimizeCall;
+
+static void minimizeOnMain(void *context) {
+    minimizeCall *call = context;
+    call->done = sp_window_minimize((void *)call->window, call->minimized);
+}
+bool main_sp_window_minimize(uintptr_t window, bool minimized) {
+    minimizeCall call = {.window = window, .minimized = minimized};
+    hostRunOnMain(minimizeOnMain, &call);
+    return call.done;
+}
+
+typedef struct {
+    uintptr_t window;
     char *facts;
 } colorSpaceCall;
 

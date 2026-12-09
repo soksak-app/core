@@ -847,6 +847,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Orders the window behind every window of its window level, of this and of other applications, without changing the active
     /// application or the key window (host.window.lower). Call it on the main thread.
     fn lower_window(&self, window: Handle) -> Result<(), String>;
+    /// Minimizes the window with minimized true and restores it to the screen with false; a window already in that state is left as
+    /// it is (host.window.minimize). The occlusion observation reports the change. Call it on the main thread.
+    fn minimize_window(&self, window: Handle, minimized: bool) -> Result<(), String>;
     /// Returns the displays [{x, y, width, height, scale}] in screen coordinates. Call it on the main thread.
     fn screens(&self) -> Result<Value, String>;
     /// Returns whether the application stays alive when all windows are closed.

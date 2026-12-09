@@ -570,6 +570,23 @@ bool sp_window_lower(void *handle) {
     return true;
 }
 
+// A GtkWindow follows the state of its GdkWindow, so a window already in the asked state is left as it is.
+bool sp_window_minimize(void *handle, bool minimized) {
+    if (!handle || !GTK_IS_WINDOW(handle)) {
+        sp_log_error("window minimize", "the window to minimize is missing");
+        return false;
+    }
+    GtkWindow *window = GTK_WINDOW(handle);
+    GdkWindow *gdk = gtk_widget_get_window(GTK_WIDGET(window));
+    bool iconified = gdk != NULL && (gdk_window_get_state(gdk) & GDK_WINDOW_STATE_ICONIFIED) != 0;
+    if (minimized && !iconified) {
+        gtk_window_iconify(window);
+    } else if (!minimized && iconified) {
+        gtk_window_deiconify(window);
+    }
+    return true;
+}
+
 // A waiter of sp_window_after_reveal.
 typedef struct {
     sp_window_revealed done;
