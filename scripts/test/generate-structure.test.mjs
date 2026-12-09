@@ -577,3 +577,152 @@ test("gpuikit draws the sizes of each modifier from the steps of the frame look,
   assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
   assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(fg).text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
 });
+
+// A field is one line of text that the person types (F1987 kinds): the page draws an input of its type, mygo a text input of the value
+// that the caller keeps, and gpuikit the input of the state that the caller keeps, which holds the value and the placeholder. The hover
+// draws only while no focus, no modifier and no state of a flag holds, so a modifier and a state draw over the plain look alone.
+const field = (extra = {}) => ({
+  name: "sampleField",
+  family: "settings",
+  summary: "a sample field",
+  element: "name",
+  role: "textbox",
+  params: [{ name: "name", kind: "element" }, { name: "value", kind: "text" }, { name: "hint", kind: "text", optional: true },
+    { name: "disabled", kind: "flag" }, { name: "invalid", kind: "flag" }],
+  parts: { kind: "field", value: "value", type: "text", placeholder: "hint" },
+  look: { height: { text: "base", space: "u-2" }, padding: ["u-0", "u-4"], size: "size-control", color: "fg", background: "bg", border: "edge",
+    radius: "r-2", placeholder: "muted" },
+  states: [{ state: "hover", look: { border: { mix: "mix-3", of: "fg", with: "edge" } } }, { state: "disabled", look: { color: "muted" } }],
+  modifiers: [{ modifier: "invalid", look: { border: "no" } }],
+  behaviors: [],
+  targets: { page: { class: "sample-field" } },
+  ...extra,
+});
+
+test("the reader takes a field of a text value, a type, a placeholder, the role textbox and the look of a field", () => {
+  assert.equal(read(field()).parts.kind, "field");
+  refused(field({ parts: { kind: "field", value: "name", type: "text" } }), /its field shows name, which is no text parameter/);
+  refused(field({ parts: { kind: "field", value: "value", type: "date" } }), /the field type date is not text or number/);
+  refused(field({ parts: { kind: "field", value: "value", type: "text", placeholder: "name" } }), /its field placeholder name is no text parameter/);
+  refused(field({ role: "button", behaviors: ["press"] }), /a field part needs the role textbox/);
+  refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field part/);
+  refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
+  refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);
+  refused(field({ look: { ...field().look, radius: "set-r" } }), /the look radius set-r is no step r- of the scale/);
+  refused(field({ look: { ...field().look, border: "nope" } }), /the look border color nope is no color parameter and no theme token/);
+  refused(field({ look: { ...field().look, placeholder: "nope" } }), /the look placeholder color nope is no color parameter and no theme token/);
+  refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);
+  refused(field({ modifiers: [{ modifier: "invalid", look: { size: "size-small" } }] }), /the modifier invalid draws only color, weight, background and border on a field/);
+  refused(field({ modifiers: [{ modifier: "invalid", look: { border: "no" }, hover: { border: "no" } }] }), /the modifier invalid draws a hover only on a button part/);
+});
+
+test("the page draws a field as an input of its type with its placeholder, its marks and its value", () => {
+  assert.equal(page(read(field())), [
+    "/** Creates a sample field in the document doc, showing value, exposed as the element name. */",
+    "export function sampleFieldElement(doc, value, name, hint = null, disabled, invalid) {",
+    '  const el = doc.createElement("input");',
+    '  el.className = "sample-field";',
+    '  el.type = "text";',
+    "  el.disabled = disabled;",
+    '  el.classList.toggle("sample-field--invalid", invalid);',
+    "  el.dataset.expose = name;",
+    "  if (hint !== null) el.placeholder = hint;",
+    "  el.value = value;",
+    "  return el;",
+    "}",
+  ].join("\n"));
+  const number = page(read(field({ parts: { kind: "field", value: "value", type: "number" } })));
+  assert.ok(number.includes('  el.type = "number";') && !number.includes("placeholder"), number);
+});
+
+test("the page draws the look of a field, its placeholder, its hover under its modifiers and its states, and the focus of a part", () => {
+  assert.deepEqual(css(read(field())).split("\n"), [
+    "input.sample-field{box-sizing:border-box;height:calc(var(--line-base) + 2 * var(--u-2));font-size:var(--size-control);padding:0 var(--u-4);"
+      + "color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}",
+    "input.sample-field::placeholder{color:var(--muted)}",
+    "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--mix-3), var(--edge))}",
+    "input.sample-field.sample-field--invalid{border-color:var(--no)}",
+    "input.sample-field:disabled{color:var(--muted)}",
+    "input.sample-field:focus{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
+  ]);
+});
+
+test("mygo draws a field as a text input of the value that the caller keeps and returns it", () => {
+  assert.equal(go(read(field())), [
+    "// sampleField draws a sample field, a text input of value in the color fg. It is the element name; the caller keeps value and reads",
+    "// the field that it returns.",
+    "func (s *Shell) sampleField(c *ui.Context, name string, value *string, hint string, disabled, invalid bool) ui.Element {",
+    "\tfield := s.binder.Bound(ui.TextInputBase(c, value), name)",
+    "\tcolor, edge := s.palette.Fg, s.palette.Edge",
+    "\t// The hover draws the border in mix-3 of fg and edge while no focus, no modifier and no state of a flag holds.",
+    "\tif field.Hovered() && !field.Focused() && !invalid && !disabled {",
+    '\t\tedge = s.mix(s.palette.Fg, "mix-3", s.palette.Edge)',
+    "\t}",
+    "\tif invalid {",
+    "\t\tedge = s.palette.No",
+    "\t}",
+    "\tif disabled {",
+    "\t\tcolor = s.palette.Muted",
+    "\t}",
+    '\tfield.Height(s.step("line-base") + 2*s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).FontSize(s.step("size-control"))'
+      + '.TextColor(color).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.step("r-2"))'
+      + ".Placeholder(hint).Disabled(disabled)",
+    '\ts.partFocus(field, field.Focused(), s.step("r-2"))',
+    "\treturn field",
+    "}",
+  ].join("\n"));
+});
+
+test("gpuikit draws a field as the input of the state that the caller keeps, in the frame of the look", () => {
+  const drawn = rust(read(field()));
+  for (const line of [
+    "pub struct SampleField {",
+    "    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,",
+    "        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,",
+    "            state: state.clone(),",
+    "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
+    "        let focused = focus.is_focused(window);",
+    "        let ring = crate::components::part_focus(&self.look);",
+    "        let mut color = self.look.palette.fg;",
+    "        if self.disabled {",
+    "            color = self.look.palette.muted;",
+    "        let editor = gpui_kit::base::input::InputEditorStyle {",
+    "            foreground: color.into(),",
+    "            muted_foreground: self.look.palette.muted.into(),",
+    "            caret: color.into(),",
+    "            ..Default::default()",
+    "        let disabled = self.disabled;",
+    "        self.state.update(cx, |state, cx| {",
+    "            state.set_editor_style(editor);",
+    "            state.set_disabled(disabled, cx);",
+    "        let p = self.look.palette;",
+    '        let hover_border = self.look.mix(p.fg, "mix-3", p.edge);',
+    "        let field = div()",
+    "            .flex()",
+    "            .items_center()",
+    '            .h(self.look.step("line-base") + self.look.step("u-2") * 2.)',
+    '            .text_size(self.look.step("size-control"))',
+    '            .pr(self.look.step("u-4"))',
+    '            .pl(self.look.step("u-4"))',
+    "            .bg(self.look.palette.bg)",
+    "            .border(self.look.palette.bw)",
+    "            .border_color(self.look.palette.edge)",
+    '            .rounded(self.look.step("r-2"))',
+    "            .when(!focused && !self.invalid && !self.disabled, |field| {",
+    "                field.hover(move |style| style.border_color(hover_border))",
+    "            .when(self.invalid, |field| {",
+    "                field.border_color(self.look.palette.no)",
+    "            .when(focused, |field| field.shadow(ring))",
+    "            .child(gpui_kit::base::input::Input::new(&self.state));",
+    "        Bound::new(self.binder, self.name, field)",
+    '            .role("textbox")',
+    "            .focus(&focus)",
+    "            .disabled(self.disabled)",
+  ]) assert.ok(drawn.split("\n").includes(line), `${line}\n---\n${drawn}`);
+  assert.ok(!drawn.includes("hint") && !drawn.includes("value"), drawn);
+});
+
+test("the custom element of a field draws the page factory of the field", () => {
+  const drawn = write("plugin", "js")(read(field({ family: "controls" })));
+  assert.ok(drawn.includes("    return shapes.sampleFieldElement(doc, this.value, this.name, this.hint, this.disabled, this.invalid);"), drawn);
+});
