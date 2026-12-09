@@ -61,11 +61,12 @@ test("equal text from two origins shares a toast and records both occurrences", 
 
 test("recovering either origin leaves another origin's equal error open", (t) => {
   const display = fixture(t);
-  for (const [first, second] of [["layout", "activity tab"], ["activity tab", "layout"]]) {
+  // The second round merges into the entry of the first, so its count goes on (docs/spec/notifications.md#notices).
+  for (const [first, second, title] of [["layout", "activity tab", "failed ×2"], ["activity tab", "layout", "failed ×4"]]) {
     display.show("failed", "", first);
     display.show("failed", "", second);
     display.clear(second);
-    assert.deepEqual(display.open(), ["failed ×2"], `clearing ${second} removed the error of ${first}`);
+    assert.deepEqual(display.open(), [title], `clearing ${second} removed the error of ${first}`);
     display.clear(first);
     assert.deepEqual(display.open(), []);
   }
@@ -83,7 +84,7 @@ test("a dismissed occurrence stays closed on repaint and can reopen after recove
 
   display.clear("activity tab");
   display.show("failed", " after activity recovered", "activity tab");
-  assert.deepEqual(display.open(), ["failed"]);
+  assert.deepEqual(display.open(), ["failed ×3"], "the occurrence after recovery shows the entry again and counts");
   assert.deepEqual(display.records(), [
     "workbench: failed from layout", "workbench: failed from activity", "workbench: failed after activity recovered",
   ]);
@@ -124,7 +125,7 @@ test("a cancelled toast timer leaves a later occurrence of the same text open", 
   display.clear("layout");
   display.show("failed", "", "layout");
   clock.advance(3000);
-  assert.deepEqual(display.open(), ["failed"]);
+  assert.deepEqual(display.open(), ["failed ×2"]);
   clock.advance(1000);
   assert.deepEqual(display.open(), []);
   assert.deepEqual(display.records(), ["workbench: failed", "workbench: failed"]);
@@ -167,11 +168,11 @@ test("toasts default to manual stacking and live settings replace or cancel thei
   clock.advance(1000);
   await dismissal(false, 2);
   clock.advance(10000);
-  assert.deepEqual(display.open(), ["later"], "turning the switch off cancels an open toast's deadline");
+  assert.deepEqual(display.open(), ["later ×2"], "turning the switch off cancels an open toast's deadline");
   display.clear("layout");
   display.show("earlier", "", "layout");
   clock.advance(5000);
-  assert.deepEqual(display.open(), ["earlier", "later"], "the newest toast is first");
+  assert.deepEqual(display.open(), ["earlier ×2", "later ×2"], "the newest toast is first");
   assert.deepEqual(display.records(), ["workbench: earlier", "workbench: later", "workbench: later", "workbench: earlier"]);
 });
 

@@ -69,7 +69,7 @@ terminal tab이 agent CLI를 실행할 때 `core.layout.open`의 `params`에 다
 - `program`: agent CLI의 이름 또는 경로. 없으면 tab은 이전과 같이 shell을 시작한다.
 - `args`: 텍스트의 배열이며 program의 인자다. 없으면 빈 배열이다.
 - `directory`: 절대 경로이며, session이 시작하는 folder다.
-- `role`: `null` 또는 agent role 식별자. `core.layout.open`은 page와 mygo에서 자신이 더하는 tab에 이 role을 준다. `null`도 텍스트도 아닌 값은 `role <value> is not an agent role identifier`로 거부하며 `<value>`는 그 값의 compact JSON 텍스트다. `roles.json`이 정의하지 않은 role은 `unknown agent role <id>`로 거부한다. 두 거부 모두 layout이 바뀌기 전에 일어난다. 그 뒤 open은 role 작업이 `projects.json`에서 tab을 찾도록 더한 tab의 layout을 먼저 저장하고, 그 tab에 [tab의 역할 상태](#tab-role-state)의 1~4단계를 실행한 뒤 답한다. 그래서 open이 답할 때 tab의 상태 `core.tab.role`은 role 파일 경로를 가진 `pending`이다. 그 파일을 적은 첫 message는 상태가 파일을 적은 뒤에만 보내므로([첫 message](#first-message)), agent는 아직 없는 role 파일을 읽지 않는다. 기존 tab을 선택하는 open은 role을 바꾸지 않는다. 이 parameter는 시작 parameter이기 때문이다. 실패한 role 작업은 open의 답이며, 더한 tab은 남아서 실패를 자신의 오류로 보인다([role 실패](#failures-of-a-role)).
+- `role`: `null` 또는 agent role 식별자. `core.layout.open`은 page, mygo, gpuikit에서 자신이 더하는 tab에 이 role을 준다. `null`도 텍스트도 아닌 값은 `role <value> is not an agent role identifier`로 거부하며 `<value>`는 그 값의 compact JSON 텍스트다. `roles.json`이 정의하지 않은 role은 `unknown agent role <id>`로 거부한다. 두 거부 모두 layout이 바뀌기 전에 일어난다. 그 뒤 open은 role 작업이 `projects.json`에서 tab을 찾도록 더한 tab의 layout을 먼저 저장하고, 그 tab에 [tab의 역할 상태](#tab-role-state)의 1~4단계를 실행한 뒤 답한다. 그래서 open이 답할 때 tab의 상태 `core.tab.role`은 role 파일 경로를 가진 `pending`이다. 그 파일을 적은 첫 message는 상태가 파일을 적은 뒤에만 보내므로([첫 message](#first-message)), agent는 아직 없는 role 파일을 읽지 않는다. 기존 tab을 선택하는 open은 role을 바꾸지 않는다. 이 parameter는 시작 parameter이기 때문이다. 실패한 role 작업은 open의 답이며, 더한 tab은 남아서 실패를 자신의 오류로 보인다([role 실패](#failures-of-a-role)).
 
 core는 `args`를 `program`에 그대로 넘기며 인자를 더하지 않는다. `program` 없이 `role`이 오면 `role requires program`으로, `program` 없이 `args`가 오면 `args require program`으로 거부하며, 두 경우 모두 어떤 program도 시작하지 않는다.
 
@@ -176,7 +176,7 @@ agent CLI의 각 tab은 agent role을 하나 가지거나 없다. `projects.json
 
 role 작업만 이 member를 쓴다. window는 각 tab의 member를 자신이 가진 대로 담아 layout의 space를 쓰며, 자신이 만든 tab에서는 그 값이 `null`이다. 그래서 layout 쓰기는 `projects.json`이 이미 가진 tab마다 파일이 가진 member를 유지하고, 파일이 아직 갖지 않은 tab에만 window가 준 member를 저장한다. 나중의 layout 쓰기는 상태, 첫 message, 재시작이 읽는 role 기록을 절대 바꾸지 않는다.
 
-이 member가 `projects.json`에 처음 들어가는 형식이 4이므로, [저장 데이터 형식](installation.md#stored-data-formats)에 따라 형식 번호를 3에서 4로 올린다. migration은 쓰지 않는다. reader는 형식 3 file 전체를 `<file>: projects: format must be 4, found 3`으로 거부하며, `<value>`는 file이 담은 member `format`의 compact JSON 텍스트이며, member가 없거나 문서가 객체가 아니면 `null`이다. `3`은 이 예의 file 값이다. 거부된 file의 모든 쓰기는 그 오류로 실패한다.
+이 member가 `projects.json`에 처음 들어가는 형식이 4이므로, [저장 데이터 형식](installation.md#stored-data-formats)에 따라 형식 번호를 3에서 4로 올린다. migration은 쓰지 않는다. reader는 형식 3 file 전체를 `<file>: projects: format must be 5, found 3`으로 거부하며(현재 형식은 형식 4를 5로 읽는 형식 5다, [저장 데이터 형식](installation.ko.md#저장-데이터-형식)), `<value>`는 file이 담은 member `format`의 compact JSON 텍스트이며, member가 없거나 문서가 객체가 아니면 `null`이다. `3`은 이 예의 file 값이다. 거부된 file의 모든 쓰기는 그 오류로 실패한다.
 
 role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. 거부된 변경은 명령의 답이자 tab의 오류다([role 실패](#failures-of-a-role)). tab이 이미 가진 role과 같은 정의를 설정하면 파일을 쓰지 않고, generation을 바꾸지 않고, message를 보내지 않으며, 답은 현재 `{role, generation, state, fingerprint}`다.
 
@@ -192,7 +192,7 @@ role 변경은 registry를 거치는 명령 `core.tab.role {tab, role}`이다. �
 
 실패 규칙: 1단계 실패는 `role file <path>: write failed: <os error>` 문장으로 임시 파일을 지우고 아무것도 저장하지 않는다. 2단계 실패는 임시 파일을 지우고, 저장된 role은 그대로 두며, `role file <path>: write failed: <os error>` 오류로 보고한다. 3단계 실패는 임시 파일을 지운 뒤 `projects.json`의 이전 기록을 복원한다. 복원도 실패하면 쓰기 오류와 `projects.json <path>: restore failed: <os error>`를 함께 보고한다. 단계 사이에 host가 끝나면, 다음 launch가 CLI를 시작하기 전에 `projects.json`의 기록과 `roles.json`의 정의 텍스트로 role 파일을 다시 쓴다. fingerprint이 기록과 다르면 `role file <path>: fingerprint differs from the record`로 쓰기를 거부한다.
 
-상태 `core.tab.role`의 값은 `{role, generation, state, seq, fingerprint, path}`다. `state`는 `pending`, `ready`이며 role이 없으면 `null`이다. `fingerprint`는 현재 role 파일의 fingerprint이고 role이 없으면 `null`이다. `path`는 tab의 role 파일의 절대 경로 `<config-dir>/agents/<surface>/role.md`이고 role이 없으면 `null`이다. `seq`는 변경마다 오른다. role 명령의 답도 `fingerprint`와 `path`를 담는다. page는 상태의 `path`와 `fingerprint`로 변경 message와 reread request을 만들며, 오류 문장은 fingerprint을 담지 않는다. page는 view call `runtime.status.watch`를 `{name: "core.tab.role", surface}`로 보내 상태를 받는다. `surface`는 terminal 자신의 surface이며, polling하지 않는다([view surfaces](native-surfaces.md#view-surfaces)). core는 그 surface에 대한 이 watch를 tab에 대해 자신이 가진 상태로 watch 시점과 변경마다 제공하며, surface는 이 watch를 제공하지 않는다. window는 tab의 상태를 처음 읽을 때 저장된 기록을 읽으므로, 재시작 전에 role이 저장된 tab은 변경 없이 그 role을 보인다. surface 없는 상태의 `status.get`이나 `status.watch`, 그리고 surface 없는 view watch는 page와 mygo에서 어떤 read나 subscription보다 먼저 `status.get for core.tab.role requires a surface` 또는 `status.watch for core.tab.role requires a surface`로 거부되며, 거부된 watch는 watcher를 남기지 않는다.
+상태 `core.tab.role`의 값은 `{role, generation, state, seq, fingerprint, path}`다. `state`는 `pending`, `ready`이며 role이 없으면 `null`이다. `fingerprint`는 현재 role 파일의 fingerprint이고 role이 없으면 `null`이다. `path`는 tab의 role 파일의 절대 경로 `<config-dir>/agents/<surface>/role.md`이고 role이 없으면 `null`이다. `seq`는 변경마다 오른다. role 명령의 답도 `fingerprint`와 `path`를 담는다. page는 상태의 `path`와 `fingerprint`로 변경 message와 reread request을 만들며, 오류 문장은 fingerprint을 담지 않는다. page는 view call `runtime.status.watch`를 `{name: "core.tab.role", surface}`로 보내 상태를 받는다. `surface`는 terminal 자신의 surface이며, polling하지 않는다([view surfaces](native-surfaces.md#view-surfaces)). core는 그 surface에 대한 이 watch를 tab에 대해 자신이 가진 상태로 watch 시점과 변경마다 제공하며, surface는 이 watch를 제공하지 않는다. window는 tab의 상태를 처음 읽을 때 저장된 기록을 읽으므로, 재시작 전에 role이 저장된 tab은 변경 없이 그 role을 보인다. surface 없는 상태의 `status.get`이나 `status.watch`, 그리고 surface 없는 view watch는 page, mygo, gpuikit에서 어떤 read나 subscription보다 먼저 `status.get for core.tab.role requires a surface` 또는 `status.watch for core.tab.role requires a surface`로 거부되며, 거부된 watch는 watcher를 남기지 않는다.
 
 ## Failures of a role
 
@@ -222,6 +222,7 @@ soksak은 confirmation을 surface의 직렬화 안에서, 차례가 왔을 때�
 - fingerprint이 현재 fingerprint과 같고 상태가 `ready`이면: 아무것도 바꾸지 않으며 답은 성공이다;
 - fingerprint이 현재 fingerprint과 다르면, 즉 이전 파일의 fingerprint이면: 재시도 없이 `stale fingerprint: read the role file again at <path>`로 거부한다. 오류는 `stale fingerprint: read the role file again at <path>`이며 현재 role 파일의 경로를 적는다. fingerprint은 적지 않는다. 상태는 `pending`에 두고, 다음 바쁘지 않음 보고가 현재 경로와 fingerprint을 적은 reread request을 보내므로 잘못된 fingerprint도 요청을 되풀이한다;
 - role이 없는 tab이거나 tab이 없는 surface이면: `surface "<value>" has no tab`, 또는 role이 없는 tab이면 `tab <tab> has no role`로 거부한다.
+- 호출자가 surface가 아닌 실행, 예를 들어 프로세스의 surface 없이 endpoint에서 온 요청은 page, mygo, gpuikit에서 직렬화와 모든 host 호출보다 먼저 invalid-params 오류(-32602) `core.tab.role.confirm requires the surface of its caller`로 거부한다. 명령이 tab을 이름하지 않으므로 surface 없는 호출자는 잘못된 호출이기 때문이다.
 
 ### Requests
 
@@ -378,7 +379,7 @@ person이 tab의 shell에서 직접 시작한 두 번째 agent CLI는 soksak의 
 - resume: 프로그램은 자기 명령으로 시작하고, 첫 message를 다시 보내며, 바쁘지 않음 보고마다 reread request이 확인할 때까지 뒤따른다.
 - confirmation: 두 방식, `sok role confirm`과 답변 줄이 현재 fingerprint에 `ready`를 주고, 이전 fingerprint에는 `stale fingerprint: read the role file again at <path>` 오류를 준다. 명령 방식은 shell이 있는 agent에서만 테스트한다.
 - 요청: 바쁘지 않음 보고마다 요청이 하나씩 가며 상한은 없다. 세 번째 이후 요청도 같은 경로와 현재 fingerprint을 적는다. 각 요청은 `plugin.<plugin>.messages.delivered`에 kind `role-reread`로 쓴다.
-- 형식: `projects.json` reader는 형식 3을 `<file>: projects: format must be 4, found 3`으로 거부하고, member `role`이 없거나 `null`도 유효한 기록도 아닌 tab은 [tab의 역할 상태](#tab-role-state)의 오류로 거부한다. writer는 형식 4를 쓰고, role 없이 만든 tab은 `null`을 저장한다.
+- 형식: `projects.json` reader는 형식 3을 `<file>: projects: format must be 5, found 3`으로 거부하고, member `role`이 없거나 `null`도 유효한 기록도 아닌 tab은 [tab의 역할 상태](#tab-role-state)의 오류로 거부한다. writer는 형식 5를 쓰고, role 없이 만든 tab은 `null`을 저장한다.
 - 반복과 동시성: [Tests of the repetitions](#tests-of-the-repetitions)와 [Tests of the concurrency](#tests-of-the-concurrency).
 - sidecar open: 네 refusal을 각 문장 `open program must be a non-empty text`, `open args must be an array of texts`, `open args require program`, `open program and shell are both set`으로, `openFailed` 답을 `program not found: <program>`으로, program session에는 shell integration이 없다는 규칙을 확인한다.
 - `roles.json`: 형식 번호, 식별자 규칙, 알 수 없는 role 거부. 각 오류 문장을 확인한다: `<file>: roles: format must be 3, found <value>`, `<file>: roles: invalid role identifier <id>`, `unknown agent role <id>`.

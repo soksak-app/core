@@ -204,7 +204,7 @@ func (s *Shell) sectionLoaded(id string) bool {
 func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) []settingsRow {
 	update := map[string]any{"id": set.ID, "scope": scope}
 	title := b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("title:" + set.ID), Value: text(set.Title), Command: settingCommand("core.settings.sets.update", update),
-		kind: controlText, param: "title", maxLength: setTitleMax, validate: emptyNameLine})
+		kind: controlText, param: "title", validate: emptyNameLine})
 	labels := map[string]string{"list": "목록", "tabs": "탭"}
 	// The box of the Segmented of the layout holds its two segments (docs/spec/settings.md#set-editor).
 	b.element("core.settings-tab.segmented", "layout:"+set.ID, "목록탭")
@@ -252,9 +252,9 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 		}
 	}
 	// The select takes no press once the set holds every registered section (docs/spec/settings.md).
-	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가…", Options: options, Groups: groups,
+	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가", Options: options, Groups: groups,
 		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels, hints: hints,
-		prompt: true})
+		prompt: "섹션 추가…"})
 }
 
 // emptyNameLine is the line under the name field of a set while its text is blank; the web Text draws the same line

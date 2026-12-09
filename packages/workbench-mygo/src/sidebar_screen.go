@@ -3,8 +3,8 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
+	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -113,17 +113,6 @@ func seatOf(frame SidebarFrame, section SidebarSection) SidebarSeat {
 	}
 }
 
-// SectionCapH is the height of the caption of a section in a list set: one line of its text between its margins. The line is a line
-// box of whole points, as WebKit lays out the .sb-sec line of the page.
-func (m SidebarMetrics) SectionCapH() float32 {
-	return m.SectionCapTop + m.sectionCapLineBox() + m.SectionCapBottom
-}
-
-// sectionCapLineBox is the line box of the caption text of a section.
-func (m SidebarMetrics) sectionCapLineBox() float32 {
-	return lineBox(m.SectionCapText, m.SectionCapLine)
-}
-
 func (s SidebarSection) fills() bool { return s.Fill }
 
 func (s SidebarSection) points() float32 { return float32(s.Height) }
@@ -133,7 +122,7 @@ func (m SidebarMetrics) captionH(section SidebarSection) float32 {
 	if !section.Caption {
 		return 0
 	}
-	return m.SectionCapH()
+	return m.SectionCapH
 }
 
 // SectionHeights returns the height of the body of each section of a vertical list in a set of the height room: the open
@@ -208,12 +197,18 @@ func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float
 	return 0, metrics.FootH
 }
 
+// noSetText is the text of a window sidebar of no set, which names where a set is chosen.
+const noSetText = "세트 없음 — 설정 › 작업 공간에서 고른다"
+
 // DrawSidebar draws the sidebar of the frame in a box of width and height. seat runs in the body of an open section, where the
-// native view of the section surface stands, and at the end for each section that is not visible.
-func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
+// native view of the section surface stands, and at the end for each section that is not visible. The shell draws it, so its
+// parts read the steps of the scale of the shell (docs/spec/host-parity.md#the-scale).
+func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
 	// A window sidebar has its head as the top row and no status line, and a card sidebar has its status line as the bottom row
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	window := frame.Side != ""
+	// The caption of a section is the generated sidebarSectionHeader, and the layout of the set reads its height.
+	metrics.SectionCapH = s.sidebarSectionHeaderHeight()
 	bandTop, bandBottom := sidebarBands(frame, metrics)
 	room := height - bandTop - bandBottom
 	inset := frame.SetInsets
@@ -236,7 +231,7 @@ func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Side
 	shown := whole.Hovered() || whole.FocusWithin()
 	whole.Children(func() {
 		if window {
-			drawSidebarHead(c, binder, frame, metrics, shown)
+			s.drawSidebarHead(c, binder, frame, metrics, shown)
 		}
 		// The set takes all the room, so a set of short sections leaves the status line at the bottom.
 		var set ui.Element
@@ -247,12 +242,16 @@ func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Side
 		}
 		set.Children(func() {
 			switch {
+			// A window sidebar of no set shows where a set is chosen in place of its sections
+			// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+			case window && !named:
+				s.sidebarNoSet(c, noSetText)
 			case frame.Layout == "tabs":
 				drawSectionTabs(c, binder, frame, metrics, setWidth, setRoom, body)
 			case frame.Orientation == "horizontal":
-				drawHorizontalList(c, binder, frame, metrics, setWidth, setRoom, body)
+				s.drawHorizontalList(c, binder, frame, metrics, setWidth, setRoom, body)
 			default:
-				drawVerticalList(c, binder, frame, metrics, setWidth, setRoom, body)
+				s.drawVerticalList(c, binder, frame, metrics, setWidth, setRoom, body)
 			}
 		})
 		if !window {
@@ -304,13 +303,13 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 
 // drawSectionHeader draws the caption of a section that declares one: its name as the design text line .sb-sec. A caption is not
 // a control.
-func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics) {
+func (s *Shell) drawSectionHeader(c *ui.Context, frame SidebarFrame, section SidebarSection) {
 	if !section.Caption {
 		return
 	}
 	item := sectionItem(frame, section)
-	sectionHeader(c, binder, item, section.Name, metrics, func() {
-		sectionTitle(c, binder, item, section.Name, metrics)
+	s.sidebarSectionHeader(c, "core.sidebar.section.header", section.Name, item, func() {
+		s.sidebarSectionName(c, "core.sidebar.section.name", section.Name, item)
 	})
 }
 
@@ -321,14 +320,14 @@ func drawSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box lay
 	seatBox(c, place, box, func() { seat(c, place) })
 }
 
-func drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
+func (s *Shell) drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	heights := SectionHeights(frame.Sections, metrics, room)
 	verticalScroll(c, width, room, func() {
 		listColumn(c, width, func() {
 			y := float32(0)
 			for i, section := range frame.Sections {
 				sectionColumn(c, binder, frame, section, func() {
-					drawSectionHeader(c, binder, frame, section, metrics)
+					s.drawSectionHeader(c, frame, section)
 					drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.captionH(section)), W: float64(width), H: float64(heights[i])}, seat)
 				})
 				y += metrics.captionH(section) + heights[i]
@@ -338,7 +337,7 @@ func drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics
 }
 
 // drawHorizontalList divides the width equally among the sections within the height of the set.
-func drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
+func (s *Shell) drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	share, x := float32(0), float32(0)
 	if n := len(frame.Sections); n > 0 {
 		share = width / float32(n)
@@ -346,7 +345,7 @@ func drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metri
 	sectionRow(c, width, room, func() {
 		for _, section := range frame.Sections {
 			sectionColumnWide(c, binder, frame, section, share, func() {
-				drawSectionHeader(c, binder, frame, section, metrics)
+				s.drawSectionHeader(c, frame, section)
 				drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.captionH(section)), W: float64(share), H: float64(room - metrics.captionH(section))}, seat)
 			})
 			x += share
@@ -423,7 +422,7 @@ func drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metric
 // drawSidebarHead draws the head row at the top of a window sidebar: the place of the side in sidebarOrder as the text of the head, the
 // name of its set (the side name without a set), the layout badge Tab or List of the set, and the × that turns the side off. shown tells
 // whether the pointer is over the sidebar or the sidebar has focus: the × is absent otherwise, as the page keeps it hidden.
-func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, shown bool) {
+func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, shown bool) {
 	theme := c.Theme()
 	name, badge := sideNames[frame.Side], ""
 	if frame.Set != "" {
@@ -435,21 +434,21 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 	// The element core.sidebar.head is the head row: the place, the name and the badge stand in it, as in the page (sidebarHead of
 	// packages/workbench/components-card.js).
 	setHeader(c, binder, frame, metrics, func() {
-		headNumber(c, frame, metrics, theme.Text)
-		headTitle(c, name, metrics, metrics.HeadNameColor)
+		s.sidebarHeadOrder(c, strconv.Itoa(frame.Number))
+		s.sidebarHeadTitle(c, name)
 		if badge != "" {
-			headBadge(c, badge, metrics, metrics.HeadDescColor)
+			s.sidebarHeadLayout(c, "", badge)
 		}
 		// The spacer takes the free space of the head before the hide button, as the design's .sp does (docs/design/settings-projects-plugins.html).
 		statusSpacer(c)
-		icon, title := foldIcon(foldPaths[frame.Side], metrics.IconStroke), sideNames[frame.Side]+" 창 사이드바 숨기기"
+		icon, title := foldIcon(metrics.HideIcon), sideNames[frame.Side]+" 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}
 		if !shown {
 			binder.Absent(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title)
 			return
 		}
 		fold := binder.Press(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title).Size(metrics.FoldButton, metrics.FoldButton).
-			Radius(float32(math.Round(float64(theme.Radius * metrics.FoldRadiusRatio))))
+			Radius(metrics.FoldRadius(theme.Radius))
 		color := styleFoldHover(fold, theme, metrics)
 		fold.Children(func() {
 			headFoldIcon(c, icon, metrics, color)

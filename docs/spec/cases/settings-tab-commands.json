@@ -1,0 +1,66 @@
+{
+  "description": "The commands of the settings tab and of the sidebar choices that keep or change state and refuse a request (docs/spec/settings.md#browse, #saving-and-undo and #sidebar-choices). browse runs in order on one window whose settings tab is open in front: each request of core.settings-tab.browse gives the member browse of the status core.settings-tab without shown and the page browse, or is refused with the code and the message of the case and changes nothing. search runs core.settings-tab.search the same way and gives the member query of the status. link runs in order on one window whose common settings hold the sets of sets, no link and the loaded plugin acme with a surface: each request of core.settings.link in the common scope gives the stored common links after it, or is refused with the code and the message of the case and stores nothing. undo runs in order on one window whose common settings store dim false and whose settings tab is closed: each case puts the tab into the state tab (closed: core.settings.close; behind: core.settings.open, then core.projects.browse, which brings the project home to the front; front: core.settings.open), runs core.settings.change {key: dim, value, scope: common}, then core.settings.open, and the member undo of the status core.settings-tab is the toast of the case or null. closed runs in order on one window whose settings tab is closed: each request of the command of the case with its params is refused with the code and the message of the case, and the status core.settings-tab stays null. behind runs in order on one window whose settings tab is open behind the project home (core.settings.open, then core.projects.browse): each request of the command of the case runs, and the member of the status core.settings-tab has the value of the case. toasts runs in order on one window whose common settings store dim false and whose settings tab is open in front in the common scope: each request of the command of the case runs, and the member undo of the status core.settings-tab is the toast of the case, which is the toast shown before when the change shows none; a change of the window or the card order of the loaded plugin acme shows its toast.",
+  "sets": [{ "id": "set-1", "title": "하나", "sections": [], "layout": "list" }],
+  "browse": [
+    { "name": "a request without members opens Browse with the default choices", "params": {}, "browse": { "query": "", "hideInstalled": false, "maker": "all", "category": "all", "sort": "installs" }, "error": null },
+    { "name": "the query is kept", "params": { "query": "git" }, "browse": { "query": "git", "hideInstalled": false, "maker": "all", "category": "all", "sort": "installs" }, "error": null },
+    { "name": "the category and the maker are kept together", "params": { "category": "git", "maker": "official" }, "browse": { "query": "git", "hideInstalled": false, "maker": "official", "category": "git", "sort": "installs" }, "error": null },
+    { "name": "the sort and the switch are kept", "params": { "sort": "name", "hideInstalled": true }, "browse": { "query": "git", "hideInstalled": true, "maker": "official", "category": "git", "sort": "name" }, "error": null },
+    { "name": "more keeps every choice", "params": { "more": true }, "browse": { "query": "git", "hideInstalled": true, "maker": "official", "category": "git", "sort": "name" }, "error": null },
+    { "name": "more of false is refused", "params": { "more": false }, "browse": null, "error": { "code": -32602, "message": "more must be true" } },
+    { "name": "a maker outside the choices is refused by the params schema", "params": { "maker": "acme" }, "browse": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.browse" } },
+    { "name": "a category outside the chips is refused by the params schema", "params": { "category": "games" }, "browse": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.browse" } },
+    { "name": "a query that is no text is refused by the params schema", "params": { "query": 1 }, "browse": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.browse" } },
+    { "name": "the last category is kept after the refusals", "params": { "category": "tool" }, "browse": { "query": "git", "hideInstalled": true, "maker": "official", "category": "tool", "sort": "name" }, "error": null }
+  ],
+  "search": [
+    { "name": "the search text is kept", "params": { "query": "acm" }, "query": "acm", "error": null },
+    { "name": "a search without a query is refused by the params schema", "params": {}, "query": null, "error": { "code": -32602, "message": "command core.settings-tab.search: parameter query is required" } },
+    { "name": "a query that is no text is refused by the params schema", "params": { "query": 2 }, "query": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.search" } },
+    { "name": "the empty text clears the search", "params": { "query": "" }, "query": "", "error": null }
+  ],
+  "link": [
+    { "name": "a set of the scope is linked to a general side", "params": { "place": "left", "plugin": null, "set": "set-1" }, "links": [{ "place": "left", "plugin": null, "set": "set-1" }], "error": null },
+    { "name": "a set of the scope is linked to the window side of a plugin", "params": { "place": "window-right", "plugin": "acme", "set": "set-1" }, "links": [{ "place": "left", "plugin": null, "set": "set-1" }, { "place": "window-right", "plugin": "acme", "set": "set-1" }], "error": null },
+    { "name": "a set that the scope does not hold is refused", "params": { "place": "left", "plugin": null, "set": "set-9" }, "links": null, "error": { "code": -32602, "message": "unknown set set-9" } },
+    { "name": "an unknown set is refused before a plugin on a general side", "params": { "place": "left", "plugin": "acme", "set": "set-9" }, "links": null, "error": { "code": -32602, "message": "unknown set set-9" } },
+    { "name": "a plugin on a general side is refused", "params": { "place": "left", "plugin": "acme", "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid plugin for left" } },
+    { "name": "a window side of a plugin without a plugin is refused", "params": { "place": "window-left", "plugin": null, "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid plugin for window-left" } },
+    { "name": "a card side without a plugin is refused", "params": { "place": "card-left", "plugin": null, "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid plugin for card-left" } },
+    { "name": "inherit is refused for every default link", "params": { "place": "card-left", "plugin": "acme", "set": "inherit" }, "links": null, "error": { "code": -32602, "message": "card-left has no inherit choice" } },
+    { "name": "a place outside the places is refused by the params schema", "params": { "place": "rail", "plugin": null, "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid params for core.settings.link" } },
+    { "name": "off removes the link of the place and the plugin", "params": { "place": "left", "plugin": null, "set": "off" }, "links": [{ "place": "window-right", "plugin": "acme", "set": "set-1" }], "error": null }
+  ],
+  "undo": [
+    { "name": "a change while the tab is closed shows no toast", "tab": "closed", "value": true, "undo": null },
+    { "name": "a change while the tab stands behind the project home shows no toast", "tab": "behind", "value": false, "undo": null },
+    { "name": "a change while the tab is in front shows the toast", "tab": "front", "value": true, "undo": { "key": "dim", "label": "포커스 밖 흐리게", "old": false, "new": true } }
+  ],
+  "closed": [
+    { "name": "the scope of a closed tab is refused", "command": "core.settings-tab.scope", "params": { "scope": "common" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the page of a plugin of a closed tab is refused", "command": "core.settings-tab.plugin", "params": { "plugin": "acme" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the back link of a closed tab is refused", "command": "core.settings-tab.back", "params": {}, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "Browse of a closed tab is refused", "command": "core.settings-tab.browse", "params": { "query": "git" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the installed-plugin search of a closed tab is refused", "command": "core.settings-tab.search", "params": { "query": "acm" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the filter of a closed tab is refused", "command": "core.settings-tab.filter", "params": { "filter": "active" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the menu search of a closed tab is refused", "command": "core.settings-tab.find", "params": { "query": "흐리게" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the set editor of a closed tab is refused", "command": "core.settings-tab.edit", "params": { "set": "set-1" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "a confirmation of a closed tab is refused", "command": "core.settings-tab.confirm", "params": { "kind": "set", "id": "set-1", "answer": "ask" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the undo of a closed tab is refused", "command": "core.settings-tab.undo", "params": {}, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the account identifier of a closed tab is refused", "command": "core.settings-tab.account-id", "params": { "plugin": "acme", "id": "a" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the account kind of a closed tab is refused", "command": "core.settings-tab.account-kind", "params": { "plugin": "acme", "kind": "k" }, "error": { "code": -32000, "message": "the settings tab is not open" } },
+    { "name": "the params check comes before the closed tab", "command": "core.settings-tab.search", "params": { "query": 2 }, "error": { "code": -32602, "message": "invalid params for core.settings-tab.search" } }
+  ],
+  "behind": [
+    { "name": "the menu search runs behind the home", "command": "core.settings-tab.find", "params": { "query": "흐리게" }, "member": "find", "value": "흐리게" },
+    { "name": "the filter runs behind the home", "command": "core.settings-tab.filter", "params": { "filter": "active" }, "member": "filter", "value": "active" },
+    { "name": "the installed-plugin search runs behind the home", "command": "core.settings-tab.search", "params": { "query": "acm" }, "member": "query", "value": "acm" }
+  ],
+  "toasts": [
+    { "name": "a change of one key by core.settings.set shows its toast", "command": "core.settings.set", "params": { "patch": { "dim": true }, "scope": "common" }, "undo": { "key": "dim", "label": "포커스 밖 흐리게", "old": false, "new": true } },
+    { "name": "a side switch by core.settings.change shows the toast of its side", "command": "core.settings.change", "params": { "key": "top", "value": true, "scope": "common" }, "undo": { "key": "top", "label": "위 사이드바 보이기", "old": false, "new": true } },
+    { "name": "a change of two keys at once keeps the toast shown", "command": "core.settings.set", "params": { "patch": { "dim": false, "top": false }, "scope": "common" }, "undo": { "key": "top", "label": "위 사이드바 보이기", "old": false, "new": true } },
+    { "name": "a plugin window order shows the toast of the order", "command": "core.settings.change", "params": { "key": "acme.win.order", "value": ["right", "left", "top", "bottom"], "scope": "common" }, "undo": { "key": "acme.win.order", "label": "창 사이드바 배치 순서", "old": ["left", "right", "top", "bottom"], "new": ["right", "left", "top", "bottom"] } },
+    { "name": "a plugin card order shows the toast of the order", "command": "core.settings.change", "params": { "key": "acme.card.order", "value": ["left", "right", "bottom", "top"], "scope": "common" }, "undo": { "key": "acme.card.order", "label": "카드 사이드바 배치 순서", "old": ["left", "right", "top", "bottom"], "new": ["left", "right", "bottom", "top"] } }
+  ]
+}

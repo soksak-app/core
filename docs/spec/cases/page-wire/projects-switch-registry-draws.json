@@ -1007,7 +1007,7 @@
         "state": "workspace",
         "value": {
           "projects": {
-            "format": 4,
+            "format": 5,
             "projects": [
               {
                 "id": "prj-one",

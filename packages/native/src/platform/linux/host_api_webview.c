@@ -121,9 +121,23 @@ void main_view_retain(void *view) { hostRunOnMain(retainOnMain, view); }
 void main_view_release(void *view) { hostRunOnMain(releaseOnMain, view); }
 
 static void surfaceCloseOnMain(void *surface) { sp_surface_close(surface); }
-static void markDialogOnMain(void *surface) { sp_surface_mark_dialog(surface); }
 void main_sp_surface_close(void *surface) { hostRunOnMain(surfaceCloseOnMain, surface); }
-void main_sp_surface_mark_dialog(void *surface) { hostRunOnMain(markDialogOnMain, surface); }
+
+typedef struct {
+    void *surface;
+    int32_t layer;
+} layerCall;
+static void setLayerOnMain(void *data) {
+    layerCall *call = data;
+    sp_surface_set_layer(call->surface, call->layer);
+}
+void main_sp_surface_set_layer(void *surface, int32_t layer) {
+    layerCall call = {surface, layer};
+    hostRunOnMain(setLayerOnMain, &call);
+}
+
+static void raiseOnMain(void *data) { sp_surface_raise(data); }
+void main_sp_surface_raise(void *surface) { hostRunOnMain(raiseOnMain, surface); }
 
 typedef struct {
     void *surface;

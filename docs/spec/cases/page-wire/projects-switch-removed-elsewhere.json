@@ -553,7 +553,7 @@
         "state": "workspace",
         "value": {
           "projects": {
-            "format": 4,
+            "format": 5,
             "projects": [
               {
                 "id": "prj-next",
@@ -1086,7 +1086,7 @@
         "state": "workspace",
         "value": {
           "projects": {
-            "format": 4,
+            "format": 5,
             "projects": [
               {
                 "id": "prj-other",

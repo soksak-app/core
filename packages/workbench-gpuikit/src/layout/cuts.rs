@@ -608,6 +608,32 @@ pub fn group_node(
     Ok(index.root)
 }
 
+/// The wrap: the tree with the box `box_id` and its `data` in the place of `target`, with its fraction, around
+/// `target` alone.
+pub fn wrap_node(
+    arena: &mut Arena,
+    root: NodeId,
+    input: &dyn Input,
+    target: &str,
+    box_id: &str,
+    data: Option<serde_json::Value>,
+) -> Result<NodeId, String> {
+    if input.taken(box_id) {
+        return Err(format!("card {box_id} is a member of the layout"));
+    }
+    let mut index = Index::new(arena, root);
+    let Some(&at) = index.by_id.get(target) else {
+        return Err(format!("card {target} is not a member of the layout"));
+    };
+    let wrapped = arena.add(Item::Box {
+        id: box_id.to_string(),
+        data,
+        inner: at,
+    });
+    index.replace(arena, input, at, wrapped);
+    Ok(index.root)
+}
+
 /// The inverse of the group split: the tree with the inner node of the box `id` in its place.
 pub fn unwrap_node(arena: &mut Arena, root: NodeId, input: &dyn Input, id: &str) -> NodeId {
     let mut index = Index::new(arena, root);
@@ -917,6 +943,92 @@ fn share_places(arena: &mut Arena, input: &dyn Input, holder: NodeId, sizes: &[f
             kid.share = (want / total) * shared;
         }
     }
+}
+
+/// WEIGH ([weights](../../../../packages/soksak/docs/layout.md#weights)): the kids of one cut that hold the ids of
+/// `weights`, one id each, share the fractions they had in the ratio of their weights, and every other kid keeps its
+/// fraction. Two or more ids, each with a finite weight above 0, are named; a kid that keeps its size takes no weight.
+pub fn weigh_node(
+    arena: &mut Arena,
+    root: NodeId,
+    input: &dyn Input,
+    weights: &serde_json::Map<String, serde_json::Value>,
+) -> Result<NodeId, String> {
+    let mut ids: Vec<&String> = weights.keys().collect();
+    ids.sort();
+    if ids.len() < 2 {
+        return Err("soksak: weigh takes two or more ids".to_string());
+    }
+    let mut numbers = Vec::new();
+    for id in &ids {
+        let value = &weights[id.as_str()];
+        match value.as_f64() {
+            Some(weight) if weight.is_finite() && weight > 0.0 => numbers.push(weight),
+            _ => {
+                return Err(format!(
+                    "soksak: the weight of card {id} is {}; use a finite number above 0",
+                    super::grid::value_text(value)
+                ));
+            }
+        }
+    }
+    let index = Index::new(arena, root);
+    let mut hits = Vec::new();
+    for id in &ids {
+        let Some(&hit) = index.by_id.get(id.as_str()) else {
+            return Err(format!("card {id} is not a member of the layout"));
+        };
+        hits.push(hit);
+    }
+    let refused = || {
+        let names: Vec<&str> = ids.iter().map(|id| id.as_str()).collect();
+        format!("cards {} are not kids of one cut", names.join(", "))
+    };
+    let wanted: std::collections::HashSet<&String> = ids.iter().copied().collect();
+    // The cut that holds every id is the lowest cut above the first whose members count all of them.
+    let mut holder = None;
+    let mut at = index.parent.get(&hits[0]).copied();
+    while let Some(cut) = at {
+        if members(arena, cut)
+            .iter()
+            .filter(|id| wanted.contains(id))
+            .count()
+            == wanted.len()
+        {
+            holder = Some(cut);
+            break;
+        }
+        at = index.parent.get(&cut).copied();
+    }
+    let Some(cut) = holder else {
+        return Err(refused());
+    };
+    let axis = arena.axis(cut);
+    let kids = arena.kids(cut).clone();
+    let mut places = Vec::new();
+    for id in &ids {
+        let Some(place) = kids
+            .iter()
+            .position(|kid| members(arena, kid.node).iter().any(|member| member == *id))
+        else {
+            return Err(refused());
+        };
+        if places.contains(&place) {
+            return Err(refused());
+        }
+        places.push(place);
+    }
+    for (id, &place) in ids.iter().zip(&places) {
+        if input.keeps(arena, kids[place].node, axis) {
+            return Err(format!("card {id} keeps its size and takes no weight"));
+        }
+    }
+    let total: f64 = places.iter().map(|&place| kids[place].share).sum();
+    let sum: f64 = numbers.iter().sum();
+    for (&place, weight) in places.iter().zip(&numbers) {
+        arena.kids_mut(cut)[place].share = (total * weight) / sum;
+    }
+    Ok(root)
 }
 
 /// Even: the tree with equal fractions for the kids of every cut that take one.

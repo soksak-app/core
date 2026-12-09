@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 /// TabOverlay is a tab overlay that a loaded plugin declares in `tabOverlays`: its id in the plugin, the label of its toggle, the
 /// plugin category of the tabs that it matches and the program names that it limits them to, or None for every tab of the category,
@@ -42,12 +42,115 @@ impl StateForm {
     }
 }
 
-/// Section is a sidebar section that a loaded plugin declares in `sections`: its id, `<plugin id>.<name>`, and the name that the set
-/// editor shows ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+/// Section is a sidebar section that a loaded plugin declares in `sections`: its id, `<plugin id>.<name>`, the name that the set
+/// editor and the tabs of a `tabs` set show, the `view` composition of its section surface, its height and whether it has a caption
+/// row in a `list` set ([sections](../../../docs/spec/plugins.md#sections)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Section {
     pub id: String,
     pub name: String,
+    pub composition: Value,
+    pub height: SectionHeight,
+    pub caption: bool,
+}
+
+/// SectionHeight is the declared `height` of a section: a positive number of points, or `"fill"`, a share of the height that the
+/// other sections leave ([sections](../../../docs/spec/plugins.md#sections)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SectionHeight {
+    Points(u32),
+    Fill,
+}
+
+impl SectionHeight {
+    /// value returns the height as plugin.json and `core.sidebars` write it: the number of points or `"fill"`.
+    pub fn value(self) -> Value {
+        match self {
+            Self::Points(points) => Value::from(points),
+            Self::Fill => Value::from("fill"),
+        }
+    }
+}
+
+/// section_of reads the section declaration section of the plugin id, with the refusals of the readers of plugin.json
+/// ([sections](../../../docs/spec/plugins.md#sections)).
+fn section_of(id: &str, section: &Value) -> Result<Section, String> {
+    let id_of = section["id"]
+        .as_str()
+        .ok_or_else(|| format!("plugin {id}: the id of a section is {}", section["id"]))?;
+    let name = section["name"].as_str().ok_or_else(|| {
+        format!(
+            "plugin {id}: the name of section {id_of} is {}",
+            section["name"]
+        )
+    })?;
+    let required = |field: &str| {
+        section
+            .get(field)
+            .ok_or_else(|| format!("plugin {id}: section {id_of} requires {field}"))
+    };
+    let composition = required("composition")?.clone();
+    let height = match required("height")? {
+        Value::String(fill) if fill == "fill" => SectionHeight::Fill,
+        Value::Number(points) => match points
+            .as_u64()
+            .and_then(|points| u32::try_from(points).ok())
+        {
+            Some(points) if points > 0 => SectionHeight::Points(points),
+            _ => return Err(height_refused(id, id_of)),
+        },
+        _ => return Err(height_refused(id, id_of)),
+    };
+    let caption = match section.get("caption") {
+        // default: a section without caption has no caption row, as plugin.json states.
+        None => false,
+        Some(Value::Bool(caption)) => *caption,
+        Some(_) => {
+            return Err(format!(
+                "plugin {id}: section {id_of} caption must be a boolean"
+            ));
+        }
+    };
+    Ok(Section {
+        id: id_of.to_string(),
+        name: name.to_string(),
+        composition,
+        height,
+        caption,
+    })
+}
+
+/// dialogs returns the composition of each dialog that `dialogs` of manifest, the plugin.json of the plugin id, declares, the view
+/// composition of its page with its regions, and refuses a `dialogs` that is no object and an entry that is not `{page, regions?}` with
+/// the texts of the readers ([dialogs](../../../docs/spec/plugins.md#dialogs)); the installer checked the rest of each entry.
+fn dialogs(id: &str, manifest: &Value) -> Result<BTreeMap<String, Value>, String> {
+    let declared = match manifest.get("dialogs") {
+        // default: dialogs is an optional member of plugin.json; a plugin without it declares no dialog.
+        None => return Ok(BTreeMap::new()),
+        Some(Value::Object(declared)) => declared,
+        Some(_) => return Err(format!("plugin {id}: dialogs must be an object")),
+    };
+    declared
+        .iter()
+        .map(|(name, dialog)| {
+            let entry = dialog.as_object().filter(|entry| {
+                entry.get("page").is_some_and(Value::is_string)
+                    && entry.keys().all(|key| key == "page" || key == "regions")
+            });
+            let entry = entry
+                .ok_or_else(|| format!("plugin {id}: dialogs.{name} must be {{page, regions?}}"))?;
+            let mut composition = json!({"kind": "view", "page": entry["page"]});
+            if let Some(regions) = entry.get("regions") {
+                composition["regions"] = regions.clone();
+            }
+            Ok((name.clone(), composition))
+        })
+        .collect()
+}
+
+/// height_refused is the refusal of a section height that is neither `"fill"` nor a positive integer.
+fn height_refused(id: &str, section: &str) -> String {
+    format!("plugin {id}: section {section} height must be \"fill\" or a positive integer")
 }
 
 /// LoadedPlugin is a plugin that the window loaded: its id, its display name, its description and dependencies, whether it has a surface, the mark and the icon, SVG
@@ -106,18 +209,15 @@ pub struct LoadedPlugin {
     /// service is the page of `service` of plugin.json, None for a plugin without a service; each window that loads the plugin runs
     /// one service of it ([services](../../../docs/spec/plugins.md#services)).
     pub service: Option<String>,
+    /// dialogs holds the composition `{kind: "view", page, regions?}` of each dialog that `dialogs` of plugin.json declares, by its
+    /// name, which a view of the plugin opens as the dialog surface of its window ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub dialogs: BTreeMap<String, Value>,
     /// unload is `surface.unload` of plugin.json, the form of the tab state of the tabs of the plugin, None for a plugin that
     /// declares none, whose tabs keep no tab state ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub unload: Option<StateForm>,
     /// background is whether plugin.json declares `background`, whose session keeps the program of a hidden tab, so the memory
     /// saver never unloads a tab of the plugin ([background sessions](../../../docs/spec/plugins.md#background-sessions)).
     pub background: bool,
-    /// dialogs is `dialogs` of plugin.json, the declaration `{page, regions?}` of each dialog that the views of the plugin open by its
-    /// name, the empty object for a plugin that declares none ([dialogs](../../../docs/spec/plugins.md#dialogs)).
-    pub dialogs: Map<String, Value>,
-    /// extends holds the names of the extension points that `extends` of plugin.json declares, empty for a plugin that declares
-    /// none ([extension points](../../../docs/spec/plugins.md#extension-points)).
-    pub extends: Vec<String>,
 }
 
 impl LoadedPlugin {
@@ -206,21 +306,7 @@ impl LoadedPlugin {
             None => Vec::new(),
             Some(Value::Array(sections)) => sections
                 .iter()
-                .map(|section| {
-                    let id_of = section["id"].as_str().ok_or_else(|| {
-                        format!("plugin {id}: the id of a section is {}", section["id"])
-                    })?;
-                    let name = section["name"].as_str().ok_or_else(|| {
-                        format!(
-                            "plugin {id}: the name of section {id_of} is {}",
-                            section["name"]
-                        )
-                    })?;
-                    Ok::<_, String>(Section {
-                        id: id_of.to_string(),
-                        name: name.to_string(),
-                    })
-                })
+                .map(|section| section_of(&id, section))
                 .collect::<Result<_, _>>()?,
             Some(sections) => {
                 return Err(format!("plugin {id}: sections is {sections}, not a list"));
@@ -287,6 +373,7 @@ impl LoadedPlugin {
             }
             Some(_) => return Err(format!("plugin {id}: service must be {{page}}")),
         };
+        let dialogs = dialogs(id, manifest)?;
         let unload = match manifest["surface"].get("unload") {
             // default: surface.unload is optional; a plugin without it keeps no tab state.
             None => None,
@@ -296,12 +383,6 @@ impl LoadedPlugin {
                 )
             })?),
         };
-        let dialogs = match manifest.get("dialogs") {
-            // default: dialogs is an optional member of plugin.json; a plugin without it opens no dialog.
-            None => Map::new(),
-            Some(Value::Object(dialogs)) => dialogs.clone(),
-            Some(_) => return Err(format!("plugin {id}: dialogs must be an object")),
-        };
         Ok(Self {
             id: id.to_string(),
             name: name.to_string(),
@@ -310,14 +391,9 @@ impl LoadedPlugin {
                 .map_err(|error| format!("plugin {id}: {error}"))?,
             surface,
             service,
+            dialogs,
             unload,
             background: manifest.get("background").is_some(),
-            dialogs,
-            // default: a plugin without extends declares no extension point.
-            extends: manifest["extends"]
-                .as_object()
-                .map(|extends| extends.keys().cloned().collect())
-                .unwrap_or_default(),
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest

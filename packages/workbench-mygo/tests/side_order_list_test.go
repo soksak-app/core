@@ -22,7 +22,7 @@ func findRole(nodes []ui.ElementNode, role ui.Role, label string) (ui.ElementNod
 // The rows of a side list stand directly in the card of the section, as the design's .sl in its .c-card: no list box of their own and
 // no padding of the card around them. A row is set-side-row-min-h (44) high, so the rows are 44 apart; the separator of each row after
 // the first lies inside its height, so the controls of the second row sit half a border lower in it than those of the first. Its number
-// starts set-side-pad-start (14) inside the card border, and its side name starts set-side-n (18) plus space-2 (8) after the number
+// starts set-side-pad-start (14) inside the card border, and its side name starts set-side-n (18) plus u-4 (8) after the number
 // (docs/spec/settings.md#order-rows).
 func TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry(t *testing.T) {
 	f := opened(t)
@@ -71,7 +71,7 @@ func TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry(t *testing.T) {
 		t.Fatal("the first row draws no side name")
 	}
 	if got := name.Bounds.X - number.Bounds.X; got != 18+8 {
-		t.Errorf("the side name starts %v after the number, want set-side-n (18) and space-2 (8)", got)
+		t.Errorf("the side name starts %v after the number, want set-side-n (18) and u-4 (8)", got)
 	}
 }
 

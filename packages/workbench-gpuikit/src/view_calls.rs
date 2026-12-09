@@ -6,10 +6,11 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    placement::SurfaceKind,
+    placement::{Held, SurfaceKind},
     registry::{FAILED, Refusal},
     shell::Model,
     tab_overlays::{active_tabs, active_tabs_mut},
+    view_regions::REGION_EVENTS,
 };
 
 /// ORDER is the order of the host calls that answer the views: the replies of the calls of a view arrive in the order of the answers.
@@ -77,9 +78,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
     }
 }
 
-/// Route is what the window does with a call: run the core command that it names, answer it in the window with the handler of its
-/// row of the [view call names](../../../docs/spec/native-surfaces.md#view-call-names) table, whose variant the naming rule of the
-/// table names, or refuse it.
+/// Route is what the window does with a call: run the core command that it names, or answer it in the window.
 #[derive(Debug, PartialEq)]
 pub enum Route {
     Command,
@@ -252,28 +251,21 @@ pub fn modified(params: &Value) -> Result<bool, String> {
         .ok_or_else(|| format!("view call tab.modified requires true or false, not {params}"))
 }
 
-/// tab_text reads the params of the view call `tab.title`, a text of 1 to 256 characters, or `tab.footer`, a text of 1 to 1024
-/// characters, each without control characters, or null, which removes it, as the surface context entries `tab.title(text)` and
-/// `tab.footer(text)` take their values, and refuses any other value with the text of that entry
+/// title reads the params of the view call `tab.title`: a text of 1 to 256 characters without control characters, which the tab shows
+/// in place of its name, or null, which removes it; any other value is refused with the text of the page
 /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
-pub fn tab_text(command: &str, params: &Value) -> Result<Option<String>, String> {
-    let (name, max) = match command {
-        "tab.title" => ("title", 256),
-        _ => ("footer", 1024),
-    };
+pub fn title(params: &Value) -> Result<Option<String>, String> {
     match params {
         Value::Null => Ok(None),
         Value::String(text)
-            if (1..=max).contains(&text.encode_utf16().count())
-                && !text.chars().any(
-                    |character| matches!(character, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}'),
-                ) =>
+            if (1..=256).contains(&text.chars().count())
+                && !text
+                    .chars()
+                    .any(|c| matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}')) =>
         {
             Ok(Some(text.clone()))
         }
-        _ => Err(format!(
-            "a tab {name} must be 1 to {max} characters without control characters"
-        )),
+        _ => Err("a tab title must be 1 to 256 characters without control characters".to_string()),
     }
 }
 
@@ -286,15 +278,15 @@ pub fn menu_point(params: &Value) -> Result<(f64, f64), String> {
     }
 }
 
-/// not_served returns the refusal of the view call command of the view of surface when the kind of the surface presents nothing:
+/// not_served returns the refusal of the view call command of a view whose surface has the kind kind when that kind presents nothing:
 /// a service refuses the calls that present, `tab.*`, `surface.menu` and `runtime.dialog.open`, with `view call <command> is not
 /// served to a service` ([services](../../../docs/spec/plugins.md#services)), a tab overlay refuses them with `view call <command> is
 /// not served to a tab overlay` ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)), and None for every other call.
-pub fn not_served(surface: &str, command: &str) -> Option<String> {
+pub fn not_served(kind: SurfaceKind, command: &str) -> Option<String> {
     let presents = command.starts_with("tab.")
         || command == "surface.menu"
         || command == "runtime.dialog.open";
-    match SurfaceKind::of(surface) {
+    match kind {
         SurfaceKind::Service if presents => {
             Some(format!("view call {command} is not served to a service"))
         }
@@ -332,19 +324,9 @@ pub const DOCUMENT_COMMANDS: [&str; 2] = ["core.surface.hit", "core.surface.cloc
 /// and not through `runtime.native.call`.
 const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
 
-/// REQUEST_EVENT is the host event that carries a request of the exposure to a view: the one host event that a view of the gpuikit
-/// workbench subscribes to through `runtime.native.on`.
+/// REQUEST_EVENT is the host event that carries a request of the exposure to a view, which a view subscribes to through
+/// `runtime.native.on` beside the region events.
 pub const REQUEST_EVENT: &str = "exposure-request";
-
-/// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
-/// `runtime.native.on` and which the window sends to the views that subscribed to them.
-pub const REGION_EVENTS: [&str; 5] = [
-    "document-stream",
-    "document-state",
-    "document-message",
-    "image-event",
-    "document-capture",
-];
 
 /// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -443,26 +425,30 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` and the
-/// events of the regions are served, and every other name is refused as not served, as the native handle of a plugin page refuses
-/// it.
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request`,
+/// `group-choice` and the events of the regions ([REGION_EVENTS]) are served, and every other name is refused as not served, as the
+/// native handle of a plugin page refuses it.
 pub fn native_on(params: &Value) -> Result<(), String> {
     let name = params["name"]
         .as_str()
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
     match name {
-        REQUEST_EVENT => Ok(()),
+        REQUEST_EVENT | crate::group_choices::CHOICE_EVENT => Ok(()),
         _ if REGION_EVENTS.contains(&name) => Ok(()),
         _ => Err(format!("native event {name} is not served")),
     }
 }
 
-/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose start values
-/// declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
+/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose surface has the
+/// kind kind_of_surface and whose start values declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
 /// exposure). A kind or a name that is no text, a kind other than status, command and element, an element of a service, a command
 /// other than a core document command and an entry that the declarations do not hold are refused.
-pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, String> {
+pub fn registration(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    declarations: &Value,
+) -> Result<Registration, String> {
     let payload = &call.params["payload"];
     let (Some(kind), Some(entry)) = (payload["kind"].as_str(), payload["name"].as_str()) else {
         return Err(format!(
@@ -472,7 +458,7 @@ pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, S
     let Some((_, declared)) = KINDS.iter().find(|(known, _)| *known == kind) else {
         return Err(format!("unknown exposure kind {kind}"));
     };
-    if kind == "element" && SurfaceKind::of(&call.surface) == SurfaceKind::Service {
+    if kind == "element" && kind_of_surface == SurfaceKind::Service {
         return Err(format!(
             "view call registered element {entry} is not served to a service"
         ));
@@ -522,11 +508,24 @@ pub fn tab_params(params: &Value) -> Result<&Value, String> {
     }
 }
 
+/// served_to_a_tab refuses the view call command of the view of surface with `view call <command> is served to a tab only` when the
+/// window holds surface as a section or a dialog: the start values that the placement sent for it name its section or its dialog.
+/// The kind comes from the surface that the window holds and not from the form of its id, which the spec does not give a tab
+/// ([tab parameters](../../../docs/spec/plugins.md#pluginjson)).
+pub fn served_to_a_tab(held: &Held, surface: &str, command: &str) -> Result<(), String> {
+    match held.starts.get(surface) {
+        Some(start) if !start["section"].is_null() || !start["dialog"].is_null() => {
+            Err(format!("view call {command} is served to a tab only"))
+        }
+        _ => Ok(()),
+    }
+}
+
 impl Model {
     /// replace_tab_params runs the call `tab.params` of the view of the tab surface: it checks params as the open of a tab checks
     /// them and stores them with the tab in the shown layout, removes them for null, and changes nothing for params equal to the
     /// stored ones ([tab parameters](../../../docs/spec/plugins.md#pluginjson)). A tab that the shown layout of the window does not
-    /// hold is refused.
+    /// hold is refused; the caller refuses a section or a dialog first ([served_to_a_tab]).
     pub fn replace_tab_params(&mut self, surface: &str, params: &Value) -> Result<(), String> {
         let params = tab_params(params)?;
         let window = self.window.clone();

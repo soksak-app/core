@@ -34,9 +34,12 @@ func (s *Shell) layoutSurfaces() ([]retainedSurface, error) {
 			if err != nil {
 				return nil, fmt.Errorf("space %s: %w", space.ID, err)
 			}
-			eachTab(cards, func(tab layout.Tab, _ bool) {
+			hold := func(tab layout.Tab, _ bool) {
 				surfaces = append(surfaces, retainedSurface{tab.ID, project.Root, tab.Plugin})
-			})
+			}
+			eachTab(cards, hold)
+			// The layers without a home of the space hold their surfaces as the tabs of its cards do (docs/spec/plugins.md#layers).
+			eachLooseTab(stored.Layers, hold)
 			sections, err := s.spaceSections(project, space.ID, cards)
 			if err != nil {
 				return nil, fmt.Errorf("space %s: %w", space.ID, err)
@@ -129,12 +132,15 @@ func (s *Shell) storedSurfaceKept() (func(id string) bool, error) {
 		if tabs[id] {
 			return true
 		}
-		parts := strings.Split(id, "/")
-		// No space has the id overlay, so an id with this prefix is the id of a tab overlay, whose entry lives as long as its tab
-		// (docs/spec/plugins.md#overlay-state).
+		// No space has the id overlay, so an id with this prefix that no layout holds as a tab is the id of a tab overlay, whose entry
+		// lives as long as its tab (docs/spec/plugins.md#overlay-state). Its overlay name holds no "/", so the last "/" ends the tab id,
+		// which may hold one (docs/spec/exposure.md#surface-ids).
 		if overlaySurface(id) {
-			return len(parts) == 3 && parts[2] != "" && tabs[parts[1]]
+			rest := strings.TrimPrefix(id, overlayPrefix)
+			at := strings.LastIndex(rest, "/")
+			return at > 0 && at < len(rest)-1 && tabs[rest[:at]]
 		}
+		parts := strings.Split(id, "/")
 		cards, known := spaces[parts[0]]
 		if !known || len(parts) < 2 {
 			return false

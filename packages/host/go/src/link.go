@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"unicode/utf8"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
@@ -18,7 +19,7 @@ type LinkOpenRequest struct {
 
 // ValidateLink allows only an absolute http, https, or mailto URL that can be opened with the default application of the user.
 func ValidateLink(value string) error {
-	if len(value) > linkMaxLength {
+	if utf8.RuneCountInString(value) > linkMaxLength {
 		return fmt.Errorf("link URL is longer than %d characters", linkMaxLength)
 	}
 	parsed, err := url.Parse(value)

@@ -71,6 +71,16 @@
  ]},
  {"name":"a project of seat cards has no tab ids","project":{"id":"p1","name":"Project","named":1,"spaces":[{"id":"s1","title":"SPACE1","layout":{"state":{"root":{"card":"main","data":null}},"leader":"main","lastCard":1}}],"activeSpaceId":"s1"},"steps":[
   {"call":"spaceTabIds","returns":[]}
+ ]},
+ {"name":"the tab ids hold the layers without a home of each space after the tabs of its cards","project":{"id":"p1","name":"Project","named":2,"spaces":[{"id":"s1","title":"SPACE1","layout":{"state":{"root":{"card":"main","data":{"tabs":[{"id":"a","plugin":"alpha","title":"a"}],"activeId":"a"}}},"leader":"main","lastCard":1,"layers":[{"id":"x","plugin":"alpha","title":"x","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}},{"id":"y","plugin":"alpha","title":"y","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}}]}},{"id":"s2","title":"SPACE2","layout":{"state":{"root":{"card":"main","data":null}},"leader":"main","lastCard":1,"layers":[{"id":"z","plugin":"alpha","title":"z","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}}]}}],"activeSpaceId":"s1"},"steps":[
+  {"call":"spaceTabIds","returns":["a","x","y","z"]},
+  {"call":"removeSpace","args":["s1"],"returns":{"id":"s1","title":"SPACE1","layout":{"state":{"root":{"card":"main","data":{"tabs":[{"id":"a","plugin":"alpha","title":"a"}],"activeId":"a"}}},"leader":"main","lastCard":1,"layers":[{"id":"x","plugin":"alpha","title":"x","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}},{"id":"y","plugin":"alpha","title":"y","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}}]}}},
+  {"call":"spaceTabIds","returns":["z"]}
+ ]},
+ {"name":"the tab of a layer stays in its card with its mark through a read and a rename","project":{"id":"p1","name":"Project","root":"/repo","pinned":true,"named":1,"spaces":[{"id":"s1","title":"SPACE1","layout":{"state":{"root":{"card":"main","data":{"tabs":[{"id":"t1","plugin":"alpha","title":"t1","role":null},{"id":"t9","plugin":"alpha","title":"t9","role":null,"closable":true,"home":"main","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}}],"activeId":"t1"}}},"leader":"main","lastCard":1}}],"activeSpaceId":"s1"},"steps":[
+  {"call":"spaceIn","args":["s1"],"returns":{"id":"s1","title":"SPACE1","layout":{"state":{"root":{"card":"main","data":{"tabs":[{"id":"t1","plugin":"alpha","title":"t1","role":null},{"id":"t9","plugin":"alpha","title":"t9","role":null,"closable":true,"home":"main","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}}],"activeId":"t1"}}},"leader":"main","lastCard":1}}},
+  {"call":"renameSpace","args":["s1","Room"]},
+  {"call":"project","returns":{"id":"p1","name":"Project","root":"/repo","pinned":true,"named":1,"spaces":[{"id":"s1","title":"Room","layout":{"state":{"root":{"card":"main","data":{"tabs":[{"id":"t1","plugin":"alpha","title":"t1","role":null},{"id":"t9","plugin":"alpha","title":"t9","role":null,"closable":true,"home":"main","layer":{"frame":{"x":40,"y":30,"width":480,"height":320},"shown":true}}],"activeId":"t1"}}},"leader":"main","lastCard":1}}],"activeSpaceId":"s1"}}
  ]}
 ]
 }

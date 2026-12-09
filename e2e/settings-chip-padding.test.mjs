@@ -1,14 +1,15 @@
-// Checks the settings chip of the title bar while the settings tab is in front: the chip stands at the declared chip height, 24 points
-// (title-bar-chip-h), and its close control is the declared square of 20 points (title-bar-chip-x) (docs/spec/settings.md#opening-and-closing).
-// The horizontal padding of 10 points (title-bar-chip-pad) and the gap of 6 points (title-bar-chip-gap) lie inside the chip, which has no
-// element of its own for its icon and label, so a rect read does not measure them and this check does not judge them.
+// Checks the settings chip of the title bar while the settings tab is in front: the chip stands at the height of a line of the base text
+// with the step u-1 above and below it, 24 points at the size 13, and its close control is the icon box of size-control with u-2 on each
+// side, a square of 20 points (docs/spec/settings.md#opening-and-closing, docs/spec/host-parity.md#the-scale). The horizontal padding
+// u-6 (12 points) and the gap u-3 (6 points) lie inside the chip, which has no element of its own for its icon and label, so a rect read
+// does not measure them and this check does not judge them.
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh, settingsShown } from "./fixture.mjs";
 
-// The declared chip height and close square, the title-bar keys of packages/workbench/workbench.json.
+// The chip height and the close square at the size 13, from the steps of the scale (heightOf and iconBoxOf of scale.js).
 const CHIP_HEIGHT = 24;
 const CLOSE_SIDE = 20;
 

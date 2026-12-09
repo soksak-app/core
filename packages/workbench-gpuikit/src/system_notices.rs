@@ -1,36 +1,48 @@
-//! The system notifications of a window ([tab reports](../../../docs/spec/plugins.md#tab-reports)), as
-//! `packages/workbench/system-notifications.js` and the mygo workbench hold them: a notice with `system: true` of a tab that is not
-//! visible, or of a page, is kept under its tab or its plugin and posted through the notification center of the operating system
-//! with the host call `notify`; a later notice of the same tab or page replaces it, and showing the tab or a later notice without
-//! `system` removes it with `notificationRemove`. The status `core.notifications` reports the authorization of the center, its last
-//! failure and the tabs whose notification it accepted.
+//! The notices of the views of a window and its system notifications ([tab reports](../../../docs/spec/plugins.md#tab-reports),
+//! [plugin notices](../../../docs/spec/notifications.md#plugin-notices)): `tab.notify` gives the card of the tab of a view a notice
+//! with the tab as its source, `page.notify` gives the plugin of a view a notice, and `tab.progress`, `tab.done`, `page.progress` and
+//! `page.done` run the progress and the end of a progress notice. A notice with `system: true` is kept under its tab, or under its
+//! plugin for a plugin notice, while it is not visible; the window posts each new or changed kept notice through the host call `notify`
+//! and removes each one that left through `notificationRemove`, as the mygo workbench and the page do. `core.notifications` reports
+//! the state of the notification center.
 
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::{layout::card_data, shell::Model};
+use crate::{
+    layout::card_data,
+    notices::CardNotice,
+    shell::{Model, Screen},
+};
 
-/// AUTHORIZATIONS are the authorizations of the notification center that the host reports, `off` for a diagnostic build that posts
-/// nothing ([application arguments](../../../docs/spec/hosts.md#application-arguments)).
-const AUTHORIZATIONS: [&str; 5] = ["notDetermined", "denied", "authorized", "provisional", "off"];
+/// DENIED_LINE is the last line of the tooltip of a tab whose system notice the window keeps, and of the tab list button of its card,
+/// while the permission of the notification center is denied ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub const DENIED_LINE: &str = "System notifications are turned off for this application.";
 
-/// SystemNotices is the state of the notification center for a window: the title and the body of the system notice kept under
-/// each tab or plugin, those posted to the center, the tabs whose notification the center accepted in order, the authorization of
-/// the center and its last failure.
+/// Kept is a system notice that the window keeps for the notification center: its title, the label of its tab or the name of its
+/// plugin, and its body, the text of the notice, or its title when it has no text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Kept {
+    pub title: String,
+    pub body: String,
+}
+
+/// SystemNotices is the state of the notification center for a window: the kept system notice of each tab or plugin that is not
+/// visible, the notice that the window posted for each, the tabs whose notification the center accepted in the order of their
+/// acceptance, the authorization that the host reported and the last failure.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SystemNotices {
-    pub kept: BTreeMap<String, (String, String)>,
-    pub posted: BTreeMap<String, (String, String)>,
+    pub kept: BTreeMap<String, Kept>,
+    pub posted: BTreeMap<String, Kept>,
     pub accepted: Vec<String>,
     pub authorization: String,
     pub error: Option<String>,
 }
 
 impl Default for SystemNotices {
-    /// default is the state before the host reported the center: nothing kept, nothing posted and no permission asked yet.
     fn default() -> Self {
-        SystemNotices {
+        Self {
             kept: BTreeMap::new(),
             posted: BTreeMap::new(),
             accepted: Vec::new(),
@@ -40,138 +52,191 @@ impl Default for SystemNotices {
     }
 }
 
-impl SystemNotices {
-    /// status returns the value of `core.notifications`: `{authorization, error, posted}`.
-    pub fn status(&self) -> Value {
-        json!({"authorization": self.authorization, "error": self.error, "posted": self.accepted})
+impl Model {
+    /// tab_tip returns the tooltip of the tab tab with the name name: the name, and while the permission is denied and the window
+    /// keeps a system notice of the tab, the line [DENIED_LINE] after it.
+    pub fn tab_tip(&self, tab: &str, name: &str) -> String {
+        self.denied_tip(name, self.system_notices.kept.contains_key(tab))
     }
 
-    /// body returns the body of the notification of the notice fields fields: the title, and the text on the next line.
-    pub fn body(fields: &Value) -> String {
-        // default: the notice checks gave the notice a title; a text is optional.
-        let title = fields["title"].as_str().unwrap_or_default();
-        match fields["text"].as_str().filter(|text| !text.is_empty()) {
-            Some(text) => format!("{title}\n{text}"),
-            None => title.to_string(),
+    /// tab_list_tip returns the tooltip of the tab list button of a card with the tabs tabs whose label is label: the label, and while
+    /// the permission is denied and the window keeps a system notice of one of the tabs, the line [DENIED_LINE] after it.
+    pub fn tab_list_tip(&self, tabs: &[String], label: &str) -> String {
+        let kept = tabs
+            .iter()
+            .any(|tab| self.system_notices.kept.contains_key(tab));
+        self.denied_tip(label, kept)
+    }
+
+    /// denied_tip returns text, with the line [DENIED_LINE] after it while the permission is denied and kept is true.
+    fn denied_tip(&self, text: &str, kept: bool) -> String {
+        match kept && self.system_notices.authorization == "denied" {
+            true => format!("{text}\n{DENIED_LINE}"),
+            false => text.to_string(),
         }
     }
 
-    /// keep keeps the system notice with title and body under key, a tab or a plugin, in place of the notice that it kept before.
-    pub fn keep(&mut self, key: &str, title: &str, body: &str) {
-        self.kept
-            .insert(key.to_string(), (title.to_string(), body.to_string()));
+    /// tab_notify runs the view call `tab.notify` of the view of tab of plugin: it gives the card of the tab a notice with the fields
+    /// of `tab.notify` and the tab as its source, keeps a system notice under the tab, and answers the id of the notice.
+    pub fn tab_notify(
+        &mut self,
+        tab: &str,
+        plugin: &str,
+        params: &Value,
+    ) -> Result<String, String> {
+        crate::view_runtime::check_notice(params)?;
+        let (kind, title, text, actions, system) = self
+            .notice_fields(params, plugin)
+            .map_err(|refusal| refusal.message)?;
+        let card = self.tab_card(tab).ok_or_else(|| format!("no tab {tab}"))?;
+        let told = (title.clone(), text.clone());
+        let id = self.give_card_notice(CardNotice {
+            card,
+            tab: tab.to_string(),
+            kind,
+            title,
+            text,
+            actions,
+        })?;
+        // The title of the notification is the label that the tab shows: its reported title, else its stored title.
+        let label = match self.tab_label(tab) {
+            Some(label) => label.to_string(),
+            None => self
+                .notices
+                .entry(&id)
+                // default: tab_fields gives a card source its label as text; the empty label is not reached.
+                .and_then(|entry| entry.source["label"].as_str().map(str::to_string))
+                .unwrap_or_default(),
+        };
+        self.system_notice(tab, &label, (&told.0, &told.1), system);
+        Ok(id)
     }
 
-    /// forget removes the system notice kept under key.
-    pub fn forget(&mut self, key: &str) {
-        self.kept.remove(key);
+    /// page_notify runs the view call `page.notify` of a view of plugin: it gives the plugin a notice with the fields of `tab.notify`,
+    /// keeps a system notice under the plugin, and answers the id of the notice.
+    pub fn page_notify(&mut self, plugin: &str, params: &Value) -> Result<String, String> {
+        crate::view_runtime::check_notice(params)?;
+        let mut params = params.clone();
+        params["plugin"] = json!(plugin);
+        self.add_notice(&params).map_err(|refusal| refusal.message)
     }
 
-    /// clear_visible removes the system notice of each tab that visible tells is visible.
-    pub fn clear_visible(&mut self, visible: impl Fn(&str) -> bool) {
-        self.kept.retain(|key, _| !visible(key));
+    /// system_notice keeps the notice with the title and the text told under key, a tab or a plugin, with title as the title of its
+    /// notification, while it is a system notice and key is not visible; any other notice of key removes the kept one, as a later
+    /// notice of a tab replaces its notification ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) fn system_notice(
+        &mut self,
+        key: &str,
+        title: &str,
+        told: (&str, &str),
+        system: bool,
+    ) {
+        if !system || self.system_visible(key) {
+            self.system_notices.kept.remove(key);
+            return;
+        }
+        // The body is the text of the notice, or its title when it has no text.
+        let body = match told.1.is_empty() {
+            true => told.0,
+            false => told.1,
+        };
+        self.system_notices.kept.insert(
+            key.to_string(),
+            Kept {
+                title: title.to_string(),
+                body: body.to_string(),
+            },
+        );
     }
 
-    /// sync returns the host calls that bring the center to the kept notices: `notify {surface, title, body}` for each new or
-    /// changed one, and `notificationRemove {surface}` for each posted one that left, which also leaves the accepted tabs.
-    pub fn sync(&mut self) -> Vec<(&'static str, Value)> {
+    /// system_visible returns whether key is visible: a tab that is the active tab of the focused card of the work screen, or a plugin
+    /// whose surface that tab is.
+    fn system_visible(&self, key: &str) -> bool {
+        if self.screen() != Screen::Work {
+            return false;
+        }
+        self.focused_card()
+            .and_then(|card| self.card_data(card).ok())
+            .and_then(card_data::active_tab)
+            .is_some_and(|tab| tab["id"] == key || tab["plugin"] == key)
+    }
+
+    /// holds_tab returns whether a content card of a project of the window holds the tab tab.
+    pub(crate) fn holds_tab(&self, tab: &str) -> bool {
+        self.tab_card(tab).is_some()
+    }
+
+    /// system_calls drops each kept notice whose tab or plugin is visible or gone, and returns the host calls that bring the
+    /// notification center to the kept notices: `notify` for each new or changed one and `notificationRemove` for each one that left.
+    pub fn system_calls(&mut self) -> Vec<(&'static str, Value)> {
+        let keys: Vec<String> = self.system_notices.kept.keys().cloned().collect();
+        for key in keys {
+            let held =
+                self.plugins.iter().any(|loaded| loaded.id == key) || self.tab_card(&key).is_some();
+            if !held || self.system_visible(&key) {
+                self.system_notices.kept.remove(&key);
+            }
+        }
+        let notices = &mut self.system_notices;
         let mut calls = Vec::new();
-        for (key, notice) in &self.kept {
-            if self.posted.get(key) == Some(notice) {
+        for (key, kept) in &notices.kept {
+            if notices.posted.get(key) == Some(kept) {
                 continue;
             }
-            self.posted.insert(key.clone(), notice.clone());
+            notices.posted.insert(key.clone(), kept.clone());
             calls.push((
                 "notify",
-                json!({"surface": key, "title": notice.0, "body": notice.1}),
+                json!({"surface": key, "title": kept.title, "body": kept.body}),
             ));
         }
-        let left: Vec<String> = self
+        let left: Vec<String> = notices
             .posted
             .keys()
-            .filter(|key| !self.kept.contains_key(*key))
+            .filter(|key| !notices.kept.contains_key(*key))
             .cloned()
             .collect();
         for key in left {
-            self.posted.remove(&key);
-            self.accepted.retain(|accepted| *accepted != key);
-            calls.push(("notificationRemove", json!({ "surface": key })));
+            notices.posted.remove(&key);
+            notices.accepted.retain(|accepted| *accepted != key);
+            calls.push(("notificationRemove", json!({"surface": key})));
         }
         calls
     }
 
-    /// posted takes the event `notification-posted` of surface: the center accepted the notification of a notice that the window
-    /// posted, and the notification of another surface changes nothing.
-    pub fn posted(&mut self, surface: &str) {
-        if self.posted.contains_key(surface) && !self.accepted.iter().any(|tab| tab == surface) {
-            self.accepted.push(surface.to_string());
-        }
-    }
-
-    /// take_state takes state, the state `{authorization, error}` of the center that `notificationState` answers or the event
-    /// `notification-state` carries, and refuses an authorization that the center does not report.
-    pub fn take_state(&mut self, state: &Value) -> Result<(), String> {
+    /// notification_state takes the state `{authorization, error}` that the host reported, and refuses another form.
+    pub fn notification_state(&mut self, state: &Value) -> Result<(), String> {
         let authorization = state["authorization"]
             .as_str()
-            .filter(|authorization| AUTHORIZATIONS.contains(authorization))
-            .ok_or_else(|| {
-                format!(
-                    "notification state {state} names no authorization of notDetermined, denied, authorized, provisional or off"
-                )
-            })?;
-        self.authorization = authorization.to_string();
-        self.error = state["error"].as_str().map(str::to_string);
+            .ok_or_else(|| format!("the notification state {state} names no authorization"))?;
+        let error = match &state["error"] {
+            Value::Null => None,
+            Value::String(error) => Some(error.clone()),
+            error => return Err(format!("the notification error {error} is not a text")),
+        };
+        self.system_notices.authorization = authorization.to_string();
+        self.system_notices.error = error;
         Ok(())
     }
 
-    /// failed records the failure error of the operation operation of the center, `state`, `post`, `remove` or `activate`.
-    pub fn failed(&mut self, operation: &str, error: &str) {
-        self.error = Some(format!("{operation}: {error}"));
-    }
-}
-
-impl Model {
-    /// tab_visible tells whether tab is the active tab of the focused card of the shown space, where the eyes of a person are.
-    pub fn tab_visible(&self, tab: &str) -> bool {
-        self.focused_content_card()
-            .and_then(|card| self.card_data(&card).ok().and_then(card_data::active_tab))
-            .is_some_and(|active| active["id"] == tab)
+    /// notification_failed records the failure error of the operation operation of the notification center.
+    pub fn notification_failed(&mut self, operation: &str, error: &str) {
+        self.system_notices.error = Some(format!("{operation}: {error}"));
     }
 
-    /// tab_label returns the name of tab in its notification: the title that its view reported, else the title of the tab, else its
-    /// id.
-    pub fn tab_label(&self, tab: &str) -> String {
-        if let Some(label) = self.labels.get(tab) {
-            return label.clone();
+    /// notification_posted takes the event `notification-posted` of the notification of surface, which the center accepted: a posted
+    /// notification that the center did not accept before joins `posted`.
+    pub fn notification_posted(&mut self, surface: &str) {
+        let notices = &mut self.system_notices;
+        if notices.posted.contains_key(surface)
+            && !notices.accepted.iter().any(|tab| tab == surface)
+        {
+            notices.accepted.push(surface.to_string());
         }
-        self.card_of_tab(tab)
-            .and_then(|card| self.card_data(&card).ok().cloned())
-            .and_then(|data| {
-                card_data::tabs_of(&data)
-                    .into_iter()
-                    .find(|held| held["id"] == tab)
-            })
-            .and_then(|held| held["title"].as_str().map(str::to_string))
-            .unwrap_or_else(|| tab.to_string())
     }
 
-    /// keep_system_notice keeps or removes the system notice of a notice with the fields fields of the view call `tab.notify` of tab,
-    /// or `page.notify` of plugin for None: a notice with `system: true` of a tab that is not visible, or of a page, is kept under its
-    /// tab or its plugin, and every other notice removes the one kept there.
-    pub fn keep_system_notice(&mut self, tab: Option<&str>, plugin: &str, fields: &Value) {
-        let key = tab.unwrap_or(plugin);
-        let system = fields["system"] == true;
-        match tab {
-            Some(tab) if system && !self.tab_visible(tab) => {
-                let title = self.tab_label(tab);
-                self.system_notices
-                    .keep(tab, &title, &SystemNotices::body(fields));
-            }
-            None if system => {
-                self.system_notices
-                    .keep(plugin, plugin, &SystemNotices::body(fields));
-            }
-            _ => self.system_notices.forget(key),
-        }
+    /// notifications_status returns `core.notifications`: `{authorization, error, posted}`.
+    pub fn notifications_status(&self) -> Value {
+        let notices = &self.system_notices;
+        json!({"authorization": notices.authorization, "error": notices.error, "posted": notices.accepted})
     }
 }

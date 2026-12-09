@@ -411,15 +411,15 @@ func TestASystemNoticeOfTheVisibleTabPostsNothing(t *testing.T) {
 	}
 }
 
-// A system notice of a tab out of view is posted with the title and the text of the notice, once, and is removed when its tab
-// is shown (docs/spec/plugins.md#tab-reports).
+// A system notice of a tab out of view is posted with the text of the notice as its body, once, and is removed when its tab is
+// shown (docs/spec/plugins.md#tab-reports). The host refuses a line break, so the title and the text are not joined.
 func TestASystemNoticeIsPostedAndLeavesWhenItsTabIsShown(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := otherCard(t, f, stored)
 	notice := map[string]any{"kind": "info", "title": "build", "text": "the build ended", "system": true}
 	viewCall(t, f, stored, surface, "tab.notify", notice)
 	posted := hostCalls(stored, "notify")
-	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"`+surface+`"`) || !strings.Contains(posted[0], `"body":"build\nthe build ended"`) {
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"`+surface+`"`) || !strings.Contains(posted[0], `"body":"the build ended"`) {
 		t.Fatalf("the host took %v", posted)
 	}
 	viewCall(t, f, stored, surface, "tab.notify", notice)
@@ -503,6 +503,68 @@ func TestATabProgressNoticeTakesItsProgressAndEnds(t *testing.T) {
 	}
 }
 
+// core.notices.add {plugin} with system keeps its notice under the plugin while no surface of the plugin is visible: the notification
+// has the plugin name as its title and the text as its body, a visible surface of the plugin removes it, and its activation selects
+// no tab (docs/spec/notifications.md#plugin-notices).
+func TestAPluginSystemNoticeIsPostedUnderItsPlugin(t *testing.T) {
+	f, stored := surfaceShell(t)
+	if err := f.finish("core.notices.add", map[string]any{"plugin": "boxprobe", "kind": "info", "title": "sync", "text": "the sync ended", "system": true}); err != nil {
+		t.Fatalf("core.notices.add with plugin and system: %v", err)
+	}
+	posted := hostCalls(stored, "notify")
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"boxprobe"`) || !strings.Contains(posted[0], `"title":"브라우저"`) ||
+		!strings.Contains(posted[0], `"body":"the sync ended"`) {
+		t.Fatalf("the host took %v", posted)
+	}
+	f.shell.Event("notification-activated", []any{map[string]any{"surface": "boxprobe"}})
+	f.settle()
+	if status := notifications(t, f); status["error"] != nil {
+		t.Fatalf("the activation of a plugin notification failed: %v", status)
+	}
+	f.run("core.card.split", map[string]string{"card": f.tabbedCards()[0], "side": "right", "plugin": "boxprobe"})
+	f.run("core.card.focus", map[string]string{"card": f.tabbedCards()[1]})
+	f.settle()
+	if got := hostCalls(stored, "notificationRemove"); len(got) != 1 || !strings.Contains(got[0], `"surface":"boxprobe"`) {
+		t.Fatalf("the host removed %v", got)
+	}
+}
+
+// page.notify gives the plugin of the view a notice with the plugin as its source and answers its id, keeps a system notice under the
+// plugin while no surface of the plugin is visible, and page.progress and page.done run the progress and the end of the notice
+// (docs/spec/notifications.md#plugin-notices).
+func TestAPageNoticeIsANoticeOfThePluginOfItsView(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := terminalSurface(t, stored)
+	f.run("core.card.split", map[string]string{"card": f.tabbedCards()[0], "side": "right", "plugin": "boxprobe"})
+	f.run("core.card.focus", map[string]string{"card": f.tabbedCards()[1]})
+	f.settle()
+	reply := viewCall(t, f, stored, surface, "page.notify", map[string]any{"kind": "progress", "title": "sync", "system": true})
+	id, ok := reply["result"].(string)
+	if !ok || id == "" {
+		t.Fatalf("the reply of page.notify is %v, want the id of the notice", reply)
+	}
+	if entry := entryTitled(t, f, "sync"); entry.ID != id || entry.Source["kind"] != "plugin" || entry.Source["plugin"] != "textprobe" {
+		t.Fatalf("the entry is %+v, want the notice %s of the plugin textprobe", entry, id)
+	}
+	posted := hostCalls(stored, "notify")
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"textprobe"`) || !strings.Contains(posted[0], `"title":"터미널"`) ||
+		!strings.Contains(posted[0], `"body":"sync"`) {
+		t.Fatalf("the host took %v", posted)
+	}
+	if reply := viewCall(t, f, stored, surface, "page.progress", map[string]any{"id": id, "progress": 0.5}); reply["error"] != nil {
+		t.Fatalf("the reply of page.progress is %v", reply)
+	}
+	if got := entryTitled(t, f, "sync").Progress; got == nil || *got != 0.5 {
+		t.Fatalf("the progress is %v, want 0.5", got)
+	}
+	if reply := viewCall(t, f, stored, surface, "page.done", map[string]any{"id": id, "kind": "success", "title": "synced"}); reply["error"] != nil {
+		t.Fatalf("the reply of page.done is %v", reply)
+	}
+	if entry := entryTitled(t, f, "synced"); entry.ID != id || entry.Kind != "success" {
+		t.Fatalf("the entry is %+v, want the ended notice %s as success", entry, id)
+	}
+}
+
 func TestAPressOfTheHostFocusesTheCardOfItsView(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := otherCard(t, f, stored)
@@ -565,47 +627,4 @@ func labelled(nodes []ui.ElementNode, label string) bool {
 		}
 	}
 	return false
-}
-
-// page.notify gives the plugin of the view a notice that belongs to no card, with the source plugin, and page.progress and page.done
-// set and end it as tab.progress and tab.done do (docs/spec/notifications.md#plugin-notices).
-func TestAPageNoticeBelongsToThePluginOfItsView(t *testing.T) {
-	f, stored := surfaceShell(t)
-	surface := terminalSurface(t, stored)
-	id, _ := viewCall(t, f, stored, surface, "page.notify", map[string]any{"kind": "progress", "title": "syncing"})["result"].(string)
-	if id == "" {
-		t.Fatal("page.notify answered no notice id")
-	}
-	if reply := viewCall(t, f, stored, surface, "page.progress", map[string]any{"id": id, "progress": 0.5}); reply["error"] != nil {
-		t.Fatalf("page.progress answered %v", reply)
-	}
-	if reply := viewCall(t, f, stored, surface, "page.done", map[string]any{"id": id, "kind": "success", "title": "synced"}); reply["error"] != nil {
-		t.Fatalf("page.done answered %v", reply)
-	}
-	var notices struct {
-		Entries []struct {
-			ID     string         `json:"id"`
-			Kind   string         `json:"kind"`
-			Title  string         `json:"title"`
-			Source map[string]any `json:"source"`
-		} `json:"entries"`
-	}
-	if err := json.Unmarshal([]byte(f.status("core.notices")), &notices); err != nil {
-		t.Fatal(err)
-	}
-	found := false
-	for _, entry := range notices.Entries {
-		if entry.ID == id {
-			found = true
-			if entry.Kind != "success" || entry.Title != "synced" || entry.Source["kind"] != "plugin" || entry.Source["plugin"] != "textprobe" {
-				t.Fatalf("the page notice is %+v, want the success synced of the plugin textprobe", entry)
-			}
-		}
-	}
-	if !found {
-		t.Fatalf("core.notices holds no entry %s", id)
-	}
-	if got := failure(t, viewCall(t, f, stored, surface, "page.notify", map[string]any{"title": "a"})); got != "a notice kind must be success, info, warning, error or progress" {
-		t.Fatalf("page.notify without a kind is refused with %q", got)
-	}
 }

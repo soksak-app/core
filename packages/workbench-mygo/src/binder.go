@@ -170,7 +170,7 @@ func Audit(tree []ui.ElementNode) []Unbound {
 		for _, node := range nodes {
 			// The list box of a select and its options are parts of the select, whose trigger holds the name and the command,
 			// as the options of a select of the page are no controls of their own.
-			if node.Role == ui.RoleList {
+			if node.Role == ui.RoleListBox {
 				continue
 			}
 			exposed, _ := node.Key.(Exposed) // silent: an element without this key is unbound, which the zero value reports.

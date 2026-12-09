@@ -1,10 +1,14 @@
-import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, originFault } from "@soksak/plugin-api";
+import { checkNotice, checkNoticeDone, checkNoticeProgress, isAbsolutePath, NOTICE_TEXT_LIMIT, originFault, scalarLength } from "@soksak/plugin-api";
 import { log, report } from "./host.js";
 import { createNotices } from "./notices.js";
 import { onSettingsChange, value as settingValue } from "./settings.js";
 import { tabName } from "./card-data.js";
 import { mapStateCards, stateCards } from "./layout-tree.js";
 import { hasPlugin, plugin } from "./registry.js";
+
+/** The most characters of the title and of the footer text of a tab (docs/spec/plugins.md#tab-reports). */
+const TAB_TITLE_LIMIT = 256;
+const TAB_FOOTER_LIMIT = 1024;
 
 // The tab title, the bottom text, and the working directory that a surface reported (docs/spec/plugins.md#tab-reports). They are not stored in the layout.
 const labels = new Map();
@@ -93,8 +97,8 @@ export function reportTitle(tabId, text) {
     if (labels.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || text.length > 256 || CONTROL.test(text)) {
-    throw new TypeError("a tab title must be 1 to 256 characters without control characters");
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > TAB_TITLE_LIMIT || CONTROL.test(text)) {
+    throw new TypeError(`a tab title must be 1 to ${TAB_TITLE_LIMIT} characters without control characters`);
   }
   if (labels.get(tabId) === text) return;
   labels.set(tabId, text);
@@ -119,8 +123,8 @@ export function reportError(tabId, text) {
     if (errors.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || text.length > 1024 || CONTROL.test(text)) {
-    throw new TypeError("a tab error must be 1 to 1024 characters without control characters, or null");
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > NOTICE_TEXT_LIMIT || CONTROL.test(text)) {
+    throw new TypeError(`a tab error must be 1 to ${NOTICE_TEXT_LIMIT} characters without control characters, or null`);
   }
   if (errors.get(tabId) === text) return;
   errors.set(tabId, text);
@@ -129,20 +133,21 @@ export function reportError(tabId, text) {
 
 /**
  * The shown text of a failed operation of a tab: prefix and the cause, each control character of the cause written as a space, cut by
- * characters with an ellipsis to the tab error limit (docs/spec/plugins.md#tab-reports).
+ * characters with an ellipsis to the text limit of a notice (docs/spec/plugins.md#tab-reports).
  */
 export function refusalText(prefix, cause) {
   const plain = cause.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
-  const limit = 1024;
   const shown = `${prefix}${plain}`;
-  if (shown.length <= limit) return shown;
-  const ellipsis = "…";
+  if (scalarLength(shown) <= NOTICE_TEXT_LIMIT) return shown;
+  // The ellipsis takes one character of the limit; the cause keeps whole scalar values.
+  let room = NOTICE_TEXT_LIMIT - scalarLength(prefix) - 1;
   let kept = "";
   for (const character of plain) {
-    if (prefix.length + kept.length + character.length + ellipsis.length > limit) break;
+    if (room <= 0) break;
     kept += character;
+    room -= 1;
   }
-  return `${prefix}${kept}${ellipsis}`;
+  return `${prefix}${kept}…`;
 }
 
 /** The start of the error of a tab whose agent role core could not assign. */
@@ -204,7 +209,9 @@ export function reportNotice(tabId, fields, plugin) {
 // A system notice is kept under its tab, or under its plugin for a page notice, while it is not visible (docs/spec/notifications.md#plugin-notices).
 function keepSystemNotice(tabId, fields) {
   if (visibleTab(tabId)) systemNotices.delete(tabId);
-  else systemNotices.set(tabId, fields.text === "" ? fields.title : `${fields.title}\n${fields.text}`);
+  // The host refuses a line break in a body, so the body is the text alone, or the title of a notice without text
+  // (docs/spec/plugins.md#tab-reports).
+  else systemNotices.set(tabId, fields.text === "" ? fields.title : fields.text);
   notify();
 }
 
@@ -282,8 +289,8 @@ export function reportFooter(tabId, text) {
     if (footers.delete(tabId)) notify();
     return;
   }
-  if (typeof text !== "string" || text.length === 0 || text.length > 1024 || CONTROL.test(text)) {
-    throw new TypeError("a tab footer must be 1 to 1024 characters without control characters");
+  if (typeof text !== "string" || text.length === 0 || scalarLength(text) > TAB_FOOTER_LIMIT || CONTROL.test(text)) {
+    throw new TypeError(`a tab footer must be 1 to ${TAB_FOOTER_LIMIT} characters without control characters`);
   }
   if (footers.get(tabId) === text) return;
   footers.set(tabId, text);
@@ -398,14 +405,16 @@ const WRITING_PATHS = ["add space", "saved layout", "recreate", "library replace
 export function missingOriginRecords(state, path) {
   if (path === null) return [];
   if (!WRITING_PATHS.includes(path)) throw new TypeError(`unknown layout writing path: ${String(path)}`);
-  const records = [];
-  for (const card of stateCards(state)) {
-    // default: a card without tabs has no view tab to record.
-    for (const tab of card.data?.tabs ?? []) {
-      if (storedOriginMember(tab.id) === null) records.push(`${path} stores tab ${tab.id} of plugin ${tab.plugin} without an origin member`);
-    }
-  }
-  return records;
+  // default: a card without tabs has no view tab to record.
+  return missingTabOriginRecords(stateCards(state).flatMap((card) => card.data?.tabs ?? []), path);
+}
+
+/** The records of the tabs, such as the tabs of the layers without a home of a layout, that a write of path stores without an origin member. */
+export function missingTabOriginRecords(tabs, path) {
+  if (path === null) return [];
+  if (!WRITING_PATHS.includes(path)) throw new TypeError(`unknown layout writing path: ${String(path)}`);
+  return tabs.filter((tab) => storedOriginMember(tab.id) === null)
+    .map((tab) => `${path} stores tab ${tab.id} of plugin ${tab.plugin} without an origin member`);
 }
 
 /**
@@ -415,43 +424,41 @@ export function missingOriginRecords(state, path) {
 export function storedLayoutState(state) {
   return mapStateCards(state, (card) => {
     if (!Array.isArray(card.data?.tabs)) return card;
-    const tabs = card.data.tabs.map((tab) => {
-      // The member of the layout is replaced by the origin that the tab holds, so a stored value is never read twice.
-      const { origin: _stored, ...rest } = tab;
-      const member = storedOriginMember(tab.id);
-      // A tab without a role stores null as its member role (docs/spec/agent-roles.md#tab-role-state); a stored record is kept.
-const withRole = { ...rest, role: rest.role ?? null }; // default: a tab record read without its member role holds null.
-      return member === null ? withRole : { ...withRole, origin: member.origin };
-    });
-    return { ...card, data: { ...card.data, tabs } };
+    return { ...card, data: { ...card.data, tabs: card.data.tabs.map(storedTab) } };
   });
 }
 
+/** The stored form of a tab record: it carries its origin member and its member role (docs/spec/projects.md#tab-origin). */
+export function storedTab(tab) {
+  // The member of the layout is replaced by the origin that the tab holds, so a stored value is never read twice.
+  const { origin: _stored, ...rest } = tab;
+  const member = storedOriginMember(tab.id);
+  // A tab without a role stores null as its member role (docs/spec/agent-roles.md#tab-role-state); a stored record is kept.
+  const withRole = { ...rest, role: rest.role ?? null }; // default: a tab record read without its member role holds null.
+  return member === null ? withRole : { ...withRole, origin: member.origin };
+}
+
 /**
- * Drops the origin of each tab that the previous stored layout of a space held and its next stored layout does not hold. Only the stored
- * layout of the tab's own space ends its origin, so a tab of another space keeps it (docs/spec/projects.md#tab-origin). A closed tab keeps
- * no origin, and an id is not reused, so dropping its record loses no value. `operation` names the operation that stored the next layout,
- * which the refusal of a missing origin names.
+ * Drops the origin of each tab that the previous stored layout of a space held and its next stored layout does not hold, each given as the
+ * tabs of the layout (layoutTabs of layout-tree.js). Only the stored layout of the tab's own space ends its origin, so a tab of another space
+ * keeps it (docs/spec/projects.md#tab-origin). A closed tab keeps no origin, and an id is not reused, so dropping its record loses no value.
+ * `operation` names the operation that stored the next layout, which the refusal of a missing origin names.
  */
-export function forgetTabsLeft(previousCards, nextCards, operation) {
+export function forgetTabsLeft(previousTabs, nextTabs, operation) {
   if (typeof operation !== "string" || operation === "") throw new TypeError("forgetTabsLeft requires the operation that stores the layout");
-  // default: a card without tabs keeps no tab.
-  const kept = new Set(nextCards.flatMap((card) => (card.data?.tabs ?? []).map((tab) => tab.id)));
+  const kept = new Set(nextTabs.map((tab) => tab.id));
   // A tab that the next stored layout holds has not left, so an earlier departure of it is cancelled.
   for (const tabId of kept) leftWhileMounted.delete(tabId);
-  for (const card of previousCards) {
-    // default: a card without tabs holds no tab that could leave.
-    for (const tab of card.data?.tabs ?? []) {
-      if (kept.has(tab.id)) continue;
-      // The record names the tabs that the stored layout held, so a drop by a layout of another state is visible in it.
-      const held = `${operation}, whose stored layout held ${kept.size === 0 ? "no tab" : `the tabs ${[...kept].join(", ")}`}`;
-      // A surface that is still mounted keeps the origin it started with until it is disposed (docs/spec/projects.md#tab-origin).
-      if (mountedTab(tab.id)) {
-        leftWhileMounted.set(tab.id, held);
-        continue;
-      }
-      dropOrigin(tab.id, held);
+  for (const tab of previousTabs) {
+    if (kept.has(tab.id)) continue;
+    // The record names the tabs that the stored layout held, so a drop by a layout of another state is visible in it.
+    const held = `${operation}, whose stored layout held ${kept.size === 0 ? "no tab" : `the tabs ${[...kept].join(", ")}`}`;
+    // A surface that is still mounted keeps the origin it started with until it is disposed (docs/spec/projects.md#tab-origin).
+    if (mountedTab(tab.id)) {
+      leftWhileMounted.set(tab.id, held);
+      continue;
     }
+    dropOrigin(tab.id, held);
   }
 }
 

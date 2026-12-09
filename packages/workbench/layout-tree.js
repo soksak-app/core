@@ -41,6 +41,15 @@ function frameAround(frames) {
 }
 
 /**
+ * The tabs of a stored layout of a space: the tabs of its content cards in tree order, then the tabs of its layers without a home in their
+ * order, so a reader of what a space holds counts each tab once (docs/spec/plugins.md#layers).
+ */
+export function layoutTabs(layout) {
+  // default: a seat card has null data, so it has no tabs, and a layout without layers without a home stores no member layers.
+  return [...stateCards(layout.state).flatMap((card) => card.data?.tabs ?? []), ...(layout.layers ?? [])];
+}
+
+/**
  * The cards of a stored tree state in tree order, each {id, data?, fixed?, width?, height?} as the cards of a grid name them, so a reader of
  * the cards of a stored layout and of a grid reads one form.
  */

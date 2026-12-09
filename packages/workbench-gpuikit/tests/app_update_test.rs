@@ -359,7 +359,8 @@ fn core_app_update_stages_and_applies_the_candidate() {
     );
 }
 
-/// A failed stage is the operation `failed` of `core.app` with its error, shows as an error of the window, and applies nothing.
+/// A failed stage is the operation `failed` of `core.app` with its error, shows as the error `settings core app` of the core update
+/// row, `<version> 업데이트하지 못했습니다: <error>`, and applies nothing.
 #[test]
 fn a_failed_stage_is_the_failed_operation_of_core_app() {
     let mut app = TestAppContext::single();
@@ -373,7 +374,10 @@ fn a_failed_stage_is_the_failed_operation_of_core_app() {
     );
     assert_eq!(
         failures(&shell, cx),
-        [("core.app.update".to_string(), "no space".to_string())]
+        [(
+            "settings core app".to_string(),
+            "2.0.0 업데이트하지 못했습니다: no space".to_string()
+        )]
     );
     assert_eq!(host.made("appUpdateApply"), []);
 }

@@ -32,6 +32,7 @@ impl Model {
             Err(_) => return None,
         };
         let tab = seat.last()?;
+        // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view to take the keys.
         let viewed = self.held_tabs().iter().any(|held| {
             held["id"] == tab.as_str()
                 && held["plugin"].as_str().is_some_and(|plugin| {
@@ -39,6 +40,7 @@ impl Model {
                         .iter()
                         .any(|loaded| loaded.surface && loaded.id == plugin)
                 })
+                && self.stored_params_problem(held).is_none()
         });
         match viewed {
             true => seat.first().cloned(),
@@ -46,9 +48,13 @@ impl Model {
         }
     }
 
-    /// keyboard_modal returns the shown modal, a dialog surface, which keeps the keyboard while it is open, so a move of the focus
-    /// ring moves no keyboard and the decided call of a release names it.
+    /// keyboard_modal returns the open dialog, or else the shown modal, a dialog surface, which keeps the keyboard while it is open, so
+    /// a move of the focus ring moves no keyboard and the decided call of a release names it
+    /// ([dialogs](../../../docs/spec/plugins.md#dialogs)).
     pub fn keyboard_modal(&self) -> Option<String> {
-        self.modals.first().map(|modal| modal.tab.clone())
+        match &self.dialog {
+            Some(dialog) => Some(dialog.surface.clone()),
+            None => self.modals.first().map(|modal| modal.tab.clone()),
+        }
     }
 }

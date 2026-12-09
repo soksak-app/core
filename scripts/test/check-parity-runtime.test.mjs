@@ -102,6 +102,14 @@ test("the contract generator writes the dispatch of each router by the naming ru
   assert.throws(() => withRouterBlock("a\nb", ["x"], "r.js"), /r.js: the router has no one generated block viewCalls/);
 });
 
+test("the gpuikit router routes every row of the view call names table and refuses only the calls not served", async () => {
+  const { routerOutputs } = await import("../generate-contract.mjs");
+  const gpuikit = routerOutputs().find(({ file }) => file.startsWith("packages/workbench-gpuikit/"));
+  assert.ok(gpuikit, "the workbenches table names a gpuikit router");
+  assert.deepEqual(gpuikit.plan.unrouted, []);
+  assert.equal(gpuikit.text, gpuikit.expected);
+});
+
 test("the runtime cases table names each case with the case files of its Files cell", () => {
   const markdown = "## Runtime cases\n\nText.\n\n| Case | Files | Behavior |\n| --- | --- | --- |\n"
     + "| `a` | `docs/spec/cases/runtime/probe.json` | x |\n| `b` | `docs/spec/cases/runtime/probe.json`, `docs/spec/cases/other.json` | y |\n\n## Next\n";

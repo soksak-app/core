@@ -47,6 +47,11 @@ export declare function insertBeside(input: Input, target: TreeNode, side: Side,
  */
 export declare function groupNode(input: Input, target: string, side: Side, node: TreeNode, box: string, data: unknown): TreeNode;
 /**
+ * The wrap (packages/soksak/docs/layout.md#add-and-remove): the stored tree with the box `box` and its `data` in the place of `target`,
+ * with its fraction, around `target` alone.
+ */
+export declare function wrapNode(input: Input, target: string, box: string, data: unknown): TreeNode;
+/**
  * The inverse of the group split: the stored tree with the inner node of the box `id` in its place; a cut along the axis of the cut
  * that holds the box joins that cut with every kid drawn at the size it had.
  */
@@ -84,4 +89,10 @@ export declare function vacatedSlotOf(input: Input, id: string): {
 export declare function exchangeNodes(input: Input, a: string, b: string): TreeNode;
 /** Even: the stored tree with equal fractions for the kids of every cut that take one. */
 export declare function evenCuts(input: Input): TreeNode;
+/**
+ * WEIGH (packages/soksak/docs/layout.md#weights): the stored tree with the kids of one cut that hold the ids of `weights`, one id each,
+ * sharing the fractions they had in the ratio of their weights; every other kid keeps its fraction. Two or more ids, each with a finite
+ * weight above 0, are named; a kid that keeps its size takes no weight.
+ */
+export declare function weighNode(input: Input, weights: Readonly<Record<string, unknown>>): TreeNode;
 export type { CardNode };

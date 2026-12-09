@@ -179,9 +179,9 @@ test("the shortcut line and its key boxes take the values of the design's .lay-c
   const ruleOf = (selector) => css.match(new RegExp(`(?:^|\\})\\s*${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`, "m"))?.[1];
   const table = [
     [".set-keys", [/display:\s*flex;/, /flex-wrap:\s*wrap;/, /row-gap:\s*var\(--set-keys-gap-y\);/, /column-gap:\s*var\(--set-keys-gap-x\);/,
-      /margin-top:\s*var\(--space-2\);/, /color:\s*var\(--muted\);/, /font-size:\s*var\(--set-text-help\);/]],
+      /margin-top:\s*var\(--u-4\);/, /color:\s*var\(--muted\);/, /font-size:\s*var\(--set-text-help\);/]],
     [".set-keys kbd", [/font-family:\s*var\(--ui-mono-font\);/, /font-size:\s*var\(--set-text-kbd\);/, /border:\s*var\(--bw\) solid var\(--edge\);/,
-      /border-radius:\s*var\(--set-r-in\);/, /padding:\s*0 var\(--space-1\);/, /color:\s*var\(--fg2\);/]],
+      /border-radius:\s*var\(--set-r-in\);/, /padding:\s*0 var\(--u-2\);/, /color:\s*var\(--fg2\);/]],
   ];
   for (const [selector, values] of table) {
     const rule = ruleOf(selector);

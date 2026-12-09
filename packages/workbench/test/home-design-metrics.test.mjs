@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { scaleOf } from "../scale.js";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
 const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
@@ -22,14 +23,18 @@ const DESIGN = {
   "home-empty-pad-y": "18px", "home-empty-pad-x": "14px", "home-empty-gap": "10px",
 };
 // Existing metrics that carry a design value: the design value of each is checked, and home.css uses the existing name.
-const REUSED = { "set-text": "12.5px", "set-text-help": "11.5px", "set-text-kbd": "10.5px", "set-text-xs": "11px", "mark": "28px", "space-2": "8px", "space-3": "12px", "pixel": "1px", "space-4": "16px" };
+const REUSED = { "set-text": "12.5px", "set-text-help": "11.5px", "set-text-kbd": "10.5px", "set-text-xs": "11px", "mark": "28px", "pixel": "1px" };
+// The space steps of the scale that carry a design value (docs/spec/host-parity.md#the-scale).
+const STEPS = { "u-4": 8, "u-6": 12, "u-8": 16 };
 
 test("each design value of the project home is a metric of workbench.json", () => {
   for (const [name, value] of Object.entries(DESIGN)) assert.equal(chrome[name], value, `${name} carries the design value ${value}`);
   for (const [name, value] of Object.entries(REUSED)) assert.equal(chrome[name], value, `${name} is the existing metric of the design value ${value}`);
+  const steps = scaleOf({ size: 13, radius: 10 });
+  for (const [name, value] of Object.entries(STEPS)) assert.equal(steps[name], value, `${name} is the space step of the design value ${value}`);
 });
 
 test("home.css draws the sizes of the launcher through the metrics, and no pixel literal", () => {
-  for (const name of [...Object.keys(DESIGN), ...Object.keys(REUSED)]) assert.ok(css.includes(`var(--${name})`), `home.css uses --${name}`);
+  for (const name of [...Object.keys(DESIGN), ...Object.keys(REUSED), ...Object.keys(STEPS)]) assert.ok(css.includes(`var(--${name})`), `home.css uses --${name}`);
   assert.equal(css.match(/\d(?:\.\d+)?px\b/g), null, "home.css holds no pixel literal");
 });

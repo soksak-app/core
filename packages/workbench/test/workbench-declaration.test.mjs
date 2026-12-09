@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { scaleProperties } from "../scale.js";
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 /** The declaration file, read by each test so that a missing file fails the tests that need it. */
@@ -125,6 +126,8 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
   const modules = readdirSync(new URL("..", import.meta.url)).filter((name) => name.endsWith(".js")).map(read).join("\n");
   const declaredHere = new Set([...sheets.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
   const set = new Set(Object.keys(declaration.chrome).map((name) => `--${name}`));
+  // The root carries each named stroke of iconStrokes as --icon-stroke-<name> (installChromeMetrics, F1987-6.9).
+  for (const name of Object.keys(declaration.iconStrokes)) set.add(`--icon-stroke-${name}`);
   for (const [name, value] of Object.entries(declaration.chrome)) {
     assert.match(name, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, `chrome metric ${name} is not a custom property name`);
     assert.equal(typeof value, "string", `chrome metric ${name} is not a CSS value`);
@@ -163,7 +166,8 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
   const sides = [...read("card-sidebars.js").matchAll(/SIDEBAR_SIDES = \[([^\]]*)\]/g)].flatMap((match) => [...match[1].matchAll(/"(\w+)"/g)].map((side) => side[1]));
   for (const [, prefix] of modules.matchAll(/setProperty\(\s*`(--[\w-]*)\$\{side\[0\]\}`/g)) for (const side of sides) setByModules.add(`${prefix}${side[0]}`);
   const unknown = [...new Set([...sheets.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]))]
-    .filter((name) => !set.has(name) && !declaredHere.has(name) && !themeTokenNames.has(name) && !setByModules.has(name));
+    // The root carries the steps of the scale too (installChromeMetrics, docs/spec/host-parity.md#the-scale).
+    .filter((name) => !set.has(name) && !declaredHere.has(name) && !themeTokenNames.has(name) && !setByModules.has(name) && !Object.hasOwn(scaleProperties(), name.slice(2)));
   assert.deepEqual(unknown, [], `the stylesheets read custom properties that nothing declares: ${unknown.join(", ")}`);
 });
 

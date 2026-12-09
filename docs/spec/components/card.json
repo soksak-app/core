@@ -1,0 +1,166 @@
+{
+  "family": "card",
+  "components": [
+    {
+      "name": "cardHeadDot",
+      "family": "card",
+      "summary": "the accent dot at the start of a card head",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "rail"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__dot"
+        }
+      }
+    },
+    {
+      "name": "cardStatusText",
+      "family": "card",
+      "summary": "the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "ellipsis",
+        "color": "color"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "status__text"
+        }
+      }
+    },
+    {
+      "name": "cardButton",
+      "family": "card",
+      "summary": "the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "title",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "accessible",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "label"
+          ]
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "fill",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-control-at-base",
+              "line": "line-height",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "field-pad-y",
+          "u-6"
+        ],
+        "radius": "r-2",
+        "color": "fg",
+        "background": "bg",
+        "border": "edge",
+        "edge": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "border": "rail"
+          },
+          "design": "packages/workbench/app.css .ui-button:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          },
+          "design": "packages/workbench/app.css .ui-button with button-disabled-opacity"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "fill",
+          "look": {
+            "width": "fill"
+          },
+          "design": "packages/workbench/app.css .dbg-row__acts .ui-button"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "ui-button"
+        }
+      }
+    }
+  ]
+}

@@ -2,49 +2,135 @@
 // each component draws its object with the builder chain of the draw function that it replaced, so the look does not change.
 package workbench
 
-import "github.com/egoist/mygo/ui"
+import (
+	"strconv"
 
-// statusBar draws the status bar of a window as the declared element name, which is also its label: a row of width and height whose
-// top line has the width topLine, and children draw its items.
+	"github.com/egoist/mygo/ui"
+)
+
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusBar draws the status bar of a window as the element name, which is also its label: a row of the size width by height whose top line
+// has the width topLine, and children draws its items.
 func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	m := s.metrics
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, m.statusbarPad, 0, m.statusbarPad).AlignItems(ui.Center).Gap(m.statusbarGap).
-		Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }
 
-// statusLine is the line of a status bar text: the line box of statusbar-text at the line height line-height, as the page lays out the
-// line of a .statusbar item.
-func (s *Shell) statusLine() float32 { return lineBox(s.metrics.statusbarText, s.metrics.lineHeight) }
+// workStatusBarValues are the values that the status bar of the work screen shows.
+type workStatusBarValues struct {
+	project     string
+	cards       int
+	theme       string
+	mode        string
+	settingsKey string
+}
 
-// statusText draws one text item of a status bar in one line of the control text size and the color color. A nonempty name exposes the
-// item as the element of that name, whose text the commands read.
+// workStatusBar draws the status bar of the work screen as the element core.statusbar, its slots in the order of the spec: the status bar
+// of a window of the size width by height whose top line has the width topLine.
+func (s *Shell) workStatusBar(c *ui.Context, width, height, topLine float32, values workStatusBarValues) {
+	s.statusBar(c, "core.statusbar", width, height, topLine, func() {
+		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", nil, s.palette.Fg2)
+		if values.project != "" {
+			s.statusText(c, "core.statusbar.project", values.project, s.palette.Fg3)
+		}
+		s.statusText(c, "core.statusbar.cards", "카드 "+strconv.Itoa(values.cards), s.palette.Fg3)
+		s.statusText(c, "core.statusbar.theme", values.theme+" · "+values.mode, s.palette.Fg3)
+		statusSpacer(c)
+		if values.settingsKey != "" {
+			s.statusText(c, "", values.settingsKey+" 설정", s.palette.Fg3)
+		}
+	})
+}
+
+// homeStatusBarValues are the values that the status line of the project home shows.
+type homeStatusBarValues struct {
+	projects    int
+	open        int
+	enabled     int
+	installed   int
+	pluginsRead bool
+	canReturn   bool
+}
+
+// homeStatusBar draws the status line of the project home as the element core.home.status, its slots in the order of the spec: the status
+// bar of a window of the size width by height whose top line has the width topLine.
+func (s *Shell) homeStatusBar(c *ui.Context, width, height, topLine float32, values homeStatusBarValues) {
+	s.statusBar(c, "core.home.status", width, height, topLine, func() {
+		s.statusText(c, "core.home.status.projects", "프로젝트 "+strconv.Itoa(values.projects), s.palette.Fg3)
+		s.statusText(c, "", "·", s.palette.Fg3)
+		s.statusText(c, "core.home.status.open", "열림 "+strconv.Itoa(values.open), s.palette.Fg3)
+		if values.pluginsRead {
+			s.statusText(c, "core.home.status.plugins", "플러그인 "+strconv.Itoa(values.enabled)+"/"+strconv.Itoa(values.installed), s.palette.Fg3)
+		}
+		if values.canReturn {
+			s.statusButton(c, "core.home.status.back", "core.home.back", "← 작업 화면으로", nil, s.palette.Fg2)
+		}
+		statusSpacer(c)
+		s.statusButton(c, "core.home.status.new", "core.window.new", "+ 새 창", nil, s.palette.Fg2)
+	})
+}
+
+// generated:end statusBar
+
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusText draws one text item of a status bar in one line of the size statusbar-text, showing text in the color color. A nonempty name
+// exposes the item as the element of that name, whose text the commands read.
 func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 	at := c
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).FixedLineHeight(s.statusLine()).TextColor(color)
+	ui.Text(at, text).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).TextColor(color)
 }
 
-// statusButton draws a button item of a status bar that presses the command command under the name name, with the label label in the
-// color color.
-func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label)
-	// The hover draws the label in the token fg and underlines it, as the design button of the bar does (docs/design/settings-projects-plugins.html, .sbar
-	// button:hover).
+// generated:end statusText
+
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusButton draws a button item of a status bar: its label in one line of the size statusbar-text, showing label in the color color. It
+// presses the command command with params under the element name name.
+func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
+	s.partFocus(button, button.FocusVisible(), 0)
+	// The hover draws the label in the token fg and underlines it (docs/design/settings-projects-plugins.html, .sbar button:hover).
 	hovered := button.Hovered()
 	if hovered {
 		color = s.palette.Fg
 	}
 	button.Children(func() {
-		text := ui.Text(c, label).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).FixedLineHeight(s.statusLine()).TextColor(color)
+		text := ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.statusbarText).FixedLineHeight(lineBox(s.metrics.statusbarText, s.metrics.lineHeight)).TextColor(color)
 		if hovered {
 			text = text.Underline()
 		}
 	})
+	return button
 }
 
-// statusSpacer draws the flexible space that moves the items after it to the right edge of a status bar.
+// generated:end statusButton
+
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusSpacer draws the flexible space that moves the items after it to the end of a status bar.
 func statusSpacer(c *ui.Context) {
 	ui.Row(c).Grow(1).Children(func() {})
 }
+
+// generated:end statusSpacer
+
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusDot draws the round run-state dot of a member or a work item, in the tone of state, and returns it.
+func (s *Shell) statusDot(c *ui.Context, state string) ui.Element {
+	fill := s.palette.Edge
+	switch state {
+	case "work":
+		fill = s.palette.Rail
+	case "wait":
+		fill = s.palette.Warn
+	}
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end statusDot

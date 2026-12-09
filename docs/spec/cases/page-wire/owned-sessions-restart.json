@@ -2,7 +2,7 @@
   "name": "owned-sessions-restart",
   "description": "The page reads the owned sessions of its sidecar at its restart, adopts each session whose owner surface is in the restored layout as a session of the plugin that its entry names, also when the owner surface belongs to a plugin without sessions, adopts each session whose owner is the service of a loaded plugin in this window, leaves the session of the service of another window to the retain of the host, ends the session whose owner is absent with owner-absent and the session whose plugin is not installed with plugin-absent, shows the adopted session in the restored tab whose params name it, and states the error of the restored tab whose session did not return.",
   "replay": false,
-  "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers the owned session messages.",
+  "reason": "The host serves sidecarSessions, sidecarSend and sidecarListen only to a window, the producers without a window run only log and workspace, and the windowed producer installs no plugin and no sidecar, so no producer runs the owned session calls of this case (F795-10).",
   "variables": {
     "owned-cid-1": {
       "type": "string",
