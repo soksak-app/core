@@ -613,7 +613,11 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if unload == nil || s.tabs == nil || s.tabs.states == nil {
 			return fmt.Errorf("view call %s: the tab state is not declared", call.Command)
 		}
-		value, err := readTabState(call.Surface, unload, s.tabs.states)
+		entry, err := readEntryOption(call.Command, call.Params)
+		if err != nil {
+			return err
+		}
+		value, err := readStoredState(call.Surface, "tab "+call.Surface, unload, s.tabs.states, entry)
 		if err != nil {
 			return err
 		}
@@ -1208,14 +1212,38 @@ func (s *Shell) unloadOf(surface string, unit *installedUnit) *surfaceUnload {
 	return unit.Unload
 }
 
-// readTabState returns the value of the state of the tab: null without one, and a state of another format is refused.
-func readTabState(tab string, unload *surfaceUnload, states *TabStates) (any, error) {
-	return readStoredState(tab, "tab "+tab, unload, states)
+// readEntryOption returns the member entry of the params of a read of a stored state or data key: true asks for the stored entry
+// {format, value}, which passes an entry of a lower format to the plugin (docs/spec/plugins.md#older-stored-formats). Params that are not
+// an object, and an object without entry, ask for the value of the declared format; an entry that is not a boolean is refused.
+func readEntryOption(command string, params json.RawMessage) (bool, error) {
+	if len(params) == 0 || params[0] != '{' {
+		return false, nil
+	}
+	var fields struct {
+		Entry json.RawMessage `json:"entry"`
+	}
+	if err := json.Unmarshal(params, &fields); err != nil {
+		return false, fmt.Errorf("view call %s: %w", command, err)
+	}
+	return entryOption(command, fields.Entry)
+}
+
+// entryOption reads the raw member entry of a read: absent is false, and another value than a boolean is refused.
+func entryOption(command string, raw json.RawMessage) (bool, error) {
+	if raw == nil {
+		return false, nil
+	}
+	var entry bool
+	if err := json.Unmarshal(raw, &entry); err != nil {
+		return false, fmt.Errorf("view call %s entry must be a boolean", command)
+	}
+	return entry, nil
 }
 
 // readStoredState returns the value of the state of the entry id of the tab state store: null without one, and a state of another format
-// is refused. owner names the surface in the errors.
-func readStoredState(id, owner string, declaration *surfaceUnload, states *TabStates) (any, error) {
+// is refused. With entry it returns the stored entry {format, value} of a format up to the declared one, and refuses a higher format
+// (docs/spec/plugins.md#older-stored-formats). owner names the surface in the errors.
+func readStoredState(id, owner string, declaration *surfaceUnload, states *TabStates, entry bool) (any, error) {
 	entry, _ := states.Entry(id) // silent: a surface without an entry reads null, as a surface without a state.
 	if len(entry.State) == 0 {
 		return nil, nil
@@ -1226,6 +1254,12 @@ func readStoredState(id, owner string, declaration *surfaceUnload, states *TabSt
 	}
 	if err := json.Unmarshal(entry.State, &stored); err != nil {
 		return nil, fmt.Errorf("%s state: %w", owner, err)
+	}
+	if entry {
+		var found, declared int
+		if json.Unmarshal(stored.Format, &found) == nil && json.Unmarshal(declaration.Format, &declared) == nil && found >= 1 && found <= declared {
+			return map[string]any{"format": found, "value": stored.Value}, nil
+		}
 	}
 	if string(stored.Format) != string(declaration.Format) {
 		return nil, fmt.Errorf("%s state format %s is not %s", owner, stored.Format, declaration.Format)
@@ -1246,7 +1280,11 @@ func (s *Shell) runOverlayState(call viewCallEvent, done func(), answer viewAnsw
 	}
 	owner := "tab overlay " + call.Surface
 	if call.Command == "overlay.state.read" {
-		value, err := readStoredState(call.Surface, owner, overlay.State, s.tabs.states)
+		entry, err := readEntryOption(call.Command, call.Params)
+		if err != nil {
+			return err
+		}
+		value, err := readStoredState(call.Surface, owner, overlay.State, s.tabs.states, entry)
 		if err != nil {
 			return err
 		}

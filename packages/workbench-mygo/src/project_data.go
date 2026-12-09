@@ -97,6 +97,39 @@ func readEntry(unit *installedUnit, key string, keys map[string]json.RawMessage,
 	return *stored.Value, nil
 }
 
+// readStoredEntry returns the stored entry {format, value} of a key among the stored keys of a plugin, of a format up to the declared one,
+// or null when the key stores none. A higher format and a value stored without an entry fail with where, the name of the key. The schema
+// states the declared form, so it is checked on an entry of the declared format only (docs/spec/plugins.md#older-stored-formats).
+func readStoredEntry(unit *installedUnit, key string, keys map[string]json.RawMessage, where string) (any, error) {
+	declared := unit.Data[key]
+	raw, ok := keys[key]
+	if !ok {
+		return nil, nil
+	}
+	var stored storedData
+	if err := json.Unmarshal(raw, &stored); err != nil || stored.Format == nil || stored.Value == nil {
+		return nil, fmt.Errorf("%s: stored without a format is not declared format %d", where, declared.format())
+	}
+	if *stored.Format < 1 || *stored.Format > declared.format() {
+		return nil, fmt.Errorf("%s: stored format %d is not declared format %d", where, *stored.Format, declared.format())
+	}
+	if *stored.Format == declared.format() {
+		if err := checkProjectData(unit, key, *stored.Value); err != nil {
+			return nil, err
+		}
+	}
+	return map[string]any{"format": *stored.Format, "value": *stored.Value}, nil
+}
+
+// migrationFrom returns the format from of runtime.data.migrate, which must be a positive integer below the declared format of the key.
+func migrationFrom(declared dataDeclaration, raw json.RawMessage) (int, error) {
+	var from float64
+	if json.Unmarshal(raw, &from) != nil || from < 1 || from != float64(int(from)) || int(from) >= declared.format() {
+		return 0, fmt.Errorf("view call runtime.data.migrate from must be a format below %d", declared.format())
+	}
+	return int(from), nil
+}
+
 // checkProjectData refuses a value that does not match the schema of its key.
 func checkProjectData(unit *installedUnit, key string, value json.RawMessage) error {
 	declared, ok := unit.Data[key]
@@ -169,7 +202,10 @@ func (s *Shell) writeProjectData(project *projectRecord, unit *installedUnit, ke
 // writePluginKey stores a value of a plugin key of the plugin through the store, which decides a replace against the writes of every
 // window when base is given with the declared default, and answers whether the store stored it; a stored entry is taken into the plugin
 // keys that the window holds and reported to the views of every project (docs/spec/plugins.md#plugin-data).
-func (s *Shell) writePluginKey(unit *installedUnit, key string, value, base json.RawMessage, answer func(stored bool, err error)) error {
+//
+// With from the store stores the entry only over a stored entry of the format from whose value equals base, the migration of an older
+// stored format (docs/spec/plugins.md#older-stored-formats).
+func (s *Shell) writePluginKey(unit *installedUnit, key string, value, base, from json.RawMessage, answer func(stored bool, err error)) error {
 	if err := checkProjectData(unit, key, value); err != nil {
 		return err
 	}
@@ -183,7 +219,9 @@ func (s *Shell) writePluginKey(unit *installedUnit, key string, value, base json
 		return err
 	}
 	request := map[string]any{"kind": "pluginData", "plugin": unit.ID, "key": key, "entry": json.RawMessage(entry)}
-	if base != nil {
+	if from != nil {
+		request["base"], request["from"] = base, from
+	} else if base != nil {
 		request["base"], request["default"] = base, declared.Default
 	}
 	s.surfaces.pluginWrites++
@@ -325,7 +363,13 @@ func (s *Shell) runDataCall(call viewCallEvent, unit *installedUnit, view *viewS
 		Base   json.RawMessage `json:"base"`
 		Value  json.RawMessage `json:"value"`
 		Plugin json.RawMessage `json:"plugin"`
+		Entry  json.RawMessage `json:"entry"`
+		From   json.RawMessage `json:"from"`
 	}](call)
+	if err != nil {
+		return err
+	}
+	entry, err := entryOption(call.Command, fields.Entry)
 	if err != nil {
 		return err
 	}
@@ -341,13 +385,21 @@ func (s *Shell) runDataCall(call viewCallEvent, unit *installedUnit, view *viewS
 		if owner, err = s.dataDependency(call, unit, fields.Plugin); err != nil {
 			return err
 		}
+		// Only the plugin of a key knows its forms, so no view reads the stored entry of a dependency
+		// (docs/spec/plugins.md#older-stored-formats).
+		if entry {
+			return fmt.Errorf("view call %s %s: only %s migrates its data", call.Command, owner.ID, owner.ID)
+		}
 	}
 	declared, ok := owner.Data[fields.Key]
 	if !ok {
 		return fmt.Errorf("view call %s %s is not a data key of %s", call.Command, fields.Key, owner.ID)
 	}
+	if call.Command == "runtime.data.migrate" && fields.Base == nil {
+		return fmt.Errorf("view call %s requires base", call.Command)
+	}
 	if declared.pluginScope() {
-		return s.runPluginKeyCall(call, unit, owner, fields.Key, fields.Base, fields.Value, answer)
+		return s.runPluginKeyCall(call, unit, owner, fields.Key, dataCallFields{base: fields.Base, value: fields.Value, from: fields.From, entry: entry}, answer)
 	}
 	if project == nil {
 		return fmt.Errorf("view call %s requires a project", call.Command)
@@ -355,9 +407,19 @@ func (s *Shell) runDataCall(call viewCallEvent, unit *installedUnit, view *viewS
 	if call.Command == "runtime.data.set" {
 		return s.writeProjectData(project, unit, fields.Key, fields.Value, answer)
 	}
-	// Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
 	if call.Command == "runtime.data.migrate" {
-		answer(false, nil)
+		return s.migrateProjectData(project, unit, fields.Key, fields.From, fields.Base, fields.Value, answer)
+	}
+	if entry {
+		plugins, err := storedPlugins(project)
+		if err != nil {
+			return err
+		}
+		read, err := readStoredEntry(owner, fields.Key, plugins[owner.ID], fmt.Sprintf("project %s plugin %s data %s", project.ID, owner.ID, fields.Key))
+		if err != nil {
+			return err
+		}
+		answer(read, nil)
 		return nil
 	}
 	value, err := readProjectData(project, owner, fields.Key)
@@ -388,11 +450,67 @@ func (s *Shell) runDataCall(call viewCallEvent, unit *installedUnit, view *viewS
 	})
 }
 
+// migrateProjectData stores value, which the plugin migrated from the stored entry of the format from and the value base, in the declared
+// format of a project key, only while the key still stores that entry, and answers whether it stored it
+// (docs/spec/plugins.md#older-stored-formats).
+func (s *Shell) migrateProjectData(project *projectRecord, unit *installedUnit, key string, rawFrom, base, value json.RawMessage, answer viewAnswer) error {
+	from, err := migrationFrom(unit.Data[key], rawFrom)
+	if err != nil {
+		return err
+	}
+	if err := checkProjectData(unit, key, value); err != nil {
+		return err
+	}
+	plugins, err := storedPlugins(project)
+	if err != nil {
+		return err
+	}
+	var stored storedData
+	raw, held := plugins[unit.ID][key]
+	if !held || json.Unmarshal(raw, &stored) != nil || stored.Format == nil || *stored.Format != from || stored.Value == nil {
+		answer(false, nil)
+		return nil
+	}
+	same, err := sameData(*stored.Value, base)
+	if err != nil {
+		return err
+	}
+	if !same {
+		answer(false, nil)
+		return nil
+	}
+	return s.writeProjectData(project, unit, key, value, func(_ any, err error) {
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		answer(true, nil)
+	})
+}
+
+// dataCallFields are the members of a data call on a plugin key: base, value and from of a write, and entry of a read.
+type dataCallFields struct {
+	base, value, from json.RawMessage
+	entry             bool
+}
+
 // runPluginKeyCall serves a call runtime.data on a plugin key of owner, the plugin of the view or a dependency that a read names, in a
 // window with or without a project (docs/spec/plugins.md#plugin-data).
-func (s *Shell) runPluginKeyCall(call viewCallEvent, unit, owner *installedUnit, key string, base, value json.RawMessage, answer viewAnswer) error {
+func (s *Shell) runPluginKeyCall(call viewCallEvent, unit, owner *installedUnit, key string, fields dataCallFields, answer viewAnswer) error {
+	base, value := fields.base, fields.value
 	switch call.Command {
 	case "runtime.data.get":
+		if fields.entry {
+			if s.surfaces.pluginDataError != nil {
+				return errors.New(*s.surfaces.pluginDataError)
+			}
+			read, err := readStoredEntry(owner, key, s.surfaces.pluginData[owner.ID], fmt.Sprintf("plugin %s data %s", owner.ID, key))
+			if err != nil {
+				return err
+			}
+			answer(read, nil)
+			return nil
+		}
 		read, err := s.readPluginKey(owner, key)
 		if err != nil {
 			return err
@@ -400,16 +518,23 @@ func (s *Shell) runPluginKeyCall(call viewCallEvent, unit, owner *installedUnit,
 		answer(read, nil)
 		return nil
 	case "runtime.data.set":
-		return s.writePluginKey(unit, key, value, nil, func(_ bool, err error) { answer(nil, err) })
-	// Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+		return s.writePluginKey(unit, key, value, nil, nil, func(_ bool, err error) { answer(nil, err) })
 	case "runtime.data.migrate":
-		answer(false, nil)
-		return nil
+		if _, err := migrationFrom(unit.Data[key], fields.from); err != nil {
+			return err
+		}
+		return s.writePluginKey(unit, key, value, base, fields.from, func(stored bool, err error) {
+			if err != nil {
+				answer(nil, err)
+				return
+			}
+			answer(stored, nil)
+		})
 	}
 	if base == nil {
 		return fmt.Errorf("view call %s requires base", call.Command)
 	}
-	return s.writePluginKey(unit, key, value, base, func(stored bool, err error) {
+	return s.writePluginKey(unit, key, value, base, nil, func(stored bool, err error) {
 		if err != nil {
 			answer(nil, err)
 			return

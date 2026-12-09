@@ -323,7 +323,7 @@ func (a *Accounts) change(plugin string, next func([]accountRecord) ([]accountRe
 			done(err)
 			return
 		}
-		err = a.shell.writePluginKey(unit, "accounts", value, base, func(stored bool, err error) {
+		err = a.shell.writePluginKey(unit, "accounts", value, base, nil, func(stored bool, err error) {
 			if err != nil {
 				done(err)
 				return
