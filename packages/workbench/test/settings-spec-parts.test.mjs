@@ -86,3 +86,10 @@ test("the row 필요 of a plugin page before installation is the line settingsPl
   assert.match(page, /settingsPluginNeedElement\(document\.createElement\("div"\)\)/);
   assert.match(page, /settingsPluginNeedNameElement\(document, \{ text: "없음" \}\)/);
 });
+
+test("the removal control of a plugin page is the line settingsPluginRemoval on the page", () => {
+  generated("settingsPluginRemoval", ".set-removal");
+  assert.match(blockOf(CSS, "settingsPluginRemoval"), /\.set-removal\{display:flex;align-items:center;gap:var\(--u-4\)\}/);
+  assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugRemoval("), "the page keeps plugRemoval");
+  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginRemovalElement\(document\.createElement\("div"\)\)/g)?.length, 1);
+});

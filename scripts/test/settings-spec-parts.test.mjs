@@ -72,3 +72,13 @@ test("the row 필요 of a plugin page before installation is the line settingsPl
   assert.match(view, /SettingsPluginNeed::new\(look\.parts\)/);
   assert.match(view, /SettingsPluginNeedName::new\(/);
 });
+
+test("the removal control of a plugin page is the line settingsPluginRemoval in mygo and gpuikit", () => {
+  hosts("settingsPluginRemoval");
+  assert.match(handOf(GO), /s\.settingsPluginRemoval\(c, func\(\) \{/);
+  const view = read("packages/workbench-gpuikit/src/settings_tab_view.rs");
+  assert.match(view, /SettingsPluginRemoval::new\(look\.parts\)/);
+  for (const name of ["core.settings-tab.delete", "core.settings-tab.confirm-no", "core.settings-tab.confirm-yes"]) {
+    assert.ok(view.includes(`"${name}"`), `gpuikit draws no ${name} of a plugin`);
+  }
+});
