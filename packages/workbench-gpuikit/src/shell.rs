@@ -5978,23 +5978,76 @@ impl Shell {
         }
     }
 
-    /// unload_tab unloads the hidden tab tab with trigger, one of `memory_saver::TRIGGERS` (`Model::begin_unload`): the next
-    /// placement leaves its surface out, and the unload ends when the host took that placement. A tab whose surface the last
-    /// placement does not hold has no view to release, so its unload ends at once
-    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    /// unload_tab decides the unload of the hidden tab tab with trigger, one of `memory_saver::TRIGGERS`: a reason other than those
+    /// of its document regions that the trigger waits for refuses it at once (`Model::begin_unload`). The decision asks each
+    /// document region that the region record holds for the tab with `documentQuery`, one after the other in the order of the calls
+    /// of the views; a query that fails gives `media-unknown` and is written to the log. The replies are the region reasons of the
+    /// tab, and an unload that no reason stops marks the tab unloaded: the next placement leaves its surface out, and the unload
+    /// ends when the host took that placement. A tab whose surface the last placement does not hold has no view to release, so its
+    /// unload ends at once ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub fn unload_tab(
         &mut self,
         tab: &str,
         trigger: &'static str,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        self.model.begin_unload(tab, trigger)?;
+        let standing = self.model.unload_standing(tab, trigger, false)?;
+        if !standing.is_empty() {
+            return Err(format!("tab {tab} is protected: {}", standing.join(", ")));
+        }
+        let documents = self.view_regions.documents(tab);
+        if documents.is_empty() {
+            if self.model.decide_unload(tab, trigger, Vec::new()) {
+                self.unload_begun(cx);
+            }
+            cx.notify();
+            return Ok(());
+        }
+        let surface = tab.to_string();
+        let tab = tab.to_string();
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| {
+                documents
+                    .into_iter()
+                    .map(|document| {
+                        let reply = calls(
+                            "documentQuery",
+                            json!({"surface": surface, "document": document}),
+                        );
+                        (document, reply)
+                    })
+                    .collect::<Vec<_>>()
+            },
+            move |shell, replies, cx| {
+                for (document, reply) in &replies {
+                    if let Err(error) = reply {
+                        shell.model.record_error(
+                            "memory saver",
+                            &format!("tab {tab}: document region {document}: {error}"),
+                        );
+                    }
+                }
+                let replies: Vec<Result<Value, String>> =
+                    replies.into_iter().map(|(_, reply)| reply).collect();
+                let reasons = crate::memory_saver::region_reasons(&replies);
+                if shell.model.decide_unload(&tab, trigger, reasons) {
+                    shell.unload_begun(cx);
+                }
+                cx.notify();
+            },
+            cx,
+        );
+        Ok(())
+    }
+
+    /// unload_begun places the window without the surface of a tab whose unload began, or ends the unload at once when the last
+    /// placement does not hold its surface.
+    fn unload_begun(&mut self, cx: &mut Context<Self>) {
         match self.model.unload_waits(&self.held) {
             true => self.place(cx),
             false => self.model.memory_placed(&self.held),
         }
-        cx.notify();
-        Ok(())
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.

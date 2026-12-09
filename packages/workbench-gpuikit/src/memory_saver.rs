@@ -4,10 +4,9 @@
 //! hidden, and `media`, `media-unknown`, `capture` and `form` are the result of a decision that reads the document regions of the tab
 //! ([memory saver](../../../docs/spec/plugins.md#memory-saver)). It also holds the unload and the restore of a tab: an unload marks
 //! a hidden tab unloaded, which leaves its surface out of the next placement, and ends when the host took that placement; a show of
-//! the unloaded tab places its surface again, and the restore ends when the host took that placement. The gpuikit workbench keeps a
-//! record of the document regions of each view ([view regions](crate::view_regions)) but stores no session history and does not
-//! query the regions yet, so an unload reads no session history, a restore carries `history` false, and no tab holds `media`,
-//! `media-unknown`, `capture` or `form`.
+//! the unloaded tab places its surface again, and the restore ends when the host took that placement. At each decision the window
+//! asks each document region of the record of its views ([view regions](crate::view_regions)) with `documentQuery`, and the replies
+//! are the region reasons of the tab until the next decision.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,18 +30,37 @@ pub const REASONS: [&str; 12] = [
     "background",
 ];
 
+/// REGION_REASONS are the reasons that the replies of the document regions of a tab give at a decision, in the order of [REASONS].
+pub const REGION_REASONS: [&str; 4] = ["media", "media-unknown", "capture", "form"];
+
 /// TRIGGERS are the triggers of an unload: the delay deadline, a memory pressure report and the command `core.tab.unload`.
 pub const TRIGGERS: [&str; 3] = ["delay", "pressure", "command"];
 
 /// MemorySaver is the state of the memory saver of a window: the surfaces whose views report work in progress through
 /// `context.tab.keep("busy", true)`, the unloaded tabs with the trigger of each unload whose placement the host has not taken yet,
-/// the restoring tabs, and seq, the number of the last memory pressure report, 0 before the first.
+/// the restoring tabs, seq, the number of the last memory pressure report, 0 before the first, and the region reasons of each tab
+/// that the last decision on it found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MemorySaver {
     busy: BTreeSet<String>,
     unloaded: BTreeMap<String, Option<&'static str>>,
     restoring: BTreeSet<String>,
     seq: u64,
+    regions: BTreeMap<String, Vec<&'static str>>,
+}
+
+/// region_reasons returns the region reasons of the replies of one decision: `media`, `capture` and `form` of each reply that holds
+/// them true, and `media-unknown` for a reply that failed, in the order of [REASONS].
+pub fn region_reasons(replies: &[Result<Value, String>]) -> Vec<&'static str> {
+    REGION_REASONS
+        .into_iter()
+        .filter(|reason| {
+            replies.iter().any(|reply| match reply {
+                Ok(reply) => *reason != "media-unknown" && reply[*reason] == Value::Bool(true),
+                Err(_) => *reason == "media-unknown",
+            })
+        })
+        .collect()
 }
 
 /// waived returns the reasons that an unload with trigger does not wait for: the command is the person's own decision and does not
@@ -120,8 +138,16 @@ impl Model {
         let off = self.applied("memorySaver").0 != Value::Bool(true);
         let background = plugin.is_some_and(|plugin| plugin.background);
         let undeclared = !background && plugin.is_none_or(|plugin| plugin.unload.is_none());
+        let regions = self.memory.regions.get(tab);
+        let region = |reason: &str| {
+            regions.is_some_and(|regions| regions.iter().any(|held| *held == reason))
+        };
         let held_reasons = [
             ("shown", shown),
+            ("media", region("media")),
+            ("media-unknown", region("media-unknown")),
+            ("capture", region("capture")),
+            ("form", region("form")),
             ("keep:modified", self.modified.contains(tab)),
             ("keep:busy", self.memory.busy.contains(tab)),
             ("kept", kept),
@@ -157,6 +183,23 @@ impl Model {
     /// A tab that is not loaded is refused with its state, and a tab with a reason that the trigger waits for is refused with
     /// `tab <id> is protected: <reasons>`; an unknown tab is refused as `memory_reasons` refuses it.
     pub fn begin_unload(&mut self, tab: &str, trigger: &'static str) -> Result<(), String> {
+        let standing = self.unload_standing(tab, trigger, true)?;
+        if !standing.is_empty() {
+            return Err(format!("tab {tab} is protected: {}", standing.join(", ")));
+        }
+        self.memory.unloaded.insert(tab.to_string(), Some(trigger));
+        Ok(())
+    }
+
+    /// unload_standing returns the reasons that protect the loaded tab tab from an unload with trigger, with the region reasons of
+    /// the last decision when regions is true and without them otherwise; an unknown trigger, a tab that is not loaded and an
+    /// unknown tab are refused as `begin_unload` refuses them.
+    pub(crate) fn unload_standing(
+        &self,
+        tab: &str,
+        trigger: &'static str,
+        regions: bool,
+    ) -> Result<Vec<&'static str>, String> {
         if !TRIGGERS.contains(&trigger) {
             return Err(format!("unknown unload trigger: {trigger}"));
         }
@@ -165,15 +208,42 @@ impl Model {
         if state != "loaded" {
             return Err(format!("tab {tab} is {state}"));
         }
-        let standing: Vec<&str> = reasons
+        Ok(reasons
             .into_iter()
             .filter(|reason| !waived(trigger).contains(reason))
-            .collect();
-        if !standing.is_empty() {
-            return Err(format!("tab {tab} is protected: {}", standing.join(", ")));
+            .filter(|reason| regions || !REGION_REASONS.contains(reason))
+            .collect())
+    }
+
+    /// decide_unload takes reasons, the region reasons that the decision on the tab tab found, and begins its unload with trigger
+    /// when no reason that the trigger waits for stands; otherwise the attempt ends with `workbench.tab.unload.skipped` and its
+    /// reasons, and a tab that is no longer loaded or held ends it with the error of the memory saver. It returns whether the unload
+    /// began ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub(crate) fn decide_unload(
+        &mut self,
+        tab: &str,
+        trigger: &'static str,
+        reasons: Vec<&'static str>,
+    ) -> bool {
+        self.memory.regions.insert(tab.to_string(), reasons);
+        match self.unload_standing(tab, trigger, true) {
+            Ok(standing) if standing.is_empty() => {
+                self.memory.unloaded.insert(tab.to_string(), Some(trigger));
+                true
+            }
+            Ok(standing) => {
+                self.events.push(Event::now(
+                    "info",
+                    "workbench.tab.unload.skipped",
+                    json!({"trigger": trigger, "seq": self.memory.seq, "reasons": standing}),
+                ));
+                false
+            }
+            Err(error) => {
+                self.fail("memory saver", error);
+                false
+            }
         }
-        self.memory.unloaded.insert(tab.to_string(), Some(trigger));
-        Ok(())
     }
 
     /// unload_waits returns whether the placement held still holds the surface of a tab whose unload waits for a placement, which the
@@ -222,6 +292,10 @@ impl Model {
             .collect();
         self.memory.unloaded.retain(|tab, _| tabs.contains(tab));
         self.memory.restoring.retain(|tab| tabs.contains(tab));
+        // A tab whose surface the placement left out has no regions, and a later decision asks again.
+        self.memory
+            .regions
+            .retain(|tab, _| tabs.contains(tab) && placed(held, tab));
         let released: Vec<(String, &'static str)> = self
             .memory
             .unloaded
