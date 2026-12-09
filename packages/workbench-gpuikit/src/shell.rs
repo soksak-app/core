@@ -389,6 +389,13 @@ pub struct Model {
     /// data_held holds each write of the project data that the store has not answered yet, in the order of the writes; a read of the
     /// store that such a write outran keeps the write in the record of its project.
     pub data_held: Vec<project_data::Write>,
+    /// plugin_stored holds the plugin and the key of each plugin key whose stored entry changed, by a write of this window that the
+    /// store accepted or by a snapshot of the writes of another window, whose event the shell sends to the views of every project and
+    /// of no project that follow the data of that plugin ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub plugin_stored: Vec<(String, String)>,
+    /// plugin_writes counts the writes of plugin keys that the store has not answered yet; a snapshot read while one is out leaves the
+    /// plugin keys as the window holds them, since the host answers the write with `workspace-changed` again.
+    pub plugin_writes: usize,
     /// registrations holds the entries that the views of the window registered and the host took, in the order of their registration
     /// ([relay](../../../docs/spec/exposure.md#relay)).
     pub registrations: Vec<Registration>,
@@ -612,6 +619,8 @@ impl Model {
             view_replies: Vec::new(),
             data_stored: Vec::new(),
             data_held: Vec::new(),
+            plugin_stored: Vec::new(),
+            plugin_writes: 0,
             registrations: Vec::new(),
             pressed: None,
             picker: None,

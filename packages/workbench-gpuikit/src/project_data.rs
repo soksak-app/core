@@ -8,13 +8,25 @@ use serde_json::{Map, Value, json};
 
 use crate::shell::Model;
 
-/// DataKey is the declaration of a key of the project data of a plugin: the schema of its value, its default and the format of its
-/// stored form.
+/// DataKey is the declaration of a key of the project data of a plugin: the schema of its value, its default, the format of its
+/// stored form, and whether its scope is the plugin instead of a project ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct DataKey {
     pub schema: Map<String, Value>,
     pub default: Value,
     pub format: u64,
+    pub plugin_scope: bool,
+}
+
+/// PluginWrite is a write of a plugin key through the store: the workspace operation `pluginData` that stores it and the entry that
+/// the window takes into the plugin keys that it holds when the store answers true
+/// ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginWrite {
+    pub request: Value,
+    pub plugin: String,
+    pub key: String,
+    pub entry: Value,
 }
 
 /// declared reads the declaration `data` of manifest, the keys of the project data of the plugin. The validator of
@@ -55,10 +67,17 @@ fn data_key(id: &str, key: &str, declaration: &Value) -> Result<DataKey, String>
             .filter(|format| *format > 0)
             .ok_or_else(|| refuse("format must be a positive integer"))?,
     };
+    let plugin_scope = match declaration.get("scope").and_then(Value::as_str) {
+        // default: a key without `scope` is a project key.
+        None | Some("project") => false,
+        Some("plugin") => true,
+        Some(_) => return Err(refuse("scope must be project or plugin")),
+    };
     Ok(DataKey {
         schema: schema.clone(),
         default: default.clone(),
         format,
+        plugin_scope,
     })
 }
 
@@ -243,6 +262,70 @@ impl Model {
                 "view call {command} {named} is not a dependency of {plugin}"
             ))
         }
+    }
+
+    /// data_scope returns whether key of the loaded plugin plugin is a plugin key, whose value belongs to the plugin instead of a
+    /// project, and refuses a key that the plugin does not declare ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub fn data_scope(&self, command: &str, plugin: &str, key: &str) -> Result<bool, String> {
+        // Red: every key is served as a project key yet.
+        self.data_key(command, plugin, key).map(|_| false)
+    }
+
+    /// plugin_value returns the value of the plugin key key of plugin, the stored value or the default, and refuses an entry of
+    /// another form, of another format or with a value that does not match the schema, naming the plugin and the key, and the error
+    /// of a refused `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub fn plugin_value(&self, command: &str, plugin: &str, key: &str) -> Result<Value, String> {
+        // Red: the plugin keys are not served yet.
+        self.data_key(command, plugin, key)
+            .and_then(|_| Err("plugin keys are not served".to_string()))
+    }
+
+    /// plugin_entry returns the stored entry `{format, declared, value}` of the plugin key key of plugin, of a format up to the
+    /// declared one, or null when the key stores none ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+    pub fn plugin_entry(&self, command: &str, plugin: &str, key: &str) -> Result<Value, String> {
+        // Red: the plugin keys are not served yet.
+        self.data_key(command, plugin, key)
+            .and_then(|_| Err("plugin keys are not served".to_string()))
+    }
+
+    /// plugin_write returns the write that stores value as the plugin key key of plugin through the store: without base the store
+    /// stores it, and with base it stores it only when the stored value, or the default, equals base. A value that does not match the
+    /// schema of the key is refused ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub fn plugin_write(
+        &self,
+        command: &str,
+        plugin: &str,
+        key: &str,
+        value: Value,
+        base: Option<Value>,
+    ) -> Result<PluginWrite, String> {
+        // Red: the plugin keys are not written yet.
+        let _ = (value, base);
+        self.data_key(command, plugin, key)
+            .and_then(|_| Err("plugin keys are not served".to_string()))
+    }
+
+    /// plugin_migrate returns the write that stores the value of migration as the plugin key key of plugin through the store, which
+    /// stores it only when the key stores an entry of the format from whose value equals base
+    /// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+    pub fn plugin_migrate(
+        &self,
+        command: &str,
+        plugin: &str,
+        key: &str,
+        migration: Migration,
+    ) -> Result<PluginWrite, String> {
+        // Red: the plugin keys are not migrated yet.
+        let _ = migration;
+        self.data_key(command, plugin, key)
+            .and_then(|_| Err("plugin keys are not served".to_string()))
+    }
+
+    /// plugin_answered takes the entry of write into the plugin keys that the window holds when the store stored it, and reports the
+    /// key ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub fn plugin_answered(&mut self, write: &PluginWrite, stored: bool) {
+        // Red: the window takes no stored entry yet.
+        let _ = (write, stored);
     }
 
     /// data_key returns the declaration of key of the loaded plugin plugin, and refuses a key that the plugin does not declare.
