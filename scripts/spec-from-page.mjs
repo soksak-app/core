@@ -8,6 +8,7 @@
 //   node scripts/spec-from-page.mjs <part>      the draft of one part as JSON
 //   node scripts/spec-from-page.mjs --all       the parts drawn by hand on the page, sorted into A (empty todo), B (gestures and states
 //                                               only) and C (a field the generator lacks first), as JSON; a dry run that writes nothing
+//   node scripts/spec-from-page.mjs --rates <file> the match rate of the draft of each component of a file of {parts: [{component}]}
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -634,9 +635,11 @@ export function sortHandParts(read = readRepo) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [arg] = process.argv.slice(2);
   if (arg === undefined) {
-    console.error("usage: node scripts/spec-from-page.mjs <part> | --all");
+    console.error("usage: node scripts/spec-from-page.mjs <part> | --all | --rates <file>");
     process.exit(2);
   }
-  const output = arg === "--all" ? sortHandParts() : convertPart(arg);
+  // --rates <file>: the match rate of the draft of each component of a file of {parts: [{component}]}, as the fixture of the test.
+  const rates = (path) => JSON.parse(readFileSync(path, "utf8")).parts.map(({ component }) => ({ name: component.name, ...matchRate(convertPart(component.name).component, component) }));
+  const output = arg === "--all" ? sortHandParts() : arg === "--rates" ? rates(process.argv[3]) : convertPart(arg);
   console.log(JSON.stringify(output, null, 2));
 }
