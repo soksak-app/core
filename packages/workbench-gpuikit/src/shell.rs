@@ -300,6 +300,15 @@ impl Applied {
             size: self.size * self.text_size,
         })
     }
+
+    /// page returns the look of the settings tab and of the project home: the palette and the size setting at no text size factor,
+    /// because the two are in no card and are no frame chrome ([rendering](../../../docs/spec/text-size.md#rendering)).
+    pub fn page(&self) -> Result<Look, String> {
+        Ok(Look {
+            palette: self.palette()?,
+            size: self.size,
+        })
+    }
 }
 
 /// Model is what a window of the workbench shows: the appearance of the system, the stored common settings, the projects of the
@@ -7976,11 +7985,17 @@ impl Render for Shell {
             .on_left_release(release_frame(&draw))
             .on_key(&self.root_focus, press_key(&draw))
             .part(chrome_bar(&draw, width));
+        // The settings tab and the project home draw with the look of a page, at no text size factor.
+        let page = Draw {
+            look: applied.page().expect("the applied theme"),
+            shell: draw.shell.clone(),
+            ..draw
+        };
         let root = match (screen, model.opened()) {
             (Screen::Settings, _) => root.part(settings_tab_host(
                 width,
                 content,
-                settings_tab_view::settings_tab(&draw),
+                settings_tab_view::settings_tab(&page),
             )),
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
@@ -7990,7 +8005,7 @@ impl Render for Shell {
                     None => root,
                 }
             }
-            _ => root.part(home_page::home(&draw, width, content)),
+            _ => root.part(home_page::home(&page, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
         let root = match model.toasts().is_empty() {
