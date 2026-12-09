@@ -148,9 +148,10 @@ const ID_ERROR: &str = "a notice id must be a non-empty string";
 /// FOOTER_ERROR is the refusal of a footer of another form.
 const FOOTER_ERROR: &str = "a tab footer must be 1 to 1024 characters without control characters";
 
-/// length returns the length of text as the page counts it, in UTF-16 code units.
+/// length returns the length of text in characters, Unicode scalar values, as every workbench counts a text limit
+/// ([text limits](../../../docs/spec/text-limits.md#unit)).
 fn length(text: &str) -> usize {
-    text.encode_utf16().count()
+    text.chars().count()
 }
 
 /// controlled returns whether text holds a control character, U+0000 to U+001F or U+007F to U+009F.

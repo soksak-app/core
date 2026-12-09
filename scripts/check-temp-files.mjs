@@ -9,6 +9,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isProgram } from "./program.mjs";
 
 /** The entries of a temporary folder that a check left: the names with the prefix `soksak-` except `soksak-check-*`. */
 export function leftovers(names) {
@@ -33,7 +34,7 @@ export function audit(command, args, { write = (line) => process.stdout.write(`$
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
   if (command === undefined) {
     process.stderr.write('check-temp-files requires a command: node scripts/check-temp-files.mjs <command> [arguments...]\n');

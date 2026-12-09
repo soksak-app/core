@@ -31,6 +31,12 @@ pub fn prepare_config_directory(
     dunce::canonicalize(path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
+/// The configuration directory that the host opens without `--config-dir`: the user configuration directory of the
+/// system joined with the identifier of this build (docs/spec/projects.md#persistence).
+pub fn default_config_directory_in(user_config: &Path) -> PathBuf {
+    user_config.join(soksak_sok::identity::identity())
+}
+
 /// The common settings that a project setting cannot override (docs/spec/projects.md#persistence). The host sets the
 /// window title bar from textSize of the common settings before the page starts
 /// (docs/spec/native-surfaces.md#title-bar-height), and the memory of the application that the memory saver settings
@@ -478,9 +484,10 @@ fn whole_numbers(value: Value) -> Value {
 /// names, which the host sorts itself, because serde_json keeps the order of arrival in a build that enables `preserve_order`
 /// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub fn stored_text(value: &impl serde::Serialize) -> Result<String, String> {
-    let mut value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    // A number that JSON cannot carry is refused with its path before the file is written ([json_write](crate::json_write)).
+    let mut value = whole_numbers(crate::json_write::json_value(value)?);
     value.sort_all_objects();
-    serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+    String::from_utf8(crate::json_write::write_json_pretty(&value)?).map_err(|e| e.to_string())
 }
 
 /// Writes value to the stored file path, each whole number without a fraction part, as JSON.stringify writes it, so the file holds
@@ -566,9 +573,13 @@ fn put_tab_state(
     Ok(size.into())
 }
 
-/// Refuses an entry that is empty or holds a field other than state {format, value}, kept true and a label of 1 to 256
-/// characters; the first invalid field in name order is named.
-fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), String> {
+/// The longest label of a tab state entry in characters, Unicode scalar values
+/// ([native host](../../../../docs/spec/native-host.md)).
+const TAB_LABEL_MAX: usize = 256;
+
+/// Refuses an entry that is empty or holds a field other than state {format, value}, kept true and a label of 1 to
+/// `TAB_LABEL_MAX` characters; the first invalid field in name order is named.
+pub fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), String> {
     if entry.is_empty() {
         return Err(format!("invalid tab state entry of {tab}: empty"));
     }
@@ -580,7 +591,7 @@ fn check_tab_state_entry(tab: &str, entry: &Map<String, Value>) -> Result<(), St
             "kept" => value == &Value::Bool(true),
             "label" => value
                 .as_str()
-                .is_some_and(|text| !text.is_empty() && text.chars().count() <= 256),
+                .is_some_and(|text| !text.is_empty() && text.chars().count() <= TAB_LABEL_MAX),
             "state" => value.as_object().is_some_and(|state| {
                 state.len() == 2
                     && state.contains_key("value")
@@ -1009,7 +1020,7 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
                 .ok_or("project directory is missing")?
                 .into(),
         )?;
-        let folder = serde_json::to_value(folder).map_err(|e| e.to_string())?;
+        let folder = crate::json_write::json_value(folder).map_err(|e| e.to_string())?;
         project["root"] = folder["root"].clone();
         project["identity"] = folder["identity"].clone();
     }
@@ -1026,7 +1037,7 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
     }
     let mut result = applied?;
     if snapshot {
-        result["open"] = serde_json::to_value(opened(app)?).map_err(|e| e.to_string())?;
+        result["open"] = crate::json_write::json_value(opened(app)?).map_err(|e| e.to_string())?;
     }
     if notifies_windows(&kind, &result) {
         for window in app.windows().values() {

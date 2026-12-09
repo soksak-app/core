@@ -155,6 +155,7 @@
     "core.card.close",
     "core.session.open",
     "core.session.start",
+    "core.session.secrets",
     "core.session.resize",
     "core.session.end",
     "core.session.input",

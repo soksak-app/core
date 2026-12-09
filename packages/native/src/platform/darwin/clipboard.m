@@ -1,11 +1,13 @@
 #import <Cocoa/Cocoa.h>
 #import "clipboard.h"
 #import "application_log.h"
+#import "json_write.h"
 
 static char *json(NSDictionary *value) {
-    NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:NULL];
+    NSString *reason = nil;
+    NSData *data = sp_json_data(value, 0, &reason);
     if (!data) {
-        sp_log_error("clipboard", "the reply could not be serialized");
+        sp_log_error("clipboard", [@"the reply could not be serialized: " stringByAppendingString:reason].UTF8String);
         return NULL;
     }
     char *result = malloc(data.length + 1);

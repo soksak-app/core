@@ -714,10 +714,19 @@ pub fn describe_entry(read: &Exposure, kind: &str, name: &str) -> Result<String,
 
 /// Bounds of the window description (docs/spec/cli.md#window-description).
 const DESCRIBE_PAGE_BYTES: usize = 40000;
-const DESCRIBE_VALUE_CHARS: usize = 200;
+pub(crate) const DESCRIBE_VALUE_CHARS: usize = 200;
 const DESCRIBE_COMPACT_ITEMS: usize = 20;
 pub const DESCRIBE_DEFAULT_LIMIT: usize = 200;
 pub const DESCRIBE_MAX_LIMIT: usize = 500;
+
+/// The first chars Unicode scalar values of the JSON text of a status value, and whether it was cut
+/// ([window description](../../../../docs/spec/cli.md#window-description)).
+pub(crate) fn value_text(text: &str, chars: usize) -> (String, bool) {
+    if text.chars().count() > chars {
+        return (text.chars().take(chars).collect(), true);
+    }
+    (text.to_owned(), false)
+}
 
 /// One entry of the description with the members of its row.
 struct Row {
@@ -737,16 +746,13 @@ impl Row {
 
     /// Writes the JSON text of the status value cut to chars Unicode scalar values, with cut when it was cut.
     fn set_value_text(&mut self, chars: usize) -> Result<(), Failure> {
-        let count = self.cut_text.chars().count();
-        if count > chars {
-            let cut: String = self.cut_text.chars().take(chars).collect();
-            self.fields.insert("value".into(), raw(&cut)?);
+        let (value, cut) = value_text(&self.cut_text, chars);
+        self.fields.insert("value".into(), raw(&value)?);
+        if cut {
             self.fields.insert("cut".into(), raw(&true)?);
-            return Ok(());
+        } else {
+            self.fields.remove("cut");
         }
-        let value = raw(&self.cut_text)?;
-        self.fields.insert("value".into(), value);
-        self.fields.remove("cut");
         Ok(())
     }
 

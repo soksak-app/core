@@ -18,11 +18,12 @@ use crate::{
 const ZONES: [&str; 6] = ["centre", "left", "right", "top", "bottom", "strip"];
 
 /// MOVE_COMMANDS are the commands that [Model::move_command] runs.
-pub const MOVE_COMMANDS: [&str; 4] = [
+pub const MOVE_COMMANDS: [&str; 5] = [
     "core.card.move",
     "core.tab.move",
     "core.boundary.move",
     "core.boundary.center",
+    "core.grid.size",
 ];
 
 impl Model {
@@ -39,6 +40,7 @@ impl Model {
             "core.card.move" => self.move_card(tree, params),
             "core.tab.move" => self.move_tab(tree, params, plane),
             "core.boundary.move" | "core.boundary.center" => self.boundary(tree, command, params),
+            "core.grid.size" => self.grid_size(tree, params),
             _ => Err(format!("{command} is no move of a card or a boundary")),
         }
     }
@@ -58,6 +60,37 @@ impl Model {
             .as_i64()
             .ok_or_else(|| format!("{command}: the parameter line is no integer"))?;
         self.move_line(tree, command, axis, line as f64, params)
+    }
+
+    /// grid_size runs `core.grid.size {card, axis, size}` on tree: the content card takes the size in points on the axis and the
+    /// window stores the layout when it changed, as the page sets the size on its grid; a card that the grid does not hold, an axis
+    /// other than x or y and a size that is no finite number from zero fail with `cannot size <card> on <axis>`, the text of the page.
+    fn grid_size(&mut self, mut tree: GroupTree, params: &Value) -> Result<Value, String> {
+        let shown = |value: &Value| match value {
+            Value::String(text) => text.clone(),
+            other => other.to_string(),
+        };
+        let refused = || {
+            format!(
+                "cannot size {} on {}",
+                shown(&params["card"]),
+                shown(&params["axis"])
+            )
+        };
+        let card = params["card"].as_str().ok_or_else(refused)?;
+        let axis = params["axis"]
+            .as_str()
+            .and_then(Axis::parse)
+            .ok_or_else(refused)?;
+        let size = params["size"].as_f64().ok_or_else(refused)?;
+        let before = tree.stored();
+        if !tree.set_size(card, axis, size) {
+            return Err(refused());
+        }
+        if tree.stored() != before {
+            self.store_layout(&tree, &[])?;
+        }
+        Ok(Value::Null)
     }
 
     /// move_card runs `core.card.move {card, target, side, index}` on tree. A move that changes the layout stores it and focuses the

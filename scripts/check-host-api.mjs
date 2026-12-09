@@ -5,6 +5,7 @@ import {resolve, dirname, basename} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {hostApiDeclaration} from './host-api-declaration.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const ABI='github.com/soksak-app/core/packages/host/go/src/platform/darwin/abi';
@@ -155,7 +156,7 @@ export function hostApiOutputPaths(){
  ['testMygo','packages/host/go/tests/platform/darwin/standalone/testdynamic/native_api.go']];
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+if (isProgram(import.meta.url)){
  try{
   const {values}=parseArgs({options:{write:{type:'boolean'},header:{type:'string'},manifest:{type:'string'}}});
   const header=resolve(values.header??`${ROOT}packages/native/include/host_api.h`);

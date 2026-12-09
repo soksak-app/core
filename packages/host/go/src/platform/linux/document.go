@@ -7,7 +7,6 @@ package linux
 // callback_handlers.go with the handle that the call took.
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -353,9 +352,11 @@ func (implementation) QueryDocument(document unsafe.Pointer, reply func(value st
 func (implementation) BoxDocument(document unsafe.Pointer, selector, properties string, reply func(value string)) {
 	for _, text := range []struct{ what, value string }{{"selector", selector}, {"properties", properties}} {
 		if err := withoutNul(text.what, text.value); err != nil {
-			refusal, marshalErr := json.Marshal(map[string]string{"error": err.Error()})
+			// default: a map of texts always writes; a refusal answers the fixed form of native, and nothing panics
+			// (docs/spec/hosts.md#rules).
+			refusal, marshalErr := platform.WriteJSON(map[string]string{"error": err.Error()})
 			if marshalErr != nil {
-				panic(fmt.Errorf("document boxes: the refusal is not JSON: %w", marshalErr))
+				refusal = []byte(`{"error":"document boxes: the refusal is not JSON"}`)
 			}
 			reply(string(refusal))
 			return

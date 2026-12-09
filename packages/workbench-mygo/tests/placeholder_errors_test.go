@@ -3,6 +3,7 @@
 package workbench_test
 
 import (
+	"encoding/json"
 	"errors"
 	"slices"
 	"testing"
@@ -102,5 +103,34 @@ func TestAPlaceholderWhoseInstallStateCannotBeReadIsAnError(t *testing.T) {
 		if record.where == where {
 			t.Fatalf("closing the tab recorded %v", record)
 		}
+	}
+}
+
+// The rows of core.surfaces follow the layout that the window holds, not a drawn frame: the placeholder of the active tab of a plugin that
+// is not loaded is listed as soon as the project opens, before a frame draws its plane, and the frames that draw it list it once
+// (docs/spec/exposure.md#plugin-processes).
+// contract: surfaces.placeholder-rows-before-the-first-frame
+func TestTheSurfacesStatusListsAPlaceholderBeforeTheFirstFrameOfItsLayout(t *testing.T) {
+	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "absent"))}})
+	f.shell.Registry().RunLater("core.project.activate", json.RawMessage(`{"id":"prj-a"}`), func(_ any, err error) {
+		if err != nil {
+			t.Error(err)
+		}
+	})
+	// The later steps of the activation run, and no frame draws the plane of the project.
+	f.pending.drain(t)
+	row := placeholderRow(t, f, "tab-aaaaaa")
+	if row == nil || row["plugin"] != "absent" || row["placeholder"] != "missing" || row["kind"] != "tab" || row["visible"] != true {
+		t.Fatalf("before the first frame core.surfaces lists the tab as %v, want the placeholder missing of absent", row)
+	}
+	f.settle()
+	listed := 0
+	for _, row := range status[[]map[string]any](t, f.shellFixture, "core.surfaces") {
+		if row["surface"] == "tab-aaaaaa" {
+			listed++
+		}
+	}
+	if listed != 1 {
+		t.Fatalf("after the frames core.surfaces lists the tab %d times, want once", listed)
 	}
 }

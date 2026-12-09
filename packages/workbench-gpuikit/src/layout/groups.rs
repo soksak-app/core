@@ -68,6 +68,27 @@ impl DrawnDivider {
     }
 }
 
+/// GROUP_NAME_LIMIT is the most characters of the name of a group card
+/// ([commands](../../../../docs/spec/groups.md#commands)).
+pub const GROUP_NAME_LIMIT: usize = 40;
+
+/// fits_group_name returns whether text has 1 to [GROUP_NAME_LIMIT] characters, Unicode scalar values.
+fn fits_group_name(text: &str) -> bool {
+    (1..=GROUP_NAME_LIMIT).contains(&text.chars().count())
+}
+
+/// group_name returns the name of a group card that `name` gives: `name` with the white space at both ends removed, which
+/// holds 1 to [GROUP_NAME_LIMIT] characters; another name is refused with `group name must be 1 to 40 characters: <name>`.
+pub fn group_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if !fits_group_name(trimmed) {
+        return Err(format!(
+            "group name must be 1 to {GROUP_NAME_LIMIT} characters: {trimmed}"
+        ));
+    }
+    Ok(trimmed.to_string())
+}
+
 /// How far in points a line may extend into a header across the line without crossing it: a line beside a header
 /// that extends into its end by 1 point or less does not cross it ([drawing](../../../../docs/spec/groups.md#drawing)).
 pub const HEAD_TOLERANCE: f64 = 1.;
@@ -186,9 +207,9 @@ const OWNED_MEMBERS: [&str; 4] = ["owner", "tools", "choices", "choice"];
 /// The card tools that the owner of a group may show, the actions of the tool row (docs/spec/groups.md#storage).
 const CARD_TOOLS: [&str; 8] = ["add", "x", "y", "gx", "gy", "leader", "fullscreen", "close"];
 
-/// Whether `name` is a group name as stored: 1 to 40 characters without white space at either end.
-fn group_name(name: &str) -> bool {
-    (1..=40).contains(&name.chars().count()) && name.trim() == name
+/// Whether `name` is a group name as stored: 1 to [GROUP_NAME_LIMIT] characters without white space at either end.
+fn stored_group_name(name: &str) -> bool {
+    fits_group_name(name) && name.trim() == name
 }
 
 /// The texts of `value` when it is a list of different texts of which each passes `holds`.
@@ -233,11 +254,11 @@ fn check_owned(id: &str, fields: &serde_json::Map<String, Value>) -> Result<(), 
     }
     let choices = match fields.get("choices") {
         None => Vec::new(),
-        Some(choices) => match different_texts(choices, group_name) {
+        Some(choices) => match different_texts(choices, stored_group_name) {
             Some(list) if list.len() >= 2 => list,
             _ => {
                 return Err(format!(
-                    "group {id} stores the choices {choices}, which is not a list of two or more different names of 1 to 40 characters"
+                    "group {id} stores the choices {choices}, which is not a list of two or more different names of 1 to {GROUP_NAME_LIMIT} characters"
                 ));
             }
         },
@@ -332,9 +353,9 @@ fn read_level(node: &Node, seen: &mut Vec<String>) -> Result<(), String> {
                     compact(data.as_ref())
                 ));
             };
-            if !fields["name"].as_str().is_some_and(group_name) {
+            if !fields["name"].as_str().is_some_and(stored_group_name) {
                 return Err(format!(
-                    "group {id} stores the name {}, which is not 1 to 40 characters",
+                    "group {id} stores the name {}, which is not 1 to {GROUP_NAME_LIMIT} characters",
                     compact(fields.get("name"))
                 ));
             }
@@ -1053,15 +1074,12 @@ impl GroupTree {
     /// and returns the name.
     pub fn rename(&mut self, id: &str, name: &str) -> Result<String, String> {
         self.require_group(id)?;
-        let trimmed = name.trim();
-        if !(1..=40).contains(&trimmed.chars().count()) {
-            return Err(format!("group name must be 1 to 40 characters: {trimmed}"));
-        }
+        let trimmed = group_name(name)?;
         // default: a group without a leader stores the empty leader.
         let leader = self.leader(Some(id)).unwrap_or_default();
-        let data = self.kept_data(id, trimmed, &leader);
+        let data = self.kept_data(id, &trimmed, &leader);
         self.grid.set_data(id, data);
-        Ok(trimmed.to_string())
+        Ok(trimmed)
     }
 
     /// `core.group.leader`: makes the card `id` the leader of its level and returns the group card that holds it, or
@@ -1313,6 +1331,16 @@ impl GroupTree {
     /// `core.boundary.center`: moves the line `line` of `axis` to where the two innermost cards beside it are drawn at the
     /// same size, as a double click on its divider does, and leaves it where a card would be drawn below its minimum.
     /// Returns where the line stands.
+    /// Sets the px size of the content card `id` on `axis` and gives the heads of the group cards their frames again; false, with
+    /// nothing changed, for a card that the grid does not hold or a size that is no finite number from zero.
+    pub fn set_size(&mut self, id: &str, axis: Axis, size: f64) -> bool {
+        let sized = self.grid.set_size(id, Some(axis), Some(size));
+        if sized {
+            self.reframe();
+        }
+        sized
+    }
+
     pub fn center_boundary(&mut self, axis: Axis, line: f64) -> f64 {
         let at = self.grid.center_boundary(axis, line);
         self.reframe();

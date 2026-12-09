@@ -131,7 +131,7 @@ test('a Rust source of a workbench that quotes a name of core that no kind decla
  assert.deepEqual(auditRustNames(declared,rust('.id("list-scroll")\n// the element core.absent of the page')),[]);
 });
 
-test('a Rust workbench registers a status by an arm of read_status, a command by any other arm and an element name by writing it',{timeout:1000},()=>{
+test('a Rust workbench registers a status by an arm of read_status or read_surface_status, a command by any other arm and an element name by writing it',{timeout:1000},()=>{
  const rust=(text)=>[{path:'packages/bench/src/fixture.rs',text}];
  const exposes={status:[{name:'core.layout'}],commands:[{name:'core.space.add'},{name:'core.layout'}],element:[{name:'core.chrome.left'}]};
  const source=[
@@ -144,6 +144,8 @@ test('a Rust workbench registers a status by an arm of read_status, a command by
   'an arm of read_status registers no command');
  assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('"core.layout" => Some(layout()),\n','')))),[['core.layout','packages/bench']],
   'an arm of another function registers no status');
+ assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('fn read_status(','fn read_surface_status(')))),[],
+  'an arm of read_surface_status registers the status that a request reads on a surface');
  assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('| "core.space.add" => add(),','| "core.spaces" => add(),\n        _ if draw.press("core.space.add") => {}')))),[['core.space.add','packages/bench']],
   'a quoted command outside an arm is not run');
  assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('"core.chrome.left"','"core.chrome.right"')))),[['core.chrome.left','packages/bench']]);

@@ -1,5 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import "activity_observers.h"
+#import "json_write.h"
+#import "application_log.h"
 #import "event_ring.h"
 #import "observe_objc.h"
 #import "window_order.h"
@@ -14,10 +16,10 @@ bool sp_activity_activation_registered(void) {
 }
 
 static void emit(uint8_t eventClass, NSString *name, NSDictionary *fields) {
-    NSError *error = nil;
-    NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&error];
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(fields, 0, &refusal);
     if (!json) {
-        NSLog(@"activity event %@ cannot be serialized: %@", name, error);
+        sp_log_error("activity observers", [NSString stringWithFormat:@"activity event %@ is not JSON: %@", name, refusal].UTF8String);
         return;
     }
     NSString *text = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];

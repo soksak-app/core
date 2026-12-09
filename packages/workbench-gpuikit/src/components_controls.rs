@@ -277,136 +277,6 @@ impl MapPress for Bound {
     }
 }
 
-/// WorkbenchButton is the workbench button, `.ui-button` of the page workbench: its label at the control text size in fg, in a
-/// line of `line-height`, inside the padding `field-pad-y` and `u-6` and the border of the theme width in edge, with the radius
-/// r-2 on the fill bg; the border takes rail while the pointer is over it. A width sets the width of the button. Its press runs its
-/// handler; a disabled button takes no press and dims at `button-disabled-opacity` with the not-allowed cursor. Its label is its
-/// accessible name unless another is given, and a title shows as its Tooltip, also while the button is disabled, as the page shows
-/// the `title` of a button.
-#[derive(IntoElement)]
-pub struct WorkbenchButton {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    label: SharedString,
-    accessible: Option<SharedString>,
-    look: Look,
-    width: Option<Pixels>,
-    disabled: bool,
-    title: Option<SharedString>,
-    press: Option<Press>,
-}
-
-impl WorkbenchButton {
-    /// new returns the workbench button of the element name name with the label label.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        label: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            key: SharedString::default(),
-            label: label.into(),
-            accessible: None,
-            look,
-            width: None,
-            disabled: false,
-            title: None,
-            press: None,
-        }
-    }
-
-    /// key sets the key of the button among the buttons of its name.
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    /// accessible sets the name that the button gives an accessibility client in place of its label.
-    pub fn accessible(mut self, accessible: Option<impl Into<SharedString>>) -> Self {
-        self.accessible = accessible.map(Into::into);
-        self
-    }
-
-    /// width sets the width of the button, or the width of its label and its padding for None.
-    pub fn width(mut self, width: Option<Pixels>) -> Self {
-        self.width = width;
-        self
-    }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// title shows the text title as the Tooltip of the button, or none for None.
-    pub fn title(mut self, title: Option<impl Into<SharedString>>) -> Self {
-        self.title = title.map(Into::into);
-        self
-    }
-
-    /// on_press sets the handler that a press of the button runs.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for WorkbenchButton {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
-        let size = self.look.text("text-control-at-base");
-        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
-        let press = self.press.filter(|_| !self.disabled);
-        let rail = p.rail;
-        let base = ButtonBase::new(element_id(&self.name, &self.key))
-            // default: a button without its own accessible name is named by its label.
-            .accessibility_label(self.accessible.unwrap_or_else(|| self.label.clone()))
-            .disabled(self.disabled)
-            .flex()
-            .flex_row()
-            .flex_none()
-            .justify_center()
-            .items_center()
-            .py(d.length("field-pad-y"))
-            .px(d.length("u-6"))
-            .border(p.bw)
-            .border_color(p.edge)
-            .rounded(self.look.radius_small())
-            .bg(p.bg)
-            .text_size(size)
-            .line_height(line)
-            .text_color(p.fg)
-            .when_some(self.width, |button, width| button.w(width))
-            .when(self.disabled, |button| {
-                button
-                    .opacity(d.number("button-disabled-opacity"))
-                    .cursor(gpui_kit::CursorStyle::OperationNotAllowed)
-            })
-            .when(!self.disabled, |button| {
-                button.hover(move |style| style.border_color(rail))
-            })
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .child(self.label.clone())
-                    .test_text(self.label.clone()),
-            )
-            .when_some(self.title, |button, title| button.tipped(title, self.look))
-            .when_some(press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
-            });
-        Bound::new(self.binder, self.name, base)
-            .role("button")
-            .text(self.label)
-            .map_press(press)
-    }
-}
-
 /// Toggle is the switch of the component set: the track in edge and the knob in fg at the start while off, the track in rail and
 /// the knob in acc-fg at the end while on. Its press runs its handler with the other state.
 #[derive(IntoElement)]
@@ -1041,18 +911,23 @@ pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
 pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
 
 /// FieldEvents is the subscription of a field component to the events of its input, kept in the element state of the field, with
-/// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value.
+/// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value, and limit the
+/// most characters that the field holds, or none.
 pub(crate) struct FieldEvents {
     submit: Slot<SharedString>,
     pub(crate) change: Slot<SharedString>,
     pub(crate) sent: Rc<RefCell<SharedString>>,
+    pub(crate) limit: Rc<Cell<Option<usize>>>,
     _subscription: Subscription,
 }
 
 /// field_events returns the subscription of the field id to the events of state: a change of the text runs the change handler with
 /// the text, and Enter and the loss of the focus run the submit handler with the text when it differs from the text that the field
 /// last sent or showed. The input also reports a change for a key that leaves the text as it was, such as Enter, so the field
-/// compares the text and counts no event.
+/// compares the text and counts no event. A field with a limit holds that many characters, Unicode scalar values: at each event
+/// outside a composition a longer text keeps its first characters before a handler reads it. An input method composes without a
+/// change event and ends its composition with one, so a composed text is cut when the composition ends and never while it is
+/// composed ([controls](../../../docs/spec/settings.md#controls)).
 pub(crate) fn field_events(
     id: ElementId,
     state: &Entity<InputState>,
@@ -1064,10 +939,19 @@ pub(crate) fn field_events(
         let submit: Slot<SharedString> = Rc::default();
         let change: Slot<SharedString> = Rc::default();
         let sent = Rc::new(RefCell::new(state.read(cx).value()));
+        let limit: Rc<Cell<Option<usize>>> = Rc::default();
         let subscription = cx.subscribe_in(&state, window, {
-            let (submit, change, sent) = (submit.clone(), change.clone(), sent.clone());
+            let (submit, change, sent, limit) =
+                (submit.clone(), change.clone(), sent.clone(), limit.clone());
             move |_, state, event: &InputEvent, window, cx| {
-                let text = state.read(cx).value();
+                let mut text = state.read(cx).value();
+                if let Some(most) = limit.get()
+                    && !state.read(cx).is_composing()
+                    && text.chars().count() > most
+                {
+                    text = text.chars().take(most).collect::<String>().into();
+                    state.update(cx, |state, cx| state.set_value(text.clone(), window, cx));
+                }
                 let handler = match event {
                     InputEvent::PressEnter { .. } | InputEvent::Blur => {
                         if *sent.borrow() == text {
@@ -1089,6 +973,7 @@ pub(crate) fn field_events(
             submit,
             change,
             sent,
+            limit,
             _subscription: subscription,
         }
     })
@@ -1155,6 +1040,7 @@ pub struct Text {
     disabled: bool,
     value: Option<SharedString>,
     placeholder: Option<SharedString>,
+    max_length: Option<usize>,
     validate: Option<Validate>,
     submit: Option<Change<SharedString>>,
     change: Option<Change<SharedString>>,
@@ -1183,10 +1069,18 @@ impl Text {
             disabled: false,
             value: None,
             placeholder: None,
+            max_length: None,
             validate: None,
             submit: None,
             change: None,
         }
+    }
+
+    /// max_length sets the most characters, Unicode scalar values, that the field holds; a composed text is cut when its composition
+    /// ends ([controls](../../../docs/spec/settings.md#controls)).
+    pub fn max_length(mut self, most: usize) -> Self {
+        self.max_length = Some(most);
+        self
     }
 
     /// validate sets the function that gives the message of a typed text that the field does not submit.
@@ -1267,6 +1161,7 @@ impl RenderOnce for Text {
         });
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = submit.clone();
+        events.read(cx).limit.set(self.max_length);
         // A field with a validate function draws its message again at each change of its text.
         let changed = self.change.clone().filter(|_| !self.disabled);
         *events.read(cx).change.borrow_mut() = match (self.validate.is_some(), changed) {

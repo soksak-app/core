@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { markerErrors, reasonFor } from "@soksak/kit/events";
+import { isProgram } from "./program.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -165,7 +166,7 @@ export function findFallbacks(files, read) {
   return listFallbacks(files, read).filter((item) => item.reason === null);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const listOnly = process.argv.length === 3 && process.argv[2] === "--list";
   if (process.argv.length > 2 && !listOnly) {
     console.error("usage: node scripts/check-fallbacks.mjs [--list]");

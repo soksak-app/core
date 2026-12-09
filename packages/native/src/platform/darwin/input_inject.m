@@ -19,6 +19,7 @@
 #import <objc/runtime.h>
 #include <stdatomic.h>
 #import "input_inject.h"
+#import "json_write.h"
 #import "input_activity_wait.h"
 #import "input_press_context.h"
 #import "input_virtual.h"
@@ -1046,9 +1047,11 @@ static void logUnreceived(NSWindow *window, WKWebView *target, NSView *reached, 
         @"virtual": @(sp_input_virtual_is((__bridge void *)window)),
         @"throughApplication": @(sp_input_virtual_through_application((__bridge void *)window)),
     };
-    NSData *json = [NSJSONSerialization dataWithJSONObject:record options:NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes
-        error:nil];
-    sp_log_error("input inject", [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease].UTF8String);
+    NSString *refusal = nil;
+    NSData *json = sp_json_data(record, NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes, &refusal);
+    NSString *text = json ? [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease]
+                          : [NSString stringWithFormat:@"the delivery record is not JSON: %@", refusal];
+    sp_log_error("input inject", text.UTF8String);
 }
 
 // Innermost web view that receives the event at the coordinates.
@@ -1187,11 +1190,13 @@ static void interruptGestures(NSEvent *event) {
         [pointer->interruptions[button] release];
         pointer->interruptions[button] = [message retain];
         NSDictionary *record = @{ @"kind": @"interruption", @"pointer": pointer->name, @"button": @(button), @"message": message };
-        NSError *error = nil;
-        NSData *json = [NSJSONSerialization dataWithJSONObject:record options:NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes
-            error:&error];
-        NSCAssert(json, @"the interruption record is not JSON: %@", error);
-        sp_log_info("input inject", [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease].UTF8String);
+        NSString *refusal = nil;
+        NSData *json = sp_json_data(record, NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes, &refusal);
+        if (json) {
+            sp_log_info("input inject", [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease].UTF8String);
+        } else {
+            sp_log_error("input inject", [NSString stringWithFormat:@"the interruption record is not JSON: %@", refusal].UTF8String);
+        }
     }
 }
 
@@ -1799,8 +1804,7 @@ sp_input_result sp_input_text(void *handle, sp_input_text_phase phase, const cha
 // JSON string of text; null when text is NULL.
 static NSString *jsonText(const char *text) {
     if (!text) return @"null";
-    NSData *data = [NSJSONSerialization dataWithJSONObject:[NSString stringWithUTF8String:text]
-        options:NSJSONWritingFragmentsAllowed error:NULL];
+    NSData *data = sp_json_data([NSString stringWithUTF8String:text], NSJSONWritingFragmentsAllowed, NULL);
     return data ? [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease] : @"null";
 }
 

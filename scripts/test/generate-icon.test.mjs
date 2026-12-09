@@ -101,7 +101,7 @@ test("a button of an icon in mygo presses its command with params and draws the 
   assert.equal(writerOf("mygo")(written()), [
     "// sampleAct draws a sample icon switch: the declared icon icon at the named stroke act in the color fg2, and label is its name and its",
     "// tooltip. It presses the command command with params under the element name name.",
-    "func (s *Shell) sampleAct(c *ui.Context, name, command, label, icon string, params any, pressed bool) {",
+    "func (s *Shell) sampleAct(c *ui.Context, name, command, label, icon string, params any, pressed bool) ui.Element {",
     '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)',
     "\ts.partFocus(button, button.FocusVisible(), s.frameLength(s.step(\"r-2\")))",
     "\tbutton.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step(\"r-2\")))",
@@ -115,6 +115,7 @@ test("a button of an icon in mygo presses its command with params and draws the 
     "\t\tsize := s.frameLength(s.metrics.actIcon)",
     '\t\tui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)',
     "\t})",
+    "\treturn button",
     "}",
   ].join("\n"));
 });
@@ -124,7 +125,7 @@ test("every press part of mygo takes the params of its command", () => {
   const status = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/status.json"), "utf8")), DECLARATION)
     .find((component) => component.name === "statusButton");
   const method = writerOf("mygo")(status);
-  assert.ok(method.includes("func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {"), method);
+  assert.ok(method.includes("func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {"), method);
   assert.ok(method.includes('s.binder.Press(c, name, command, "", params)'), method);
 });
 

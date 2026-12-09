@@ -23,13 +23,13 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, groupName, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { badgeText, cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupRequest, memberId, readGroupTree, storedGroupName, targetIds } from "./group-tree.js";
 import { onGroupChoice, sendGroupChoice } from "./group-choices.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTabs, layoutTree, sameJson, stateCards } from "./layout-tree.js";
-import { buildTree, planArrangement, readGroupName, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
+import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
@@ -467,8 +467,7 @@ function updateCard(el, card, rect) {
     return;
   }
   slot.querySelector(":scope > [data-empty-card]")?.remove();
-  const paramsProblem = hasPlugin(shown.plugin) ? storedParamsProblem(shown.plugin,
-    pluginUnits().find((unit) => unit.id === shown.plugin).version, plugin(shown.plugin).params, shown.params) : null;
+  const paramsProblem = hasPlugin(shown.plugin) ? paramsProblemOf(shown) : null;
   // A tab whose image detach is pending is not placed, so the host creates no view for it, and it shows its starting state;
   // a tab whose detach failed shows that error until it is opened again (docs/spec/sidecars.md).
   const held = imageDetachHold(shown.id);
@@ -545,6 +544,7 @@ function paintFoot(statusText, card, text) {
   const notice = notificationStore().lineOf(card.id);
   const line = foot.querySelector(":scope > .notice-line");
   if (notice === null) {
+    line?.release();
     line?.remove();
     statusText.hidden = false;
     setText(statusText, text);
@@ -552,6 +552,7 @@ function paintFoot(statusText, card, text) {
   }
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
+  line?.release();
   line?.remove();
   foot.append(cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice)));
 }
@@ -593,6 +594,33 @@ function placeholderReason(id) {
   if (row.state === "refused") return "refused";
   if (row.state === "requires") return "requires";
   return row.installed.enabled ? "reload" : "disabled";
+}
+
+/**
+ * The placeholder reason of a tab, or null for a tab that has a view: a tab of a plugin that is not loaded has the reason of its plugin, and a
+ * tab whose stored params do not match its loaded plugin has params, shown or hidden (docs/spec/plugins.md#plugins-that-are-not-loaded).
+ */
+export function placeholderOf(tab) {
+  if (!hasPlugin(tab.plugin)) return placeholderReason(tab.plugin);
+  return paramsProblemOf(tab) ? "params" : null;
+}
+
+/** The problem of the stored params of a tab of a loaded plugin, or null when they match its declaration. */
+function paramsProblemOf(tab) {
+  return storedParamsProblem(tab.plugin, pluginUnits().find((unit) => unit.id === tab.plugin).version, plugin(tab.plugin).params, tab.params);
+}
+
+/**
+ * The shown tabs of the layout that the plane holds which show a placeholder, each with its reason: the active tab of each card. They are read
+ * from the layout and not from a drawn frame, so core.surfaces lists them before the draw of the layout (docs/spec/exposure.md#plugin-processes).
+ */
+export function placeholderTabs() {
+  // default: a window without a plane shows no tab.
+  return (grid?.cards ?? []).flatMap((card) => {
+    const tab = activeTab(card);
+    const reason = tab ? placeholderOf(tab) : null;
+    return reason ? [{ tab, reason }] : [];
+  });
 }
 
 /**
@@ -3499,7 +3527,7 @@ function planScope(group) {
   const unknown = Object.keys(rest).sort()[0];
   if (unknown !== undefined) throw new Error(`group has the unknown member ${unknown}`);
   if (name === undefined || typeof card !== "string") throw new Error(form);
-  const named = readGroupName(name);
+  const named = groupName(name);
   if (grid && tree.isGroup(card)) throw new Error(`card ${card} is a group card; a new group card takes the place of a content card`);
   const place = layoutCard(card).id;
   const holder = tree.path(place).reverse().find((node) => node.name === named);
@@ -3678,7 +3706,7 @@ export function setGroupChoices({ group, choices, choice }, caller) {
   const surface = caller?.kind === "surface" ? caller.surface : null;
   if (surface !== owned.owner) throw new Error(`group ${card} belongs to ${owned.owner}; only its owner changes it`);
   const named = choices === null
-    || (Array.isArray(choices) && choices.length >= 2 && choices.every(groupName) && new Set(choices).size === choices.length);
+    || (Array.isArray(choices) && choices.length >= 2 && choices.every(storedGroupName) && new Set(choices).size === choices.length);
   if (!named) throw new Error("choices must be two or more different names of 1 to 40 characters");
   const held = choices === null ? choice === undefined || choice === null : choices.includes(choice);
   if (!held) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
@@ -3745,8 +3773,7 @@ export function setCardBadge({ card: id, text, tone }, caller) {
   if (text === null) {
     badges.delete(id);
   } else {
-    const trimmed = typeof text === "string" ? text.trim() : "";
-    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    const trimmed = badgeText(text);
     // default: a badge without a tone takes the accent tone.
     const shade = tone ?? "acc";
     if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
@@ -4623,7 +4650,7 @@ export const newGroupRequest = () => issueId("request", (id) => groupRequests.ge
 export function createGroup(id, side, kind, params, request) {
   // A request that is no string of 1 to 128 characters is refused after the layout and the drawn minimum, in the order of the refusals
   // (docs/spec/groups.md#commands); no answer is kept under such a request, so it finds none.
-  const validRequest = request === undefined || (typeof request === "string" && request.length > 0 && [...request].length <= 128);
+  const validRequest = request === undefined || isGroupRequest(request);
   const answered = request === undefined || !validRequest ? undefined : groupRequests.get(heldSpace)?.get(request);
   if (answered) return answered;
   if (!SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
@@ -4641,7 +4668,7 @@ export function createGroup(id, side, kind, params, request) {
     if (found) return { group: parent.card, card: other, tab: found.id };
   }
   tree.probe(() => tree.create(card, side, undefined));
-  if (!validRequest) throw new Error("core.group.create: request must be a string of 1 to 128 characters");
+  if (!validRequest) throw new Error(`core.group.create: request must be a string of 1 to ${GROUP_REQUEST_LIMIT} characters`);
   knownPlugin(kind);
   const wanted = checkTabParams(kind, plugin(kind).params, params);
   const t = newTab(kind, wanted, sourceTabOf(card), "split");

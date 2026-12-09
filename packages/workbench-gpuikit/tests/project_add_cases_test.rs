@@ -15,7 +15,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{TestAppContext, size};
+use gpui_kit::{TestAppContext, VisualTestContext, size};
 use libtest_mimic::{Arguments, Failed, Trial};
 use serde_json::{Map, Value, json};
 use soksak_host::{
@@ -31,10 +31,16 @@ use support::cases::{Case, CaseFile, List, load};
 fn main() {
     let arguments = Arguments::from_args();
     let path = "project-add.json";
-    let lists = [List {
-        name: "colors",
-        fields: &["used", "color"],
-    }];
+    let lists = [
+        List {
+            name: "colors",
+            fields: &["used", "color"],
+        },
+        List {
+            name: "openColors",
+            fields: &["color", "opened", "error"],
+        },
+    ];
     let trials = match load(path, &lists, &["environment", "layout", "suggestedName"]) {
         Ok(file) => {
             let file = Arc::new(file);
@@ -46,7 +52,12 @@ fn main() {
                         file.cases[index].list, file.cases[index].name
                     );
                     Trial::test(name, move || {
-                        layout_and_color(&file, &file.cases[index]).map_err(Failed::from)
+                        let case = &file.cases[index];
+                        match case.list.as_str() {
+                            "openColors" => open_color(&file, case),
+                            _ => layout_and_color(&file, case),
+                        }
+                        .map_err(Failed::from)
                     })
                 })
                 .collect()
@@ -217,4 +228,83 @@ fn layout_and_color(file: &CaseFile, case: &Case) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// open_color runs `core.project.open {root, color}` with the color of case, or without a color for the color null, from core, and
+/// compares the color of the project that the shell stores through `workspace add` with the case, or the error of the reply with the
+/// invalid params of the case and the stored projects with none.
+// contract: project.open.color
+fn open_color(file: &CaseFile, case: &Case) -> Result<(), String> {
+    let model = Model::declared("main", &file.shared["environment"], &[])?;
+    let added = Arc::new(Mutex::new(Vec::new()));
+    let replies = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let calls: Calls = {
+        let base = host(added.clone(), Arc::new(Mutex::new(Vec::new())));
+        let replies = replies.clone();
+        Arc::new(move |name, argument| {
+            if name != "exposureReply" {
+                return base(name, argument);
+            }
+            let text = argument.as_str().ok_or("the reply is no text")?;
+            let reply = serde_json::from_str(text).map_err(|error| error.to_string())?;
+            replies
+                .lock()
+                .map_err(|error| error.to_string())?
+                .push(reply);
+            Ok(Value::Null)
+        })
+    };
+    let mut app = TestAppContext::single();
+    app.update(gpui_kit::init);
+    let (shell, cx) = app.add_window_view({
+        let binder = Rc::new(Binder::default());
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
+    let mut params = json!({"root": "/work/opened"});
+    if !case.fields["color"].is_null() {
+        params["color"] = case.fields["color"].clone();
+    }
+    let request = json!({"id": 1, "method": "command.run",
+        "params": {"name": "core.project.open", "params": params, "caller": {"kind": "core"}}});
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    redraw(cx);
+    redraw(cx);
+    let replies = replies.lock().map_err(|error| error.to_string())?.clone();
+    let [reply] = replies.as_slice() else {
+        return Err(format!("the open replied {replies:?}, not once"));
+    };
+    let added = added.lock().map_err(|error| error.to_string())?.clone();
+    if let Some(error) = case.fields["error"].as_str() {
+        let refusal = json!({"code": -32602, "message": error});
+        let answered =
+            json!({"code": reply["error"]["code"], "message": reply["error"]["message"]});
+        if answered != refusal || !added.is_empty() {
+            return Err(format!(
+                "the open replied {reply} and added {added:?}, not the refusal {refusal} and no project"
+            ));
+        }
+        return Ok(());
+    }
+    match added.as_slice() {
+        [project] if reply.get("error").is_none() && project["color"] == case.fields["opened"] => {
+            Ok(())
+        }
+        _ => Err(format!(
+            "the open replied {reply} and added {added:?}, not one project of the color {}",
+            case.fields["opened"]
+        )),
+    }
+}
+
+/// redraw runs the pending work of the window, draws the next frame and runs the work that the frame started.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
 }

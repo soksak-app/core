@@ -15,6 +15,7 @@ import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
 import { debugButton, debugCard, debugFilterInput, debugLine, debugNoteElement, debugPick, debugRow, debugPathElement, debugRowActions, debugScrim, debugSpacer } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
+import { viewingOf } from "./debug-viewing.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
@@ -163,9 +164,10 @@ function draw() {
     const facts = debugNoteElement(document, { text: `${sizeText(file.size)} · ${timeText(file.modified)}` });
     const acts = debugRowActions();
     const isState = stateFiles([file]).length === 1;
-    acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }) : debugSpacer());
-    acts.append(debugButton(`view:${file.path}`, "core.debug.view", "보기", "core.debug.view", { path: file.path }));
-    acts.append(debugButton(`save:${file.path}`, "core.debug.save", "저장", "core.debug.save", { path: file.path }));
+    const fill = { fill: true };
+    acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }, fill) : debugSpacer());
+    acts.append(debugButton(`view:${file.path}`, "core.debug.view", "보기", "core.debug.view", { path: file.path }, fill));
+    acts.append(debugButton(`save:${file.path}`, "core.debug.save", "저장", "core.debug.save", { path: file.path }, fill));
     row.append(path, facts, acts);
     list.appendChild(row);
   }
@@ -206,7 +208,8 @@ function drawTimeline() {
   for (const field of timelineView.querySelectorAll("input[data-set]")) field.setAttribute("value", timeline.filter[field.dataset.set]);
   const follow = timelineView.querySelector('[data-key="timeline-follow"]');
   mark(follow, "core.debug.timeline.follow", { on: !timeline.following });
-  follow.textContent = timeline.following ? "따라가기 멈춤" : "따라가기 다시 시작";
+  // The label of the workbench button is its span, so the button keeps the look of its label.
+  follow.querySelector(".ui-button__label").textContent = timeline.following ? "따라가기 멈춤" : "따라가기 다시 시작";
   timelineView.querySelector('[data-key="timeline-older"]').hidden = !timeline.older;
   timelineRows.textContent = "";
   const omittedLabel = timelineView.querySelector('[data-expose="core.debug.timeline.omitted"]');
@@ -514,7 +517,7 @@ export async function viewDebugFile(path) {
     if (read.kind === "image") image.src = read.image;
     else image.removeAttribute("src");
     // A text is shown when it is assigned; an image is shown when its load event comes.
-    viewing = { path: read.path, size: read.size, truncated: read.truncated, kind: read.kind, length: read.text.length, loaded: read.kind !== "image" };
+    viewing = viewingOf(read);
   } catch (reason) {
     fail("view", reason);
     throw reason;
@@ -694,6 +697,7 @@ export function olderDebugTimeline() {
     const current = timeline;
     if (current === null || !current.older || current.rows.length === 0) return;
     try {
+      // counts items: the rows of the timeline.
       if (current.rows.length >= HOLD_LIMIT) throw new Error(`the timeline holds ${HOLD_LIMIT} rows; narrow the filter or the time`);
       const limit = Math.min(PAGE_ROWS, HOLD_LIMIT - current.rows.length);
       const page = await pageOf({ ...queryOf(current.filter), order: "desc", limit, after: keyOf(current.rows[0]) });

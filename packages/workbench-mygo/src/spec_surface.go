@@ -150,7 +150,9 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 		return nil, fmt.Errorf("ui %s: spec: %w", surface, err)
 	}
 	var raw any
-	_ = json.Unmarshal(spec, &raw) // silent: the same bytes decoded into root above.
+	if err := json.Unmarshal(spec, &raw); err != nil {
+		return nil, fmt.Errorf("ui %s: spec: %w", surface, err)
+	}
 	if err := checkSpecNode(surface, raw, ""); err != nil {
 		return nil, err
 	}
@@ -237,8 +239,10 @@ func (s *SpecSurface) Frame() SpecFrame {
 					s.inFlight = map[string]bool{}
 				} else if message.call == "ui.rows.reply" {
 					var rows struct{ List string }
-					_ = json.Unmarshal(message.params, &rows) // silent: the reader has read the same params.
-					delete(s.inFlight, rows.List)
+					// The reader has read the same params; a list that does not decode holds no request in flight.
+					if err := json.Unmarshal(message.params, &rows); err == nil {
+						delete(s.inFlight, rows.List)
+					}
 				}
 			}
 			answers = append(answers, answered{message: message, reply: SpecReply{Outcome: reply.Outcome, Current: reply.Current}})

@@ -270,7 +270,7 @@ fn the_focus_command_focuses_a_named_element_of_the_workbench() {
         ),
         (
             json!({"name": "core.chrome.notices"}),
-            "element core.chrome.notices takes no keyboard focus",
+            "element core.chrome.notices at index 0 takes no keyboard focus",
         ),
     ];
     for (params, refusal) in refusals {

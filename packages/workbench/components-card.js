@@ -262,9 +262,7 @@ export function emptyCardFrame(line, label) {
     + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.empty-add";
+  const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
@@ -275,10 +273,7 @@ export function emptyCardFrame(line, label) {
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.placeholder-action";
-  return button;
+  return cardButtonElement(document, { name: "core.card.placeholder-action", label });
 }
 
 // generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
@@ -299,3 +294,22 @@ export function cardStatusTextElement(doc, { text = "" } = {}) {
   return el;
 }
 // generated:end cardStatusText
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
+export function cardButtonElement(doc, { name, label, title = null, accessible = null, disabled = false, fill = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "ui-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.classList.toggle("ui-button--fill", fill);
+  el.dataset.expose = name;
+  if (title !== null) el.title = title;
+  if (accessible !== null) el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "ui-button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardButton

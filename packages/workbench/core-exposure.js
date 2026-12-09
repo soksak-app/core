@@ -15,6 +15,7 @@ import { createSecretSettings } from "./settings-secret.js";
 import { setSecretRefusal, setSecretStates } from "./settings-state.js";
 import { createPluginApply } from "./plugin-apply.js";
 import { trace } from "./performance.js";
+import { openColor } from "./home.js";
 import { focusName, focusState } from "./focus-state.js";
 import { onFocusSourceChange, setResponder } from "./view-focus.js";
 import { trackPointer } from "./pointer-state.js";
@@ -33,7 +34,7 @@ import {
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession, cardBadge, setCardBadge, showSidebar,
   setGroupChoices, chooseGroupChoice,
-  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen,
+  placeLayer, showLayer, offLayer, dragLayer, layersState, looseLayerTabs, shownFullscreen, placeholderTabs,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -66,7 +67,7 @@ import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
 import { layoutTabs } from "./layout-tree.js";
 import { windowSidebar } from "./window-sidebars.js";
-import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, sendNowOwnedSession, sendOwnedSession, startOwnedSession } from "./owned-sessions.js";
+import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, sendNowOwnedSession, sendOwnedSession, startOwnedSession, addSessionSecrets } from "./owned-sessions.js";
 
 /* Receivers of the watched core statuses. */
 const watchers = new Set();
@@ -495,8 +496,9 @@ function memoryTab(tab) {
 
 function surfacesState() {
   // The tab of a plugin that is not loaded shows a placeholder instead of a surface, and the placeholder reports the reason (docs/spec/plugins.md).
-  const placeholders = [...document.querySelectorAll("[data-plugin-placeholder]")].map((el) => ({
-    surface: el.dataset.surfaceId, plugin: el.dataset.plugin, visible: true, placeholder: el.dataset.pluginPlaceholder,
+  // The rows follow the layout that the plane holds, not a drawn frame (docs/spec/exposure.md#plugin-processes).
+  const placeholders = placeholderTabs().map(({ tab, reason }) => ({
+    surface: tab.id, plugin: tab.plugin, visible: true, placeholder: reason,
     composition: null, kind: "tab", sidebar: null,
   }));
   const record = seated();
@@ -977,7 +979,9 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   const showHome = async () => { settingsScreen?.sendSettingsTabBack(); await projects.showHome(); };
   registry.command("core.projects.browse", showHome);
   registry.command("core.projects.flush", async () => { await projects.flush(); });
-  registry.command("core.project.open", ({ root, color = "#ffb36b" }) => {
+  registry.command("core.project.open", (params) => {
+    const { root } = params;
+    const color = openColor(params);
     // The resize marker registered below covers the window size, and this command covers opening a project (V5-104).
     trace("action", { kind: "project.open", root });
     return projects.open({ root, color, layout: fresh() });
@@ -1137,6 +1141,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   });
   registry.command("core.session.open", (params, { surface }) => openOwnedSession(params, surface));
   registry.command("core.session.start", (params, { surface }) => startOwnedSession(params, surface));
+  // The core reads the secret settings of the consumer itself, so their values go only to the sidecar of the session (F1968).
+  registry.command("core.session.secrets", (params, { surface }) => addSessionSecrets(params, surface, secrets));
   registry.command("core.session.resize", (params, { surface }) => resizeOwnedSession(params, surface));
   registry.command("core.session.end", (params, { surface }) => endOwnedSession(params, surface));
   registry.command("core.session.input", (params, { surface }) => inputOwnedSession(params, surface));
@@ -1170,7 +1176,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     }
   });
   registry.command("core.tab.role.confirm", ({ fingerprint }, { surface }) => {
-    if (surface === undefined) throw new Error("core.tab.role.confirm requires the surface of its caller");
+    // A caller without a surface makes a malformed confirmation (docs/spec/agent-roles.md#confirmation).
+    if (surface === undefined) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "core.tab.role.confirm requires the surface of its caller");
     return projects.roleConfirm(surface, fingerprint);
   });
   registry.command("core.tab.close", ({ tab }) => closeTabById(tab));
