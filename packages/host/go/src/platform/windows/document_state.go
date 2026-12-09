@@ -54,6 +54,8 @@ type documentState struct {
 	hasNavigation           bool
 	entries                 []historyEntry
 	index                   int
+	scrollX, scrollY        float64
+	link                    string
 }
 
 // newDocumentState is the state before the first load: nothing loaded and an empty history at index -1.
@@ -121,13 +123,31 @@ func (s *documentState) history(url, title string, back, forward bool) {
 	s.entries[s.index].Title = title
 }
 
-// json is the state as the JSON of the other systems; scroll and link come from the script of the region with its channel.
+// scrolled takes the scroll position that the script of the main frame reported; true when it changed.
+func (s *documentState) scrolled(x, y float64) bool {
+	if s.scrollX == x && s.scrollY == y {
+		return false
+	}
+	s.scrollX, s.scrollY = x, y
+	return true
+}
+
+// pointed takes the link under the pointer that the script of the main frame reported, empty for none; true when it changed.
+func (s *documentState) pointed(link string) bool {
+	if s.link == link {
+		return false
+	}
+	s.link = link
+	return true
+}
+
+// json is the state as the JSON of the other systems; scroll and link come from the script of the region.
 func (s *documentState) json() string {
 	// default: a map of strings, numbers, flags and entries always marshals.
 	text, _ := json.Marshal(map[string]any{
 		"url": s.url, "title": s.title, "loading": s.loading, "progress": s.progress, "canGoBack": s.canGoBack,
-		"canGoForward": s.canGoForward, "error": s.failure, "scroll": map[string]any{"x": 0, "y": 0},
-		"history": map[string]any{"entries": s.entries, "index": s.index}, "link": "", "navigations": s.navigations,
+		"canGoForward": s.canGoForward, "error": s.failure, "scroll": map[string]any{"x": s.scrollX, "y": s.scrollY},
+		"history": map[string]any{"entries": s.entries, "index": s.index}, "link": s.link, "navigations": s.navigations,
 	})
 	return string(text)
 }
@@ -198,6 +218,7 @@ func watchDocument(document, core uintptr) error {
 	}
 	content := func(_, _ uintptr) {
 		reportState(document, func(state *documentState) bool { state.contentLoading(); return true })
+		changeChannel(document, (*documentChannel).committed)
 	}
 	completed := func(_, args uintptr) {
 		var id uint64

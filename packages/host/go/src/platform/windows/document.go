@@ -58,7 +58,9 @@ var procGetParent = user32.NewProc("GetParent")
 
 // documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address, the zoom factor (0 for
 // none) and the appearance that it applies when the controller arrives, whether its background is enabled with the count of its
-// stills, which drops a still that a later one replaced, whether a still covers it, its state and the receiver of its state.
+// stills, which drops a still that a later one replaced, whether a still covers it, its state and the receiver of its state, the plugin of
+// its surface, whether the world of its script exists (it loads nothing before), the channel of that script with the context of its world,
+// and the receivers of the channel.
 type documentRegion struct {
 	controller    uintptr
 	pending       string
@@ -70,6 +72,13 @@ type documentRegion struct {
 	capture       uint64
 	state         *documentState
 	changed       func(string)
+	plugin        string
+	opened        bool
+	channel       documentChannel
+	world         worldContext
+	message       func(string)
+	stream        func(string)
+	event         func(string)
 }
 
 // documentEnvironment is the WebView2 environment of one data store directory: the environment once it arrived, or the regions that
@@ -199,7 +208,7 @@ func (implementation) CreateDocument(surface unsafe.Pointer, options platform.Do
 		return nil, fmt.Errorf("document region creation: %w", err)
 	}
 	documentRegions.Lock()
-	documentRegions.of[created] = &documentRegion{state: newDocumentState(), changed: changed}
+	documentRegions.of[created] = &documentRegion{state: newDocumentState(), changed: changed, plugin: options.Plugin}
 	documentRegions.Unlock()
 	if err := askController(options.Directory, created); err != nil {
 		reportDocumentFailure(created, err)
@@ -324,8 +333,6 @@ func adoptController(document uintptr, region *documentRegion, controller uintpt
 	}
 	documentRegions.Lock()
 	region.controller = controller
-	pending := region.pending
-	region.pending = ""
 	documentRegions.Unlock()
 	if err := fitDocument(document, region); err != nil {
 		return err
@@ -333,16 +340,33 @@ func adoptController(document uintptr, region *documentRegion, controller uintpt
 	if err := captureDocument(document, region); err != nil {
 		return err
 	}
-	if pending == "" {
-		return nil
+	if result := comCall(controller, controllerGetCoreWebView2, uintptr(unsafe.Pointer(&core))); failedResult(result) || core == 0 {
+		return resultError("document web view", result)
 	}
-	return navigateDocument(region, pending)
+	defer comCall(core, slotRelease)
+	return openWorld(document, core, func() {
+		documentRegions.Lock()
+		region.opened = true
+		pending := region.pending
+		region.pending = ""
+		documentRegions.Unlock()
+		if pending == "" {
+			return
+		}
+		if err := navigateDocument(region, pending); err != nil {
+			reportDocumentFailure(document, err)
+		}
+	})
 }
 
-// navigateDocument navigates the controller of region to url, or keeps url until the controller arrives.
+// navigateDocument navigates the controller of region to url, or keeps url until the controller arrived and the world of its script
+// exists.
 func navigateDocument(region *documentRegion, url string) error {
 	documentRegions.Lock()
 	controller := region.controller
+	if !region.opened {
+		controller = 0
+	}
 	if controller == 0 {
 		region.pending = url
 	}
