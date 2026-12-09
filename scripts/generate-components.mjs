@@ -151,6 +151,25 @@ const hiddenText = (component, lines, indent) => {
   if (flag === undefined) return lines;
   return lines.flatMap((line) => (line.startsWith(`${indent}ui.Text(`) ? [`${indent}if !${flag} {`, `${indent}\t${line.slice(indent.length)}`, `${indent}}`] : [line]));
 };
+// A let of a color that is longer than a line breaks the arguments of its mix one a line, as rustfmt does (F1987-7.105).
+const rustLet = (name, expr) => {
+  const line = `        let ${name} = ${expr};`;
+  const mix = /^crate::components::mix\((.*)\)$/.exec(expr);
+  if (line.length <= 100 || mix === null) return [line];
+  const args = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of mix[1]) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (ch === "," && depth === 0) {
+      args.push(current.trim());
+      current = "";
+    } else current += ch;
+  }
+  args.push(current.trim());
+  return [`        let ${name} = crate::components::mix(`, ...args.map((arg) => `            ${arg},`), "        );"];
+};
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
 // The icon of a button part: the size at which it draws the declared icon, a text step or a chrome metric, the named stroke of
 // iconStrokes of that place, and the box of the button, a width and a height of chrome metrics (F1987-6.9).
@@ -5268,7 +5287,7 @@ function rustTextComponent(component) {
   const lets = [...(hover?.look.background !== undefined ? [["hover_background", hover.look.background]] : []),
     ...(hover?.look.border !== undefined ? [["hover_border", hover.look.border]] : []),
     ...hovers.flatMap((each) => HOVER_KEYS.filter((key) => each.hover[key] !== undefined).map((key) => [`${each.id}_hover_${key}`, each.hover[key]]))]
-    .map(([name, value]) => `        let ${name} = ${rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette")};`);
+    .flatMap(([name, value]) => rustLet(name, rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette")));
   // A state of a flag after the hover in the spec draws over the hover, so the part takes under its flag one hover of the colors of the
   // hover and then of the state, its colors taken as values (F1987-6.35).
   const hoverAt = component.states.findIndex((state) => state.state === "hover");
