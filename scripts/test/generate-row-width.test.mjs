@@ -23,3 +23,17 @@ test("the render of a row of no element name is one line while its chain fits th
   assert.match(rust, /impl RenderOnce for SettingsPluginList \{\n {4}fn render\(self, _: &mut Window, _: &mut App\) -> impl IntoElement \{\n {8}div\(\)\.flex\(\)\.flex_col\(\)\.w_full\(\)\.children\(self\.children\)\n/);
   assert.match(rust, /impl RenderOnce for SettingsSetNew \{\n {4}fn render\(self, _: &mut Window, _: &mut App\) -> impl IntoElement \{\n {8}div\(\)\.flex\(\)\.items_center\(\)\.children\(self\.children\)\n/);
 });
+
+test("a row of one auto-fill track takes as many columns of its least width as fit, in every host", () => {
+  const grid = [{ ...row(undefined)[0], look: { columns: ["fill:theme-swatch-min-w"], gap: "theme-grid-gap" } }];
+  assert.deepEqual(readSpec({ components: grid }, declaration)[0].look.columns, ["fill:theme-swatch-min-w"]);
+  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fr", "fill:theme-swatch-min-w"] } }] }, declaration),
+    /an auto-fill track is the only track of its row/);
+  assert.throws(() => readSpec({ components: [{ ...grid[0], look: { columns: ["fill:probe-width"] } }] }, declaration),
+    /the look columns track fill:probe-width is not fr, auto, a width w- of the scale or fill:<chrome metric>/);
+  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  assert.match(read("packages/workbench/settings.css"), /\.set-themes\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(var\(--theme-swatch-min-w\),1fr\)\)/);
+  assert.match(read("packages/workbench-mygo/src/components_settings.go"), /ui\.Grid\(c\)\.ColumnTracks\(ui\.Fr\(1\)\.Min\(s\.metrics\.themeSwatchMinW\)\.AutoFill\(\)\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_settings.rs"), /\.child\(crate::components::AutoFillGrid::new\(\n?\s*self\.children,\n?\s*d\.length\("theme-swatch-min-w"\),\n?\s*d\.length\("theme-grid-gap"\),?\n?\s*\)\)/);
+  assert.ok(!read("packages/workbench-gpuikit/src/components_settings.rs").includes("struct SwatchGrid"), "gpuikit keeps SwatchGrid");
+});
