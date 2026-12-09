@@ -1270,5 +1270,6 @@ pub fn spec_number(n: &SpecDrawn, prop: &str) -> f32 {
     n.props
         .get(prop)
         .and_then(Value::as_f64)
+        // default: a node that gives no number of the prop draws 0, as the doc line states.
         .unwrap_or_default() as f32
 }
