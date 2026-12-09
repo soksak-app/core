@@ -811,7 +811,7 @@ fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
     );
     assert_eq!(
         (&card("b")["notice"], &card("b")["status"]),
-        (&Value::Null, &json!("acme"))
+        (&Value::Null, &json!(""))
     );
 }
 

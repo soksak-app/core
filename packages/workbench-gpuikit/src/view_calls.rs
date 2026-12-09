@@ -77,6 +77,38 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
     }
 }
 
+/// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
+/// the window, which the features list tracks (F2092).
+pub const NOT_ROUTED: [&str; 27] = [
+    "runtime.sidecar.send",
+    "runtime.sidecar.on",
+    "runtime.sidecar.onFailure",
+    "runtime.session.watch",
+    "runtime.session.unwatch",
+    "runtime.files.watch",
+    "runtime.files.unwatch",
+    "runtime.dialog.open",
+    "runtime.dialog.close",
+    "composition.declaration",
+    "composition.place",
+    "composition.report",
+    "document.attach",
+    "document.load",
+    "document.zoom",
+    "document.go",
+    "document.capture",
+    "document.boxes",
+    "document.post",
+    "document.subscribe",
+    "document.unsubscribe",
+    "document.detach",
+    "image.attach",
+    "image.focus",
+    "image.caret",
+    "image.text",
+    "image.detach",
+];
+
 /// Route is what the window does with a call: run the core command that it names, or answer it in the window.
 #[derive(Debug, PartialEq)]
 pub enum Route {
@@ -97,6 +129,21 @@ pub enum Route {
     NativeOn,
     State,
     SurfaceMenu,
+    TextSizeRead,
+    TextSizeOn,
+    HostCall,
+    CommandRun,
+    TabFooter,
+    TabNotify,
+    PageNotify,
+    NoticeReport,
+    SettingsRead,
+    SettingsOn,
+    LogLevelsOn,
+    ShortcutsRead,
+    Contributions,
+    ContributionsFail,
+    Error,
     Refused(String),
 }
 
@@ -109,7 +156,15 @@ pub enum Route {
 /// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
 /// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
-/// opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// opens the context menu of the surface of the view, and `runtime.textSize.read` and `runtime.textSize.on` read and follow the text
+/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.settings.read` and `runtime.settings.on`
+/// read and follow the settings of the plugin of the view, `runtime.log.levels.on` follows the log levels, `runtime.shortcuts.read`
+/// reads the shortcut rows of a view, `runtime.contributions` and `runtime.contributions.fail` read and fail the items of an extension
+/// point of the plugin, `runtime.error` records an error that the view shows, `tab.footer` reports the footer of the tab of the
+/// view, `tab.notify` and `page.notify` give the card of the tab and the plugin of the view a notice, and `tab.progress`, `tab.done`,
+/// `page.progress` and `page.done` move a progress notice ([view_runtime](crate::view_runtime)); `runtime.links.open`, the clipboard
+/// calls and `runtime.program.run` are answered by a host call ([view_host_calls](crate::view_host_calls)), and `runtime.command.run`
+/// runs a command of the plugin on a named surface of its owner. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
@@ -132,6 +187,21 @@ pub fn route(command: &str) -> Route {
             Route::State
         }
         "surface.menu" => Route::SurfaceMenu,
+        "runtime.textSize.read" => Route::TextSizeRead,
+        "runtime.textSize.on" => Route::TextSizeOn,
+        _ if crate::view_host_calls::COMMANDS.contains(&command) => Route::HostCall,
+        "runtime.command.run" => Route::CommandRun,
+        "tab.footer" => Route::TabFooter,
+        "tab.notify" => Route::TabNotify,
+        "page.notify" => Route::PageNotify,
+        "tab.progress" | "tab.done" | "page.progress" | "page.done" => Route::NoticeReport,
+        "runtime.settings.read" => Route::SettingsRead,
+        "runtime.settings.on" => Route::SettingsOn,
+        "runtime.log.levels.on" => Route::LogLevelsOn,
+        "runtime.shortcuts.read" => Route::ShortcutsRead,
+        "runtime.contributions" => Route::Contributions,
+        "runtime.contributions.fail" => Route::ContributionsFail,
+        "runtime.error" => Route::Error,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }

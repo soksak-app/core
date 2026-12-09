@@ -7,10 +7,44 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, changed, directory, menu_point, modified,
-        native, native_on, not_served, read, registration, reply, route, title,
+        Call, Incoming, NOT_ROUTED, Native, Registration, Route, changed, directory, menu_point,
+        modified, native, native_on, not_served, read, registration, reply, route, title,
     },
 };
+
+/// VIEW_ANSWER is the router of the view calls of the page workbench, whose cases name each view call that a view sends.
+const VIEW_ANSWER: &str = include_str!("../../plugin-api/view-answer.js");
+
+/// page_calls returns the view calls that the page answers, each `case "<command>":` of its router whose command holds a dot.
+fn page_calls() -> Vec<&'static str> {
+    VIEW_ANSWER
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("case \""))
+        .filter_map(|rest| rest.split_once("\":"))
+        .map(|(command, _)| command)
+        .filter(|command| command.contains('.'))
+        .collect()
+}
+
+/// Each view call that the page answers is routed by the gpuikit workbench or listed in `NOT_ROUTED`, the calls that it refuses as
+/// not implemented yet, and a listed call is not routed ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn each_view_call_of_the_page_is_routed_or_listed() {
+    let calls = page_calls();
+    assert!(calls.len() > 60, "the cases of the page router: {calls:?}");
+    for command in calls {
+        let refused = route(command)
+            == Route::Refused(format!(
+                "view call {command} is not implemented in the gpuikit workbench"
+            ));
+        let listed = NOT_ROUTED.contains(&command);
+        assert!(
+            !refused || listed,
+            "the view call {command} is neither routed nor listed"
+        );
+        assert!(refused || !listed, "{command} is listed and routed");
+    }
+}
 
 fn call(command: &str, params: Value) -> Call {
     Call {

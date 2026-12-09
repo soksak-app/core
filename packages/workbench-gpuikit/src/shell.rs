@@ -79,7 +79,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, window_ready, window_snapshot,
+    view_commands, view_exposure, view_host_calls, view_runtime, window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -359,6 +359,9 @@ pub struct Model {
     /// contributions holds the contributed items of the installed and enabled plugins, resolved when the window was built
     /// ([extension points](../../../docs/spec/plugins.md#extension-points)).
     pub contributions: Vec<Value>,
+    /// points holds the extension points that each installed and enabled plugin declares in `extends`, by its id
+    /// ([extension points](../../../docs/spec/plugins.md#extension-points)).
+    pub points: BTreeMap<String, Vec<String>>,
     /// plugin_operation is the latest plugin operation that a command of the window ran, None before the first one.
     pub plugin_operation: Option<plugin_state::Operation>,
     /// left holds each plugin of the installed plugins document that the window left out by its id
@@ -505,6 +508,9 @@ pub struct Model {
     /// labels holds the title that the view of each tab reported with `tab.title`, by tab id, which the tab shows in place of its
     /// name and the layout does not store ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) labels: HashMap<String, String>,
+    /// footers holds the footer text that the view of each tab reported with `tab.footer`, by tab id, which the content footer of the
+    /// card of the tab shows while the tab is active; it is not saved with the layout ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) footers: HashMap<String, String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -648,6 +654,7 @@ impl Model {
             plugin_state: None,
             releases: BTreeMap::new(),
             contributions: Vec::new(),
+            points: BTreeMap::new(),
             plugin_operation: None,
             left: BTreeMap::new(),
             plugins_apply: PluginsApply::default(),
@@ -713,6 +720,7 @@ impl Model {
             closing: None,
             directories: HashMap::new(),
             labels: HashMap::new(),
+            footers: HashMap::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1002,6 +1010,14 @@ impl Model {
     /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     fn contribute(&mut self, entries: &[Value]) -> Result<(), String> {
         self.contributions = contributions::resolve(entries)?;
+        self.points = entries
+            .iter()
+            .filter_map(|entry| {
+                let id = entry["id"].as_str()?;
+                let points = entry["manifest"]["extends"].as_object()?;
+                Some((id.to_string(), points.keys().cloned().collect()))
+            })
+            .collect();
         let invalid: Vec<(String, String)> = self
             .contributions
             .iter()
@@ -1689,6 +1705,7 @@ impl Model {
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
                     self.labels.remove(&tab);
+                    self.footers.remove(&tab);
                     self.tab_errors.remove(&tab);
                 }
             }
@@ -2392,6 +2409,16 @@ pub struct Shell {
     /// status_follows holds, by surface, the last forward of `status.watch` or `status.unwatch` that the window sent to the view of
     /// the surface for the status watches of the views, so the forwards to one view arrive in the order that the window sent them.
     status_follows: HashMap<String, Task<()>>,
+    /// view_scales holds the text scale that each view read last and whether it follows its changes
+    /// ([rendering](../../../docs/spec/text-size.md#rendering)).
+    view_scales: text_size::ViewScales,
+    /// view_follows holds the views that follow the settings of their plugin or the log levels
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    view_follows: view_runtime::Follows,
+    /// program_runs holds the surface and the id of each view call `runtime.program.run` whose host call `programRun` has not
+    /// answered, whose cancel the window passes to the host call `programCancel`
+    /// ([program runs](../../../docs/spec/native-surfaces.md#program-runs)).
+    program_runs: HashSet<(String, u64)>,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2487,6 +2514,9 @@ impl Shell {
             request_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
+            view_scales: text_size::ViewScales::default(),
+            view_follows: view_runtime::Follows::default(),
+            program_runs: HashSet::new(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3423,6 +3453,8 @@ impl Shell {
         failures.extend(self.binder.take_failures());
         self.send_changes(cx);
         self.follow_statuses(cx);
+        self.follow_text_sizes(cx);
+        self.follow_settings(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {
             self.send_view_reply(&call, &answer, cx);
         }
@@ -4532,12 +4564,16 @@ impl Shell {
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
     /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
     /// and every other call is refused, as is a call that the kind of the surface of the view does not serve
-    /// ([not_served](view_calls::not_served)). A cancel ends nothing, because the window answers each call before it reads the next event.
+    /// ([not_served](view_calls::not_served)). A cancel of a call that runs a
+    /// program passes to `programCancel`, and a cancel of another call ends nothing.
     /// An event of another form shows its error.
     pub fn view_call(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let call = match view_calls::read(payload) {
             Ok(Incoming::Call(call)) => call,
-            Ok(Incoming::Cancel { .. }) => return,
+            Ok(Incoming::Cancel { surface, id }) => {
+                self.cancel_program(surface, id, cx);
+                return;
+            }
             Err(error) => {
                 self.model.fail("view call", error);
                 cx.notify();
@@ -4686,6 +4722,101 @@ impl Shell {
                 .map(|opened| {
                     cx.notify();
                     Value::Bool(opened)
+                })
+                .map_err(view_calls::failed),
+            Route::TextSizeRead => self
+                .view_text_size(&call, false)
+                .map(|scale| json!(scale))
+                .map_err(view_calls::failed),
+            Route::TextSizeOn => self
+                .view_text_size(&call, true)
+                .map(|_| Value::Null)
+                .map_err(view_calls::failed),
+            Route::HostCall => match view_host_calls::host_call(&call) {
+                Ok((name, argument)) => {
+                    self.view_host_call(call, name, argument, cx);
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            Route::CommandRun => match self.command_run(&call, cx) {
+                Ok(()) => return,
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The view reports the footer text of its tab, or removes it with null.
+            Route::TabFooter => view_runtime::footer(&call.params)
+                .map(|footer| {
+                    match footer {
+                        Some(footer) => self.model.footers.insert(call.surface.clone(), footer),
+                        None => self.model.footers.remove(&call.surface),
+                    };
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            Route::TabNotify => self
+                .model
+                .tab_notify(&call.surface, &call.params)
+                .map(|id| {
+                    cx.notify();
+                    id
+                })
+                .map_err(view_calls::failed),
+            Route::PageNotify => self
+                .model
+                .page_notify(&call.plugin, &call.params)
+                .map(|id| {
+                    cx.notify();
+                    id
+                })
+                .map_err(view_calls::failed),
+            Route::NoticeReport => self
+                .model
+                .notice_report(&call.command, &call.params)
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            Route::SettingsRead => Ok(self.model.view_settings(&call.plugin)),
+            // The view follows the values that it would read now, so the first event is the first change.
+            Route::SettingsOn => {
+                let values = self.model.view_settings(&call.plugin);
+                self.view_follows.settings.insert(
+                    call.surface.clone(),
+                    view_runtime::Follow {
+                        generation: call.generation,
+                        plugin: call.plugin.clone(),
+                        sent: Some(values),
+                    },
+                );
+                Ok(Value::Null)
+            }
+            Route::LogLevelsOn => {
+                self.view_follows
+                    .follow_levels(&call.surface, call.generation, &call.plugin);
+                Ok(Value::Null)
+            }
+            Route::ShortcutsRead => Ok(view_runtime::shortcuts(declarations().shortcuts())),
+            Route::Contributions => self
+                .model
+                .view_contributions(&call.plugin, &call.params)
+                .map_err(view_calls::failed),
+            Route::ContributionsFail => self
+                .model
+                .fail_contribution(&call.plugin, &call.params)
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            // The view shows the error on its own page, so the window records it and shows nothing.
+            Route::Error => view_runtime::error_line(&call.params)
+                .map(|(place, text)| {
+                    self.model
+                        .record_error(&format!("surface {} {place}", call.surface), text);
+                    cx.notify();
+                    Value::Null
                 })
                 .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
@@ -5209,6 +5340,10 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        self.view_scales
+            .views
+            .retain(|held, view| held != surface || view.generation > generation);
+        self.view_follows.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
         cx.notify();
@@ -5364,6 +5499,10 @@ impl Shell {
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.status_watches.keep(|surface| placed.contains(surface));
+        self.view_scales
+            .views
+            .retain(|surface, _| placed.contains(surface.as_str()));
+        self.view_follows.keep(|surface| placed.contains(surface));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
@@ -5407,6 +5546,269 @@ impl Shell {
             failed: None,
         });
         Ok(())
+    }
+
+    /// view_text_size answers the view call `runtime.textSize.read` or, with follows, `runtime.textSize.on` of call with the text
+    /// scale of its view ([rendering](../../../docs/spec/text-size.md#rendering)): the scale of its surface in the shown space; for a
+    /// view of a space off the screen the scale that it read last, or before it has read one the scale of its stored card; and
+    /// `surface <surface> is not in the layout` for a surface that no space of the window holds. The window keeps the scale, from
+    /// which a following view receives each change.
+    fn view_text_size(&mut self, call: &Call, follows: bool) -> Result<f64, String> {
+        let sections = self.section_surfaces();
+        let kept = self
+            .view_scales
+            .views
+            .get(&call.surface)
+            .filter(|view| view.generation == call.generation)
+            .cloned();
+        let scale = match self.model.surface_text_size(&call.surface, &sections)? {
+            Some(scale) => scale,
+            None => match &kept {
+                Some(view) => view.scale,
+                None => self
+                    .model
+                    .stored_text_size(&call.surface)?
+                    .ok_or_else(|| format!("surface {} is not in the layout", call.surface))?,
+            },
+        };
+        self.view_scales.views.insert(
+            call.surface.clone(),
+            text_size::ViewScale {
+                generation: call.generation,
+                scale,
+                follows: follows || kept.is_some_and(|view| view.follows),
+            },
+        );
+        Ok(scale)
+    }
+
+    /// section_surfaces returns the section surfaces of the sidebars that the plane draws.
+    fn section_surfaces(&self) -> Vec<String> {
+        self.model
+            .drawn_sidebars(self.plane)
+            // silent: sidebars that do not read hold no section, and the placement of the frame shows their error.
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(|sidebar| sidebar.sections.into_iter().map(|drawn| drawn.surface_id))
+            .collect()
+    }
+
+    /// follow_text_sizes sends the event `textSize` with the new scale through `viewEvent` to each view that follows its text scale
+    /// and whose scale in the shown space differs from the scale that it received last; a view that the shown space does not hold
+    /// keeps its scale ([rendering](../../../docs/spec/text-size.md#rendering)). A read that fails shows once and sends nothing.
+    fn follow_text_sizes(&mut self, cx: &mut Context<Self>) {
+        if !self.view_scales.views.values().any(|view| view.follows) {
+            return;
+        }
+        let sections = self.section_surfaces();
+        let mut events = Vec::new();
+        let mut failed = None;
+        for (surface, view) in self
+            .view_scales
+            .views
+            .iter_mut()
+            .filter(|(_, view)| view.follows)
+        {
+            match self.model.surface_text_size(surface, &sections) {
+                Ok(Some(scale)) if scale != view.scale => {
+                    view.scale = scale;
+                    events.push(json!({"surface": surface, "generation": view.generation, "event": "textSize", "data": scale}));
+                }
+                Ok(_) => {}
+                Err(error) => failed = Some(error),
+            }
+        }
+        match &failed {
+            Some(error) if failed != self.view_scales.failed => {
+                self.model.fail("text size", error.clone());
+                cx.notify();
+            }
+            _ => {}
+        }
+        self.view_scales.failed = failed;
+        events.sort_by(|one, other| one["surface"].as_str().cmp(&other["surface"].as_str()));
+        for event in events {
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// view_host_call runs the host call name with argument that answers call, and answers the view with the reply of the host that
+    /// [view_host_calls::answered] checks. The host call runs outside the orders of the host calls of the window, because a program
+    /// or the clipboard of the system can take long to answer and the window answers the other calls of its views meanwhile.
+    fn view_host_call(
+        &mut self,
+        call: Call,
+        name: &'static str,
+        argument: Value,
+        cx: &mut Context<Self>,
+    ) {
+        let run = (call.surface.clone(), call.id);
+        if name == "programRun" {
+            self.program_runs.insert(run.clone());
+        }
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let reply = cx
+                .background_executor()
+                .spawn(async move { calls(name, argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.program_runs.remove(&run);
+                    let answer =
+                        view_host_calls::answered(&call, reply).map_err(view_calls::failed);
+                    shell.send_view_reply(&call, &answer, cx);
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // view of the call.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// cancel_program passes the cancel of the view call id of the view of surface to the host call `programCancel {surface, id}`
+    /// while that call runs a program, whose run the host then ends and answers; the cancel of another call ends nothing, because
+    /// its host call or its view answers it ([program runs](../../../docs/spec/native-surfaces.md#program-runs)). A failed cancel
+    /// shows its error.
+    fn cancel_program(&mut self, surface: String, id: u64, cx: &mut Context<Self>) {
+        if !self.program_runs.contains(&(surface.clone(), id)) {
+            return;
+        }
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let cancelled = cx
+                .background_executor()
+                .spawn(async move { calls("programCancel", json!({"surface": surface, "id": id})) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(error) = cancelled {
+                        shell.model.fail("program cancel", error);
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // run.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// command_run runs the view call `runtime.command.run {name, surface, params?}` of call: a command of the plugin of the view, or
+    /// a command that a plugin that the plugin treats as a dependency declares, runs on the named surface of its owner, whose view
+    /// receives it through `viewRequest` with the calling view as the caller; the window answers the call with the reply of that view
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A call of another form, a command of another plugin, an
+    /// undeclared command of a dependency and a surface that is not a surface of the owner are refused with the texts of the page.
+    fn command_run(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<(), String> {
+        let command = &call.command;
+        let fields = call
+            .params
+            .as_object()
+            .ok_or_else(|| format!("view call {command} requires an object"))?;
+        let name = fields
+            .get("name")
+            .and_then(Value::as_str)
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| format!("view call {command} requires a non-empty name"))?;
+        let owner = name.split_once('.').map_or(name, |(owner, _)| owner);
+        let other = owner != call.plugin
+            && !owner.is_empty()
+            && self.model.dependency_plugins(&call.plugin).contains(owner);
+        if owner != call.plugin && !other {
+            return Err(format!(
+                "view call {command} {name} is not a command of {}",
+                call.plugin
+            ));
+        }
+        let declared = || {
+            self.model
+                .plugins
+                .iter()
+                .find(|plugin| plugin.id == owner)
+                .and_then(|plugin| plugin.exposes.get("commands"))
+                .and_then(Value::as_array)
+                .is_some_and(|commands| commands.iter().any(|entry| entry["name"] == name))
+        };
+        if other && !declared() {
+            return Err(format!(
+                "view call {command} {name} is not a declared command"
+            ));
+        }
+        let surface = fields
+            .get("surface")
+            .and_then(Value::as_str)
+            .filter(|surface| !surface.is_empty())
+            .ok_or_else(|| format!("view call {command} requires a non-empty surface"))?;
+        if self.surface_plugin(surface).as_deref() != Some(owner) {
+            return Err(format!(
+                "view call {command} surface {surface} is not a surface of {owner}"
+            ));
+        }
+        let request = view_commands::Request {
+            command: name.to_string(),
+            // default: a command without params runs with null, as runtime.command sends it.
+            params: fields.get("params").cloned().unwrap_or(Value::Null),
+            caller: json!({"kind": "surface", "surface": call.surface}),
+            cids: call.cids.as_ref().map(|cids| json!(cids)),
+        };
+        let asked = call.clone();
+        let surface = surface.to_string();
+        self.request_view(
+            &surface,
+            request,
+            move |shell, answer, cx| shell.send_view_reply(&asked, &answer, cx),
+            cx,
+        );
+        Ok(())
+    }
+
+    /// follow_settings sends the event `settings` with the values of the settings of its plugin through `viewEvent` to each view that
+    /// follows them and whose values differ from the values that it was sent last, so a change of another setting sends nothing
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    fn follow_settings(&mut self, cx: &mut Context<Self>) {
+        let mut events = Vec::new();
+        for (surface, follow) in self.view_follows.settings.iter_mut() {
+            let values = self.model.view_settings(&follow.plugin);
+            if follow.sent.as_ref() != Some(&values) {
+                events.push(json!({"surface": surface, "generation": follow.generation, "event": "settings", "data": values}));
+                follow.sent = Some(values);
+            }
+        }
+        events.sort_by(|one, other| one["surface"].as_str().cmp(&other["surface"].as_str()));
+        self.send_view_events(events, cx);
+    }
+
+    /// log_policy takes published, the value `{classes}` of the host event `log-policy` that the host sends at each load of the policy
+    /// file that puts a policy in force, and sends the event `log.levels` with the classes through `viewEvent` to each view that
+    /// follows the log levels and was sent other levels last ([policy](../../../docs/spec/logging.md#policy)). A value of another form
+    /// shows its error.
+    pub fn log_policy(&mut self, published: &Value, cx: &mut Context<Self>) {
+        match self.view_follows.take_policy(published) {
+            Ok(events) => self.send_view_events(events, cx),
+            Err(error) => {
+                self.model.fail("log-policy", error);
+                cx.notify();
+            }
+        }
+    }
+
+    /// send_view_events sends each event of events through the host call `viewEvent`, in the order of the answers to the views.
+    fn send_view_events(&mut self, events: Vec<Value>, cx: &mut Context<Self>) {
+        for event in events {
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
     }
 
     /// status_unwatch ends the status watch of the view call `runtime.status.unwatch {name, surface?}` of call. The surface is not
