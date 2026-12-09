@@ -381,6 +381,23 @@ func (s *Shell) pickerLayer(c *ui.Context, name, label string, items func(), gro
 }
 
 // generated:end pickerLayer
+
+// generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// dialogBackdrop draws the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes
+// every pointer under the dialog and blurs the window by scrim-blur: a row of no element name, and items draws its items. It returns the
+// row, which its caller places.
+func (s *Shell) dialogBackdrop(c *ui.Context, items func()) ui.Element {
+	return s.binder.Watched(ui.Row(c)).Absolute().Left(0).Top(0).Right(0).Bottom(0).KeepAll().Modal().Children(items)
+}
+
+// dialogBackdropBlur is the blur of what lies under the backdrop of an open dialog over the whole window, the title bar included, under the
+// error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur, which the root of the window takes.
+func (s *Shell) dialogBackdropBlur() float32 {
+	return float32(s.options.Declared.ChromeNumber("scrim-blur", "px"))
+}
+
+// generated:end dialogBackdrop
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

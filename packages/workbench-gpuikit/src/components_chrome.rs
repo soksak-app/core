@@ -1304,6 +1304,52 @@ impl RenderOnce for PickerLayer {
 }
 
 // generated:end pickerLayer
+
+// generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// DialogBackdrop is the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes
+/// every pointer under the dialog and blurs the window by scrim-blur: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct DialogBackdrop {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DialogBackdrop {
+    /// new returns the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DialogBackdrop {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DialogBackdrop {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .occlude()
+            .children(self.children)
+    }
+}
+
+// generated:end dialogBackdrop
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

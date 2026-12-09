@@ -1452,6 +1452,7 @@ const FEATURE_LINKS = [
     id: "F1987-8.71",
     implementation: [
       { file: "packages/workbench/dialog-seat.js", symbol: "drawDialogSeat" },
+      { file: "docs/spec/components/menu.json", symbol: "dialogBackdrop" },
     ],
     tests: [
       { file: "scripts/test/generate-cover-layer.test.mjs", id: "the backdrop of a dialog is the generated cover over the whole window, and the seat stays below the title bar in every host" },
@@ -12992,7 +12993,7 @@ const FEATURE_LINKS = [
   {
     id: "F626",
     implementation: [
-      { file: "packages/workbench-mygo/src/shell.go", symbol: "\t\troot.Blur(s.dialogBlur()).Cache()" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "\t\troot.Blur(s.dialogBackdropBlur()).Cache()" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestScrollingTheSettingsTabRedrawsOnlyTheTabContent" },

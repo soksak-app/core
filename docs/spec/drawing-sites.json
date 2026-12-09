@@ -960,6 +960,7 @@
     "packages/workbench/compositor.js syncNativePaintClip style.setProperty",
     "packages/workbench/debug-ui.js openDebug style-assignment",
     "packages/workbench/device-grid.js alignPlane style.setProperty",
+    "packages/workbench/dialog-seat.js drawDialogSeat createElement",
     "packages/workbench/dialog-seat.js drawDialogSeat style-assignment",
     "packages/workbench/frame-text.js write style.setProperty",
     "packages/workbench/home.css #home [hidden] css",

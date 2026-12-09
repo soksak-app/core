@@ -712,6 +712,36 @@
       }
     },
     {
+      "name": "dialogBackdrop",
+      "family": "menu",
+      "summary": "the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "layer": "dialog-cover-z",
+        "cover": true,
+        "blur": "scrim-blur"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-backdrop"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",

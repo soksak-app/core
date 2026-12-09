@@ -193,6 +193,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["pickerLayer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerLayer(c, n.Expose, specText(n, "label"), children, specFlag(n, "grouped"))
 	}
+	kinds["dialogBackdrop"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.dialogBackdrop(c, children)
+	}
 	kinds["pickerHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.pickerHead(c, specText(n, "text"))
 	}

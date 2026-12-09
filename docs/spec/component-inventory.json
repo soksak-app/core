@@ -5203,30 +5203,31 @@
     {
       "name": "dialogBackdrop",
       "family": "menu",
-      "summary": "The blur of the workbench behind an open dialog (dialog surface or debug view).",
-      "spec": null,
+      "summary": "The backdrop of an open dialog (dialog surface or modal) over the whole window, the title bar included, under the error toasts: it takes the pointer, and the window under it is blurred.",
+      "spec": "dialogBackdrop",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/chrome-metrics.js",
-          "symbol": "backgroundBlurRule"
+          "file": "packages/workbench/app.css",
+          "symbol": ".dialog-backdrop"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "dialogBackdropElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/picker.go",
-          "symbol": "dialogBlur"
-        },
-        {
-          "file": "packages/workbench-mygo/src/shell.go",
-          "symbol": "View"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "debugScrim"
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "dialogBackdrop"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "DialogBackdrop"
+        }
+      ]
     },
     {
       "name": "closedHint",

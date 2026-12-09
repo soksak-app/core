@@ -1297,6 +1297,7 @@
     "set-card-shadow-blur": "56px",
     "set-card-shadow-opacity": ".42",
     "dialog-layer-z": "200",
+    "dialog-cover-z": "100",
     "closed-hint-shadow-alpha": ".25",
     "set-card-head-gap": "8px",
     "set-card-head-h": "44px",

@@ -1471,7 +1471,7 @@ func (s *Shell) View(c *ui.Context) {
 	if dialogOpen {
 		// Kept: the workbench behind the dialog changes nothing while the dialog scrolls or types, so its blurred layer is drawn
 		// again only when it changes, and a frame of the dialog redraws the dialog alone.
-		root.Blur(s.dialogBlur()).Cache()
+		root.Blur(s.dialogBackdropBlur()).Cache()
 	}
 	root.Children(func() {
 		s.drawChrome(c, width)

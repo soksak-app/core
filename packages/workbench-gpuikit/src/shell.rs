@@ -10941,11 +10941,11 @@ impl Render for Shell {
         let root = root.part(chrome::status_bar(&draw, width, bar));
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
-        // ([exposure](../../../docs/spec/exposure.md)).
+        // ([exposure](../../../docs/spec/exposure.md)). The generated backdrop covers the window and occludes it; the host blurs it.
         let covered = model.keyboard_modal().is_some();
         self.binder.cover(covered);
         let root = match covered {
-            true => root.part(div().absolute().top_0().left_0().size_full().occlude()),
+            true => root.part(crate::components_chrome::DialogBackdrop::new(draw.frame)),
             false => root,
         };
         let root = match model.toasts().is_empty() {

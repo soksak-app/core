@@ -152,6 +152,14 @@ export function pickerLayerElement(root, { name, label, grouped = false } = {}) 
   return root;
 }
 // generated:end pickerLayer
+
+// generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur and returns root. */
+export function dialogBackdropElement(root) {
+  root.className = "dialog-backdrop";
+  return root;
+}
+// generated:end dialogBackdrop
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {
