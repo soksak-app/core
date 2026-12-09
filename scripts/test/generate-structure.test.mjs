@@ -613,7 +613,7 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused(field({ look: { ...field().look, border: "nope" } }), /the look border color nope is no color parameter and no theme token/);
   refused(field({ look: { ...field().look, placeholder: "nope" } }), /the look placeholder color nope is no color parameter and no theme token/);
   refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);
-  refused(field({ modifiers: [{ modifier: "invalid", look: { size: "size-small" } }] }), /the modifier invalid draws only color, weight, background and border on a field/);
+  refused(field({ modifiers: [{ modifier: "invalid", look: { padding: ["u-2"] } }] }), /the modifier invalid draws only color, weight, background, border, font, mono and size on a field/);
   refused(field({ modifiers: [{ modifier: "invalid", look: { border: "no" }, hover: { border: "no" } }] }), /the modifier invalid draws a hover only on a button part/);
   // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a hover of a field draws
   // none; it draws a color and a weight as the other states do.

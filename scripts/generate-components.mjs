@@ -571,15 +571,15 @@ export function readSpec(spec, declaration) {
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
       if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") refuse(name, `${where} draws a background or a border only on a button part`);
-      // A modifier of a field draws its colors and its weight; the sizes of a field are those of its look.
-      if (kind === "field" && Object.keys(modifier.look).some((key) => !OVER_KEYS.includes(key))) {
-        refuse(name, `${where} draws only color, weight, background and border on a field`);
+      // A modifier of a field draws its colors, its weight, its font and its text size; the box of a field is that of its look.
+      if (kind === "field" && Object.keys(modifier.look).some((key) => !OVER_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "size")) {
+        refuse(name, `${where} draws only color, weight, background, border, font, mono and size on a field`);
       }
       // A modifier draws the font and the text size of the look with the fields and the meaning of the look; the box of a modifier, a
       // height of a text step and a space step, the space steps of the padding and a width step, stays on a button part.
       if (BOX_SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a box only on a button part`);
       const fonts = FONT_KEYS.filter((key) => modifier.look[key] !== undefined);
-      if ((fonts.length > 0 || size !== undefined) && kind !== "text" && kind !== "button") refuse(name, `${where} draws a font only on a text or a button part`);
+      if ((fonts.length > 0 || size !== undefined) && kind !== "text" && kind !== "button" && kind !== "field") refuse(name, `${where} draws a font only on a text or a button part`);
       for (const key of fonts) {
         if (component.look.font === undefined && component.look.mono === undefined) refuse(name, `${where} draws ${key} over a look that names no font and no mono`);
       }
