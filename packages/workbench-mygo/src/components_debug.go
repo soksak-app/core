@@ -153,15 +153,15 @@ func (s *Shell) drawDebugImage(c *ui.Context, st DebugStyle, file DebugShown) {
 	ui.Image(s.binder.Name(c, "core.debug.image", ""), file.Image).Border(st.Border, st.Edge).Radius(st.ButtonRadius).Role(ui.RoleImage).Label(file.Path)
 }
 
-// drawDebugFileText draws the text of a shown file. A tail view reveals the end of the text in this frame.
-func (s *Shell) drawDebugFileText(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
-	text := st.mono(ui.Text(s.binder.Name(c, "core.debug.text", ""), file.Text).Label(file.Text)).TextColor(st.Fg)
-	if textTail {
-		// The framework resolves the semantic end against this frame's actual
-		// layout. No estimated height or synthetic scroll offset is published.
-		text.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
-	}
+// generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
+// color fg. It is the element name.
+func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
+	return ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg)
 }
+
+// generated:end debugFileText
 
 // drawDebugLineText draws one line of a state file or of a difference.
 func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {

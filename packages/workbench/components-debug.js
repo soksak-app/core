@@ -79,7 +79,6 @@ export function debugCard(name) {
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
         '<div class="dbg-card__bar"></div>' +
-        '<pre class="dbg-card__text" data-expose="core.debug.text"></pre>' +
         '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
       '</div>' +
       '<div class="dbg-card__state" hidden>' +
@@ -104,6 +103,8 @@ export function debugCard(name) {
   const cut = debugNoteElement(document, { text: "앞부분 생략" });
   cut.hidden = true;
   el.querySelector(".dbg-card__view .dbg-card__bar").append(cut);
+  // The text of a shown file follows the bar, before the image.
+  el.querySelector(".dbg-card__view .dbg-card__bar").after(debugFileTextElement(document, { name: "core.debug.text", text: "" }));
   const omitted = debugNoteElement(document, { name: "core.debug.timeline.omitted", text: "" });
   omitted.hidden = true;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
@@ -160,6 +161,17 @@ export function debugChoiceRowElement(root) {
   return root;
 }
 // generated:end debugChoiceRow
+
+// generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable in the document doc, showing text, exposed as the element name. */
+export function debugFileTextElement(doc, { name, text } = {}) {
+  const el = doc.createElement("pre");
+  el.className = "dbg-card__text";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end debugFileText
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to the wrapping row of the controls of the timeline filter, whose items share its lines and returns root. */

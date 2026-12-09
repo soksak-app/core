@@ -37,6 +37,8 @@ host 호출 `debugFiles()`는 `<config-dir>/logs/` 아래 모든 파일을 `path
 
 보이는 파일, 상태 파일, 타임라인의 bar는 `docs/spec/components/debug.json`의 `debugBar`다: 최소 `dbg-row-h` 높이의 sticky row로, 항목은 `dbg-bar-gap`만큼 떨어지고 card 색 위에 있으며 위로 `u-2`, 아래로 `u-8`의 padding을 가진다. 그래서 bar 아래의 `u-6` 간격도 card 색이고, 그 아래로 스크롤되는 본문이 비쳐 보이지 않는다. 비교할 상태 파일의 선택은 view만큼 넓고 아래에 `u-6`을 둔 row인 `debugChoiceRow`에 있다.
 
+보이는 파일의 text는 `debugFileText`다: fg 색의 작은 text 크기 mono text로, wrap `pre`라 파일의 줄을 그대로 두고 각 줄을 아무 곳에서나 줄바꿈하며, `selectable`이라 pointer로 선택된다. tail view는 그 끝을 연다.
+
 ## 타임라인
 
 목록 위의 타임라인 단추는 `core.debug.timeline`을 실행하며, `logs/`의 event 파일의 event를 행의 목록 하나로 보인다. 화면은 event 파일을 읽지 않는다. host 호출 `logQuery(request)`([logging](logging.ko.md#질의))로 host에 page 하나를 요청하고, 그 요청과 답은 endpoint 메서드 `log.query`([endpoint](endpoint.ko.md#log-query))와 같으며, 답의 cursor로 파일을 page 단위로 넘긴다. page는 파일 전체를 불러오거나 그리지 않으며 event 1,000,000개의 로그도 page 하나로 열린다.

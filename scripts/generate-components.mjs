@@ -136,7 +136,8 @@ const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius
 // The text look of a field: its font, its size, its weight, its color and its structure; a field is one line, so it takes no wrap, no line
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
+// A text of the look selectable lets the pointer select its text, as the text of a shown file (F1987-7.18).
+const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", "selectable", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
 const ICON_BUTTON_KEYS = Object.freeze(["icon", "radius", "frame"]);
@@ -148,9 +149,10 @@ const ICON_LOOK_KEYS = Object.freeze(["size", "stroke", "width", "height", "squa
 const THEME_COLORS = Object.freeze(["inset"]);
 /**
  * The wraps of a text look: one line that does not shrink, lines that wrap, lines that wrap and break a word anywhere where no break
- * fits, so the text shrinks to any width, and one line cut at its end or at its start.
+ * fits, so the text shrinks to any width, one line cut at its end or at its start, and pre: the lines of the text as it holds them, each
+ * wrapped and broken anywhere as anywhere, as the text of a file shows (F1987-7.18).
  */
-const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start"]);
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre"]);
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -169,8 +171,8 @@ const pageWeight = (value) => (typeof value === "string" ? `var(--${value})` : S
 const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringify(value)})`
   : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
-// An anchor a is the tag of a link, whose address is a text parameter into href.
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
+// An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "pre"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, and title, the tooltip of the element. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
 const INTOS = Object.freeze(["href", "title"]);
@@ -687,6 +689,7 @@ export function readSpec(spec, declaration) {
       // line multiplies size, so a look with a line names its size.
       if (value.line !== undefined && value.size === undefined) refuse(name, `${where} line needs a size`);
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
+      if (value.selectable !== undefined && value.selectable !== true) refuse(name, `${where} selectable is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
       const boxKeys = BOX_KEYS.filter((key) => value[key] !== undefined);
       if (boxKeys.length > 0 && (boxKeys.length < BOX_KEYS.length || value.padding === undefined)) refuse(name, "a box needs fill, padding and radius");
@@ -2287,6 +2290,8 @@ function pageDeclarations(component, look) {
   if (look.grow === 1) out.push("flex:1");
   if (look.wrap === "none") out.push("flex:none", "white-space:nowrap");
   if (look.wrap === "anywhere") out.push("overflow-wrap:anywhere");
+  if (look.wrap === "pre") out.push("white-space:pre-wrap", "overflow-wrap:anywhere");
+  if (look.selectable === true) out.push("user-select:text");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
   if (look.wrap === "elide-start") out.push("direction:rtl", "text-align:left");
@@ -2733,7 +2738,7 @@ function pageTextRules(component) {
   const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
   // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
-  if (["heading", "paragraph"].includes(component.role)) declarations.push("margin:0");
+  if (["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") declarations.push("margin:0");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   const edged = drawsOver(component, "border") || component.look.edge === true;
@@ -2880,6 +2885,9 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   if (look.wrap === "wrap") chain += ".Wrap()";
   // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere.
   if (look.wrap === "anywhere") chain += ".Wrap().MinWidth(0).Shrink(1)";
+  // A text pre keeps its lines, which ui.Text does, and wraps each as anywhere.
+  if (look.wrap === "pre") chain += ".Wrap().MinWidth(0).Shrink(1)";
+  if (look.selectable === true) chain += ".Selectable()";
   if (look.underline === true) chain += ".Underline()";
   if (look.wrap === "ellipsis") chain += '.SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)';
   if (look.wrap === "elide-start") chain += '.SingleLine().Ellipsis("…").EllipsisStart().MinWidth(0).Shrink(1)';
@@ -3491,6 +3499,9 @@ function goTextMethod(component) {
   const choices = paramsOf(component, "choice").map((param) => param.name);
   const depths = paramsOf(component, "depth").map((param) => param.name);
   const look = lookOf(component, "mygo");
+  // A selectable text returns its text, so its caller may reveal a part of it, as the tail view of a shown file reveals its end.
+  const selectable = look.selectable === true;
+  if (selectable && (press || look.fill !== undefined)) throw new Error(`${SPEC}: component ${component.name}: a selectable text is a plain text`);
   // A part of the frame reads each length and text size of its look and of its modifiers at the frame factor.
   const framed = look.frame === true;
   const length = (value) => goLength(value, framed);
@@ -3512,7 +3523,7 @@ function goTextMethod(component) {
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(press && href === undefined ? ["params any"] : []),
       ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
       ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []), ...(choices.length > 0 ? [`${choices.join(", ")} string`] : []),
-      ...depths.map((name) => `${name} int`), ...(focus ? ["focus func(ui.Element) bool"] : [])].join(", ")})${focus ? " ui.Element" : ""} {`,
+      ...depths.map((name) => `${name} int`), ...(focus ? ["focus func(ui.Element) bool"] : [])].join(", ")})${focus || selectable ? " ui.Element" : ""} {`,
   ];
   // A state of a flag draws its color and its weight while its flag is set: the label reads them from the variables color and weight,
   // which hold the look and take the look of each state whose flag is set, in the order of the spec.
@@ -3717,7 +3728,7 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
     }
-    if (look.fill === undefined) lines.push(`\t${textLine(at)}${tip}`);
+    if (look.fill === undefined) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}`);
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
       // with the token of its value. A box of the frame reads each length at the frame factor, and its height is the line of its text, and
@@ -3966,6 +3977,9 @@ function rustLook(component, look, indent) {
   if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
+  // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. GPUI has no selection of a text, so gpuikit
+  // draws the look selectable as no call: docs/spec/host-parity.md names it a missing capability of the framework.
+  if (look.wrap === "pre") calls.push(".min_w_0()");
   if (look.underline === true) calls.push(".underline()");
   if (look.wrap === "ellipsis") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()");
   if (look.wrap === "elide-start") calls.push(".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis_start()");

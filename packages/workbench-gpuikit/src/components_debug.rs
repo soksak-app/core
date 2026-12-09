@@ -674,21 +674,56 @@ fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> Div 
         .child(text)
 }
 
-/// debug_file_text draws the text of a shown file, the element core.debug.text, in the text color.
-pub fn debug_file_text(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    text: impl Into<SharedString>,
-) -> impl IntoElement {
-    let text = text.into();
-    Bound::new(
-        binder.clone(),
-        "core.debug.text",
-        line(style, text.clone(), style.fg, false),
-    )
-    .text(text.clone())
-    .test_text(text)
+// generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugFileText is the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
+/// color fg. It is the element of its name.
+#[derive(IntoElement)]
+pub struct DebugFileText {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl DebugFileText {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl DebugFileText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+impl RenderOnce for DebugFileText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugFileText
 
 /// debug_line draws one line of a state file or of a difference, the element of the name name, in the text color.
 pub fn debug_line(

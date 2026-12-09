@@ -11341,32 +11341,28 @@
       "name": "debugFileText",
       "family": "debug",
       "summary": "the text of a shown file (core.debug.text), selectable, opened at its end",
-      "spec": null,
+      "spec": "debugFileText",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__text"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFileTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileText"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "mono"
+          "symbol": "debugFileText"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_text"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "line"
+          "symbol": "DebugFileText"
         }
       ]
     },

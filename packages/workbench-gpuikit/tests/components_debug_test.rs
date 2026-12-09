@@ -13,8 +13,8 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_debug::{
-        DebugBar, DebugButton, DebugCaption, DebugNote, DebugPath, DebugRow, DebugStyle,
-        debug_actions, debug_button, debug_file_row, debug_file_text, debug_head, debug_pane,
+        DebugBar, DebugButton, DebugCaption, DebugFileText, DebugNote, DebugPath, DebugRow,
+        DebugStyle, debug_actions, debug_button, debug_file_row, debug_head, debug_pane,
         debug_progress, debug_save_row, debug_timeline_row, debug_view,
     },
     declarations::declarations,
@@ -414,7 +414,12 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 ))
                 .part(DebugNote::new("start cut", style.look.unframed()));
             let body = div()
-                .child(debug_file_text(binder, &style, "first line"))
+                .child(DebugFileText::new(
+                    binder,
+                    "core.debug.text",
+                    "first line",
+                    style.look.unframed(),
+                ))
                 .child(Control {
                     binder: binder.clone(),
                     name: "long",

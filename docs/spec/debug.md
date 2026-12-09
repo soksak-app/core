@@ -37,6 +37,8 @@ Each file has a 보기 button and a 저장 button, in the same columns of every 
 
 The bar of a shown file, of a state file and of the timeline is `debugBar` of `docs/spec/components/debug.json`: a sticky row at least `dbg-row-h` high, its items `dbg-bar-gap` apart, on the card color, padded by `u-2` above and by `u-8` below, so the space of `u-6` under the bar is part of its card color and the body that scrolls under it does not show through. The choice of the compared state file stands in `debugChoiceRow`, a row as wide as the view with `u-6` below it.
 
+The text of a shown file is `debugFileText`: a mono text at the small text size in the color fg, of the wrap `pre`, which keeps the lines of the file and wraps each anywhere, and `selectable`, so the pointer selects it; a tail view opens it at its end.
+
 ## Timeline
 
 The 타임라인 button above the list runs `core.debug.timeline`, which shows the events of the event files of `logs/` as one list of rows. The view never reads an event file: it asks the host for one page of rows with the host call `logQuery(request)` ([logging](logging.md#query)), whose request and answer are those of the endpoint method `log.query` ([endpoint](endpoint.md#log-query)), and pages through the files with the cursor of the answer. The page never loads or draws a whole file; a log of 1,000,000 events opens as one page.
