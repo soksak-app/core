@@ -4737,7 +4737,7 @@ export function openGroupMenu(id, menuAnchor) {
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
   // No item of the close menu draws an icon (docs/spec/groups.md#headers).
   openLayer(anchor, "그룹 메뉴", menu.items.map(({ key, name }) => ({ key, name, mark: "", svg: "" })),
-    // 그룹 닫기 of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
+    // The group-close action (workbench.json key group-close) of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
     (key) => (key === "close" && owner !== null ? run("core.tab.close", { tab: owner })
       : run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card })));
   return null;

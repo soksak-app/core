@@ -34,7 +34,7 @@ test("the center has the Quiet switch (core.notices.quiet) that sets quietToasts
 });
 
 // The switch is the shared Toggle of the component set (.set-toggle of Components.dc.html and settings.css): a button with the role
-// switch and no text, named by its label 조용히, the text piece noticeQuietLabel just before it (F2011-5).
+// switch and no text, named by its label (the quiet-switch label), the text piece noticeQuietLabel just before it (F2011-5).
 test("the Quiet switch is the shared Toggle after its label", (t) => {
   for (const quietNow of [false, true]) {
     const document = openCenter(t, quietNow);
