@@ -10,6 +10,7 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts, Press},
+    components::read_font_families,
     components_binder::Root,
     components_cards::CardButton,
     components_debug::{
@@ -172,7 +173,10 @@ fn window(
 ) {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
-    app.update(gpui_kit::base::init);
+    app.update(|cx| {
+        gpui_kit::base::init(cx);
+        read_font_families(cx);
+    });
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
         draw: Box::new(draw),
