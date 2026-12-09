@@ -356,7 +356,7 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 			if err := s.markLayer(entry, &mark); err != nil {
 				return nil, err
 			}
-			s.options.Invalidate()
+			s.settle()
 		}
 		return map[string]any{"tab": entry.tab.ID, "frame": mark.Frame}, nil
 	}
@@ -797,7 +797,9 @@ func (s *Shell) showLayer(value tabParam, shown bool) (any, error) {
 		if err := s.markLayer(entry, &layout.LayerMark{Frame: entry.frame, Shown: shown}); err != nil {
 			return nil, err
 		}
-		s.options.Invalidate()
+		// The settle stores the mark and gives the memory saver and the background the shown tabs, as a place does: a hidden layer is a
+		// hidden tab (docs/spec/plugins.md#layers).
+		s.settle()
 	}
 	return map[string]any{"tab": entry.tab.ID, "shown": shown}, nil
 }
