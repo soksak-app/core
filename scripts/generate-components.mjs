@@ -231,7 +231,9 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // window over every other layer, keeps the modal focus and is placed by its caller, and dim fills it in black at a chrome alpha; a row
 // of the role dialog is the card, at most maxHeight, a chrome share vh of the window, high, whose texts inherit line, a chrome line
 // height, and whose radius may be the theme radius at a chrome ratio, {ratio}, as the r-sm of the design is the radius of a modal card.
-const DIALOG_ROW_KEYS = Object.freeze(["layer", "dim", "maxHeight", "line"]);
+// A layer of cover covers the window by itself and takes every pointer under it, as the cover behind a dialog surface does, where no
+// Dialog of gpui_base holds it; it is no focus scope and may have no element name. The page and mygo draw it as any layer (F1987-8.69).
+const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "dim", "maxHeight", "line"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 /** The fields that a flag modifier of a row draws: its bounds (F1987-8.67). */
 const ROW_MODIFIER_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
@@ -1031,7 +1033,11 @@ export function readSpec(spec, declaration) {
       if (value.layer !== undefined) {
         if (!(chromeRatio(value.layer) && /^\d+$/.test(chrome[value.layer]))) refuse(name, `the look layer ${value.layer} is no chrome z-index`);
         if (component.parts.placed !== true) refuse(name, "a layer is placed by its caller");
-        if (bare) refuse(name, "a layer needs an element name");
+        if (bare && value.cover !== true) refuse(name, "a layer needs an element name");
+      }
+      if (value.cover !== undefined) {
+        if (value.cover !== true) refuse(name, "the look cover is not true");
+        if (value.layer === undefined) refuse(name, "the look cover needs a layer");
       }
       if (value.dim !== undefined) {
         if (!(chromeRatio(value.dim) && Number(chrome[value.dim]) <= 1)) refuse(name, `the look dim ${value.dim} is no chrome alpha`);
@@ -6307,7 +6313,8 @@ function rustRow(component) {
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   // A layer fills its holder, which the Dialog of gpui_base places over the window and in which it keeps the focus and Escape; gpui
   // orders it by the priority of the Dialog, so it writes no z-index (F1987-8.64).
-  if (look.layer !== undefined) calls.push(".size_full()");
+  // A cover has no Dialog: it places itself over the window and occludes what lies under it, so it takes every pointer (F1987-8.69).
+  if (look.layer !== undefined) calls.push(...(look.cover === true ? [".absolute()", ".top_0()", ".left_0()", ".size_full()", ".occlude()"] : [".size_full()"]));
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.wrap !== undefined) calls.push(".flex_wrap()");
   if (look.align === "center") calls.push(".items_center()");

@@ -33,7 +33,7 @@ const cover = (look = {}, fields = {}) => ({
 
 /** The same cover with no element name, which a cover of no focus scope may be. */
 const bareCover = (look = {}) =>
-  cover(look, { element: null, role: undefined, params: [{ name: "card", kind: "children" }], parts: { kind: "row", children: "card", placed: true } });
+  cover(look, { element: null, role: null, params: [{ name: "card", kind: "children" }], parts: { kind: "row", children: "card", placed: true } });
 
 test("the reader takes a cover of a layer, of an element name or none, and refuses another cover", () => {
   assert.equal(readOne(cover()).look.cover, true);
