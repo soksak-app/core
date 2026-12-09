@@ -140,6 +140,9 @@ func documentProc(window, message, wParam, lParam uintptr) uintptr {
 			if err := refreshDocumentStill(window, region); err != nil {
 				reportDocument(err)
 			}
+			if err := raiseDocumentMarker(window); err != nil {
+				reportDocument(err)
+			}
 		}
 	case wmNcDestroy:
 		documentRegions.Lock()

@@ -174,10 +174,6 @@ func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(strin
 	return unsupported("document capture")
 }
 
-func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {
-	return [3]uint8{}, 0, unsupported("native document viewport marker")
-}
-
 func (implementation) DrawDocumentsCovered(unsafe.Pointer, bool) error {
 	return unsupported("covered drawing of document regions")
 }

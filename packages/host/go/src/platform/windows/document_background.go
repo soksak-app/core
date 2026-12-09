@@ -264,7 +264,8 @@ func fitDocumentBlur(document, blur uintptr) error {
 	// default: InvalidateRect of a window of this thread with no rectangle fails only for a destroyed window, which SetWindowPos
 	// above refused.
 	procInvalidateRect.Call(blur, 0, 0)
-	return nil
+	// The marker of a diagnostic build stays above the still.
+	return raiseDocumentMarker(document)
 }
 
 // streamBytes returns the bytes written to stream, an IStream on a global memory object.
