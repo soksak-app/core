@@ -832,7 +832,11 @@ export function readSpec(spec, declaration) {
       || component.parts.kind === "seam" || component.parts.kind === "handle";
     // A text of an optional element name keys its element by the item while the name is given (F1987-30.06).
     const optionalText = component.parts.kind === "text" && params.get(component.element)?.optional === true;
-    if (items.length === 1 && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
+    // A row of no name may take an item for its named children, as the map and the name of a heading of the picker are keyed by its group
+    // (F1987-27.68).
+    const keyedChildren = component.element === null && component.parts.kind === "row" && Array.isArray(component.parts.children)
+      && eachChild(component.parts.children).some((child) => child.name !== undefined);
+    if (items.length === 1 && !keyedChildren && (component.element === null || (params.get(component.element)?.optional && !optionalText) || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
     const kind = component.parts.kind;
@@ -1688,9 +1692,13 @@ export function readSpec(spec, declaration) {
           if (params.get(child.svg)?.kind !== "svg") refuse(name, `its svg child draws ${child.svg}, which is no svg parameter`);
           if (child.box !== undefined && params.get(child.box)?.kind !== "text") refuse(name, `${where} box ${child.box} is no text parameter`);
           childName(where, child);
-          onlyKeys(name, where, child.look ?? {}, ["size", "stroke"]);
+          // An svg child of a row may have a width of its own beside its size, its height, and a color of its own, as the map of a heading of
+          // the picker (F1987-27.68).
+          onlyKeys(name, where, child.look ?? {}, holder === "row" ? ["size", "stroke", "width", "color"] : ["size", "stroke"]);
           if (child.look?.size === undefined) refuse(name, `${where} needs a size`);
           metric(name, "size", child.look.size, where);
+          if (child.look.width !== undefined) metric(name, "padX", child.look.width, where);
+          if (child.look.color !== undefined) color(where, child.look.color);
           if (!Object.hasOwn(declaration.iconStrokes ?? {}, child.look.stroke ?? "")) refuse(name, `${where} stroke ${child.look.stroke} is no named stroke of iconStrokes`);
           continue;
         }
@@ -7180,8 +7188,9 @@ function pageChildRules(component, list, selector, row) {
     }
     // An svg child draws the lines of its elements in the color of the button at its named stroke.
     if (child.kind === "svg") {
-      rules.push(`${selector} > svg{width:${pageLength(child.look.size)};height:${pageLength(child.look.size)};flex:none;fill:none;stroke:currentColor;`
-        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${row ? ";color:var(--fg)" : ""}}`);
+      const tone = tint(child.look.color) ?? (row ? "var(--fg)" : null);
+      rules.push(`${selector} > svg{width:${pageLength(child.look.width ?? child.look.size)};height:${pageLength(child.look.size)};flex:none;fill:none;stroke:currentColor;`
+        + `stroke-width:var(--icon-stroke-${child.look.stroke});stroke-linecap:round;stroke-linejoin:round${tone === null ? "" : `;color:${tone}`}}`);
       continue;
     }
     const own = [...pageDeclarations(component, child.look), ...(tint(child.look.color) === null ? [] : [`color:${tint(child.look.color)}`]),
@@ -8046,7 +8055,7 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
-    if (["element", "text", "item"].includes(param.kind)) params.push([param.name, "string"]);
+    if (["element", "text", "item", "svg"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "color") params.push([param.name, "ui.Color"]);
@@ -8327,9 +8336,10 @@ function goChildLines(component, child, indent, context) {
   // box is a group labelled by the label of the context, as the element tree records a box of a role.
   if (child.kind === "svg") {
     const size = length(child.look.size);
-    return [`${indent}ui.Box(${goChildAt(child, item)}).Size(${context.svgWidth ?? size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${context.svgLabel ?? JSON.stringify(child.name)})`}.Center().Children(func() {`,
+    const width = child.look.width === undefined ? undefined : length(child.look.width);
+    return [`${indent}ui.Box(${goChildAt(child, item)}).Size(${width ?? context.svgWidth ?? size}, ${size})${child.name === undefined ? "" : `.Role(ui.RoleGroup).Label(${context.svgLabel ?? JSON.stringify(child.name)})`}.Center().Children(func() {`,
       `${indent}\tif svg := s.svgIcon(${child.svg}, ${child.box ?? '"0 0 16 16"'}, ${JSON.stringify(child.look.stroke)}); svg != nil {`,
-      `${indent}\t\tui.Icon(c, svg).Size(${size}, ${size}).TextColor(${colorValue})`, `${indent}\t}`, `${indent}})`];
+      `${indent}\t\tui.Icon(c, svg).Size(${width ?? size}, ${size}).TextColor(${tint(child.look.color)})`, `${indent}\t}`, `${indent}})`];
   }
   if (child.kind === "icon") {
     const drawn = `ui.Icon(c, s.declaredIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})).Size(${length(child.look.size)}, ${length(child.look.size)}).TextColor(${tint(child.look.color)})`;
@@ -10998,9 +11008,12 @@ const rustTextCalls = (component, child, fill) => [...(child.place === "end" ? [
  */
 function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) {
   const fill = rustColor(component, "fg");
+  // A named part of a row of no element name and an item is keyed by the item, as mygo binds it Exposed{Name, Item} (F1987-27.68).
+  const keyed = component.element === null ? paramsOf(component, "item")[0] : undefined;
   const bound = (expr, calls) => {
     if (child.name === undefined) return [...expr, ...calls];
-    const head = ["Bound::new(", "    self.binder.clone(),", `    ${JSON.stringify(child.name)},`, ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")"];
+    const head = ["Bound::new(", "    self.binder.clone(),", `    ${JSON.stringify(child.name)},`, ...expr.map((line, at) => `    ${line}${at === expr.length - 1 ? "," : ""}`), ")",
+      ...(keyed === undefined ? [] : [`.item(self.${rustSnake(keyed.name)}.clone())`])];
     return [...head, ...calls];
   };
   if (child.kind === "icon") {
@@ -11015,11 +11028,12 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   }
   if (child.kind === "svg") {
     const size = rustLength(child.look.size, (name) => `declarations().length(${JSON.stringify(name)})`);
-    const draw = ["svg()", ".path(path)", `.w(${size})`, `.h(${size})`, `.text_color(${fill})`];
+    const width = child.look.width === undefined ? size : rustLength(child.look.width, (name) => `declarations().length(${JSON.stringify(name)})`);
+    const draw = ["svg()", ".path(path)", `.w(${width})`, `.h(${size})`, `.text_color(${child.look.color === undefined ? fill : rustColor(component, child.look.color)})`];
     const inner = indent + 8;
     const drawn = draw.join("").length <= 60 && inner + `slot.child(${draw.join("")})`.length <= 100 ? [`slot.child(${draw.join("")})`]
       : ["slot.child(", `    ${draw[0]}`, ...draw.slice(1).map((call, at) => `        ${call}${at === draw.length - 2 ? "," : ""}`), ")"];
-    const expr = ["div()", ...[`.w(${size})`, `.h(${size})`, ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => `    ${call}`),
+    const expr = ["div()", ...[`.w(${width})`, `.h(${size})`, ".flex_shrink_0()", ".flex()", ".items_center()", ".justify_center()"].map((call) => `    ${call}`),
       `    .when_some(self.${rustSnake(child.svg)}.clone(), |slot, path| {`, ...drawn.map((line) => `        ${line}`), "    })"];
     return child.name === undefined ? [...expr, ...tail.map((call) => `    ${call}`)] : bound(expr, tail);
   }
@@ -11114,17 +11128,20 @@ function rustRow(component) {
   // The head of a column of scroll is a slot of its own, which the render holds above the scrolling box (F1987-35.10).
   const slots = list === undefined ? (component.parts.head === undefined ? [] : [rustSnake(component.parts.head)])
     : paramsOf(component, "children").map((param) => rustSnake(param.name)).filter((name) => name !== "children");
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
+  // A row of no element name binds its named nested parts by a binder of its own (F1987-27.68).
+  const bareBinder = bare && eachChild(list).some((child) => child.name !== undefined);
+  const binding = (items) => (bareBinder ? items : []);
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...binding(["binder: Rc<Binder>"]), ...strings.map((name) => `${name}: SharedString`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: SharedString`), ...scrolls.map((name) => `${name}: gpui_kit::ScrollHandle`), "look: FrameLook",
     "children: Vec<gpui_kit::AnyElement>", ...slots.map((name) => `${name}: Vec<gpui_kit::AnyElement>`),
     // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
     // sections without a title are (F1987-7.39).
     ...labelled(["key: Option<SharedString>"])];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...binding(["binder: &Rc<Binder>"]), ...strings.map((name) => `${name}: impl Into<SharedString>`), ...svgs.map((name) => `${name}: Option<SharedString>`),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...colors.map((name) => `${name}: Rgba`), ...seamed.map((name) => `${name}: bool`), ...flags.map((name) => `${name}: bool`), ...depths.map((name) => `${name}: u32`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`), ...scrolls.map((name) => `${name}: &gpui_kit::ScrollHandle`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...binding(["binder: binder.clone()"]), ...strings.map((name) => `${name}: ${name}.into()`), ...svgs,
     ...(hasSize ? ["size"] : []), ...lengths, ...colors, ...seamed, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
     "children: Vec::new()", ...slots.map((name) => `${name}: Vec::new()`), ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
