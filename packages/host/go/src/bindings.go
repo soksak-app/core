@@ -731,6 +731,15 @@ func invokeNative(s *Surfaces, viewID uint64, call nativeCall) (result any, err 
 	return result, err
 }
 
+// nativeWindow refuses a native call whose document has no window: the call reads the window to identify its caller, so a
+// document without one is refused with the name of the call instead of reaching a nil window.
+func nativeWindow(s *Surfaces, call string) error {
+	if s == nil || s.window == nil {
+		return fmt.Errorf("%s: window is not available", call)
+	}
+	return nil
+}
+
 func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 	var id, key, value string
 	var instance uint64
@@ -738,6 +747,9 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 	case "ExposureRegister":
 		var req SurfaceRegistration
 		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
+			return nil, err
+		}
+		if err := nativeWindow(s, "exposureRegister"); err != nil {
 			return nil, err
 		}
 		return nil, s.exposureRegister(viewID, req)
@@ -751,14 +763,17 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
 			return nil, err
 		}
-		if s == nil {
-			return nil, fmt.Errorf("the document has no window")
+		if err := nativeWindow(s, "exposureReply"); err != nil {
+			return nil, err
 		}
 		return nil, s.surfaceExposureReply(viewID, req)
 	case "SidecarSend":
 		var body json.RawMessage
 		var cids []string
 		if err := nativeArgs(call, nativeArg{"sidecar", &key}, nativeArg{"surface", &id}, nativeArg{"body", &body}, nativeArg{"cids", &cids}); err != nil {
+			return nil, err
+		}
+		if err := nativeWindow(s, "sidecarSend"); err != nil {
 			return nil, err
 		}
 		if viewID != uint64(s.window.ID()) {
