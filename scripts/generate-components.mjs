@@ -180,7 +180,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row may also grow to the room that its siblings leave, down to no width, cast a declared shadow under it, and clip what it holds as
 // the holder of an absolute part, as the box of a toast holds its bar at its bottom edge (F1987-7.50).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", "minHeight"]);
+  ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", "minHeight", "justify"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -851,6 +851,8 @@ export function readSpec(spec, declaration) {
       // A row aligns its items at the center, or at the start, as the head of a toast holds its mark at the first line of its title
       // (F1987-6.34).
       if (value.align !== undefined && value.align !== "center" && value.align !== "start") refuse(name, `the look align ${value.align} is not center or start`);
+      // A row spreads its items to its two ends, as the foot of the settings tab holds its line and its undo toast (F1987-7.57).
+      if (value.justify !== undefined && value.justify !== "between") refuse(name, `the look justify ${value.justify} is not between`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
       if (value.grow === true && value.fixed === true) refuse(name, "the look has both grow and fixed");
@@ -2782,6 +2784,7 @@ function pageRules(component) {
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
     if (look.align === "start") out.push("align-items:flex-start");
+    if (look.justify === "between") out.push("justify-content:space-between");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push("flex:1 1 0", "min-width:0");
@@ -3454,6 +3457,7 @@ function goRow(component) {
   chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
+  if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
@@ -5068,6 +5072,7 @@ function rustRow(component) {
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.align === "start") calls.push(".items_start()");
+  if (look.justify === "between") calls.push(".justify_between()");
   if (look.fixed === true) calls.push(".flex_none()");
   // A row that grows takes the room that its siblings leave, down to no width; a row that clips holds an absolute part in its box.
   if (look.grow === true) calls.push(".flex_1()", ".min_w_0()");

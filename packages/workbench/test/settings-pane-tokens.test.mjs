@@ -19,6 +19,6 @@ test("the head and the foot of the settings tab do not shrink when the pane hold
   for (const selector of [".set-head", ".set-foot"]) {
     const rule = [...settings.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([, list]) => list.split(",").map((s) => s.trim()).includes(selector));
     assert.ok(rule, `settings.css has no rule ${selector}`);
-    assert.match(rule[2], /flex-shrink:\s*0\s*;/, `${selector} shrinks with the pane`);
+    assert.match(rule[2], /flex-shrink:\s*0\s*[;}]|flex:\s*0 0 auto\s*[;}]?/, `${selector} shrinks with the pane`);
   }
 });

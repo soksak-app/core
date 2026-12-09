@@ -912,7 +912,8 @@ export function menuCount(text) {
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {
-  const el = element("footer", "set-foot");
+  // The foot is settingsFoot of the spec, at least set-foot-h high and growing with the toast.
+  const el = settingsFootElement(element("footer", ""));
   const line = element("span", "set-foot__line");
   const mark = element("span", "set-foot__ok");
   mark.insertAdjacentHTML("afterbegin", designIcon("badge-ok"));
@@ -952,3 +953,11 @@ export function settingsMenuDotElement(doc, { name, label, item } = {}) {
   return el;
 }
 // generated:end settingsMenuDot
+
+// generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the foot of the settings tab: the line of saving at its start and the undo toast at its end, at least set-foot-h high and growing with the toast and returns root. */
+export function settingsFootElement(root) {
+  root.className = "set-foot";
+  return root;
+}
+// generated:end settingsFoot

@@ -584,12 +584,12 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	// The tab stands on bg1, the surface of the window of the design (.win), and its menu on the card color (.c-nav).
 	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Bg1).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
-		// The head takes the height of its content, the foot its own height, and the body the room between them.
+		// The head and the foot take the height of their content, and the body the room between them.
 		ui.Column(c).FillWidth().Height(rect.H).Children(func() {
 			width := rect.W - pane.menuW
 			s.drawSettingsHead(c, model, width, pane)
 			s.drawSettingsBody(c, model, width, pane)
-			s.drawSettingsFoot(c, width, s.settingsFootHeight(pane), pane)
+			s.drawSettingsFoot(c, width, pane)
 		})
 	})
 }
@@ -1743,29 +1743,25 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	})
 }
 
-// drawSettingsFoot draws the foot of the tab, the .set-foot of the web tab on bg1 under its top rule (.c-foot of the design): the icon
-// badge-ok in the ok tone and the saved note of docs/spec/settings.md#saving-and-undo at its start, then the undo toast at its end while
-// one is shown (docs/spec/settings.md#saving-and-undo).
-func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane settingsPane) {
-	ui.Column(c.Key(settingsFootRow{})).Size(width, height).Shrink(0).Background(s.palette.Bg1).Children(func() {
-		ui.Box(c).Height(s.palette.BorderWidth).FillWidth().Shrink(0).Background(s.palette.Rule)
-		row := ui.Row(c).FillWidth().Grow(1).Padding(0, pane.footPadX, 0, pane.footPadX)
-		row.AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(pane.rowGap).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(pane.rowGap).Shrink(0).Children(func() {
-				ui.Icon(c, s.designIcon("badge-ok")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.badgeColor("ok"))
-				ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(pane.helpSize).TextColor(s.palette.Muted)
-			})
-			// The undo toast is the status row toastUndo of its text and the ghost sm button core.settings-tab.undo
-			// (docs/spec/settings.md#saving-and-undo).
-			if toast := s.settingsTab.undo; toast != nil {
-				s.toastUndo(c, "core.settings-tab.toast", toast.text, func() {
-					s.toastUndoText(c, toast.text)
-					s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-						kind: controlButton, small: true, variant: "ghost"}, pane)
-				})
-			}
+// drawSettingsFoot draws the foot of the tab, the row settingsFoot of the spec as wide as the column: the icon badge-ok in the ok tone and
+// the saved note at its start, then the undo toast at its end while one is shown; the foot is at least set-foot-h high and grows with the
+// toast (docs/spec/settings.md#saving-and-undo).
+func (s *Shell) drawSettingsFoot(c *ui.Context, width float32, pane settingsPane) {
+	s.settingsFoot(c, func() {
+		ui.Row(c).AlignItems(ui.Center).Gap(pane.rowGap).Shrink(0).Children(func() {
+			ui.Icon(c, s.designIcon("badge-ok")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.badgeColor("ok"))
+			ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(pane.helpSize).TextColor(s.palette.Muted)
 		})
-	})
+		// The undo toast is the status row toastUndo of its text and the ghost sm button core.settings-tab.undo
+		// (docs/spec/settings.md#saving-and-undo).
+		if toast := s.settingsTab.undo; toast != nil {
+			s.toastUndo(c, "core.settings-tab.toast", toast.text, func() {
+				s.toastUndoText(c, toast.text)
+				s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+					kind: controlButton, small: true, variant: "ghost"}, pane)
+			})
+		}
+	}).Width(width)
 }
 
 // drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
@@ -1936,3 +1932,13 @@ func (s *Shell) settingsMenuDot(c *ui.Context, name, label, item string) ui.Elem
 }
 
 // generated:end settingsMenuDot
+
+// generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFoot draws the foot of the settings tab: the line of saving at its start and the undo toast at its end, at least set-foot-h high
+// and growing with the toast: a row of no element name, and items draws its items. It returns the row, which its caller places.
+func (s *Shell) settingsFoot(c *ui.Context, items func()) ui.Element {
+	return ui.Row(c).MinHeight(s.metrics.setFootH).Shrink(0).Padding(0, s.step("u-8"), 0, s.step("u-8")).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.step("u-4")).Background(s.palette.Bg1).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(items)
+}
+
+// generated:end settingsFoot

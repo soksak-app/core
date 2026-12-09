@@ -7,6 +7,7 @@
 - F1987-7.54: 창에서 몫보다 높은 toast 더미가 page처럼 mygo와 gpuikit workbench에서도 가장 새 toast에서 시작하고, 스크롤해 벗어나지 않은 동안 그것을 보여요. gpuikit 덱은 page와 mygo처럼 앞 toast 뒤의 각 toast를 덱 배율로 작게 그려요.
 - F1987-7.55: 설정 탭의 되돌리기 toast가 문구를 모두 보여요. mygo와 gpuikit은 전에 한 줄로 잘랐지만, 이제 모든 workbench와 플러그인 키트에서 문구가 줄을 바꾸고 toast가 높이에서부터 커지며, 화면 읽기 프로그램은 문구를 가진 status로 읽어요.
 - F1987-7.56: 알림 센터 항목의 동작이 모든 workbench에서 디자인 spec의 toast 동작이라, toast의 동작과 같은 모양으로 같게 동작해요.
+- F1987-7.57: 설정 탭의 바닥이 모든 workbench에서 되돌리기 toast와 함께 커져서, 문구가 줄을 바꾼 toast가 더는 바닥 밖으로 넘치지 않아요.
 - F1987-7.53: page, mygo, gpuikit workbench에서 toast가 하나의 더미에 놓여요. 더미는 창 높이의 절반을 넘지 않고 더 높으면 스크롤되며, 카드 모양의 수는 toast 위에, 한 줄 모양의 수는 줄 안 닫기 control 앞에 있고, 한 줄 모양의 열린 목록은 나머지 toast를 줄 위에 카드 모양으로 보여요. 덱은 포인터나 키보드 포커스가 펼칠 때까지 앞 toast 뒤의 toast를 올려서 작게 그려요. gpuikit 덱도 이제 펼쳐지며, 작게 그리지는 않고 올리기만 해요. view는 chrome 값 `--toast-stack-share`를 받아요.
 - F1987-7.52: gpuikit workbench에서 닫기 control이나 action이 키보드 포커스를 가진 toast는 포인터 아래의 toast처럼 닫히지 않고 남아요. page와 mygo workbench도 그래요.
 - F1987-7.51: line 모양 toast의 닫기 control을 page, mygo, gpuikit workbench가 뒤집힌 보조 전경색으로 그려서, 뒤집힌 줄 위에서도 잘 보여요. 전에는 card 위 toast의 색을 써서 줄 위에서 흐릿했어요. 모든 테마에 새 token `fg2-inv`가 있고, view는 그것을 `--fg2-inv`로 받아요.

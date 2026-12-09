@@ -37,6 +37,53 @@
           "class": "set-dot"
         }
       }
+    },
+    {
+      "name": "settingsFoot",
+      "family": "settings",
+      "summary": "the foot of the settings tab: the line of saving at its start and the undo toast at its end, at least set-foot-h high and growing with the toast",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "minHeight": "set-foot-h",
+        "fixed": true,
+        "align": "center",
+        "justify": "between",
+        "gap": "u-4",
+        "padding": [
+          "u-0",
+          "u-8"
+        ],
+        "background": "bg1",
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "size": "set-text-help",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot"
+        }
+      }
     }
   ]
 }

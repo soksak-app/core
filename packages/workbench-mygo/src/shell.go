@@ -164,7 +164,7 @@ type metrics struct {
 	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
-	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX, setToastH, setToastPadL float32
+	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX, setToastH, setToastPadL, setFootH float32
 	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
 	toastShadowY, toastShadowBlur float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
@@ -410,6 +410,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-line-h", &m.toastLineH)
 	read("set-toast-h", &m.setToastH)
 	read("set-toast-pad-l", &m.setToastPadL)
+	read("set-foot-h", &m.setFootH)
 	read("toast-deck-lift", &m.toastDeckLift)
 	read("toast-deck-scale", &m.toastDeckScale)
 	read("toast-bar", &m.toastBar)

@@ -108,9 +108,9 @@ test("the pane pads 16, 24, 56 and 24 points", () => {
   assert.deepEqual(sides(rule(".set-pane"), "padding"), [16, 24, 56, 24]);
 });
 
-test("the foot is 34 points high, pads 0 and 16 points and draws 11.5 points", () => {
+test("the foot is at least 34 points high, pads 0 and 16 points and draws 11.5 points", () => {
   const body = rule(".set-foot");
-  assert.equal(points(declaration(body, "height")), 34);
+  assert.equal(points(declaration(body, "min-height")), 34);
   assert.deepEqual(sides(body, "padding"), [0, 16, 0, 16]);
   assert.equal(points(declaration(body, "font-size")), 11.5);
 });

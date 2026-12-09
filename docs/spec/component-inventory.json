@@ -8177,7 +8177,7 @@
       "name": "settingsFoot",
       "family": "settings",
       "summary": "the foot of the tab: ok icon and 바꾼 값은 바로 저장된다, with the undo toast at the end",
-      "spec": null,
+      "spec": "settingsFoot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8205,7 +8205,7 @@
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "foot"
+          "symbol": "settingsFootElement"
         },
         {
           "file": "packages/workbench/settings-ui.js",
@@ -8215,10 +8215,18 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFoot"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawSettingsFoot"
         }
       ],
       "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFoot"
+        },
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
           "symbol": "foot"

@@ -79,8 +79,8 @@ pub struct SettingsPane {
     pub menu_icon: Pixels,
     /// The corner of a menu item (set-r).
     pub menu_item_r: Pixels,
-    /// The look of the dot of an enabled plugin, SettingsMenuDot: the palette and the size setting at the frame factor 1, as the
-    /// settings tab draws its lengths without a factor.
+    /// The look of the dot of an enabled plugin, SettingsMenuDot, and of the foot, SettingsFoot: the palette and the size setting at the
+    /// frame factor 1, as the settings tab draws its lengths without a factor.
     pub dot: FrameLook,
     /// The spaces of the design (u-2, u-4, u-6).
     pub space1: Pixels,
@@ -106,9 +106,6 @@ pub struct SettingsPane {
     pub text_xs: Pixels,
     /// The space under the page in the pane (set-pane-pad-b).
     pub pane_bottom: Pixels,
-    /// The foot: its height and the padding at its sides (set-foot-h, u-8).
-    pub foot_h: Pixels,
-    pub foot_pad_x: Pixels,
     /// The key line: its gaps, the corner of a key box and the key text size (set-keys-gap-x, set-keys-gap-y,
     /// set-r-in, set-text-kbd).
     pub keys_gap_x: Pixels,
@@ -165,8 +162,6 @@ impl SettingsPane {
             text_sm: declared.length("set-text-sm"),
             text_help: declared.length("set-text-help"),
             pane_bottom: declared.length("set-pane-pad-b"),
-            foot_h: declared.length("set-foot-h"),
-            foot_pad_x: declared.length("u-8"),
             keys_gap_x: declared.length("set-keys-gap-x"),
             keys_gap_y: declared.length("set-keys-gap-y"),
             kbd_r: declared.length("set-r-in"),
@@ -948,9 +943,8 @@ pub fn pane(
     )
 }
 
-/// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by u-8 at each
-/// side, with the ok
-/// icon and the saving text at set-text-help in the muted color at its start and the undo toast at its end while the tab holds one
+/// foot draws the foot of the tab, SettingsFoot of the spec: the ok icon and the saving text at set-text-help in the muted color at its
+/// start and the undo toast at its end while the tab holds one; the foot is at least set-foot-h high and grows with the toast
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn foot(
     pane: &SettingsPane,
@@ -959,20 +953,8 @@ pub fn foot(
     toast: Option<impl IntoElement>,
 ) -> impl IntoElement {
     let saving: SharedString = saving.into();
-    div()
-        .flex()
-        .flex_row()
-        .w_full()
-        .h(pane.foot_h)
-        .flex_shrink_0()
-        .border_t(pane.border)
-        .border_color(pane.rule)
-        .bg(pane.bg1)
-        .px(pane.foot_pad_x)
-        .items_center()
-        .justify_between()
-        .gap(pane.row_gap)
-        .child(
+    SettingsFoot::new(pane.dot)
+        .part(
             div()
                 .flex()
                 .flex_row()
@@ -3902,3 +3884,58 @@ impl RenderOnce for SettingsMenuDot {
 }
 
 // generated:end settingsMenuDot
+
+// generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFoot is the foot of the settings tab: the line of saving at its start and the undo toast at its end, at least set-foot-h high
+/// and growing with the toast: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFoot {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFoot {
+    /// new returns the foot of the settings tab: the line of saving at its start and the undo toast at its end, at least set-foot-h high and growing with the toast.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFoot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFoot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .flex_none()
+            .min_h(d.length("set-foot-h"))
+            .gap(self.look.step("u-4"))
+            .pr(self.look.step("u-8"))
+            .pl(self.look.step("u-8"))
+            .bg(p.bg1)
+            .border_t(p.bw)
+            .border_color(p.rule)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFoot

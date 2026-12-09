@@ -163,9 +163,9 @@ test("the plain counts of the menu are the muted description text of the design'
 test("the foot and its undo toast have the box of the design's .c-foot and .c-toast", async () => {
   // .c-foot{height:34px;gap:8px;padding:0 16px;border-top:1px;font-size:11.5px;color:var(--fg3)}: the height holds the top border.
   assert.deepEqual([chrome["set-foot-h"], chrome["set-toast-h"], chrome["set-toast-pad-l"]], ["34px", "26px", "10px"]);
-  const foot = [["height", "var(--set-foot-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--u-4)"], ["padding-top", "0px"],
-    ["padding-right", "var(--u-8)"], ["padding-bottom", "0px"], ["padding-left", "var(--u-8)"], ["font-size", "var(--set-text-help)"],
-    ["color", "var(--muted)"]];
+  // The foot grows from that height with its undo toast (docs/spec/settings.md#saving-and-undo).
+  const foot = [["min-height", "var(--set-foot-h)"], ["box-sizing", "border-box"], ["gap", "var(--u-4)"], ["padding", "0 var(--u-8)"],
+    ["font-size", "var(--set-text-help)"], ["color", "var(--muted)"]];
   assert.deepEqual(foot.map(([property]) => [property, declared(".set-foot", property)]), foot);
   // .c-toast{height:26px;gap:8px;padding:0 4px 0 10px;border-radius:6px}, inside the foot; the box grows from that height to hold
   // its wrapped text (docs/spec/settings.md#saving-and-undo).
