@@ -5491,9 +5491,7 @@ impl RenderOnce for ControlsHelpLine {
             .items_center()
             .gap(self.look.step("u-2"))
             .pt(self.look.step("u-2"))
-            .when(!(self.shown), |row| {
-                row.hidden().group_hover("help-line", |style| style.flex())
-            })
+            .when(!(self.shown), |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())

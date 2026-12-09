@@ -68,7 +68,7 @@ test("the Slider and its range are drawn from the spec in every host and run the
 // (F1987-30.14).
 test("the help line reveals by its flag alone in every host", () => {
   const css = block(read("packages/workbench/settings.css"), "controlsHelpLine");
-  assert.doesNotMatch(css, /help-line/);
+  assert.doesNotMatch(css, /:hover/);
   assert.match(css, /\.set-help\[data-shown="true"\]\{display:flex\}/);
   const go = block(read("packages/workbench-mygo/src/components_controls.go"), "controlsHelpLine");
   assert.doesNotMatch(go, /hovered/);

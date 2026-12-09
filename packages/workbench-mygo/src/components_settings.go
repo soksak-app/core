@@ -200,7 +200,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
 					s.controlsHelpIcon(c, "badge-warn", "no")
 					s.controlsHelpText(c, row.help, false)
-				}, true, false)
+				}, true)
 			})
 			return
 		}
@@ -2029,7 +2029,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			s.controlsHelpLine(c, "core.settings-tab.text-error", key, func() {
 				s.controlsHelpIcon(c, "badge-warn", "no")
 				s.controlsHelpText(c, message, false)
-			}, message != "", false)
+			}, message != "")
 		}
 		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs

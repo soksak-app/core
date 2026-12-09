@@ -140,7 +140,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsTextBox(c, n.Expose, specText(n, "label"), children)
 	}
 	kinds["controlsHelpLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsHelpLine(c, n.Expose, n.Item, children, specFlag(n, "shown"), specFlag(n, "hovered"))
+		s.controlsHelpLine(c, n.Expose, n.Item, children, specFlag(n, "shown"))
 	}
 	kinds["controlsHelpIcon"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsHelpIcon(c, specTextOr(n, "icon", "badge-warn"), specTextOr(n, "tone", "no"))

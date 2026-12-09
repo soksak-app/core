@@ -1147,7 +1147,7 @@ button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offs
 
 /* generated:begin controlsHelpLine by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-help{display:flex;align-items:center;gap:var(--u-2);padding:var(--u-2) 0 0 0;font-family:var(--ui-font);font-size:var(--set-text-help);line-height:var(--set-help-line);display:none}
-.set-help[data-shown="true"],.help-line:hover .set-help{display:flex}
+.set-help[data-shown="true"]{display:flex}
 /* generated:end controlsHelpLine */
 
 /* generated:begin controlsHelpIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */

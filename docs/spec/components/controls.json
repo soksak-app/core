@@ -2162,7 +2162,6 @@
           "flags": [
             "shown"
           ],
-          "hover": "help-line",
           "leave": true
         }
       },
