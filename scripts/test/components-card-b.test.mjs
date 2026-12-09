@@ -276,3 +276,13 @@ test("the framed row of the tools of a head is the generated cardToolRow in the 
   assert.match(parts, /CardToolRow::new\(/);
   assert.doesNotMatch(parts, /fn tool_row\(/);
 });
+
+test("the close mark of a card tab is the generated cardTabClose in the three workbenches", async () => {
+  // The ✕ mark is a button of the text-small size in the color of its tab, faint at rest and opaque under the pointer, its hover a
+  // tenth-part mix of the no color on the tab-x-hover-mix share (docs/spec/components/card.json#cardTabClose).
+  const { component, hosts } = await generatedPart("cardTabClose");
+  assert.equal(component.role, "button");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.tab__x\b/m);
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /function closeTab\(/);
+});
