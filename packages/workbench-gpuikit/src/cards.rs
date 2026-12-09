@@ -14,16 +14,14 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, card_body,
-        card_frame, card_place, card_status, card_status_row, dragged, group_card,
-        group_focus_color, sided, stage, status_note,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneFocusMark, SideColumn,
+        card_body, card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        group_focus_color, head_dot_look, sided, stage, status_note,
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
     components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
-    components_plane::{
-        Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
-    },
+    components_plane::{Axis as PlaneAxis, Boundary, divider, drop_preview, plane_element, rule},
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
         card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
@@ -276,11 +274,10 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     ),
                 }
             }
-            parts.extend(
-                marks
-                    .into_iter()
-                    .map(|mark| focus_mark(&draw.look, mark).into_any_element()),
-            );
+            parts.extend(marks.into_iter().map(|mark| {
+                // The corners are planeFocusMark of the spec.
+                PlaneFocusMark::new(mark, head_dot_look(draw.look)).into_any_element()
+            }));
             let preview = draw
                 .model
                 .dragging

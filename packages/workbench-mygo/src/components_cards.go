@@ -532,3 +532,26 @@ func (s *Shell) cardOverlayRow(c *ui.Context, children func()) {
 }
 
 // generated:end cardOverlayRow
+
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeFocusMark paints the focus mark at the four corners of the focused card body around rect with p: at each corner an arm along the top
+// or bottom edge and one along the side, focus-mark-len long and focus-mark-t thick, in the color focus.
+func (s *Shell) planeFocusMark(p *ui.Painter, rect ui.Rect) {
+	length, thick := s.metrics.focusMarkLen, s.metrics.focusMarkT
+	left, top, right, bottom := rect.X, rect.Y, rect.X+rect.W, rect.Y+rect.H
+	for _, arm := range []ui.Rect{
+		{X: left, Y: top, W: length, H: thick},
+		{X: left, Y: top, W: thick, H: length},
+		{X: right - length, Y: top, W: length, H: thick},
+		{X: right - thick, Y: top, W: thick, H: length},
+		{X: left, Y: bottom - thick, W: length, H: thick},
+		{X: left, Y: bottom - length, W: thick, H: length},
+		{X: right - length, Y: bottom - thick, W: length, H: thick},
+		{X: right - thick, Y: bottom - length, W: thick, H: length},
+	} {
+		p.Fill(arm, s.palette.Focus, 0)
+	}
+}
+
+// generated:end planeFocusMark

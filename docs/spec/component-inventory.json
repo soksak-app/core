@@ -3444,7 +3444,7 @@
       "name": "planeFocusMark",
       "family": "card",
       "summary": "the focus mark at the four corners of the focused card body (focusInd corner)",
-      "spec": null,
+      "spec": "planeFocusMark",
       "design": [],
       "page": [
         {
@@ -3452,20 +3452,20 @@
           "symbol": ".focus-mark"
         },
         {
-          "file": "packages/workbench/plane.js",
-          "symbol": "markFocus"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeFocusMarkElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRail"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeFocusMark"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "focus_mark"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneFocusMark"
         }
       ]
     },

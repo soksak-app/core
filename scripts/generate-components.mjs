@@ -130,7 +130,8 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "corners"]);
+// Corners are the two arms at each of the four corners of a rectangle that the caller places, as the focus mark of a card (F1987-8.25).
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -224,6 +225,8 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 // The look of a stack: its width, its distance from the side and from the status bar, the distance of its centered form, the gap of its
 // items, the lift of an item behind the front one, its scale, the share of the height of the window that it takes at most and the bleed of
 // the shadow of an item, each a chrome metric; the scale and the share are chrome numbers (F1987-7.53).
+// The look of corners: the theme token of the arms, the chrome metric of the length of an arm and that of its thickness.
+const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 const STACK_LOOK_KEYS = Object.freeze(["width", "side", "bottom", "centerBottom", "gap", "lift", "scale", "share", "bleed"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
 const TONE_FIELDS = Object.freeze(["fill", "color"]);
@@ -483,8 +486,10 @@ export function readSpec(spec, declaration) {
     if (kind === "countdown" && component.element !== null) refuse(name, "a countdown has no element name");
     // A stack is no element: it places the toasts of the window above its status bar (F1987-7.53).
     if (kind === "stack" && component.element !== null) refuse(name, "a stack has no element name");
+    // Corners are no element: they mark the rectangle of another element and take no pointer (F1987-8.25).
+    if (kind === "corners" && component.element !== null) refuse(name, "corners have no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
-      || kind === "countdown" || kind === "stack");
+      || kind === "countdown" || kind === "stack" || kind === "corners");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -645,6 +650,10 @@ export function readSpec(spec, declaration) {
       if (params.get(spread)?.kind !== "flag" || params.get(spread).state !== undefined) refuse(name, `its stack spreads by ${spread}, which is no flag parameter`);
       if (params.get(children)?.kind !== "children") refuse(name, `its stack holds ${children}, which is no children parameter`);
       if (component.role !== null) refuse(name, "a stack has no role");
+    } else if (kind === "corners") {
+      onlyKeys(name, "the part", component.parts, ["kind"]);
+      if (component.role !== null) refuse(name, "corners have no role");
+      if (component.params.length > 0) refuse(name, "corners take no parameter: the caller gives the rectangle");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
@@ -1058,6 +1067,14 @@ export function readSpec(spec, declaration) {
       if (!Number.isFinite(Number(chrome[opacity]))) refuse(name, `the look opacity ${opacity} is no chrome number`);
       if (component.states.length > 0) refuse(name, "a countdown has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a countdown has no modifier");
+    } else if (kind === "corners") {
+      // The arms of corners are of a theme token, a chrome length long and a chrome length thick; corners have no state.
+      onlyKeys(name, "the look", component.look, CORNERS_LOOK_KEYS);
+      if (CORNERS_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of corners needs ${CORNERS_LOOK_KEYS.join(", ")}`);
+      if (!tokens.has(component.look.color)) refuse(name, `the look color ${component.look.color} is no theme token`);
+      for (const key of ["length", "thick"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
+      if (component.states.length > 0) refuse(name, "corners have no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "corners have no modifier");
     } else if (kind === "stack") {
       // Every length of a stack is a chrome metric, and its scale and its share are chrome numbers, the share above none and below one.
       onlyKeys(name, "the look", component.look, STACK_LOOK_KEYS);
@@ -1863,6 +1880,7 @@ function pageFactory(component) {
   if (component.parts.kind === "mark") return pageMarkFactory(component);
   if (component.parts.kind === "countdown") return pageCountdownFactory(component);
   if (component.parts.kind === "stack") return pageStackFactory(component);
+  if (component.parts.kind === "corners") return pageCornersFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -2715,6 +2733,104 @@ function pageStackFactory(component) {
   ].join("\n");
 }
 
+// The eight arms of corners in a rectangle, each as [left, top, width, height] of the words of its writer: two at each corner, one along
+// the top or bottom edge and one along the side, from the top left corner to the bottom right one (F1987-8.25).
+const CORNER_ARMS = Object.freeze([
+  ["left", "top", "length", "thick"], ["left", "top", "thick", "length"],
+  ["right - length", "top", "length", "thick"], ["right - thick", "top", "thick", "length"],
+  ["left", "bottom - thick", "length", "thick"], ["left", "bottom - length", "thick", "length"],
+  ["right - length", "bottom - thick", "length", "thick"], ["right - thick", "bottom - length", "thick", "length"],
+]);
+// The page places each arm by its side: the background position of the arms of CORNER_ARMS.
+const CORNER_SIDES = Object.freeze(["left top", "left top", "right top", "right top", "left bottom", "left bottom", "right bottom", "right bottom"]);
+
+/** Sets the class of root, which its caller places over a rectangle, to corners (F1987-8.25), and returns root. */
+function pageCornersFactory(component) {
+  return [
+    "/**",
+    ...commentLines(" *", `Sets the class of root to ${component.summary}, and returns root; its caller places root over the rectangle that it marks.`),
+    " */",
+    `export function ${component.name}Element(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rule of corners on the page: an absolute box over the layers of the plane that takes no pointer, whose eight backgrounds of the color
+ * draw the arms of CORNER_ARMS, each the length long and the thickness thick, at its corner.
+ */
+function pageCornersRules(component) {
+  const { color, length, thick } = component.look;
+  const fill = `linear-gradient(var(--${color}),var(--${color}))`;
+  const size = (arm) => `${arm[2] === "length" ? `var(--${length})` : `var(--${thick})`} ${arm[3] === "length" ? `var(--${length})` : `var(--${thick})`}`;
+  return `.${component.targets.page.class}{position:absolute;z-index:80;pointer-events:none;background-image:${CORNER_ARMS.map(() => fill).join(",")};`
+    + `background-size:${CORNER_ARMS.map(size).join(",")};background-position:${CORNER_SIDES.join(",")};background-repeat:no-repeat}`;
+}
+
+/** The paint method of corners on the Shell of mygo (F1987-8.25): it fills the eight arms of CORNER_ARMS in rect with the painter p. */
+function goCorners(component) {
+  const { color, length, thick } = component.look;
+  const arm = ([x, y, w, h]) => `{X: ${x}, Y: ${y}, W: ${w}, H: ${h}}`;
+  return [
+    ...commentLines("//", `${component.name} paints ${component.summary} around rect with p: at each corner an arm along the top or bottom edge and one along the side, ${length} long and ${thick} thick, in the color ${color}.`),
+    `func (s *Shell) ${component.name}(p *ui.Painter, rect ui.Rect) {`,
+    `\tlength, thick := ${goLength(length)}, ${goLength(thick)}`,
+    "\tleft, top, right, bottom := rect.X, rect.Y, rect.X+rect.W, rect.Y+rect.H",
+    "\tfor _, arm := range []ui.Rect{",
+    ...CORNER_ARMS.map((each) => `\t\t${arm(each)},`),
+    "\t} {",
+    `\t\tp.Fill(arm, ${goColor(component, color)}, 0)`,
+    "\t}",
+    "}",
+  ].join("\n");
+}
+
+/** The component of corners in gpuikit (F1987-8.25): a struct of its rectangle in the stage, whose render draws the eight arms of CORNER_ARMS. */
+function rustCorners(component) {
+  const type = rustType(component.name);
+  const { color, length, thick } = component.look;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}: at each corner of its rectangle an arm along the top or bottom edge and one along the side, ${length} long and ${thick} thick, in the color ${color}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    rect: Bounds<Pixels>,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary} around rect in the stage.`),
+    "    pub fn new(rect: Bounds<Pixels>, look: FrameLook) -> Self {",
+    "        Self { rect, look }",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        let (length, thick) = (",
+    `            self.look.length(${JSON.stringify(length)}),`,
+    `            self.look.length(${JSON.stringify(thick)}),`,
+    "        );",
+    "        let (left, top) = (self.rect.origin.x, self.rect.origin.y);",
+    "        let (right, bottom) = (left + self.rect.size.width, top + self.rect.size.height);",
+    "        let arms = [",
+    ...CORNER_ARMS.map((each) => `            (${each.join(", ")}),`),
+    "        ];",
+    `        let color = ${rustColor(component, color)};`,
+    "        div()",
+    "            .absolute()",
+    "            .top_0()",
+    "            .left_0()",
+    "            .size_full()",
+    "            .children(arms.map(|(x, y, width, height)| {",
+    "                div().absolute().left(x).top(y).w(width).h(height).bg(color)",
+    "            }))",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 /**
  * The rules of a stack on the page: a reversed column fixed above the status bar (absolute in a native modal dialog), the first child the
  * lowest, at most its share of the height of the window high and scrolled when taller, wider by the bleed on each side and padded by it so
@@ -3424,6 +3540,7 @@ function pageRulesOf(component) {
   if (component.parts.kind === "mark") return pageMarkRules(component);
   if (component.parts.kind === "countdown") return pageCountdownRules(component);
   if (component.parts.kind === "stack") return pageStackRules(component);
+  if (component.parts.kind === "corners") return pageCornersRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -4112,6 +4229,7 @@ function goMethod(component) {
   if (component.parts.kind === "mark") return goMark(component);
   if (component.parts.kind === "countdown") return goCountdown(component);
   if (component.parts.kind === "stack") return goStack(component);
+  if (component.parts.kind === "corners") return goCorners(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return [goTextMethod(component), ...(component.title === undefined ? [] : ["", goTitleFunction(component)])].join("\n");
 }
@@ -5778,6 +5896,7 @@ function rustComponent(component) {
   if (component.parts.kind === "mark") return rustMark(component);
   if (component.parts.kind === "countdown") return rustCountdown(component);
   if (component.parts.kind === "stack") return rustStackComponent(component);
+  if (component.parts.kind === "corners") return rustCorners(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return [rustTextComponent(component), ...(component.title === undefined ? [] : ["", rustTitleFunction(component)])].join("\n");
 }
@@ -7330,7 +7449,7 @@ function pageSpecKinds(components) {
 // A stack is the top layer of a window that holds the toasts of the workbench, and a countdown is the bar of a toast that the timer of
 // the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
-  && component.parts.kind !== "stack" && component.parts.kind !== "countdown";
+  && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "corners";
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme

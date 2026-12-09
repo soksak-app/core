@@ -96,7 +96,7 @@ fn points(name: &str) -> f64 {
 
 /// head_dot_look returns the look of the accent dot of a card head, CardHeadDot: the palette and the size of look at the frame factor 1,
 /// as the head of a card draws its lengths without a factor ([rendering](../../../docs/spec/text-size.md#rendering)).
-fn head_dot_look(look: Look) -> FrameLook {
+pub(crate) fn head_dot_look(look: Look) -> FrameLook {
     FrameLook {
         palette: look.palette,
         size: look.size,
@@ -2368,3 +2368,52 @@ impl RenderOnce for CardOverlayRow {
 }
 
 // generated:end cardOverlayRow
+
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneFocusMark is the focus mark at the four corners of the focused card body: at each corner of its rectangle an arm along the top or
+/// bottom edge and one along the side, focus-mark-len long and focus-mark-t thick, in the color focus.
+#[derive(IntoElement)]
+pub struct PlaneFocusMark {
+    rect: Bounds<Pixels>,
+    look: FrameLook,
+}
+
+impl PlaneFocusMark {
+    /// new returns the focus mark at the four corners of the focused card body around rect in the stage.
+    pub fn new(rect: Bounds<Pixels>, look: FrameLook) -> Self {
+        Self { rect, look }
+    }
+}
+
+impl RenderOnce for PlaneFocusMark {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let (length, thick) = (
+            self.look.length("focus-mark-len"),
+            self.look.length("focus-mark-t"),
+        );
+        let (left, top) = (self.rect.origin.x, self.rect.origin.y);
+        let (right, bottom) = (left + self.rect.size.width, top + self.rect.size.height);
+        let arms = [
+            (left, top, length, thick),
+            (left, top, thick, length),
+            (right - length, top, length, thick),
+            (right - thick, top, thick, length),
+            (left, bottom - thick, length, thick),
+            (left, bottom - length, thick, length),
+            (right - length, bottom - thick, length, thick),
+            (right - thick, bottom - length, thick, length),
+        ];
+        let color = self.look.palette.focus;
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .children(arms.map(|(x, y, width, height)| {
+                div().absolute().left(x).top(y).w(width).h(height).bg(color)
+            }))
+    }
+}
+
+// generated:end planeFocusMark

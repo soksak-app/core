@@ -241,6 +241,29 @@
           "class": "chrome__overlays"
         }
       }
+    },
+    {
+      "name": "planeFocusMark",
+      "family": "card",
+      "summary": "the focus mark at the four corners of the focused card body",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "corners"
+      },
+      "look": {
+        "color": "focus",
+        "length": "focus-mark-len",
+        "thick": "focus-mark-t"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "focus-mark"
+        }
+      }
     }
   ]
 }

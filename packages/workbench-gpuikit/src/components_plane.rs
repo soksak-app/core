@@ -1,5 +1,5 @@
 //! The plane components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
-//! element of the plane, a stretch of a boundary line, the drop preview, the focus mark and the grab area of a boundary with its grip
+//! element of the plane, a stretch of a boundary line, the drop preview and the grab area of a boundary with its grip
 //! ([drawing](../../../docs/spec/groups.md#drawing)). The layout model decides each rectangle in plane points, and the caller places
 //! the plane at its inset in the stage. Each component takes its measures from the chrome tokens of `workbench.json` and its colors
 //! from the look.
@@ -127,34 +127,6 @@ fn srgb(color: Rgba) -> [f64; 4] {
         channel(color.b),
         f64::from(color.a),
     ]
-}
-
-/// focus_mark draws the focus mark around rect in the stage, in the focus color: two arms at each of the four corners, each
-/// `focus-mark-len` long and `focus-mark-t` thick along the edges of rect.
-pub fn focus_mark(look: &Look, rect: Bounds<Pixels>) -> impl IntoElement {
-    let declared = declarations();
-    let (length, thick) = (
-        declared.length("focus-mark-len"),
-        declared.length("focus-mark-t"),
-    );
-    let (left, top) = (rect.origin.x, rect.origin.y);
-    let (right, bottom) = (left + rect.size.width, top + rect.size.height);
-    let arms = [
-        (left, top, length, thick),
-        (left, top, thick, length),
-        (right - length, top, length, thick),
-        (right - thick, top, thick, length),
-        (left, bottom - thick, length, thick),
-        (left, bottom - length, thick, length),
-        (right - length, bottom - thick, length, thick),
-        (right - thick, bottom - length, thick, length),
-    ];
-    let color = look.palette.focus;
-    div().absolute().top_0().left_0().size_full().children(
-        arms.map(|(x, y, width, height)| {
-            div().absolute().left(x).top(y).w(width).h(height).bg(color)
-        }),
-    )
 }
 
 /// Axis is the axis of a boundary: `X` for a boundary between two columns, which moves along x, and `Y` for one between two rows.

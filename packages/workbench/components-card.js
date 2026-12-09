@@ -332,3 +332,14 @@ export function cardOverlayRowElement(root) {
   return root;
 }
 // generated:end cardOverlayRow
+
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the focus mark at the four corners of the focused card body, and returns root; its caller places root over the
+ * rectangle that it marks.
+ */
+export function planeFocusMarkElement(root) {
+  root.className = "focus-mark";
+  return root;
+}
+// generated:end planeFocusMark

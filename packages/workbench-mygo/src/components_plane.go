@@ -37,15 +37,9 @@ func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect, inset float32) {
 	if mark == nil {
 		return
 	}
-	const length, thick = 14, 1 // The chrome metrics focus-mark-len and focus-mark-t.
 	left, top := at(mark.X, mark.Y)
-	right, bottom := left+float32(mark.W), top+float32(mark.H)
-	for _, corner := range []ui.Rect{{X: left, Y: top, W: length, H: thick}, {X: left, Y: top, W: thick, H: length},
-		{X: right - length, Y: top, W: length, H: thick}, {X: right - thick, Y: top, W: thick, H: length},
-		{X: left, Y: bottom - thick, W: length, H: thick}, {X: left, Y: bottom - length, W: thick, H: length},
-		{X: right - length, Y: bottom - thick, W: length, H: thick}, {X: right - thick, Y: bottom - length, W: thick, H: length}} {
-		p.Fill(corner, s.palette.Focus, 0)
-	}
+	// The corners are planeFocusMark of the spec.
+	s.planeFocusMark(p, ui.Rect{X: left, Y: top, W: float32(mark.W), H: float32(mark.H)})
 }
 
 // paintGrips paints the grips of the dividers. The grips lie over the rail, whose outline runs along the boundaries.

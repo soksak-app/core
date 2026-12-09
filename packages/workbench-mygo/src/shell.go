@@ -162,6 +162,9 @@ type metrics struct {
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
+	// The focus mark at the corners of the focused card body (.focus-mark of packages/workbench/app.css).
+	focusMarkLen, focusMarkT float32
+
 	// The card head (.chrome of packages/workbench/app.css).
 	cardTabAtBase                                                                                                                                                                                                                                                                                                                                    float32
 	cardTabFont                                                                                                                                                                                                                                                                                                                                      string
@@ -411,6 +414,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("card-button", &m.cardButton)
 	read("card-icon", &m.cardIcon)
 	read("card-acts-gap", &m.cardActsGap)
+	read("focus-mark-len", &m.focusMarkLen)
+	read("focus-mark-t", &m.focusMarkT)
 	read("card-acts-pad", &m.cardActsPad)
 	read("card-act-half-opacity", &m.cardActHalfOpacity)
 	read("tab-gap", &m.tabGap)
