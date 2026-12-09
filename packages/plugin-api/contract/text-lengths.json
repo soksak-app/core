@@ -1,0 +1,53 @@
+{
+  "description": "The length in characters of the texts of a tab report, of a notice, of a group, of a sidebar set, of a setting value and of a URL counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices, docs/spec/groups.md#commands, docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls, docs/spec/cli.md#opening-an-address, docs/spec/plugins.md#opening-links, docs/spec/native-host.md). The name of each of the choices that a stored owned group holds is group.choices, and the text of core.card.badge is card.badge. The source of a login and the label of a usage line that the status program of an account prints (docs/spec/plugins.md#accounts) are account.source and account.usage.label. The head title of a core page of settingsPages (docs/spec/settings.md#declarations) is settings.page.title, which the manifest reader of the SDK checks with its core option. Each of elementTexts is the text of an element item of a window snapshot (docs/spec/exposure.md#window-snapshot) of count characters, which the item cuts to its first keep characters. Each of describeValues is the JSON text of a status value of count characters, which the compact window description of sok (docs/spec/cli.md#window-description) cuts to its first keep characters, with cut when it was cut. Each of senderNames is the name of the sending tab of an injected message of count characters (docs/spec/messaging.md#injected-message), which the page of the terminal plugin shows as its first keep characters followed by an ellipsis when keep is less than count; the terminal plugin replays it from the copy that the plugin API publishes as contract/text-lengths.json. The description in the front matter of the agent skill of sok (docs/spec/cli.md#agent-skill) is skill.description, and a description of an entry of a registry index (docs/spec/installation.md) is registry.description. The app of a program state value (docs/spec/program-state.md#value) is program.app, and the label of a tab state entry that the host stores (docs/spec/native-host.md) is tab.state.label. The title and the body of a system notification that the host posts for a tab (docs/spec/plugins.md#tab-reports) are notification.title and notification.body. The address of core.url.open and sok open is url.open, the URL that the host opens for runtime.links.open is url.link, and the URL of a deep link is url.deep-link. For each limit a host accepts a text of max characters and refuses one of max + 1, both of the letter a and of the character 😀, which is one scalar value and two UTF-16 units, and refuses a text of min - 1 characters when min is above 0. A limit with a prefix starts each text with it: a text of n characters is the prefix and n minus its length of the character, and the text of min - 1 characters is of the letter a alone. The value of a Text setting is checked against a declared maxLength of max. The host checks the longest folder value of a grant request (docs/spec/sidecars.md#requests) with settings.value.folder. Each cut keeps whole scalar values: a refused operation of a tab is shown as prefix and the first keep characters of the cause, given as count times the character, followed by an ellipsis when keep is less than count; an error line, given as count times the character with no space and no colon, gives a title of the first title characters and a text of the rest.",
+  "character": "😀",
+  "limits": [
+    {"name": "tab.title", "min": 1, "max": 256},
+    {"name": "tab.footer", "min": 1, "max": 1024},
+    {"name": "tab.error", "min": 1, "max": 1024},
+    {"name": "notice.title", "min": 1, "max": 120},
+    {"name": "notice.text", "min": 0, "max": 1024},
+    {"name": "notice.action.label", "min": 1, "max": 24},
+    {"name": "group.name", "min": 1, "max": 40},
+    {"name": "group.request", "min": 1, "max": 128},
+    {"name": "group.choices", "min": 1, "max": 40},
+    {"name": "card.badge", "min": 1, "max": 12},
+    {"name": "account.source", "min": 1, "max": 80},
+    {"name": "account.usage.label", "min": 1, "max": 40},
+    {"name": "settings.set.title", "min": 1, "max": 40},
+    {"name": "settings.page.title", "min": 1, "max": 40},
+    {"name": "settings.value.text", "min": 1, "max": 40},
+    {"name": "settings.value.address", "min": 0, "max": 2048, "prefix": "https://"},
+    {"name": "settings.value.folder", "min": 1, "max": 2048, "prefix": "/"},
+    {"name": "url.open", "min": 0, "max": 8192, "prefix": "https://a.test/"},
+    {"name": "url.link", "min": 0, "max": 8192, "prefix": "https://a.test/"},
+    {"name": "url.deep-link", "min": 0, "max": 8192, "prefix": "soksak://core/x?a="},
+    {"name": "skill.description", "min": 0, "max": 1024},
+    {"name": "registry.description", "min": 1, "max": 200},
+    {"name": "program.app", "min": 1, "max": 64},
+    {"name": "tab.state.label", "min": 1, "max": 256},
+    {"name": "notification.title", "min": 1, "max": 256},
+    {"name": "notification.body", "min": 1, "max": 1024}
+  ],
+  "refusals": [
+    {"prefix": "저장하지 못했습니다 · save: ", "count": 1100, "keep": 1004},
+    {"prefix": "저장하지 못했습니다 · save: ", "count": 1005, "keep": 1005}
+  ],
+  "errorLines": [
+    {"count": 130, "title": 120, "text": 10},
+    {"count": 120, "title": 120, "text": 0}
+  ],
+  "elementTexts": [
+    {"count": 130, "keep": 120},
+    {"count": 120, "keep": 120},
+    {"count": 1, "keep": 1}
+  ],
+  "describeValues": [
+    {"count": 210, "keep": 200, "cut": true},
+    {"count": 200, "keep": 200, "cut": false}
+  ],
+  "senderNames": [
+    {"count": 41, "keep": 39},
+    {"count": 40, "keep": 40}
+  ]
+}

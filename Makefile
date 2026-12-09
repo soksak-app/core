@@ -679,6 +679,7 @@ create-published-cases:
 	@cp docs/spec/cases/sidecars/* packages/plugin-api/contract/sidecars/
 	@cp docs/spec/cases/layout/* packages/plugin-api/contract/layout/
 	@cp docs/spec/cases/status-values.json packages/plugin-api/contract/status-values.json
+	@cp docs/spec/cases/text-lengths.json packages/plugin-api/contract/text-lengths.json
 	@for file in packages/plugin-api/contract/page-wire/*.json; do cp docs/spec/cases/page-wire/$$(basename $$file) $$file; done
 	@for file in packages/plugin-api/contract/view-wire/*.json; do cp docs/spec/cases/view-wire/$$(basename $$file) $$file; done
 
