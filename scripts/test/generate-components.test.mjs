@@ -1202,3 +1202,20 @@ test("an optional icon child is drawn only while the icon is set", () => {
   assert.match(block(text(".go")), /if icon != "" \{/);
   assert.match(block(text(".rs")), /when_some\(self\.icon/);
 });
+
+// A modifier with textAs label of a button of children draws no text child, and the label is the accessible name of the button: the page
+// gives the button aria-label and title, mygo labels the pressed element and gpuikit gives it the accessible name (F1987-7.103).
+test("a textAs label modifier draws no text and names the button on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = [...chip.params, { name: "iconOnly", kind: "flag" }];
+  chip.modifiers = [{ modifier: "iconOnly", look: { square: true }, textAs: "label" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".js")), /aria-label/);
+  assert.match(block(text(".js")), /title/);
+  assert.match(block(text(".go")), /\.Label\(label\)/);
+  assert.match(block(text(".rs")), /accessible\(/);
+});
