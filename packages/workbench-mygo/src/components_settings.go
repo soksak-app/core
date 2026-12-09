@@ -722,33 +722,11 @@ func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane setti
 	})
 }
 
-// drawSettingsNavItem draws an item of the menu, the .set-button--nav of packages/workbench/settings.css: its icon, its name, and its
-// badge, count or dot at the end. An item under the pointer stands on bg4 (.c-nav-i:hover), the shown page is bold on acc-soft
-// (.c-nav-i.on), and a focused item is ringed in rail inside its edge (:focus-visible of the design).
+// drawSettingsNavItem draws an item of the menu, settingsMenuItem of the spec: its icon, its name, and its badge, count or dot at the
+// end (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	m := s.metrics
 	on := control.On != nil && *control.On
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(pane.navR).
-		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
-	// The dot of an enabled plugin is an element of the button, which the element tree reports only when the button asks for its children.
-	button.ShowChildren().FocusRingColor(s.palette.Rail)
-	color := s.palette.Fg2
-	if button.Hovered() {
-		color = s.palette.Fg
-		button.Background(s.palette.Bg4)
-	}
-	if on {
-		color = s.palette.Fg
-		button.Background(s.palette.AccSoft)
-	}
-	button.Children(func() {
-		ui.Icon(c, s.designIcon(control.menuIcon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(color)
-		label := ui.Text(c, control.Label).FontSize(s.settingsText("set-text")).TextColor(color).NoWrap()
-		if on {
-			label.Bold()
-		}
-		ui.Box(c).Grow(1)
+	s.settingsMenuItem(c, control.Name, control.Command.Name, control.Label, control.item(), control.menuIcon, control.Command.Params, on, func() {
 		if control.dot {
 			// The dot of an enabled plugin, settingsMenuDot, stands at the end.
 			s.settingsMenuDot(c, "core.settings-tab.dot", "사용 중", control.item())
@@ -1976,3 +1954,30 @@ func (s *Shell) settingsMenu(c *ui.Context, children func()) {
 }
 
 // generated:end settingsMenu
+// generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuItem draws one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4
+// in fg under the pointer and bold in fg on acc-soft while it is the shown page, showing label in the color fg2. It presses the command
+// command with params under the element name name.
+func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon string, params any, selected bool, end func()) {
+	color, weight, background := s.palette.Fg2, s.weight("weight-regular"), ui.Color{}
+	if selected {
+		color, weight, background = s.palette.Fg, s.weight("weight-strong"), s.palette.AccSoft
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontWeight(weight).ShowChildren().Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Padding(0, s.step("u-4"), 0, s.metrics.setMenuItemPadStart).FillWidth().Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.setMenuItemH)
+	// The hover draws the label in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html:300 .c-nav-i:hover).
+	hovered := button.Hovered() && !selected
+	if hovered {
+		color, background = s.palette.Fg, s.palette.Bg4
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
+		ui.Text(c, label).SingleLine().FontSize(s.metrics.setText).FontWeight(weight).TextColor(color)
+		ui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Children(end)
+	})
+}
+
+// generated:end settingsMenuItem

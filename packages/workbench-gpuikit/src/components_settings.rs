@@ -477,7 +477,7 @@ pub fn section(
 }
 
 /// MenuItem is the MenuItem of the component set, one item of the menu: its element name, the identity of its button among the items,
-/// its label, the asset path of its icon, whether it is the shown page, the count at its end, whether it ends with the dot of an
+/// its label, the name of its declared icon, whether it is the shown page, the count at its end, whether it ends with the dot of an
 /// enabled plugin, the badge at its end, and the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
 pub struct MenuItem {
     name: SharedString,
@@ -492,8 +492,8 @@ pub struct MenuItem {
 }
 
 impl MenuItem {
-    /// new returns the item of the element name name whose button has the identity id among the items, with its label, the asset
-    /// path of its icon and the handler of its press.
+    /// new returns the item of the element name name whose button has the identity id among the items, with its label, the name
+    /// of its declared icon and the handler of its press.
     pub fn new(
         name: impl Into<SharedString>,
         id: impl Into<SharedString>,
@@ -539,70 +539,34 @@ impl MenuItem {
     }
 }
 
-/// menu_item draws an item of the menu, the .set-button--nav of the design: a button of the role menuitem, set-menu-item-h high, with
-/// its icon, its label at set-text and its end, u-4 apart; the label and the icon are fg2, and fg under the pointer on bg4
-/// (.c-nav-i:hover); the shown page is bold in fg on acc-soft (.c-nav-i.on). The dot of an enabled plugin is the element
-/// core.settings-tab.dot in the ok color ([menu](../../../docs/spec/settings.md#menu)).
+/// menu_item draws an item of the menu, SettingsMenuItem of the spec: its icon, its label and its end, the dot of an enabled plugin, the
+/// badge or the plain count SettingsMenuCount ([menu](../../../docs/spec/settings.md#menu)).
 fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
-    let hovered = SharedString::from(format!("menu-item-{}", item.id));
-    let color = if item.selected { pane.fg } else { pane.fg2 };
-    let hover = pane.fg;
-    let press = item.press.clone();
-    let button = Button::new(ElementId::Name(item.id.clone()))
-        .role(Role::MenuItem)
-        .accessibility_label(item.label.clone())
-        .on_click(move |_, window, cx| press(window, cx))
-        .group(hovered.clone())
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .h(pane.menu_item_h)
-        .flex_shrink_0()
-        .pl(pane.menu_item_pad_start)
-        .pr(pane.space2)
-        .gap(pane.space2)
-        .rounded(pane.menu_item_r)
-        .text_color(color)
-        .when(item.selected, |button| button.bg(pane.acc_soft))
-        .when(!item.selected, |button| {
-            button.hover(|style| style.bg(pane.bg4).text_color(hover))
-        })
-        .child(
-            svg()
-                .path(item.icon.clone())
-                .size(pane.menu_icon)
-                .flex_shrink_0()
-                .text_color(color)
-                .group_hover(hovered.clone(), |style| style.text_color(hover)),
-        )
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(pane.text)
-                .when(item.selected, |label| label.font_weight(FontWeight::BOLD))
-                .child(item.label.clone())
-                .test_text(item.label.clone()),
-        )
-        .child(div().flex_grow(1.))
-        .when(item.dot, |button| {
-            button.child(SettingsMenuDot::new(
-                binder,
-                "core.settings-tab.dot",
-                "사용 중",
-                pane.parts,
-            ))
-        })
-        .children(item.badge)
-        // A count without a tone is the plain count SettingsMenuCount ([menu](../../../docs/spec/settings.md#menu)).
-        .when_some(item.count.clone(), |button, count| {
-            button.child(SettingsMenuCount::new(count, pane.parts))
-        });
-    Bound::new(binder.clone(), item.name, button)
-        .role("menuitem")
-        .text(item.label)
-        .disabled(false)
-        .on_press(item.press)
+    let mut drawn = SettingsMenuItem::new(
+        binder,
+        item.name,
+        item.label,
+        item.id,
+        item.icon,
+        item.selected,
+        pane.parts,
+    )
+    .on_press(item.press);
+    if item.dot {
+        drawn = drawn.end(SettingsMenuDot::new(
+            binder,
+            "core.settings-tab.dot",
+            "사용 중",
+            pane.parts,
+        ));
+    }
+    if let Some(badge) = item.badge {
+        drawn = drawn.end(badge);
+    }
+    if let Some(count) = item.count {
+        drawn = drawn.end(SettingsMenuCount::new(count, pane.parts));
+    }
+    drawn
 }
 
 /// MenuGroup is a group of the menu: its label and its items.
@@ -4252,3 +4216,132 @@ impl RenderOnce for SettingsMenu {
 }
 
 // generated:end settingsMenu
+// generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuItem is one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in
+/// fg under the pointer and bold in fg on acc-soft while it is the shown page, showing label in the color fg2, which the hover draws in fg
+/// and the background in bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsMenuItem {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    icon: SharedString,
+    selected: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    end: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsMenuItem {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        selected: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            icon: icon.into(),
+            selected,
+            look: look.unframed(),
+            press: None,
+            end: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// end adds part as the next part of the end of the item, after its text.
+    pub fn end(mut self, part: impl IntoElement) -> Self {
+        self.end.push(part.into_any_element());
+        self
+    }
+}
+
+impl SettingsMenuItem {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let hover_background = self.look.palette.bg4;
+        let mut color = self.look.palette.fg2;
+        if self.selected {
+            color = self.look.palette.fg;
+        }
+        let icon_hover = (!self.selected).then_some(fg);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .group("settingsMenuItem")
+            .text_color(self.look.palette.fg2)
+            .pr(self.look.step("u-4"))
+            .pl(declarations().length("set-menu-item-pad-start"))
+            .w_full()
+            .rounded(declarations().length("set-r"))
+            .h(declarations().length("set-menu-item-h"))
+            .when(!self.selected, |button| {
+                button.hover(move |style| style.text_color(fg).bg(hover_background))
+            })
+            .when(self.selected, |button| {
+                button
+                    .text_color(self.look.palette.fg)
+                    .bg(self.look.palette.acc_soft)
+                    .font_weight(self.look.weight("weight-strong"))
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("set-menu-icon"),
+                    color,
+                )
+                .drawn("design")
+                .group_hover("settingsMenuItem", icon_hover),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text"))
+                    .child(self.label.clone()),
+            )
+            .child(div().ml_auto().flex().items_center().children(self.end));
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsMenuItem {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuItem

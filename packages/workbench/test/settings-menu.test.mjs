@@ -86,21 +86,23 @@ test("each page item has the height of the design, its page icon at the start an
   const items = [...menu().querySelectorAll('[data-expose="core.settings-tab.nav"]')];
   const pages = [...declaration.settingsMenu.find((group) => group.id === "settings").pages, "installed", "browse"];
   assert.deepEqual(items.map((item) => item.dataset.key), pages.map((page) => `nav:${page}`));
+  // The item is settingsMenuItem of the spec; jsdom does not expand a shorthand of several var() values, so the padding is read as written.
+  const rule = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((each) => each.selectorText === "button.set-menu-item");
+  assert.equal(rule.style.getPropertyValue("padding"), "0 var(--u-4) 0 var(--set-menu-item-pad-start)");
+  assert.equal(rule.style.getPropertyValue("border"), "0px", "an item has a border");
   for (const item of items) {
     const style = getComputedStyle(item);
     assert.equal(style.height, "var(--set-menu-item-h)", `${item.dataset.key} has no item height`);
-    assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft], ["0px", "var(--u-4)", "0px", "var(--set-menu-item-pad-start)"]);
-    assert.equal(style.justifyContent, "flex-start", `${item.dataset.key} centers its label`);
-    assert.equal(style.borderStyle, "none", `${item.dataset.key} has a border`);
     const glyph = item.firstElementChild;
     assert.equal(glyph?.tagName.toLowerCase(), "svg", `${item.dataset.key} has no icon at its start`);
     assert.equal(getComputedStyle(glyph).width, "var(--set-menu-icon)");
   }
   const look = items.find((item) => item.dataset.key === "nav:look");
   assert.equal(look.dataset.on, "true");
-  assert.equal(getComputedStyle(look).fontWeight, "600", "the shown page is not bold");
+  assert.equal(getComputedStyle(look).fontWeight, "var(--weight-strong)", "the shown page is not bold");
   const browse = items.find((item) => item.dataset.key === "nav:browse");
-  assert.equal(getComputedStyle(browse.lastElementChild).marginLeft, "auto", "the count does not stand at the end");
+  assert.equal(browse.lastElementChild.className, "set-menu-item__end", "the count does not stand in the end of the item");
+  assert.equal(getComputedStyle(browse.lastElementChild).marginInlineStart, "auto", "the end does not stand at the end");
 });
 
 test("the icons of the menu are the declared design icons", () => {

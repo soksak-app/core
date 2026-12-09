@@ -926,18 +926,13 @@ export function menuGroup(label, items) {
 }
 
 /**
- * A menu item of the nav variant: its declared icon before its label, and the trailing elements after it. selected marks the item that
- * the tab shows; its press runs command with params.
+ * A menu item, settingsMenuItem of the spec: its declared icon before its label, and the trailing elements at its end. selected marks
+ * the item that the tab shows; its press runs command with params.
  */
 export function navButton({ label, iconName, expose, command, params = {}, key, selected, trailing = [] }) {
-  const item = element("button", "ui-button set-button--nav", label);
-  item.type = "button";
-  item.dataset.expose = expose;
+  const item = settingsMenuItemElement(document, { name: expose, label, icon: iconName, selected, end: trailing });
   item.dataset.key = key;
-  item.dataset.on = String(selected);
-  item.insertAdjacentHTML("afterbegin", designIcon(iconName));
   mark(item, command, params);
-  item.append(...trailing);
   return item;
 }
 
@@ -972,6 +967,26 @@ export function settingsMenuElement(root) {
   return root;
 }
 // generated:end settingsMenu
+// generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in fg under the pointer and bold in fg on acc-soft while it is the shown page in the document doc, showing label, exposed as the element name. */
+export function settingsMenuItemElement(doc, { name, label, icon, selected = false, end = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-menu-item";
+  el.type = "button";
+  el.dataset.on = String(selected);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-menu-item__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  const endEl = doc.createElement("span");
+  endEl.className = "set-menu-item__end";
+  endEl.append(...end);
+  el.append(endEl);
+  return el;
+}
+// generated:end settingsMenuItem
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {

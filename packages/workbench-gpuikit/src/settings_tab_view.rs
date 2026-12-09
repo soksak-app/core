@@ -397,7 +397,7 @@ fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
         "core.settings-tab.plugin-item",
         format!("plugin:{}", plugin.id),
         plugin.name,
-        "icons/chevron.svg",
+        "chevron",
         draw.press("core.settings-tab.plugin", json!({"plugin": plugin.id})),
     )
     .selected(
@@ -437,7 +437,7 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
         "core.settings-tab.nav",
         id.clone(),
         text(&page["label"]).to_string(),
-        format!("icons/{}.svg", text(&page["icon"])),
+        text(&page["icon"]).to_string(),
         draw.press("core.settings-tab.nav", json!({"page": id})),
     )
     .selected(draw.model.settings.page == id && !searching(draw.model))

@@ -331,6 +331,106 @@
           "class": "set-menu"
         }
       }
+    },
+    {
+      "name": "settingsMenuItem",
+      "family": "settings",
+      "summary": "one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in fg under the pointer and bold in fg on acc-soft while it is the shown page",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        },
+        {
+          "name": "end",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text",
+              "wrap": "none"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "end"
+          }
+        ]
+      },
+      "look": {
+        "height": "set-menu-item-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-menu-item-pad-start"
+        ],
+        "gap": "u-4",
+        "radius": "set-r",
+        "color": "fg2",
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:300 .c-nav-i:hover"
+        },
+        {
+          "state": "selected",
+          "look": {
+            "color": "fg",
+            "background": "acc-soft",
+            "weight": "weight-strong"
+          },
+          "design": "docs/design/settings-projects-plugins.html:301 .c-nav-i.on"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-menu-item"
+        }
+      }
     }
   ]
 }

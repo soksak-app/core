@@ -929,6 +929,30 @@ test("a column of scroll scrolls its items in the height of its container, and a
   assert.throws(() => readSpec({ components: [{ ...bareRow({ scroll: true }) }] }, DECLARATION), /the look scroll is true on a column only/);
 });
 
+test("a slot child holds a children parameter at the end, and a selected button draws its weight and no hover", () => {
+  const [item] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenuItem")] }, DECLARATION);
+  const page = writerOf("page", 1)(item);
+  assert.match(page, /endEl\.append\(\.\.\.end\);/);
+  assert.match(page, /\.set-menu-item__end\{display:flex;align-items:center;margin-inline-start:auto\}/);
+  assert.match(page, /button\.set-menu-item\[data-on="true"\]\{color:var\(--fg\);font-weight:var\(--weight-strong\);background:var\(--acc-soft\)\}/);
+  assert.match(page, /button\.set-menu-item:hover:not\(\[data-on="true"\]\)\{/);
+  const go = writerOf("mygo")(item);
+  assert.match(go, /selected bool, end func\(\)\) \{/);
+  assert.match(go, /hovered := button\.Hovered\(\) && !selected/);
+  assert.match(go, /ui\.Text\(c, label\)[^\n]*\.FontWeight\(weight\)/);
+  assert.match(go, /ui\.Row\(c\)\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems\(ui\.Center\)\.Children\(end\)/);
+  const rust = rustTokens(writerOf("gpuikit")(item));
+  assert.match(rust, /\.group\("settingsMenuItem"\)/);
+  assert.match(rust, /leticon_hover=\(!self\.selected\)\.then_some\(fg\);/);
+  assert.match(rust, /\.group_hover\("settingsMenuItem",icon_hover\)/);
+  assert.match(rust, /\.when\(!self\.selected,\|button\|\{?button\.hover\(/);
+  assert.match(rust, /\.child\(div\(\)\.ml_auto\(\)\.flex\(\)\.items_center\(\)\.children\(self\.end\)\)/);
+  const { components } = JSON.parse(read("docs/spec/components/settings.json"));
+  const early = { ...components.find((component) => component.name === "settingsMenuItem") };
+  early.parts = { ...early.parts, children: [early.parts.children[2], ...early.parts.children.slice(0, 2)] };
+  assert.throws(() => readSpec({ components: [early] }, DECLARATION), /the slot child is the last child/);
+});
+
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {

@@ -98,9 +98,12 @@ const RULES = [
   { css: ".settings-tab", design: ["body", ".win"], only: ["background", "color"] },
   { css: ".set-menu", design: ".c-nav" },
   { css: ".set-menu__label", design: ".c-nav-h" },
-  { css: ".set-button--nav", design: ".c-nav-i" },
-  { css: ".set-button--nav:hover", design: ".c-nav-i:hover" },
-  { css: '.set-button--nav[data-on="true"]', design: ".c-nav-i.on" },
+  // The menu item is the generated part settingsMenuItem, whose focus is the one focus of a part, compared by its line as the link; the
+  // shown item draws no hover, as the design draws .c-nav-i.on after .c-nav-i:hover.
+  { css: "button.set-menu-item", design: ".c-nav-i" },
+  { css: 'button.set-menu-item[data-on="true"]', design: ".c-nav-i.on" },
+  { css: 'button.set-menu-item:hover:not([data-on="true"])', design: ".c-nav-i:hover" },
+  { css: "button.set-menu-item:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
   { css: ".set-head", design: ".c-head" },
   { css: ".set-link", design: ".vs-link" },
   // The link is a generated part, whose focus is the one focus of a part (docs/spec/cases/part-focus.json): the line of the link of the
@@ -159,7 +162,7 @@ const RULES = [
   { css: ".set-icon:not([stroke-width])", attrs: ICO },
   { css: ".set-btn", design: ".c-btn" },
   { css: ".set-btn:hover:not(:disabled)", design: ".c-btn:hover:not(:disabled)" },
-  { css: ".set-button--nav:focus-visible, .set-button--name:focus-visible, .set-button--chip:focus-visible, .set-btn:focus-visible, .set-toggle:focus-visible, .set-segmented__b:focus-visible, .set-chip__x:focus-visible, .set-fold:focus-visible", design: ":focus-visible" },
+  { css: ".set-button--name:focus-visible, .set-button--chip:focus-visible, .set-btn:focus-visible, .set-toggle:focus-visible, .set-segmented__b:focus-visible, .set-chip__x:focus-visible, .set-fold:focus-visible", design: ":focus-visible" },
   { css: '.set-btn[data-variant="primary"]', design: ".c-btn.primary" },
   { css: '.set-btn[data-variant="ghost"]', design: ".c-btn.ghost" },
   { css: '.set-btn[data-variant="ghost"]:hover:not(:disabled)', design: ".c-btn.ghost:hover:not(:disabled)" },

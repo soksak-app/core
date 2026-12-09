@@ -65,8 +65,8 @@ test(`the settings tab draws its text at 12.5 points (${DESIGN}, .set-root)`, ()
 });
 
 test("a menu item draws its text at 12.5 points and has a radius of 6 points", () => {
-  const body = rule(".set-button--nav");
-  assert.equal(points(declaration(body, "font-size")), 12.5);
+  const body = rule("button.set-menu-item");
+  assert.equal(points(declaration(rule(".set-menu-item__label"), "font-size")), 12.5);
   assert.equal(points(declaration(body, "border-radius")), 6);
 });
 

@@ -25,47 +25,6 @@
 .set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
 
-.set-menu svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
-
-.set-button--nav {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex: none;
-  gap: var(--u-4);
-  width: var(--fill);
-  height: var(--set-menu-item-h);
-  padding-top: 0;
-  padding-right: var(--u-4);
-  padding-bottom: 0;
-  padding-left: var(--set-menu-item-pad-start);
-  border: none;
-  border-radius: var(--set-r);
-  background: none;
-  color: var(--fg2);
-  text-align: left;
-  font-size: var(--set-text);
-}
-
-.set-button--nav:hover {
-  background: var(--bg4);
-  color: var(--fg);
-}
-
-.set-button--nav[data-on="true"] {
-  background: var(--acc-soft);
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.set-button--nav > :not(svg) {
-  margin-left: auto;
-}
-
 .set-main {
   display: flex;
   flex-direction: column;
@@ -768,6 +727,15 @@ button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-menu{display:flex;flex-direction:column;gap:var(--set-menu-gap);flex:0 0 auto;padding:var(--set-menu-pad-y) var(--set-menu-pad-x);width:var(--set-menu-w);border-right:var(--bw) solid var(--rule);background:var(--card);height:var(--fill);min-height:0;overflow:auto}
 /* generated:end settingsMenu */
+/* generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-menu-item{display:flex;align-items:center;flex:0 0 auto;gap:var(--u-4);padding:0 var(--u-4) 0 var(--set-menu-item-pad-start);width:var(--fill);border:0;background:none;border-radius:var(--set-r);height:var(--set-menu-item-h);box-sizing:border-box;color:var(--fg2);cursor:pointer}
+button.set-menu-item > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
+.set-menu-item__label{font-size:var(--set-text);flex:none;white-space:nowrap}
+.set-menu-item__end{display:flex;align-items:center;margin-inline-start:auto}
+button.set-menu-item[data-on="true"]{color:var(--fg);font-weight:var(--weight-strong);background:var(--acc-soft)}
+button.set-menu-item:hover:not([data-on="true"]){color:var(--fg);background:var(--bg4)}
+button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsMenuItem */
 
 .set-confirm {
   display: flex;
@@ -895,7 +863,6 @@ button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 
 /* The focus ring of the buttons of the component set and of the menu, the name and the chip buttons of the tab: the ring of the design
    (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
-.set-button--nav:focus-visible,
 .set-button--name:focus-visible,
 .set-button--chip:focus-visible,
 .set-btn:focus-visible,
