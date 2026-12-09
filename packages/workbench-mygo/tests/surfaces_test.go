@@ -242,7 +242,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	table["waitPresented"] = func(context.Context, json.RawMessage) (any, error) {
 		return 0, h.presentedFailure
 	}
-	table["presentSurfaces"] = func(context.Context, json.RawMessage) (any, error) {
+	table["presentSurfaces"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		if h.presentFailure != nil && len(h.requests) >= h.presentFailureFrom {
 			return nil, h.presentFailure
 		}
@@ -254,7 +254,17 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.placed++
 		h.called("presentSurfaces")
-		return []any{}, nil
+		// The host answers the placements it applied, which are those of the preparation (docs/spec/native-surfaces.md): the seats
+		// of the visible surfaces that the verification reads come from this answer, not from syncSurfaces.
+		var request map[string]any
+		if err := json.Unmarshal(argument, &request); err != nil {
+			return nil, err
+		}
+		placements, _ := request["placements"].([]any)
+		if placements == nil {
+			placements = []any{}
+		}
+		return placements, nil
 	}
 	table["surfaceFocus"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request struct {
