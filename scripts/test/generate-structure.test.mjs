@@ -803,3 +803,22 @@ test("each host draws the cursor not-allowed of a state of a field", () => {
   refused({ ...modified([], [{ name: "disabled", kind: "flag" }]), states: [{ state: "disabled", look: { cursor: "not-allowed" } }] },
     /the state disabled draws a cursor only on a field/);
 });
+
+// The mono field of the design (settings.css .set-input--mono) draws the mono font of the chrome and its small text over the font and the
+// text of the field: a modifier of a field draws its font and its text size, and the input of gpuikit reads both from the text style of
+// its frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
+test("each host draws the font and the text size of a modifier of a field", () => {
+  const mono = read(field({ params: [...field().params, { name: "mono", kind: "flag" }], look: { ...field().look, font: "ui-font", size: "set-text" },
+    modifiers: [...field().modifiers, { modifier: "mono", look: { font: "ui-mono-font", size: "set-text-sm" } }] }));
+  assert.ok(css(mono).split("\n").includes("input.sample-field.sample-field--mono{font-family:var(--ui-mono-font);font-size:var(--set-text-sm)}"), css(mono));
+  const drawn = go(mono);
+  for (const part of ['\tfont, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText',
+    '\tif mono {\n\t\tfont, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm\n\t}', ".Font(font).FontSize(size)"]) {
+    assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
+  }
+  const rendered = rust(mono).split("\n");
+  for (const line of ['        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));', "            .when(self.mono, |field| {",
+    "                field", "                    .stack_font(&mono_stack)", '                    .text_size(declarations().length("set-text-sm"))']) {
+    assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  }
+});
