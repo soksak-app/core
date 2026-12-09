@@ -18,10 +18,10 @@ use crate::{
     components::FrameLook,
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugActions, DebugButton, DebugCaption, DebugNote, DebugRow, DebugSaveRow, DebugStyle,
-        debug_bar, debug_button, debug_choice_row, debug_file_row, debug_file_text,
-        debug_filter_field, debug_filter_row, debug_group, debug_head, debug_image, debug_line,
-        debug_pane, debug_progress, debug_rows, debug_timeline_row, debug_view,
+        DebugActions, DebugButton, DebugCaption, DebugNote, DebugRow, DebugRows, DebugSaveRow,
+        DebugStyle, debug_bar, debug_button, debug_choice_row, debug_file_row, debug_file_text,
+        debug_filter_field, debug_filter_row, debug_head, debug_image, debug_line, debug_pane,
+        debug_progress, debug_rows, debug_timeline_row, debug_view,
     },
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -609,21 +609,27 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
             let compare = debug_choice_row(&style, select);
-            let differences = debug_group(
+            let differences = DebugRows::new(
                 binder,
                 "core.debug.state.differences",
-                state.differences.iter().map(|difference| {
-                    debug_line(
-                        binder,
-                        &style,
-                        "core.debug.state.difference",
-                        difference.line(),
-                    )
-                }),
-            );
-            let tree = debug_group(
+                "차이",
+                style.look.unframed(),
+            )
+            .children(state.differences.iter().map(|difference| {
+                debug_line(
+                    binder,
+                    &style,
+                    "core.debug.state.difference",
+                    difference.line(),
+                )
+            }));
+            let tree = DebugRows::new(
                 binder,
                 "core.debug.state.tree",
+                "상태",
+                style.look.unframed(),
+            )
+            .children(
                 state
                     .lines
                     .iter()
@@ -872,7 +878,14 @@ fn timeline_pane(
     let body = debug_rows([
         filter.into_any_element(),
         save.into_any_element(),
-        debug_group(binder, "core.debug.timeline.rows", rows).into_any_element(),
+        DebugRows::new(
+            binder,
+            "core.debug.timeline.rows",
+            "타임라인",
+            style.look.unframed(),
+        )
+        .children(rows)
+        .into_any_element(),
     ]);
     (bar, body)
 }

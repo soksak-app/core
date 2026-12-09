@@ -119,6 +119,15 @@ func (s *Shell) debugSaveRow(c *ui.Context, items func()) {
 }
 
 // generated:end debugSaveRow
+// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugRows draws a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline as
+// the element name labelled by label: a row, and lines draws its items.
+func (s *Shell) debugRows(c *ui.Context, name, label string, lines func()) {
+	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(label).Children(lines)
+}
+
+// generated:end debugRows
 
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
@@ -179,11 +188,6 @@ func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 // drawDebugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
 func (s *Shell) drawDebugChoiceRow(c *ui.Context, st DebugStyle, children func()) {
 	ui.Row(c).FillWidth().Margin(0, 0, st.Space3, 0).Children(children)
-}
-
-// drawDebugGroup draws a labelled group column of the view.
-func (s *Shell) drawDebugGroup(c *ui.Context, label string, children func()) {
-	ui.Column(c).FillWidth().Role(ui.RoleGroup).Label(label).Children(children)
 }
 
 // drawDebugTimelineRow draws a row of the timeline: its selection and context controls and its text.

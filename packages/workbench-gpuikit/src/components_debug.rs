@@ -5,8 +5,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, BoxShadow, Div, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
-    IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
+    App, BoxShadow, Div, ElementId, FontWeight, Hsla, Image, ImageFormat, ImageSource,
+    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{Dialog, Progress, Scrollbar, TestTextExt},
     div, img, point,
@@ -618,6 +618,65 @@ impl RenderOnce for DebugSaveRow {
 }
 
 // generated:end debugSaveRow
+// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugRows is a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline: a
+/// row, recorded as the element of its name with the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct DebugRows {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl DebugRows {
+    /// new returns a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugRows {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugRows {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .w_full()
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end debugRows
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
 /// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
@@ -775,20 +834,6 @@ pub fn debug_line(
     )
     .text(text.clone())
     .test_text(text)
-}
-
-/// debug_group draws a group column of the view, the element of the name name with the role group, that holds lines.
-pub fn debug_group(
-    binder: &Rc<Binder>,
-    name: impl Into<SharedString>,
-    lines: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        name,
-        div().flex().flex_col().w_full().children(lines),
-    )
-    .role("group")
 }
 
 /// debug_choice_row draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.

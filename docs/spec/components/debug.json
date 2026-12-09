@@ -184,6 +184,49 @@
           "class": "dbg-card__save"
         }
       }
+    },
+    {
+      "name": "debugRows",
+      "family": "debug",
+      "summary": "a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lines",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "lines",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "text": {
+          "mono": true,
+          "scale": "text-small-at-base",
+          "line": "line-height",
+          "color": "fg"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__rows"
+        }
+      }
     }
   ]
 }

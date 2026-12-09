@@ -214,13 +214,13 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 		s.controlsSelect(c, "core.debug.state.with", "core.debug.option", "core.settings-tab.select-value", "비교할 상태 파일", "", options, &with, false,
 			"core.debug.state.compare", func(value string) map[string]any { return map[string]any{"with": value} }).FillWidth()
 	})
-	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.differences", ""), "차이", func() {
+	s.debugRows(c, "core.debug.state.differences", "차이", func() {
 		for i, difference := range state.Differences {
 			s.binder.Name(c, "core.debug.state.difference", strconv.Itoa(i))
 			s.drawDebugLineText(c, st, differenceLine(difference))
 		}
 	})
-	s.drawDebugGroup(s.binder.Name(c, "core.debug.state.tree", ""), "상태", func() {
+	s.debugRows(c, "core.debug.state.tree", "상태", func() {
 		for i, line := range state.Lines {
 			s.binder.Name(c, "core.debug.state.line", strconv.Itoa(i))
 			s.drawDebugLineText(c, st, line)
@@ -259,7 +259,7 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 		s.drawDebugButton(c, st, "core.debug.timeline.save", "core.debug.timeline.save", "", "선택한 행 저장", "", nil, false, 0)
 		s.debugNote(c, "core.debug.timeline.warning", selectionWarning)
 	})
-	s.drawDebugGroup(s.binder.Name(c, "core.debug.timeline.rows", ""), "타임라인", func() {
+	s.debugRows(c, "core.debug.timeline.rows", "타임라인", func() {
 		for index, row := range timeline.Rows {
 			s.drawDebugTimelineRow(c, st, index, row)
 		}

@@ -103,6 +103,7 @@ export function debugCard(name) {
   el.querySelector(".set-card__head").prepend(debugTitleElement(document, { text: name }));
   debugActionsElement(el.querySelector(".dbg-card__actions"));
   debugSaveRowElement(el.querySelector(".dbg-card__save"));
+  for (const rows of el.querySelectorAll(".dbg-card__rows")) debugRowsElement(rows);
   el.querySelector(".dbg-card__pane").prepend(debugCaptionElement(document, { text: "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다." }));
   // The bar of a shown file and of a state file starts with the path of the file.
   for (const bar of el.querySelectorAll(".dbg-card__view .dbg-card__bar, .dbg-card__state .dbg-card__bar")) {
@@ -172,3 +173,10 @@ export function debugSaveRowElement(root) {
   return root;
 }
 // generated:end debugSaveRow
+// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline and returns root. */
+export function debugRowsElement(root) {
+  root.className = "dbg-card__rows";
+  return root;
+}
+// generated:end debugRows
