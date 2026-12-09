@@ -88,7 +88,7 @@ look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme toke
 
 - press part와 look `focusWithin: true`인 row는 부품의 focus 하나를 그린다. `docs/spec/cases/part-focus.json`이 설정 칸의 focus와 같은 값으로 그것을 적는다: 상자 둘레의 `bw` 너비 `rail` 선과 그 밖의 `set-focus-ring` 너비 `acc-soft` ring이다. press part는 키가 focus한 동안, row는 항목이 focus를 가진 동안 그것을 그리고, element name이 없는 row는 focus를 받지 않는다. page는 `:focus-visible`과 `:focus-within`으로 그리며, 선과 ring을 합한 너비의 shadow 위에 outline을 그린다. mygo는 누르는 요소(`FocusVisible`)와 row(`FocusWithin`)에 shell의 `partFocus`를 부르고, 이것은 system의 ring을 끄고 두 선을 부품의 radius로 그린다. gpuikit은 부품의 id로 window의 focus handle(`part_focus_handle`)을 두고, div가 그것을 track하고 `Bound`가 기록하며, press part에는 `focus_visible`로 `part_focus`의 shadow를 그린다. row는 자기 handle이 항목의 focus를 가진 동안 그리고 자기 focus를 가진 동안은 그리지 않는다. gpuikit에서는 row를 누르면 row가 focus를 받지만 page에서는 어떤 요소도 받지 않기 때문이다. 꺼진 press part는 키가 멈추는 자리가 아니다.
 
-coverage는 그 종류의 단계가 아닌 padding 변, track, 폭, row radius를 scale 밖으로 센다.
+spec의 값은 scale의 단계이거나 `workbench.json`이 선언한 chrome metric의 이름이다. chrome metric은 손으로 쓴 부품이 그린 길이를 유지한다. coverage는 look의 값(글자 크기, line, weight, padding 변, track, 폭, 높이, radius) 중 그 종류의 단계도 아니고 선언된 chrome metric도 아닌 값을 scale 밖으로 센다: 숫자, 어느 쪽도 선언하지 않은 이름, scale이 선언하지 않은 ratio, 필드 `scale`.
 
 ### 생성기의 target
 
