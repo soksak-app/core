@@ -412,3 +412,12 @@ test("the surface state of a card is the generated cardSurfaceStatus row with th
   for (const gone of ["surfaceStatusRow", "surfaceSpinner", "statusLabel"]) assert.doesNotMatch(mygo, new RegExp(`func \\(s \\*Shell\\) ${gone}\\(`));
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardSurfaceMark::new\(/);
 });
+
+test("the rename field is the generated tabRenameField in the three workbenches, which commits and cancels", async () => {
+  const { component, hosts } = await generatedPart("tabRenameField");
+  assert.equal(component.parts.kind, "rename");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-bar.js"), /export function barRenameField\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_rename.go"), /func \(s \*Shell\) drawRenameInput\(/);
+  assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /TabRenameField::new\(/);
+});
