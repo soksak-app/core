@@ -197,6 +197,8 @@ type metrics struct {
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin, noticeBadgeOffset float32
 	// The gap of the bar of the debug view, which the generated debugBar reads (dbg-bar-gap).
 	dbgBarGap float32
+	// The gap of the placeholder of a tab whose plugin is not loaded (placeholder-gap), which the generated workPlaceholder reads.
+	placeholderGap float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -501,6 +503,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-right", &m.toastRight)
 	read("toast-width", &m.toastWidth)
 	read("toast-gap", &m.toastGap)
+	read("placeholder-gap", &m.placeholderGap)
 	read("toast-pad-top", &m.toastPadTop)
 	read("toast-pad-right", &m.toastPadRight)
 	read("toast-pad-bottom", &m.toastPadBottom)

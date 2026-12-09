@@ -65,13 +65,24 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 	})
 }
 
+// generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// workPlaceholder draws the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button
+// when there is one, stacked and centered in the slot the caller places: a row of no element name, and children draws its items. It returns
+// the row, which its caller places.
+func (s *Shell) workPlaceholder(c *ui.Context, children func()) ui.Element {
+	return ui.Column(c).AlignItems(ui.Center).Justify(ui.Center).Gap(s.metrics.placeholderGap).TextColor(s.palette.Muted).Children(children)
+}
+
+// generated:end workPlaceholder
+
 // drawPlaceholder draws the placeholder of a tab whose plugin is not loaded: the line of its reason, and under it the action button
-// when there is one (button is nil without an action).
-func (s *Shell) drawPlaceholder(c *ui.Context, line string, gap float32, button func()) {
-	ui.Column(c).Fill().Gap(gap + s.textBody()).Center().Children(func() {
-		ui.Text(c, line).LineHeight(s.metrics.lineHeight).FontSize(s.textBody()).TextColor(s.palette.Muted)
+// when there is one (button is nil without an action). The line is a paragraph with the margin of one line under it, as the page has.
+func (s *Shell) drawPlaceholder(c *ui.Context, line string, button func()) {
+	s.workPlaceholder(c, func() {
+		ui.Text(c, line).Margin(0, 0, s.textBody(), 0).LineHeight(s.metrics.lineHeight).FontSize(s.textBody()).TextColor(s.palette.Muted)
 		if button != nil {
 			button()
 		}
-	})
+	}).Fill()
 }

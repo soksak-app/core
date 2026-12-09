@@ -108,6 +108,56 @@ pub fn settings_tab_host(width: Pixels, height: Pixels, tab: impl IntoElement) -
         .child(tab)
 }
 
+// generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// WorkPlaceholder is the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button when
+/// there is one, stacked and centered in the slot the caller places: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkPlaceholder {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkPlaceholder {
+    /// new returns the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button when there is one, stacked and centered in the slot the caller places.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for WorkPlaceholder {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkPlaceholder {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(d.length("placeholder-gap"))
+            .text_color(p.muted)
+            .children(self.children)
+    }
+}
+
+// generated:end workPlaceholder
+
 /// placeholder draws the placeholder of a tab whose plugin is not loaded, centered in its room: the line of its reason in the body
 /// text size, the line height `line-height` and the muted color, and under it the action button when there is one. The line is a
 /// paragraph of the page, whose margin of one line stands under it beside the gap `placeholder-gap`.
@@ -118,22 +168,20 @@ pub fn placeholder(
 ) -> impl IntoElement {
     let declared = declarations();
     let line: SharedString = line.into();
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .gap(declared.length("placeholder-gap") + px(look.size))
-        .child(
-            div()
-                .text_size(px(look.size))
-                .line_height(relative(declared.number("line-height")))
-                .text_color(look.palette.muted)
-                .child(line.clone())
-                .test_text(line),
-        )
-        .children(button)
+    // The line keeps the margin of one line under it that the page paragraph has, so the gap placeholder-gap of the generated row stands
+    // beside it as the page gap does (F1987-26.00).
+    let mut row = WorkPlaceholder::new(look.unframed()).part(
+        div()
+            .text_size(px(look.size))
+            .line_height(relative(declared.number("line-height")))
+            .mb(px(look.size))
+            .child(line.clone())
+            .test_text(line),
+    );
+    if let Some(button) = button {
+        row = row.part(button);
+    }
+    row
 }
 
 /// empty_state draws the empty state over the body of an empty card ([empty card](../../../docs/spec/example-model.md#empty-card)):

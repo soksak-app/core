@@ -238,10 +238,10 @@ export function versionMismatch(missing) {
 
 /** The frame of the placeholder of a tab: its reason and its plugin, placed over the slot. */
 export function placeholderFrame(reason, plugin) {
-  const el = element("div");
+  const el = workPlaceholderElement(element("div"));
   el.dataset.pluginPlaceholder = reason;
   el.dataset.plugin = plugin;
-  el.style.cssText = `position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:${CHROME["placeholder-gap"]};color:var(--muted)`;
+  el.style.cssText = "position:absolute;inset:0";
   return el;
 }
 
@@ -273,6 +273,14 @@ export function emptyCardFrame(line, label) {
   el.append(action, text);
   return el;
 }
+
+// generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Sets the class of root to the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button when there is one, stacked and centered in the slot the caller places and returns root. */
+export function workPlaceholderElement(root) {
+  root.className = "work-placeholder";
+  return root;
+}
+// generated:end workPlaceholder
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
