@@ -5,17 +5,21 @@
 //! code of this module draws. It holds the same rules as spec_surface.go of the mygo workbench.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap},
     rc::Rc,
     sync::LazyLock,
 };
 
 use gpui_kit::{
-    AnyElement, App, AppContext, ElementId, Entity, Pixels, Rgba, SharedString, Subscription,
-    Window,
-    base::input::{InputEvent, InputState},
-    px,
+    AnyElement, App, AppContext, Bounds, ElementId, Entity, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Rgba, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, Window,
+    base::{
+        ElementExt,
+        input::{InputEvent, InputState},
+    },
+    div, point, px,
 };
 
 use crate::binder::Press;
@@ -106,6 +110,111 @@ pub struct SpecDrawn {
     /// The contexts that the holders of the node provide, as accent under a card of the tone end (F1987-6.97).
     pub context: Vec<String>,
     commit: Option<SpecCommit>,
+    suggest: Option<DrawnSuggest>,
+    /// suggestion is the open suggestion list of a text widget at the caret that its host reported (set_caret); its rows are drawn as
+    /// the children of the node, the nodes of each row one after the other.
+    pub suggestion: Option<SpecSuggestion>,
+    /// caret is the caret, in code points, of the text widget that its host reported or that the answer of a suggestion gave, which
+    /// the input places when its text follows a draft that the surface changed.
+    pub caret: Option<usize>,
+    /// list names the list of a drawn List, whose drawer reports its view and takes its scroll through it.
+    pub list: Option<DrawnList>,
+}
+
+/// DrawnList is the list of a drawn List: its surface, its name, its stick ("end" or empty), the ui.scroll of the service that its
+/// drawer has not taken ("start", "end" or empty), and the reports of the drawers of the surface, which its next frame reads.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DrawnList {
+    pub surface: String,
+    pub id: String,
+    pub stick: String,
+    pub scroll: String,
+    pub reports: SpecListReports,
+}
+
+/// SpecListReports holds what the List drawers of a surface reported in a draw: the view of each drawn list, the lists that took the
+/// ui.scroll of the service, and whether a draw ran since the last frame. A drawer reports here because it draws while the window
+/// renders, where nothing can reach the surface.
+#[derive(Clone, Default)]
+pub struct SpecListReports(Rc<RefCell<ListReports>>);
+
+#[derive(Default)]
+struct ListReports {
+    drew: bool,
+    views: BTreeMap<String, (usize, usize)>,
+    taken: BTreeSet<String>,
+}
+
+impl PartialEq for SpecListReports {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl std::fmt::Debug for SpecListReports {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SpecListReports")
+    }
+}
+
+impl SpecListReports {
+    /// view reports the visible rows of the drawn list.
+    pub fn view(&self, list: &str, first: usize, visible: usize) {
+        self.0
+            .borrow_mut()
+            .views
+            .insert(list.to_string(), (first, visible));
+    }
+
+    /// took reports that the drawer of list took the ui.scroll of the service.
+    pub fn took(&self, list: &str) {
+        self.0.borrow_mut().taken.insert(list.to_string());
+    }
+}
+
+/// DrawnSuggest is the suggestion list of a drawn text widget: the list of its rows, the command of a chosen row, the item that draws a
+/// row, and the drawn path and the spec pointer of that item.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct DrawnSuggest {
+    list: String,
+    command: String,
+    item: Option<Box<SpecNode>>,
+    path: String,
+    at: String,
+}
+
+/// SpecSuggestRow is a row of an open suggestion list: its key and the nodes that the item of the suggest draws for it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecSuggestRow {
+    pub key: String,
+    pub nodes: Vec<SpecDrawn>,
+}
+
+/// SpecSuggestion is the open suggestion list of a text widget: its rows and the key of its marked row; no rows while it is closed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecSuggestion {
+    pub rows: Vec<SpecSuggestRow>,
+    pub mark: Option<String>,
+}
+
+/// SuggestState is the suggestion list of a text widget: the keys of the rows it shows, the marked row and whether Escape or a choice
+/// closed it, until its rows change.
+#[derive(Clone, Debug, Default)]
+struct SuggestState {
+    keys: Vec<String>,
+    mark: Option<String>,
+    closed: bool,
+}
+
+/// SpecSuggestSpec is the member suggest of a text widget: the list of its rows, the item that draws a row and the command of a choice.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+struct SpecSuggestSpec {
+    #[serde(default)]
+    list: String,
+    #[serde(default)]
+    item: Option<Box<SpecNode>>,
+    #[serde(default)]
+    command: String,
 }
 
 /// SPEC_EMPTY_ROW is the kind of the empty row that stands for a row of the window that core does not hold.
@@ -142,7 +251,7 @@ fn spec_commit_on() -> Vec<String> {
 }
 
 /// SpecNode is a node of a surface spec.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 struct SpecNode {
     #[serde(default)]
     kind: String,
@@ -170,6 +279,10 @@ struct SpecNode {
     select: Option<SpecEvent>,
     #[serde(default)]
     commit: Option<SpecCommit>,
+    #[serde(default)]
+    suggest: Option<SpecSuggestSpec>,
+    #[serde(default)]
+    stick: String,
 }
 
 /// A message of the service that waits for the next frame, with the function that answers its view call.
@@ -202,9 +315,15 @@ pub struct SpecSurface {
     /// scrolled holds the last ui.scrolled of each list, and scrolls the ui.scroll of each list that its drawer has not taken.
     scrolled: HashMap<String, SpecScrolled>,
     scrolls: HashMap<String, String>,
+    /// lists holds what the List drawers reported since the last frame.
+    lists: SpecListReports,
     asked: HashMap<String, SpecRowsRequest>,
     in_flight: BTreeSet<String>,
     drafts: HashMap<(String, String), String>,
+    /// suggests holds the suggestion list of each text widget, and carets the caret in code points that its host reported, by element
+    /// name and row item.
+    suggests: HashMap<(String, String), SuggestState>,
+    carets: HashMap<(String, String), usize>,
     updates: usize,
     applied: usize,
     refused: BTreeMap<String, usize>,
@@ -258,9 +377,12 @@ impl SpecSurface {
             views: BTreeMap::new(),
             scrolled: HashMap::new(),
             scrolls: HashMap::new(),
+            lists: SpecListReports::default(),
             asked: HashMap::new(),
             in_flight: BTreeSet::new(),
             drafts: HashMap::new(),
+            suggests: HashMap::new(),
+            carets: HashMap::new(),
             updates: 0,
             applied: 0,
             refused: BTreeMap::new(),
@@ -527,6 +649,39 @@ impl SpecSurface {
         }
     }
 
+    /// drawing records that the host draws the tree of the surface, so its next frame reads the reports of its List drawers.
+    pub fn drawing(&self) {
+        self.lists.0.borrow_mut().drew = true;
+    }
+
+    /// take_list_reports applies what the List drawers reported in the draw since the last frame: the view of each drawn list, and the
+    /// ui.scroll that a drawer took; a list that the draw left out forgets its view, which its next draw reports again. Without a draw
+    /// since the last frame it changes nothing.
+    pub fn take_list_reports(&mut self) {
+        let reports = std::mem::take(&mut *self.lists.0.borrow_mut());
+        if !reports.drew {
+            return;
+        }
+        let left: Vec<String> = self
+            .views
+            .keys()
+            .filter(|list| !reports.views.contains_key(*list))
+            .cloned()
+            .collect();
+        for list in left {
+            self.unview(&list);
+        }
+        for (list, (first, visible)) in reports.views {
+            self.view(&list, first, visible);
+        }
+        for list in reports.taken {
+            // The tree drawn again leaves the scroll that the drawer took.
+            if self.scrolls.remove(&list).is_some() {
+                self.dirty = true;
+            }
+        }
+    }
+
     /// view records the visible rows of list that the host draws: first is the index of the first visible row and visible their
     /// number.
     pub fn view(&mut self, list: &str, first: usize, visible: usize) {
@@ -587,8 +742,240 @@ impl SpecSurface {
         if self.dirty && self.state.revision > 0 {
             (self.tree, self.nodes) = self.build();
             self.dirty = false;
+            // The open suggestion list of a text widget at the caret of its host draws its rows as the children of the widget.
+            let mut tree = std::mem::take(&mut self.tree);
+            self.attach_suggestions(&mut tree);
+            self.tree = tree;
         }
         self.tree.clone()
+    }
+
+    /// attach_suggestions gives each text widget of nodes whose host reported a caret its open suggestion list and draws its rows as its
+    /// children.
+    fn attach_suggestions(&mut self, nodes: &mut [SpecDrawn]) {
+        for node in nodes {
+            self.attach_suggestions(&mut node.children);
+            let Some(suggest) = node.suggest.clone() else {
+                continue;
+            };
+            let Some(caret) = self
+                .carets
+                .get(&(node.expose.clone(), node.item.clone()))
+                .copied()
+            else {
+                continue;
+            };
+            node.caret = Some(caret);
+            let shown = self.suggest_rows(&suggest, &node.expose, &node.item, caret);
+            if shown.rows.is_empty() {
+                continue;
+            }
+            node.children
+                .extend(shown.rows.iter().flat_map(|row| row.nodes.iter().cloned()));
+            node.suggestion = Some(shown);
+        }
+    }
+
+    /// set_caret records the caret, in code points, of the text widget expose in the row item that holds the focus, at which its
+    /// suggestion list shows; none hides it.
+    pub fn set_caret(&mut self, expose: &str, item: &str, caret: Option<usize>) {
+        let key = (expose.to_string(), item.to_string());
+        if self.carets.get(&key).copied() != caret {
+            match caret {
+                Some(caret) => self.carets.insert(key, caret),
+                None => self.carets.remove(&key),
+            };
+            self.dirty = true;
+        }
+    }
+
+    /// suggestions is the suggestion list of the text widget expose in the row item at caret, in code points: while the word before the
+    /// caret starts with @, the rows of its list whose value name starts with the rest of the word, case-insensitive, each drawn by the
+    /// item of the suggest, and the key of the marked row, the first one unless the arrows moved it; no rows while the word starts with no
+    /// @ and after Escape or a choice until the choices change.
+    pub fn suggestions(&mut self, expose: &str, item: &str, caret: usize) -> SpecSuggestion {
+        match self.drawn_of(expose, item).and_then(|drawn| drawn.suggest) {
+            Some(suggest) => self.suggest_rows(&suggest, expose, item, caret),
+            None => {
+                self.suggests
+                    .remove(&(expose.to_string(), item.to_string()));
+                SpecSuggestion::default()
+            }
+        }
+    }
+
+    fn suggest_rows(
+        &mut self,
+        suggest: &DrawnSuggest,
+        expose: &str,
+        item: &str,
+        caret: usize,
+    ) -> SpecSuggestion {
+        let key = (expose.to_string(), item.to_string());
+        let typed = if self.state.inert {
+            None
+        } else {
+            spec_suggest_word(&self.draft(expose, item), caret)
+        };
+        let Some(typed) = typed else {
+            self.suggests.remove(&key);
+            return SpecSuggestion::default();
+        };
+        let prefix = typed.to_lowercase();
+        let rows: Vec<UiRow> = self
+            .held(&suggest.list)
+            .rows
+            .iter()
+            .filter(|row| {
+                word(row.value.get("name").unwrap_or(&Value::Null))
+                    .unwrap_or_default()
+                    .to_lowercase()
+                    .starts_with(&prefix)
+            })
+            .cloned()
+            .collect();
+        let keys: Vec<String> = rows.iter().map(|row| row.key.clone()).collect();
+        let state = self.suggests.entry(key).or_default();
+        if state.keys != keys {
+            *state = SuggestState {
+                keys: keys.clone(),
+                mark: keys.first().cloned(),
+                closed: false,
+            };
+        }
+        if state.closed || rows.is_empty() {
+            return SpecSuggestion::default();
+        }
+        if !keys.iter().any(|key| Some(key) == state.mark.as_ref()) {
+            state.mark = keys.first().cloned();
+        }
+        let mark = state.mark.clone();
+        let rows = rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| SpecSuggestRow {
+                key: row.key.clone(),
+                nodes: suggest.item.as_ref().map_or_else(Vec::new, |node| {
+                    let mut count = 0;
+                    self.resolve(
+                        node,
+                        &row.value,
+                        &row.key,
+                        &format!("{}/{i}", suggest.path),
+                        &suggest.at,
+                        &mut count,
+                    )
+                }),
+            })
+            .collect();
+        SpecSuggestion { rows, mark }
+    }
+
+    /// suggest_key handles the key key of the open suggestion list of the text widget expose in the row item at caret: the arrows move
+    /// the mark and wrap, Escape closes the list until its choices change, and Enter or Tab run its command with {name, text: draft,
+    /// caret} and close it. It returns the command, none for a key that runs none.
+    pub fn suggest_key(
+        &mut self,
+        expose: &str,
+        item: &str,
+        key: &str,
+        caret: usize,
+    ) -> Option<SpecCall> {
+        let shown = self.suggestions(expose, item, caret);
+        if shown.rows.is_empty() {
+            return None;
+        }
+        let at = shown
+            .rows
+            .iter()
+            .position(|row| Some(&row.key) == shown.mark.as_ref())
+            .unwrap_or_default();
+        let count = shown.rows.len();
+        let state = self
+            .suggests
+            .get_mut(&(expose.to_string(), item.to_string()))?;
+        self.dirty = true;
+        match key {
+            "ArrowDown" | "ArrowUp" => {
+                let step = if key == "ArrowDown" { 1 } else { count - 1 };
+                state.mark = Some(shown.rows[(at + step) % count].key.clone());
+                return None;
+            }
+            "Escape" => {
+                state.closed = true;
+                return None;
+            }
+            "Enter" | "Tab" => state.closed = true,
+            _ => return None,
+        }
+        let suggest = self.drawn_of(expose, item)?.suggest?;
+        let chosen = &shown.rows[at].key;
+        let name = self
+            .held(&suggest.list)
+            .rows
+            .iter()
+            .find(|row| &row.key == chosen)
+            .and_then(|row| word(row.value.get("name").unwrap_or(&Value::Null)))
+            .unwrap_or_default();
+        let mut params = Map::new();
+        params.insert("name".into(), Value::String(name));
+        params.insert("text".into(), Value::String(self.draft(expose, item)));
+        params.insert("caret".into(), json!(caret));
+        Some(SpecCall {
+            command: suggest.command,
+            params,
+            revision: self.state.revision,
+        })
+    }
+
+    /// suggest_pick returns the command of a press of the row key of the open suggestion list of the text widget expose in the row item
+    /// at caret, as Enter on it.
+    pub fn suggest_pick(
+        &mut self,
+        expose: &str,
+        item: &str,
+        key: &str,
+        caret: usize,
+    ) -> Option<SpecCall> {
+        if !self.suggest_mark(expose, item, key, caret)
+            && self.suggestions(expose, item, caret).mark.as_deref() != Some(key)
+        {
+            return None;
+        }
+        self.suggest_key(expose, item, "Enter", caret)
+    }
+
+    /// suggest_mark marks the row key of the open suggestion list of the text widget expose in the row item at caret, and tells whether
+    /// the mark moved.
+    pub fn suggest_mark(&mut self, expose: &str, item: &str, key: &str, caret: usize) -> bool {
+        let shown = self.suggestions(expose, item, caret);
+        if shown.mark.as_deref() == Some(key) || !shown.rows.iter().any(|row| row.key == key) {
+            return false;
+        }
+        if let Some(state) = self
+            .suggests
+            .get_mut(&(expose.to_string(), item.to_string()))
+        {
+            state.mark = Some(key.to_string());
+        }
+        self.dirty = true;
+        true
+    }
+
+    /// suggested applies the answer {text, caret} of the command of a suggestion: the text becomes the draft of the text widget expose in
+    /// the row item, and the caret, in code points, is returned for the host to place; none for an answer of no text, which changes
+    /// nothing.
+    pub fn suggested(&mut self, expose: &str, item: &str, answer: &Value) -> Option<usize> {
+        let text = answer.get("text")?.as_str()?.to_string();
+        let length = text.chars().count();
+        self.set_draft(expose, item, &text);
+        let caret = answer
+            .get("caret")
+            .and_then(Value::as_u64)
+            .map_or(length, |caret| (caret as usize).min(length));
+        self.carets
+            .insert((expose.to_string(), item.to_string()), caret);
+        Some(caret)
     }
 
     /// build resolves the spec against the surface state and the local state, and returns the tree and the number of its nodes.
@@ -717,6 +1104,19 @@ impl SpecSurface {
                 params: self.params(&commit.params, row, &format!("{at}/commit/params"), path),
                 ..commit.clone()
             });
+            // A suggestion list names the list of its rows and the command that a chosen row runs
+            // (docs/spec/spec-renderer.md#generic-kinds).
+            drawn.suggest = node
+                .suggest
+                .as_ref()
+                .filter(|suggest| !suggest.list.is_empty() && !suggest.command.is_empty())
+                .map(|suggest| DrawnSuggest {
+                    list: suggest.list.clone(),
+                    command: suggest.command.clone(),
+                    item: suggest.item.clone(),
+                    path: format!("{path}/suggest"),
+                    at: format!("{at}/suggest/item"),
+                });
         }
         for (i, child) in node.children.iter().enumerate() {
             drawn.children.extend(self.resolve(
@@ -734,6 +1134,17 @@ impl SpecSurface {
             let held = self.held(&node.id);
             drawn.props.insert("length".into(), held.length.into());
             drawn.props.insert("from".into(), from.into());
+            drawn.list = Some(DrawnList {
+                surface: self.surface.clone(),
+                id: node.id.clone(),
+                stick: if node.stick == "end" {
+                    "end".into()
+                } else {
+                    String::new()
+                },
+                scroll: self.scrolls.get(&node.id).cloned().unwrap_or_default(),
+                reports: self.lists.clone(),
+            });
             let item_at = format!("{at}/item");
             for index in from..end {
                 let row_path = format!("{path}/{index}");
@@ -1072,6 +1483,29 @@ fn json_equal(a: &Value, b: &Value) -> bool {
                     .all(|(name, a)| b.get(name).is_some_and(|b| json_equal(a, b)))
         }
         _ => a == b,
+    }
+}
+
+/// spec_suggest_word is the rest of the word before caret, in code points, in draft while that word starts with @: the prefix that the
+/// suggestion list filters by.
+pub fn spec_suggest_word(draft: &str, caret: usize) -> Option<String> {
+    let before: Vec<char> = draft.chars().take(caret).collect();
+    let start = before
+        .iter()
+        .rposition(|ch| ch.is_whitespace())
+        .map_or(0, |at| at + 1);
+    let word: String = before[start..].iter().collect();
+    word.strip_prefix('@').map(str::to_string)
+}
+
+/// spec_suggest_side is the side of the suggestion list of a text area: "above" the caret from top to bottom when the list of the
+/// height list fits between the caret and the start edge of the window, else "below" when the window of the height window has more
+/// room below than above, else "above". The margin to the window is 0.
+pub fn spec_suggest_side(top: f32, bottom: f32, list: f32, window: f32) -> &'static str {
+    if list <= top || window - bottom <= top {
+        "above"
+    } else {
+        "below"
     }
 }
 
@@ -1527,7 +1961,10 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
 pub struct SpecInput {
     state: Entity<InputState>,
     seen: Rc<RefCell<String>>,
+    /// open tells whether the suggestion list of the widget shows, so its keys go to the list.
+    open: Rc<Cell<bool>>,
     _subscription: Subscription,
+    _keys: Subscription,
 }
 
 /// spec_input is the input state of the text widget of n, which the window keeps under the drawn path of n: it shows the text prop
@@ -1560,6 +1997,36 @@ pub fn spec_input(
                 state
             });
             let seen = Rc::new(RefCell::new(draft));
+            // The keys of the open suggestion list go to the list before the bindings of the input see them: GPUI dispatches the
+            // actions of the bindings (Enter, MoveUp, MoveDown, Escape, IndentInline) before any key listener of an element, so only an
+            // interceptor that stops the keystroke keeps them from the input (docs/spec/spec-renderer.md#generic-kinds).
+            let open = Rc::new(Cell::new(false));
+            let keys = {
+                let (press, expose, item, open) =
+                    (press.clone(), expose.clone(), item.clone(), open.clone());
+                let (focus, input) = (state.read(cx).focus_handle().clone(), state.downgrade());
+                cx.intercept_keystrokes(move |event, window, cx| {
+                    let Some(name) = SPEC_SUGGEST_KEYS
+                        .iter()
+                        .find(|(key, _)| *key == event.keystroke.key)
+                        .map(|(_, name)| *name)
+                    else {
+                        return;
+                    };
+                    let composing = input
+                        .upgrade()
+                        .is_some_and(|input| input.read(cx).is_composing());
+                    if !open.get()
+                        || event.keystroke.modifiers.modified()
+                        || composing
+                        || !focus.is_focused(window)
+                    {
+                        return;
+                    }
+                    press(&expose, &item, name, None, window, cx);
+                    cx.stop_propagation();
+                })
+            };
             let subscription = cx.subscribe_in(&state, window, {
                 let seen = seen.clone();
                 move |_, state, event: &InputEvent, window, cx| {
@@ -1571,8 +2038,12 @@ pub fn spec_input(
                         InputEvent::Change => {
                             if *seen.borrow() != text.as_ref() {
                                 seen.replace(text.to_string());
-                                press(&expose, &item, "draft", Some(text), window, cx);
+                                press(&expose, &item, "draft", Some(text.clone()), window, cx);
                             }
+                            // The caret, in code points, at which the suggestion list of the widget shows.
+                            let cursor = state.read(cx).cursor().min(text.len());
+                            let caret = text[..cursor].chars().count().to_string();
+                            press(&expose, &item, "caret", Some(caret.into()), window, cx);
                         }
                         InputEvent::PressEnter { secondary, shift } if !composing => {
                             let key = match (*shift, *secondary) {
@@ -1590,20 +2061,115 @@ pub fn spec_input(
             SpecInput {
                 state,
                 seen,
+                open,
                 _subscription: subscription,
+                _keys: keys,
             }
         },
     );
     let (state, seen) = {
         let input = input.read(cx);
+        input.open.set(
+            n.suggestion
+                .as_ref()
+                .is_some_and(|shown| !shown.rows.is_empty()),
+        );
         (input.state.clone(), input.seen.clone())
     };
     if *seen.borrow() != n.draft {
         seen.replace(n.draft.clone());
-        let draft = n.draft.clone();
-        state.update(cx, |state, cx| state.set_value(draft, window, cx));
+        let (draft, caret) = (n.draft.clone(), n.caret);
+        state.update(cx, |state, cx| {
+            state.set_value(draft.clone(), window, cx);
+            // The caret that the answer of a suggestion gave, in code points, as a UTF-8 offset.
+            if let Some(caret) = caret {
+                let at = draft
+                    .char_indices()
+                    .nth(caret)
+                    .map_or(draft.len(), |(at, _)| at);
+                state.set_selected_range(at..at, cx);
+            }
+        });
     }
     state
+}
+
+/// SPEC_SUGGEST_KEYS are the keys that an open suggestion list takes, by the name of GPUI and the name of the surface.
+const SPEC_SUGGEST_KEYS: [(&str, &str); 5] = [
+    ("down", "ArrowDown"),
+    ("up", "ArrowUp"),
+    ("escape", "Escape"),
+    ("enter", "Enter"),
+    ("tab", "Tab"),
+];
+
+/// spec_suggest_field draws field, the text input of n, with the suggestion list of its surface (docs/spec/spec-renderer.md#generic-kinds):
+/// while n holds an open suggestion, children are the drawn nodes of its rows, which list, the generated suggestion list, shows
+/// against the bounds of the field. While it is open, the arrows, Escape, Enter and Tab of no modifier are its keys: press reports each
+/// by its name ("ArrowDown", "ArrowUp", "Escape", "Enter", "Tab") and the field does not see it; a press of a row reports "pick" and the
+/// pointer over another row "mark", each with the key of the row. The host runs them through suggest_key, suggest_pick and
+/// suggest_mark, and the answer of a command through suggested.
+#[allow(clippy::too_many_arguments)]
+pub fn spec_suggest_field(
+    press: &SpecPress,
+    n: &SpecDrawn,
+    _look: FrameLook,
+    children: Vec<AnyElement>,
+    field: AnyElement,
+    window: &mut Window,
+    cx: &mut App,
+    list: impl FnOnce(
+        SharedString,
+        Bounds<Pixels>,
+        Vec<(SharedString, AnyElement)>,
+    ) -> crate::components_generic::GenericSuggest,
+) -> AnyElement {
+    let id = format!("spec-suggest/{}", n.path);
+    let bounds = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
+        None::<Bounds<Pixels>>
+    });
+    let anchor = *bounds.read(cx);
+    let open = n.suggestion.as_ref().filter(|shown| !shown.rows.is_empty());
+    let shown = open.zip(anchor).map(|(shown, anchor)| {
+        // The drawn nodes of the rows follow one another in children.
+        let mut children = children.into_iter();
+        let rows = shown
+            .rows
+            .iter()
+            .map(|row| {
+                let content = div()
+                    .flex()
+                    .items_center()
+                    .children(children.by_ref().take(row.nodes.len()))
+                    .into_any_element();
+                (SharedString::from(row.key.clone()), content)
+            })
+            .collect();
+        let (pick, mark) = (press.clone(), press.clone());
+        let (expose, item) = (n.expose.clone(), n.item.clone());
+        let (to, at) = (expose.clone(), item.clone());
+        list(id.clone().into(), anchor, rows)
+            .mark(shown.mark.clone().map(SharedString::from))
+            .on_pick(move |key, window, cx| {
+                pick(&expose, &item, "pick", Some(key.clone()), window, cx)
+            })
+            .on_hover(move |key, window, cx| mark(&to, &at, "mark", Some(key.clone()), window, cx))
+    });
+    // The keys of the open list reach it through the interceptor of spec_input.
+    div()
+        .relative()
+        .w_full()
+        .child(field)
+        .children(shown)
+        .on_prepaint(move |placed, _, cx| {
+            if *bounds.read(cx) != Some(placed) {
+                bounds.update(cx, |bounds, cx| {
+                    *bounds = Some(placed);
+                    cx.notify();
+                });
+            }
+        })
+        .into_any_element()
 }
 
 /// spec_length is the required length prop of n in pixels; the mount refuses a node without it, so the reader never stands a length in.
@@ -1802,4 +2368,176 @@ pub fn spec_clock(n: &SpecDrawn, _window: &mut Window, cx: &mut App) -> String {
     });
     cx.default_global::<SpecClock>().task = Some(task);
     text
+}
+
+/// SpecListMeasure is the scroll of a drawn list: from and count are the first drawn row and the number of drawn rows, length the length
+/// of the list, top the scroll offset, viewport the visible height and content the scrolled height, which holds the space before and
+/// after the drawn rows ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpecListMeasure {
+    pub from: usize,
+    pub count: usize,
+    pub length: usize,
+    pub top: f32,
+    pub viewport: f32,
+    pub content: f32,
+    pub before: f32,
+    pub after: f32,
+}
+
+/// SpecListView is the view of a drawn list that its scroll measures: the height of a row, 0 while none is known, the first visible
+/// row, the number of visible rows, whether the view is at the end, and the space of the rows before and after the drawn rows.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpecListView {
+    pub row: f32,
+    pub first: usize,
+    pub visible: usize,
+    pub at_end: bool,
+    pub before: f32,
+    pub after: f32,
+}
+
+/// spec_list_measure is the view of a drawn list from its scroll m: the height of a row is the drawn height over the drawn rows; with
+/// it, the first visible row is the row at the offset and the visible rows those that fill the viewport, else the drawn rows. The list
+/// is at its end when the viewport reaches the end of the content.
+pub fn spec_list_measure(m: &SpecListMeasure) -> SpecListView {
+    let drawn = m.content - m.before - m.after;
+    let row = if m.count > 0 && drawn > 0.0 {
+        drawn / m.count as f32
+    } else {
+        0.0
+    };
+    let (first, visible) = if row > 0.0 {
+        // The offset and the viewport are not negative here, so the floor and the ceiling are whole numbers of rows.
+        let first = ((m.top / row).floor().max(0.0) as usize).min(m.length.saturating_sub(1));
+        let visible = ((m.viewport / row).ceil().max(1.0) as usize).min(m.length - first);
+        (first, visible)
+    } else {
+        (m.from, m.count)
+    };
+    SpecListView {
+        row,
+        first,
+        visible,
+        at_end: m.top + m.viewport >= m.content - 0.5,
+        before: m.from as f32 * row,
+        after: m.length.saturating_sub(m.from + m.count) as f32 * row,
+    }
+}
+
+/// spec_stick_end tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
+pub fn spec_stick_end(n: &SpecDrawn, at_end: bool) -> bool {
+    n.list.as_ref().is_some_and(|list| list.stick == "end") && at_end
+}
+
+/// SpecListKept is the scroll of a drawn list, which its scroll container keeps, the geometry of its last draw (its drawn rows, its
+/// length, the space before and after them), the height of a row, whether its view was at its end, and its last reported view.
+struct SpecListKept {
+    scroll: ScrollHandle,
+    from: usize,
+    count: usize,
+    length: usize,
+    before: f32,
+    after: f32,
+    row: f32,
+    at_end: bool,
+    reported: Option<(usize, usize)>,
+}
+
+/// spec_list draws the rows of the drawn List n, the elements children, each in the row box of row, in the generated list box of
+/// list_box, inside a scroll container that fills its room ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)). The
+/// space of the rows before and after the window is a box at the height of a row that the last draw measured. The scroll and the bounds
+/// of the last draw give the view of the list, which the drawer reports to the surface for its next frame and asks a frame for when it
+/// changed; the container then takes the ui.scroll of the service, else keeps the end of a list of stick end whose view was at its end.
+pub fn spec_list(
+    n: &SpecDrawn,
+    children: Vec<AnyElement>,
+    window: &mut Window,
+    cx: &mut App,
+    list_box: impl FnOnce(Vec<AnyElement>) -> AnyElement,
+    row: impl Fn(AnyElement) -> AnyElement,
+) -> AnyElement {
+    let rows: Vec<AnyElement> = children.into_iter().map(row).collect();
+    let Some(list) = n.list.clone() else {
+        return list_box(rows);
+    };
+    let id = format!("spec-list {} {}", list.surface, list.id);
+    let kept = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
+        SpecListKept {
+            scroll: ScrollHandle::new(),
+            from: 0,
+            count: 0,
+            length: 0,
+            before: 0.0,
+            after: 0.0,
+            row: 0.0,
+            at_end: true,
+            reported: None,
+        }
+    });
+    // default: a list node always holds its from and its length, whole numbers that the surface wrote.
+    let count_of = |prop: &str| {
+        n.props
+            .get(prop)
+            .and_then(Value::as_u64)
+            .unwrap_or_default() as usize
+    };
+    let (from, count, length) = (count_of("from"), rows.len(), count_of("length"));
+    let (scroll, before, after, changed) = kept.update(cx, |kept, _| {
+        // The view of the last draw, from the scroll that the container laid out and the geometry that it drew; a list of no last draw
+        // has no bounds and shows its drawn rows.
+        let viewport = f32::from(kept.scroll.bounds().size.height);
+        let view = spec_list_measure(&SpecListMeasure {
+            from: kept.from,
+            count: kept.count,
+            length: kept.length,
+            top: -f32::from(kept.scroll.offset().y),
+            viewport,
+            content: f32::from(kept.scroll.max_offset().y) + viewport,
+            before: kept.before,
+            after: kept.after,
+        });
+        let seen = if viewport > 0.0 {
+            (view.first, view.visible)
+        } else {
+            (from, count)
+        };
+        kept.at_end = view.at_end;
+        if view.row > 0.0 {
+            kept.row = view.row;
+        }
+        let changed = kept.reported != Some(seen);
+        kept.reported = Some(seen);
+        list.reports.view(&list.id, seen.0, seen.1);
+        (kept.from, kept.count, kept.length) = (from, count, length);
+        kept.before = from as f32 * kept.row;
+        kept.after = length.saturating_sub(from + count) as f32 * kept.row;
+        // The container lays the frame out after this draw, at the offset that it reads then.
+        if list.scroll == "start" {
+            kept.scroll.set_offset(point(px(0.0), px(0.0)));
+        } else if list.scroll == "end" || (list.scroll.is_empty() && spec_stick_end(n, kept.at_end))
+        {
+            kept.scroll.scroll_to_bottom();
+        }
+        (kept.scroll.clone(), kept.before, kept.after, changed)
+    });
+    if !list.scroll.is_empty() {
+        list.reports.took(&list.id);
+    }
+    if changed || !list.scroll.is_empty() {
+        window.request_animation_frame();
+    }
+    div()
+        .id(ElementId::Name(id.into()))
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .overflow_y_scroll()
+        .track_scroll(&scroll)
+        .child(div().flex_none().h(px(before)))
+        .child(list_box(rows))
+        .child(div().flex_none().h(px(after)))
+        .into_any_element()
 }

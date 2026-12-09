@@ -4,9 +4,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, Axis, BoxShadow, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    MouseDownEvent, ParentElement, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    AnyElement, App, Axis, Bounds, BoxShadow, ElementId, FocusHandle, InteractiveElement,
+    IntoElement, KeyDownEvent, MouseDownEvent, ParentElement, Pixels, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window,
     base::{
         Align, Placement, Positioner, Radio, RadioGroup, Select as SelectBase,
         actions::{SelectDown, SelectUp},
@@ -1494,3 +1494,231 @@ impl RenderOnce for GenericRichText {
 }
 
 // generated:end genericRichText
+
+// generated:begin genericList by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericList is the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout
+/// grid: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericList {
+    layout: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericList {
+    /// new returns the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid.
+    pub fn new(layout: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            layout: layout.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .when(&*self.layout == "grid", |row| row.flex_row().flex_wrap())
+            .children(self.children)
+    }
+}
+
+// generated:end genericList
+
+// generated:begin genericListRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericListRow is a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericListRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericListRow {
+    /// new returns a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericListRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericListRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .pr(self.look.step("u-3"))
+            .pb(self.look.step("u-3"))
+            .children(self.children)
+    }
+}
+
+// generated:end genericListRow
+
+// generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
+/// marked row highlighted, above the field where it fits and else below: deferred above the bounds anchor of the text area, or below them
+/// where above has no room, at no distance from the window edge, a row of the content of each (key, content) of rows, the row of mark
+/// highlighted. A press of a row runs on_pick with its key, and the pointer over another row on_hover.
+#[derive(IntoElement)]
+pub struct GenericSuggest {
+    id: SharedString,
+    anchor: Bounds<Pixels>,
+    rows: Vec<(SharedString, AnyElement)>,
+    mark: Option<SharedString>,
+    look: FrameLook,
+    pick: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,
+    hover: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,
+}
+
+impl GenericSuggest {
+    pub fn new(
+        id: impl Into<SharedString>,
+        anchor: Bounds<Pixels>,
+        rows: Vec<(SharedString, AnyElement)>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            anchor,
+            rows,
+            mark: None,
+            look,
+            pick: None,
+            hover: None,
+        }
+    }
+
+    pub fn mark(mut self, mark: Option<SharedString>) -> Self {
+        self.mark = mark;
+        self
+    }
+
+    pub fn on_pick(
+        mut self,
+        pick: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.pick = Some(Rc::new(pick));
+        self
+    }
+
+    pub fn on_hover(
+        mut self,
+        hover: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.hover = Some(Rc::new(hover));
+        self
+    }
+}
+
+impl RenderOnce for GenericSuggest {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let (id, mark, pick, hover) = (
+            self.id.clone(),
+            self.mark.clone(),
+            self.pick.clone(),
+            self.hover.clone(),
+        );
+        let rows = self
+            .rows
+            .into_iter()
+            .enumerate()
+            .map(move |(index, (key, content))| {
+                let marked = mark.as_ref() == Some(&key);
+                let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());
+                div()
+                    .id(ElementId::Name(format!("{id}/row/{index}").into()))
+                    .flex()
+                    .items_center()
+                    .gap(d.length("set-btn-gap"))
+                    .pt(self.look.step("u-2"))
+                    .pr(d.length("set-input-pad"))
+                    .pb(self.look.step("u-2"))
+                    .pl(d.length("set-input-pad"))
+                    .rounded(d.length("set-r-chip"))
+                    .text_color(p.fg)
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .when(marked, |row| row.bg(p.acc_soft))
+                    .on_mouse_move(move |_, window, cx| {
+                        if let Some(hover) = hover.as_ref().filter(|_| !marked) {
+                            hover(&hovered, window, cx);
+                        }
+                    })
+                    .on_click(move |_, window, cx| {
+                        if let Some(pick) = pick.as_ref() {
+                            pick(&key, window, cx);
+                        }
+                    })
+                    .child(content)
+            });
+        let pop = div()
+            .id(ElementId::Name(format!("{}/list", self.id).into()))
+            .min_w(self.anchor.size.width)
+            .max_h(d.length("set-pop-max-h"))
+            .overflow_y_scroll()
+            .p(self.look.step("u-2"))
+            .border(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-pop-r"))
+            .bg(p.card)
+            // The declared shadow: black at its opacity, its y below the list and blurred by its blur.
+            .shadow(vec![BoxShadow {
+                color: gpui_kit::black().opacity(d.number("set-pop-shadow-opacity")),
+                offset: point(px(0.), d.length("set-pop-shadow-y")),
+                blur_radius: d.length("set-pop-shadow-blur"),
+                spread_radius: px(0.),
+                inset: false,
+            }])
+            .stack_font(&FontStack::declared(d.token("ui-font")))
+            .text_size(d.length("set-text"))
+            .children(rows);
+        deferred(
+            Positioner::side(self.anchor)
+                .placement(Placement::Top)
+                .align(Align::Start)
+                .offset(d.length("set-pop-gap"))
+                .margin(px(0.))
+                .occlude()
+                .child(pop),
+        )
+    }
+}
+
+// generated:end genericSuggest

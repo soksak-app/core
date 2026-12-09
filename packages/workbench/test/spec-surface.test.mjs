@@ -172,8 +172,8 @@ test("the dispatcher draws each kind with its generated factory, marks names, ke
   const ctx = { report: () => {}, press: (n) => pressed.push(n.expose), select: () => {}, draft: () => {}, commit: () => {} };
   const elements = dispatcher.draw(window.document, "tab-1", surface.tree()[0].children, ctx);
   dispatcher.draw(window.document, "tab-1", surface.tree()[0].children, ctx);
-  // TextArea is a generic kind (docs/spec/spec-renderer.md#generic-kinds); List draws no element yet.
-  assert.deepEqual(reports, ["ui tab-1: kind List has no component in page"]);
+  // TextArea and List are generic kinds (docs/spec/spec-renderer.md#generic-kinds), so no kind of the spec is a gap.
+  assert.deepEqual(reports, []);
   assert.equal(elements[0].dataset.expose, "probe.title");
   assert.equal(elements[0].textContent, "Room");
   const act = elements.find((el) => el.dataset.expose === "probe.go");

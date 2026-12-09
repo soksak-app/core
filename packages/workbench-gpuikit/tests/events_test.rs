@@ -184,3 +184,39 @@ fn a_refused_batch_shows_its_error_without_a_record() {
         "the refusal of the writer leaves through no batch"
     );
 }
+
+/// run sends the request `command.run` id of name with params from core and draws the frames that answer it.
+fn run(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: u64, name: &str, params: Value) {
+    let request = json!({"id": id, "method": "command.run",
+        "params": {"name": name, "params": params, "caller": {"kind": "core"}}});
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    redraw(cx);
+    redraw(cx);
+}
+
+#[test]
+fn every_command_request_records_workbench_command() {
+    let mut app = TestAppContext::single();
+    let host = Arc::new(Mutex::new(Host::default()));
+    let (shell, cx) = open(&mut app, host.clone());
+    run(&shell, cx, 7, "core.toasts.list", json!({"open": true}));
+    run(&shell, cx, 8, "core.toasts.list", json!({"open": "yes"}));
+    let commands: Vec<Value> = events(&host)
+        .into_iter()
+        .filter(|event| event["event"] == "workbench.command")
+        .collect();
+    assert_eq!(commands.len(), 2, "{commands:?}");
+    assert_eq!(commands[0]["level"], "debug");
+    assert_eq!(commands[0]["fields"]["name"], "core.toasts.list");
+    assert_eq!(commands[0]["fields"]["ok"], true);
+    assert!(commands[0]["fields"]["micros"].is_u64(), "{}", commands[0]);
+    assert_eq!(commands[1]["level"], "warn");
+    assert_eq!(commands[1]["fields"]["ok"], false);
+    let error = commands[1]["fields"]["error"].as_str().expect("the error");
+    assert!(
+        error.starts_with("-32602: "),
+        "the code and the text: {error}"
+    );
+}

@@ -20,6 +20,7 @@ use crate::{
     layers::Frame,
     layout::spaces::space_tabs,
     placement::{declared_overlay, overlay_id},
+    registry::{self, Refusal},
     shell::{Model, Screen},
     sidebar_sections::DrawnSidebar,
     spec_surface::{SpecAnswer, SpecCall, SpecDrawn, SpecElements, SpecFrame, SpecSurface},
@@ -474,13 +475,18 @@ impl SpecHost {
     }
 
     /// field_set runs `core.ui.field.set {surface, name, item?, value}`: it sets the draft of the drawn text field name in the row item
-    /// of the mounted spec surface surface, and commits nothing; an inert surface refuses it with the text of an inert element
+    /// of the mounted spec surface surface, and commits nothing; an inert surface refuses it with 1010 and the text of an inert element,
+    /// another surface or a name that is no drawn text field with -32602
     /// ([local input](../../../docs/spec/spec-renderer.md#local-input)).
-    pub fn field_set(&mut self, params: &Value) -> Result<(), String> {
+    pub fn field_set(&mut self, params: &Value) -> Result<(), Refusal> {
         let text = |key: &str| params[key].as_str().unwrap_or_default();
         let (id, name) = (text("surface"), text("name"));
+        let invalid = |message: String| Refusal {
+            code: registry::INVALID_PARAMS,
+            message,
+        };
         let Some(surface) = self.surfaces.get_mut(id) else {
-            return Err(format!("ui {id}: not a mounted spec surface"));
+            return Err(invalid(format!("ui {id}: not a mounted spec surface")));
         };
         if surface.inert() {
             // default: a mounted surface has its mount.
@@ -489,18 +495,27 @@ impl SpecHost {
                 .get(id)
                 .map(|mount| mount.plugin.as_str())
                 .unwrap_or_default();
-            return Err(format!(
-                "element {name} of {id} is inert: the service of {plugin} is not running"
-            ));
+            return Err(Refusal {
+                code: registry::INERT,
+                message: format!(
+                    "element {name} of {id} is inert: the service of {plugin} is not running"
+                ),
+            });
         }
-        surface.set_field(name, text("item"), text("value"))
+        surface
+            .set_field(name, text("item"), text("value"))
+            .map_err(invalid)
     }
 
     /// frame applies the held messages of every mounted surface and returns the frame of each by its id.
     pub fn frame(&mut self) -> Vec<(String, SpecFrame)> {
+        // The views that the List drawers reported in the last draw apply before the frame reports them.
         self.surfaces
             .iter_mut()
-            .map(|(id, surface)| (id.clone(), surface.frame()))
+            .map(|(id, surface)| {
+                surface.take_list_reports();
+                (id.clone(), surface.frame())
+            })
             .collect()
     }
 
@@ -513,7 +528,10 @@ impl SpecHost {
 
     /// tree returns the drawn tree of the mounted surface id, None for a surface that is not mounted.
     pub fn tree(&mut self, id: &str) -> Option<Vec<SpecDrawn>> {
-        self.surfaces.get_mut(id).map(SpecSurface::tree)
+        self.surfaces.get_mut(id).map(|surface| {
+            surface.drawing();
+            surface.tree()
+        })
     }
 
     /// surface_mut returns the mounted surface id.

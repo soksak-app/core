@@ -5,6 +5,7 @@
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
 import { provideSpecContexts } from "./spec-kinds.js";
+import { genericColumnElement } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
 export const SPEC_EMPTY_ROW = "ListEmptyRow";
@@ -423,7 +424,8 @@ export class SpecSurface {
       }
       // A suggestion list names the list of its rows and the command that a chosen row runs (docs/spec/spec-renderer.md#generic-kinds).
       if (isObject(node.suggest) && typeof node.suggest.list === "string" && typeof node.suggest.command === "string") {
-        drawn.suggest = { list: node.suggest.list, command: node.suggest.command, item: isObject(node.suggest.item) ? node.suggest.item : null };
+        drawn.suggest = { list: node.suggest.list, command: node.suggest.command, item: isObject(node.suggest.item) ? node.suggest.item : null,
+          path: `${path}/suggest`, at: `${at}/suggest/item` };
       }
     }
     (Array.isArray(node.children) ? node.children : []).forEach((child, i) => {
@@ -434,6 +436,8 @@ export class SpecSurface {
       const held = this.held(node.id);
       drawn.props.length = held.length;
       drawn.props.from = from;
+      // The drawer of the list reports its view and takes its scroll by the surface and the name of the list.
+      drawn.list = { surface: this.surface, id: node.id, stick: node.stick === "end" ? "end" : "" };
       for (let index = from; index < end; index++) {
         const rowPath = `${path}/${index}`;
         if (index < held.from || index >= held.from + held.rows.length) {
@@ -575,6 +579,14 @@ export class SpecSurface {
     return this.commit(expose, item, "enter", composing);
   }
 
+  /** Marks the row key of the open suggestion list of the text widget expose in the row item at caret; tells whether the mark moved. */
+  suggestMark(expose, item, key, caret) {
+    const { rows, mark } = this.suggestions(expose, item, caret);
+    if (mark === key || !rows.some((row) => row.key === key)) return false;
+    this.suggests.get(draftKey(expose, item)).mark = key;
+    return true;
+  }
+
   /** Clears the draft of the text widget expose in the row item after its commit ran. */
   committed(expose, item) {
     this.setDraft(expose, item, "");
@@ -603,7 +615,29 @@ export class SpecSurface {
     }
     if (state.closed || rows.length === 0) return { rows: [], mark: null };
     if (!rows.some((row) => row.key === state.mark)) state.mark = rows[0].key;
-    return { rows, mark: state.mark };
+    // Each row is drawn by the item of the suggest, resolved with the row as item:, as a row of a List.
+    const drawn = rows.map((row, i) => ({ ...row, nodes: suggest.item === null ? []
+      : this.resolve(suggest.item, row.value, row.key, `${suggest.path}/${i}`, suggest.at, { nodes: 0 }) }));
+    return { rows: drawn, mark: state.mark };
+  }
+
+  /** The command of a press of the row key of the open suggestion list of the text widget expose in the row item at caret, as Enter on it. */
+  suggestPick(expose, item, key, caret) {
+    const { rows } = this.suggestions(expose, item, caret);
+    if (!rows.some((row) => row.key === key)) return null;
+    this.suggests.get(draftKey(expose, item)).mark = key;
+    return this.suggestKey(expose, item, "Enter", caret);
+  }
+
+  /**
+   * Applies the answer {text, caret} of the command of a suggestion: the text becomes the draft of the text widget expose in the row item,
+   * and the caret, in code points, is returned for the host to place; null for an answer of no text, which changes nothing.
+   */
+  suggested(expose, item, answer) {
+    if (!isObject(answer) || typeof answer.text !== "string") return null;
+    this.setDraft(expose, item, answer.text);
+    const length = [...answer.text].length;
+    return Number.isInteger(answer.caret) ? Math.max(0, Math.min(answer.caret, length)) : length;
   }
 
   /**
@@ -750,6 +784,82 @@ function specMarks(el, node, ctx) {
   }
 }
 
+/** The caret of the text field el in code points, as a caret counts on every host. */
+const specCaret = (el) => [...el.value.slice(0, el.selectionStart ?? el.value.length)].length;
+
+/** The UTF-16 offset of the caret caret, in code points, of text, for setSelectionRange. */
+const specCaretUnits = (text, caret) => [...text].slice(0, caret).join("").length;
+
+/**
+ * Shows the suggestions of the surface for the text field el of the node n in the list that list(rows, mark, pick, hover) creates, a
+ * generated suggestion list (docs/spec/spec-renderer.md#generic-kinds), and returns el. The list follows the draft and the caret: it shows
+ * while the surface gives rows, each drawn by the item of the suggest, and sits above the field when it fits between the field and the
+ * start edge of the window, else below when below has more room, else above, at no distance from the window edge. While it shows, the
+ * arrows, Escape, Enter and Tab are its keys and type nothing; a chosen row runs the command of the suggest through ctx, whose answer
+ * {text, caret} sets the draft and the caret. A node of no suggest draws no list.
+ */
+export function specSuggest(ctx, n, el, list) {
+  if (n.suggest == null || ctx.suggestions === undefined) return el;
+  let shown = null;
+  let open = false;
+  const close = () => {
+    shown?.remove();
+    shown = null;
+    open = false;
+  };
+  // An answer of the command sets the draft, the text and the caret of the field.
+  const answered = (caret) => {
+    if (caret === null) return;
+    el.value = ctx.draftOf(n);
+    const at = specCaretUnits(el.value, caret);
+    el.setSelectionRange(at, at);
+    refresh();
+  };
+  const refresh = () => {
+    const { rows, mark } = ctx.suggestions(n, specCaret(el));
+    close();
+    if (rows.length === 0) return;
+    const doc = el.ownerDocument;
+    shown = list(rows.map((row) => ({ key: row.key, children: ctx.drawRows(row.nodes) })), mark,
+      (key) => ctx.suggestPick(n, key, specCaret(el))?.then(answered),
+      // The pointer over a row marks it, as the arrows do.
+      (key) => {
+        if (ctx.suggestMark(n, key, specCaret(el))) refresh();
+      });
+    el.after(shown);
+    open = true;
+    const field = el.getBoundingClientRect();
+    const gap = parseFloat(doc.defaultView.getComputedStyle(shown).getPropertyValue("--set-pop-gap")) || 0;
+    const height = shown.getBoundingClientRect().height + gap;
+    const side = specSuggestSide({ top: field.top, bottom: field.bottom }, height, doc.defaultView.innerHeight);
+    shown.style.left = `${field.left}px`;
+    shown.style.minWidth = `${field.width}px`;
+    shown.style.top = `${side === "above" ? Math.max(0, field.top - height) : field.bottom + gap}px`;
+  };
+  el.addEventListener("input", () => {
+    ctx.draft(n, el.value);
+    refresh();
+  });
+  for (const name of ["click", "keyup"]) el.addEventListener(name, (event) => {
+    if (name === "keyup" && ["ArrowDown", "ArrowUp", "Escape", "Enter", "Tab"].includes(event.key)) return;
+    refresh();
+  });
+  el.addEventListener("blur", close);
+  // The keys of the open list go to it before the commit of the field sees them.
+  el.addEventListener("keydown", (event) => {
+    if (!open || event.isComposing || !["ArrowDown", "ArrowUp", "Escape", "Enter", "Tab"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const ran = ctx.suggestKey(n, event.key, specCaret(el));
+    if (ran === null) refresh();
+    else {
+      close();
+      ran.then(answered);
+    }
+  });
+  return el;
+}
+
 // The readings of a resolved node for the generated drawers (spec-kinds.js): each reads one prop of the node. A prop that is missing or
 // of another shape reads as the default of its factory param, as a param that the caller leaves out.
 
@@ -776,7 +886,7 @@ export const specFlag = (n, prop) => n.props[prop] === true;
 export const specContext = (n, name) => Array.isArray(n.context) && n.context.includes(name);
 
 /** The list of the prop of n, as the blocks of a text of runs, and an empty list for any other value (F1987-6.96). */
-export const specList = (n, prop) => (Array.isArray(n.props[prop]) ? n.props[prop] : []);
+export const specBlocks = (n, prop) => (Array.isArray(n.props[prop]) ? n.props[prop] : []);
 
 /** The depth prop of n, a count of levels; a missing or negative one is 0. */
 export function specDepth(n, prop) {
@@ -880,7 +990,8 @@ export function specElapsedLabel(n, now) {
 
 /** The rest of the word before caret in draft while that word starts with @, else null: the prefix that the suggestion list filters by. */
 export function specSuggestWord(draft, caret) {
-  const before = draft.slice(0, caret);
+  // The caret counts code points, as on every host: a text of the page counts UTF-16 units.
+  const before = [...draft].slice(0, caret).join("");
   const word = before.slice(before.search(/\S*$/));
   return word.startsWith("@") ? word.slice(1) : null;
 }
@@ -893,4 +1004,57 @@ export function specSuggestWord(draft, caret) {
 export function specSuggestSide(caret, list, window) {
   if (list <= caret.top) return "above";
   return window - caret.bottom > caret.top ? "below" : "above";
+}
+
+/**
+ * The view of a drawn list from its scroll (docs/spec/spec-renderer.md#windowed-lists): from and count are the first drawn row and the
+ * number of drawn rows, length the length of the list, top the scroll offset, viewport the visible height and content the scrolled
+ * height, which holds the space before and after the drawn rows. The height of a row is the drawn height over the drawn rows, 0 while
+ * none is known; with it, the first visible row is the row at the offset and the visible rows the rows that fill the viewport, else the
+ * drawn rows. The list is at its end when the viewport reaches the end of the content, and before and after are the space of the rows
+ * before and after the drawn rows at the height of a row.
+ */
+export function specListMeasure({ from, count, length, top, viewport, content, before, after }) {
+  const drawn = content - before - after;
+  const row = count > 0 && drawn > 0 ? drawn / count : 0;
+  const first = row > 0 ? Math.min(Math.max(Math.floor(top / row), 0), Math.max(length - 1, 0)) : from;
+  const visible = row > 0 ? Math.min(Math.max(Math.ceil(viewport / row), 1), length - first) : count;
+  return { row, first, visible, atEnd: top + viewport >= content - 0.5, before: from * row, after: Math.max(length - from - count, 0) * row };
+}
+
+/** Whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end. */
+export const specStickEnd = (n, atEnd) => n.list?.stick === "end" && atEnd;
+
+/**
+ * Draws the rows of the drawn list n, the elements children, each in a row box of row(), in box, the generated list box, and returns
+ * the scroller of the list, a generated column that scrolls on y and fills its room (docs/spec/spec-renderer.md#windowed-lists). The
+ * space of the rows before and after the window is a margin of box at the height of a row that the last draw measured. Once the host
+ * placed the tree, the scroller takes the ui.scroll of the service, else keeps the end of a list of stick end that was at its end, else
+ * its last offset, and reports its view; each scroll reports the view again. A node of no list, or a context of no host, draws box.
+ */
+export function specList(ctx, n, box, children, row) {
+  for (const child of children) box.append(specParent(row(), [child]));
+  if (n.list == null || ctx.listDrawn === undefined) return box;
+  const doc = box.ownerDocument;
+  const kept = ctx.listKept(n);
+  const from = Number.isSafeInteger(n.props.from) ? n.props.from : 0;
+  const length = Number.isSafeInteger(n.props.length) ? n.props.length : 0;
+  const count = children.length;
+  const before = from * kept.row;
+  const after = Math.max(length - from - count, 0) * kept.row;
+  box.style.marginTop = `${before}px`;
+  box.style.marginBottom = `${after}px`;
+  const scroller = genericColumnElement(doc.createElement("div"), { fill: true, scroll: "y" });
+  scroller.append(box);
+  const report = () => ctx.listView(n, specListMeasure({ from, count, length, top: scroller.scrollTop, viewport: scroller.clientHeight,
+    content: scroller.scrollHeight, before, after }), scroller.scrollTop);
+  scroller.addEventListener("scroll", report, { passive: true });
+  ctx.listDrawn(n, () => {
+    const to = ctx.scrollRequest(n);
+    if (to === "start") scroller.scrollTop = 0;
+    else if (to === "end" || specStickEnd(n, kept.atEnd)) scroller.scrollTop = scroller.scrollHeight;
+    else scroller.scrollTop = kept.top;
+    report();
+  });
+  return scroller;
 }

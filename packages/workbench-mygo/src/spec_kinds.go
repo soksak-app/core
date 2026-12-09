@@ -74,7 +74,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
 	}
 	kinds["TextArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specField(n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")))
+		s.specField(c, n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")), s.genericSuggest)
 	}
 	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericCard(c, children, specTextOr(n, "tone", "default"))
@@ -84,6 +84,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["RichText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericRichText(c, genericRichTextBlocks(n.Props["blocks"]), specFlag(n, "onAccent") || specContext(n, "accent"))
+	}
+	kinds["List"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(row func()) { s.genericListRow(c, row) })
 	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SpecSurface, specElapsedLabel, specSuggestSide, specSuggestWord } from "../spec-surface.js";
+import { SpecSurface, specElapsedLabel, specListMeasure, specStickEnd, specSuggestSide, specSuggestWord } from "../spec-surface.js";
 
 const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/spec-kinds.json", import.meta.url), "utf8"));
 
@@ -48,7 +48,7 @@ test("page: an elapsed text draws its prefix and the label of the time since its
 test("page: the suggestion list opens for a word that starts with @ and filters the rows by the prefix of their name", () => {
   const each = CASES.cases.find((one) => one.member === "TextArea.suggest");
   const rows = each.lists.members.rows;
-  for (const step of each.input.filter((one) => one.key === undefined)) {
+  for (const step of each.input.filter((one) => one.key === undefined && one.pick === undefined)) {
     const word = specSuggestWord(step.draft, step.caret);
     const open = word === null ? [] : rows.filter((row) => row.value.name.toLowerCase().startsWith(word.toLowerCase())).map((row) => row.key);
     assert.deepEqual(open, step.open, `${step.draft} at ${step.caret}`);
@@ -92,15 +92,62 @@ test("page: the suggestion list marks its first row, moves the mark with the arr
   for (const step of each.input) {
     surface.setDraft(each.spec.expose, "", step.draft);
     let shown = surface.suggestions(each.spec.expose, "", step.caret);
-    if (step.key !== undefined) {
-      const call = surface.suggestKey(each.spec.expose, "", step.key, step.caret);
+    // Each row is drawn by the item of the suggest, resolved with the row as item:.
+    if (step.drawn !== undefined) {
+      assert.deepEqual(shown.rows.map((row) => row.nodes.map((node) => ({ kind: node.kind, props: node.props }))), step.drawn, `${step.draft} drawn`);
+    }
+    if (step.key !== undefined || step.pick !== undefined) {
+      // A press of a row picks it as Enter picks the marked row.
+      const call = step.pick !== undefined ? surface.suggestPick(each.spec.expose, "", step.pick, step.caret)
+        : surface.suggestKey(each.spec.expose, "", step.key, step.caret);
       if (step.call !== undefined) {
         assert.equal(call.command, step.call.command);
         assert.deepEqual(call.params, step.call.params);
       } else assert.equal(call, null, step.key);
       shown = surface.suggestions(each.spec.expose, "", step.caret);
     }
-    assert.deepEqual(shown.rows.map((row) => row.key), step.open, `${step.key ?? step.draft} open`);
+    assert.deepEqual(shown.rows.map((row) => row.key), step.open, `${step.key ?? step.pick ?? step.draft} open`);
     if (step.mark !== undefined) assert.equal(shown.mark, step.mark, `${step.key ?? step.draft} mark`);
+    // The answer {text, caret} of the command sets the draft and gives the caret, in code points as every caret here.
+    if (step.answer !== undefined) {
+      assert.equal(surface.suggested(each.spec.expose, "", step.answer), step.answer.caret, "answer caret");
+      assert.equal(surface.draft(each.spec.expose, ""), step.answer.text, "answer text");
+    }
+  }
+});
+
+test("page: a drawn list names its list and its stick, which its drawer reads", () => {
+  const each = CASES.cases.find((one) => one.member === "List.stick");
+  const [drawn] = resolved(each);
+  assert.deepEqual(drawn.list, { surface: "tab-1", id: "lines", stick: "end" });
+  const [plain] = resolved(CASES.cases.find((one) => one.member === "List"));
+  assert.deepEqual(plain.list, { surface: "tab-1", id: "members", stick: "" });
+});
+
+test("page: a list of stick end keeps its view at the end only while the view was at the end", () => {
+  const each = CASES.cases.find((one) => one.member === "List.stick");
+  const [drawn] = resolved(each);
+  for (const step of each.view) assert.equal(specStickEnd(drawn, step.atEnd), step.atEndAfter, JSON.stringify(step));
+  const [plain] = resolved(CASES.cases.find((one) => one.member === "List"));
+  assert.equal(specStickEnd(plain, true), false, "a list of no stick follows nothing");
+});
+
+test("page: a windowed list asks for the window of its reported view and an overscan of one screen", () => {
+  const each = CASES.cases.find((one) => one.member === "List.virtual");
+  const surface = new SpecSurface("probe", "tab-1", each.spec);
+  surface.offer("ui.state", { surface: "tab-1", revision: 1, state: {}, lists: each.lists }, () => {});
+  surface.frame();
+  for (const step of each.view) {
+    surface.view(each.spec.id, step.first, step.visible);
+    const { rows } = surface.frame();
+    assert.deepEqual(rows.map(({ list, from, count }) => ({ list, from, count })), [step.ask]);
+  }
+});
+
+test("page: a list measures its view from its scroll and sizes the space of the rows that it does not draw", () => {
+  const each = CASES.cases.find((one) => one.member === "List.view");
+  for (const step of each.measure) {
+    const { want, ...measure } = step;
+    assert.deepEqual(specListMeasure(measure), want, JSON.stringify(measure));
   }
 });

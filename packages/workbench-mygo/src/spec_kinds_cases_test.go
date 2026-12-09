@@ -30,12 +30,45 @@ type specKindCase struct {
 			Command string         `json:"command"`
 			Params  map[string]any `json:"params"`
 		} `json:"call"`
-		After *string `json:"after"`
+		After  *string           `json:"after"`
+		Caret  int               `json:"caret"`
+		Pick   string            `json:"pick"`
+		Open   []string          `json:"open"`
+		Mark   string            `json:"mark"`
+		Drawn  [][]specKindDrawn `json:"drawn"`
+		Answer *struct {
+			Text  string `json:"text"`
+			Caret int    `json:"caret"`
+		} `json:"answer"`
 	} `json:"input"`
 	Clock []struct {
 		Now   int64  `json:"now"`
 		Label string `json:"label"`
 	} `json:"clock"`
+	Place []struct {
+		Caret struct {
+			Top    float32 `json:"top"`
+			Bottom float32 `json:"bottom"`
+		} `json:"caret"`
+		List   float32 `json:"list"`
+		Window float32 `json:"window"`
+		Side   string  `json:"side"`
+	} `json:"place"`
+	View []struct {
+		AtEnd      bool `json:"atEnd"`
+		AtEndAfter bool `json:"atEndAfter"`
+		First      int  `json:"first"`
+		Visible    int  `json:"visible"`
+		Ask        *struct {
+			List  string `json:"list"`
+			From  int    `json:"from"`
+			Count int    `json:"count"`
+		} `json:"ask"`
+	} `json:"view"`
+	Measure []struct {
+		SpecListMeasure
+		Want SpecListView `json:"want"`
+	} `json:"measure"`
 }
 
 type specKindDrawn struct {
@@ -244,5 +277,119 @@ func TestSpecTickerArmsOneTimerAndStopsWithoutElapsedTexts(t *testing.T) {
 	ticker.frame()
 	if len(live()) != 0 {
 		t.Fatal("a frame of no elapsed text keeps the timer")
+	}
+}
+
+// The suggestion list of a text area: it opens for a word that starts with @ and filters the rows of its list by the prefix of their name,
+// draws each row by its item, marks the first row, moves the mark with the arrows, closes on Escape, runs its command on Enter and on the
+// press of a row, applies the answer {text, caret} of the command and counts the caret in code points; it sits above where it fits.
+func TestSpecKindTextAreaSuggest(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		if each.Member != "TextArea.suggest" {
+			continue
+		}
+		var spec struct {
+			Expose string `json:"expose"`
+		}
+		if err := json.Unmarshal(each.Spec, &spec); err != nil {
+			t.Fatal(err)
+		}
+		surface := specKindSurface(t, each)
+		surface.Tree()
+		for _, step := range each.Input {
+			surface.SetDraft(spec.Expose, "", step.Draft)
+			shown := surface.Suggestions(spec.Expose, "", step.Caret)
+			for i, want := range step.Drawn {
+				if i >= len(shown.Rows) || len(shown.Rows[i].Nodes) != len(want) {
+					t.Fatalf("%s: row %d drawn %v, want %v", step.Draft, i, shown.Rows, want)
+				}
+				for j, node := range want {
+					holdsDrawn(t, shown.Rows[i].Nodes[j], node, "suggest")
+				}
+			}
+			if step.Key != "" || step.Pick != "" {
+				var call SpecCall
+				var ok bool
+				if step.Pick != "" {
+					call, ok = surface.SuggestPick(spec.Expose, "", step.Pick, step.Caret)
+				} else {
+					call, ok = surface.SuggestKey(spec.Expose, "", step.Key, step.Caret)
+				}
+				if step.Call == nil && ok {
+					t.Fatalf("%s: a call %v, want none", step.Key, call)
+				}
+				if step.Call != nil && (!ok || call.Command != step.Call.Command || !sameJSON(call.Params, step.Call.Params)) {
+					t.Fatalf("%s%s: call %v %v, want %v", step.Key, step.Pick, call, ok, step.Call)
+				}
+				shown = surface.Suggestions(spec.Expose, "", step.Caret)
+			}
+			keys := []string{}
+			for _, row := range shown.Rows {
+				keys = append(keys, row.Key)
+			}
+			if !sameJSON(keys, step.Open) {
+				t.Fatalf("%s %s: open %v, want %v", step.Draft, step.Key, keys, step.Open)
+			}
+			if step.Mark != "" && shown.Mark != step.Mark {
+				t.Fatalf("%s %s: mark %q, want %q", step.Draft, step.Key, shown.Mark, step.Mark)
+			}
+			if step.Answer != nil {
+				answer := map[string]any{"text": step.Answer.Text, "caret": float64(step.Answer.Caret)}
+				if caret, ok := surface.Suggested(spec.Expose, "", answer); !ok || caret != step.Answer.Caret {
+					t.Fatalf("answer caret %d %v, want %d", caret, ok, step.Answer.Caret)
+				}
+				if got := surface.Draft(spec.Expose, ""); got != step.Answer.Text {
+					t.Fatalf("answer draft %q, want %q", got, step.Answer.Text)
+				}
+			}
+		}
+		for _, place := range each.Place {
+			if side := specSuggestSide(place.Caret.Top, place.Caret.Bottom, place.List, place.Window); side != place.Side {
+				t.Fatalf("%v: side %s, want %s", place, side, place.Side)
+			}
+		}
+	}
+}
+
+// TestSpecKindList replays the cases of List: a drawn list names its list and its stick, a list of stick end keeps the end only while
+// its view was at the end, a windowed list asks for the window of its view, and a list measures its view and the space of the rows that
+// it does not draw.
+func TestSpecKindList(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		switch each.Member {
+		case "List.stick":
+			surface := specKindSurface(t, each)
+			nodes := 0
+			drawn := surface.resolve(surface.spec, nil, "", "0", "", &nodes)
+			if len(drawn) != 1 || drawn[0].List == nil || *drawn[0].List != (SpecListOf{Surface: "tab-1", ID: "lines", Stick: "end"}) {
+				t.Fatalf("%s: drawn list %+v", each.Name, drawn)
+			}
+			for _, step := range each.View {
+				if got := specStickEnd(drawn[0], step.AtEnd); got != step.AtEndAfter {
+					t.Fatalf("%s: at end %v keeps %v, want %v", each.Name, step.AtEnd, got, step.AtEndAfter)
+				}
+			}
+		case "List.virtual":
+			surface := specKindSurface(t, each)
+			var spec struct {
+				ID string `json:"id"`
+			}
+			if err := json.Unmarshal(each.Spec, &spec); err != nil {
+				t.Fatal(err)
+			}
+			for _, step := range each.View {
+				surface.View(spec.ID, step.First, step.Visible)
+				rows := surface.Frame().Rows
+				if len(rows) != 1 || rows[0].List != step.Ask.List || rows[0].From != step.Ask.From || rows[0].Count != step.Ask.Count {
+					t.Fatalf("%s: asked %+v, want %+v", each.Name, rows, step.Ask)
+				}
+			}
+		case "List.view":
+			for _, step := range each.Measure {
+				if got := specListMeasure(step.SpecListMeasure); got != step.Want {
+					t.Fatalf("%s: %+v measures %+v, want %+v", each.Name, step.SpecListMeasure, got, step.Want)
+				}
+			}
+		}
 	}
 }

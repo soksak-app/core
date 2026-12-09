@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,6 +46,22 @@ type specHost struct {
 	focused map[string]bool
 	// ticker is the one timer of the host that draws the elapsed texts again at the next change of a label.
 	ticker *specTicker
+	// carets holds the caret, in code points, that the answer of a suggestion gave a text widget, by element name and row item, which its
+	// next frame places.
+	carets map[string]int
+	// lists holds the scroll and the last geometry of each drawn list by surface and list name, and listsDrawn the lists that a frame
+	// drew since the last specFrame, whose others forget their view.
+	lists      map[string]*specListKept
+	listsDrawn map[string]bool
+}
+
+// specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
+// length, the space before and after them, the height of a row and whether its view was at its end.
+type specListKept struct {
+	scroll              ui.ScrollState
+	from, count, length int
+	before, after, row  float32
+	atEnd               bool
 }
 
 // specTicker is the one timer of the spec host of a window that draws its elapsed texts again (docs/spec/spec-renderer.md#generic-kinds):
@@ -300,6 +317,16 @@ func (s *Shell) specFrame() {
 	}
 	clear(s.spec.drawn)
 	s.spec.ticker.frame()
+	// A list that the last frame did not draw forgets its view, which its next draw reports again.
+	for id, surface := range s.spec.surfaces {
+		for list := range surface.views {
+			if key := id + "\x00" + list; !s.spec.listsDrawn[key] {
+				surface.Unview(list)
+				delete(s.spec.lists, key)
+			}
+		}
+	}
+	clear(s.spec.listsDrawn)
 	for _, surface := range s.spec.surfaces {
 		frame := surface.Frame()
 		for _, scrolled := range frame.Scrolled {
@@ -398,12 +425,41 @@ func (s *Shell) specDraft(n SpecDrawn) *string {
 	return &n.Draft
 }
 
+// specSuggestDraw draws a suggestion list of the generated components (genericSuggest) attached to anchor: a row of the content row(index)
+// per key of keys, the row of mark highlighted; pick runs at the press of a row and hover at the pointer over another.
+type specSuggestDraw func(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string))
+
+// specSuggestKeys is the name of each key that an open suggestion list takes, as the surface names it.
+var specSuggestKeys = map[ui.Key]string{ui.KeyDown: "ArrowDown", ui.KeyUp: "ArrowUp", ui.KeyEscape: "Escape", ui.KeyEnter: "Enter", ui.KeyTab: "Tab"}
+
 // specField makes field, the text input of n, commit through its surface: an Enter of no modifier commits the draft (Shift+Enter breaks
 // the line; the keys of a composition stay with the input method), the loss of the focus commits on blur, and a commit that ran clears
-// the draft (docs/spec/spec-renderer.md#generic-kinds).
-func (s *Shell) specField(n SpecDrawn, field ui.Element) {
+// the draft (docs/spec/spec-renderer.md#generic-kinds). A field of a suggest shows the suggestions of its surface in suggest, a generated
+// suggestion list, while it holds the focus: the arrows, Escape, Enter and Tab are the keys of the open list, a chosen row runs the
+// command of the suggest, and its answer {text, caret} sets the draft and the caret.
+func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest specSuggestDraw) {
 	expose, item := n.Expose, n.Item
+	id, surface := s.specElementOf(expose)
+	suggesting := surface != nil && suggest != nil && n.suggest != nil
+	// The caret, in code points, is the end of the selection of the field.
+	caret := func() int {
+		_, end := field.TextSelection()
+		return end
+	}
 	field.OnTextKey(func(k ui.TextKey) bool {
+		if name := specSuggestKeys[k.Key]; suggesting && name != "" && k.Mods == 0 {
+			// The key sees the text as typed, ahead of the bound draft.
+			surface.SetDraft(expose, item, k.Text())
+			if len(surface.Suggestions(expose, item, caret()).Rows) > 0 {
+				if call, ok := surface.SuggestKey(expose, item, name, caret()); ok {
+					s.runSpecSuggest(id, surface, expose, item, call)
+				}
+				if s.options.Invalidate != nil {
+					s.options.Invalidate()
+				}
+				return true
+			}
+		}
 		if k.Key != ui.KeyEnter {
 			return false
 		}
@@ -422,6 +478,10 @@ func (s *Shell) specField(n SpecDrawn, field ui.Element) {
 		s.spec.focused = map[string]bool{}
 	}
 	key := draftKey(expose, item)
+	if at, ok := s.spec.carets[key]; ok {
+		delete(s.spec.carets, key)
+		field.SetTextSelection(at, at)
+	}
 	focused := field.Focused()
 	if s.spec.focused[key] && !focused {
 		s.specCommit(expose, item, "blur", false)
@@ -431,6 +491,71 @@ func (s *Shell) specField(n SpecDrawn, field ui.Element) {
 	} else {
 		delete(s.spec.focused, key)
 	}
+	if !suggesting || !focused {
+		return
+	}
+	shown := surface.Suggestions(expose, item, caret())
+	if len(shown.Rows) == 0 {
+		return
+	}
+	keys := make([]string, len(shown.Rows))
+	for i, row := range shown.Rows {
+		keys[i] = row.Key
+	}
+	suggest(c, field, keys, shown.Mark, func(index int) {
+		s.spec.dispatcher.Draw(s, c, id, shown.Rows[index].Nodes)
+	}, func(row string) {
+		if call, ok := surface.SuggestPick(expose, item, row, caret()); ok {
+			s.runSpecSuggest(id, surface, expose, item, call)
+		}
+	}, func(row string) {
+		if surface.SuggestMark(expose, item, row, caret()) && s.options.Invalidate != nil {
+			s.options.Invalidate()
+		}
+	})
+}
+
+// runSpecSuggest runs the suggestion call of the text widget name in the row item; its answer {text, caret} sets the draft, and the next
+// frame places the caret.
+func (s *Shell) runSpecSuggest(id string, surface *SpecSurface, name, item string, call SpecCall) {
+	params, err := json.Marshal(call.Params)
+	if err != nil {
+		s.binder.fail(call.Command, err)
+		return
+	}
+	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
+	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(result any, err error) {
+		if err != nil {
+			s.binder.fail(call.Command, err)
+			return
+		}
+		// The answer is read as JSON, whatever shape the reply gave it.
+		var answer any
+		text, err := json.Marshal(result)
+		if err == nil {
+			err = json.Unmarshal(text, &answer)
+		}
+		if err != nil {
+			s.binder.fail(call.Command, err)
+			return
+		}
+		placed := func() {
+			if at, ok := surface.Suggested(name, item, answer); ok {
+				if s.spec.carets == nil {
+					s.spec.carets = map[string]int{}
+				}
+				s.spec.carets[draftKey(name, item)] = at
+			}
+			if s.options.Invalidate != nil {
+				s.options.Invalidate()
+			}
+		}
+		if s.options.Post == nil {
+			placed()
+			return
+		}
+		s.options.Post(placed)
+	})
 }
 
 // specCommitKey commits the draft of the text widget name in the row item on the key key and tells whether it ran a commit, which then
@@ -449,6 +574,9 @@ func (s *Shell) specCommitKey(name, item, key string) bool {
 }
 
 // runSpecCommit runs the commit call of the text widget name in the row item and clears its draft on the frame after the command succeeded.
+// The draft is the bound value of the text input: written outside its key callback, the next build of the input takes it, as the input of
+// mygo replaces its text by a bound value that changed since the last frame (textInputBase and applyString of ui of the fork), even over
+// what was typed in between.
 func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string, call SpecCall) {
 	params, err := json.Marshal(call.Params)
 	if err != nil {
@@ -577,4 +705,68 @@ func (s *Shell) registerSpecCommands() {
 		s.options.Invalidate()
 		return nil, nil
 	})
+}
+
+// specList draws the rows of the drawn List n, each in a row box of row, in box, the generated list box, inside a scroll container that
+// fills its room (docs/spec/spec-renderer.md#windowed-lists). The space of the rows before and after the window is a box at the height
+// of a row that the last frame measured. The scroll and the bounds of the last frame give the view of the list, which the surface
+// records; the container then takes the ui.scroll of the service, else keeps the end of a list of stick end whose view was at its end.
+func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row func(item func())) {
+	if s.spec == nil || n.List == nil {
+		box(func() {})
+		return
+	}
+	rows := func() {
+		for _, child := range n.Children {
+			row(func() { s.spec.dispatcher.Draw(s, c, n.List.Surface, []SpecDrawn{child}) })
+		}
+	}
+	key := n.List.Surface + "\x00" + n.List.ID
+	if s.spec.lists == nil {
+		s.spec.lists, s.spec.listsDrawn = map[string]*specListKept{}, map[string]bool{}
+	}
+	kept := s.spec.lists[key]
+	if kept == nil {
+		kept = &specListKept{atEnd: true}
+		s.spec.lists[key] = kept
+	}
+	s.spec.listsDrawn[key] = true
+	// The geometry and the scroll of the last frame, before this frame draws its own.
+	last := SpecListMeasure{From: kept.from, Count: kept.count, Length: kept.length, Top: kept.scroll.Y, Before: kept.before, After: kept.after}
+	scrolled := kept.scroll.MaxY
+	kept.from, kept.count, kept.length = specCount(n, "from"), len(n.Children), specCount(n, "length")
+	kept.before = float32(kept.from) * kept.row
+	kept.after = float32(max(kept.length-kept.from-kept.count, 0)) * kept.row
+	scroller := ui.Scroll(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).TrackScroll(&kept.scroll).Children(func() {
+		ui.Box(c).Height(kept.before).Shrink(0)
+		box(rows)
+		ui.Box(c).Height(kept.after).Shrink(0)
+	})
+	// The view of the last frame, from the scroll that the container wrote and the geometry that it drew; a list of no last frame has
+	// no bounds and shows its drawn rows.
+	viewport := scroller.LayoutBounds().H
+	last.Viewport, last.Content = viewport, scrolled+viewport
+	view := specListMeasure(last)
+	if viewport == 0 {
+		view.First, view.Visible = kept.from, kept.count
+	}
+	kept.atEnd = view.AtEnd
+	if view.Row > 0 {
+		kept.row = view.Row
+	}
+	if surface := s.spec.surfaces[n.List.Surface]; surface != nil {
+		if surface.views[n.List.ID] != (specView{view.First, view.Visible}) {
+			surface.View(n.List.ID, view.First, view.Visible)
+			if s.options.Invalidate != nil {
+				s.options.Invalidate()
+			}
+		}
+		// The container lays the frame out after this build, at the offset that it reads then.
+		switch to := surface.ScrollRequest(n.List.ID); {
+		case to == "start":
+			kept.scroll.Y = 0
+		case to == "end" || specStickEnd(n, kept.atEnd):
+			kept.scroll.Y = math.MaxFloat32
+		}
+	}
 }

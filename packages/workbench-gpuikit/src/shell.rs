@@ -2960,6 +2960,9 @@ pub struct Shell {
     /// replies holds the answers of the requests `command.run` and of the core commands that views call, which the shell sends after
     /// the next frame that the window draws, each with the request or the view call that it answers.
     replies: Vec<(Asker, Result<Value, Refusal>)>,
+    /// command_runs holds the name and the start of each request `command.run` by its id until its reply, which records
+    /// `workbench.command` ([entrances](../../../docs/spec/logging.md#entrances)).
+    command_runs: HashMap<u64, (String, std::time::Instant)>,
     /// applied holds the requests of `core.plugins.apply` that wait for the running apply.
     applied: Vec<Asker>,
     /// restart starts the workbench of the window again, None until the application connects it.
@@ -3121,6 +3124,7 @@ impl Shell {
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
+            command_runs: HashMap::new(),
             applied: Vec::new(),
             restart: None,
             restart_due: false,
@@ -5129,6 +5133,14 @@ impl Shell {
             self.deliver_request(request, surface, cx);
             return;
         }
+        // Every request `command.run` that names a command records `workbench.command` at its reply
+        // ([entrances](../../../docs/spec/logging.md#entrances)).
+        if request.method == "command.run"
+            && let Some(name) = request.params["name"].as_str()
+        {
+            self.command_runs
+                .insert(request.id, (name.to_string(), std::time::Instant::now()));
+        }
         if request.method == "command.run"
             && let Err(refusal) =
                 registry::command_run(&request.params, |name| self.model.command_schema(name))
@@ -5622,6 +5634,14 @@ impl Shell {
             cx.notify();
             return;
         }
+        // `core.ui.field.set` refuses an inert surface with 1010 and other params with -32602, which the error text of a command
+        // cannot carry ([local input](../../../docs/spec/spec-renderer.md#local-input)).
+        if command == CheckedCommand::UiFieldSet.name() {
+            let answer = self.spec.field_set(&params).map(|()| Value::Null);
+            self.replies.push((asker, answer));
+            cx.notify();
+            return;
+        }
         // A command of the notice center refuses its params with -32602, which the error text of a command cannot carry.
         if notices::NOTICE_COMMANDS.contains(&command.as_str()) {
             let answer = self.model.notice_command(&command, &params);
@@ -5845,6 +5865,19 @@ impl Shell {
 
     /// send_reply sends answer, the answer of the request id, through the host call `exposureReply`.
     fn send_reply(&mut self, id: u64, answer: &Result<Value, Refusal>, cx: &mut Context<Self>) {
+        if let Some((name, started)) = self.command_runs.remove(&id) {
+            // default: a command cannot run longer than u64 microseconds.
+            let micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+            let error = answer
+                .as_ref()
+                .err()
+                .map(|refusal| format!("{}: {}", refusal.code, refusal.message));
+            self.model.events.push(crate::events::command_event(
+                &name,
+                micros,
+                error.as_deref(),
+            ));
+        }
         let reply = requests::reply(id, answer);
         self.call_in_order(
             requests::ORDER,
@@ -9949,7 +9982,10 @@ impl Shell {
                     Ok(Value::Null)
                 }
                 CheckedCommand::UiFieldSet => {
-                    self.spec.field_set(params)?;
+                    // A request runs it in run_request with the code of its refusal; this path keeps the text.
+                    self.spec
+                        .field_set(params)
+                        .map_err(|refusal| refusal.message)?;
                     cx.notify();
                     Ok(Value::Null)
                 }
@@ -11608,9 +11644,11 @@ impl Render for Shell {
             true => match Part::Picker.lies_in_the_layer(covered) && model.picker.is_some() {
                 true => {
                     let close = draw.press("core.picker.close", json!({}));
+                    // The catcher is no element of the exposure: it has no size, and an agent closes the menu with
+                    // core.picker.close, so its id stays outside the core names.
                     root.part(
                         div()
-                            .id("core.picker.outside")
+                            .id("picker-outside")
                             .absolute()
                             .size_0()
                             .on_mouse_down_out(move |_, window, cx| close(window, cx)),
