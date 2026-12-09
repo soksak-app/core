@@ -27175,10 +27175,10 @@ export function auditDeclaredContractCases(specification, files) {
 
 // The test folders of a workbench package of each language, the test files in them and the line of a test that a declaration of a
 // case stands directly above (docs/spec/host-parity.md#workbench-conformance, rule 4). A Rust case test is a #[test] function or the
-// function that the case loader runs for each case. The Go folder src/ joins with F1798-4-10.
+// function that the case loader runs for each case. A Go package tests its unexported code in src/, so the Go side reads src/ too.
 const WORKBENCH_TEST_LAYOUTS = Object.freeze({
   JavaScript: { folders: ["test/"], file: /\.test\.mjs$/, test: /^\s*(?:await\s+)?test\(/ },
-  Go: { folders: ["tests/"], file: /_test\.go$/, test: /^func Test/ },
+  Go: { folders: ["src/", "tests/"], file: /_test\.go$/, test: /^func Test/ },
   Rust: { folders: ["src/", "tests/"], file: /\.rs$/, test: /^\s*(?:#\[test\]|(?:pub\s+)?fn\s)/ },
 });
 

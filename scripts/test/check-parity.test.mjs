@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { cssRules, javascriptRawFacts } from "../parity/facts-js.mjs";
 import { generatedBlocks, workbenchFacts, workbenchMentions } from "../parity/facts.mjs";
 import {
-  auditCaseReads, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
+  auditCaseFiles, auditCaseReads, contractCaseFiles, unnamedCaseFiles, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
   endpointMethods, gapReport, specManifestMembers, specWindowEvents, specWorkbenchRequests,
 } from "../check-parity.mjs";
 import { collectGaps, workbenchExemptions } from "../workbench-exemptions.mjs";
@@ -133,6 +133,18 @@ test("a listener outside a binder element, a case read without a row naming its 
   assert.deepEqual(auditCaseReads(reads, rows, listed("- [ ] F1 — `packages/web`. Case reads: `a.json`, `c.json`.")), []);
   assert.deepEqual([...workbenchCaseFiles("## Workbench cases\n\n| Case | Files | Behavior |\n| --- | --- | --- |\n| `r` | `docs/spec/cases/b.json` | x |\n| `s` |  | y |\n\n## Next\n")],
     [["r", ["docs/spec/cases/b.json"]], ["s", []]]);
+  const contract = "## Contract cases\n\n| Case | Behavior | Scope | Files |\n| --- | --- | --- | --- |\n| `c.one` | x | all | `docs/spec/cases/a.json` |\n| `c.two` | y | all |  |\n\n## Workbench cases\n\n| Case | Files | Behavior |\n| --- | --- | --- |\n| `r` | `docs/spec/cases/b.json` | x |\n\n## Runtime cases\n\n| Case | Files | Behavior |\n| --- | --- | --- |\n";
+  assert.deepEqual([...contractCaseFiles(contract)], [["c.one", ["docs/spec/cases/a.json"]], ["c.two", []]]);
+  const cases = mkdtempSync(join(tmpdir(), "parity-unnamed-"));
+  try {
+    mkdirSync(join(cases, "docs/spec/cases"), { recursive: true });
+    for (const name of ["a.json", "b.json", "c.json"]) writeFileSync(join(cases, "docs/spec/cases", name), "{}\n");
+    assert.deepEqual(unnamedCaseFiles(cases, contract), ["docs/spec/cases/c.json"]);
+    assert.deepEqual(auditCaseFiles(cases, new Map([["c.one", ["docs/spec/cases/d.json"]]]), "contract"),
+      ["docs/spec/host-contract.md: the contract case c.one names the case file docs/spec/cases/d.json, which does not exist"]);
+  } finally {
+    rmSync(cases, { recursive: true, force: true });
+  }
   const root = mkdtempSync(join(tmpdir(), "parity-mentions-"));
   try {
     const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };

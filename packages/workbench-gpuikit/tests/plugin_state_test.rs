@@ -95,6 +95,7 @@ fn the_loaded_plugins_are_listed_before_the_state_is_read() {
 /// `loaded`, another installed version is `reload`, a disabled plugin `disabled` and a registry plugin `available`; `latest` is the
 /// newest accepted version, `incompatible` tells a registry plugin without one, a plugin with only revoked versions is left out, the
 /// dependencies are the ids of the packages of the selected version, and `updates` lists the installed plugins with a newer latest.
+// contract: plugins.status.dependencies-are-the-selected-version-plugins-in-id-order, plugins.status.needs-are-the-dependencies-no-installed-plugin-names
 #[test]
 fn the_list_joins_the_loaded_the_installed_and_the_registry_plugins() {
     let none = json!({});

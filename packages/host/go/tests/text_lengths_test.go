@@ -18,6 +18,7 @@ import (
 
 // TestEachURLLimitOfTheHostCountsUnicodeScalarValues checks each text limit of the host with the letter a and with a character
 // outside the basic plane, after the prefix of the limit.
+// contract: text-limits.host.limits-count-scalar-values
 func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
 	if err != nil {

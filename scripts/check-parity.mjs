@@ -195,19 +195,38 @@ export function workbenchCaseFiles(markdown) {
 }
 
 /**
- * The case files directly in docs/spec/cases that no Files cell of the workbench cases or the runtime cases table names, sorted: the
- * files whose behavior is not yet a row, which --report lists as `unnamed <file>`.
+ * The rows of the contract cases table of the host contract, each with the case files of its Files cell, the fourth cell after Case,
+ * Behavior and Scope: the case files that the host and sok tests of the row replay.
+ */
+export function contractCaseFiles(markdown) {
+  const text = `\n${markdown}`;
+  const start = text.indexOf("\n## Contract cases\n");
+  if (start < 0) throw new Error("docs/spec/host-contract.md has no section Contract cases");
+  const next = text.indexOf("\n## ", start + 1);
+  const rows = new Map();
+  for (const line of text.slice(start, next < 0 ? undefined : next).split("\n")) {
+    if (!line.startsWith("| `")) continue;
+    const cells = tableCells(line);
+    const name = /^`([^`]+)`$/.exec(cells[0])?.[1];
+    if (name) rows.set(name, [...(cells[3] ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  }
+  return rows;
+}
+
+/**
+ * The case files directly in docs/spec/cases that no Files cell of the contract cases, the workbench cases or the runtime cases table
+ * names, sorted: the files whose behavior is not yet a row, which --report lists as `unnamed <file>`.
  */
 export function unnamedCaseFiles(root, markdown) {
-  const named = new Set([...workbenchCaseFiles(markdown).values(), ...runtimeCaseRows(markdown).values()].flat());
+  const named = new Set([...contractCaseFiles(markdown).values(), ...workbenchCaseFiles(markdown).values(), ...runtimeCaseRows(markdown).values()].flat());
   return readdirSync(join(root, CASES)).filter((name) => name.endsWith(".json")).map((name) => `${CASES}${name}`)
     .filter((file) => !named.has(file)).sort(compare);
 }
 
-/** A case file that a Files cell names and that does not exist fails. */
-export function auditCaseFiles(root, rows) {
+/** A case file that a Files cell of the table of kind (workbench or contract) names and that does not exist fails. */
+export function auditCaseFiles(root, rows, kind = "workbench") {
   return [...rows].flatMap(([row, files]) => files.filter((file) => !existsSync(join(root, file)))
-    .map((file) => `docs/spec/host-contract.md: the workbench case ${row} names the case file ${file}, which does not exist`));
+    .map((file) => `docs/spec/host-contract.md: the ${kind} case ${row} names the case file ${file}, which does not exist`));
 }
 
 /** Judges rule 2 (Mentions:): each file of a workbench that names another workbench is a gap of the workbench, keyed `<file> <other>`. */
@@ -296,6 +315,7 @@ export function parityFailures(root, facts, extra = []) {
     ...auditListeners(facts, exemptions),
     ...auditCaseReads(facts, workbenchCaseFiles(read("docs/spec/host-contract.md")), exemptions),
     ...auditCaseFiles(root, workbenchCaseFiles(read("docs/spec/host-contract.md"))),
+    ...auditCaseFiles(root, contractCaseFiles(read("docs/spec/host-contract.md")), "contract"),
     ...auditMentions(workbenchMentions(root, repositoryWorkbenches(root)), repositoryWorkbenches(root), exemptions),
   ];
   const drawing = drawingSummary([...facts, ...extra]);

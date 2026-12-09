@@ -24,6 +24,7 @@ const state = {
   installed: { format: 2, plugins: {}, sidecars: {} },
 };
 
+// contract: plugins.status.dependencies-are-the-selected-version-plugins-in-id-order
 test("the plugin status lists the dependencies of the selected version in id order", { timeout: 5000 }, () => {
   const row = pluginRows([], state, new Set()).find((item) => item.id === "demo");
   assert.deepEqual(row.dependencies, ["alpha", "zeta"]);
@@ -31,6 +32,7 @@ test("the plugin status lists the dependencies of the selected version in id ord
 
 // The plugin status lists in needs the dependencies that no installed entry names, in the order of dependencies, and null without a
 // selected version (docs/spec/installation.md#plugin-operations-in-the-application).
+// contract: plugins.status.needs-are-the-dependencies-no-installed-plugin-names
 test("the plugin status lists the dependencies that no installed plugin names in needs", { timeout: 5000 }, () => {
   const withZeta = { ...state, installed: { format: 2, plugins: { zeta: { version: "1.0.0", enabled: true, sidecars: {} } }, sidecars: {} } };
   const row = pluginRows([], withZeta, new Set()).find((item) => item.id === "demo");
