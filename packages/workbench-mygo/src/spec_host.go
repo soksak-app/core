@@ -19,6 +19,15 @@ import (
 // specUIDeclaration is an entry of ui.surfaces of plugin.json: the path of its surface spec in the plugin release.
 type specUIDeclaration struct {
 	Spec string `json:"spec"`
+	// State is the state of the surface: MaxBytes, the cap of bytes of its state, 0 for the cap stateBytes.
+	State struct {
+		MaxBytes int `json:"maxBytes"`
+	} `json:"state"`
+}
+
+// specMountedSurface tells whether the window holds id as a mounted spec surface.
+func (s *Shell) specMountedSurface(id string) bool {
+	return s.spec != nil && s.spec.surfaces[id] != nil
 }
 
 // specHost is what the window holds of its spec surfaces.
@@ -90,6 +99,7 @@ func (s *Shell) mountSpec(held *heldSurface) {
 		return
 	}
 	surface.SetEvents(s.events)
+	surface.SetMaxBytes(declaration.State.MaxBytes)
 	host := s.specs()
 	host.surfaces[id] = surface
 	host.names[id] = name

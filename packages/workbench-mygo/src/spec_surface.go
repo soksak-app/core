@@ -118,6 +118,7 @@ type SpecSurface struct {
 	plugin, surface string
 	spec            specNode
 	caps            sok.UICaps
+	maxBytes        int
 	events          SpecEvents
 	// drawnRevision is the revision of the built tree and presentedRevision the last one whose frame was presented.
 	drawnRevision, presentedRevision int64
@@ -173,6 +174,10 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 		drafts: map[string]string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
+
+// SetMaxBytes sets the cap of bytes of the state of the surface, the maxBytes of its ui.surfaces declaration; 0 keeps the cap stateBytes
+// (docs/spec/plugin-ui.md#caps).
+func (s *SpecSurface) SetMaxBytes(maxBytes int) { s.maxBytes = maxBytes }
 
 // SetEvents gives the surface the receiver of its events.
 func (s *SpecSurface) SetEvents(events SpecEvents) { s.events = events }
@@ -304,7 +309,7 @@ func (s *SpecSurface) applyMessage(message specMessage) (sok.UIReply, func(), er
 	if err := json.Unmarshal(message.params, &params); err != nil {
 		return sok.UIReply{}, nil, &sok.UIRefusal{Reason: "shape", Text: fmt.Sprintf("ui %s: params of %s are no JSON: %v", s.surface, message.call, err)}
 	}
-	return sok.ApplyUIMessage(s.state, message.call, params, s.caps, 0)
+	return sok.ApplyUIMessage(s.state, message.call, params, s.caps, s.maxBytes)
 }
 
 // held returns the window of list that core holds, empty when the state has no such list.
