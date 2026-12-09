@@ -133,3 +133,35 @@ fn a_whole_number_is_finite_in_a_constant() {
     assert_eq!(EIGHTY.get(), 80.0);
     assert_eq!(json_value(&EIGHTY), Ok(serde_json::json!(80.0)));
 }
+
+// A setting, a configuration file and a host reply enter as JSON text that serde_json parses. Its parser refuses a number
+// out of the range of f64 (NumberOutOfRange in de.rs) and NaN and Infinity are no JSON tokens, so a parsed Value holds only
+// finite numbers, and as_f64 of a parsed number is finite. A Value built from a computed f64 turns NaN into null instead
+// (Number::from_f64), which is why a computed number reaches a write through Finite (docs/spec/hosts.md#rules).
+#[test]
+fn a_value_parsed_from_json_text_holds_only_finite_numbers() {
+    for text in [
+        "NaN",
+        "Infinity",
+        "-Infinity",
+        "1e400",
+        "-1e400",
+        r#"{"textSize": 1e309}"#,
+        r#"{"scale": [1, NaN]}"#,
+    ] {
+        assert!(
+            serde_json::from_str::<serde_json::Value>(text).is_err(),
+            "the text {text} parses into a Value"
+        );
+    }
+    let read: serde_json::Value = serde_json::from_str(
+        r#"{"big": 1.7976931348623157e308, "small": -1.7976931348623157e308, "tiny": 1e-400}"#,
+    )
+    .expect("finite numbers parse");
+    for (name, number) in read.as_object().expect("an object") {
+        let number = number.as_f64().expect("a number");
+        assert!(number.is_finite(), "{name} parses to {number}");
+    }
+    assert_eq!(serde_json::Value::from(f64::NAN), serde_json::Value::Null);
+    assert_eq!(serde_json::json!(f64::INFINITY), serde_json::Value::Null);
+}
